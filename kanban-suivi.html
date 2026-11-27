@@ -1,0 +1,422 @@
+<title>Suivi du Kanban familial</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout : bandeau de navigation commun aux 3 artefacts, résumé d'avancement, filtres, tableau à 5 colonnes défilant horizontalement */
+:root{
+  --bg:#f3f5f8; --surface:#ffffff; --sunk:#e8ecf1; --ink:#17212c; --muted:#566373; --line:#d7dde5;
+  --accent:#1f62c4; --accent-ink:#ffffff; --accent-soft:#e1ebfa;
+  --s-idee:#7650c4; --s-a_faire:#56636f; --s-en_cours:#b56f00; --s-en_attente:#c0375b; --s-fait:#21804a;
+  --c-dev-bg:#e1eafb; --c-dev-fg:#1c4d9b; --c-log-bg:#d9f0ee; --c-log-fg:#0a5f63; --c-con-bg:#f2e3ef; --c-con-fg:#83316c;
+  --shadow:0 1px 2px rgba(20,32,48,.07),0 1px 1px rgba(20,32,48,.04);
+  --f-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --f-body:"Figtree","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e141b; --surface:#161e28; --sunk:#111821; --ink:#e3e9f0; --muted:#9aa7b5; --line:#293544;
+  --accent:#73a7f2; --accent-ink:#0a1420; --accent-soft:#1a2b44;
+  --s-idee:#ac8fe8; --s-a_faire:#9aa7b5; --s-en_cours:#f0b23f; --s-en_attente:#f27f9c; --s-fait:#5fca8c;
+  --c-dev-bg:#1a2b47; --c-dev-fg:#a2c0f4; --c-log-bg:#113533; --c-log-fg:#82d4d0; --c-con-bg:#391e34; --c-con-fg:#e8a7d6;
+  --shadow:0 1px 2px rgba(0,0,0,.45); color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0e141b; --surface:#161e28; --sunk:#111821; --ink:#e3e9f0; --muted:#9aa7b5; --line:#293544;
+  --accent:#73a7f2; --accent-ink:#0a1420; --accent-soft:#1a2b44;
+  --s-idee:#ac8fe8; --s-a_faire:#9aa7b5; --s-en_cours:#f0b23f; --s-en_attente:#f27f9c; --s-fait:#5fca8c;
+  --c-dev-bg:#1a2b47; --c-dev-fg:#a2c0f4; --c-log-bg:#113533; --c-log-fg:#82d4d0; --c-con-bg:#391e34; --c-con-fg:#e8a7d6;
+  --shadow:0 1px 2px rgba(0,0,0,.45); color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+a{color:var(--accent)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.inner{max-width:1480px;margin:0 auto}
+
+/* Bandeau commun */
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.nav .inner{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding-block:10px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--f-display);font-weight:700;font-size:17px;letter-spacing:-.01em;margin-right:auto}
+.brand svg{flex:none}
+.nav ul{display:flex;flex-wrap:wrap;gap:4px;list-style:none;margin:0;padding:0}
+.nav a{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:8px;text-decoration:none;color:var(--muted);font-weight:600;font-size:14px}
+.nav a:hover{background:var(--sunk);color:var(--ink)}
+.nav a[aria-current="page"]{background:var(--accent-soft);color:var(--accent)}
+
+header.top .inner{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:20px 40px;align-items:end;padding-block:28px 18px}
+@media (max-width:860px){header.top .inner{grid-template-columns:minmax(0,1fr)}}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+h1{font-family:var(--f-display);font-size:clamp(28px,4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.lede{margin:10px 0 0;color:var(--muted);max-width:62ch}
+
+.progress{min-width:min(100%,420px)}
+.progress-head{display:flex;justify-content:space-between;gap:12px;font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:99px;background:var(--sunk);overflow:hidden;margin-top:6px}
+.bar>span{display:block;height:100%;background:var(--s-fait);border-radius:99px;transition:width .3s}
+.phases{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+@media (max-width:520px){.phases{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.phases li{font-size:12px;color:var(--muted);min-width:0}
+.phases b{display:block;font-family:var(--f-mono);font-weight:500;font-size:11px;color:var(--ink)}
+.phases .bar{height:4px;margin-top:4px}
+.phases .num{font-variant-numeric:tabular-nums}
+
+.tools .inner{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding-block:6px 14px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:10px;background:var(--sunk)}
+.seg button{border:0;background:transparent;min-height:34px;padding:0 12px;border-radius:8px;font-weight:600;font-size:14px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.field-inline{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);font-weight:600}
+.field-inline select{min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:0 8px}
+.spacer{flex:1}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 14px;border-radius:9px;border:1px solid var(--line);background:var(--surface);font-weight:600;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--s-en_attente)}
+.btn.danger.armed{background:var(--s-en_attente);border-color:var(--s-en_attente);color:var(--surface)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+
+.status-line{margin:0 0 10px;padding:10px 14px;border-radius:10px;background:var(--accent-soft);color:var(--ink);font-size:14px}
+
+/* Tableau */
+.board-scroll{overflow-x:auto;padding-bottom:24px;scroll-snap-type:x proximity}
+.board{display:grid;grid-template-columns:repeat(5,minmax(250px,1fr));gap:14px;align-items:start;min-width:0}
+@media (max-width:700px){.board{grid-template-columns:repeat(5,84vw)}.col{scroll-snap-align:start}}
+.col{background:var(--sunk);border-radius:14px;padding:10px;min-width:0}
+.col-head{display:flex;align-items:center;gap:8px;padding:4px 4px 10px}
+.col-head h2{font-size:15px;font-weight:700;margin:0}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.s-idee{background:var(--s-idee)}.s-a_faire{background:var(--s-a_faire)}.s-en_cours{background:var(--s-en_cours)}.s-en_attente{background:var(--s-en_attente)}.s-fait{background:var(--s-fait)}
+.count{font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted);font-weight:600}
+.add{margin-left:auto;width:32px;height:32px;border-radius:8px;border:0;background:transparent;font-size:20px;line-height:1;color:var(--muted);cursor:pointer}
+.add:hover{background:var(--surface);color:var(--ink)}
+.col-body{display:flex;flex-direction:column;gap:8px;min-height:64px;border-radius:10px;transition:background .15s}
+.col-body.over{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.col-empty{margin:0;padding:14px 6px;text-align:center;color:var(--muted);font-size:13px}
+.drop-marker{height:3px;border-radius:3px;background:var(--accent);margin:-2px 2px}
+
+.card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:7px;cursor:grab}
+.card:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.card.dragging{opacity:.45}
+.card-top{display:flex;align-items:center;gap:6px}
+.chip{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:600;white-space:nowrap}
+.cat-dev{background:var(--c-dev-bg);color:var(--c-dev-fg)}
+.cat-logistique{background:var(--c-log-bg);color:var(--c-log-fg)}
+.cat-conception{background:var(--c-con-bg);color:var(--c-con-fg)}
+.chip.phase{background:transparent;border:1px solid var(--line);color:var(--muted);font-family:var(--f-mono);font-weight:500;font-size:11px}
+.owner{margin-left:auto;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--sunk);color:var(--ink);border:1px solid var(--line);flex:none}
+.owner.o-toi{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.card-open{all:unset;font-weight:600;font-size:14.5px;line-height:1.35;cursor:pointer;overflow-wrap:anywhere}
+.card-open::after{content:"";position:absolute;inset:0;border-radius:10px}
+.card-open:focus-visible::after{outline:2px solid var(--accent);outline-offset:2px}
+.waiting{display:flex;gap:6px;align-items:flex-start;font-size:13px;color:var(--s-en_attente);font-weight:600}
+.waiting svg{flex:none;margin-top:2px}
+.meta-line{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center}
+
+/* Fiche */
+dialog{border:1px solid var(--line);border-radius:16px;padding:0;background:var(--surface);color:var(--ink);width:min(560px,calc(100vw - 32px));box-shadow:0 20px 50px rgba(10,20,35,.25)}
+dialog::backdrop{background:rgba(12,20,30,.45)}
+.dlg-head{display:flex;align-items:center;gap:10px;padding:18px 20px 6px}
+.dlg-head h2{font-family:var(--f-display);font-size:21px;margin:0;letter-spacing:-.01em}
+.dlg-close{margin-left:auto;width:36px;height:36px;border-radius:8px;border:0;background:transparent;font-size:22px;cursor:pointer;color:var(--muted)}
+.dlg-body{padding:8px 20px 4px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+.dlg-body .full{grid-column:1/-1}
+@media (max-width:480px){.dlg-body{grid-template-columns:minmax(0,1fr)}}
+.f{display:flex;flex-direction:column;gap:5px;min-width:0}
+.f label{font-size:13px;font-weight:600;color:var(--muted)}
+.f input,.f select,.f textarea{border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:9px 10px;min-height:40px;width:100%}
+.f textarea{min-height:96px;resize:vertical}
+.f .hint{font-size:12px;color:var(--muted)}
+.f .err{font-size:12px;color:var(--s-en_attente);font-weight:600}
+.dlg-foot{display:flex;flex-wrap:wrap;gap:8px;padding:16px 20px 20px;align-items:center}
+.dlg-foot .spacer{flex:1}
+
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;font-weight:600;box-shadow:var(--shadow);max-width:calc(100vw - 32px)}
+
+footer .inner{padding-block:8px 32px;color:var(--muted);font-size:13px}
+footer code{font-family:var(--f-mono);font-size:12px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<nav class="nav wrap" aria-label="Artefacts du projet">
+  <div class="inner">
+    <span class="brand">
+      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="2" width="6" height="18" rx="2" fill="var(--s-a_faire)"/><rect x="8" y="2" width="6" height="12" rx="2" fill="var(--s-en_cours)"/><rect x="15" y="2" width="6" height="8" rx="2" fill="var(--s-fait)"/></svg>
+      Kanban familial
+    </span>
+    <ul>
+      <li><a href="https://claude.ai/artifact/X9XaEjsCCTt4DqNCjSER6v" target="_blank" rel="noopener">Conception</a></li>
+      <li><a href="https://claude.ai/artifact/XfVZhizyq7qkLKedVaA5FJ" target="_blank" rel="noopener">Maquettes</a></li>
+      <li><a href="#" aria-current="page">Suivi du projet</a></li>
+      <li><a href="https://github.com/JulienChafraix/kanban-familial" target="_blank" rel="noopener">Dépôt GitHub</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="top wrap">
+  <div class="inner">
+    <div>
+      <p class="eyebrow">Suivi du projet · dev et logistique</p>
+      <h1>Suivi du Kanban familial</h1>
+      <p class="lede">Le projet suit le process qu’il va outiller : Idées, À faire, En cours, En attente, Fait. Glisse une carte pour la déplacer, clique dessus pour l’ouvrir.</p>
+    </div>
+    <div class="progress" aria-label="Avancement">
+      <div class="progress-head"><span>Avancement</span><span id="progress-text">—</span></div>
+      <div class="bar"><span id="progress-bar" style="width:0%"></span></div>
+      <ol class="phases" id="phases"></ol>
+    </div>
+  </div>
+</header>
+
+<section class="tools wrap" aria-label="Filtres">
+  <div class="inner">
+    <div class="seg" role="group" aria-label="Catégorie" id="cat-filter">
+      <button type="button" data-cat="all" aria-pressed="true">Tout</button>
+      <button type="button" data-cat="dev" aria-pressed="false">Dev</button>
+      <button type="button" data-cat="logistique" aria-pressed="false">Logistique</button>
+      <button type="button" data-cat="conception" aria-pressed="false">Conception</button>
+    </div>
+    <label class="field-inline" for="owner-filter">Responsable
+      <select id="owner-filter"><option value="all">Tous</option></select>
+    </label>
+    <label class="field-inline" for="phase-filter">Phase
+      <select id="phase-filter"><option value="all">Toutes</option></select>
+    </label>
+    <span class="spacer"></span>
+    <button type="button" class="btn primary" id="new-card">+ Nouveau ticket</button>
+  </div>
+</section>
+
+<main class="wrap">
+  <div class="inner">
+    <p class="status-line" id="status" role="status">Chargement du suivi…</p>
+    <div class="board-scroll"><div class="board" id="board"></div></div>
+  </div>
+</main>
+
+<footer class="wrap">
+  <div class="inner">Projet <code>kanban-familial</code> · rattaché au cockpit · les tickets sont partagés avec tous ceux qui ont accès à cette page.</div>
+</footer>
+
+<dialog id="editor" aria-labelledby="dlg-title">
+  <form id="editor-form" novalidate>
+    <div class="dlg-head">
+      <h2 id="dlg-title">Ticket</h2>
+      <button type="button" class="dlg-close" id="dlg-x" aria-label="Fermer">×</button>
+    </div>
+    <div class="dlg-body">
+      <div class="f full"><label for="f-title">Titre</label><input id="f-title" maxlength="160" required><span class="err" id="err-title" hidden>Donne un titre au ticket.</span></div>
+      <div class="f full"><label for="f-desc">Description</label><textarea id="f-desc" maxlength="4000"></textarea></div>
+      <div class="f"><label for="f-cat">Catégorie</label><select id="f-cat"></select></div>
+      <div class="f"><label for="f-phase">Phase</label><select id="f-phase"></select></div>
+      <div class="f"><label for="f-owner">Responsable</label><select id="f-owner"></select></div>
+      <div class="f"><label for="f-status">Colonne</label><select id="f-status"></select></div>
+      <div class="f full" id="waiting-field" hidden><label for="f-waiting">En attente de quoi ?</label><input id="f-waiting" maxlength="200" placeholder="Ex. : réponse du fournisseur, rendez-vous le 4 décembre"><span class="err" id="err-waiting" hidden>Précise ce qui bloque avant de mettre le ticket en attente.</span></div>
+      <div class="f full"><label for="f-link">Lien (facultatif)</label><input id="f-link" type="url" maxlength="500" placeholder="https://…"><a id="f-link-open" href="#" target="_blank" rel="noopener" hidden>Ouvrir le lien</a></div>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="btn danger" id="btn-delete">Supprimer</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" id="btn-cancel">Annuler</button>
+      <button type="submit" class="btn primary" id="btn-save">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(function(){
+  const STATUSES=[{id:'idee',label:'Idées'},{id:'a_faire',label:'À faire'},{id:'en_cours',label:'En cours'},{id:'en_attente',label:'En attente'},{id:'fait',label:'Fait'}];
+  const CATS={dev:'Dev',logistique:'Logistique',conception:'Conception'};
+  const PHASES=['Cadrage','MVP','Intégration HA','Confort famille','Mise en service'];
+  const OWNERS=['Toi','Claude','Famille'];
+  const $=s=>document.querySelector(s);
+  let db=null, canWrite=true, loaded=false, cards=new Map(), dragId=null, editing=null, pendingPatch=null;
+  const filters={cat:'all',owner:'all',phase:'all'};
+
+  function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
+  function ownerKey(o){return String(o||'').toLowerCase().normalize('NFD').replace(/[^a-z]/g,'')||'x';}
+  function fillSelect(sel,items,withAll){items.forEach(([v,l])=>{const o=el('option',null,l);o.value=v;sel.append(o);});}
+
+  // Filtres et sélecteurs
+  fillSelect($('#owner-filter'),OWNERS.map(o=>[o,o]));
+  fillSelect($('#phase-filter'),PHASES.map((p,i)=>[String(i),'P'+i+' · '+p]));
+  fillSelect($('#f-cat'),Object.entries(CATS));
+  fillSelect($('#f-phase'),PHASES.map((p,i)=>[String(i),'P'+i+' · '+p]));
+  fillSelect($('#f-owner'),OWNERS.map(o=>[o,o]));
+  fillSelect($('#f-status'),STATUSES.map(s=>[s.id,s.label]));
+  $('#cat-filter').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filters.cat=b.dataset.cat;$('#cat-filter').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render();});
+  $('#owner-filter').addEventListener('change',e=>{filters.owner=e.target.value;render();});
+  $('#phase-filter').addEventListener('change',e=>{filters.phase=e.target.value;render();});
+  $('#new-card').addEventListener('click',()=>openEditor(null,'a_faire'));
+
+  function visible(c){return (filters.cat==='all'||c.cat===filters.cat)&&(filters.owner==='all'||c.owner===filters.owner)&&(filters.phase==='all'||String(c.phase)===filters.phase);}
+  function setStatus(msg){const s=$('#status');s.textContent=msg;s.hidden=!msg;}
+  let toastTimer=null;
+  function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.hidden=true;},4200);}
+
+  function pauseIcon(){const ns='http://www.w3.org/2000/svg';const s=document.createElementNS(ns,'svg');s.setAttribute('width','12');s.setAttribute('height','12');s.setAttribute('viewBox','0 0 12 12');s.setAttribute('aria-hidden','true');[[2,1],[7,1]].forEach(([x,y])=>{const r=document.createElementNS(ns,'rect');r.setAttribute('x',x);r.setAttribute('y',y);r.setAttribute('width','3');r.setAttribute('height','10');r.setAttribute('rx','1');r.setAttribute('fill','currentColor');s.append(r);});return s;}
+
+  function cardEl(c){
+    const a=el('article','card');a.dataset.id=c.id;a.draggable=canWrite;
+    const top=el('div','card-top');
+    const cat=CATS[c.cat]?c.cat:null;
+    top.append(el('span','chip '+(cat?'cat-'+cat:''),cat?CATS[cat]:'—'));
+    const ph=Number.isInteger(Number(c.phase))?Number(c.phase):0;
+    const phc=el('span','chip phase','P'+ph);phc.title='Phase '+ph+' · '+(PHASES[ph]||'');top.append(phc);
+    const own=el('span','owner o-'+ownerKey(c.owner),String(c.owner||'?').slice(0,1).toUpperCase());own.title='Responsable : '+(c.owner||'non défini');top.append(own);
+    const open=el('button','card-open',c.title||'(sans titre)');open.type='button';open.addEventListener('click',()=>openEditor(c.id));
+    a.append(top,open);
+    if(c.status==='en_attente'&&c.waiting){const w=el('span','waiting');w.append(pauseIcon(),document.createTextNode(String(c.waiting)));a.append(w);}
+    if(c.desc){const m=el('span','meta-line',String(c.desc).length>90?String(c.desc).slice(0,88)+'…':String(c.desc));a.append(m);}
+    a.addEventListener('dragstart',e=>{dragId=c.id;try{e.dataTransfer.setData('text/plain',c.id);e.dataTransfer.effectAllowed='move';}catch(_){}a.classList.add('dragging');});
+    a.addEventListener('dragend',()=>{a.classList.remove('dragging');dragId=null;clearMarkers();});
+    return a;
+  }
+
+  function siblings(body,exclude){return [...body.querySelectorAll('.card')].filter(n=>n.dataset.id!==exclude);}
+  function indexAt(body,y,exclude){const sib=siblings(body,exclude);const i=sib.findIndex(n=>{const r=n.getBoundingClientRect();return y<r.top+r.height/2;});return i<0?sib.length:i;}
+  function orderAt(body,y,exclude){const sib=siblings(body,exclude);const i=indexAt(body,y,exclude);const o=n=>Number(cards.get(n.dataset.id)?.order)||0;const p=sib[i-1],n=sib[i];if(p&&n)return (o(p)+o(n))/2;if(p)return o(p)+1000;if(n)return o(n)-1000;return 1000;}
+  function clearMarkers(){document.querySelectorAll('.drop-marker').forEach(m=>m.remove());document.querySelectorAll('.col-body.over').forEach(b=>b.classList.remove('over'));}
+  function placeMarker(body,y){const sib=siblings(body,dragId);const i=indexAt(body,y,dragId);let m=body.querySelector('.drop-marker');if(!m){m=el('div','drop-marker');}const ref=sib[i]||null;if(ref)body.insertBefore(m,ref);else body.append(m);}
+  function wireDrop(body,status){
+    body.addEventListener('dragover',e=>{if(!dragId||!canWrite)return;e.preventDefault();try{e.dataTransfer.dropEffect='move';}catch(_){}document.querySelectorAll('.col-body.over').forEach(b=>{if(b!==body){b.classList.remove('over');b.querySelector('.drop-marker')?.remove();}});body.classList.add('over');placeMarker(body,e.clientY);});
+    body.addEventListener('drop',e=>{if(!dragId)return;e.preventDefault();const id=dragId;const order=orderAt(body,e.clientY,id);clearMarkers();moveCard(id,status,order);});
+  }
+
+  function render(){
+    const board=$('#board');board.replaceChildren();
+    const list=[...cards.values()];
+    for(const st of STATUSES){
+      const col=el('section','col');col.setAttribute('aria-label',st.label);
+      const head=el('header','col-head');
+      head.append(el('span','dot s-'+st.id),el('h2',null,st.label));
+      const items=list.filter(c=>c.status===st.id&&visible(c)).sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));
+      head.append(el('span','count',String(items.length)));
+      if(canWrite&&db){const add=el('button','add','+');add.type='button';add.setAttribute('aria-label','Ajouter un ticket dans « '+st.label+' »');add.addEventListener('click',()=>openEditor(null,st.id));head.append(add);}
+      col.append(head);
+      const body=el('div','col-body');
+      items.forEach(c=>body.append(cardEl(c)));
+      if(!items.length&&loaded)body.append(el('p','col-empty','Rien ici'));
+      col.append(body);board.append(col);wireDrop(body,st.id);
+    }
+    $('#new-card').disabled=!(canWrite&&db);
+    renderSummary(list);
+  }
+
+  function renderSummary(list){
+    const real=list.filter(c=>c.status!=='idee');
+    const done=real.filter(c=>c.status==='fait').length;
+    $('#progress-text').textContent=real.length?done+' / '+real.length+' tickets faits':'—';
+    $('#progress-bar').style.width=real.length?(done/real.length*100).toFixed(1)+'%':'0%';
+    const ph=$('#phases');ph.replaceChildren();
+    PHASES.forEach((name,i)=>{
+      const items=real.filter(c=>Number(c.phase)===i);const d=items.filter(c=>c.status==='fait').length;
+      const li=el('li');li.append(el('b',null,'P'+i+' '+name));
+      li.append(el('span','num',items.length?d+'/'+items.length:'—'));
+      const bar=el('div','bar');const fill=el('span');fill.style.width=items.length?(d/items.length*100)+'%':'0%';bar.append(fill);li.append(bar);
+      ph.append(li);
+    });
+  }
+
+  // Écritures : une à la fois par ticket
+  const chains=new Map();
+  function write(id,fn){const p=(chains.get(id)||Promise.resolve()).then(fn).catch(handleWriteError);chains.set(id,p);return p;}
+  function handleWriteError(e){
+    const code=e&&e.code;
+    if(code==='invalid_argument'){canWrite=false;toast('Ce suivi est en lecture seule pour toi.');render();}
+    else if(code==='quota_exceeded'){toast('Le suivi est plein : supprime quelques anciens tickets pour en créer.');}
+    else if(code==='revoked'){canWrite=false;render();}
+    else{toast('Enregistrement impossible pour le moment. Réessaie dans un instant.');}
+  }
+  function moveCard(id,status,order){
+    const c=cards.get(id);if(!c)return;
+    if(c.status===status&&Number(c.order)===order)return;
+    const patch={status,order,updated:Date.now()};
+    if(status==='en_attente'&&!c.waiting){openEditor(id,'en_attente',patch);return;}
+    write(id,()=>db.collection('cards').doc(id).update(patch));
+  }
+
+  // Fiche ticket
+  const dlg=$('#editor');
+  function syncWaiting(){$('#waiting-field').hidden=$('#f-status').value!=='en_attente';}
+  function syncLink(){const v=$('#f-link').value.trim();const a=$('#f-link-open');if(/^https:\/\//i.test(v)){a.href=v;a.hidden=false;}else{a.hidden=true;a.removeAttribute('href');}}
+  $('#f-status').addEventListener('change',syncWaiting);
+  $('#f-link').addEventListener('input',syncLink);
+  function resetDelete(){const b=$('#btn-delete');b.classList.remove('armed');b.textContent='Supprimer';}
+  function openEditor(id,presetStatus,patch){
+    if(!db)return;
+    editing=id;pendingPatch=patch||null;
+    const c=id?cards.get(id):null;
+    $('#dlg-title').textContent=c?'Ticket':'Nouveau ticket';
+    $('#f-title').value=c?.title||'';
+    $('#f-desc').value=c?.desc||'';
+    $('#f-cat').value=CATS[c?.cat]?c.cat:'dev';
+    $('#f-phase').value=String(Number.isInteger(Number(c?.phase))?Number(c.phase):1);
+    $('#f-owner').value=OWNERS.includes(c?.owner)?c.owner:'Toi';
+    $('#f-status').value=presetStatus||c?.status||'a_faire';
+    $('#f-waiting').value=c?.waiting||'';
+    $('#f-link').value=c?.link||'';
+    $('#err-title').hidden=true;$('#err-waiting').hidden=true;
+    $('#btn-delete').hidden=!c;resetDelete();
+    const ro=!canWrite;
+    dlg.querySelectorAll('input,select,textarea').forEach(x=>x.disabled=ro);
+    $('#btn-save').hidden=ro;$('#btn-delete').hidden=ro||!c;
+    syncWaiting();syncLink();
+    try{dlg.showModal();}catch(_){dlg.setAttribute('open','');}
+    if(!ro)setTimeout(()=>{$(presetStatus==='en_attente'&&c?'#f-waiting':'#f-title').focus();},30);
+  }
+  function closeEditor(){editing=null;pendingPatch=null;resetDelete();try{dlg.close();}catch(_){dlg.removeAttribute('open');}}
+  $('#dlg-x').addEventListener('click',closeEditor);
+  $('#btn-cancel').addEventListener('click',closeEditor);
+  $('#btn-delete').addEventListener('click',()=>{
+    const b=$('#btn-delete');
+    if(!b.classList.contains('armed')){b.classList.add('armed');b.textContent='Confirmer la suppression';return;}
+    const id=editing;closeEditor();
+    if(id)write(id,()=>db.collection('cards').doc(id).delete()).then(()=>toast('Ticket supprimé.'));
+  });
+  $('#editor-form').addEventListener('submit',e=>{
+    e.preventDefault();if(!canWrite||!db)return;
+    const title=$('#f-title').value.trim();
+    const status=$('#f-status').value;
+    const waiting=$('#f-waiting').value.trim();
+    let ok=true;
+    $('#err-title').hidden=!!title;if(!title)ok=false;
+    const needWait=status==='en_attente'&&!waiting;$('#err-waiting').hidden=!needWait;if(needWait)ok=false;
+    if(!ok)return;
+    const link=$('#f-link').value.trim();
+    const data={title,desc:$('#f-desc').value.trim(),cat:$('#f-cat').value,phase:Number($('#f-phase').value),owner:$('#f-owner').value,status,waiting:status==='en_attente'?waiting:'',link:/^https:\/\//i.test(link)?link:'',updated:Date.now()};
+    const id=editing;const patch=pendingPatch;
+    closeEditor();
+    if(id){
+      const c=cards.get(id);
+      if(patch&&patch.status===status)data.order=patch.order;
+      else if(c&&c.status!==status)data.order=maxOrder(status)+1000;
+      write(id,()=>db.collection('cards').doc(id).update(data)).then(()=>toast('Ticket enregistré.'));
+    }else{
+      const nid='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+      data.order=maxOrder(status)+1000;data.created=Date.now();
+      write(nid,()=>db.collection('cards').doc(nid).set(data)).then(()=>toast('Ticket créé.'));
+    }
+  });
+  function maxOrder(status){let m=0;cards.forEach(c=>{if(c.status===status)m=Math.max(m,Number(c.order)||0);});return m;}
+
+  // Démarrage
+  render();
+  (async()=>{
+    const timer=setTimeout(()=>{if(!loaded)setStatus('Le suivi ne répond pas encore. Vérifie ta connexion : la page se mettra à jour toute seule.');},10000);
+    try{db=await window.claude?.use?.('db')??null;}catch(_){db=null;}
+    if(!db){clearTimeout(timer);canWrite=false;loaded=true;setStatus('Le suivi partagé n’est pas disponible ici. Ouvre cette page depuis claude.ai, connecté à ton compte, pour voir et déplacer les tickets.');render();return;}
+    try{const user=await window.claude.use('user');if(user){const w=await user.can('data.write');if(w===false)canWrite=false;}}catch(_){}
+    db.collection('cards').onSnapshot(snap=>{
+      cards=new Map(snap.docs.map(d=>[d.id,Object.assign({id:d.id},d.data())]));
+      if(!snap.metadata.fromCache){loaded=true;clearTimeout(timer);setStatus(cards.size?(canWrite?'':'Lecture seule : tu peux consulter le suivi mais pas le modifier.'):'Aucun ticket pour l’instant. Ajoute le premier avec « Nouveau ticket ».');}
+      render();
+    },err=>{clearTimeout(timer);loaded=true;canWrite=false;setStatus('Le suivi a été déconnecté. Recharge la page pour le retrouver.');render();});
+  })();
+})();
+</script>

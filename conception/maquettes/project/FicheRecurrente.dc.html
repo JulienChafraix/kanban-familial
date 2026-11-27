@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fiche ticket récurrent</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,700&display=swap">
+<style>
+body{margin:0}
+a{color:#1f62c4}a:hover{color:#174a94}
+.filled::placeholder{color:#17212c;opacity:1}
+</style>
+</helmet>
+<div style="width: 760px; height: 1240px; box-sizing: border-box; padding: 32px; background: #5d6875; font-family: Figtree, 'Segoe UI', system-ui, sans-serif; color: #17212c; display: flex; align-items: flex-start; justify-content: center">
+  <form aria-labelledby="fr-titre" style="width: 100%; background: #ffffff; border-radius: 18px; box-shadow: 0 24px 60px rgba(10, 20, 35, 0.35); display: flex; flex-direction: column">
+    <div style="display: flex; align-items: center; gap: 12px; padding: 20px 24px 8px">
+      <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #4b5866"><span style="width: 9px; height: 9px; border-radius: 50%; background: #4f46e5"></span>Quotidien</span>
+      <h2 id="fr-titre" style="margin: 0; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #566373">
+        · Ticket récurrent
+        <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>
+      </h2>
+      <a href="VueGlobale.dc.html" aria-label="Fermer la fiche" style="margin-left: auto; width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; color: #3d4955; text-decoration: none">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>
+      </a>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 18px; padding: 4px 24px 8px">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <label for="fr-nom" style="font-size: 13px; font-weight: 600; color: #4b5866">Titre</label>
+        <input id="fr-nom" class="filled" placeholder="Sortir les poubelles" style="font: inherit; font-family: 'Bricolage Grotesque', Figtree, sans-serif; font-size: 24px; font-weight: 700; border: 1px solid #d7dde5; border-radius: 10px; padding: 8px 12px; color: #17212c">
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <span id="fr-lbl-qui" style="font-size: 13px; font-weight: 600; color: #4b5866">Assigné à</span>
+        <div role="group" aria-labelledby="fr-lbl-qui" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
+          <sc-for list="{{people}}" as="p" hint-placeholder-count="5">
+            <button type="button" aria-pressed="{{p.pressed}}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px 0 4px; border-radius: 99px; border: 1.5px solid {{p.bd}}; background: {{p.bg}}; font: inherit; font-size: 14px; font-weight: 600; color: #17212c"><span style="width: 28px; height: 28px; border-radius: 50%; background: {{p.color}}; color: #ffffff; display: grid; place-items: center; font-size: 12px; font-weight: 700">{{p.ini}}</span>{{p.name}}</button>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="fr-projet" style="font-size: 13px; font-weight: 600; color: #4b5866">Projet</label>
+          <input id="fr-projet" class="filled" placeholder="Quotidien" style="font: inherit; font-size: 15px; border: 1px solid #d7dde5; border-radius: 9px; padding: 9px 11px">
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="fr-heure" style="font-size: 13px; font-weight: 600; color: #4b5866">À faire avant</label>
+          <input id="fr-heure" class="filled" placeholder="20 h" style="font: inherit; font-size: 15px; border: 1px solid #d7dde5; border-radius: 9px; padding: 9px 11px">
+        </div>
+      </div>
+
+      <section aria-labelledby="fr-lbl-rep" style="display: flex; flex-direction: column; gap: 16px; padding: 16px; border-radius: 14px; background: #f1f5fb; border: 1px solid #d5e0ee">
+        <div style="display: flex; align-items: center; gap: 8px">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4" stroke="#1f62c4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>
+          <h3 id="fr-lbl-rep" style="margin: 0; font-size: 15px; font-weight: 700">Répéter</h3>
+        </div>
+
+        <div role="radiogroup" aria-labelledby="fr-lbl-rep" style="display: flex; gap: 4px; padding: 3px; background: #dfe7f1; border-radius: 10px">
+          <sc-for list="{{freqs}}" as="f" hint-placeholder-count="4">
+            <button type="button" role="radio" aria-checked="{{f.checked}}" onClick="{{f.pick}}" style="flex: 1; min-height: 38px; border: 0; border-radius: 8px; background: {{f.bg}}; font: inherit; font-size: 14px; font-weight: {{f.weight}}; color: #17212c; box-shadow: {{f.shadow}}; cursor: pointer">{{f.label}}</button>
+          </sc-for>
+        </div>
+
+        <sc-if value="{{repeats}}" hint-placeholder-val="{{true}}">
+          <div style="display: flex; flex-direction: column; gap: 16px">
+            <div style="display: flex; flex-direction: column; gap: 8px">
+              <span id="fr-lbl-base" style="font-size: 13px; font-weight: 700; color: #3d4955">Elle revient</span>
+              <div role="radiogroup" aria-labelledby="fr-lbl-base" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+                <sc-for list="{{bases}}" as="b" hint-placeholder-count="2">
+                  <button type="button" role="radio" aria-checked="{{b.checked}}" onClick="{{b.pick}}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px 12px; border-radius: 10px; border: 1.5px solid {{b.bd}}; background: #ffffff; font: inherit; text-align: left; cursor: pointer">
+                    <span style="font-size: 14px; font-weight: 700; color: #17212c">{{b.label}}</span>
+                    <span style="font-size: 13px; color: #566373">{{b.hint}}</span>
+                  </button>
+                </sc-for>
+              </div>
+            </div>
+
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px">
+              <span style="font-size: 14px; font-weight: 600; color: #3d4955">{{everyLabel}}</span>
+              <span style="display: inline-flex; align-items: center; border: 1px solid #c9d4e2; border-radius: 9px; background: #ffffff">
+                <button type="button" aria-label="Moins" onClick="{{dec}}" style="width: 36px; height: 36px; border: 0; background: transparent; font: inherit; font-size: 18px; font-weight: 700; color: #3d4955; cursor: pointer">−</button>
+                <span style="min-width: 28px; text-align: center; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums">{{interval}}</span>
+                <button type="button" aria-label="Plus" onClick="{{inc}}" style="width: 36px; height: 36px; border: 0; background: transparent; font: inherit; font-size: 18px; font-weight: 700; color: #3d4955; cursor: pointer">+</button>
+              </span>
+              <span style="font-size: 14px; font-weight: 600; color: #3d4955">{{unitLabel}}</span>
+              <sc-if value="{{showDays}}" hint-placeholder-val="{{true}}">
+                <span style="display: inline-flex; align-items: center; gap: 6px">
+                  <span style="font-size: 14px; font-weight: 600; color: #3d4955">le</span>
+                  <sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+                    <button type="button" aria-pressed="{{d.pressed}}" aria-label="{{d.full}}" onClick="{{d.toggle}}" style="width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid {{d.bd}}; background: {{d.bg}}; font: inherit; font-size: 13px; font-weight: 700; color: {{d.fg}}; cursor: pointer; padding: 0">{{d.short}}</button>
+                  </sc-for>
+                </span>
+              </sc-if>
+              <sc-if value="{{showMonthDay}}" hint-placeholder-val="{{false}}">
+                <span style="font-size: 14px; font-weight: 600; color: #3d4955">le 5 du mois</span>
+              </sc-if>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 8px">
+              <span id="fr-lbl-tour" style="font-size: 13px; font-weight: 700; color: #3d4955">Qui la fait à chaque fois</span>
+              <div role="radiogroup" aria-labelledby="fr-lbl-tour" style="display: flex; flex-wrap: wrap; gap: 6px">
+                <sc-for list="{{whos}}" as="w" hint-placeholder-count="3">
+                  <button type="button" role="radio" aria-checked="{{w.checked}}" onClick="{{w.pick}}" style="min-height: 36px; padding: 0 14px; border-radius: 99px; border: 1.5px solid {{w.bd}}; background: {{w.bg}}; font: inherit; font-size: 14px; font-weight: {{w.weight}}; color: #17212c; cursor: pointer">{{w.label}}</button>
+                </sc-for>
+              </div>
+              <sc-if value="{{isRotation}}" hint-placeholder-val="{{true}}">
+                <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: #566373">
+                  Ordre :
+                  <sc-for list="{{order}}" as="o" hint-placeholder-count="3">
+                    <span style="display: inline-flex; align-items: center; gap: 6px"><span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 2px; border-radius: 99px; background: #ffffff; border: 1px solid #d7dde5; color: #17212c; font-weight: 600"><span style="width: 22px; height: 22px; border-radius: 50%; background: {{o.color}}; color: #ffffff; display: grid; place-items: center; font-size: 11px; font-weight: 700">{{o.ini}}</span>{{o.name}}</span><span aria-hidden="true">{{o.arrow}}</span></span>
+                  </sc-for>
+                  <span>(glisser pour changer)</span>
+                </span>
+              </sc-if>
+            </div>
+
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px">
+              <span id="fr-lbl-fin" style="font-size: 13px; font-weight: 700; color: #3d4955">S’arrête</span>
+              <div role="radiogroup" aria-labelledby="fr-lbl-fin" style="display: flex; gap: 4px; padding: 3px; background: #dfe7f1; border-radius: 9px">
+                <button type="button" role="radio" aria-checked="true" style="min-height: 32px; padding: 0 12px; border: 0; border-radius: 7px; background: #ffffff; font: inherit; font-size: 13px; font-weight: 700; color: #17212c; box-shadow: 0 1px 2px rgba(20, 32, 48, 0.08)">Jamais</button>
+                <button type="button" role="radio" aria-checked="false" style="min-height: 32px; padding: 0 12px; border: 0; border-radius: 7px; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: #4b5866">À une date</button>
+                <button type="button" role="radio" aria-checked="false" style="min-height: 32px; padding: 0 12px; border: 0; border-radius: 7px; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: #4b5866">Après un nombre de fois</button>
+              </div>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 10px; background: #ffffff; border: 1px solid #d5e0ee">
+              <span style="font-size: 14px; font-weight: 700">{{summary}}</span>
+              <sc-if value="{{hasOcc}}" hint-placeholder-val="{{true}}">
+                <div style="display: flex; flex-wrap: wrap; gap: 6px">
+                  <sc-for list="{{occ}}" as="x" hint-placeholder-count="3">
+                    <span style="display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border-radius: 99px; background: #f1f5fb; font-size: 13px; font-weight: 600; color: #17212c"><span style="min-width: 22px; height: 22px; padding: 0 4px; box-sizing: border-box; border-radius: 99px; background: {{x.color}}; color: #ffffff; display: grid; place-items: center; font-size: 11px; font-weight: 700">{{x.ini}}</span>{{x.date}} · {{x.who}}</span>
+                  </sc-for>
+                </div>
+              </sc-if>
+              <span style="font-size: 13px; color: #566373">{{rule}}</span>
+            </div>
+          </div>
+        </sc-if>
+      </section>
+
+      <p style="margin: 0; font-size: 13px; color: #566373">Créé par Claire le 27 nov. · Déjà faite 14 fois · La carte est recréée dans « À faire » à chaque fois.</p>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 8px; padding: 16px 24px 22px; margin-top: 4px; border-top: 1px solid #e3e8ee">
+      <button type="button" style="min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid #e7a9b9; background: #ffffff; font: inherit; font-size: 14px; font-weight: 700; color: #a3304f">Arrêter la répétition</button>
+      <span style="flex: 1"></span>
+      <a href="VueGlobale.dc.html" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid #d7dde5; background: #ffffff; font-size: 14px; font-weight: 700; color: #17212c; text-decoration: none">Annuler</a>
+      <a href="VueGlobale.dc.html" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px; border-radius: 10px; background: #1f62c4; font-size: 14px; font-weight: 700; color: #ffffff; text-decoration: none">Enregistrer</a>
+    </div>
+  </form>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":760,"height":1240}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { freq: 'semaine', interval: 1, days: { 0: true, 3: true }, base: 'prevu', who: 'tour' };
+  }
+  renderVals() {
+    const s = this.state;
+    const KIDS = [
+      { name: 'Tom', ini: 'T', color: '#047857' }, { name: 'Inès', ini: 'I', color: '#be185d' }, { name: 'Léa', ini: 'L', color: '#7e22ce' }
+    ];
+    const people = [
+      { name: 'Claire', ini: 'C', color: '#c2410c' }, { name: 'Marc', ini: 'M', color: '#1d4ed8' },
+      { name: 'Léa', ini: 'L', color: '#7e22ce', on: true }, { name: 'Tom', ini: 'T', color: '#047857', on: true },
+      { name: 'Inès', ini: 'I', color: '#be185d', on: true }
+    ].map((p) => Object.assign(p, { pressed: p.on ? 'true' : 'false', bd: p.on ? '#1f62c4' : '#d7dde5', bg: p.on ? '#e1ebfa' : '#ffffff' }));
+
+    const seg = (on) => ({ checked: on ? 'true' : 'false', bg: on ? '#ffffff' : 'transparent', weight: on ? '700' : '600', shadow: on ? '0 1px 2px rgba(20, 32, 48, 0.10)' : 'none' });
+    const freqs = [
+      { id: 'once', label: 'Une fois' }, { id: 'jour', label: 'Chaque jour' },
+      { id: 'semaine', label: 'Chaque semaine' }, { id: 'mois', label: 'Chaque mois' }
+    ].map((f) => Object.assign(f, seg(f.id === s.freq), { pick: () => this.setState({ freq: f.id, interval: 1 }) }));
+
+    const bases = [
+      { id: 'prevu', label: 'À dates fixes', hint: 'Les poubelles, le lundi et le jeudi' },
+      { id: 'fini', label: 'Après avoir été finie', hint: 'Changer les draps, 2 semaines après' }
+    ].map((b) => Object.assign(b, { checked: b.id === s.base ? 'true' : 'false', bd: b.id === s.base ? '#1f62c4' : '#d7dde5', pick: () => this.setState({ base: b.id }) }));
+
+    const DAYS = [['L', 'lundi'], ['M', 'mardi'], ['M', 'mercredi'], ['J', 'jeudi'], ['V', 'vendredi'], ['S', 'samedi'], ['D', 'dimanche']];
+    const days = DAYS.map((d, i) => {
+      const on = !!s.days[i];
+      return {
+        short: d[0], full: d[1], pressed: on ? 'true' : 'false',
+        bd: on ? '#1f62c4' : '#c9d4e2', bg: on ? '#1f62c4' : '#ffffff', fg: on ? '#ffffff' : '#3d4955',
+        toggle: () => { const n = Object.assign({}, this.state.days); n[i] = !n[i]; this.setState({ days: n }); }
+      };
+    });
+
+    const whos = [
+      { id: 'tour', label: 'À tour de rôle' }, { id: 'ensemble', label: 'Tous ensemble' }, { id: 'premier', label: 'Le premier qui la prend' }
+    ].map((w) => Object.assign(w, { checked: w.id === s.who ? 'true' : 'false', bd: w.id === s.who ? '#1f62c4' : '#d7dde5', bg: w.id === s.who ? '#e1ebfa' : '#ffffff', weight: w.id === s.who ? '700' : '600', pick: () => this.setState({ who: w.id }) }));
+
+    const n = s.interval;
+    const UNIT = { jour: n > 1 ? 'jours' : 'jour', semaine: n > 1 ? 'semaines' : 'semaine', mois: 'mois', once: '' };
+    const EVERY = { jour: 'Tous les', semaine: 'Toutes les', mois: 'Tous les', once: '' };
+
+    const DAY = 86400000;
+    const today = new Date(2026, 10, 27);
+    const fmt = (d) => d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+    const dates = [];
+    if (s.freq === 'jour') {
+      for (let k = 1; k <= 3; k++) dates.push(new Date(today.getTime() + k * n * DAY));
+    } else if (s.freq === 'semaine') {
+      const monday = new Date(today.getTime() - ((today.getDay() + 6) % 7) * DAY);
+      for (let i = 1; i < 200 && dates.length < 3; i++) {
+        const d = new Date(today.getTime() + i * DAY);
+        const wd = (d.getDay() + 6) % 7;
+        const week = Math.floor(Math.round((d - monday) / DAY) / 7);
+        if (s.days[wd] && week % n === 0) dates.push(d);
+      }
+    } else if (s.freq === 'mois') {
+      for (let m = 0; dates.length < 3 && m < 40; m += n) {
+        const d = new Date(today.getFullYear(), today.getMonth() + m, 5);
+        if (d > today) dates.push(d);
+      }
+    }
+    const whoAt = (k) => {
+      if (s.who === 'tour') return KIDS[k % 3];
+      if (s.who === 'ensemble') return { name: 'les trois', ini: '3', color: '#56636f' };
+      return { name: 'le premier qui la prend', ini: '?', color: '#56636f' };
+    };
+
+    const repeats = s.freq !== 'once';
+    const fixed = s.base === 'prevu';
+    let summary = 'Ne se répète pas.';
+    let rule = '';
+    let occ = [];
+    if (repeats && fixed) {
+      if (s.freq === 'semaine' && !Object.values(s.days).some(Boolean)) {
+        summary = 'Choisis au moins un jour.';
+      } else {
+        summary = 'Les prochaines fois';
+        occ = dates.map((d, k) => { const w = whoAt(k); return { date: fmt(d), who: w.name, ini: w.ini, color: w.color }; });
+      }
+      rule = 'Si elle n’est pas faite à temps, la carte reste en retard et ne se dédouble pas.';
+    } else if (repeats) {
+      const back = new Date(new Date(2026, 10, 30).getTime() + (s.freq === 'jour' ? n : s.freq === 'semaine' ? 7 * n : 30 * n) * DAY);
+      summary = 'Revient ' + n + ' ' + UNIT[s.freq] + ' après avoir été finie.';
+      const w = whoAt(0);
+      occ = [{ date: 'prochaine fois', who: w.name, ini: w.ini, color: w.color }];
+      rule = 'Exemple : finie le lun. 30 nov., elle revient le ' + fmt(back) + '.';
+    }
+
+    return {
+      people: people, freqs: freqs, bases: bases, days: days, whos: whos,
+      repeats: repeats,
+      showDays: s.freq === 'semaine' && fixed,
+      showMonthDay: s.freq === 'mois' && fixed,
+      interval: String(n), everyLabel: EVERY[s.freq], unitLabel: UNIT[s.freq],
+      dec: () => this.setState({ interval: Math.max(1, this.state.interval - 1) }),
+      inc: () => this.setState({ interval: Math.min(12, this.state.interval + 1) }),
+      isRotation: s.who === 'tour',
+      order: KIDS.map((k, i) => Object.assign({}, k, { arrow: i < 2 ? '→' : '' })),
+      summary: summary, occ: occ, hasOcc: occ.length > 0, rule: rule
+    };
+  }
+}
+</script>
+</body>
+</html>

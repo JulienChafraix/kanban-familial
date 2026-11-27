@@ -1,0 +1,563 @@
+<title>Conception du Kanban familial</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout : bandeau commun aux 3 artefacts, puis une colonne de lecture (68ch) ; tableaux et schémas s'élargissent jusqu'à 1120px */
+:root{
+  --bg:#f3f5f8; --surface:#ffffff; --sunk:#e8ecf1; --ink:#17212c; --muted:#566373; --line:#d7dde5;
+  --accent:#1f62c4; --accent-ink:#ffffff; --accent-soft:#e1ebfa;
+  --s-idee:#7650c4; --s-a_faire:#56636f; --s-en_cours:#b56f00; --s-en_attente:#c0375b; --s-fait:#21804a;
+  --s-idee-soft:#efe9fb; --s-a_faire-soft:#eceff3; --s-en_cours-soft:#fcf0db; --s-en_attente-soft:#fbe5eb; --s-fait-soft:#e0f2e7;
+  --yes-bg:#dff1e6; --yes-fg:#1b6b3d; --part-bg:#fbefd8; --part-fg:#865300; --no-bg:#f8e3e7; --no-fg:#9c2c48;
+  --code-bg:#eef1f5;
+  --f-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --f-body:"Figtree","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e141b; --surface:#161e28; --sunk:#111821; --ink:#e3e9f0; --muted:#9aa7b5; --line:#293544;
+  --accent:#73a7f2; --accent-ink:#0a1420; --accent-soft:#1a2b44;
+  --s-idee:#ac8fe8; --s-a_faire:#9aa7b5; --s-en_cours:#f0b23f; --s-en_attente:#f27f9c; --s-fait:#5fca8c;
+  --s-idee-soft:#261d3b; --s-a_faire-soft:#1d2530; --s-en_cours-soft:#33260e; --s-en_attente-soft:#3a1824; --s-fait-soft:#132e1f;
+  --yes-bg:#143322; --yes-fg:#7fd6a2; --part-bg:#36290f; --part-fg:#f2c26b; --no-bg:#3a1822; --no-fg:#f49ab0;
+  --code-bg:#121a23; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0e141b; --surface:#161e28; --sunk:#111821; --ink:#e3e9f0; --muted:#9aa7b5; --line:#293544;
+  --accent:#73a7f2; --accent-ink:#0a1420; --accent-soft:#1a2b44;
+  --s-idee:#ac8fe8; --s-a_faire:#9aa7b5; --s-en_cours:#f0b23f; --s-en_attente:#f27f9c; --s-fait:#5fca8c;
+  --s-idee-soft:#261d3b; --s-a_faire-soft:#1d2530; --s-en_cours-soft:#33260e; --s-en_attente-soft:#3a1824; --s-fait-soft:#132e1f;
+  --yes-bg:#143322; --yes-fg:#7fd6a2; --part-bg:#36290f; --part-fg:#f2c26b; --no-bg:#3a1822; --no-fg:#f49ab0;
+  --code-bg:#121a23; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.6}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+a{color:var(--accent);text-underline-offset:2px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+code{font-family:var(--f-mono);font-size:.86em;background:var(--code-bg);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+
+.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.inner{max-width:1120px;margin:0 auto}
+
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.nav .inner{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding-block:10px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--f-display);font-weight:700;font-size:17px;letter-spacing:-.01em;margin-right:auto}
+.nav ul{display:flex;flex-wrap:wrap;gap:4px;list-style:none;margin:0;padding:0}
+.nav a{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:8px;text-decoration:none;color:var(--muted);font-weight:600;font-size:14px}
+.nav a:hover{background:var(--sunk);color:var(--ink)}
+.nav a[aria-current="page"]{background:var(--accent-soft);color:var(--accent)}
+
+header.top .inner{padding-block:44px 8px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+h1{font-family:var(--f-display);font-size:clamp(32px,5vw,52px);line-height:1.02;letter-spacing:-.025em;margin:0;text-wrap:balance;max-width:18ch}
+.lede{font-size:18px;color:var(--muted);max-width:62ch;margin:16px 0 0}
+
+.brief{margin-top:28px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:900px){.brief{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.brief{grid-template-columns:minmax(0,1fr)}}
+.brief div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
+.brief b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.brief p{margin:0;font-size:15px;line-height:1.45}
+
+.toc{margin-top:22px;display:flex;flex-wrap:wrap;gap:6px}
+.toc a{font-size:13px;font-weight:600;text-decoration:none;color:var(--ink);background:var(--sunk);padding:5px 10px;border-radius:99px}
+.toc a:hover{background:var(--accent-soft);color:var(--accent)}
+
+main section{padding-block:40px 8px;scroll-margin-top:70px}
+h2{font-family:var(--f-display);font-size:clamp(24px,3vw,30px);line-height:1.15;letter-spacing:-.015em;margin:0 0 6px;text-wrap:balance}
+h3{font-size:17px;margin:22px 0 6px}
+.sec-kicker{font-family:var(--f-mono);font-size:12px;color:var(--muted);margin:0 0 4px}
+.prose{max-width:68ch}
+.prose p{margin:10px 0}
+.prose ul,.prose ol{padding-left:22px;margin:10px 0}
+.prose li{margin:5px 0}
+
+.req{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+@media (max-width:640px){.req{grid-template-columns:minmax(0,1fr)}}
+.req div{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:14px 16px;min-width:0}
+.req .id{font-family:var(--f-mono);font-size:12px;font-weight:500;color:var(--accent)}
+.req h3{margin:2px 0 4px;font-size:16px}
+.req p{margin:0;color:var(--muted);font-size:15px}
+
+figure{margin:20px 0 0}
+.fig-scroll{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+figure svg{display:block;width:100%;height:auto;min-width:720px;color:var(--muted)}
+figcaption{font-size:14px;color:var(--muted);margin-top:8px;max-width:72ch}
+.flow text,.arch text{fill:var(--ink);font-family:var(--f-body)}
+.flow .lbl,.arch .lbl{fill:var(--muted);font-size:11.5px}
+.flow .name{font-size:14px;font-weight:700}
+.b-idee{fill:var(--s-idee-soft);stroke:var(--s-idee)}
+.b-a_faire{fill:var(--s-a_faire-soft);stroke:var(--s-a_faire)}
+.b-en_cours{fill:var(--s-en_cours-soft);stroke:var(--s-en_cours)}
+.b-en_attente{fill:var(--s-en_attente-soft);stroke:var(--s-en_attente)}
+.b-fait{fill:var(--s-fait-soft);stroke:var(--s-fait)}
+.wire{stroke:currentColor;stroke-width:1.4;fill:none}
+.wire.dash{stroke-dasharray:4 4}
+.arch .ours{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
+.arch .ha{fill:var(--sunk);stroke:var(--line);stroke-width:1.2}
+.arch .t{font-size:13px;font-weight:700}
+.arch .m{font-family:var(--f-mono);font-size:11px;fill:var(--muted)}
+
+.rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 28px;margin-top:18px}
+@media (max-width:760px){.rules{grid-template-columns:minmax(0,1fr)}}
+.rules div{min-width:0}
+.rules h3{margin:0 0 4px}
+.rules p{margin:0;color:var(--muted);font-size:15px}
+
+.table-scroll{overflow-x:auto;margin-top:16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+thead th{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:700;background:var(--sunk);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+tr.group th{background:var(--bg);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);padding-top:14px}
+td .repo{display:block;font-family:var(--f-mono);font-size:11.5px;color:var(--muted)}
+td.sol{min-width:200px}
+td.sol a{font-weight:700}
+td.verdict{min-width:230px;color:var(--ink)}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.yes{background:var(--yes-bg);color:var(--yes-fg)}
+.part{background:var(--part-bg);color:var(--part-fg)}
+.no{background:var(--no-bg);color:var(--no-fg)}
+.note{font-size:13px;color:var(--muted);margin-top:8px;max-width:80ch}
+
+.bricks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+@media (max-width:900px){.bricks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.bricks{grid-template-columns:minmax(0,1fr)}}
+.bricks div{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--surface);min-width:0}
+.bricks h3{margin:0 0 4px;font-size:15px}
+.bricks p{margin:0;font-size:14px;color:var(--muted)}
+
+.reco{margin-top:18px;border:1.5px solid var(--accent);background:var(--accent-soft);border-radius:14px;padding:18px 20px;max-width:880px}
+.reco h3{margin:0 0 6px;font-family:var(--f-display);font-size:20px}
+.reco p{margin:6px 0}
+td.opt{min-width:170px;font-weight:700}
+tr.chosen td{background:var(--accent-soft)}
+
+.model{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
+@media (max-width:820px){.model{grid-template-columns:minmax(0,1fr)}}
+.model .table-scroll{margin-top:0}
+.model h3{margin:0;padding:12px 12px 4px;font-size:16px}
+.model h3 small{font-weight:500;color:var(--muted);font-size:13px}
+.model td:first-child{font-family:var(--f-mono);font-size:12.5px;white-space:nowrap}
+.model td:last-child{color:var(--muted)}
+
+.views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+@media (max-width:860px){.views{grid-template-columns:minmax(0,1fr)}}
+.views article{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:16px;min-width:0;display:flex;flex-direction:column;gap:6px}
+.views h3{margin:0;font-size:17px}
+.views p{margin:0;font-size:15px;color:var(--muted)}
+.views a.go{margin-top:auto;padding-top:6px;font-weight:700;font-size:14px}
+
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:12px;padding:14px 16px;overflow-x:auto;font-family:var(--f-mono);font-size:13px;line-height:1.55;margin:14px 0 0;max-width:880px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--muted)}
+
+.roadmap{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:10px;max-width:880px}
+.roadmap li{display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:12px 14px}
+.roadmap .ph{font-family:var(--f-mono);font-weight:500;font-size:13px;color:var(--accent)}
+.roadmap h3{margin:0;font-size:16px}
+.roadmap p{margin:2px 0 0;font-size:14.5px;color:var(--muted)}
+
+.questions{counter-reset:q;list-style:none;padding:0;margin:14px 0 0;max-width:880px;display:grid;gap:8px}
+.questions li{border-left:3px solid var(--s-en_cours);background:var(--surface);border-radius:0 10px 10px 0;padding:10px 14px;font-size:15px}
+.questions b{display:block}
+
+.sources{columns:2 320px;column-gap:28px;font-size:14px;padding-left:18px;max-width:1000px}
+.sources li{margin:4px 0;break-inside:avoid}
+
+footer .inner{padding-block:40px 40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);margin-top:40px}
+</style>
+
+<nav class="nav wrap" aria-label="Artefacts du projet">
+  <div class="inner">
+    <span class="brand">
+      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="2" width="6" height="18" rx="2" fill="var(--s-a_faire)"/><rect x="8" y="2" width="6" height="12" rx="2" fill="var(--s-en_cours)"/><rect x="15" y="2" width="6" height="8" rx="2" fill="var(--s-fait)"/></svg>
+      Kanban familial
+    </span>
+    <ul>
+      <li><a href="#" aria-current="page">Conception</a></li>
+      <li><a href="https://claude.ai/artifact/XfVZhizyq7qkLKedVaA5FJ" target="_blank" rel="noopener">Maquettes</a></li>
+      <li><a href="https://claude.ai/artifact/9MYj57GVxeUFBJScfjGQ4h" target="_blank" rel="noopener">Suivi du projet</a></li>
+      <li><a href="https://github.com/JulienChafraix/kanban-familial" target="_blank" rel="noopener">Dépôt GitHub</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="top wrap">
+  <div class="inner">
+    <p class="eyebrow">Conception · v2 · 27 novembre 2026</p>
+    <h1>Conception du Kanban familial</h1>
+    <p class="lede">Un tableau Kanban pour toute la famille, intégré à Home Assistant : plusieurs projets, des tickets confiés à une personne ou à un groupe, et trois façons de regarder le même tableau.</p>
+    <div class="brief">
+      <div><b>Constat</b><p>Aucune solution existante ne couvre à la fois les colonnes, les personnes, les projets et les vues filtrées.</p></div>
+      <div><b>Décision</b><p>Une intégration Home Assistant maison, <code>kanban_familial</code>, avec son panneau et sa carte. Validée le 27/11/2026.</p></div>
+      <div><b>Process</b><p>Idées, À faire, En cours, En attente (avec motif), Fait.</p></div>
+      <div><b>Prochaine étape</b><p>Préparer l’environnement de test et poser le squelette de l’intégration dans le <a href="https://github.com/JulienChafraix/kanban-familial" target="_blank" rel="noopener">dépôt GitHub</a>.</p></div>
+    </div>
+    <nav class="toc" aria-label="Sommaire">
+      <a href="#besoin">Besoin</a><a href="#process">Process</a><a href="#existant">Existant</a><a href="#options">Options</a><a href="#architecture">Architecture</a><a href="#donnees">Données</a><a href="#vues">Vues</a><a href="#droits">Droits</a><a href="#automatisations">Automatisations</a><a href="#feuille-de-route">Feuille de route</a><a href="#questions">Questions ouvertes</a><a href="#sources">Sources</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="inner">
+
+    <section id="besoin">
+      <p class="sec-kicker">1 · Besoin</p>
+      <h2>Quatre exigences</h2>
+      <p class="prose">Elles servent de grille pour juger l’existant (colonnes B1 à B4 du tableau comparatif).</p>
+      <div class="req">
+        <div><span class="id">B1</span><h3>Un process simple</h3><p>Des colonnes de statut : À faire, En cours, En attente, Fait, plus une entrée pour les suggestions.</p></div>
+        <div><span class="id">B2</span><h3>Des personnes et des groupes</h3><p>Membres de la famille paramétrables, tickets assignés à une ou plusieurs personnes, ou à un groupe (parents, enfants).</p></div>
+        <div><span class="id">B3</span><h3>Plusieurs projets</h3><p>Quotidien, projets maison, vacances, école… dans un même outil.</p></div>
+        <div><span class="id">B4</span><h3>Plusieurs vues</h3><p>Vue globale, vue par projet, vue par personne ou par groupe.</p></div>
+      </div>
+    </section>
+
+    <section id="process">
+      <p class="sec-kicker">2 · Process</p>
+      <h2>Cinq colonnes, des règles courtes</h2>
+      <figure>
+        <div class="fig-scroll">
+          <svg class="flow" viewBox="0 0 960 230" role="img" aria-label="Cycle de vie d'un ticket : une idée validée passe en À faire, puis En cours, puis Fait ; un ticket en cours peut être mis En attente avec un motif puis débloqué ; une idée peut être écartée et un ticket fait est archivé après 14 jours.">
+            <defs>
+              <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+            </defs>
+            <rect class="b-idee" x="10" y="40" width="150" height="52" rx="10" stroke-width="1.6"/>
+            <text class="name" x="85" y="71" text-anchor="middle">Idées</text>
+            <rect class="b-a_faire" x="230" y="40" width="150" height="52" rx="10" stroke-width="1.6"/>
+            <text class="name" x="305" y="71" text-anchor="middle">À faire</text>
+            <rect class="b-en_cours" x="450" y="40" width="150" height="52" rx="10" stroke-width="1.6"/>
+            <text class="name" x="525" y="71" text-anchor="middle">En cours</text>
+            <rect class="b-en_attente" x="450" y="160" width="150" height="52" rx="10" stroke-width="1.6"/>
+            <text class="name" x="525" y="191" text-anchor="middle">En attente</text>
+            <rect class="b-fait" x="800" y="40" width="150" height="52" rx="10" stroke-width="1.6"/>
+            <text class="name" x="875" y="71" text-anchor="middle">Fait</text>
+
+            <line class="wire" x1="162" y1="66" x2="226" y2="66" marker-end="url(#ah)"/>
+            <text class="lbl" x="195" y="58" text-anchor="middle">validée</text>
+            <text class="lbl" x="195" y="84" text-anchor="middle">(un parent)</text>
+            <line class="wire" x1="382" y1="66" x2="446" y2="66" marker-end="url(#ah)"/>
+            <text class="lbl" x="415" y="58" text-anchor="middle">commencé</text>
+            <line class="wire" x1="602" y1="66" x2="796" y2="66" marker-end="url(#ah)"/>
+            <text class="lbl" x="700" y="58" text-anchor="middle">terminé</text>
+            <line class="wire" x1="505" y1="94" x2="505" y2="156" marker-end="url(#ah)"/>
+            <text class="lbl" x="497" y="130" text-anchor="end">bloqué : motif obligatoire</text>
+            <line class="wire" x1="545" y1="158" x2="545" y2="96" marker-end="url(#ah)"/>
+            <text class="lbl" x="553" y="130">débloqué</text>
+            <line class="wire dash" x1="85" y1="94" x2="85" y2="146" marker-end="url(#ah)"/>
+            <text class="lbl" x="85" y="164" text-anchor="middle">écartée</text>
+            <line class="wire dash" x1="875" y1="94" x2="875" y2="146" marker-end="url(#ah)"/>
+            <text class="lbl" x="875" y="164" text-anchor="middle">archivé après 14 jours</text>
+          </svg>
+        </div>
+        <figcaption>Un ticket avance de gauche à droite. « En attente » ne sert qu’à ce qui est bloqué par quelqu’un ou quelque chose d’extérieur, et dit toujours pourquoi.</figcaption>
+      </figure>
+      <div class="rules">
+        <div><h3>Idées, la boîte à suggestions</h3><p>Tout le monde peut proposer, enfants compris. Un parent valide (le ticket passe en À faire) ou écarte. C’est notre réponse au « suggestions possibles ».</p></div>
+        <div><h3>En attente exige un motif</h3><p>« Plombier le 4 décembre », « pièce commandée ». Une date de relance facultative remet le ticket en avant le jour venu.</p></div>
+        <div><h3>Assigné à un groupe : qui veut le prend</h3><p>Un ticket confié aux « Enfants » apparaît chez chacun ; le premier qui clique « Je m’en occupe » en devient responsable.</p></div>
+        <div><h3>Fait se vide tout seul</h3><p>Les tickets faits restent visibles 14 jours (réglable), puis passent dans l’historique. Le tableau reste lisible.</p></div>
+        <div><h3>Limite d’en-cours, en option</h3><p>Par exemple trois tickets En cours par personne, pour finir avant de commencer. Désactivée par défaut.</p></div>
+        <div><h3>Tickets récurrents : une carte à la fois</h3><p>Poubelles, draps, devoirs. Une seule carte ouverte par tâche : quand elle passe en Fait, la suivante arrive en À faire, à sa date fixe ou N jours après. En retard, elle le reste, sans doublon. Rotation possible entre les enfants (phase 3).</p></div>
+      </div>
+    </section>
+
+    <section id="existant">
+      <p class="sec-kicker">3 · Existant</p>
+      <h2>Ce que Home Assistant et sa communauté proposent déjà</h2>
+      <h3>Briques natives de Home Assistant</h3>
+      <p class="prose">Aucune n’est un Kanban, mais ce sont les pièces sur lesquelles construire.</p>
+      <div class="bricks">
+        <div><h3>To-do list (<code>todo</code>)</h3><p>Brique native depuis 2023.11 : une entité par liste, éléments avec titre, description, échéance et deux états seulement (à faire, terminé). Actions <code>todo.add_item</code>, <code>update_item</code>, <code>remove_item</code>, <code>get_items</code>, <code>remove_completed_items</code> ; déclencheurs élément ajouté, terminé, supprimé.</p></div>
+        <div><h3>Local To-do et Shopping list</h3><p>Listes stockées dans Home Assistant ; la liste de courses se remplit à la voix avec Assist.</p></div>
+        <div><h3>Carte « Liste de tâches »</h3><p>Affiche une liste <code>todo</code> dans un tableau de bord. Une liste par carte, pas de colonnes.</p></div>
+        <div><h3>Fournisseurs de listes</h3><p>Google Tasks, Todoist, CalDAV (Nextcloud), AnyList, Bring!, Habitica, listes Alexa (2026.7)… exposés en entités <code>todo</code>. Données hors de la maison ; avec Todoist, terminer un élément le fait disparaître de Home Assistant.</p></div>
+        <div><h3>Personnes et utilisateurs</h3><p>Les entités <code>person.*</code> et les comptes HA donnent l’identité des membres, leur présence et leur téléphone pour les notifications.</p></div>
+        <div><h3>Calendrier, étiquettes, Assist</h3><p>Un calendrier local pour les échéances, les étiquettes pour classer, Assist pour ajouter un ticket à la voix.</p></div>
+      </div>
+
+      <h3>Solutions communautaires et applications reliées</h3>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th scope="col">Solution</th><th scope="col">Type</th><th scope="col">B1 colonnes</th><th scope="col">B2 personnes</th><th scope="col">B3 projets</th><th scope="col">B4 vues</th><th scope="col">Maturité</th><th scope="col">Verdict</th></tr></thead>
+          <tbody>
+            <tr class="group"><th colspan="8" scope="colgroup">Kanban dans Home Assistant (HACS)</th></tr>
+            <tr><td class="sol"><a href="https://community.home-assistant.io/t/hakanban-a-trello-style-kanban-board-that-runs-inside-home-assistant-alpha/1014226" target="_blank" rel="noopener">Hakanban</a><span class="repo">neilellis/hakanban</span></td><td>Intégration, panneau et carte</td><td><span class="pill yes">Oui</span></td><td><span class="pill no">Non</span></td><td><span class="pill yes">Oui</span></td><td><span class="pill part">Partiel</span></td><td>Alpha, juin 2026</td><td class="verdict">Le plus proche : un tableau par projet, une colonne = une liste <code>todo</code>, étiquettes, échéances, glisser-déposer. Pas d’assignation annoncée, pas de vue transversale.</td></tr>
+            <tr><td class="sol"><a href="https://community.home-assistant.io/t/todo-kanban-card-drag-items-between-your-to-do-lists/1022964" target="_blank" rel="noopener">Todo Kanban Card</a><span class="repo">DennisdeBest/HaTodoKanbanCard</span></td><td>Carte</td><td><span class="pill yes">Oui</span></td><td><span class="pill no">Non</span></td><td><span class="pill no">Non</span></td><td><span class="pill no">Non</span></td><td>Jeune, août 2026, dépôt perso HACS</td><td class="verdict">Chaque liste devient une colonne : pratique pour déplacer, mais les colonnes « consomment » les listes, donc pas de projets.</td></tr>
+            <tr><td class="sol"><a href="https://community.home-assistant.io/t/powertodoist-card-lists-kanbans-and-much-more/583251" target="_blank" rel="noopener">PowerTodoist-card</a></td><td>Carte</td><td><span class="pill part">Partiel</span></td><td><span class="pill part">Partiel</span></td><td><span class="pill yes">Oui</span></td><td><span class="pill part">Partiel</span></td><td>Dans HACS</td><td class="verdict">Mises en page Kanban, mais tout repose sur Todoist (cloud, abonnement pour le partage).</td></tr>
+
+            <tr class="group"><th colspan="8" scope="colgroup">Tâches et corvées familiales (HACS)</th></tr>
+            <tr><td class="sol"><a href="https://community.home-assistant.io/t/home-tasks-local-task-management-for-the-whole-household/1022638" target="_blank" rel="noopener">Home Tasks</a><span class="repo">L3t4l3s/home-tasks</span></td><td>Intégration et carte</td><td><span class="pill no">Non</span></td><td><span class="pill yes">Oui</span></td><td><span class="pill yes">Oui</span></td><td><span class="pill part">Partiel</span></td><td>Utilisée au quotidien par son auteur, août 2026</td><td class="verdict">Très bonne sur l’assignation (pastilles par personne), priorités, sous-tâches, récurrence. Listes et sections, pas de colonnes de statut.</td></tr>
+            <tr><td class="sol"><a href="https://community.home-assistant.io/t/better-todo-flexible-recurring-tasks-habits-household-rotation-for-ha/1022821" target="_blank" rel="noopener">Better ToDo</a><span class="repo">Timmes123/ha-better-todo</span></td><td>Intégration et carte</td><td><span class="pill no">Non</span></td><td><span class="pill yes">Oui</span></td><td><span class="pill yes">Oui</span></td><td><span class="pill yes">Oui</span></td><td>v0.6.1 stable, sept. 2026</td><td class="verdict">Assignation à des <code>person</code>, rotation, filtre « assigné à moi ». Vue Kanban annoncée sur sa feuille de route : à réévaluer si elle sort.</td></tr>
+            <tr><td class="sol"><a href="https://community.home-assistant.io/t/kidschores-family-chore-management-integration/827719" target="_blank" rel="noopener">KidsChores</a>, <a href="https://community.home-assistant.io/t/taskmate-family-chore-rewards-integration-now-in-hacs-default/1023281" target="_blank" rel="noopener">TaskMate</a>, <a href="https://community.home-assistant.io/t/choreops-level-up-your-household-tasks/995326" target="_blank" rel="noopener">ChoreOps</a></td><td>Corvées, points, récompenses</td><td><span class="pill no">Non</span></td><td><span class="pill yes">Oui</span></td><td><span class="pill no">Non</span></td><td><span class="pill part">Partiel</span></td><td>Actives (TaskMate v7.4, oct. 2026 ; ChoreOps 1.0)</td><td class="verdict">Faites pour motiver les enfants (points, validation parentale). Un complément possible, pas un Kanban de projets.</td></tr>
+
+            <tr class="group"><th colspan="8" scope="colgroup">Applications externes reliées à Home Assistant</th></tr>
+            <tr><td class="sol"><a href="https://vikunja.io/docs/integrations" target="_blank" rel="noopener">Vikunja</a><span class="repo">add-on + joeShuff/vikunja-homeassistant</span></td><td>Appli de tâches auto-hébergée</td><td><span class="pill yes">Oui</span></td><td><span class="pill yes">Oui</span></td><td><span class="pill yes">Oui</span></td><td><span class="pill yes">Oui</span></td><td>Mature ; add-on HA OS</td><td class="verdict">Coche tout (projets, vue Kanban, assignés, équipes, filtres), mais vit à côté de HA : comptes séparés, interface non native, seules les listes remontent en <code>todo</code>.</td></tr>
+            <tr><td class="sol"><a href="https://community.home-assistant.io/t/donetick-a-user-friendly-task-and-chore-management-addon/749772" target="_blank" rel="noopener">Donetick</a><span class="repo">donetick/hassio-addons</span></td><td>Corvées et tâches, add-on</td><td><span class="pill no">Non</span></td><td><span class="pill yes">Oui</span></td><td><span class="pill part">Partiel</span></td><td><span class="pill part">Partiel</span></td><td>Active</td><td class="verdict">Cercles familiaux, assignation et rotation côté Donetick ; une liste <code>todo</code> par utilisateur dans HA. Orienté corvées récurrentes.</td></tr>
+            <tr><td class="sol"><a href="https://github.com/custom-components/grocy" target="_blank" rel="noopener">Grocy</a><span class="repo">add-on + custom-components/grocy</span></td><td>Gestion du foyer</td><td><span class="pill no">Non</span></td><td><span class="pill part">Partiel</span></td><td><span class="pill no">Non</span></td><td><span class="pill no">Non</span></td><td>Mature</td><td class="verdict">Stocks, courses, corvées et tâches exposés en capteurs. Hors sujet pour un Kanban.</td></tr>
+            <tr><td class="sol"><a href="https://kanboard.discourse.group/t/new-home-assistant-integration-for-kanboard-hakboard-feedback-welcome/3570" target="_blank" rel="noopener">Kanboard via HAKboard</a><span class="repo">aktive/hakboard</span></td><td>Pont en lecture</td><td><span class="pill yes">Oui</span></td><td><span class="pill yes">Oui</span></td><td><span class="pill yes">Oui</span></td><td><span class="pill no">Non</span></td><td>Pré-version, déc. 2025</td><td class="verdict">Le Kanban reste dans Kanboard ; HA ne lit que des compteurs par projet et par personne.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Également repérés : Chore Helper, Chore Calendar, Choremander (corvées récurrentes), Vikunja Task Hub (carte de tâches Vikunja), ProgressCove (appli externe payante, bêta). Évaluations faites sur les annonces et la documentation publiques ; le ticket « Tester Hakanban et Home Tasks » du suivi sert à les confirmer avant de développer.</p>
+    </section>
+
+    <section id="options">
+      <p class="sec-kicker">4 · Options</p>
+      <h2>Quatre manières d’y arriver</h2>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th scope="col">Option</th><th scope="col">Besoins couverts</th><th scope="col">Dans HA</th><th scope="col">Effort</th><th scope="col">Risques</th></tr></thead>
+          <tbody>
+            <tr><td class="opt">A · Hakanban + conventions</td><td>B1, B3 ; personnes simulées par étiquettes (« @Léa »)</td><td>Natif</td><td>Faible</td><td>Alpha, ruptures possibles ; pas de groupes ni de vue par personne fiable.</td></tr>
+            <tr><td class="opt">B · Vikunja en add-on</td><td>B1 à B4</td><td>À côté (panneau web)</td><td>Faible</td><td>Deux outils, deux jeux de comptes ; enfants moins autonomes ; intégration HA limitée aux listes.</td></tr>
+            <tr><td class="opt">C · Contribuer à Better ToDo</td><td>B2 à B4, B1 si la vue Kanban aboutit</td><td>Natif</td><td>Moyen</td><td>Dépend du calendrier et des choix du mainteneur.</td></tr>
+            <tr class="chosen"><td class="opt">D · Intégration maison</td><td>B1 à B4, sur mesure</td><td>Natif</td><td>Élevé</td><td>Temps de développement et maintenance à notre charge.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="reco">
+        <h3>Décision : option D, validée le 27 novembre 2026</h3>
+        <p>Une intégration <code>kanban_familial</code> installée par HACS, qui garde ses données dans Home Assistant et s’appuie sur les briques natives : <code>person</code> pour les membres, <code>todo</code> et <code>calendar</code> pour Assist et les échéances, événements et actions pour les automatisations. Le modèle « une colonne de statut, des projets, des personnes » est celui qui manque à toutes les solutions recensées.</p>
+        <p>Le code et cette conception vivent dans un dépôt GitHub privé, <a href="https://github.com/JulienChafraix/kanban-familial" target="_blank" rel="noopener">JulienChafraix/kanban-familial</a>. Pour l’installer par HACS, il faudra un dépôt public, ou bien une installation manuelle (voir les questions ouvertes).</p>
+        <p>Plan B si le développement s’enlise : Vikunja en add-on, affiché dans un panneau. On garde le même process et les mêmes vues, avec une intégration moins fine.</p>
+      </div>
+    </section>
+
+    <section id="architecture">
+      <p class="sec-kicker">5 · Architecture</p>
+      <h2>Comment les pièces se parlent</h2>
+      <figure>
+        <div class="fig-scroll">
+          <svg class="arch" viewBox="0 0 960 425" role="img" aria-label="Le navigateur et l'app Companion affichent le panneau Kanban, qui parle en WebSocket à l'intégration kanban_familial. L'intégration lit et écrit son stockage, associe les membres aux entités person, expose des entités todo, sensor et calendar utilisées par Assist, et des actions et événements utilisés par les automatisations, qui notifient les téléphones.">
+            <defs>
+              <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+            </defs>
+            <rect class="ha" x="15" y="20" width="210" height="46" rx="10"/><text class="t" x="120" y="48" text-anchor="middle">Navigateur, tablette murale</text>
+            <rect class="ha" x="255" y="20" width="210" height="46" rx="10"/><text class="t" x="360" y="48" text-anchor="middle">App Companion</text>
+            <rect class="ha" x="495" y="20" width="210" height="46" rx="10"/><text class="t" x="600" y="48" text-anchor="middle">Assist (voix)</text>
+            <rect class="ha" x="735" y="20" width="210" height="46" rx="10"/><text class="t" x="840" y="48" text-anchor="middle">Automatisations</text>
+
+            <rect class="ours" x="15" y="120" width="450" height="70" rx="10"/>
+            <text class="t" x="240" y="150" text-anchor="middle">Panneau « Kanban » et carte Lovelace</text>
+            <text class="lbl" x="240" y="170" text-anchor="middle">vues globale · projet · personne / groupe</text>
+            <rect class="ours" x="495" y="120" width="210" height="70" rx="10"/>
+            <text class="t" x="600" y="140" text-anchor="middle">Entités exposées</text>
+            <text class="m" x="600" y="157" text-anchor="middle">todo.kanban_&lt;projet&gt;</text>
+            <text class="m" x="600" y="171" text-anchor="middle">sensor.kanban_&lt;membre&gt;_*</text>
+            <text class="m" x="600" y="185" text-anchor="middle">calendar.kanban_echeances</text>
+            <rect class="ours" x="735" y="120" width="210" height="70" rx="10"/>
+            <text class="t" x="840" y="140" text-anchor="middle">Actions et événements</text>
+            <text class="m" x="840" y="160" text-anchor="middle">kanban_familial.*</text>
+            <text class="m" x="840" y="176" text-anchor="middle">kanban_familial_ticket_*</text>
+
+            <rect class="ours" x="15" y="250" width="930" height="56" rx="10"/>
+            <text class="t" x="480" y="274" text-anchor="middle">Intégration kanban_familial</text>
+            <text class="lbl" x="480" y="293" text-anchor="middle">règles du process · droits parents / enfants · historique · temps réel</text>
+
+            <rect class="ha" x="15" y="360" width="450" height="50" rx="10"/>
+            <text class="t" x="240" y="381" text-anchor="middle">.storage/kanban_familial</text>
+            <text class="lbl" x="240" y="399" text-anchor="middle">inclus dans les sauvegardes Home Assistant</text>
+            <rect class="ha" x="495" y="360" width="210" height="50" rx="10"/><text class="t" x="600" y="390" text-anchor="middle">person.* ↔ membres</text>
+            <rect class="ha" x="735" y="360" width="210" height="50" rx="10"/><text class="t" x="840" y="390" text-anchor="middle">notify.mobile_app_*</text>
+
+            <line class="wire" x1="120" y1="68" x2="120" y2="116" marker-end="url(#ah2)"/><text class="lbl" x="128" y="97">affiche</text>
+            <line class="wire" x1="360" y1="68" x2="360" y2="116" marker-end="url(#ah2)"/><text class="lbl" x="368" y="97">affiche</text>
+            <line class="wire" x1="600" y1="68" x2="600" y2="116" marker-end="url(#ah2)"/><text class="lbl" x="608" y="97">ajoute un ticket</text>
+            <line class="wire" x1="840" y1="68" x2="840" y2="116" marker-end="url(#ah2)"/><text class="lbl" x="832" y="97" text-anchor="end">appellent, écoutent</text>
+            <line class="wire" x1="240" y1="192" x2="240" y2="246" marker-start="url(#ah2)" marker-end="url(#ah2)"/><text class="lbl" x="248" y="224">WebSocket : lecture, écriture, temps réel</text>
+            <line class="wire" x1="600" y1="192" x2="600" y2="246" marker-start="url(#ah2)" marker-end="url(#ah2)"/><text class="lbl" x="608" y="224">reflètent le tableau</text>
+            <line class="wire" x1="840" y1="192" x2="840" y2="246" marker-start="url(#ah2)" marker-end="url(#ah2)"/><text class="lbl" x="832" y="224" text-anchor="end">déclenchent, émettent</text>
+            <line class="wire" x1="240" y1="308" x2="240" y2="356" marker-start="url(#ah2)" marker-end="url(#ah2)"/><text class="lbl" x="248" y="337">lit, écrit</text>
+            <line class="wire" x1="600" y1="308" x2="600" y2="356" marker-end="url(#ah2)"/><text class="lbl" x="608" y="337">associe</text>
+            <line class="wire" x1="840" y1="308" x2="840" y2="356" marker-end="url(#ah2)"/><text class="lbl" x="848" y="337">notifie</text>
+          </svg>
+        </div>
+        <figcaption>En bleu, ce que le projet développe ; en gris, ce que Home Assistant fournit déjà. Tout reste dans la maison : pas de service cloud.</figcaption>
+      </figure>
+      <div class="prose">
+        <p>Le panneau est le seul endroit où l’on manipule le tableau complet. Les entités servent de façade standard : Assist peut ajouter « réparer le vélo » à la liste Maison, un tableau de bord peut afficher <code>sensor.kanban_lea_en_cours</code>, une automatisation peut réagir au passage d’un ticket en Fait.</p>
+        <p>Le panneau et la carte sont écrits en Lit, comme le frontend de Home Assistant, et prennent ses variables de thème : clair, sombre et couleur principale suivent les réglages de chacun.</p>
+      </div>
+    </section>
+
+    <section id="donnees">
+      <p class="sec-kicker">6 · Données</p>
+      <h2>Le modèle</h2>
+      <div class="model">
+        <div class="table-scroll"><h3>Ticket</h3><table><tbody>
+          <tr><td>titre</td><td>texte, obligatoire</td></tr>
+          <tr><td>description</td><td>texte riche (markdown)</td></tr>
+          <tr><td>projet</td><td>→ Projet, obligatoire</td></tr>
+          <tr><td>statut</td><td>idee · a_faire · en_cours · en_attente · fait</td></tr>
+          <tr><td>assignes</td><td>→ Membres (0 à n)</td></tr>
+          <tr><td>groupe</td><td>→ Groupe (facultatif) : « qui veut le prend »</td></tr>
+          <tr><td>priorite</td><td>basse · normale · haute</td></tr>
+          <tr><td>echeance</td><td>date, heure facultative ; alimente le calendrier</td></tr>
+          <tr><td>etiquettes</td><td>liste libre</td></tr>
+          <tr><td>attente</td><td>motif (obligatoire en En attente), relance_le</td></tr>
+          <tr><td>ordre</td><td>position dans la colonne</td></tr>
+          <tr><td>recurrence</td><td>→ Règle de récurrence (facultative), numéro d’occurrence</td></tr>
+          <tr><td>historique</td><td>cree_par, cree_le, maj_le, fait_le</td></tr>
+        </tbody></table></div>
+        <div style="display:grid;gap:14px;min-width:0">
+          <div class="table-scroll"><h3>Membre</h3><table><tbody>
+            <tr><td>prenom</td><td>texte</td></tr>
+            <tr><td>couleur, avatar</td><td>couleur, initiales ou photo</td></tr>
+            <tr><td>role</td><td>parent · enfant</td></tr>
+            <tr><td>person</td><td><code>person.*</code> facultative (compte HA, téléphone)</td></tr>
+          </tbody></table></div>
+          <div class="table-scroll"><h3>Groupe <small>Parents, Enfants, Tout le monde par défaut</small></h3><table><tbody>
+            <tr><td>nom</td><td>texte</td></tr>
+            <tr><td>membres</td><td>→ Membres ; les groupes par défaut suivent le rôle</td></tr>
+          </tbody></table></div>
+          <div class="table-scroll"><h3>Projet</h3><table><tbody>
+            <tr><td>nom, icone, couleur</td><td>ex. Vacances, <code>mdi:beach</code>, sarcelle</td></tr>
+            <tr><td>archive</td><td>oui / non</td></tr>
+          </tbody></table></div>
+          <div class="table-scroll"><h3>Règle de récurrence <small>une carte ouverte à la fois</small></h3><table><tbody>
+            <tr><td>regle</td><td>RRULE (RFC 5545) : jour, semaine (avec les jours), mois ; intervalle</td></tr>
+            <tr><td>base</td><td>dates_fixes · apres_fin (N jours après « Fait »)</td></tr>
+            <tr><td>qui</td><td>tour_de_role (ordre des membres) · ensemble · premier</td></tr>
+            <tr><td>fin</td><td>jamais · le (date) · apres (nombre de fois)</td></tr>
+            <tr><td>modele</td><td>titre, projet, description et échéance horaire copiés à chaque carte</td></tr>
+            <tr><td>prochaine</td><td>date et membre de la prochaine carte, calculés par l’intégration</td></tr>
+          </tbody></table></div>
+          <div class="table-scroll"><h3>Vue enregistrée</h3><table><tbody>
+            <tr><td>filtres</td><td>projets, membres ou groupe</td></tr>
+            <tr><td>regroupement</td><td>aucun · projet · personne</td></tr>
+          </tbody></table></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vues">
+      <p class="sec-kicker">7 · Vues</p>
+      <h2>Un seul tableau, trois regards</h2>
+      <p class="prose">Techniquement, c’est la même vue avec deux réglages : <em>quels tickets</em> (filtres projets et personnes) et <em>comment les ranger</em> (en couloirs par projet ou par personne). Chaque combinaison peut être enregistrée et épinglée.</p>
+      <div class="views">
+        <article><h3>Vue globale</h3><p>Tous les projets, toutes les personnes. Chaque carte porte la pastille de son projet et les avatars des assignés. Couloirs par projet en option.</p><a class="go" href="https://claude.ai/artifact/XfVZhizyq7qkLKedVaA5FJ#artboard-VueGlobale" target="_blank" rel="noopener">Voir la maquette</a></article>
+        <article><h3>Vue par projet</h3><p>Un projet choisi (Vacances, Maison…), son avancement et ses membres. Couloirs par personne pour voir qui porte quoi.</p><a class="go" href="https://claude.ai/artifact/XfVZhizyq7qkLKedVaA5FJ#artboard-VueProjet" target="_blank" rel="noopener">Voir la maquette</a></article>
+        <article><h3>Vue par personne ou groupe</h3><p>Une personne, plusieurs, ou un groupe comme Enfants : un couloir par personne, plus les tickets du groupe à prendre. À l’ouverture, chacun arrive sur « Mes tâches ».</p><a class="go" href="https://claude.ai/artifact/XfVZhizyq7qkLKedVaA5FJ#artboard-VuePersonne" target="_blank" rel="noopener">Voir la maquette</a></article>
+      </div>
+      <p class="prose" style="margin-top:14px"><b>Mode enfants.</b> Quand on choisit le groupe Enfants ou un enfant, ou quand un enfant est connecté, la vue passe dans un habillage pour eux : grands avatars, pictos de projet, colonnes « Mes idées », « Je m’y mets », « Bravo, fini ! », un « C’est moi » par enfant sur les tâches à prendre, et des étoiles de la semaine, que chacun ne voit que pour lui. Un parent peut l’éteindre. <a href="https://claude.ai/artifact/XfVZhizyq7qkLKedVaA5FJ#artboard-VueEnfants" target="_blank" rel="noopener">Voir la maquette</a>.</p>
+      <p class="prose" style="margin-top:14px">Autres écrans maquettés : <a href="https://claude.ai/artifact/XfVZhizyq7qkLKedVaA5FJ#artboard-FicheTicket" target="_blank" rel="noopener">fiche ticket</a>, <a href="https://claude.ai/artifact/XfVZhizyq7qkLKedVaA5FJ#artboard-FicheRecurrente" target="_blank" rel="noopener">tâche récurrente</a>,<a href="https://claude.ai/artifact/XfVZhizyq7qkLKedVaA5FJ#artboard-Parametres" target="_blank" rel="noopener">paramètres</a> (membres, groupes, projets) et <a href="https://claude.ai/artifact/XfVZhizyq7qkLKedVaA5FJ#artboard-Mobile" target="_blank" rel="noopener">téléphone</a>.</p>
+    </section>
+
+    <section id="droits">
+      <p class="sec-kicker">8 · Droits</p>
+      <h2>Parents et enfants</h2>
+      <p class="prose">Le rôle vient du membre lié à l’utilisateur Home Assistant connecté. Le panneau masque ce qui n’est pas permis, et l’intégration le refuse de toute façon.</p>
+      <div class="table-scroll" style="max-width:720px">
+        <table>
+          <thead><tr><th scope="col">Action</th><th scope="col">Parent</th><th scope="col">Enfant</th></tr></thead>
+          <tbody>
+            <tr><td>Proposer une idée</td><td><span class="pill yes">Oui</span></td><td><span class="pill yes">Oui</span></td></tr>
+            <tr><td>Valider ou écarter une idée</td><td><span class="pill yes">Oui</span></td><td><span class="pill no">Non</span></td></tr>
+            <tr><td>Créer un ticket directement</td><td><span class="pill yes">Oui</span></td><td><span class="pill part">Réglable</span></td></tr>
+            <tr><td>Déplacer ses propres tickets</td><td><span class="pill yes">Oui</span></td><td><span class="pill yes">Oui</span></td></tr>
+            <tr><td>Prendre un ticket de son groupe</td><td><span class="pill yes">Oui</span></td><td><span class="pill yes">Oui</span></td></tr>
+            <tr><td>Modifier ou supprimer n’importe quel ticket</td><td><span class="pill yes">Oui</span></td><td><span class="pill no">Non</span></td></tr>
+            <tr><td>Gérer membres, groupes et projets</td><td><span class="pill yes">Oui</span> (admin HA)</td><td><span class="pill no">Non</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="automatisations">
+      <p class="sec-kicker">9 · Automatisations</p>
+      <h2>Ce que Home Assistant pourra en faire</h2>
+      <div class="prose">
+        <ul>
+          <li><b>Actions</b> : <code>kanban_familial.create_ticket</code>, <code>move_ticket</code>, <code>assign_ticket</code>, <code>archive_done</code>.</li>
+          <li><b>Événements</b> : <code>kanban_familial_ticket_created</code>, <code>_moved</code>, <code>_assigned</code>, avec le ticket, l’ancien et le nouveau statut.</li>
+          <li><b>Entités</b> : une liste <code>todo</code> par projet (ajouter = créer en À faire, cocher = passer en Fait), des compteurs par membre, un calendrier des échéances.</li>
+        </ul>
+      </div>
+<pre><code><span class="c"># Les poubelles sont une tâche récurrente, sans automatisation.</span>
+<span class="c"># L'automatisation sert aux tickets déclenchés par la maison :</span>
+<span class="c"># quand le lave-linge a fini, un ticket pour le groupe Enfants.</span>
+automation:
+  - alias: "Kanban – étendre le linge"
+    triggers:
+      - trigger: state
+        entity_id: sensor.lave_linge_etat
+        to: "termine"
+    actions:
+      - action: kanban_familial.create_ticket
+        data:
+          titre: "Étendre le linge"
+          projet: quotidien
+          groupe: enfants
+          echeance: "{{ now().date() }}"</code></pre>
+    </section>
+
+    <section id="feuille-de-route">
+      <p class="sec-kicker">10 · Feuille de route</p>
+      <h2>Cinq phases</h2>
+      <p class="prose">Le détail, ticket par ticket, est dans le <a href="https://claude.ai/artifact/9MYj57GVxeUFBJScfjGQ4h" target="_blank" rel="noopener">suivi du projet</a>.</p>
+      <ol class="roadmap">
+        <li><span class="ph">P0</span><div><h3>Cadrage</h3><p>Conception, maquettes, choix de l’intégration maison, dépôt GitHub, validation en famille, environnement de test, essai des solutions existantes.</p></div></li>
+        <li><span class="ph">P1</span><div><h3>MVP</h3><p>Intégration, stockage, membres, groupes et projets, tickets, panneau avec les trois vues, temps réel, droits.</p></div></li>
+        <li><span class="ph">P2</span><div><h3>Intégration Home Assistant</h3><p>Entités <code>todo</code>, capteurs et calendrier, actions et événements, notifications.</p></div></li>
+        <li><span class="ph">P3</span><div><h3>Confort famille</h3><p>Carte pour tablette murale, mode enfants, boîte à idées avec validation, tickets récurrents avec rotation.</p></div></li>
+        <li><span class="ph">P4</span><div><h3>Mise en service</h3><p>Tests, intégration continue, paquet HACS, installation sur le Home Assistant de la maison.</p></div></li>
+      </ol>
+      <p class="prose"><b>Pour plus tard :</b> une intégration avec Capte Diem, notée le 27/11/2026. Son périmètre reste à définir. Elle figure dans la colonne Idées du suivi.</p>
+    </section>
+
+    <section id="questions">
+      <p class="sec-kicker">11 · Questions ouvertes</p>
+      <h2>À trancher ensemble</h2>
+      <ol class="questions">
+        <li><b>Quelle installation de Home Assistant ?</b>OS, Supervised, Container ou Core : les add-ons n’existent qu’avec OS et Supervised.</li>
+        <li><b>Qui fait partie de la famille dans l’outil ?</b>Prénoms, rôles, et si les plus jeunes lisent (sinon : avatars et icônes en priorité).</li>
+        <li><b>Les enfants créent-ils des tickets directement</b>ou passent-ils tous par la boîte à idées ?</li>
+        <li><b>Où sera affiché le tableau ?</b>Tablette murale, ordinateur, téléphones : cela fixe la priorité entre panneau et carte.</li>
+        <li><b>Des étoiles en mode enfants ?</b>Elles motivent, mais on peut préférer un simple « Bravo » sans compteur.</li>
+        <li><b>Dépôt public au moment de l’installation ?</b>HACS n’installe que depuis un dépôt public. Sinon, on copie l’intégration à la main dans <code>custom_components</code>.</li>
+      </ol>
+      <p class="prose" style="margin-top:14px"><b>Tranché le 27/11/2026 :</b> on part sur l’intégration maison (option D), avec un dépôt GitHub. Vikunja reste le plan B.</p>
+    </section>
+
+    <section id="sources">
+      <p class="sec-kicker">12 · Sources</p>
+      <h2>Sources consultées le 27 novembre 2026</h2>
+      <ul class="sources">
+        <li><a href="https://www.home-assistant.io/integrations/todo/" target="_blank" rel="noopener">Home Assistant : To-do list</a></li>
+        <li><a href="https://www.home-assistant.io/integrations/local_todo/" target="_blank" rel="noopener">Home Assistant : Local to-do</a></li>
+        <li><a href="https://www.home-assistant.io/dashboards/todo-list/" target="_blank" rel="noopener">Home Assistant : carte Liste de tâches</a></li>
+        <li><a href="https://developers.home-assistant.io/docs/core/entity/todo" target="_blank" rel="noopener">Développeurs HA : entité To-do</a></li>
+        <li><a href="https://home-assistant.io/integrations/google_tasks" target="_blank" rel="noopener">Home Assistant : Google Tasks</a></li>
+        <li><a href="https://home-assistant.io/integrations/todoist/" target="_blank" rel="noopener">Home Assistant : Todoist</a></li>
+        <li><a href="https://community.home-assistant.io/t/hakanban-a-trello-style-kanban-board-that-runs-inside-home-assistant-alpha/1014226" target="_blank" rel="noopener">Hakanban</a></li>
+        <li><a href="https://community.home-assistant.io/t/todo-kanban-card-drag-items-between-your-to-do-lists/1022964" target="_blank" rel="noopener">Todo Kanban Card</a></li>
+        <li><a href="https://community.home-assistant.io/t/powertodoist-card-lists-kanbans-and-much-more/583251" target="_blank" rel="noopener">PowerTodoist-card</a></li>
+        <li><a href="https://community.home-assistant.io/t/home-tasks-local-task-management-for-the-whole-household/1022638" target="_blank" rel="noopener">Home Tasks</a></li>
+        <li><a href="https://community.home-assistant.io/t/better-todo-flexible-recurring-tasks-habits-household-rotation-for-ha/1022821" target="_blank" rel="noopener">Better ToDo</a></li>
+        <li><a href="https://community.home-assistant.io/t/kidschores-family-chore-management-integration/827719" target="_blank" rel="noopener">KidsChores</a></li>
+        <li><a href="https://community.home-assistant.io/t/taskmate-family-chore-rewards-integration-now-in-hacs-default/1023281" target="_blank" rel="noopener">TaskMate</a></li>
+        <li><a href="https://community.home-assistant.io/t/choreops-level-up-your-household-tasks/995326" target="_blank" rel="noopener">ChoreOps</a></li>
+        <li><a href="https://community.home-assistant.io/t/chore-helper-track-recurring-or-manual-chores-with-flexible-scheduling/557470" target="_blank" rel="noopener">Chore Helper</a></li>
+        <li><a href="https://community.home-assistant.io/t/chore-calendar-recurring-chores-integration/1016524" target="_blank" rel="noopener">Chore Calendar</a></li>
+        <li><a href="https://vikunja.io/docs/integrations" target="_blank" rel="noopener">Vikunja : intégrations</a></li>
+        <li><a href="https://github.com/joeShuff/vikunja-homeassistant" target="_blank" rel="noopener">joeShuff/vikunja-homeassistant</a></li>
+        <li><a href="https://community.home-assistant.io/t/vikunja-task-hub-full-dashboard-task-management-with-bulk-actions/1018188" target="_blank" rel="noopener">Vikunja Task Hub</a></li>
+        <li><a href="https://community.home-assistant.io/t/donetick-a-user-friendly-task-and-chore-management-addon/749772" target="_blank" rel="noopener">Donetick (add-on)</a></li>
+        <li><a href="https://github.com/donetick/hassio-addons" target="_blank" rel="noopener">donetick/hassio-addons</a></li>
+        <li><a href="https://github.com/custom-components/grocy" target="_blank" rel="noopener">custom-components/grocy</a></li>
+        <li><a href="https://kanboard.discourse.group/t/new-home-assistant-integration-for-kanboard-hakboard-feedback-welcome/3570" target="_blank" rel="noopener">HAKboard (Kanboard)</a></li>
+        <li><a href="https://community.home-assistant.io/t/progresscove-tasks-as-switches-buttons-my-day-list-cards-custom-integration/1024339" target="_blank" rel="noopener">ProgressCove</a></li>
+      </ul>
+    </section>
+  </div>
+</main>
+
+<footer class="wrap">
+  <div class="inner">Projet <code>kanban-familial</code>, rattaché au cockpit. Cette conception est tenue à jour à chaque décision ; les tickets vivent dans le <a href="https://claude.ai/artifact/9MYj57GVxeUFBJScfjGQ4h" target="_blank" rel="noopener">suivi du projet</a>.</div>
+</footer>

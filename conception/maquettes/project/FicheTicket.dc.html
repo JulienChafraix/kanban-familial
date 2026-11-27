@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fiche ticket</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,700&display=swap">
+<style>
+body{margin:0}
+a{color:#1f62c4}a:hover{color:#174a94}
+.filled::placeholder{color:#17212c;opacity:1}
+</style>
+</helmet>
+<div style="width: 760px; height: 1000px; box-sizing: border-box; padding: 32px; background: #5d6875; font-family: Figtree, 'Segoe UI', system-ui, sans-serif; color: #17212c; display: flex; align-items: flex-start; justify-content: center">
+  <form aria-labelledby="fiche-titre" style="width: 100%; background: #ffffff; border-radius: 18px; box-shadow: 0 24px 60px rgba(10, 20, 35, 0.35); display: flex; flex-direction: column">
+    <div style="display: flex; align-items: center; gap: 12px; padding: 20px 24px 8px">
+      <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #4b5866"><span style="width: 9px; height: 9px; border-radius: 50%; background: #b45309"></span>Maison</span>
+      <h2 id="fiche-titre" style="margin: 0; font-size: 13px; font-weight: 600; color: #566373">· Ticket</h2>
+      <a href="VueGlobale.dc.html" aria-label="Fermer la fiche" style="margin-left: auto; width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; color: #3d4955; text-decoration: none">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>
+      </a>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 18px; padding: 4px 24px 8px">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <label for="f-titre" style="font-size: 13px; font-weight: 600; color: #4b5866">Titre</label>
+        <input id="f-titre" class="filled" placeholder="Réparer la fuite du lavabo" style="font: inherit; font-family: 'Bricolage Grotesque', Figtree, sans-serif; font-size: 24px; font-weight: 700; border: 1px solid #d7dde5; border-radius: 10px; padding: 8px 12px; color: #17212c">
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <span id="lbl-colonne" style="font-size: 13px; font-weight: 600; color: #4b5866">Colonne</span>
+        <div role="radiogroup" aria-labelledby="lbl-colonne" style="display: flex; flex-wrap: wrap; gap: 6px">
+          <sc-for list="{{statuses}}" as="s" hint-placeholder-count="5">
+            <button type="button" role="radio" aria-checked="{{s.checked}}" onClick="{{s.pick}}" style="display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 12px; border-radius: 9px; border: 1.5px solid {{s.bd}}; background: {{s.bg}}; font: inherit; font-size: 14px; font-weight: {{s.weight}}; color: #17212c; cursor: pointer"><span style="width: 10px; height: 10px; border-radius: 50%; background: {{s.color}}"></span>{{s.label}}</button>
+          </sc-for>
+        </div>
+      </div>
+
+      <sc-if value="{{waiting}}" hint-placeholder-val="{{true}}">
+        <div style="display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 12px; padding: 14px; border-radius: 12px; background: #fbe5eb">
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <label for="f-motif" style="font-size: 13px; font-weight: 700; color: #8f2944">En attente de quoi ? (obligatoire)</label>
+            <input id="f-motif" class="filled" placeholder="Plombier le 4 décembre" style="font: inherit; font-size: 15px; border: 1px solid #e7a9b9; border-radius: 9px; padding: 9px 11px; background: #ffffff">
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <label for="f-relance" style="font-size: 13px; font-weight: 700; color: #8f2944">Relancer le</label>
+            <input id="f-relance" class="filled" placeholder="4 déc. 2026" style="font: inherit; font-size: 15px; border: 1px solid #e7a9b9; border-radius: 9px; padding: 9px 11px; background: #ffffff">
+          </div>
+        </div>
+      </sc-if>
+
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <span id="lbl-qui" style="font-size: 13px; font-weight: 600; color: #4b5866">Assigné à</span>
+        <div role="group" aria-labelledby="lbl-qui" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
+          <sc-for list="{{people}}" as="p" hint-placeholder-count="5">
+            <button type="button" aria-pressed="{{p.pressed}}" onClick="{{p.toggle}}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px 0 4px; border-radius: 99px; border: 1.5px solid {{p.bd}}; background: {{p.bg}}; font: inherit; font-size: 14px; font-weight: 600; color: #17212c; cursor: pointer"><span style="width: 28px; height: 28px; border-radius: 50%; background: {{p.color}}; color: #ffffff; display: grid; place-items: center; font-size: 12px; font-weight: 700">{{p.ini}}</span>{{p.name}}</button>
+          </sc-for>
+          <span style="font-size: 13px; color: #566373; padding: 0 4px">ou un groupe</span>
+          <button type="button" aria-pressed="false" style="min-height: 36px; padding: 0 12px; border-radius: 99px; border: 1.5px dashed #8d99a6; background: #ffffff; font: inherit; font-size: 14px; font-weight: 600; color: #3d4955">Parents</button>
+          <button type="button" aria-pressed="false" style="min-height: 36px; padding: 0 12px; border-radius: 99px; border: 1.5px dashed #8d99a6; background: #ffffff; font: inherit; font-size: 14px; font-weight: 600; color: #3d4955">Enfants</button>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="f-projet" style="font-size: 13px; font-weight: 600; color: #4b5866">Projet</label>
+          <input id="f-projet" class="filled" placeholder="Maison" style="font: inherit; font-size: 15px; border: 1px solid #d7dde5; border-radius: 9px; padding: 9px 11px">
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="f-echeance" style="font-size: 13px; font-weight: 600; color: #4b5866">Échéance</label>
+          <input id="f-echeance" class="filled" placeholder="6 déc. 2026" style="font: inherit; font-size: 15px; border: 1px solid #d7dde5; border-radius: 9px; padding: 9px 11px">
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <span id="lbl-prio" style="font-size: 13px; font-weight: 600; color: #4b5866">Priorité</span>
+          <div role="radiogroup" aria-labelledby="lbl-prio" style="display: flex; gap: 4px; padding: 3px; background: #eef1f5; border-radius: 9px">
+            <button type="button" role="radio" aria-checked="false" style="flex: 1; min-height: 34px; border: 0; border-radius: 7px; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: #4b5866">Basse</button>
+            <button type="button" role="radio" aria-checked="false" style="flex: 1; min-height: 34px; border: 0; border-radius: 7px; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: #4b5866">Normale</button>
+            <button type="button" role="radio" aria-checked="true" style="flex: 1; min-height: 34px; border: 0; border-radius: 7px; background: #ffffff; font: inherit; font-size: 13px; font-weight: 700; color: #a3304f; box-shadow: 0 1px 2px rgba(20, 32, 48, 0.08)">Haute</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span id="lbl-repeter" style="font-size: 13px; font-weight: 600; color: #4b5866">Répéter</span>
+        <a href="FicheRecurrente.dc.html" aria-describedby="lbl-repeter" style="display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border-radius: 9px; border: 1px solid #d7dde5; background: #ffffff; font-size: 14px; font-weight: 600; color: #17212c; text-decoration: none">
+          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4" stroke="#4b5866" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>
+          Une fois
+          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" stroke="#4b5866" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>
+        </a>
+        <span style="font-size: 13px; color: #566373">Chaque jour, chaque semaine, chaque mois, à tour de rôle…</span>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <label for="f-desc" style="font-size: 13px; font-weight: 600; color: #4b5866">Description</label>
+        <textarea id="f-desc" class="filled" rows="3" placeholder="Le joint sous le lavabo de la salle de bain fuit. Couper l’arrivée d’eau sous l’évier en attendant le plombier." style="font: inherit; font-size: 15px; line-height: 1.5; border: 1px solid #d7dde5; border-radius: 9px; padding: 9px 11px; resize: vertical"></textarea>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
+        <span style="font-size: 13px; font-weight: 600; color: #4b5866; margin-right: 4px">Étiquettes</span>
+        <span style="padding: 3px 10px; border-radius: 99px; background: #eef1f5; font-size: 13px; font-weight: 600">plomberie</span>
+        <span style="padding: 3px 10px; border-radius: 99px; background: #eef1f5; font-size: 13px; font-weight: 600">salle de bain</span>
+        <button type="button" style="padding: 3px 10px; border-radius: 99px; border: 1px dashed #8d99a6; background: #ffffff; font: inherit; font-size: 13px; font-weight: 600; color: #3d4955">+ Ajouter</button>
+      </div>
+
+      <p style="margin: 0; font-size: 13px; color: #566373">Créé par Claire le 25 nov. · Mis en attente par Marc hier · Visible dans les vues Globale, Maison et Marc.</p>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px; padding: 16px 24px 22px; margin-top: 4px; border-top: 1px solid #e3e8ee">
+      <button type="button" style="min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid #e7a9b9; background: #ffffff; font: inherit; font-size: 14px; font-weight: 700; color: #a3304f">Supprimer</button>
+      <span style="flex: 1"></span>
+      <a href="VueGlobale.dc.html" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid #d7dde5; background: #ffffff; font-size: 14px; font-weight: 700; color: #17212c; text-decoration: none">Annuler</a>
+      <a href="VueGlobale.dc.html" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px; border-radius: 10px; background: #1f62c4; font-size: 14px; font-weight: 700; color: #ffffff; text-decoration: none">Enregistrer</a>
+    </div>
+  </form>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":760,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { status: 'en_attente', assigned: { M: true } };
+  }
+  renderVals() {
+    const st = this.state.status;
+    const statuses = [
+      { id: 'idee', label: 'Idées', color: '#7650c4' }, { id: 'a_faire', label: 'À faire', color: '#56636f' },
+      { id: 'en_cours', label: 'En cours', color: '#b56f00' }, { id: 'en_attente', label: 'En attente', color: '#c0375b' },
+      { id: 'fait', label: 'Fait', color: '#21804a' }
+    ].map((s) => Object.assign(s, {
+      checked: s.id === st ? 'true' : 'false', bd: s.id === st ? s.color : '#d7dde5',
+      bg: s.id === st ? '#f7f9fb' : '#ffffff', weight: s.id === st ? '700' : '600',
+      pick: () => this.setState({ status: s.id })
+    }));
+    const a = this.state.assigned;
+    const people = [
+      { k: 'C', name: 'Claire', ini: 'C', color: '#c2410c' }, { k: 'M', name: 'Marc', ini: 'M', color: '#1d4ed8' },
+      { k: 'L', name: 'Léa', ini: 'L', color: '#7e22ce' }, { k: 'T', name: 'Tom', ini: 'T', color: '#047857' },
+      { k: 'I', name: 'Inès', ini: 'I', color: '#be185d' }
+    ].map((p) => Object.assign(p, {
+      pressed: a[p.k] ? 'true' : 'false', bd: a[p.k] ? '#1f62c4' : '#d7dde5', bg: a[p.k] ? '#e1ebfa' : '#ffffff',
+      toggle: () => { const n = Object.assign({}, this.state.assigned); n[p.k] = !n[p.k]; this.setState({ assigned: n }); }
+    }));
+    return { statuses: statuses, people: people, waiting: st === 'en_attente' };
+  }
+}
+</script>
+</body>
+</html>

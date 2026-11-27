@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Vue par personne ou groupe</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,700&display=swap">
+<style>
+body{margin:0}
+a{color:#1f62c4}a:hover{color:#174a94}
+</style>
+</helmet>
+<div style="min-height: 980px; display: flex; flex-wrap: wrap; background: #f3f5f8; color: #17212c; font-family: Figtree, 'Segoe UI', system-ui, sans-serif">
+  <aside aria-label="Menu de Home Assistant" style="flex: 1 1 200px; max-width: 100%; box-sizing: border-box; background: #ffffff; border-right: 1px solid #dde3ea; padding: 16px 12px; display: flex; flex-direction: column; gap: 2px">
+    <div style="display: flex; align-items: center; gap: 12px; padding: 4px 10px 16px; font-weight: 700; font-size: 17px">
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="#3d4955" stroke-width="1.8" stroke-linecap="round" fill="none"></path></svg>
+      Maison
+    </div>
+    <sc-for list="{{nav}}" as="n" hint-placeholder-count="7">
+      <span style="display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: {{n.weight}}; background: {{n.bg}}; color: {{n.fg}}">
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="2" width="14" height="14" rx="4" stroke="currentColor" stroke-width="1.6" fill="none"></rect></svg>
+        {{n.label}}
+      </span>
+    </sc-for>
+  </aside>
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 20px 28px 28px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px">
+      <h1 style="margin: 0; font-family: 'Bricolage Grotesque', Figtree, sans-serif; font-size: 28px; letter-spacing: -0.02em">Kanban familial</h1>
+      <nav aria-label="Vues" style="display: inline-flex; gap: 2px; padding: 3px; background: #e3e8ee; border-radius: 10px">
+        <a href="VueGlobale.dc.html" style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 8px; color: #4b5866; font-weight: 600; font-size: 14px; text-decoration: none">Globale</a>
+        <a href="VueProjet.dc.html" style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 8px; color: #4b5866; font-weight: 600; font-size: 14px; text-decoration: none">Par projet</a>
+        <a href="VuePersonne.dc.html" aria-current="page" style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 8px; background: #ffffff; color: #17212c; font-weight: 700; font-size: 14px; text-decoration: none; box-shadow: 0 1px 2px rgba(20, 32, 48, 0.08)">Par personne</a>
+      </nav>
+      <span style="flex: 1"></span>
+      <a href="FicheTicket.dc.html" style="display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border-radius: 10px; background: #1f62c4; color: #ffffff; font-weight: 700; font-size: 14px; text-decoration: none">
+        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2v10M2 7h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+        Nouveau ticket
+      </a>
+      <a href="Parametres.dc.html" aria-label="Paramètres du Kanban" style="display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; border: 1px solid #d7dde5; background: #ffffff; color: #3d4955">
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="2.6" stroke="currentColor" stroke-width="1.6" fill="none"></circle><path d="M9 1.8v2.1M9 14.1v2.1M1.8 9h2.1M14.1 9h2.1M3.9 3.9l1.5 1.5M12.6 12.6l1.5 1.5M3.9 14.1l1.5-1.5M12.6 5.4l1.5-1.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>
+      </a>
+    </div>
+
+    <div role="group" aria-label="Qui afficher" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 10px 14px; background: #ffffff; border: 1px solid #dde3ea; border-radius: 12px">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #566373">Afficher</span>
+      <button type="button" aria-pressed="false" style="min-height: 34px; padding: 0 12px; border-radius: 99px; border: 1px solid #d7dde5; background: #ffffff; font: inherit; font-size: 13px; font-weight: 600; color: #3d4955">Mes tâches</button>
+      <button type="button" aria-pressed="false" style="min-height: 34px; padding: 0 12px; border-radius: 99px; border: 1px solid #d7dde5; background: #ffffff; font: inherit; font-size: 13px; font-weight: 600; color: #3d4955">Parents</button>
+      <button type="button" aria-pressed="true" style="min-height: 34px; padding: 0 12px; border-radius: 99px; border: 1px solid #1f62c4; background: #e1ebfa; font: inherit; font-size: 13px; font-weight: 700; color: #17212c">Enfants</button>
+      <span style="width: 1px; height: 24px; background: #dde3ea"></span>
+      <sc-for list="{{people}}" as="p" hint-placeholder-count="5">
+        <button type="button" aria-pressed="{{p.pressed}}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 12px 0 4px; border-radius: 99px; border: 1px solid {{p.bd}}; background: {{p.bg}}; font: inherit; font-size: 13px; font-weight: 600; color: #17212c; opacity: {{p.opacity}}"><span style="width: 26px; height: 26px; border-radius: 50%; background: {{p.color}}; color: #ffffff; display: grid; place-items: center; font-size: 12px; font-weight: 700">{{p.ini}}</span>{{p.name}}</button>
+      </sc-for>
+      <span style="margin-left: auto; font-size: 13px; color: #566373">Tous les projets</span>
+    </div>
+
+    <section aria-label="À prendre par le groupe Enfants" style="display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 2px dashed #8d99a6; border-radius: 14px; background: #fbfcfd">
+      <div style="display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap">
+        <h2 style="margin: 0; font-size: 16px; font-weight: 700">À prendre par le groupe Enfants</h2>
+        <span style="font-size: 13px; color: #566373">Le premier qui clique en devient responsable.</span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px">
+        <sc-for list="{{pool}}" as="g" hint-placeholder-count="3">
+          <div style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: #ffffff; border: 1px solid #dde3ea; border-radius: 12px">
+            <a href="FicheTicket.dc.html" style="display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; text-decoration: none; color: #17212c">
+              <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #4b5866"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{g.projColor}}"></span>{{g.proj}} · {{g.due}}</span>
+              <span style="font-size: 15px; font-weight: 600">{{g.title}}</span>
+            </a>
+            <button type="button" style="min-height: 38px; padding: 0 12px; border-radius: 9px; border: 0; background: #1f62c4; color: #ffffff; font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap">Je m’en occupe</button>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+
+    <div style="overflow-x: auto; padding-bottom: 6px">
+      <div style="min-width: 1080px; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: grid; grid-template-columns: 150px repeat(5, minmax(0, 1fr)); gap: 10px; padding: 0 10px">
+          <span></span>
+          <sc-for list="{{cols}}" as="c" hint-placeholder-count="5">
+            <span style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; padding: 4px 2px"><span style="width: 10px; height: 10px; border-radius: 50%; background: {{c.color}}"></span>{{c.label}}</span>
+          </sc-for>
+        </div>
+        <sc-for list="{{lanes}}" as="lane" hint-placeholder-count="3">
+          <div style="display: grid; grid-template-columns: 150px repeat(5, minmax(0, 1fr)); gap: 10px; padding: 10px; background: #e7ebf0; border-radius: 14px; align-items: start">
+            <div style="display: flex; flex-direction: column; gap: 8px; padding: 4px 2px">
+              <span style="display: flex; align-items: center; gap: 10px">
+                <span style="width: 34px; height: 34px; border-radius: 50%; background: {{lane.color}}; color: #ffffff; display: grid; place-items: center; font-size: 14px; font-weight: 700; flex: none">{{lane.ini}}</span>
+                <span style="font-weight: 700; font-size: 15px">{{lane.name}}</span>
+              </span>
+              <span style="align-self: flex-start; padding: 2px 8px; border-radius: 99px; background: {{lane.wipBg}}; color: {{lane.wipFg}}; font-size: 12px; font-weight: 700">{{lane.wip}}</span>
+            </div>
+            <sc-for list="{{lane.cells}}" as="cell" hint-placeholder-count="5">
+              <div style="display: flex; flex-direction: column; gap: 6px; min-height: 44px">
+                <sc-for list="{{cell.items}}" as="it" hint-placeholder-count="1">
+                  <a href="FicheTicket.dc.html" style="display: flex; flex-direction: column; gap: 6px; padding: 10px; background: #ffffff; border: 1px {{it.borderStyle}} {{it.borderColor}}; border-radius: 10px; text-decoration: none; color: #17212c; box-shadow: 0 1px 2px rgba(20, 32, 48, 0.06)">
+                    <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #4b5866"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{it.projColor}}"></span>{{it.proj}}</span>
+                    <span style="font-size: 14px; font-weight: 600; line-height: 1.35">{{it.title}}</span>
+                    <sc-if value="{{it.hasMeta}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px; font-weight: 600; color: {{it.metaColor}}">{{it.meta}}</span></sc-if>
+                  </a>
+                </sc-for>
+              </div>
+            </sc-for>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":980}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const PR = {
+      q: { name: 'Quotidien', color: '#4f46e5' }, m: { name: 'Maison', color: '#b45309' },
+      v: { name: 'Vacances', color: '#0891b2' }, e: { name: 'École', color: '#65a30d' }
+    };
+    const it = (title, pr, meta, kind) => ({
+      title: title, proj: PR[pr].name, projColor: PR[pr].color, meta: meta || '', hasMeta: !!meta,
+      metaColor: kind === 'wait' || kind === 'late' ? '#b0304f' : '#4b5866',
+      borderStyle: kind === 'idea' ? 'dashed' : 'solid', borderColor: kind === 'idea' ? '#a993d9' : '#dde3ea'
+    });
+    const lane = (name, ini, color, wipCount, cells) => ({
+      name: name, ini: ini, color: color, cells: cells.map((c) => ({ items: c })),
+      wip: wipCount + ' en cours sur 3', wipBg: wipCount >= 3 ? '#fbe5eb' : '#ffffff', wipFg: wipCount >= 3 ? '#a3304f' : '#3d4955'
+    });
+    const people = [
+      { name: 'Claire', ini: 'C', color: '#c2410c' }, { name: 'Marc', ini: 'M', color: '#1d4ed8' },
+      { name: 'Léa', ini: 'L', color: '#7e22ce', on: true }, { name: 'Tom', ini: 'T', color: '#047857', on: true },
+      { name: 'Inès', ini: 'I', color: '#be185d', on: true }
+    ].map((p) => Object.assign(p, { pressed: p.on ? 'true' : 'false', bg: p.on ? '#e1ebfa' : '#ffffff', bd: p.on ? '#1f62c4' : '#d7dde5', opacity: p.on ? '1' : '0.7' }));
+    return {
+      nav: ['Aperçu', 'Énergie', 'Carte', 'Journal', 'Historique', 'Kanban', 'Paramètres'].map((l) => ({ label: l, bg: l === 'Kanban' ? '#e1ebfa' : 'transparent', fg: l === 'Kanban' ? '#1f62c4' : '#3d4955', weight: l === 'Kanban' ? '700' : '500' })),
+      people: people,
+      pool: [
+        { title: 'Ranger la chambre', proj: PR.q.name, projColor: PR.q.color, due: 'samedi' },
+        { title: 'Arroser les plantes', proj: PR.m.name, projColor: PR.m.color, due: 'mercredi' },
+        { title: 'Préparer les jeux pour la route', proj: PR.v.name, projColor: PR.v.color, due: 'juillet' }
+      ],
+      cols: [
+        { label: 'Idées', color: '#7650c4' }, { label: 'À faire', color: '#56636f' }, { label: 'En cours', color: '#b56f00' },
+        { label: 'En attente', color: '#c0375b' }, { label: 'Fait', color: '#21804a' }
+      ],
+      lanes: [
+        lane('Léa', 'L', '#7e22ce', 2, [
+          [it('Construire une cabane au fond du jardin', 'm', 'en attente de validation', 'idea')], [],
+          [it('Exposé sur les volcans', 'e', 'pour demain', 'late'), it('Trier les jouets pour le vide-grenier', 'm', 'avec Tom')],
+          [], [it('Nourrir le chat', 'q', 'fait hier')]
+        ]),
+        lane('Tom', 'T', '#047857', 1, [
+          [it('Soirée jeux de société le vendredi', 'q', 'en attente de validation', 'idea')], [],
+          [it('Trier les jouets pour le vide-grenier', 'm', 'avec Léa')], [],
+          [it('Sortir les poubelles', 'q', 'fait lundi'), it('Trouver un sac à dos', 'v', 'fait le 24 nov.')]
+        ]),
+        lane('Inès', 'I', '#be185d', 0, [
+          [], [it('Liste des fournitures pour janvier', 'e', 'avant le 5 janv.')], [],
+          [it('Rendre le livre à la médiathèque', 'q', 'Réouverture le 2 déc.', 'wait')], [it('Mettre la table', 'q', 'fait hier')]
+        ])
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

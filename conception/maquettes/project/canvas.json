@@ -1,0 +1,27 @@
+{
+  "v": 3,
+  "createdOnFiles": {"v": 1, "at": "2026-11-27T07:35:00Z"},
+  "title": "Maquettes du Kanban familial",
+  "launch": {"view": "canvas"},
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {"x": 0, "y": 0, "w": 1280, "h": 760, "title": "Sommaire", "is_interactive": true},
+    "VueGlobale.dc.html": {"x": 1360, "y": 0, "w": 1440, "h": 980, "title": "Vue globale", "expand": "fill", "is_interactive": true},
+    "VueProjet.dc.html": {"x": 2880, "y": 0, "w": 1440, "h": 980, "title": "Vue par projet", "expand": "fill", "is_interactive": true},
+    "VuePersonne.dc.html": {"x": 4400, "y": 0, "w": 1440, "h": 980, "title": "Vue par personne ou groupe", "expand": "fill", "is_interactive": true},
+    "FicheTicket.dc.html": {"x": 0, "y": 1400, "w": 760, "h": 1000, "title": "Fiche ticket", "is_interactive": true},
+    "FicheRecurrente.dc.html": {"x": 3250, "y": 1400, "w": 760, "h": 1240, "title": "Fiche ticket : tâche récurrente", "is_interactive": true},
+    "Parametres.dc.html": {"x": 840, "y": 1400, "w": 1440, "h": 980, "title": "Paramètres", "expand": "fill", "is_interactive": true},
+    "Mobile.dc.html": {"x": 2360, "y": 1400, "w": 390, "h": 844, "title": "Téléphone : Mes tâches", "is_interactive": true},
+    "VueEnfants.dc.html": {"x": 5920, "y": 0, "w": 1440, "h": 1200, "title": "Mode enfants (groupe Enfants choisi)", "expand": "fill", "is_interactive": true}
+  },
+  "order": ["Main.dc.html", "VueGlobale.dc.html", "VueProjet.dc.html", "VuePersonne.dc.html", "VueEnfants.dc.html", "FicheTicket.dc.html", "FicheRecurrente.dc.html", "Parametres.dc.html", "Mobile.dc.html"],
+  "notes": {
+    "t1": {"x": 0, "y": -300, "text": "Sommaire, les trois vues et le mode enfants", "kind": "title1", "maxW": 7360},
+    "n2": {"x": 5920, "y": 1290, "w": 360, "text": "Mode enfants : s'allume tout seul quand on choisit le groupe Enfants ou un enfant, ou quand un enfant est connecté. Un parent peut l'éteindre avec l'interrupteur en haut à droite.", "fill": "teal"},
+    "t2": {"x": 0, "y": 1100, "text": "Saisie, récurrence, réglages et téléphone", "kind": "title1", "maxW": 4450},
+    "n3": {"x": 4090, "y": 1400, "w": 360, "text": "Récurrence : une seule carte ouverte à la fois. Quand elle passe dans « Fait », la suivante est créée dans « À faire » (à sa date, ou N jours après si « après avoir été finie »). Pas faite à temps : elle reste en retard, sans doublon.", "fill": "blue"},
+    "n1": {"x": 2830, "y": 1400, "w": 340, "text": "Prénoms, projets et tickets d'exemple. Les vrais membres, groupes et projets viendront de l'atelier famille (voir le suivi du projet).", "fill": "orange"}
+  },
+  "designSystems": []
+}
