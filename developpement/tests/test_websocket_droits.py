@@ -325,6 +325,26 @@ async def test_prendre_refuse(kanban: Kanban) -> None:
     )
 
 
+@pytest.mark.parametrize("nom", ["invite", "supervisor"])
+@pytest.mark.parametrize(
+    ("commande", "ticket"),
+    [
+        ("ticket/prendre", "groupe_enfants"),
+        ("ticket/valider", "idee"),
+        ("ticket/ecarter", "idee"),
+    ],
+)
+async def test_lecteur_ne_prend_ni_ne_valide(
+    kanban: Kanban, nom: str, commande: str, ticket: str
+) -> None:
+    """CA6, CA8, CL1 : lecteur et utilisateur système refusés, sans écriture."""
+    client = await kanban.client(nom)
+    erreur = await client.erreur(commande, **kanban.cible(ticket))
+    _code(erreur, "unauthorized")
+    assert erreur["message"].startswith("Lecture seule")
+    assert kanban.version(ticket) == 1
+
+
 # ---------------------------------------------------------------------------
 # Modifier, assigner, archiver, supprimer (CA9)
 # ---------------------------------------------------------------------------
