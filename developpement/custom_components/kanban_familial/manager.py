@@ -13,10 +13,10 @@ passant par les méthodes ``async_modifier_*``.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 import dataclasses
 from datetime import datetime
-from typing import Any
+from typing import Any, Protocol
 import uuid
 
 from homeassistant.core import HomeAssistant
@@ -44,6 +44,12 @@ from .models import (
     valider_rrule,
 )
 from .storage import KanbanStore
+
+
+class _AvecId(Protocol):
+    @property
+    def id(self) -> str: ...
+
 
 _IDS_GROUPES_PAR_DEFAUT = frozenset(ident for ident, _, _ in GROUPES_PAR_DEFAUT)
 
@@ -137,11 +143,19 @@ class KanbanManager:
         self._recurrences = {}
         self._reglages = Reglages()
 
-    def _charger(self, donnees: Mapping[str, Any]) -> bool:
-        """Lit les données et les normalise ; renvoie True si elles ont changé."""
+    def _charger(self, donnees: Any) -> bool:
+        """Lit les données et les normalise ; renvoie True si elles ont changé.
+
+        Toute incohérence lève ``ErreurValidation`` avant que l'état soit
+        remplacé : le fichier n'est pas réécrit.
+        """
+        if not isinstance(donnees, Mapping):
+            raise ErreurValidation(
+                f"stockage : objet attendu, reçu {type(donnees).__name__}", "stockage"
+            )
         modifie = False
 
-        def collection(cle: str) -> dict[str, Any]:
+        def collection[T: _AvecId](cle: str, lire: Callable[[Any], T]) -> dict[str, T]:
             nonlocal modifie
             valeur = donnees.get(cle)
             if valeur is None:
@@ -149,40 +163,47 @@ class KanbanManager:
                 return {}
             if not isinstance(valeur, Mapping):
                 raise ErreurValidation(f"stockage : {cle} doit être un objet", cle)
-            return dict(valeur)
+            resultat: dict[str, T] = {}
+            for ident, brut in valeur.items():
+                objet = lire(brut)
+                # La clé fait foi pour les références : elle doit être l'id.
+                if objet.id != ident:
+                    raise ErreurValidation(
+                        f"stockage : {cle}.{ident} a l'id {objet.id!r}", cle
+                    )
+                resultat[ident] = objet
+            return resultat
 
-        self._membres = {
-            i: Membre.from_dict(d) for i, d in collection("membres").items()
-        }
-        self._groupes = {
-            i: Groupe.from_dict(d) for i, d in collection("groupes").items()
-        }
-        self._projets = {
-            i: Projet.from_dict(d) for i, d in collection("projets").items()
-        }
-        self._tickets = {
-            i: Ticket.from_dict(d) for i, d in collection("tickets").items()
-        }
-        self._recurrences = {
-            i: RegleRecurrence.from_dict(d)
-            for i, d in collection("recurrences").items()
-        }
+        membres = collection("membres", Membre.from_dict)
+        groupes = collection("groupes", Groupe.from_dict)
+        projets = collection("projets", Projet.from_dict)
+        tickets = collection("tickets", Ticket.from_dict)
+        recurrences = collection("recurrences", RegleRecurrence.from_dict)
 
-        # Un groupe par défaut manquant est recréé avec son identifiant fixe.
+        # Un groupe par défaut manquant est recréé avec son identifiant fixe ;
+        # un groupe par défaut qui a perdu sa règle la retrouve (son nom, que
+        # l'on peut changer, est gardé).
         for ident, nom, regle in GROUPES_PAR_DEFAUT:
-            if ident not in self._groupes:
-                self._groupes[ident] = Groupe(id=ident, nom=nom, regle_auto=regle)
+            groupe = groupes.get(ident)
+            if groupe is None:
+                groupes[ident] = Groupe(id=ident, nom=nom, regle_auto=regle)
+                modifie = True
+            elif groupe.regle_auto != regle or groupe.membres:
+                groupes[ident] = Groupe(id=ident, nom=groupe.nom, regle_auto=regle)
                 modifie = True
 
         # Une clé de réglage manquante prend sa valeur par défaut.
-        reglages = donnees.get("reglages")
-        if not isinstance(reglages, Mapping) or set(REGLAGES_PAR_DEFAUT) - set(
-            reglages
-        ):
+        brut = donnees.get("reglages")
+        if not isinstance(brut, Mapping) or set(REGLAGES_PAR_DEFAUT) - set(brut):
             modifie = True
-        self._reglages = Reglages.from_dict(
-            reglages if isinstance(reglages, Mapping) else None
-        )
+        reglages = Reglages.from_dict(brut if isinstance(brut, Mapping) else None)
+
+        self._membres = membres
+        self._groupes = groupes
+        self._projets = projets
+        self._tickets = tickets
+        self._recurrences = recurrences
+        self._reglages = reglages
         return modifie
 
     def _serialiser(self) -> dict[str, Any]:

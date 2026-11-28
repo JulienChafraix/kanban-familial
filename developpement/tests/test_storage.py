@@ -407,3 +407,82 @@ async def test_donnees_illisibles_refusees(
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.SETUP_ERROR
     assert hass_storage[STORAGE_KEY] == initial
+
+
+async def test_groupe_par_defaut_sans_regle_retabli(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """CA9 : un groupe par défaut stocké sans règle (ou avec une autre) la retrouve."""
+    donnees = _donnees_minimales()
+    donnees["groupes"]["parents"] = {
+        "id": "parents",
+        "nom": "Les parents",
+        "regle_auto": None,
+        "membres": [],
+    }
+    donnees["groupes"]["enfants"]["regle_auto"] = "tous"
+    hass_storage[STORAGE_KEY] = fichier_stockage(donnees, 1, 1)
+
+    entree = await _setup(hass)
+    assert entree.state is ConfigEntryState.LOADED
+    ecrit = hass_storage[STORAGE_KEY]["data"]["groupes"]
+    assert ecrit["parents"] == {
+        "id": "parents",
+        "nom": "Les parents",
+        "regle_auto": "parent",
+    }
+    assert ecrit["enfants"]["regle_auto"] == "enfant"
+    manager: KanbanManager = entree.runtime_data
+    assert [m.id for m in manager.membres_du_groupe("parents")] == ["parent_a"]
+
+
+@pytest.mark.parametrize("collection", COLLECTIONS)
+async def test_cle_differente_de_l_id_refusee(
+    hass: HomeAssistant, hass_storage: dict[str, Any], collection: str
+) -> None:
+    """Une clé qui n'est pas l'id de l'objet fait échouer le setup, fichier intact."""
+    donnees = _donnees_minimales()
+    donnees["tickets"]["t1"] = {
+        "id": "t1",
+        "titre": "Ranger",
+        "projet": "maison",
+        "ordre": 1.0,
+        "cree_le": "2026-11-28T09:00:00+00:00",
+        "maj_le": "2026-11-28T09:00:00+00:00",
+    }
+    donnees["recurrences"]["r1"] = {
+        "id": "r1",
+        "regle": "FREQ=DAILY",
+        "debut": "2026-12-01",
+        "qui": {"mode": "ensemble"},
+        "modele": {"titre": "Ranger", "projet": "maison"},
+        "cree_le": "2026-11-28T09:00:00+00:00",
+        "maj_le": "2026-11-28T09:00:00+00:00",
+    }
+    # Un deuxième objet porte l'id du premier sous une autre clé.
+    premier = next(iter(donnees[collection].values()))
+    donnees[collection]["copie"] = copy.deepcopy(premier)
+    hass_storage[STORAGE_KEY] = fichier_stockage(donnees, 1, 1)
+    initial = copy.deepcopy(hass_storage[STORAGE_KEY])
+
+    entree = await _setup(hass)
+    assert entree.state is ConfigEntryState.SETUP_ERROR
+    assert hass_storage[STORAGE_KEY] == initial
+
+
+@pytest.mark.parametrize("contenu", [["x"], "texte", 3])
+async def test_donnees_non_objet_refusees(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    caplog: pytest.LogCaptureFixture,
+    contenu: Any,
+) -> None:
+    """Des données qui ne sont pas un objet donnent une erreur explicite."""
+    hass_storage[STORAGE_KEY] = fichier_stockage(contenu, 1, 1)  # type: ignore[arg-type]
+    initial = copy.deepcopy(hass_storage[STORAGE_KEY])
+
+    entree = await _setup(hass)
+    assert entree.state is ConfigEntryState.SETUP_ERROR
+    assert hass_storage[STORAGE_KEY] == initial
+    assert "Impossible de charger les données du Kanban familial" in caplog.text
+    assert "AttributeError" not in caplog.text
