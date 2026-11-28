@@ -7,18 +7,37 @@ export interface MessageErreur {
   texte: string;
 }
 
+function champ(objet: unknown, nom: "code" | "message"): unknown {
+  if (objet && typeof objet === "object" && nom in objet) {
+    return (objet as Record<string, unknown>)[nom];
+  }
+  return undefined;
+}
+
+/** Erreur imbriquée de home-assistant-js-websocket ({type, success, error}). */
+function imbriquee(erreur: unknown): unknown {
+  return erreur && typeof erreur === "object" && "error" in erreur
+    ? (erreur as { error: unknown }).error
+    : undefined;
+}
+
+/**
+ * Code d'une erreur : nombre brut (ERR_CONNECTION_LOST levé hors ligne),
+ * refus du serveur ({code, message}) ou commande perdue lors d'une coupure
+ * ({type: "result", success: false, error: {code, message}}).
+ */
 export function codeErreur(erreur: unknown): string | number | undefined {
   if (typeof erreur === "number") return erreur;
-  if (erreur && typeof erreur === "object" && "code" in erreur) {
-    const code = (erreur as { code: unknown }).code;
+  for (const source of [erreur, imbriquee(erreur)]) {
+    const code = champ(source, "code");
     if (typeof code === "string" || typeof code === "number") return code;
   }
   return undefined;
 }
 
 function messageServeur(erreur: unknown): string | undefined {
-  if (erreur && typeof erreur === "object" && "message" in erreur) {
-    const message = (erreur as { message: unknown }).message;
+  for (const source of [erreur, imbriquee(erreur)]) {
+    const message = champ(source, "message");
     if (typeof message === "string" && message.trim()) return message;
   }
   return undefined;

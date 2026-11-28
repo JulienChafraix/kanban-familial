@@ -4,7 +4,7 @@ import type { EtatClient, ObservateurClient } from "../src/api/client.ts";
 import { ClientKanban } from "../src/api/client.ts";
 import { vueGlobale } from "../src/etat/vues.ts";
 import { ENFANT_1, instantane, MOI_ENFANT, MOI_PARENT, ticket } from "./outils/donnees.ts";
-import { FausseConnexion } from "./outils/fausse-connexion.ts";
+import { FausseConnexion, PERTE_CONNEXION } from "./outils/fausse-connexion.ts";
 import { carte, monterPanneau, nettoyer, stabiliser, texte } from "./outils/monter.ts";
 
 function observateur() {
@@ -92,7 +92,7 @@ describe("client WebSocket", () => {
     const c = new FausseConnexion();
     const { obs } = observateur();
     const client = new ClientKanban(c, obs);
-    c.echecsAbonnement = [{ code: 3, message: "perdu" }];
+    c.echecsAbonnement = [PERTE_CONNEXION];
     client.demarrer();
     await tick();
     expect(client.etat).toBe("deconnecte");
@@ -194,7 +194,7 @@ describe("reconnexion dans le panneau", () => {
     expect(racine.querySelector('section[aria-label="À faire"] [data-carte]')).not.toBeNull();
     expect(racine.querySelectorAll("[data-glisser]").length).toBe(0);
     // La commande perdue est rejetée par la bibliothèque : message.
-    connexion.rejeter({ code: 3, message: "Connection lost" });
+    connexion.rejeter(PERTE_CONNEXION);
     await stabiliser(panneau);
     expect(texte(racine.querySelector(".notification"))).toContain("Connexion perdue");
     // ready : nouvel abonnement ; la puce reste jusqu'au nouvel instantané.

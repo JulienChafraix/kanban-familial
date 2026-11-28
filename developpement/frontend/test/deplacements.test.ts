@@ -4,6 +4,7 @@ import type { Ticket } from "../src/api/types.ts";
 import { appliquerSurcouches, GestionDeplacements } from "../src/etat/deplacements.ts";
 import { vueGlobale, vueGroupe } from "../src/etat/vues.ts";
 import { ENFANT_1, ENFANT_2, instantane, MOI_ENFANT, MOI_PARENT, ticket } from "./outils/donnees.ts";
+import { PERTE_CONNEXION, PERTE_CONNEXION_BRUTE } from "./outils/fausse-connexion.ts";
 import { glisserSouris, placerTableau, pointeur } from "./outils/glisser.ts";
 import { carte, monterPanneau, nettoyer, stabiliser, stabiliserFaux, texte } from "./outils/monter.ts";
 
@@ -190,7 +191,8 @@ describe("refus du serveur (CA14)", () => {
     ["invalid_format", { code: "invalid_format", message: "Message mal formé : statut (valeur hors liste)." }, "Action refusée", "Message mal formé : statut (valeur hors liste)."],
     ["not_found", { code: "not_found", message: "ticket introuvable : a" }, "Introuvable", "ticket introuvable : a"],
     ["not_loaded", { code: "not_loaded", message: "Le Kanban familial n'est pas chargé." }, "Kanban indisponible", "Le Kanban familial n'est pas chargé dans Home Assistant."],
-    ["connexion perdue (3)", { code: 3, message: "Connection lost" }, "Connexion perdue", "Le déplacement n'a pas été enregistré."],
+    ["connexion perdue (3)", PERTE_CONNEXION, "Connexion perdue", "Le déplacement n'a pas été enregistré."],
+    ["connexion perdue (3 brut)", PERTE_CONNEXION_BRUTE, "Connexion perdue", "Le déplacement n'a pas été enregistré."],
     ["autre", { code: "home_assistant_error", message: "Boum" }, "Erreur", "Boum"],
     ["autre sans message", {}, "Erreur", "Erreur inattendue."],
   ];

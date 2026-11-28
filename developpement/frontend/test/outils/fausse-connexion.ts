@@ -8,6 +8,19 @@ import { vi } from "vitest";
 import type { Connexion, EvenementConnexion } from "../../src/api/connexion.ts";
 import type { Changement, Instantane } from "../../src/api/types.ts";
 
+/**
+ * Rejet d'une commande perdue lors d'une coupure, tel que le produit
+ * home-assistant-js-websocket (messages.error(ERR_CONNECTION_LOST, …)).
+ */
+export const PERTE_CONNEXION = Object.freeze({
+  type: "result",
+  success: false,
+  error: Object.freeze({ code: 3, message: "Connection lost" }),
+});
+
+/** Rejet d'une commande envoyée alors que la socket est fermée (throw ERR_CONNECTION_LOST). */
+export const PERTE_CONNEXION_BRUTE = 3;
+
 export interface Abonnement {
   rappel: (message: unknown) => void;
   message: Record<string, unknown>;
