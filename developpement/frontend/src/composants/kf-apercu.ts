@@ -1,0 +1,206 @@
+import { html, nothing } from "lit";
+import { styleMap } from "lit/directives/style-map.js";
+import type { Ticket } from "../api/types.ts";
+import { STATUTS } from "../api/types.ts";
+import { definir } from "../definir.ts";
+import {
+  peutEcarter,
+  peutPrendre,
+  peutRendre,
+  peutValider,
+  statutsAutorises,
+} from "../etat/droits.ts";
+import {
+  estEnRetard,
+  formaterDateCourte,
+  formaterEcheance,
+  formaterHorodatageLong,
+} from "../etat/temps.ts";
+import { textes } from "../textes.ts";
+import { COULEURS_COLONNES, couleurSure } from "../theme.ts";
+import type { Contexte } from "./contexte.ts";
+import { clicHorsDialogue, ouvrirDialogue } from "./dialogue.ts";
+import { ElementLeger } from "./element-leger.ts";
+import "./kf-avatar.ts";
+
+/** Aperçu en lecture d'un ticket (analyse, 4.10) : rien n'y est modifiable. */
+export class KfApercu extends ElementLeger {
+  static override properties = {
+    ctx: { attribute: false },
+    ticket: { attribute: false },
+  };
+
+  declare ctx: Contexte;
+  declare ticket: Ticket;
+  surFermer: () => void = () => undefined;
+
+  protected override firstUpdated(): void {
+    ouvrirDialogue(this.querySelector("dialog"));
+    this.querySelector<HTMLButtonElement>("button.fermer")?.focus();
+  }
+
+  private _fermer = (e?: Event): void => {
+    e?.preventDefault();
+    this.surFermer();
+  };
+
+  private _actions() {
+    const { etat, acteur, actif, enEnvoi } = this.ctx;
+    const t = this.ticket;
+    if (!actif) return nothing;
+    const desactive = enEnvoi.has(t.id);
+    const vers = statutsAutorises(acteur, t, etat, STATUTS);
+    const ecran = acteur.ecranPartage;
+    const boutons = [];
+    if (peutPrendre(acteur, t, etat)) {
+      boutons.push(html`<button
+        type="button"
+        class="bouton primaire"
+        ?disabled=${desactive}
+        @click=${() => this.ctx.action({ type: "prendre", ticketId: t.id })}
+      >
+        ${ecran ? textes.actions.prendreEcran : textes.actions.prendre}
+      </button>`);
+    }
+    if (peutRendre(acteur, t)) {
+      boutons.push(html`<button
+        type="button"
+        class="bouton"
+        ?disabled=${desactive}
+        @click=${() => this.ctx.action({ type: "rendre", ticketId: t.id })}
+      >
+        ${ecran ? textes.actions.rendreEcran : textes.actions.rendre}
+      </button>`);
+    }
+    if (peutValider(acteur, t)) {
+      boutons.push(html`<button
+        type="button"
+        class="bouton succes"
+        ?disabled=${desactive}
+        @click=${() => this.ctx.action({ type: "valider", ticketId: t.id })}
+      >
+        ${textes.actions.valider}
+      </button>`);
+    }
+    if (peutEcarter(acteur, t)) {
+      boutons.push(html`<button
+        type="button"
+        class="bouton"
+        ?disabled=${desactive}
+        @click=${() => this.ctx.action({ type: "ecarter", ticketId: t.id })}
+      >
+        ${textes.actions.ecarter}
+      </button>`);
+    }
+    return html`${vers.length
+        ? html`<div role="group" aria-label=${textes.actions.deplacerVers} class="deplacer-vers">
+            <span class="etiquette-filtre">${textes.actions.deplacerVers}</span>
+            <div class="groupe-puces">
+              ${vers.map(
+                (s) => html`<button
+                  type="button"
+                  class="puce"
+                  data-statut=${s}
+                  ?disabled=${desactive}
+                  @click=${() => this.ctx.action({ type: "deplacer", ticketId: t.id, statut: s })}
+                >
+                  <span class="pastille" style=${styleMap({ background: COULEURS_COLONNES[s] })}></span>${textes.colonnes[s]}
+                </button>`,
+              )}
+            </div>
+          </div>`
+        : nothing}
+      ${boutons.length ? html`<div class="boutons" style="justify-content:flex-start">${boutons}</div>` : nothing}`;
+  }
+
+  override render() {
+    const { etat, maintenant } = this.ctx;
+    const t = this.ticket;
+    const projet = etat.projets.get(t.projet);
+    const groupe = t.groupe ? etat.groupes.get(t.groupe) : undefined;
+    const auteur = t.cree_par ? etat.membres.get(t.cree_par) : undefined;
+    const enRetard = estEnRetard(t, maintenant);
+    return html`<dialog
+      aria-labelledby="kf-titre-apercu"
+      @cancel=${this._fermer}
+      @click=${(e: MouseEvent) => clicHorsDialogue(e) && this._fermer()}
+    >
+      <div class="dialogue">
+        <h2 id="kf-titre-apercu">${t.titre}</h2>
+        <dl class="champs-apercu">
+          <dt>${textes.apercu.projet}</dt>
+          <dd>
+            <span class="pastille" style=${styleMap({ background: couleurSure(projet?.couleur) })}></span>
+            ${projet?.nom ?? textes.carte.projetInconnu}
+          </dd>
+          <dt>${textes.apercu.statut}</dt>
+          <dd>
+            <span class="pastille" style=${styleMap({ background: COULEURS_COLONNES[t.statut] })}></span>
+            ${textes.colonnes[t.statut]}
+          </dd>
+          <dt>${t.assignes.length || !groupe ? textes.apercu.assignes : textes.apercu.groupe}</dt>
+          <dd class="assignes">
+            ${t.assignes.length
+              ? t.assignes.map((id) => {
+                  const m = etat.membres.get(id);
+                  return html`<span class="qui" style="font-size:14px"
+                    ><kf-avatar .membre=${m} .taille=${24}></kf-avatar>${m?.prenom ?? "?"}</span
+                  >`;
+                })
+              : t.groupe
+                ? textes.apercu.groupeAPrendre(groupe?.nom ?? t.groupe)
+                : textes.apercu.personne}
+          </dd>
+          <dt>${textes.apercu.priorite}</dt>
+          <dd>
+            ${textes.apercu.priorites[t.priorite]}
+            ${t.priorite === "haute" ? html`<span class="prioritaire">${textes.carte.prioritaire}</span>` : nothing}
+          </dd>
+          ${t.echeance
+            ? html`<dt>${textes.apercu.echeance}</dt>
+                <dd class=${enRetard ? "echeance en-retard" : ""}>
+                  ${formaterEcheance(t.echeance, maintenant)}
+                  ${enRetard ? html`· ${textes.carte.enRetard}` : nothing}
+                </dd>`
+            : nothing}
+          ${t.attente
+            ? html`<dt>${textes.apercu.attente}</dt>
+                <dd>${t.attente.motif}</dd>
+                ${t.attente.relance_le
+                  ? html`<dt>${textes.apercu.relance}</dt>
+                      <dd>${formaterDateCourte(t.attente.relance_le)}</dd>`
+                  : nothing}`
+            : nothing}
+          ${t.etiquettes.length
+            ? html`<dt>${textes.apercu.etiquettes}</dt>
+                <dd>${t.etiquettes.map((e) => html`<span class="groupe-a-prendre">${e}</span>`)}</dd>`
+            : nothing}
+        </dl>
+        ${t.description
+          ? html`<div>
+              <span class="etiquette-filtre">${textes.apercu.description}</span>
+              <div class="description">${t.description}</div>
+            </div>`
+          : nothing}
+        <div class="historique">
+          ${auteur
+            ? t.statut === "idee"
+              ? html`${textes.carte.proposeePar(auteur.prenom)} · `
+              : html`${textes.apercu.creePar(auteur.prenom)} · `
+            : nothing}
+          ${textes.apercu.creeLe(formaterHorodatageLong(t.cree_le))} ·
+          ${textes.apercu.majLe(formaterHorodatageLong(t.maj_le))}
+          ${t.statut === "fait" && t.fait_le
+            ? html` · ${textes.apercu.faitLe(formaterHorodatageLong(t.fait_le))}`
+            : nothing}
+        </div>
+        ${this._actions()}
+        <div class="boutons">
+          <button type="button" class="bouton fermer" @click=${this._fermer}>${textes.actions.fermer}</button>
+        </div>
+      </div>
+    </dialog>`;
+  }
+}
+
+definir("kf-apercu", KfApercu);

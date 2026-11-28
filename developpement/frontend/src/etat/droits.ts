@@ -1,0 +1,109 @@
+/**
+ * Droits côté interface, miroir des règles de P1-b (sections 3.3 à 3.5).
+ *
+ * Ils servent seulement à masquer ou désactiver : le serveur reste juge.
+ */
+import type { Moi, Profil, Statut, Ticket } from "../api/types.ts";
+import type { EtatTableau } from "./tableau.ts";
+
+export interface Acteur {
+  profil: Profil;
+  membreId: string | null;
+  /** Écran partagé avec un enfant choisi (commandes avec au_nom_de). */
+  ecranPartage: boolean;
+}
+
+/** Acteur effectif : le profil de moi, ou l'enfant choisi sur l'écran partagé. */
+export function acteurEffectif(moi: Moi, enfantChoisi: string | null): Acteur {
+  if (moi.profil === "ecran") {
+    return enfantChoisi
+      ? { profil: "enfant", membreId: enfantChoisi, ecranPartage: true }
+      : { profil: "ecran", membreId: null, ecranPartage: false };
+  }
+  return { profil: moi.profil, membreId: moi.membre_id, ecranPartage: false };
+}
+
+export function lectureSeule(a: Acteur): boolean {
+  return a.profil === "lecteur" || a.profil === "ecran";
+}
+
+const STATUTS_ENFANT: readonly Statut[] = ["a_faire", "en_cours", "en_attente", "fait"];
+
+export function peutDeplacer(a: Acteur, t: Ticket, vers: Statut): boolean {
+  if (a.profil === "parent") return true;
+  if (a.profil !== "enfant" || !a.membreId) return false;
+  return (
+    t.assignes.includes(a.membreId) &&
+    STATUTS_ENFANT.includes(t.statut) &&
+    STATUTS_ENFANT.includes(vers)
+  );
+}
+
+/** Nombre de tickets en cours dont le membre est assigné (tous projets). */
+export function nombreEnCours(etat: EtatTableau, membreId: string): number {
+  let n = 0;
+  for (const t of etat.tickets.values()) {
+    if (t.statut === "en_cours" && t.assignes.includes(membreId)) n += 1;
+  }
+  return n;
+}
+
+/** L'enfant acteur a-t-il déjà atteint sa limite d'en-cours ? */
+export function limiteActeurAtteinte(a: Acteur, etat: EtatTableau): boolean {
+  if (a.profil !== "enfant" || !a.membreId) return false;
+  if (!etat.reglages.limite_en_cours_active) return false;
+  return nombreEnCours(etat, a.membreId) >= etat.reglages.limite_en_cours;
+}
+
+/** Faire entrer ce ticket en cours dépasserait-il la limite de l'enfant ? */
+export function limiteAtteinte(
+  a: Acteur,
+  t: Ticket,
+  vers: Statut,
+  etat: EtatTableau,
+): boolean {
+  if (vers !== "en_cours" || t.statut === "en_cours") return false;
+  return limiteActeurAtteinte(a, etat);
+}
+
+const STATUTS_PRENABLES: readonly Statut[] = ["a_faire", "en_cours", "en_attente"];
+
+export function peutPrendre(a: Acteur, t: Ticket, etat: EtatTableau): boolean {
+  if ((a.profil !== "parent" && a.profil !== "enfant") || !a.membreId) return false;
+  if (!t.groupe || t.assignes.length > 0 || !STATUTS_PRENABLES.includes(t.statut)) {
+    return false;
+  }
+  const groupe = etat.groupes.get(t.groupe);
+  if (!groupe || !groupe.membres.includes(a.membreId)) return false;
+  if (t.statut === "en_cours" && limiteActeurAtteinte(a, etat)) return false;
+  return true;
+}
+
+export function peutRendre(a: Acteur, t: Ticket): boolean {
+  if ((a.profil !== "parent" && a.profil !== "enfant") || !a.membreId) return false;
+  return (
+    t.groupe !== null &&
+    t.pris_par === a.membreId &&
+    t.assignes.length === 1 &&
+    t.assignes[0] === a.membreId &&
+    t.statut === "a_faire"
+  );
+}
+
+export function peutValider(a: Acteur, t: Ticket): boolean {
+  return a.profil === "parent" && t.statut === "idee";
+}
+
+export const peutEcarter = peutValider;
+
+/** Statuts proposés par « Déplacer vers… » (sauf le statut actuel). */
+export function statutsAutorises(
+  a: Acteur,
+  t: Ticket,
+  etat: EtatTableau,
+  statuts: readonly Statut[],
+): Statut[] {
+  return statuts.filter(
+    (s) => s !== t.statut && peutDeplacer(a, t, s) && !limiteAtteinte(a, t, s, etat),
+  );
+}

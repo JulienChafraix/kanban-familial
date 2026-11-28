@@ -1,0 +1,196 @@
+/**
+ * Vues enregistrées (analyse, 3.4 et 5.6) : stockées par compte HA avec
+ * frontend/get_user_data et frontend/set_user_data, repli sur localStorage.
+ */
+import type { Connexion } from "../api/connexion.ts";
+import { textes } from "../textes.ts";
+import type { EtatTableau } from "./tableau.ts";
+import type { Regroupement, TypeVue, Vue } from "./vues.ts";
+
+export const CLE_VUES = "kanban_familial_vues";
+export const VERSION_VUES = 1;
+export const MAX_VUES = 20;
+export const NOM_MAX = 40;
+
+export interface VueEnregistree {
+  id: string;
+  nom: string;
+  type: TypeVue;
+  projets: string[] | null;
+  membres: string[] | null;
+  groupe: string | null;
+  regroupement: Regroupement;
+  epinglee: boolean;
+}
+
+const TYPES: readonly TypeVue[] = ["globale", "projet", "personne"];
+const REGROUPEMENTS: readonly Regroupement[] = ["aucun", "projet", "personne"];
+
+const listeIds = (v: unknown): v is string[] | null =>
+  v === null || (Array.isArray(v) && v.every((x) => typeof x === "string"));
+
+/** Une vue lue est-elle valide ? Les données illisibles sont ignorées une par une. */
+export function lireVue(v: unknown): VueEnregistree | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  if (
+    typeof o.id !== "string" ||
+    !o.id ||
+    typeof o.nom !== "string" ||
+    o.nom.trim().length === 0 ||
+    o.nom.length > NOM_MAX ||
+    !TYPES.includes(o.type as TypeVue) ||
+    !REGROUPEMENTS.includes(o.regroupement as Regroupement) ||
+    !listeIds(o.projets) ||
+    !listeIds(o.membres) ||
+    !(o.groupe === null || typeof o.groupe === "string") ||
+    typeof o.epinglee !== "boolean"
+  ) {
+    return null;
+  }
+  return {
+    id: o.id,
+    nom: o.nom,
+    type: o.type as TypeVue,
+    projets: o.projets,
+    membres: o.membres,
+    groupe: o.groupe,
+    regroupement: o.regroupement as Regroupement,
+    epinglee: o.epinglee,
+  };
+}
+
+/** Lit la valeur stockée ({version: 1, vues: [...]}) ; version inconnue : rien. */
+export function lireDonnees(valeur: unknown): VueEnregistree[] {
+  if (!valeur || typeof valeur !== "object") return [];
+  const o = valeur as { version?: unknown; vues?: unknown };
+  if (o.version !== VERSION_VUES || !Array.isArray(o.vues)) return [];
+  const vues: VueEnregistree[] = [];
+  for (const v of o.vues) {
+    const lue = lireVue(v);
+    if (lue && !vues.some((x) => x.id === lue.id)) vues.push(lue);
+    if (vues.length >= MAX_VUES) break;
+  }
+  return vues;
+}
+
+export function ecrireDonnees(vues: readonly VueEnregistree[]): {
+  version: number;
+  vues: VueEnregistree[];
+} {
+  return { version: VERSION_VUES, vues: [...vues] };
+}
+
+/** Message d'erreur du nom, ou null s'il convient (CL23). */
+export function verifierNouvelleVue(nom: string, vues: readonly VueEnregistree[]): string | null {
+  if (vues.length >= MAX_VUES) return textes.vues.tropDeVues;
+  const propre = nom.trim();
+  if (!propre) return textes.vues.nomVide;
+  if (propre.length > NOM_MAX) return textes.vues.nomLong;
+  return null;
+}
+
+function nouvelId(): string {
+  try {
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+      return crypto.randomUUID();
+    }
+  } catch {
+    // repli ci-dessous
+  }
+  return `vue-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+export function creerVue(nom: string, vue: Vue): VueEnregistree {
+  return {
+    id: nouvelId(),
+    nom: nom.trim(),
+    type: vue.type,
+    projets: vue.projets ? [...vue.projets] : null,
+    membres: vue.membres ? [...vue.membres] : null,
+    groupe: vue.groupe,
+    regroupement: vue.regroupement,
+    epinglee: false,
+  };
+}
+
+/** Vue à ouvrir : les références disparues sont retirées ; vide = tous. */
+export function ouvrirVue(v: VueEnregistree, etat: EtatTableau): Vue {
+  const projets = v.projets?.filter((id) => etat.projets.has(id)) ?? null;
+  const membres = v.membres?.filter((id) => etat.membres.has(id)) ?? null;
+  const groupe = v.groupe && etat.groupes.has(v.groupe) ? v.groupe : null;
+  return {
+    type: v.type,
+    projets: projets && projets.length ? projets : null,
+    membres: membres && membres.length ? membres : null,
+    groupe,
+    regroupement: v.regroupement,
+    recherche: "",
+  };
+}
+
+/** Lecture et écriture des vues : user_data de HA, ou localStorage en repli. */
+export class StockageVues {
+  private _local = false;
+
+  constructor(
+    private readonly connexion: Connexion | null,
+    private readonly stockageLocal: Pick<Storage, "getItem" | "setItem"> | null,
+  ) {}
+
+  /** Vrai si les vues passent par localStorage (user_data indisponible). */
+  get local(): boolean {
+    return this._local;
+  }
+
+  async charger(): Promise<VueEnregistree[]> {
+    if (this.connexion) {
+      try {
+        const r = await this.connexion.sendMessagePromise<{ value?: unknown }>({
+          type: "frontend/get_user_data",
+          key: CLE_VUES,
+        });
+        this._local = false;
+        return lireDonnees(r?.value);
+      } catch (erreur) {
+        console.warn("Kanban familial : vues lues dans localStorage", erreur);
+      }
+    }
+    this._local = true;
+    return this._chargerLocal();
+  }
+
+  /** Renvoie faux si l'écriture a échoué (« Vue non enregistrée. »). */
+  async enregistrer(vues: readonly VueEnregistree[]): Promise<boolean> {
+    const valeur = ecrireDonnees(vues);
+    if (!this._local && this.connexion) {
+      try {
+        await this.connexion.sendMessagePromise({
+          type: "frontend/set_user_data",
+          key: CLE_VUES,
+          value: valeur,
+        });
+        return true;
+      } catch (erreur) {
+        console.warn("Kanban familial : vues non enregistrées", erreur);
+        return false;
+      }
+    }
+    try {
+      if (!this.stockageLocal) return false;
+      this.stockageLocal.setItem(CLE_VUES, JSON.stringify(valeur));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  private _chargerLocal(): VueEnregistree[] {
+    try {
+      const brut = this.stockageLocal?.getItem(CLE_VUES);
+      return brut ? lireDonnees(JSON.parse(brut)) : [];
+    } catch {
+      return [];
+    }
+  }
+}

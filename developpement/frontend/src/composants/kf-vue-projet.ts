@@ -1,0 +1,115 @@
+import { html, nothing } from "lit";
+import { styleMap } from "lit/directives/style-map.js";
+import type { Ticket } from "../api/types.ts";
+import { definir } from "../definir.ts";
+import type { Vue } from "../etat/vues.ts";
+import { couloirsParPersonne, projetsActifs, selection, statsProjet, ticketsOuverts } from "../etat/vues.ts";
+import { textes } from "../textes.ts";
+import { couleurSure } from "../theme.ts";
+import type { Contexte } from "./contexte.ts";
+import { ElementLeger } from "./element-leger.ts";
+import "./kf-icone.ts";
+import "./kf-tableau.ts";
+
+/** Vue par projet (maquette VueProjet) : onglets, avancement, couloirs. */
+export class KfVueProjet extends ElementLeger {
+  static override properties = {
+    ctx: { attribute: false },
+    vue: { attribute: false },
+    visibles: { attribute: false },
+    tickets: { attribute: false },
+  };
+
+  declare ctx: Contexte;
+  declare vue: Vue;
+  /** Tous les tickets visibles (nombres des onglets). */
+  declare visibles: Ticket[];
+  /** Tickets du projet affiché. */
+  declare tickets: Ticket[];
+
+  constructor() {
+    super();
+    this.visibles = [];
+    this.tickets = [];
+  }
+
+  private _changer(modif: Partial<Vue>): void {
+    this.ctx.action({ type: "vue", vue: { ...this.vue, ...modif } });
+  }
+
+  override render() {
+    const { etat } = this.ctx;
+    const projets = projetsActifs(etat);
+    const projetId = this.vue.projets?.[0] ?? null;
+    const projet = projetId ? etat.projets.get(projetId) : undefined;
+    if (!projet) {
+      return html`<p class="message-central">${textes.projet.aucun}</p>`;
+    }
+    const stats = statsProjet(this.tickets);
+    const pourcentage = stats.total ? Math.round((stats.faits / stats.total) * 100) : 0;
+    const couleur = couleurSure(projet.couleur);
+    const couloirs =
+      this.vue.regroupement === "personne"
+        ? couloirsParPersonne(this.tickets, etat, {
+            membres: selection(this.vue, etat),
+            garderVides: false,
+            complets: true,
+          })
+        : null;
+    return html`<div class="onglets-projets" role="tablist" aria-label=${textes.projet.onglets}>
+        ${projets.map(
+          (p) => html`<button
+            type="button"
+            role="tab"
+            aria-selected=${p.id === projetId ? "true" : "false"}
+            @click=${() => this._changer({ projets: [p.id] })}
+          >
+            <span class="pastille" style=${styleMap({ background: couleurSure(p.couleur) })}></span>${p.nom}
+            <span class="nombre-ouverts">${ticketsOuverts(this.visibles, p.id)}</span>
+          </button>`,
+        )}
+      </div>
+      <div class="entete-projet">
+        <span class="icone-projet" style=${styleMap({ background: couleur })}
+          ><kf-icone .icone=${projet.icone} .repli=${[...projet.nom][0] ?? ""}></kf-icone
+        ></span>
+        <div>
+          <h2>${projet.nom}${projet.archive ? html` <span class="mention">${textes.carte.archive}</span>` : nothing}</h2>
+          <span class="mention">${textes.projet.resume(stats.total, stats.idees)}</span>
+        </div>
+        <div class="avancement">
+          <span class="mention">${textes.projet.avancement} · ${textes.projet.faits(stats.faits, stats.total)}</span>
+          <span
+            class="barre"
+            role="progressbar"
+            aria-label=${textes.projet.avancement}
+            aria-valuemin="0"
+            aria-valuemax=${stats.total}
+            aria-valuenow=${stats.faits}
+            ><span style=${styleMap({ width: `${pourcentage}%` })}></span
+          ></span>
+        </div>
+        <span class="espace"></span>
+        <span class="etiquette-filtre">${textes.filtres.couloirs}</span>
+        <div class="segment">
+          <button
+            type="button"
+            aria-pressed=${this.vue.regroupement !== "personne" ? "true" : "false"}
+            @click=${() => this._changer({ regroupement: "aucun" })}
+          >
+            ${textes.filtres.aucun}
+          </button>
+          <button
+            type="button"
+            aria-pressed=${this.vue.regroupement === "personne" ? "true" : "false"}
+            @click=${() => this._changer({ regroupement: "personne" })}
+          >
+            ${textes.filtres.parPersonne}
+          </button>
+        </div>
+      </div>
+      <kf-tableau .ctx=${this.ctx} .tickets=${this.tickets} .couloirs=${couloirs}></kf-tableau>`;
+  }
+}
+
+definir("kf-vue-projet", KfVueProjet);

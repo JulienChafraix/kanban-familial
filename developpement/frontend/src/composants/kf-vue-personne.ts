@@ -1,0 +1,122 @@
+import { html, nothing } from "lit";
+import type { Ticket } from "../api/types.ts";
+import { definir } from "../definir.ts";
+import type { Vue } from "../etat/vues.ts";
+import {
+  blocsAPrendre,
+  couloirsParPersonne,
+  estMesTaches,
+  groupesFiltres,
+  resumeMembre,
+  selection,
+  vueGroupe,
+  vueMesTaches,
+} from "../etat/vues.ts";
+import { textes } from "../textes.ts";
+import { basculer } from "./kf-barre-filtres.ts";
+import type { Contexte } from "./contexte.ts";
+import { ElementLeger } from "./element-leger.ts";
+import "./kf-a-prendre.ts";
+import "./kf-a-valider.ts";
+import "./kf-avatar.ts";
+import "./kf-tableau.ts";
+
+/** Sélecteur « Afficher » : Mes tâches, groupes, membres (vue par personne). */
+export function selecteurAfficher(ctx: Contexte, vue: Vue) {
+  const { etat, acteur } = ctx;
+  const membres = [...etat.membres.values()];
+  const idsMembres = membres.map((m) => m.id);
+  const mesTaches = estMesTaches(vue, acteur);
+  const choix = vue.groupe === null ? vue.membres : null;
+  const changer = (v: Vue) => ctx.action({ type: "vue", vue: v });
+  return html`<div class="filtres" role="group" aria-label=${textes.filtres.afficher}>
+    <span class="etiquette-filtre">${textes.filtres.afficher}</span>
+    <div class="groupe-puces">
+      ${acteur.membreId
+        ? html`<button
+            type="button"
+            class="puce"
+            aria-pressed=${mesTaches ? "true" : "false"}
+            @click=${() => changer(vueMesTaches(acteur.membreId as string))}
+          >
+            ${textes.vues.mesTaches}
+          </button>`
+        : nothing}
+      ${groupesFiltres(etat).map(
+        (g) => html`<button
+          type="button"
+          class="puce"
+          aria-pressed=${vue.groupe === g.id ? "true" : "false"}
+          @click=${() => changer(vueGroupe(g.id))}
+        >
+          ${g.nom}
+        </button>`,
+      )}
+      <span class="separateur"></span>
+      ${membres.map(
+        (m) => html`<button
+          type="button"
+          class="puce"
+          aria-pressed=${!mesTaches && choix?.includes(m.id) ? "true" : "false"}
+          @click=${() => {
+            const membresChoisis = basculer(mesTaches ? [] : (choix ?? []), m.id, idsMembres);
+            changer({ ...vue, groupe: null, membres: membresChoisis ?? idsMembres });
+          }}
+        >
+          <kf-avatar .membre=${m} .taille=${28}></kf-avatar>${m.prenom}
+        </button>`,
+      )}
+    </div>
+    <span class="compteur">${textes.filtres.tousLesProjets}</span>
+  </div>`;
+}
+
+/** Vue par personne ou par groupe (maquettes VuePersonne et Mobile). */
+export class KfVuePersonne extends ElementLeger {
+  static override properties = {
+    ctx: { attribute: false },
+    vue: { attribute: false },
+    visibles: { attribute: false },
+    tickets: { attribute: false },
+  };
+
+  declare ctx: Contexte;
+  declare vue: Vue;
+  declare visibles: Ticket[];
+  declare tickets: Ticket[];
+
+  constructor() {
+    super();
+    this.visibles = [];
+    this.tickets = [];
+  }
+
+  override render() {
+    const { ctx, vue } = this;
+    const { etat, acteur } = ctx;
+    const mesTaches = estMesTaches(vue, acteur);
+    const S = selection(vue, etat) ?? [...etat.membres.keys()];
+    const couloirs = couloirsParPersonne(this.tickets, etat, {
+      membres: S,
+      garderVides: true,
+      complets: false,
+    });
+    const idees = this.visibles.filter((t) => t.statut === "idee");
+    return html`${selecteurAfficher(ctx, vue)}
+      ${mesTaches && acteur.membreId
+        ? html`<div class="titre-mes-taches">
+            <h2>${textes.vues.mesTaches}</h2>
+            <span class="mention">${resumeMembre(this.visibles, acteur.membreId)}</span>
+          </div>`
+        : nothing}
+      ${mesTaches && acteur.profil === "parent"
+        ? html`<kf-a-valider .ctx=${ctx} .idees=${idees}></kf-a-valider>`
+        : nothing}
+      ${blocsAPrendre(etat, vue, this.visibles).map(
+        (b) => html`<kf-a-prendre .ctx=${ctx} .groupe=${b.groupe} .tickets=${b.tickets}></kf-a-prendre>`,
+      )}
+      <kf-tableau .ctx=${ctx} .tickets=${this.tickets} .couloirs=${couloirs}></kf-tableau>`;
+  }
+}
+
+definir("kf-vue-personne", KfVuePersonne);

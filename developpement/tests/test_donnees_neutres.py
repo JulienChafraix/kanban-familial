@@ -11,8 +11,22 @@ import re
 import unicodedata
 
 RACINE = Path(__file__).parent.parent
-DOSSIERS = (RACINE / "custom_components", RACINE / "tests")
-EXTENSIONS = {".py", ".json", ".yaml", ".yml", ".md", ".txt", ".js", ".ts"}
+# P1-c : le code et les tests du panneau suivent la même règle. Les prénoms
+# d'exemple ne figurent que dans frontend/demo/ (page de démonstration).
+DOSSIERS_FRONTEND = (RACINE / "frontend" / "src", RACINE / "frontend" / "test")
+DOSSIERS = (RACINE / "custom_components", RACINE / "tests", *DOSSIERS_FRONTEND)
+EXTENSIONS = {
+    ".py",
+    ".json",
+    ".yaml",
+    ".yml",
+    ".md",
+    ".txt",
+    ".js",
+    ".ts",
+    ".html",
+    ".css",
+}
 
 # Prénoms d'exemple des maquettes : ils ne doivent apparaître nulle part. Ils
 # sont écrits à l'envers pour que ce fichier n'en contienne pas non plus.
@@ -38,6 +52,7 @@ def _fichiers() -> list[Path]:
         if chemin.is_file()
         and chemin.suffix in EXTENSIONS
         and "__pycache__" not in chemin.parts
+        and "node_modules" not in chemin.parts
     )
 
 
@@ -61,3 +76,14 @@ def test_aucun_prenom_reel() -> None:
             if MOTIF.search(ligne):
                 trouves.append(f"{chemin.relative_to(RACINE)}:{numero}")
     assert trouves == []
+
+
+def test_dossiers_du_panneau_analyses() -> None:
+    """CA5 (P1-c) : le code et les tests du panneau sont bien analysés."""
+    fichiers = _fichiers()
+    for dossier in DOSSIERS_FRONTEND:
+        assert any(f.suffix == ".ts" and dossier in f.parents for f in fichiers), (
+            dossier
+        )
+    bundle = RACINE / "custom_components" / "kanban_familial" / "frontend"
+    assert any(f.suffix == ".js" and bundle in f.parents for f in fichiers)

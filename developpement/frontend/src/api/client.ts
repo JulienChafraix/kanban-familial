@@ -1,0 +1,244 @@
+/**
+ * Client WebSocket du panneau (analyse, 4.3) : abonnement, reconnexion,
+ * commandes avec au_nom_de.
+ *
+ * Le réabonnement automatique de home-assistant-js-websocket est désactivé
+ * (resubscribe: false) : le client garde la main sur le cycle, pour réessayer
+ * avec un délai croissant quand l'intégration répond not_loaded.
+ */
+import type {
+  Attente,
+  Changement,
+  EvenementAbonnement,
+  Instantane,
+  Moi,
+  Statut,
+  Ticket,
+} from "./types.ts";
+import type { Connexion, Desabonnement, Horloge } from "./connexion.ts";
+import { ERR_CONNECTION_LOST, HORLOGE_REELLE } from "./connexion.ts";
+import { codeErreur } from "./erreurs.ts";
+
+export type EtatClient =
+  | "arrete"
+  | "connexion"
+  | "abonne"
+  | "deconnecte"
+  | "indisponible"
+  | "session_expiree";
+
+export const PREFIXE = "kanban_familial";
+
+/** Délais entre deux essais d'abonnement (le dernier se répète). */
+export const DELAIS_REESSAI_MS: readonly number[] = [1000, 2000, 5000, 10000, 30000];
+
+export interface ObservateurClient {
+  surEtat(etat: EtatClient): void;
+  surInstantane(instantane: Instantane): void;
+  surChangements(changements: Changement[]): void;
+  surMoi(moi: Moi): void;
+  /** Ticket renvoyé par une commande réussie. */
+  surTicket(ticket: Ticket): void;
+}
+
+export class ClientKanban {
+  private _etat: EtatClient = "arrete";
+  private _desabonner: Desabonnement | null = null;
+  /** Numéro de l'abonnement courant : les messages d'un ancien sont ignorés. */
+  private _generation = 0;
+  private _essais = 0;
+  private _minuterie: unknown = null;
+  /** Enfant choisi sur l'écran partagé : ajouté à toutes les écritures. */
+  auNomDe: string | null = null;
+
+  private readonly _surPret = () => this._pret();
+  private readonly _surDeconnecte = () => this._deconnecte();
+  private readonly _surErreurReconnexion = () => this._sessionExpiree();
+
+  constructor(
+    private readonly connexion: Connexion,
+    private readonly observateur: ObservateurClient,
+    private readonly horloge: Horloge = HORLOGE_REELLE,
+  ) {}
+
+  get etat(): EtatClient {
+    return this._etat;
+  }
+
+  demarrer(): void {
+    if (this._etat !== "arrete") return;
+    this.connexion.addEventListener("ready", this._surPret);
+    this.connexion.addEventListener("disconnected", this._surDeconnecte);
+    this.connexion.addEventListener("reconnect-error", this._surErreurReconnexion);
+    this._essais = 0;
+    void this._abonner();
+  }
+
+  /** Panneau détaché : désabonnement, minuteries coupées. */
+  arreter(): void {
+    if (this._etat === "arrete") return;
+    this.connexion.removeEventListener("ready", this._surPret);
+    this.connexion.removeEventListener("disconnected", this._surDeconnecte);
+    this.connexion.removeEventListener("reconnect-error", this._surErreurReconnexion);
+    this._annulerMinuterie();
+    this._generation += 1;
+    const desabonner = this._desabonner;
+    this._desabonner = null;
+    if (desabonner) desabonner().catch(() => undefined);
+    this._changerEtat("arrete");
+  }
+
+  private _changerEtat(etat: EtatClient): void {
+    if (this._etat === etat) return;
+    this._etat = etat;
+    this.observateur.surEtat(etat);
+  }
+
+  private async _abonner(): Promise<void> {
+    this._annulerMinuterie();
+    const generation = ++this._generation;
+    this._desabonner = null;
+    if (this._etat !== "deconnecte" && this._etat !== "indisponible") {
+      this._changerEtat("connexion");
+    }
+    try {
+      const desabonner = await this.connexion.subscribeMessage<EvenementAbonnement>(
+        (evt) => {
+          if (generation === this._generation) this._recevoir(evt);
+        },
+        { type: `${PREFIXE}/subscribe` },
+        { resubscribe: false },
+      );
+      if (generation !== this._generation) {
+        // Arrêté ou réabonné entre-temps.
+        desabonner().catch(() => undefined);
+        return;
+      }
+      this._desabonner = desabonner;
+    } catch (erreur) {
+      if (generation !== this._generation) return;
+      const code = codeErreur(erreur);
+      if (code === ERR_CONNECTION_LOST) {
+        // L'événement ready relancera l'abonnement.
+        this._changerEtat("deconnecte");
+        return;
+      }
+      if (code === "not_loaded") this._changerEtat("indisponible");
+      this._planifier();
+    }
+  }
+
+  private _recevoir(evt: EvenementAbonnement): void {
+    switch (evt.type) {
+      case "instantane": {
+        const { type: _type, ...instantane } = evt;
+        this._essais = 0;
+        this.observateur.surInstantane(instantane);
+        this._changerEtat("abonne");
+        break;
+      }
+      case "changements":
+        this.observateur.surChangements(evt.changements);
+        if (evt.changements.some((c) => c.collection === "membre")) {
+          void this._relireMoi();
+        }
+        break;
+      case "fin":
+        // Entrée déchargée : l'abonnement ne vaut plus rien côté serveur.
+        this._generation += 1;
+        this._desabonner = null;
+        this._changerEtat("indisponible");
+        this._planifier();
+        break;
+    }
+  }
+
+  /** Une liaison a pu changer : on ne garde que moi de la lecture. */
+  private async _relireMoi(): Promise<void> {
+    try {
+      const r = await this.connexion.sendMessagePromise<Instantane>({
+        type: `${PREFIXE}/tableau`,
+      });
+      if (r?.moi && this._etat !== "arrete") this.observateur.surMoi(r.moi);
+    } catch {
+      // Le prochain instantané corrigera.
+    }
+  }
+
+  private _planifier(): void {
+    this._annulerMinuterie();
+    const delai = DELAIS_REESSAI_MS[Math.min(this._essais, DELAIS_REESSAI_MS.length - 1)];
+    this._essais += 1;
+    this._minuterie = this.horloge.setTimeout(() => {
+      this._minuterie = null;
+      void this._abonner();
+    }, delai);
+  }
+
+  private _annulerMinuterie(): void {
+    if (this._minuterie !== null) {
+      this.horloge.clearTimeout(this._minuterie);
+      this._minuterie = null;
+    }
+  }
+
+  private _pret(): void {
+    if (this._etat === "arrete" || this._etat === "session_expiree") return;
+    this._essais = 0;
+    void this._abonner();
+  }
+
+  private _deconnecte(): void {
+    if (this._etat === "arrete") return;
+    // L'identifiant d'abonnement ne vaut plus rien sur la nouvelle socket.
+    this._generation += 1;
+    this._desabonner = null;
+    this._annulerMinuterie();
+    this._changerEtat("deconnecte");
+  }
+
+  private _sessionExpiree(): void {
+    if (this._etat === "arrete") return;
+    this._generation += 1;
+    this._desabonner = null;
+    this._annulerMinuterie();
+    this._changerEtat("session_expiree");
+  }
+
+  /** Envoie une commande d'écriture ; le ticket renvoyé est appliqué. */
+  async commande(nom: string, champs: Record<string, unknown>): Promise<Ticket> {
+    const message: Record<string, unknown> = { type: `${PREFIXE}/${nom}`, ...champs };
+    if (this.auNomDe) message.au_nom_de = this.auNomDe;
+    const r = await this.connexion.sendMessagePromise<{ ticket: Ticket }>(message);
+    if (r?.ticket) this.observateur.surTicket(r.ticket);
+    return r.ticket;
+  }
+
+  deplacer(
+    t: Ticket,
+    statut: Statut,
+    ordre?: number,
+    attente?: Attente,
+  ): Promise<Ticket> {
+    const champs: Record<string, unknown> = { ticket_id: t.id, version: t.version, statut };
+    if (ordre !== undefined) champs.ordre = ordre;
+    if (attente !== undefined) champs.attente = attente;
+    return this.commande("ticket/deplacer", champs);
+  }
+
+  prendre(t: Ticket): Promise<Ticket> {
+    return this.commande("ticket/prendre", { ticket_id: t.id, version: t.version });
+  }
+
+  rendre(t: Ticket): Promise<Ticket> {
+    return this.commande("ticket/rendre", { ticket_id: t.id, version: t.version });
+  }
+
+  valider(t: Ticket): Promise<Ticket> {
+    return this.commande("ticket/valider", { ticket_id: t.id, version: t.version });
+  }
+
+  ecarter(t: Ticket): Promise<Ticket> {
+    return this.commande("ticket/ecarter", { ticket_id: t.id, version: t.version });
+  }
+}
