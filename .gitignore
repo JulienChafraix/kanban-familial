@@ -20,5 +20,9 @@ developpement/config/
 .DS_Store
 Thumbs.db
 
+# Vrais prénoms de la famille et version publiée du canevas (voir conception/maquettes/prenoms.js)
+conception/maquettes/prenoms.local.json
+conception/maquettes/publie/
+
 # Réglages locaux de Claude
 .claude/settings.local.json

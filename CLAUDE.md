@@ -18,6 +18,16 @@ Projet démarré le 27/11/2026. Il est suivi dans le cockpit sous le nom « kanb
 | Conception | https://claude.ai/artifact/X9XaEjsCCTt4DqNCjSER6v | `conception/conception.html` |
 | Maquettes (canevas, 8 écrans et un sommaire) | https://claude.ai/artifact/XfVZhizyq7qkLKedVaA5FJ | `conception/maquettes/project/` |
 
+### Prénoms des maquettes
+
+Le canevas (privé) montre les vrais prénoms de la famille. Le dépôt garde les mêmes maquettes, mais avec des prénoms fictifs. Les deux versions restent identiques, au prénom près.
+
+- On modifie toujours `conception/maquettes/project/`, avec les prénoms fictifs.
+- On lance `node conception/maquettes/prenoms.js`, qui écrit la version aux vrais prénoms dans `conception/maquettes/publie/`.
+- On publie le canevas avec `root` = `conception/maquettes/publie`, jamais depuis `project/`.
+
+Les vrais prénoms sont dans `conception/maquettes/prenoms.local.json`, hors du dépôt. Ce fichier n'existe que dans le dossier principal, pas dans les worktrees.
+
 ## Rangement des conversations
 
 Chaque conversation se lance dans le sous-dossier qui correspond à son sujet. Ce fichier, à la racine, vaut pour tous les sous-dossiers.
