@@ -459,14 +459,16 @@ footer .inner{padding-block:40px 40px;color:var(--muted);font-size:13px;border-t
           <tbody>
             <tr><td>Proposer une idée</td><td><span class="pill yes">Oui</span></td><td><span class="pill yes">Oui</span></td></tr>
             <tr><td>Valider ou écarter une idée</td><td><span class="pill yes">Oui</span></td><td><span class="pill no">Non</span></td></tr>
-            <tr><td>Créer un ticket directement</td><td><span class="pill yes">Oui</span></td><td><span class="pill part">Réglable</span></td></tr>
+            <tr><td>Créer un ticket directement</td><td><span class="pill yes">Oui</span></td><td><span class="pill part">Réglable</span> non par défaut</td></tr>
             <tr><td>Déplacer ses propres tickets</td><td><span class="pill yes">Oui</span></td><td><span class="pill yes">Oui</span></td></tr>
+            <tr><td>Modifier ses propres tickets (titre, échéance…)</td><td><span class="pill yes">Oui</span></td><td><span class="pill no">Non</span></td></tr>
             <tr><td>Prendre un ticket de son groupe</td><td><span class="pill yes">Oui</span></td><td><span class="pill yes">Oui</span></td></tr>
             <tr><td>Modifier ou supprimer n’importe quel ticket</td><td><span class="pill yes">Oui</span></td><td><span class="pill no">Non</span></td></tr>
             <tr><td>Gérer membres, groupes et projets</td><td><span class="pill yes">Oui</span> (admin HA)</td><td><span class="pill no">Non</span></td></tr>
           </tbody>
         </table>
       </div>
+      <p class="prose" style="margin-top:14px"><b>Comptes et tablette (tranché le 28/11/2026).</b> Seuls les parents ont un compte Home Assistant ; les enfants sont des membres sans compte, représentés par leur avatar. La tablette murale est un <em>écran partagé</em> : un compte dédié, non administrateur, déclaré dans les options de l’intégration, qui a les droits d’un enfant. On y agit au nom de l’enfant choisi (« C’est moi ») : c’est lui qui apparaît dans l’historique. Les parents valident et modifient depuis leur téléphone. Un administrateur HA non lié à un membre est traité comme un parent ; tout autre compte non lié ne peut que lire.</p>
     </section>
 
     <section id="automatisations">
@@ -517,12 +519,11 @@ automation:
       <ol class="questions">
         <li><b>Quelle installation de Home Assistant ?</b>OS, Supervised, Container ou Core : les add-ons n’existent qu’avec OS et Supervised.</li>
         <li><b>Qui fait partie de la famille dans l’outil ?</b>Prénoms, rôles, et si les plus jeunes lisent (sinon : avatars et icônes en priorité).</li>
-        <li><b>Les enfants créent-ils des tickets directement</b>ou passent-ils tous par la boîte à idées ?</li>
-        <li><b>Où sera affiché le tableau ?</b>Tablette murale, ordinateur, téléphones : cela fixe la priorité entre panneau et carte.</li>
         <li><b>Des étoiles en mode enfants ?</b>Elles motivent, mais on peut préférer un simple « Bravo » sans compteur.</li>
         <li><b>Dépôt public au moment de l’installation ?</b>HACS n’installe que depuis un dépôt public. Sinon, on copie l’intégration à la main dans <code>custom_components</code>.</li>
       </ol>
       <p class="prose" style="margin-top:14px"><b>Tranché le 27/11/2026 :</b> on part sur l’intégration maison (option D), avec un dépôt GitHub. Vikunja reste le plan B.</p>
+      <p class="prose" style="margin-top:8px"><b>Tranché le 28/11/2026 :</b> le tableau s’affichera sur une tablette murale de 10 pouces et sur les téléphones (app Companion). La carte murale et l’affichage mobile du panneau comptent autant l’un que l’autre, et l’API temps réel doit supporter plusieurs écrans abonnés et des reconnexions fréquentes. Le même jour : la création directe de tickets par un enfant est réglable et désactivée par défaut, un enfant ne fait que déplacer ses tickets, seuls les parents ont un compte HA et la tablette est un écran partagé avec les droits d’un enfant (voir la section Droits).</p>
     </section>
 
     <section id="sources">
