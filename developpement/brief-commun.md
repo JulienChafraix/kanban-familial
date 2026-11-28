@@ -38,7 +38,7 @@ Tu es l'**orchestrateur de développement** du Kanban familial. Tu développes u
 
 ## Environnement
 
-- **Python :** 3.13.17 et 3.14 sont installés sur ce poste. Utilise le venv `developpement/.venv` (et celui de Python 3.14 s'il existe), ignoré par git. Suis `developpement/README.md` pour la version de référence, qui peut être passée à Python 3.14 et HA 2026.11. Sous Windows, les contournements de `developpement/outils/windows/` (`pytest -p shim_windows_pytest`) ne vont jamais dans l'intégration ni dans la CI.
+- **Python :** depuis la PR #3 du 28/11/2026, la référence est **Python 3.14 avec HA 2026.11** (`pytest-homeassistant`), et la CI n'a plus qu'un job de tests bloquant. Python 3.13 et 3.14 sont installés sur ce poste. Suis `developpement/README.md` pour créer le venv (ignoré par git). Sous Windows, les contournements de `developpement/outils/windows/` (`pytest -p shim_windows_pytest`) ne vont jamais dans l'intégration ni dans la CI.
 - **Node :** Node 26 et npm 11 sont installés, pour le panneau et la carte.
 - **Pas d'installation système** sans l'accord de l'utilisateur.
 - **Tests :** lance-les en local **et** vérifie la CI de la PR avec `gh`. La CI Linux fait foi.
