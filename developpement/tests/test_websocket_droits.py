@@ -417,9 +417,9 @@ async def test_modifier_supprimer_refuse(kanban: Kanban) -> None:
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("nom", ["parent_admin", "admin"])
+@pytest.mark.parametrize("nom", ["parent_admin", "parent", "admin"])
 async def test_gestion_autorisee(kanban: Kanban, nom: str) -> None:
-    """CA10 : un parent admin, lié ou non, gère tout."""
+    """CA10, Q1 : tout parent gère tout, administrateur HA ou non, lié ou non."""
     client = await kanban.client(nom)
     projet = (
         await client.ok(
@@ -455,10 +455,10 @@ async def test_gestion_autorisee(kanban: Kanban, nom: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "nom", ["parent", "tablette", "tablette_e1", "enfant_lie", "invite"]
+    "nom", ["tablette", "tablette_e1", "enfant_lie", "invite", "supervisor"]
 )
 async def test_gestion_refusee(kanban: Kanban, nom: str) -> None:
-    """CA10, CL5 : parent non admin, enfant, écran et lecteur refusés."""
+    """CA10 : enfant, écran (avec ou sans enfant), lecteur et système refusés."""
     client = await kanban.client(nom.removesuffix("_e1"))
     extra = E1 if nom.endswith("_e1") else {}
     commandes: list[tuple[str, dict[str, Any]]] = [
@@ -480,11 +480,11 @@ async def test_gestion_refusee(kanban: Kanban, nom: str) -> None:
         ("reglages/modifier", {"enfants_creent_directement": True}),
     ]
     attendu = {
-        "parent": "Gestion réservée",
         "tablette": "Depuis un écran partagé, choisissez d'abord l'enfant",
         "tablette_e1": "Gestion réservée",
         "enfant_lie": "Gestion réservée",
         "invite": "Lecture seule",
+        "supervisor": "Lecture seule",
     }[nom]
     for commande, champs in commandes:
         erreur = await client.erreur(commande, **champs, **extra)
@@ -633,6 +633,46 @@ async def test_se_retrograder_ou_se_supprimer(kanban: Kanban) -> None:
     await parent.ok("membre/modifier", membre_id="parent_a", couleur="#000000")
     await parent.ok("membre/modifier", membre_id="parent_b", role="enfant")
     assert kanban.manager.membre("parent_a").role == "parent"
+
+
+async def test_parent_non_admin_garde_fous(kanban: Kanban) -> None:
+    """Q1, CL19, M3 : un parent non admin gère, sans pouvoir se rétrograder."""
+    parent = await kanban.client("parent")
+    moi = kanban.utilisateurs["parent"].id
+    refus: list[tuple[str, dict[str, Any], str]] = [
+        ("membre/modifier", {"membre_id": "parent_b", "role": "enfant"}, "en enfant"),
+        ("membre/supprimer", {"membre_id": "parent_b"}, "supprimer votre propre"),
+        (
+            "membre/modifier",
+            {"membre_id": "parent_b", "utilisateur_id": None},
+            "délier votre propre membre",
+        ),
+        (
+            "membre/modifier",
+            {
+                "membre_id": "parent_b",
+                "utilisateur_id": kanban.utilisateurs["invite"].id,
+            },
+            "délier votre propre membre",
+        ),
+        (
+            "membre/modifier",
+            {"membre_id": "enfant_1", "utilisateur_id": moi},
+            "votre propre compte",
+        ),
+    ]
+    for commande, champs, message in refus:
+        erreur = await parent.erreur(commande, **champs)
+        _code(erreur, "unauthorized")
+        assert message in erreur["message"], (commande, erreur)
+    assert kanban.manager.membre("parent_b").role == "parent"
+    assert kanban.manager.membre("parent_b").utilisateur_id == moi
+    assert kanban.manager.membre("enfant_1").utilisateur_id is None
+    assert (await parent.ok("tableau"))["moi"]["administration"] is True
+    # Un autre parent peut, lui, délier Parent B.
+    admin = await kanban.client("parent_admin")
+    await admin.ok("membre/modifier", membre_id="parent_b", utilisateur_id=None)
+    assert (await parent.ok("tableau"))["moi"]["profil"] == "lecteur"
 
 
 async def test_admin_non_lie_ne_se_lie_pas_a_un_enfant(kanban: Kanban) -> None:

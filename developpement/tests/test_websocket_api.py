@@ -387,7 +387,7 @@ async def test_tableau(kanban: Kanban) -> None:
     ("nom", "attendu"),
     [
         ("parent_admin", ("parent", "parent_a", False, True)),
-        ("parent", ("parent", "parent_b", False, False)),
+        ("parent", ("parent", "parent_b", False, True)),  # Q1
         ("tablette", ("ecran", None, True, False)),
         ("admin", ("parent", None, False, True)),
         ("invite", ("lecteur", None, False, False)),

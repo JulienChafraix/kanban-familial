@@ -53,7 +53,7 @@ CHAMPS_CREATION_ECRAN = frozenset({"titre", "projet", "description", "statut"})
 
 MSG_LECTURE_SEULE = "Lecture seule : votre compte n'est lié à aucun membre."
 MSG_CHOISIR_ENFANT = "Depuis un écran partagé, choisissez d'abord l'enfant (au_nom_de)."
-MSG_ADMINISTRATION = "Gestion réservée aux parents administrateurs de Home Assistant."
+MSG_ADMINISTRATION = "Gestion réservée aux parents."
 MSG_AU_NOM_DE = (
     "au_nom_de n'est permis que depuis un écran partagé : personne n'agit au "
     "nom d'un autre en dehors de la tablette."
@@ -69,12 +69,17 @@ class Acteur:
     utilisateur_id: str
     ecran_partage: bool
     # user.is_admin, sauf pour un écran partagé ou un utilisateur système.
+    # Information seulement : depuis la décision Q1 du 28/11/2026, il ne
+    # donne aucun droit (un admin non lié est un parent par son profil).
     admin_ha: bool
 
     @property
     def administration(self) -> bool:
-        """Gestion des membres, groupes, projets et réglages permise."""
-        return self.profil is Profil.PARENT and self.admin_ha
+        """Gestion des membres, groupes, projets et réglages permise.
+
+        Tout parent, administrateur HA ou non (décision Q1 du 28/11/2026).
+        """
+        return self.profil is Profil.PARENT
 
     @property
     def membre_id(self) -> str | None:
@@ -310,7 +315,10 @@ def verifier_parent(acteur: Acteur, action: str) -> None:
 
 
 def verifier_administration(acteur: Acteur) -> None:
-    """Gestion des membres, groupes, projets et réglages : parent admin HA.
+    """Gestion des membres, groupes, projets et réglages : tout parent.
+
+    Parent lié, administrateur HA ou non, ou administrateur HA non lié
+    (décision Q1 du 28/11/2026). Enfant, écran et lecteur sont refusés.
 
     Un écran sans enfant choisi reçoit, comme pour toute autre écriture, le
     message « choisissez d'abord l'enfant » (CL9, E7), même si l'enfant
@@ -329,7 +337,10 @@ def verifier_membre_cible(
 ) -> None:
     """CL19 : ne pas se rétrograder en enfant ni supprimer son propre membre.
 
-    ``changements`` vaut None pour une suppression.
+    Ni délier son propre membre de son compte, ni le lier à un autre compte :
+    depuis la décision Q1, un parent non administrateur gère les membres, et
+    il deviendrait lecteur en se déliant. ``changements`` vaut None pour une
+    suppression.
     """
     if acteur.membre_id != membre_id:
         return
@@ -337,6 +348,13 @@ def verifier_membre_cible(
         raise NonAutorise("Vous ne pouvez pas supprimer votre propre membre.")
     if changements.get("role") == Role.ENFANT:
         raise NonAutorise("Vous ne pouvez pas passer votre propre membre en enfant.")
+    if (
+        "utilisateur_id" in changements
+        and changements["utilisateur_id"] != acteur.utilisateur_id
+    ):
+        raise NonAutorise(
+            "Vous ne pouvez pas délier votre propre membre de votre compte."
+        )
 
 
 def verifier_liaison(

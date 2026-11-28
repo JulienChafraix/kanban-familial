@@ -162,7 +162,8 @@ LECTEUR = _acteur(Profil.LECTEUR)
             None,
             (Profil.PARENT, "parent_a", False, True),
         ),
-        (FauxUtilisateur("u-parent"), None, (Profil.PARENT, "parent_b", False, False)),
+        # Q1 : un parent non administrateur HA a la gestion.
+        (FauxUtilisateur("u-parent"), None, (Profil.PARENT, "parent_b", False, True)),
         (
             FauxUtilisateur("u-enfant-lie"),
             None,
@@ -496,15 +497,17 @@ def test_actions_de_parent(action: str) -> None:
 
 
 def test_administration() -> None:
-    """CA10, CL5, CL22 : gestion réservée aux parents administrateurs HA."""
+    """CA10, CL5, CL22 : gestion pour tout parent, admin HA ou non (Q1)."""
     verifier_administration(PARENT)
+    verifier_administration(PARENT_NON_ADMIN)
     verifier_administration(ADMIN_NON_LIE)
     for acteur in (
-        PARENT_NON_ADMIN,
         ENFANT,
         ECRAN,
         LECTEUR,
+        # Un écran ou un enfant reste refusé, même administrateur HA.
         _acteur(Profil.ENFANT, ENFANT_2, admin=True),
+        _acteur(Profil.ECRAN, ecran=True, admin=True),
     ):
         with pytest.raises(NonAutorise):
             verifier_administration(acteur)
@@ -515,8 +518,7 @@ def test_administration() -> None:
     [
         (ECRAN, "choisissez d'abord l'enfant"),
         (LECTEUR, "Lecture seule"),
-        (ENFANT, "Gestion réservée aux parents administrateurs"),
-        (PARENT_NON_ADMIN, "Gestion réservée aux parents administrateurs"),
+        (ENFANT, "Gestion réservée aux parents"),
     ],
 )
 def test_administration_message(acteur: Acteur, message: str) -> None:
@@ -536,6 +538,17 @@ def test_membre_cible() -> None:
         verifier_membre_cible(PARENT, "parent_a", {"role": "enfant"})
     with pytest.raises(NonAutorise):
         verifier_membre_cible(PARENT, "parent_a", None)
+
+
+def test_membre_cible_deliaison() -> None:
+    """CL19 étendu (Q1) : on ne délie pas son propre membre de son compte."""
+    # PARENT_NON_ADMIN a pour compte HA « u » (voir _acteur).
+    verifier_membre_cible(PARENT_NON_ADMIN, "parent_b", {"utilisateur_id": "u"})
+    verifier_membre_cible(PARENT_NON_ADMIN, "parent_a", {"utilisateur_id": None})
+    for acteur in (PARENT_NON_ADMIN, _acteur(Profil.PARENT, PARENT_B, admin=True)):
+        for compte in (None, "u-autre"):
+            with pytest.raises(NonAutorise, match="délier votre propre membre"):
+                verifier_membre_cible(acteur, "parent_b", {"utilisateur_id": compte})
 
 
 def test_liaison() -> None:
