@@ -1,17 +1,10 @@
-"""Outils communs aux tests, compatibles avec les deux paquets de test HA.
-
-- ``pytest-homeassistant-custom-component`` (référence : Python 3.13, HA 2026.2.3) ;
-- ``pytest-homeassistant`` (job informatif : Python 3.14, HA actuelle).
-"""
+"""Outils communs aux tests (paquet ``pytest-homeassistant``, HA 2026.11.3)."""
 
 from __future__ import annotations
 
 from typing import Any
 
-try:
-    from pytest_homeassistant.common import MockConfigEntry
-except ImportError:
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.kanban_familial.const import DOMAIN, STORAGE_KEY
 

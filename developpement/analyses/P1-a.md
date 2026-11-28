@@ -22,7 +22,7 @@ Le lot P1-a pose les fondations, sans rien d'autre :
   - Un `Store` versionné avec un mécanisme de migration.
   - Les groupes par défaut : Parents, Enfants et Tout le monde.
 - **Tests et CI.**
-  - Les tests utilisent `pytest-homeassistant-custom-component`.
+  - Les tests utilisent `pytest-homeassistant`, le paquet de test officiel (révisé le 28/11/2026, voir R1).
   - Un workflow GitHub Actions lance les tests et hassfest à chaque PR.
 
 Décisions qui s'appliquent, avec leur source :
@@ -62,7 +62,7 @@ Décisions qui s'appliquent, avec leur source :
    - Le calcul des membres d'un groupe.
    - La persistance de chaque modification.
    - L'API Python interne qu'appellera l'API WebSocket (d03).
-5. **Tests** `pytest` et **workflow CI** : tests sur Python 3.13 et hassfest. Un job informatif tourne aussi sur la HA actuelle (voir R1).
+5. **Tests** `pytest` et **workflow CI** : tests sur Python 3.14 (HA 2026.11.3) et hassfest (révisé le 28/11/2026, voir R1).
 
 ### Hors lot
 
@@ -113,7 +113,7 @@ Décisions qui s'appliquent, avec leur source :
 - **CA10 : Membre.**
   - Champs : `id`, `prenom`, `role`, `couleur`, `avatar`, `person`, `utilisateur_id`.
   - `prenom` est obligatoire et non vide. `role` vaut `parent` ou `enfant`. `couleur` est au format `#rrggbb`.
-  - `avatar` est facultatif. `person` est facultatif, au format `person.<slug>`. `utilisateur_id` est facultatif et unique entre les membres.
+  - `avatar` est facultatif ; s'il est donné, ce ne peut être qu'une icône `mdi:…` ou une URL `https://…`, `/local/…` ou `/api/image/…`, sans caractère de contrôle, guillemet, chevron, parenthèse ni segment `..` (ajouté à la relecture). `person` est facultatif, au format `person.<slug>`. `utilisateur_id` est facultatif et unique entre les membres.
   - L'`id` est un slug unique tiré du prénom (suffixe `_2`, `_3`… en cas de collision) et ne change pas si le prénom change.
 - **CA11 : Groupes.**
   - Les membres des groupes par défaut sont calculés et jamais stockés : `parents` = rôle parent, `enfants` = rôle enfant, `tout_le_monde` = tous.
@@ -165,11 +165,11 @@ Décisions qui s'appliquent, avec leur source :
 
 **Qualité et CI**
 
-- **CA18 : tests.** `pytest` passe dans `developpement/` avec Python 3.13 et `pytest-homeassistant-custom-component==0.13.316`, en local (venv `developpement/.venv`) et en CI.
-- **CA19 : workflow CI.** `.github/workflows/ci.yml` se déclenche à chaque PR, à chaque push sur `main` et à la demande. Il contient :
-  - le job bloquant `tests` (Python 3.13) ;
-  - le job bloquant `hassfest`, qui valide `developpement/custom_components/kanban_familial` sans déplacer le code ;
-  - un job non bloquant `tests-ha-actuelle` (Python 3.14, `pytest-homeassistant` aligné sur la HA du moment).
+- **CA18 : tests.** `pytest` passe dans `developpement/` avec Python 3.14 et `pytest-homeassistant==2026.11.3` (HA 2026.11.3), en local (venv `developpement/.venv`) et en CI. *Révisé le 28/11/2026 (voir R1) :* auparavant Python 3.13 et `pytest-homeassistant-custom-component==0.13.316`.
+- **CA19 : workflow CI.** `.github/workflows/ci.yml` se déclenche à chaque PR, à chaque push sur `main` et à la demande. Il contient deux jobs, tous deux bloquants :
+  - le job `tests` (ruff et pytest sur Python 3.14, avec `requirements_test.txt`) ;
+  - le job `hassfest`, qui valide `developpement/custom_components/kanban_familial` sans déplacer le code.
+  - *Révisé le 28/11/2026 (voir R1) :* le job non bloquant `tests-ha-actuelle` est supprimé.
 - **CA20 : aucune donnée réelle.** Aucun des prénoms d'exemple des maquettes n'apparaît dans `developpement/custom_components/` ni dans `developpement/tests/`. Les jeux de test utilisent « Parent A », « Parent B », « Enfant 1 »… Un test le vérifie.
 
 ---
@@ -182,8 +182,7 @@ Décisions qui s'appliquent, avec leur source :
 .github/workflows/ci.yml                         (racine du dépôt : imposé par GitHub)
 developpement/
   pyproject.toml                                 (configuration pytest uniquement)
-  requirements_test.txt                          (référence : Python 3.13)
-  requirements_test_ha_actuelle.txt              (job informatif : Python 3.14)
+  requirements_test.txt                          (référence : Python 3.14, HA 2026.11.3)
   README.md                                      (mis à jour : lancer les tests)
   custom_components/
     __init__.py                                  (vide, docstring)
@@ -247,6 +246,8 @@ testpaths = ["tests"]
 - `asyncio_mode = auto` est exigé par le plugin (README de pytest-homeassistant-custom-component).
 - Avec `pythonpath = ["."]`, `custom_components` est importable depuis `developpement/`. Le chargeur HA trouve les intégrations maison par `import custom_components`.
 - Ne pas mettre `-p no:respx` dans `addopts` : c'est une option propre au paquet officiel (voir l'étape 13), passée seulement dans le job Python 3.14.
+
+*Révisé le 28/11/2026 (voir R1) :* `requirements_test.txt` contient désormais `pytest-homeassistant==2026.11.3` et `ruff==0.14.6` (Python ≥ 3.14.2) ; `requirements_test_ha_actuelle.txt` est supprimé. Le paquet officiel étant le seul installé, `-p no:respx` est mis dans `addopts`, et ruff cible `py314`.
 
 **`developpement/custom_components/__init__.py`** : fichier vide avec une docstring. Il rend le paquet `custom_components` explicite pour les tests. Il ne gêne ni hassfest, qui ne lit que `custom_components/*/manifest.json`, ni le futur zip HACS, qui ne prendra que le dossier de l'intégration.
 
@@ -320,7 +321,7 @@ Toute la conversion est centralisée ici.
 
 | Classe | Champs (type, défaut) |
 |---|---|
-| `Membre` | `id: str`, `prenom: str`, `role: Role`, `couleur: str`, `avatar: str \| None = None` (None = initiales, sinon URL ou `mdi:…`), `person: str \| None = None`, `utilisateur_id: str \| None = None` |
+| `Membre` | `id: str`, `prenom: str`, `role: Role`, `couleur: str`, `avatar: str \| None = None` (None = initiales, sinon `mdi:…`, `https://…`, `/local/…` ou `/api/image/…` ; voir `valider_avatar`), `person: str \| None = None`, `utilisateur_id: str \| None = None` |
 | `Groupe` | `id: str`, `nom: str`, `regle_auto: RegleAuto \| None = None`, `membres: list[str] = []` (stocké seulement si `regle_auto is None`) |
 | `Projet` | `id: str`, `nom: str`, `icone: str`, `couleur: str`, `archive: bool = False` |
 | `Echeance` | `date: date`, `heure: time \| None = None` |
@@ -482,6 +483,7 @@ Une intégration maison n'utilise pas `strings.json` : elle livre ses fichiers d
   except ImportError:
       from pytest_homeassistant_custom_component.common import MockConfigEntry
   ```
+  *Révisé le 28/11/2026 (voir R1) :* le repli est supprimé ; `tests/common.py` importe seulement `from pytest_homeassistant.common import MockConfigEntry`.
 - **`tests/conftest.py`**
   - Une fixture `autouse` qui demande `enable_custom_integrations`. Cette fixture existe dans les deux paquets : obligatoire dans l'ancien, conservée sous le même nom dans le nouveau.
   - Des fabriques de données neutres (« Parent A », « Parent B », « Enfant 1 », « Enfant 2 »).
@@ -505,39 +507,32 @@ jobs:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: developpement } }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.13", cache: pip, cache-dependency-path: developpement/requirements_test.txt }
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.14", cache: pip, cache-dependency-path: developpement/requirements_test.txt }
       - run: pip install -r requirements_test.txt
+      - run: ruff check . && ruff format --check .
       - run: pytest -v
 
   hassfest:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: hassfest sur developpement/
-        run: docker run --rm -v "${{ github.workspace }}/developpement:/github/workspace" ghcr.io/home-assistant/hassfest
-
-  tests-ha-actuelle:
-    runs-on: ubuntu-latest
-    continue-on-error: true
-    defaults: { run: { working-directory: developpement } }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.14" }
-      - run: pip install -r requirements_test_ha_actuelle.txt
-      - run: pytest -v -p no:respx
+      - uses: actions/checkout@v5
+      - run: mkdir -p "$RUNNER_TEMP/hassfest" && cp -r developpement/custom_components "$RUNNER_TEMP/hassfest/"
+      - name: hassfest sur une copie de custom_components/
+        run: docker run --rm -v "$RUNNER_TEMP/hassfest:/github/workspace" ghcr.io/home-assistant/hassfest
 ```
+
+*Révisé le 28/11/2026 (voir R1) :* un seul job de tests, bloquant, sur Python 3.14. Le job `tests-ha-actuelle` et `requirements_test_ha_actuelle.txt` sont supprimés ; `-p no:respx` est dans `addopts` de `pyproject.toml`, donc absent de la ligne `pytest -v`.
 
 Pourquoi ne pas utiliser l'action `home-assistant/actions/hassfest@master` :
 - Cette action monte la racine du dépôt dans le conteneur `ghcr.io/home-assistant/hassfest` et n'accepte aucune entrée (https://github.com/home-assistant/actions, `hassfest/action.yml`).
 - Le point d'entrée de l'image cherche les manifestes dans `custom_components/*/manifest.json` et `./manifest.json` du répertoire courant, et sort en erreur s'il n'en trouve aucun (`script/hassfest/docker/entrypoint.sh`).
 - Le répertoire courant est `WORKDIR /github/workspace` (`script/hassfest/docker/Dockerfile`, dépôt `home-assistant/core`).
 
-On monte donc `developpement/` à la place de `/github/workspace` : hassfest y trouve `custom_components/kanban_familial/manifest.json` sans que le code bouge. L'image suit la HA du moment, ce qui correspond aux règles appliquées par HACS et par HA.
+On monte donc une copie de `developpement/custom_components/` (dans `$RUNNER_TEMP/hassfest/`) à la place de `/github/workspace` : hassfest y trouve `custom_components/kanban_familial/manifest.json` sans que le code bouge. *Révisé à la relecture :* la première version montait tout `developpement/`. Les images d'avant août 2026 cherchaient `manifest.json` dans tout le dossier monté, et le panneau (d04, `node_modules/`) en apportera d'autres : la copie isole hassfest de ces fichiers. Les actions sont passées en `checkout@v5` et `setup-python@v6` (Node 24). L'image suit la HA du moment, ce qui correspond aux règles appliquées par HACS et par HA.
 
-`-p no:respx` est recommandé par le README de `pytest-homeassistant`. Les épingles de version (`0.13.316` et `2026.11.3`) sont à mettre à jour à la main. Pas de Dependabot dans ce lot.
+`-p no:respx` est recommandé par le README de `pytest-homeassistant`. L'épingle de version (`2026.11.3`) est à mettre à jour à la main. Pas de Dependabot dans ce lot.
 
 #### Étape 13 : `developpement/README.md`
 
@@ -571,8 +566,8 @@ Préciser le couple Python/HA retenu et renvoyer au risque R2 pour Windows.
 | CA15 | `test_models.py`, `test_manager.py` | `valider_rrule` paramétré. Acceptées : `FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,TH`, `FREQ=MONTHLY;BYMONTHDAY=5`, `FREQ=DAILY;INTERVAL=2`. Refusées : `FREQ=YEARLY`, `INTERVAL=0`, `BYDAY=XX`, `BYDAY` avec DAILY, `COUNT=3`, `UNTIL=…`, clé inconnue, chaîne vide. `apres_fin` avec `BYDAY` refusé. `tour_de_role` sans membre refusé. `fin.type = le` sans date, ou `apres` sans nombre ≥ 1, refusé. Un ticket avec `recurrence_id` connu et `occurrence = 1` est accepté ; un `recurrence_id` inconnu est refusé. Créer une règle ne crée aucun ticket. |
 | CA16 | `test_manager.py` | `test_supprimer_membre_nettoie` : le membre disparaît des `assignes`, du groupe libre et de `qui.membres` ; `cree_par` reste. `test_supprimer_groupe_libre_nettoie`. `test_supprimer_regle_detache_les_tickets`. |
 | CA17 | `test_manager.py` | Valeurs par défaut. `limite_en_cours = 0` refusé. `archiver_fait_apres_jours = "14"` (chaîne) refusé. Une mise à jour valide est persistée. |
-| CA18 | local et CI | Sortie de `pytest -v` en local (Python 3.13.17) et job `tests` vert sur la PR. |
-| CA19 | CI | La PR montre les trois jobs : `tests` et `hassfest` verts, et `tests-ha-actuelle` exécuté (vert ou rouge, non bloquant, avec le résultat noté dans la PR). |
+| CA18 | local et CI | Sortie de `pytest -v` en local (Python 3.14.10) et job `tests` vert sur la PR. |
+| CA19 | CI | La PR montre les deux jobs bloquants, `tests` et `hassfest`, verts. |
 | CA20 | `test_donnees_neutres.py` | Parcourt `custom_components/` et `tests/` (sauf ce fichier) et vérifie qu'aucun des prénoms d'exemple n'apparaît (recherche insensible à la casse et aux accents, sur des mots entiers). La liste des prénoms à exclure est construite dans ce seul fichier. |
 
 ---
@@ -589,14 +584,18 @@ Préciser le couple Python/HA retenu et renvoyer au risque R2 pour Windows.
   - on ajoute le job `tests-ha-actuelle`, non bloquant, sur Python 3.14 avec `pytest-homeassistant==2026.11.3`, pour voir les écarts ;
   - le code n'utilise que des API présentes dans les deux versions : `Store`, `ConfigFlow`, `runtime_data`, `single_config_entry`, `ConfigEntryError`.
 - **Question pour l'utilisateur :** passer dès maintenant à Python 3.14 et au paquet officiel, ce qui demande d'installer Python 3.14 sur le poste, et faire de la HA actuelle la référence ? Quelle version de HA tourne à la maison ?
+- *Tranché le 28/11/2026 par l'utilisateur :* Python passe en 3.14. La référence bloquante devient Python 3.14 (au moins 3.14.2) avec le paquet officiel `pytest-homeassistant==2026.11.3`, qui épingle HA 2026.11.3. L'ancien paquet `pytest-homeassistant-custom-component` et la référence Python 3.13 / HA 2026.2.3 sont abandonnés, ainsi que `requirements_test_ha_actuelle.txt` et le job non bloquant `tests-ha-actuelle` : il ne reste qu'un fichier `requirements_test.txt` et un job de tests bloquant. `-p no:respx` passe dans `addopts` de `pyproject.toml`, et `tests/common.py` n'importe plus que `pytest_homeassistant`.
 
 **R2. Tests sous Windows.**
 - HA ne prend pas Windows en charge officiellement. Une partie de l'outillage de test suppose Linux (modules Unix comme `fcntl`, sockets). Je n'ai pas pu confirmer que `pytest-homeassistant-custom-component` 0.13.316 s'installe et tourne sous Windows.
 - *Hypothèse retenue :* le développeur essaie dans `developpement/.venv`. En cas d'échec à l'installation ou à l'import, la **CI Linux fait foi** pour CA18. Il note l'erreur exacte dans la PR et propose WSL2 pour la suite, sans rien installer sur le système.
+- *Constaté pendant le lot :* les tests tournent sous Windows, au prix de contournements rangés dans `developpement/outils/windows/` et chargés seulement à la demande (`PYTHONPATH=outils/windows … -p shim_windows_pytest`, jamais en CI) : `lru-dict` 1.4.1 au lieu de 1.3.0 (pas de roue Windows cp313), modules `fcntl` et `resource` vides, blocage des sockets de pytest-socket désactivé en local. WSL2 n'a pas été nécessaire. La CI Linux reste la référence, notamment pour la détection d'accès réseau.
+- *Révisé le 28/11/2026 (passage à Python 3.14, voir R1) :* `lru-dict` 1.4.1 s'installe désormais en roue binaire, sans remplacement : le script `outils/windows/installer_dependances.py` est supprimé et l'installation se fait par `pip install -r requirements_test.txt`. Il reste les modules `fcntl` et `resource` vides et le plugin `shim_windows_pytest` (`PYTHONPATH=outils/windows … -p shim_windows_pytest`).
 
 **R3. hassfest hors de la racine.**
 - Le montage de `developpement/` dans le conteneur repose sur le `WORKDIR` et le script d'entrée actuels de l'image hassfest, qui ne font pas partie d'une interface documentée.
 - *Hypothèse retenue :* c'est acceptable. Si l'image change, le job échouera bruyamment, sans faux positif. On le reverra en P4 avec le zip HACS.
+- *Révisé à la relecture :* on ne monte plus tout `developpement/`, mais une copie de `developpement/custom_components/` seule (voir l'étape 12), pour que d'autres `manifest.json` (panneau, `node_modules/`) ne soient jamais vus par hassfest. Le job est vert en CI (« Invalid integrations: 0 »).
 
 **R4. Récurrence, champ seulement : collection séparée plutôt que champ imbriqué.**
 - Le brief dit « le champ seulement ». La conception décrit le champ `recurrence` du ticket comme « → Règle de récurrence (facultative), numéro d'occurrence ». La règle survit à chaque carte : une règle, plusieurs tickets successifs.
@@ -610,6 +609,8 @@ Préciser le couple Python/HA retenu et renvoyer au risque R2 pour Windows.
 - Une `person` peut exister sans compte, et un compte sans `person`. La maquette montre aussi un enfant « pas de compte Home Assistant ».
 - Pour les droits (d03), il faut retrouver le membre à partir de l'utilisateur de la connexion WebSocket.
 - *Hypothèse retenue :* deux champs facultatifs. `person` sert à la présence et aux notifications. `utilisateur_id` sert aux droits et est unique. d03 pourra pré-remplir `utilisateur_id` depuis la `person` choisie. Leur existence réelle dans HA n'est pas vérifiée en P1-a : seuls le format et l'unicité le sont.
+
+*Les hypothèses sont numérotées à partir de H3 (il n’y a pas de H1 ni de H2) ; les numéros sont gardés tels quels car le code et les tests les citent (H4, H5…).*
 
 **H3. Projets par défaut.**
 - Le brief cite Quotidien, Maison, Vacances et École sans dire s'il faut les créer d'office.
@@ -625,10 +626,13 @@ Préciser le couple Python/HA retenu et renvoyer au risque R2 pour Windows.
 
 **H6. Membre supprimé et historique.**
 - *Hypothèse retenue :* la suppression nettoie les références actives (assignés, groupes, rotation) mais garde `cree_par` comme trace. L'affichage d'un « ancien membre » relève de d04.
+- *Complété à la relecture :* tant qu'un id est encore cité dans un `cree_par` (ticket ou règle), il n'est **jamais réattribué** : un nouveau membre de même prénom reçoit un autre slug (`enfant_1_2`), sinon il hériterait des tickets de l'ancien et de ses droits en d03. Un id cité nulle part peut resservir. Le format de stockage ne change pas.
+- Si le dernier membre d'une rotation `tour_de_role` est supprimé, la règle est désactivée (`active=False`) ; elle devra être corrigée avant d'être réactivée.
 
 **H7. Rétrogradation de version mineure.**
 - Si des données 1.5 sont chargées par du code 1.1, HA les réécrit en 1.1. Les champs inconnus de `from_dict` seraient alors perdus à la prochaine écriture.
 - *Hypothèse retenue :* c'est acceptable, car une rétrogradation de l'intégration est un cas marginal. C'est le contrat des versions mineures, qui doivent rester rétrocompatibles.
+- *Précisé à la relecture :* HA réécrit le fichier juste après la migration, avant même la validation par l'intégration. Après une rétrogradation puis une remise à niveau, les étapes de migration sont donc rejouées sur des données déjà migrées. D'où deux règles, écrites dans la docstring de `storage.py` : **chaque étape de migration doit être idempotente**, et une version mineure n'ajoute que des champs facultatifs, jamais de valeur d'énumération.
 
 **H8. Fichier de stockage corrompu.** Le comportement de HA face à un JSON illisible n'est pas testé dans ce lot. *Hypothèse retenue :* on se fie au Store de HA. Pas de test dédié.
 
