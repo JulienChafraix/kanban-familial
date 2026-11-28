@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from homeassistant.auth.models import User
 from homeassistant.config_entries import (
     ConfigEntry,
     ConfigEntryState,
@@ -25,6 +26,33 @@ from homeassistant.helpers.selector import (
 import voluptuous as vol
 
 from .const import DOMAIN, OPTION_ECRANS_PARTAGES, TITRE_ENTREE
+
+# Libellés des comptes déjà déclarés écrans mais devenus non conformes. Ils
+# sont construits ici (les valeurs, des ids de comptes, ne se prêtent pas aux
+# traductions des options d'un sélecteur) : français si HA est en français,
+# anglais sinon.
+_NON_CONFORME = {
+    "fr": (
+        "non conforme :",
+        {
+            "inexistant": "inexistant",
+            "desactive": "désactivé",
+            "systeme": "compte système",
+            "admin": "administrateur",
+            "lie": "lié à un membre",
+        },
+    ),
+    "en": (
+        "non-compliant:",
+        {
+            "inexistant": "not found",
+            "desactive": "disabled",
+            "systeme": "system account",
+            "admin": "administrator",
+            "lie": "linked to a member",
+        },
+    ),
+}
 
 
 class KanbanFamilialConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -82,20 +110,46 @@ class KanbanOptionsFlow(OptionsFlow):
                 for m in entree.runtime_data.membres()
                 if m.utilisateur_id is not None
             }
+
+        def raisons(utilisateur: User | None) -> list[str]:
+            """Ce qui rend un compte non conforme (liste vide s'il l'est)."""
+            if utilisateur is None:
+                return ["inexistant"]
+            return [
+                cle
+                for cle, vrai in (
+                    ("desactive", not utilisateur.is_active),
+                    ("systeme", utilisateur.system_generated),
+                    ("admin", utilisateur.is_admin),
+                    ("lie", utilisateur.id in lies),
+                )
+                if vrai
+            ]
+
+        utilisateurs = {u.id: u for u in await self.hass.auth.async_get_users()}
         choix = [
             SelectOptionDict(value=u.id, label=u.name or u.id)
-            for u in await self.hass.auth.async_get_users()
-            if u.is_active
-            and not u.system_generated
-            and not u.is_admin
-            and u.id not in lies
+            for u in utilisateurs.values()
+            if not raisons(u)
         ]
+        # Un compte déjà déclaré qui n'est plus conforme (devenu administrateur,
+        # lié à un membre, désactivé ou supprimé) reste proposé et coché, avec
+        # un libellé qui le signale : un « Valider » sans changement ne le
+        # retire pas en silence (la tablette deviendrait un parent avec
+        # gestion, ou prendrait les droits du membre lié). Un administrateur le
+        # décoche lui-même.
+        actuels = list(dict.fromkeys(entree.options.get(OPTION_ECRANS_PARTAGES, [])))
         valeurs = {c["value"] for c in choix}
-        actuels = [
-            ident
-            for ident in entree.options.get(OPTION_ECRANS_PARTAGES, [])
-            if ident in valeurs
+        mot, libelles = _NON_CONFORME[
+            "fr" if self.hass.config.language.startswith("fr") else "en"
         ]
+        for ident in actuels:
+            if ident in valeurs:
+                continue
+            utilisateur = utilisateurs.get(ident)
+            nom = (utilisateur.name if utilisateur else None) or ident
+            detail = ", ".join(libelles[r] for r in raisons(utilisateur))
+            choix.append(SelectOptionDict(value=ident, label=f"{nom} ({mot} {detail})"))
         schema = vol.Schema(
             {
                 vol.Optional(OPTION_ECRANS_PARTAGES): SelectSelector(

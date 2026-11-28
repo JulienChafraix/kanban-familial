@@ -19,7 +19,7 @@
           "ecrans_partages": "Comptes des écrans partagés"
         },
         "data_description": {
-          "ecrans_partages": "Seuls les comptes actifs, non administrateurs et non liés à un membre de la famille sont proposés."
+          "ecrans_partages": "Seuls les comptes actifs, non administrateurs et non liés à un membre de la famille sont proposés. Un compte déjà déclaré qui ne remplit plus ces conditions reste coché, marqué « non conforme » : décochez-le pour le retirer."
         }
       }
     }

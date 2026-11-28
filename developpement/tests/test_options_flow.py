@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from homeassistant.auth.const import GROUP_ID_ADMIN
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
 import pytest
@@ -12,6 +13,12 @@ from custom_components.kanban_familial.const import OPTION_ECRANS_PARTAGES
 
 from .common import DOMAIN, MockConfigEntry, MockUser
 from .conftest import Kanban
+
+
+def _libelles(resultat: dict[str, Any]) -> dict[str, str]:
+    """Libellé de chaque compte proposé."""
+    ((_, selecteur),) = resultat["data_schema"].schema.items()
+    return {o["value"]: o["label"] for o in selecteur.config["options"]}
 
 
 def _choix(resultat: dict[str, Any]) -> tuple[list[str], list[str] | None]:
@@ -125,5 +132,64 @@ async def test_entree_non_chargee(
     assert utilisateurs["tablette"].id in valeurs
     assert utilisateurs["parent"].id in valeurs
     assert utilisateurs["admin"].id not in valeurs
-    # Un compte qui n'existe plus n'est pas suggéré.
-    assert suggestion == []
+    # Un compte qui n'existe plus reste suggéré, marqué non conforme : un
+    # administrateur le retire lui-même.
+    assert suggestion == ["compte-supprime"]
+    assert _libelles(resultat)["compte-supprime"] == (
+        "compte-supprime (non-compliant: not found)"
+    )
+
+
+async def test_ecran_devenu_non_conforme_reste_declare(
+    hass: HomeAssistant, kanban: Kanban
+) -> None:
+    """M1 : un écran devenu non conforme n'est pas retiré par un simple « Valider ».
+
+    Sinon la tablette devenue administrateur serait un parent avec gestion,
+    et un compte lié prendrait les droits de son membre.
+    """
+    hass.config.language = "fr"
+    u = kanban.utilisateurs
+    tablette, invite = u["tablette"], u["invite"]
+    desactive = MockUser(name="Ancien écran").add_to_hass(hass)
+    declares = [tablette.id, invite.id, desactive.id, "compte-supprime"]
+    hass.config_entries.async_update_entry(
+        kanban.entree, options={OPTION_ECRANS_PARTAGES: declares}
+    )
+    await hass.auth.async_update_user(tablette, group_ids=[GROUP_ID_ADMIN])
+    assert tablette.is_admin
+    await kanban.manager.async_modifier_membre("enfant_1", utilisateur_id=invite.id)
+    await hass.auth.async_update_user(desactive, is_active=False)
+
+    resultat = await hass.config_entries.options.async_init(kanban.entree.entry_id)
+    valeurs, suggestion = _choix(resultat)
+    assert suggestion == declares
+    assert valeurs == declares
+    libelles = _libelles(resultat)
+    assert libelles[tablette.id] == "Tablette (non conforme : administrateur)"
+    assert libelles[invite.id] == "Invité (non conforme : lié à un membre)"
+    assert libelles[desactive.id] == "Ancien écran (non conforme : désactivé)"
+    assert libelles["compte-supprime"] == "compte-supprime (non conforme : inexistant)"
+
+    # « Valider » sans rien changer garde les écrans déclarés.
+    resultat = await hass.config_entries.options.async_configure(
+        resultat["flow_id"], {OPTION_ECRANS_PARTAGES: suggestion}
+    )
+    assert resultat["type"] is FlowResultType.CREATE_ENTRY
+    assert kanban.entree.options[OPTION_ECRANS_PARTAGES] == declares
+    client = await kanban.client("tablette")
+    assert (await client.ok("tableau"))["moi"]["profil"] == "ecran"
+
+    # Il faut les décocher pour les retirer ; un non-conforme non déclaré
+    # (l'administrateur « admin ») n'est toujours pas proposé.
+    resultat = await hass.config_entries.options.async_init(kanban.entree.entry_id)
+    with pytest.raises(InvalidData):
+        await hass.config_entries.options.async_configure(
+            resultat["flow_id"], {OPTION_ECRANS_PARTAGES: [u["admin"].id]}
+        )
+    resultat = await hass.config_entries.options.async_configure(
+        resultat["flow_id"], {OPTION_ECRANS_PARTAGES: [invite.id]}
+    )
+    assert kanban.entree.options[OPTION_ECRANS_PARTAGES] == [invite.id]
+    resultat = await hass.config_entries.options.async_init(kanban.entree.entry_id)
+    assert _choix(resultat)[0] == [invite.id]

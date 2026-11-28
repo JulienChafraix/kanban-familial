@@ -19,7 +19,7 @@
           "ecrans_partages": "Shared screen accounts"
         },
         "data_description": {
-          "ecrans_partages": "Only active, non-administrator accounts that are not linked to a family member are listed."
+          "ecrans_partages": "Only active, non-administrator accounts that are not linked to a family member are listed. An account already declared that no longer meets these conditions stays selected and marked \"non-compliant\": clear it to remove it."
         }
       }
     }
