@@ -1,0 +1,232 @@
+// CA19 : abonnement, reconnexion, délais, détachement, relecture de moi.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { EtatClient, ObservateurClient } from "../src/api/client.ts";
+import { ClientKanban } from "../src/api/client.ts";
+import { vueGlobale } from "../src/etat/vues.ts";
+import { ENFANT_1, instantane, MOI_ENFANT, MOI_PARENT, ticket } from "./outils/donnees.ts";
+import { FausseConnexion } from "./outils/fausse-connexion.ts";
+import { carte, monterPanneau, nettoyer, stabiliser, texte } from "./outils/monter.ts";
+
+function observateur() {
+  const etats: EtatClient[] = [];
+  const obs = {
+    surEtat: vi.fn((e: EtatClient) => etats.push(e)),
+    surInstantane: vi.fn(),
+    surChangements: vi.fn(),
+    surMoi: vi.fn(),
+    surTicket: vi.fn(),
+  } satisfies ObservateurClient;
+  return { obs, etats };
+}
+
+const tick = () => Promise.resolve().then(() => Promise.resolve());
+
+describe("client WebSocket", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("s'abonne avec resubscribe: false et passe à abonne à l'instantané", async () => {
+    const c = new FausseConnexion();
+    const { obs, etats } = observateur();
+    const client = new ClientKanban(c, obs);
+    client.demarrer();
+    await tick();
+    expect(c.abonnements[0].message).toEqual({ type: "kanban_familial/subscribe" });
+    expect(c.abonnements[0].options).toEqual({ resubscribe: false });
+    expect(etats).toEqual(["connexion"]);
+    c.emettreInstantane(instantane());
+    expect(obs.surInstantane).toHaveBeenCalledOnce();
+    expect(obs.surInstantane.mock.calls[0][0]).not.toHaveProperty("type");
+    expect(client.etat).toBe("abonne");
+  });
+
+  it("disconnected puis ready : nouvel abonnement, l'ancien est ignoré", async () => {
+    const c = new FausseConnexion();
+    const { obs } = observateur();
+    const client = new ClientKanban(c, obs);
+    client.demarrer();
+    await tick();
+    c.emettreInstantane(instantane());
+    c.declencher("disconnected");
+    expect(client.etat).toBe("deconnecte");
+    const ancien = c.abonnements[0];
+    c.declencher("ready");
+    await tick();
+    expect(c.abonnements).toHaveLength(2);
+    // Un message tardif de l'ancien abonnement est ignoré.
+    ancien.rappel({ type: "changements", origine: null, changements: [] });
+    expect(obs.surChangements).not.toHaveBeenCalled();
+    expect(ancien.desabonner).not.toHaveBeenCalled();
+    expect(client.etat).toBe("deconnecte");
+    c.emettreInstantane(instantane());
+    expect(client.etat).toBe("abonne");
+    expect(obs.surInstantane).toHaveBeenCalledTimes(2);
+  });
+
+  it("fin et not_loaded : nouvel essai après 1, 2, 5, 10 puis 30 s", async () => {
+    const c = new FausseConnexion();
+    const { obs } = observateur();
+    const client = new ClientKanban(c, obs);
+    client.demarrer();
+    await tick();
+    c.emettreInstantane(instantane());
+    c.echecsAbonnement = Array(6).fill({ code: "not_loaded", message: "pas chargé" });
+    c.emettre({ type: "fin", raison: "dechargement" });
+    expect(client.etat).toBe("indisponible");
+    const attendus = [1000, 2000, 5000, 10000, 30000, 30000];
+    for (const [i, delai] of attendus.entries()) {
+      const avant = c.abonnements.length;
+      await vi.advanceTimersByTimeAsync(delai - 1);
+      expect(c.abonnements.length, `essai ${i}`).toBe(avant);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(c.abonnements.length, `essai ${i}`).toBe(avant + 1);
+    }
+    expect(client.etat).toBe("indisponible");
+    // L'intégration revient : abonnement réussi au prochain essai.
+    await vi.advanceTimersByTimeAsync(30000);
+    c.emettreInstantane(instantane());
+    expect(client.etat).toBe("abonne");
+  });
+
+  it("perte de connexion pendant l'abonnement : on attend ready", async () => {
+    const c = new FausseConnexion();
+    const { obs } = observateur();
+    const client = new ClientKanban(c, obs);
+    c.echecsAbonnement = [{ code: 3, message: "perdu" }];
+    client.demarrer();
+    await tick();
+    expect(client.etat).toBe("deconnecte");
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(c.abonnements).toHaveLength(1);
+    c.declencher("ready");
+    await tick();
+    expect(c.abonnements).toHaveLength(2);
+  });
+
+  it("reconnect-error : session expirée, sans nouvel essai", async () => {
+    const c = new FausseConnexion();
+    const { obs } = observateur();
+    const client = new ClientKanban(c, obs);
+    client.demarrer();
+    await tick();
+    c.declencher("reconnect-error");
+    expect(client.etat).toBe("session_expiree");
+    c.declencher("ready");
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(c.abonnements).toHaveLength(1);
+  });
+
+  it("arrêter désabonne et retire les écouteurs", async () => {
+    const c = new FausseConnexion();
+    const { obs } = observateur();
+    const client = new ClientKanban(c, obs);
+    client.demarrer();
+    await tick();
+    expect(c.nombreEcouteurs("ready")).toBe(1);
+    client.arreter();
+    expect(c.abonnements[0].desabonner).toHaveBeenCalledOnce();
+    expect(c.nombreEcouteurs("ready")).toBe(0);
+    expect(client.etat).toBe("arrete");
+  });
+
+  it("relit moi après un changement de membre", async () => {
+    const c = new FausseConnexion();
+    c.reponses["kanban_familial/tableau"] = () => ({ ...instantane({ moi: MOI_ENFANT }) });
+    const { obs } = observateur();
+    const client = new ClientKanban(c, obs);
+    client.demarrer();
+    await tick();
+    c.emettreInstantane(instantane());
+    c.emettreChangements([{ collection: "ticket", action: "modifie", id: "x", objet: ticket() }]);
+    await tick();
+    expect(obs.surMoi).not.toHaveBeenCalled();
+    c.emettreChangements([{ collection: "membre", action: "modifie", id: ENFANT_1, objet: {} }]);
+    await tick();
+    expect(obs.surMoi).toHaveBeenCalledWith(MOI_ENFANT);
+  });
+
+  it("commandes : au_nom_de seulement s'il est défini, ticket appliqué", async () => {
+    const c = new FausseConnexion();
+    const { obs } = observateur();
+    const client = new ClientKanban(c, obs);
+    const t = ticket({ version: 4 });
+    void client.prendre(t);
+    expect(c.envoyes[0]).toEqual({ type: "kanban_familial/ticket/prendre", ticket_id: t.id, version: 4 });
+    client.auNomDe = ENFANT_1;
+    const p = client.deplacer(t, "en_attente", 2.5, { motif: "m", relance_le: null });
+    expect(c.envoyes[1]).toEqual({
+      type: "kanban_familial/ticket/deplacer",
+      ticket_id: t.id,
+      version: 4,
+      statut: "en_attente",
+      ordre: 2.5,
+      attente: { motif: "m", relance_le: null },
+      au_nom_de: ENFANT_1,
+    });
+    c.resoudre({ ticket: { ...t, version: 5 } });
+    await p;
+    expect(obs.surTicket).toHaveBeenCalledWith({ ...t, version: 5 });
+  });
+});
+
+describe("reconnexion dans le panneau", () => {
+  afterEach(nettoyer);
+
+  it("indicateur, actions désactivées, surcouches annulées, puis nouvel instantané", async () => {
+    const t = ticket({ statut: "a_faire", assignes: [] });
+    const { panneau, racine, connexion } = await monterPanneau({
+      instantane: instantane({ moi: MOI_PARENT, tickets: [t] }),
+    });
+    panneau["_vue"] = vueGlobale();
+    await stabiliser(panneau);
+    // Déplacement en cours d'envoi.
+    panneau._deposer(t.id, {
+      zone: { id: ":en_cours", statut: "en_cours", couloir: "", autorisee: true, rect: { left: 0, top: 0, right: 0, bottom: 0 }, cartes: [] },
+      index: 0,
+    });
+    await stabiliser(panneau);
+    expect(racine.querySelector('section[aria-label="En cours"] [data-carte]')).not.toBeNull();
+    connexion.declencher("disconnected");
+    await stabiliser(panneau);
+    expect(texte(racine.querySelector(".puce-etat"))).toBe("Connexion perdue · reconnexion…");
+    expect(racine.querySelector(".hors-ligne")).not.toBeNull();
+    // La carte revient à l'état connu et ne se glisse plus.
+    expect(racine.querySelector('section[aria-label="À faire"] [data-carte]')).not.toBeNull();
+    expect(racine.querySelectorAll("[data-glisser]").length).toBe(0);
+    // La commande perdue est rejetée par la bibliothèque : message.
+    connexion.rejeter({ code: 3, message: "Connection lost" });
+    await stabiliser(panneau);
+    expect(texte(racine.querySelector(".notification"))).toContain("Connexion perdue");
+    // ready : nouvel abonnement ; la puce reste jusqu'au nouvel instantané.
+    connexion.declencher("ready");
+    await stabiliser(panneau);
+    expect(connexion.abonnements).toHaveLength(2);
+    expect(texte(racine.querySelector(".puce-etat"))).toBe("Connexion perdue · reconnexion…");
+    const change = { ...t, statut: "fait" as const, version: 2, fait_le: new Date().toISOString() };
+    connexion.emettreInstantane(instantane({ tickets: [change, ticket({ titre: "Nouveau" })] }));
+    await stabiliser(panneau);
+    expect(texte(racine.querySelector(".puce-etat"))).toBe("");
+    expect(carte(racine, t.id)?.closest("section")?.getAttribute("aria-label")).toBe("Fait");
+    expect(texte(racine.querySelector("kf-tableau"))).toContain("Nouveau");
+    expect(racine.querySelectorAll("[data-glisser]").length).toBe(2);
+  });
+
+  it("détacher le panneau le désabonne, le rattacher le réabonne", async () => {
+    const { panneau, connexion } = await monterPanneau({ instantane: instantane() });
+    panneau.remove();
+    expect(connexion.abonnements[0].desabonner).toHaveBeenCalledOnce();
+    document.body.appendChild(panneau);
+    await stabiliser(panneau);
+    expect(connexion.abonnements).toHaveLength(2);
+  });
+
+  it("intégration non chargée au démarrage : message dédié", async () => {
+    const connexion = new FausseConnexion();
+    connexion.echecsAbonnement = [{ code: "not_loaded", message: "x" }];
+    const { racine } = await monterPanneau({ connexion });
+    expect(texte(racine.querySelector(".message-central"))).toBe(
+      "Le Kanban familial n'est pas chargé dans Home Assistant.",
+    );
+    expect(texte(racine.querySelector(".puce-etat"))).toBe("Kanban indisponible");
+  });
+});

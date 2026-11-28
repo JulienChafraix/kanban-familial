@@ -54,6 +54,7 @@ export class KfAValider extends ElementLeger {
               >
               <span>${t.titre}</span>
             </button>
+            <span class="actions-valider">
             <button
               type="button"
               class="bouton succes petit"
@@ -70,6 +71,7 @@ export class KfAValider extends ElementLeger {
             >
               ${textes.actions.ecarter}
             </button>
+            </span>
           </div>`;
         },
       )}

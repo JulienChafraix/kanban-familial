@@ -96,7 +96,9 @@ export class KfTableau extends ElementLeger {
 
   override render() {
     if (!this.couloirs) return this._colonnes();
-    const comptes = parStatut(this.tickets);
+    // Nombres des colonnes : tickets distincts présents dans les couloirs.
+    const distincts = new Map(this.couloirs.flatMap((c) => c.tickets.map((t) => [t.id, t] as const)));
+    const comptes = parStatut([...distincts.values()]);
     const acteur = this.ctx.acteur;
     return html`<div class="defile-horizontal" data-defile>
       <div

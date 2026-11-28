@@ -69,6 +69,30 @@ export const styles = css`
     outline: 2px solid var(--kf-primaire);
     outline-offset: 2px;
   }
+  kf-carte,
+  kf-colonne,
+  kf-tableau,
+  kf-barre-filtres,
+  kf-vue-projet,
+  kf-vue-personne,
+  kf-mobile,
+  kf-a-prendre,
+  kf-a-valider,
+  kf-qui-es-tu,
+  kf-entete {
+    display: block;
+    min-width: 0;
+  }
+  kf-vue-projet,
+  kf-vue-personne,
+  kf-mobile {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .ligne-mobile kf-carte {
+    flex: 1;
+  }
   .visuellement-cache {
     position: absolute;
     width: 1px;
@@ -118,9 +142,21 @@ export const styles = css`
     font-weight: 700;
     letter-spacing: -0.02em;
   }
+  .etroit .entete {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
   .etroit .entete h1 {
     font-size: 18px;
     flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .etroit .liste-vues {
+    max-width: 40%;
+    min-width: 0;
   }
   .espace {
     flex: 1;
@@ -355,7 +391,8 @@ export const styles = css`
     display: grid;
     grid-template-columns: repeat(5, minmax(180px, 1fr));
     gap: 12px;
-    align-items: start;
+    /* Colonnes de même hauteur : on peut déposer sous la dernière carte. */
+    align-items: stretch;
   }
   .colonne {
     display: flex;
@@ -659,6 +696,16 @@ export const styles = css`
     display: flex;
     flex-direction: column;
   }
+  .actions-valider {
+    display: flex;
+    gap: 6px;
+  }
+  .etroit .actions-valider {
+    flex-basis: 100%;
+  }
+  .etroit .actions-valider .bouton {
+    flex: 1;
+  }
   .ligne-valider .genre {
     font-size: 12px;
     font-weight: 700;
@@ -799,7 +846,8 @@ export const styles = css`
     align-items: center;
     justify-content: center;
     gap: 2px;
-    width: 64px;
+    flex: none;
+    width: 68px;
     border-radius: var(--kf-rayon);
     border: 0;
     color: #ffffff;

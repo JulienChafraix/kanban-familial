@@ -1,0 +1,201 @@
+// CA26 : vues enregistrées (user_data, repli localStorage, limite, épingles).
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { depuisInstantane } from "../src/etat/tableau.ts";
+import type { VueEnregistree } from "../src/etat/vues-enregistrees.ts";
+import {
+  CLE_VUES,
+  creerVue,
+  lireDonnees,
+  MAX_VUES,
+  ouvrirVue,
+  StockageVues,
+  verifierNouvelleVue,
+} from "../src/etat/vues-enregistrees.ts";
+import { vueGlobale } from "../src/etat/vues.ts";
+import { ENFANT_1, instantane, MOI_ECRAN, PARENT_A } from "./outils/donnees.ts";
+import { FausseConnexion } from "./outils/fausse-connexion.ts";
+import { bouton, monterPanneau, nettoyer, stabiliser, texte, tous } from "./outils/monter.ts";
+
+afterEach(nettoyer);
+
+const vue = (champs: Partial<VueEnregistree> = {}): VueEnregistree => ({
+  id: "v1",
+  nom: "Ma vue",
+  type: "globale",
+  projets: ["maison"],
+  membres: null,
+  groupe: null,
+  regroupement: "projet",
+  epinglee: false,
+  ...champs,
+});
+
+function memoire(): Storage {
+  const donnees = new Map<string, string>();
+  return {
+    getItem: (k: string) => donnees.get(k) ?? null,
+    setItem: (k: string, v: string) => void donnees.set(k, v),
+    removeItem: (k: string) => void donnees.delete(k),
+    clear: () => donnees.clear(),
+    key: () => null,
+    length: 0,
+  } as Storage;
+}
+
+describe("lecture et validation", () => {
+  it("ignore les données invalides une par une", () => {
+    const vues = lireDonnees({
+      version: 1,
+      vues: [vue(), { ...vue({ id: "v2" }), type: "inconnu" }, null, vue({ id: "v3", nom: "" }), vue({ id: "v4" })],
+    });
+    expect(vues.map((v) => v.id)).toEqual(["v1", "v4"]);
+    expect(lireDonnees({ version: 2, vues: [vue()] })).toEqual([]);
+    expect(lireDonnees("n'importe quoi")).toEqual([]);
+  });
+
+  it("nom de 1 à 40 caractères, 20 vues au plus", () => {
+    expect(verifierNouvelleVue("  ", [])).toBe("Donnez un nom à la vue.");
+    expect(verifierNouvelleVue("x".repeat(41), [])).toBe("40 caractères au plus.");
+    expect(verifierNouvelleVue("x".repeat(40), [])).toBeNull();
+    const pleines = Array.from({ length: MAX_VUES }, (_, i) => vue({ id: `v${i}` }));
+    expect(verifierNouvelleVue("encore", pleines)).toBe("20 vues au plus : supprimez-en une d'abord.");
+  });
+
+  it("créer une vue à partir de la vue actuelle (sans la recherche)", () => {
+    const v = creerVue("  Courses ", { ...vueGlobale(), projets: ["maison"], recherche: "pain" });
+    expect(v.nom).toBe("Courses");
+    expect(v).not.toHaveProperty("recherche");
+    expect(v.epinglee).toBe(false);
+    expect(v.id).toBeTruthy();
+  });
+
+  it("les références disparues sont retirées à l'ouverture", () => {
+    const etat = depuisInstantane(instantane());
+    const ouverte = ouvrirVue(
+      vue({ projets: ["maison", "disparu"], membres: ["fantome"], groupe: "inconnu" }),
+      etat,
+    );
+    expect(ouverte.projets).toEqual(["maison"]);
+    expect(ouverte.membres).toBeNull();
+    expect(ouverte.groupe).toBeNull();
+    expect(ouvrirVue(vue({ projets: ["disparu"] }), etat).projets).toBeNull();
+  });
+});
+
+describe("stockage", () => {
+  it("lit et écrit par frontend/get_user_data et set_user_data", async () => {
+    const c = new FausseConnexion();
+    c.reponses["frontend/get_user_data"] = () => ({ value: { version: 1, vues: [vue()] } });
+    const s = new StockageVues(c, memoire());
+    expect((await s.charger()).map((v) => v.id)).toEqual(["v1"]);
+    expect(c.envoyes[0]).toEqual({ type: "frontend/get_user_data", key: CLE_VUES });
+    expect(await s.enregistrer([vue({ epinglee: true })])).toBe(true);
+    expect(c.envoyes[1]).toEqual({
+      type: "frontend/set_user_data",
+      key: CLE_VUES,
+      value: { version: 1, vues: [vue({ epinglee: true })] },
+    });
+    expect(s.local).toBe(false);
+  });
+
+  it("repli sur localStorage si la commande échoue", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const c = new FausseConnexion();
+    c.reponses["frontend/get_user_data"] = () => {
+      throw { code: "unknown_command", message: "inconnue" };
+    };
+    const local = memoire();
+    local.setItem(CLE_VUES, JSON.stringify({ version: 1, vues: [vue({ id: "locale" })] }));
+    const s = new StockageVues(c, local);
+    expect((await s.charger()).map((v) => v.id)).toEqual(["locale"]);
+    expect(s.local).toBe(true);
+    expect(await s.enregistrer([vue({ id: "nouvelle" })])).toBe(true);
+    expect(JSON.parse(local.getItem(CLE_VUES) ?? "{}").vues[0].id).toBe("nouvelle");
+    expect(c.envoyes.filter((m) => m.type === "frontend/set_user_data")).toHaveLength(0);
+  });
+
+  it("écriture refusée : faux (« Vue non enregistrée. »)", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const c = new FausseConnexion();
+    c.reponses["frontend/set_user_data"] = () => {
+      throw { code: "unknown_error" };
+    };
+    const s = new StockageVues(c, memoire());
+    await s.charger();
+    expect(await s.enregistrer([vue()])).toBe(false);
+  });
+});
+
+describe("menu Vues du panneau", () => {
+  it("enregistrer, épingler, ouvrir, désépingler, supprimer", async () => {
+    const { panneau, racine, connexion } = await monterPanneau({ instantane: instantane() });
+    bouton(racine, "Globale")?.click();
+    await stabiliser(panneau);
+    // Une vue filtrée sur un projet.
+    bouton(racine, "Maison")?.click();
+    await stabiliser(panneau);
+    bouton(racine.querySelector("kf-entete") as Element, "Vues")?.click();
+    await stabiliser(panneau);
+    const menu = racine.querySelector("kf-menu-vues") as HTMLElement;
+    const champ = menu.querySelector("input[name=nom]") as HTMLInputElement;
+    // Nom vide : refusé.
+    menu.querySelector("form")?.dispatchEvent(new Event("submit", { cancelable: true }));
+    await stabiliser(panneau);
+    expect(texte(menu.querySelector(".erreur"))).toBe("Donnez un nom à la vue.");
+    champ.value = "Sans maison";
+    champ.dispatchEvent(new Event("input"));
+    menu.querySelector("form")?.dispatchEvent(new Event("submit", { cancelable: true }));
+    await stabiliser(panneau);
+    const ecrit = connexion.envoyes.filter((m) => m.type === "frontend/set_user_data").at(-1);
+    const valeur = ecrit?.value as { vues: VueEnregistree[] };
+    expect(valeur.vues).toHaveLength(1);
+    expect(valeur.vues[0].nom).toBe("Sans maison");
+    expect(valeur.vues[0].projets).toEqual(["quotidien", "vacances", "ecole"]);
+    // Épingler : un onglet de plus.
+    (menu.querySelector("button.epingler") as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    expect(tous(racine, ".onglets-vues button").map(texte)).toContain("Sans maison");
+    // Revenir à la vue globale, puis ouvrir la vue épinglée.
+    (menu.querySelector("button.fermer") as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    bouton(racine, "Globale")?.click();
+    await stabiliser(panneau);
+    expect(texte(racine.querySelector(".compteur"))).toBeTruthy();
+    bouton(racine.querySelector(".onglets-vues") as Element, "Sans maison")?.click();
+    await stabiliser(panneau);
+    const puceMaison = tous<HTMLButtonElement>(racine, ".filtres .puce").find((b) => texte(b) === "Maison");
+    expect(puceMaison?.getAttribute("aria-pressed")).toBe("false");
+    // Désépingler puis supprimer.
+    bouton(racine.querySelector("kf-entete") as Element, "Vues")?.click();
+    await stabiliser(panneau);
+    const menu2 = racine.querySelector("kf-menu-vues") as HTMLElement;
+    expect(texte(menu2.querySelector("button.epingler"))).toBe("Désépingler");
+    (menu2.querySelector("button.epingler") as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    expect(tous(racine, ".onglets-vues button").map(texte)).not.toContain("Sans maison");
+    (menu2.querySelector("button.supprimer") as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    const dernier = connexion.envoyes.filter((m) => m.type === "frontend/set_user_data").at(-1);
+    expect((dernier?.value as { vues: unknown[] }).vues).toHaveLength(0);
+  });
+
+  it("vues relues au démarrage, épinglées dans les onglets", async () => {
+    const connexion = new FausseConnexion();
+    connexion.reponses["frontend/get_user_data"] = () => ({
+      value: { version: 1, vues: [vue({ nom: "Épinglée", epinglee: true }), vue({ id: "v2", nom: "Autre" })] },
+    });
+    const { racine } = await monterPanneau({ connexion, instantane: instantane() });
+    const onglets = tous(racine, ".onglets-vues button").map(texte);
+    expect(onglets).toContain("Épinglée");
+    expect(onglets).not.toContain("Autre");
+  });
+
+  it("le menu est absent sur l'écran partagé", async () => {
+    const { panneau, racine } = await monterPanneau({ instantane: instantane({ moi: MOI_ECRAN }) });
+    expect(bouton(racine, "Vues")).toBeUndefined();
+    (racine.querySelector(`[data-membre="${ENFANT_1}"]`) as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    expect(bouton(racine.querySelector("kf-entete") as Element, "Vues")).toBeUndefined();
+    expect(PARENT_A).toBeTruthy();
+  });
+});

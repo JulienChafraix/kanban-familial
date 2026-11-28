@@ -158,6 +158,9 @@ export class KfCarte extends ElementLeger {
     const valider = idee && peutValider(acteur, t);
     const rendre = this.perso && peutRendre(acteur, t);
     const prendre = this.prendre && peutPrendre(acteur, t, etat);
+    const avatars = idee && t.assignes.length === 0 ? nothing : this._avatars();
+    const echeance = this._echeance();
+    const pied = avatars === nothing && echeance === nothing ? null : html`${avatars} ${echeance}`;
     return html`<article
       class=${classes}
       tabindex="0"
@@ -194,9 +197,7 @@ export class KfCarte extends ElementLeger {
               : textes.carte.ideeProposee}
           </span>`
         : nothing}
-      <span class="pied">
-        ${idee && t.assignes.length === 0 ? nothing : this._avatars()} ${this._echeance()}
-      </span>
+      ${pied ? html`<span class="pied">${pied}</span>` : nothing}
       ${autres.length
         ? html`<span class="mention">${textes.carte.avec(autres.join(", "))}</span>`
         : nothing}
