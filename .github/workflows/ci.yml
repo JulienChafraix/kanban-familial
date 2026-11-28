@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Référence bloquante : Python 3.13 et HA 2026.2.3
+  # (pytest-homeassistant-custom-component 0.13.316).
+  tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: developpement
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: developpement/requirements_test.txt
+      - name: Dépendances de test
+        run: pip install -r requirements_test.txt
+      - name: Ruff
+        run: |
+          ruff check .
+          ruff format --check .
+      - name: Tests
+        run: pytest -v
+
+  # hassfest valide developpement/custom_components/kanban_familial sans
+  # déplacer le code : on monte developpement/ à la place du dépôt.
+  hassfest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: hassfest sur developpement/
+        run: >-
+          docker run --rm
+          -v "${{ github.workspace }}/developpement:/github/workspace"
+          ghcr.io/home-assistant/hassfest
+
+  # Informatif, non bloquant : HA actuelle (Python 3.14, paquet officiel
+  # pytest-homeassistant). Les écarts avec la référence s'y verront.
+  tests-ha-actuelle:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: developpement
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Dépendances de test (HA actuelle)
+        run: pip install -r requirements_test_ha_actuelle.txt
+      - name: Tests
+        run: pytest -v -p no:respx
