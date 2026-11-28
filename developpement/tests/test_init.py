@@ -35,7 +35,7 @@ def test_manifeste() -> None:
         "iot_class": "local_push",
         "requirements": [],
         "single_config_entry": True,
-        "version": "0.1.0",
+        "version": "0.2.0",
     }
     for cle, valeur in attendu.items():
         assert manifeste[cle] == valeur, cle

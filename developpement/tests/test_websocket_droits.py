@@ -1,0 +1,673 @@
+"""Matrice des droits par l'API WebSocket (section 6.3 de l'analyse P1-b).
+
+Au moins un test autorisé et un test refusé par ligne de la matrice
+(CA2, CA4 à CA11), puis les cas limites qui n'en sont pas des lignes.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+
+from custom_components.kanban_familial.const import Statut
+
+from .conftest import Kanban
+
+E1 = {"au_nom_de": "enfant_1"}
+NOUVEAU = {"titre": "Construire une cabane", "projet": "maison"}
+
+
+def _code(erreur: dict[str, Any], code: str) -> None:
+    assert erreur["code"] == code, erreur
+
+
+# ---------------------------------------------------------------------------
+# Proposer une idée (CA5)
+# ---------------------------------------------------------------------------
+
+
+async def test_proposer_une_idee_autorise(kanban: Kanban) -> None:
+    """CA5 : la tablette (avec ou sans enfant) et un parent créent une idée."""
+    tablette = await kanban.client("tablette")
+    idee = (await tablette.ok("ticket/creer", **NOUVEAU, statut="idee", **E1))["ticket"]
+    assert (idee["statut"], idee["cree_par"], idee["version"]) == (
+        "idee",
+        "enfant_1",
+        1,
+    )
+
+    idee = (
+        await tablette.ok("ticket/creer", **NOUVEAU, description="Avec des planches")
+    )["ticket"]
+    assert (idee["statut"], idee["cree_par"]) == ("idee", None)
+
+    parent = await kanban.client("parent")
+    idee = (await parent.ok("ticket/creer", **NOUVEAU, statut="idee"))["ticket"]
+    assert (idee["statut"], idee["cree_par"]) == ("idee", "parent_b")
+
+
+async def test_proposer_une_idee_refuse(kanban: Kanban) -> None:
+    """CA5 : lecteur et utilisateur système refusés ; champ interdit à l'écran."""
+    nb = len(kanban.manager.tickets())
+    for nom in ("invite", "supervisor"):
+        client = await kanban.client(nom)
+        erreur = await client.erreur("ticket/creer", **NOUVEAU, statut="idee")
+        _code(erreur, "unauthorized")
+        assert erreur["message"].startswith("Lecture seule")
+    tablette = await kanban.client("tablette")
+    erreur = await tablette.erreur("ticket/creer", **NOUVEAU, priorite="haute")
+    _code(erreur, "unauthorized")
+    assert "priorite" in erreur["message"]
+    assert "choisissez d'abord l'enfant" in erreur["message"]
+    assert len(kanban.manager.tickets()) == nb
+
+
+# ---------------------------------------------------------------------------
+# Valider ou écarter une idée (CA6)
+# ---------------------------------------------------------------------------
+
+
+async def test_valider_ecarter_autorise(kanban: Kanban) -> None:
+    """CA6 : un parent valide (fin de colonne a_faire) ou écarte (archivage)."""
+    fin = max(t.ordre for t in kanban.manager.tickets() if t.statut == Statut.A_FAIRE)
+    parent = await kanban.client("parent")
+    valide = (await parent.ok("ticket/valider", **kanban.cible("idee")))["ticket"]
+    assert (valide["statut"], valide["ordre"], valide["version"]) == (
+        "a_faire",
+        fin + 1,
+        2,
+    )
+
+    parent_admin = await kanban.client("parent_admin")
+    ecarte = (await parent_admin.ok("ticket/ecarter", **kanban.cible("idee_e1")))[
+        "ticket"
+    ]
+    assert ecarte["statut"] == "idee"
+    assert ecarte["archive_le"] is not None
+    assert kanban.manager.ticket(kanban.tickets["idee_e1"]).archive_le is not None
+
+
+async def test_valider_ecarter_refuse(kanban: Kanban) -> None:
+    """CA6 : l'enfant ne valide, n'écarte ni ne sort une idée ; conflit hors idée."""
+    tablette = await kanban.client("tablette")
+    for commande in ("ticket/valider", "ticket/ecarter"):
+        erreur = await tablette.erreur(commande, **kanban.cible("idee_e1"), **E1)
+        _code(erreur, "unauthorized")
+        assert erreur["message"].startswith("Seul un parent")
+    erreur = await tablette.erreur(
+        "ticket/deplacer", **kanban.cible("idee_e1"), statut="a_faire", **E1
+    )
+    _code(erreur, "unauthorized")
+    enfant = await kanban.client("enfant_lie")
+    _code(await enfant.erreur("ticket/valider", **kanban.cible("idee")), "unauthorized")
+
+    parent = await kanban.client("parent")
+    for commande in ("ticket/valider", "ticket/ecarter"):
+        erreur = await parent.erreur(commande, **kanban.cible("e1"))
+        _code(erreur, "conflict")
+    assert kanban.version("idee_e1") == 1
+    assert kanban.version("e1") == 1
+
+
+# ---------------------------------------------------------------------------
+# Créer un ticket directement (CA4), option désactivée puis activée
+# ---------------------------------------------------------------------------
+
+
+async def test_creer_directement_option_desactivee(kanban: Kanban) -> None:
+    """CA4 : option désactivée, l'enfant obtient une idée ; le parent tout statut."""
+    assert kanban.manager.reglages().enfants_creent_directement is False
+    parent = await kanban.client("parent_admin")
+    ticket = (await parent.ok("ticket/creer", **NOUVEAU, statut="en_cours"))["ticket"]
+    assert (ticket["statut"], ticket["cree_par"]) == ("en_cours", "parent_a")
+
+    tablette = await kanban.client("tablette")
+    ticket = (
+        await tablette.ok(
+            "ticket/creer", **NOUVEAU, statut="a_faire", assignes=["enfant_1"], **E1
+        )
+    )["ticket"]
+    assert (ticket["statut"], ticket["assignes"]) == ("idee", ["enfant_1"])
+
+    for champs in (
+        {"statut": "en_cours"},
+        {"statut": "en_attente"},
+        {"statut": "fait"},
+        {"assignes": ["enfant_2"]},
+        {"groupe": "enfants"},
+    ):
+        erreur = await tablette.erreur("ticket/creer", **NOUVEAU, **champs, **E1)
+        _code(erreur, "unauthorized")
+
+
+async def test_creer_directement_option_activee(kanban: Kanban) -> None:
+    """CA4 : option activée par reglages/modifier, l'enfant crée en a_faire."""
+    parent = await kanban.client("parent_admin")
+    reglages = (await parent.ok("reglages/modifier", enfants_creent_directement=True))[
+        "reglages"
+    ]
+    assert reglages["enfants_creent_directement"] is True
+
+    tablette = await kanban.client("tablette")
+    ticket = (
+        await tablette.ok(
+            "ticket/creer", **NOUVEAU, statut="a_faire", assignes=["enfant_1"], **E1
+        )
+    )["ticket"]
+    assert (ticket["statut"], ticket["cree_par"]) == ("a_faire", "enfant_1")
+    enfant = await kanban.client("enfant_lie")
+    ticket = (await enfant.ok("ticket/creer", **NOUVEAU))["ticket"]
+    assert (ticket["statut"], ticket["cree_par"]) == ("a_faire", "enfant_2")
+    ticket = (await enfant.ok("ticket/creer", **NOUVEAU, statut="idee"))["ticket"]
+    assert ticket["statut"] == "idee"
+
+    for champs in (
+        {"statut": "fait"},
+        {"statut": "en_cours"},
+        {"statut": "en_attente"},
+        {"echeance": {"date": "2026-12-24"}},
+    ):
+        erreur = await tablette.erreur("ticket/creer", **NOUVEAU, **champs, **E1)
+        _code(erreur, "unauthorized")
+    # L'écran sans enfant ne propose toujours que des idées.
+    ticket = (await tablette.ok("ticket/creer", **NOUVEAU, statut="a_faire"))["ticket"]
+    assert ticket["statut"] == "idee"
+
+
+# ---------------------------------------------------------------------------
+# Déplacer ses propres tickets (CA7)
+# ---------------------------------------------------------------------------
+
+
+async def test_deplacer_autorise(kanban: Kanban) -> None:
+    """CA7 : l'enfant parcourt les colonnes avec son ticket, puis le réordonne."""
+    tablette = await kanban.client("tablette")
+    parcours: list[dict[str, Any]] = [
+        {"statut": "en_cours"},
+        {"statut": "en_attente", "attente": {"motif": "Pas de sac"}},
+        {"statut": "fait"},
+        {"statut": "fait", "ordre": 0.5},
+        {"statut": "a_faire"},
+    ]
+    for etape in parcours:
+        ticket = (
+            await tablette.ok("ticket/deplacer", **kanban.cible("e1"), **etape, **E1)
+        )["ticket"]
+        assert ticket["statut"] == etape["statut"]
+    assert kanban.version("e1") == 6
+    assert ticket["attente"] is None
+
+    # Réordonner un ticket en attente garde son motif.
+    ticket = (
+        await tablette.ok(
+            "ticket/deplacer",
+            **kanban.cible("attente"),
+            statut="en_attente",
+            ordre=9,
+            **E1,
+        )
+    )["ticket"]
+    assert (ticket["ordre"], ticket["attente"]["motif"]) == (9, "Pièce commandée")
+
+    enfant = await kanban.client("enfant_lie")
+    ticket = (
+        await enfant.ok("ticket/deplacer", **kanban.cible("e2"), statut="en_cours")
+    )["ticket"]
+    assert ticket["statut"] == "en_cours"
+
+    parent = await kanban.client("parent")
+    for nom, statut in (
+        ("e1", "idee"),
+        ("idee", "fait"),
+        ("groupe_enfants", "en_cours"),
+    ):
+        ticket = (
+            await parent.ok("ticket/deplacer", **kanban.cible(nom), statut=statut)
+        )["ticket"]
+        assert ticket["statut"] == statut
+
+
+async def test_deplacer_refuse(kanban: Kanban) -> None:
+    """CA7, CL11, CL12 : pas le sien, groupe non pris, vers idee, motif seul."""
+    tablette = await kanban.client("tablette")
+    refus: list[tuple[str, dict[str, Any]]] = [
+        ("e2", {"statut": "en_cours"}),
+        ("groupe_enfants", {"statut": "en_cours"}),
+        ("e1", {"statut": "idee"}),
+        ("idee_e1", {"statut": "idee", "ordre": 3}),
+        ("attente", {"statut": "en_attente", "attente": {"motif": "Autre motif"}}),
+        ("e1", {"statut": "en_cours", "attente": {"motif": "Hors attente"}}),
+    ]
+    for nom, champs in refus:
+        erreur = await tablette.erreur(
+            "ticket/deplacer", **kanban.cible(nom), **champs, **E1
+        )
+        _code(erreur, "unauthorized")
+    erreur = await tablette.erreur(
+        "ticket/deplacer", **kanban.cible("e1"), statut="en_cours"
+    )
+    _code(erreur, "unauthorized")
+    assert "choisissez d'abord l'enfant" in erreur["message"]
+    invite = await kanban.client("invite")
+    _code(
+        await invite.erreur("ticket/deplacer", **kanban.cible("e1"), statut="en_cours"),
+        "unauthorized",
+    )
+
+    # En attente sans motif : refusé pour tous par le modèle.
+    erreur = await tablette.erreur(
+        "ticket/deplacer", **kanban.cible("e1"), statut="en_attente", **E1
+    )
+    _code(erreur, "invalid_format")
+    assert "motif" in erreur["message"]
+    parent = await kanban.client("parent_admin")
+    erreur = await parent.erreur(
+        "ticket/deplacer", **kanban.cible("e2"), statut="en_attente"
+    )
+    _code(erreur, "invalid_format")
+    for nom in ("e1", "e2", "groupe_enfants", "attente", "idee_e1"):
+        assert kanban.version(nom) == 1, nom
+
+
+# ---------------------------------------------------------------------------
+# Prendre un ticket de son groupe (CA8)
+# ---------------------------------------------------------------------------
+
+
+async def test_prendre_autorise(kanban: Kanban) -> None:
+    """CA8 : prise par un membre du groupe, groupe conservé, puis déplacement."""
+    tablette = await kanban.client("tablette")
+    ticket = (
+        await tablette.ok("ticket/prendre", **kanban.cible("groupe_enfants"), **E1)
+    )["ticket"]
+    assert (ticket["assignes"], ticket["groupe"], ticket["statut"]) == (
+        ["enfant_1"],
+        "enfants",
+        "a_faire",
+    )
+    ticket = (
+        await tablette.ok(
+            "ticket/deplacer", **kanban.cible("groupe_enfants"), statut="en_cours", **E1
+        )
+    )["ticket"]
+    assert ticket["statut"] == "en_cours"
+
+    parent = await kanban.client("parent_admin")
+    ticket = (await parent.ok("ticket/prendre", **kanban.cible("groupe_parents")))[
+        "ticket"
+    ]
+    assert (ticket["assignes"], ticket["groupe"]) == (["parent_a"], "parents")
+
+
+async def test_prendre_refuse(kanban: Kanban) -> None:
+    """CA8, CL14, CL15 : hors du groupe, déjà pris, admin non lié, sans groupe..."""
+    tablette = await kanban.client("tablette")
+    erreur = await tablette.erreur(
+        "ticket/prendre", **kanban.cible("groupe_parents"), **E1
+    )
+    _code(erreur, "unauthorized")
+    await tablette.ok("ticket/prendre", **kanban.cible("groupe_enfants"), **E1)
+    enfant = await kanban.client("enfant_lie")
+    erreur = await enfant.erreur("ticket/prendre", **kanban.cible("groupe_enfants"))
+    _code(erreur, "conflict")
+    assert "déjà été pris" in erreur["message"]
+    admin = await kanban.client("admin")
+    erreur = await admin.erreur("ticket/prendre", **kanban.cible("groupe_parents"))
+    _code(erreur, "unauthorized")
+    assert "aucun membre lié" in erreur["message"]
+    for nom in ("e1", "idee", "fait_groupe"):
+        _code(await enfant.erreur("ticket/prendre", **kanban.cible(nom)), "conflict")
+    _code(
+        await tablette.erreur("ticket/prendre", **kanban.cible("groupe_parents")),
+        "unauthorized",
+    )
+
+
+# ---------------------------------------------------------------------------
+# Modifier, assigner, archiver, supprimer (CA9)
+# ---------------------------------------------------------------------------
+
+
+async def test_modifier_supprimer_autorise(kanban: Kanban) -> None:
+    """CA9 : un parent non admin modifie, assigne, archive et supprime tout ticket."""
+    parent = await kanban.client("parent")
+    ticket = (
+        await parent.ok(
+            "ticket/modifier",
+            **kanban.cible("e1"),
+            titre="Ranger le bureau",
+            priorite="haute",
+        )
+    )["ticket"]
+    assert (ticket["titre"], ticket["priorite"]) == ("Ranger le bureau", "haute")
+    ticket = (
+        await parent.ok(
+            "ticket/assigner",
+            **kanban.cible("e1"),
+            assignes=["enfant_2"],
+            groupe="enfants",
+        )
+    )["ticket"]
+    assert (ticket["assignes"], ticket["groupe"]) == (["enfant_2"], "enfants")
+    ticket = (await parent.ok("ticket/archiver", **kanban.cible("e1")))["ticket"]
+    assert ticket["archive_le"] is not None
+    ticket = (await parent.ok("ticket/archiver", **kanban.cible("e1"), archive=False))[
+        "ticket"
+    ]
+    assert ticket["archive_le"] is None
+    assert await parent.ok("ticket/supprimer", **kanban.cible("e1")) is None
+    assert kanban.tickets["e1"] not in {t.id for t in kanban.manager.tickets()}
+
+
+async def test_modifier_supprimer_refuse(kanban: Kanban) -> None:
+    """CA9 : enfant (même sur son ticket), écran et lecteur refusés."""
+    commandes: list[tuple[str, dict[str, Any]]] = [
+        ("ticket/modifier", {"titre": "Autre"}),
+        ("ticket/assigner", {"assignes": []}),
+        ("ticket/archiver", {}),
+        ("ticket/supprimer", {}),
+    ]
+    tablette = await kanban.client("tablette")
+    enfant = await kanban.client("enfant_lie")
+    invite = await kanban.client("invite")
+    for commande, champs in commandes:
+        _code(
+            await tablette.erreur(commande, **kanban.cible("e1"), **champs, **E1),
+            "unauthorized",
+        )
+        _code(
+            await tablette.erreur(commande, **kanban.cible("e1"), **champs),
+            "unauthorized",
+        )
+        _code(
+            await enfant.erreur(commande, **kanban.cible("e2"), **champs),
+            "unauthorized",
+        )
+        _code(
+            await invite.erreur(commande, **kanban.cible("e1"), **champs),
+            "unauthorized",
+        )
+    assert kanban.version("e1") == kanban.version("e2") == 1
+
+
+# ---------------------------------------------------------------------------
+# Gérer membres, groupes, projets et réglages (CA10)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("nom", ["parent_admin", "admin"])
+async def test_gestion_autorisee(kanban: Kanban, nom: str) -> None:
+    """CA10 : un parent admin, lié ou non, gère tout."""
+    client = await kanban.client(nom)
+    projet = (
+        await client.ok(
+            "projet/creer", nom="Jardin", icone="mdi:flower", couleur="#22aa44"
+        )
+    )["projet"]
+    projet = (await client.ok("projet/modifier", projet_id=projet["id"], archive=True))[
+        "projet"
+    ]
+    assert projet["archive"] is True
+    groupe = (await client.ok("groupe/creer", nom="Vaisselle", membres=["enfant_1"]))[
+        "groupe"
+    ]
+    assert groupe["membres"] == ["enfant_1"]
+    groupe = (await client.ok("groupe/modifier", groupe_id=groupe["id"], nom="Plats"))[
+        "groupe"
+    ]
+    assert groupe["nom"] == "Plats"
+    membre = (
+        await client.ok(
+            "membre/creer", prenom="Enfant 3", role="enfant", couleur="#123456"
+        )
+    )["membre"]
+    membre = (
+        await client.ok("membre/modifier", membre_id=membre["id"], couleur="#654321")
+    )["membre"]
+    assert membre["couleur"] == "#654321"
+    reglages = (await client.ok("reglages/modifier", limite_en_cours=5))["reglages"]
+    assert reglages["limite_en_cours"] == 5
+    assert await client.ok("membre/supprimer", membre_id=membre["id"]) is None
+    assert await client.ok("groupe/supprimer", groupe_id=groupe["id"]) is None
+    assert await client.ok("projet/supprimer", projet_id=projet["id"]) is None
+
+
+@pytest.mark.parametrize(
+    "nom", ["parent", "tablette", "tablette_e1", "enfant_lie", "invite"]
+)
+async def test_gestion_refusee(kanban: Kanban, nom: str) -> None:
+    """CA10, CL5 : parent non admin, enfant, écran et lecteur refusés."""
+    client = await kanban.client(nom.removesuffix("_e1"))
+    extra = E1 if nom.endswith("_e1") else {}
+    commandes: list[tuple[str, dict[str, Any]]] = [
+        (
+            "projet/creer",
+            {"nom": "Jardin", "icone": "mdi:flower", "couleur": "#22aa44"},
+        ),
+        ("projet/modifier", {"projet_id": "maison", "nom": "Logis"}),
+        ("projet/supprimer", {"projet_id": "ecole"}),
+        ("groupe/creer", {"nom": "Vaisselle"}),
+        ("groupe/modifier", {"groupe_id": "enfants", "nom": "Les enfants"}),
+        ("groupe/supprimer", {"groupe_id": "enfants"}),
+        (
+            "membre/creer",
+            {"prenom": "Enfant 3", "role": "enfant", "couleur": "#123456"},
+        ),
+        ("membre/modifier", {"membre_id": "enfant_1", "couleur": "#123456"}),
+        ("membre/supprimer", {"membre_id": "enfant_1"}),
+        ("reglages/modifier", {"enfants_creent_directement": True}),
+    ]
+    for commande, champs in commandes:
+        erreur = await client.erreur(commande, **champs, **extra)
+        _code(erreur, "unauthorized")
+    assert kanban.manager.reglages().enfants_creent_directement is False
+    assert len(kanban.manager.membres()) == 4
+
+
+# ---------------------------------------------------------------------------
+# au_nom_de (CA2) et cas limites hors matrice
+# ---------------------------------------------------------------------------
+
+
+async def test_au_nom_de(kanban: Kanban) -> None:
+    """CA2, CL7, CL8 : parent, inconnu, hors écran, dans une lecture."""
+    tablette = await kanban.client("tablette")
+    _code(
+        await tablette.erreur("ticket/creer", **NOUVEAU, au_nom_de="parent_a"),
+        "unauthorized",
+    )
+    erreur = await tablette.erreur("ticket/creer", **NOUVEAU, au_nom_de="inconnu")
+    _code(erreur, "not_found")
+    parent = await kanban.client("parent_admin")
+    _code(await parent.erreur("ticket/creer", **NOUVEAU, **E1), "unauthorized")
+    for commande in ("tableau", "subscribe"):
+        erreur = await tablette.erreur(commande, **E1)
+        _code(erreur, "invalid_format")
+        assert "au_nom_de (champ non autorisé)" in erreur["message"]
+
+
+async def test_membre_supprime_pendant_la_tablette(kanban: Kanban) -> None:
+    """CL27 : au_nom_de d'un membre supprimé : not_found à la commande suivante."""
+    tablette = await kanban.client("tablette")
+    await tablette.ok("ticket/creer", **NOUVEAU, **E1)
+    await kanban.manager.async_supprimer_membre("enfant_1")
+    _code(await tablette.erreur("ticket/creer", **NOUVEAU, **E1), "not_found")
+
+
+async def test_ecran_lie_a_un_membre(kanban: Kanban) -> None:
+    """CL2 : l'écran prime ; lier un membre à un écran partagé est refusé."""
+    tablette_id = kanban.utilisateurs["tablette"].id
+    await kanban.manager.async_creer_membre(
+        "Parent C", "parent", "#777777", utilisateur_id=tablette_id
+    )
+    tablette = await kanban.client("tablette")
+    moi = (await tablette.ok("tableau"))["moi"]
+    assert moi == {
+        "profil": "ecran",
+        "membre_id": None,
+        "ecran_partage": True,
+        "administration": False,
+    }
+    _code(
+        await tablette.erreur("ticket/valider", **kanban.cible("idee")), "unauthorized"
+    )
+
+    parent = await kanban.client("parent_admin")
+    erreur = await parent.erreur(
+        "membre/modifier", membre_id="enfant_1", utilisateur_id=tablette_id
+    )
+    _code(erreur, "invalid_format")
+    assert "écran partagé" in erreur["message"]
+
+
+async def test_admin_lie_a_un_enfant(kanban: Kanban) -> None:
+    """CL4 : un admin lié à un enfant a le profil enfant, sans gestion."""
+    await kanban.manager.async_creer_membre(
+        "Enfant 3", "enfant", "#777777", utilisateur_id=kanban.utilisateurs["admin"].id
+    )
+    admin = await kanban.client("admin")
+    moi = (await admin.ok("tableau"))["moi"]
+    assert (moi["profil"], moi["membre_id"], moi["administration"]) == (
+        "enfant",
+        "enfant_3",
+        False,
+    )
+    _code(await admin.erreur("reglages/modifier", archiver_fait=False), "unauthorized")
+    _code(await admin.erreur("ticket/valider", **kanban.cible("idee")), "unauthorized")
+
+
+async def test_ticket_archive(kanban: Kanban) -> None:
+    """CL16 : sur un ticket archivé, seuls désarchiver et supprimer passent."""
+    parent = await kanban.client("parent_admin")
+    await parent.ok("ticket/archiver", **kanban.cible("groupe_enfants"))
+    tablette = await kanban.client("tablette")
+    refus: list[tuple[Any, str, dict[str, Any]]] = [
+        (parent, "ticket/deplacer", {"statut": "en_cours"}),
+        (parent, "ticket/modifier", {"titre": "Autre"}),
+        (parent, "ticket/assigner", {"assignes": []}),
+        (parent, "ticket/prendre", {}),
+        (parent, "ticket/valider", {}),
+        (parent, "ticket/ecarter", {}),
+        (parent, "ticket/archiver", {"archive": True}),
+        (tablette, "ticket/prendre", E1),
+    ]
+    for client, commande, champs in refus:
+        erreur = await client.erreur(
+            commande, **kanban.cible("groupe_enfants"), **champs
+        )
+        _code(erreur, "conflict")
+    assert "archivé" in erreur["message"]
+    ticket = (
+        await parent.ok(
+            "ticket/archiver", **kanban.cible("groupe_enfants"), archive=False
+        )
+    )["ticket"]
+    assert ticket["archive_le"] is None
+    _code(
+        await parent.erreur(
+            "ticket/archiver", **kanban.cible("groupe_enfants"), archive=False
+        ),
+        "conflict",
+    )
+    await parent.ok("ticket/archiver", **kanban.cible("groupe_enfants"))
+    assert await parent.ok("ticket/supprimer", **kanban.cible("groupe_enfants")) is None
+
+
+async def test_projet_archive(kanban: Kanban) -> None:
+    """CL17 : ni création ni déplacement vers un projet archivé."""
+    parent = await kanban.client("parent_admin")
+    await parent.ok("projet/modifier", projet_id="vacances", archive=True)
+    erreur = await parent.erreur("ticket/creer", titre="Valise", projet="vacances")
+    _code(erreur, "invalid_format")
+    assert "archivé" in erreur["message"]
+    erreur = await parent.erreur(
+        "ticket/modifier", **kanban.cible("e1"), projet="vacances"
+    )
+    _code(erreur, "invalid_format")
+    # Un ticket déjà dans le projet archivé reste manipulable.
+    await parent.ok("projet/modifier", projet_id="maison", archive=True)
+    ticket = (
+        await parent.ok("ticket/deplacer", **kanban.cible("e1"), statut="en_cours")
+    )["ticket"]
+    assert ticket["statut"] == "en_cours"
+
+
+async def test_se_retrograder_ou_se_supprimer(kanban: Kanban) -> None:
+    """CL19 : un parent admin ne se rétrograde pas et ne se supprime pas."""
+    parent = await kanban.client("parent_admin")
+    _code(
+        await parent.erreur("membre/modifier", membre_id="parent_a", role="enfant"),
+        "unauthorized",
+    )
+    _code(await parent.erreur("membre/supprimer", membre_id="parent_a"), "unauthorized")
+    await parent.ok("membre/modifier", membre_id="parent_a", couleur="#000000")
+    await parent.ok("membre/modifier", membre_id="parent_b", role="enfant")
+    assert kanban.manager.membre("parent_a").role == "parent"
+
+
+async def test_utilisateur_id_controle(kanban: Kanban) -> None:
+    """CL20 : utilisateur inexistant, système ou écran partagé refusé."""
+    parent = await kanban.client("parent_admin")
+    for utilisateur_id in (
+        "inconnu",
+        kanban.utilisateurs["supervisor"].id,
+        kanban.utilisateurs["tablette"].id,
+    ):
+        erreur = await parent.erreur(
+            "membre/creer",
+            prenom="Enfant 3",
+            role="enfant",
+            couleur="#123456",
+            utilisateur_id=utilisateur_id,
+        )
+        _code(erreur, "invalid_format")
+        assert erreur["message"].startswith("utilisateur_id")
+    # Un compte déjà lié à un autre membre : refusé par le gestionnaire.
+    erreur = await parent.erreur(
+        "membre/modifier",
+        membre_id="enfant_1",
+        utilisateur_id=kanban.utilisateurs["parent"].id,
+    )
+    _code(erreur, "invalid_format")
+    membre = (
+        await parent.ok(
+            "membre/creer",
+            prenom="Enfant 3",
+            role="enfant",
+            couleur="#123456",
+            utilisateur_id=kanban.utilisateurs["invite"].id,
+        )
+    )["membre"]
+    assert membre["utilisateur_id"] == kanban.utilisateurs["invite"].id
+    invite = await kanban.client("invite")
+    assert (await invite.ok("tableau"))["moi"]["profil"] == "enfant"
+    # Délier : None est accepté.
+    membre = (
+        await parent.ok("membre/modifier", membre_id="enfant_3", utilisateur_id=None)
+    )["membre"]
+    assert membre["utilisateur_id"] is None
+
+
+@pytest.mark.parametrize(
+    "champ",
+    [
+        {"cree_par": "enfant_1"},
+        {"version": 3},
+        {"archive_le": None},
+        {"cree_le": "2026-11-28T09:00:00+00:00"},
+        {"recurrence_id": None},
+        {"occurrence": 1},
+    ],
+)
+async def test_champs_geres_par_l_integration(
+    kanban: Kanban, champ: dict[str, Any]
+) -> None:
+    """CL21 : les champs gérés par l'intégration sont refusés par le schéma.
+
+    (``id`` est celui du message WebSocket : il ne peut pas désigner le ticket.)
+    """
+    parent = await kanban.client("parent_admin")
+    erreur = await parent.erreur("ticket/creer", **NOUVEAU, **champ)
+    _code(erreur, "invalid_format")
+    assert f"{next(iter(champ))} (champ non autorisé)" in erreur["message"]

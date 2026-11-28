@@ -2,13 +2,27 @@
 
 from __future__ import annotations
 
+from collections import defaultdict
 from typing import Any
 
-from pytest_homeassistant.common import MockConfigEntry
+from homeassistant.auth.models import User
+from homeassistant.core import HomeAssistant
+from pytest_homeassistant.common import CLIENT_ID, MockConfigEntry, MockUser
+from pytest_homeassistant.typing import MockHAClientWebSocket
 
 from custom_components.kanban_familial.const import DOMAIN, STORAGE_KEY
+from custom_components.kanban_familial.websocket import PREFIXE
 
-__all__ = ["DOMAIN", "MEMBRES_NEUTRES", "MockConfigEntry", "fichier_stockage"]
+__all__ = [
+    "CLIENT_ID",
+    "DOMAIN",
+    "MEMBRES_NEUTRES",
+    "ClientWS",
+    "MockConfigEntry",
+    "MockUser",
+    "fichier_stockage",
+    "jeton",
+]
 
 # Jeu de membres neutres : aucun vrai prénom dans les tests.
 MEMBRES_NEUTRES: tuple[dict[str, Any], ...] = (
@@ -29,3 +43,94 @@ def fichier_stockage(
         "key": STORAGE_KEY,
         "data": donnees,
     }
+
+
+async def jeton(hass: HomeAssistant, user: User) -> str:
+    """Jeton d'accès d'un utilisateur HA (système : jeton système, sans client)."""
+    client_id = None if user.system_generated else CLIENT_ID
+    refresh = await hass.auth.async_create_refresh_token(user, client_id)
+    return hass.auth.async_create_access_token(refresh)
+
+
+class ClientWS:
+    """Client WebSocket de test : garde les événements reçus par abonnement.
+
+    Les messages d'une connexion arrivent dans l'ordre d'envoi. Un événement
+    qui arrive avant le résultat attendu est mis de côté, par abonnement.
+    """
+
+    def __init__(self, ws: MockHAClientWebSocket) -> None:
+        """Enveloppe le client du plugin."""
+        self.ws = ws
+        self._evenements: dict[int, list[dict[str, Any]]] = defaultdict(list)
+
+    async def _recevoir(self) -> dict[str, Any]:
+        return await self.ws.receive_json(timeout=5)
+
+    async def envoyer(self, type_: str, **champs: Any) -> dict[str, Any]:
+        """Envoie une commande et renvoie son message de résultat."""
+        if not type_.startswith(PREFIXE) and type_ != "unsubscribe_events":
+            type_ = PREFIXE + type_
+        message = {"type": type_, **champs}
+        await self.ws.send_json_auto_id(message)
+        return await self.resultat(message["id"])
+
+    async def envoyer_sans_attendre(self, type_: str, **champs: Any) -> int:
+        """Envoie une commande sans lire la réponse ; renvoie son id."""
+        message = {"type": f"kanban_familial/{type_}", **champs}
+        await self.ws.send_json_auto_id(message)
+        return message["id"]
+
+    async def resultat(self, msg_id: int) -> dict[str, Any]:
+        """Lit les messages jusqu'au résultat de ``msg_id``."""
+        while True:
+            message = await self._recevoir()
+            if message["type"] == "result" and message["id"] == msg_id:
+                return message
+            assert message["type"] == "event", message
+            self._evenements[message["id"]].append(message["event"])
+
+    async def ok(self, type_: str, **champs: Any) -> Any:
+        """Envoie une commande qui doit réussir ; renvoie son résultat."""
+        reponse = await self.envoyer(type_, **champs)
+        assert reponse["success"], reponse
+        return reponse["result"]
+
+    async def erreur(self, type_: str, **champs: Any) -> dict[str, Any]:
+        """Envoie une commande qui doit échouer ; renvoie l'erreur (code, message)."""
+        reponse = await self.envoyer(type_, **champs)
+        assert not reponse["success"], reponse
+        return reponse["error"]
+
+    async def abonner(self) -> tuple[int, dict[str, Any]]:
+        """``subscribe`` : renvoie l'id de l'abonnement et l'instantané."""
+        message = {"type": "kanban_familial/subscribe"}
+        await self.ws.send_json_auto_id(message)
+        reponse = await self.resultat(message["id"])
+        assert reponse["success"], reponse
+        assert reponse["result"] is None
+        instantane = await self.evenement(message["id"])
+        assert instantane["type"] == "instantane"
+        return message["id"], instantane
+
+    async def evenement(self, abonnement: int) -> dict[str, Any]:
+        """Prochain événement de l'abonnement."""
+        while not self._evenements[abonnement]:
+            message = await self._recevoir()
+            assert message["type"] == "event", message
+            self._evenements[message["id"]].append(message["event"])
+        return self._evenements[abonnement].pop(0)
+
+    async def evenements_en_attente(self, abonnement: int) -> list[dict[str, Any]]:
+        """Événements reçus avant le résultat d'une lecture faite maintenant.
+
+        Les messages arrivent dans l'ordre d'envoi : ce qui n'est pas arrivé
+        avant ce résultat n'a pas été envoyé.
+        """
+        await self.ok("tableau")
+        evenements, self._evenements[abonnement] = self._evenements[abonnement], []
+        return evenements
+
+    async def fermer(self) -> None:
+        """Ferme la connexion."""
+        await self.ws.close()

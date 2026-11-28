@@ -1,0 +1,522 @@
+"""Tests unitaires des droits (droits.py, sans WebSocket), section 6.2.
+
+CA1, CA2 (résolution de l'acteur, au_nom_de) et règles de CA4 à CA10.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Any
+
+import pytest
+
+from custom_components.kanban_familial.const import Role, Statut
+from custom_components.kanban_familial.droits import (
+    Acteur,
+    Profil,
+    est_son_ticket,
+    exiger_ecriture,
+    resoudre_acteur,
+    verifier_administration,
+    verifier_creation,
+    verifier_deplacement,
+    verifier_membre_cible,
+    verifier_parent,
+    verifier_prise,
+)
+from custom_components.kanban_familial.exceptions import (
+    ConflitEtat,
+    ElementIntrouvable,
+    NonAutorise,
+)
+from custom_components.kanban_familial.models import Membre, Reglages, Ticket
+
+INSTANT = datetime(2026, 11, 28, 9, 0, tzinfo=UTC)
+
+PARENT_A = Membre(
+    id="parent_a",
+    prenom="Parent A",
+    role=Role.PARENT,
+    couleur="#111111",
+    utilisateur_id="u-parent-admin",
+)
+PARENT_B = Membre(
+    id="parent_b",
+    prenom="Parent B",
+    role=Role.PARENT,
+    couleur="#222222",
+    utilisateur_id="u-parent",
+)
+ENFANT_1 = Membre(id="enfant_1", prenom="Enfant 1", role=Role.ENFANT, couleur="#333333")
+ENFANT_2 = Membre(
+    id="enfant_2",
+    prenom="Enfant 2",
+    role=Role.ENFANT,
+    couleur="#444444",
+    utilisateur_id="u-enfant-lie",
+)
+ECRANS = frozenset({"u-tablette"})
+
+
+@dataclass
+class FauxUtilisateur:
+    """Les trois attributs de User que lit droits.py."""
+
+    id: str
+    is_admin: bool = False
+    system_generated: bool = False
+
+
+class FauxGestionnaire:
+    """Les deux lectures du gestionnaire que fait resoudre_acteur."""
+
+    def __init__(self, *membres: Membre) -> None:
+        self._membres = {m.id: m for m in membres}
+
+    def membre(self, membre_id: str) -> Membre:
+        try:
+            return self._membres[membre_id]
+        except KeyError:
+            raise ElementIntrouvable("membre", membre_id) from None
+
+    def membre_par_utilisateur(self, utilisateur_id: str) -> Membre | None:
+        return next(
+            (m for m in self._membres.values() if m.utilisateur_id == utilisateur_id),
+            None,
+        )
+
+
+GESTIONNAIRE = FauxGestionnaire(PARENT_A, PARENT_B, ENFANT_1, ENFANT_2)
+
+
+def _resoudre(
+    user: FauxUtilisateur,
+    au_nom_de: str | None = None,
+    gestionnaire: FauxGestionnaire = GESTIONNAIRE,
+) -> Acteur:
+    return resoudre_acteur(gestionnaire, ECRANS, user, au_nom_de)  # type: ignore[arg-type]
+
+
+def _acteur(
+    profil: Profil,
+    membre: Membre | None = None,
+    *,
+    admin: bool = False,
+    ecran: bool = False,
+) -> Acteur:
+    return Acteur(
+        profil=profil,
+        membre=membre,
+        utilisateur_id="u",
+        ecran_partage=ecran,
+        admin_ha=admin,
+    )
+
+
+def _ticket(**champs: Any) -> Ticket:
+    valeurs: dict[str, Any] = {
+        "id": "t1",
+        "titre": "Ticket",
+        "projet": "maison",
+        "ordre": 1.0,
+        "cree_le": INSTANT,
+        "maj_le": INSTANT,
+    }
+    return Ticket(**{**valeurs, **champs})
+
+
+PARENT = _acteur(Profil.PARENT, PARENT_A, admin=True)
+PARENT_NON_ADMIN = _acteur(Profil.PARENT, PARENT_B)
+ADMIN_NON_LIE = _acteur(Profil.PARENT, admin=True)
+ENFANT = _acteur(Profil.ENFANT, ENFANT_1, ecran=True)
+ECRAN = _acteur(Profil.ECRAN, ecran=True)
+LECTEUR = _acteur(Profil.LECTEUR)
+
+
+# ---------------------------------------------------------------------------
+# resoudre_acteur : tableau 3.1, CL1 à CL4, CL6 à CL8, CL27
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("user", "au_nom_de", "attendu"),
+    [
+        # 1. utilisateur système (CL1), même admin
+        (
+            FauxUtilisateur("u-sup", is_admin=True, system_generated=True),
+            None,
+            (Profil.LECTEUR, None, False, False),
+        ),
+        # 2. écran partagé, sans puis avec au_nom_de
+        (FauxUtilisateur("u-tablette"), None, (Profil.ECRAN, None, True, False)),
+        (
+            FauxUtilisateur("u-tablette"),
+            "enfant_1",
+            (Profil.ENFANT, "enfant_1", True, False),
+        ),
+        # 3. lié à un membre : rôle du membre
+        (
+            FauxUtilisateur("u-parent-admin", is_admin=True),
+            None,
+            (Profil.PARENT, "parent_a", False, True),
+        ),
+        (FauxUtilisateur("u-parent"), None, (Profil.PARENT, "parent_b", False, False)),
+        (
+            FauxUtilisateur("u-enfant-lie"),
+            None,
+            (Profil.ENFANT, "enfant_2", False, False),
+        ),
+        # 4. admin non lié
+        (
+            FauxUtilisateur("u-admin", is_admin=True),
+            None,
+            (Profil.PARENT, None, False, True),
+        ),
+        # 5. autre
+        (FauxUtilisateur("u-invite"), None, (Profil.LECTEUR, None, False, False)),
+    ],
+)
+def test_resoudre_acteur(
+    user: FauxUtilisateur, au_nom_de: str | None, attendu: tuple[Any, ...]
+) -> None:
+    """CA1 : profil, membre, écran partagé et administration de chaque cas."""
+    acteur = _resoudre(user, au_nom_de)
+    profil, membre_id, ecran, administration = attendu
+    assert acteur.profil is profil
+    assert acteur.membre_id == membre_id
+    assert acteur.ecran_partage is ecran
+    assert acteur.administration is administration
+    assert acteur.utilisateur_id == user.id
+    assert acteur.moi() == {
+        "profil": profil.value,
+        "membre_id": membre_id,
+        "ecran_partage": ecran,
+        "administration": administration,
+    }
+
+
+def test_ecran_admin_et_lie() -> None:
+    """CL2, CL3 : un écran reste un écran, même admin et lié à un membre."""
+    lie = Membre(
+        id="parent_c",
+        prenom="Parent C",
+        role=Role.PARENT,
+        couleur="#555555",
+        utilisateur_id="u-tablette",
+    )
+    gestionnaire = FauxGestionnaire(lie, ENFANT_1)
+    acteur = _resoudre(FauxUtilisateur("u-tablette", is_admin=True), None, gestionnaire)
+    assert acteur.profil is Profil.ECRAN
+    assert acteur.admin_ha is False
+    assert acteur.membre is None
+
+
+def test_admin_lie_a_un_enfant() -> None:
+    """CL4 : le lien prime sur le statut d'administrateur."""
+    acteur = _resoudre(FauxUtilisateur("u-enfant-lie", is_admin=True))
+    assert acteur.profil is Profil.ENFANT
+    assert acteur.administration is False
+
+
+@pytest.mark.parametrize(
+    "user",
+    [
+        FauxUtilisateur("u-parent-admin", is_admin=True),  # CL7 : un parent
+        FauxUtilisateur("u-enfant-lie"),  # CL6
+        FauxUtilisateur("u-admin", is_admin=True),
+        FauxUtilisateur("u-invite"),
+        FauxUtilisateur("u-sup", is_admin=True, system_generated=True),
+    ],
+)
+def test_au_nom_de_hors_ecran_refuse(user: FauxUtilisateur) -> None:
+    """CA2, CL6, CL7 : personne n'agit au nom d'un autre hors de la tablette."""
+    with pytest.raises(NonAutorise):
+        _resoudre(user, "enfant_1")
+
+
+def test_au_nom_de_inconnu_ou_parent() -> None:
+    """CA2, CL8, CL27 : membre inconnu ou supprimé, puis membre parent."""
+    tablette = FauxUtilisateur("u-tablette")
+    with pytest.raises(ElementIntrouvable):
+        _resoudre(tablette, "inconnu")
+    with pytest.raises(ElementIntrouvable):
+        _resoudre(tablette, "enfant_1", FauxGestionnaire(PARENT_A))
+    with pytest.raises(NonAutorise):
+        _resoudre(tablette, "parent_a")
+
+
+def test_origine() -> None:
+    """L'origine reprend le compte, le membre et l'écran ; le client ne voit pas le compte."""
+    origine = ENFANT.origine()
+    assert (origine.utilisateur_id, origine.membre_id, origine.ecran_partage) == (
+        "u",
+        "enfant_1",
+        True,
+    )
+    assert origine.as_dict() == {"membre_id": "enfant_1", "ecran_partage": True}
+
+
+# ---------------------------------------------------------------------------
+# verifier_creation : profil x statut x option x champ interdit
+# ---------------------------------------------------------------------------
+
+OPTION_OFF = Reglages()
+OPTION_ON = Reglages(enfants_creent_directement=True)
+BASE = {"titre": "Idée", "projet": "maison"}
+
+
+@pytest.mark.parametrize("reglages", [OPTION_OFF, OPTION_ON])
+@pytest.mark.parametrize("statut", [None, *Statut])
+def test_creation_parent(reglages: Reglages, statut: Statut | None) -> None:
+    """Un parent crée dans tout statut ; cree_par = son membre (ou None)."""
+    champs = {**BASE, "priorite": "haute"} | (
+        {} if statut is None else {"statut": statut}
+    )
+    assert verifier_creation(PARENT, reglages, champs) == {
+        **champs,
+        "cree_par": "parent_a",
+    }
+    assert verifier_creation(ADMIN_NON_LIE, reglages, champs)["cree_par"] is None
+
+
+@pytest.mark.parametrize(
+    ("statut", "option", "attendu"),
+    [
+        (None, False, "idee"),
+        ("idee", False, "idee"),
+        ("a_faire", False, "idee"),
+        (None, True, "a_faire"),
+        ("idee", True, "idee"),
+        ("a_faire", True, "a_faire"),
+        ("en_cours", False, None),
+        ("en_attente", False, None),
+        ("fait", False, None),
+        ("en_cours", True, None),
+        ("en_attente", True, None),
+        ("fait", True, None),
+    ],
+)
+def test_creation_enfant_statut(
+    statut: str | None, option: bool, attendu: str | None
+) -> None:
+    """CA4, CL10 : statut forcé à idee sans l'option ; en_cours, en_attente, fait refusés."""
+    reglages = OPTION_ON if option else OPTION_OFF
+    champs = BASE | ({} if statut is None else {"statut": statut})
+    if attendu is None:
+        with pytest.raises(NonAutorise):
+            verifier_creation(ENFANT, reglages, champs)
+        return
+    resultat = verifier_creation(ENFANT, reglages, champs)
+    assert resultat["statut"] == attendu
+    assert resultat["cree_par"] == "enfant_1"
+
+
+@pytest.mark.parametrize("option", [False, True])
+@pytest.mark.parametrize(
+    "champ",
+    [
+        {"groupe": "enfants"},
+        {"priorite": "haute"},
+        {"echeance": {"date": "2026-12-01"}},
+        {"etiquettes": ["x"]},
+        {"attente": None},
+        {"ordre": 1},
+        {"cree_par": "enfant_2"},
+    ],
+)
+def test_creation_enfant_champ_interdit(champ: dict[str, Any], option: bool) -> None:
+    """CL10 : tout champ hors titre, projet, description, statut, assignes est refusé."""
+    reglages = OPTION_ON if option else OPTION_OFF
+    with pytest.raises(NonAutorise, match=next(iter(champ))):
+        verifier_creation(ENFANT, reglages, BASE | champ)
+
+
+def test_creation_enfant_assignes() -> None:
+    """CL10 : un enfant n'assigne qu'à lui-même."""
+    assert (
+        verifier_creation(ENFANT, OPTION_ON, BASE | {"assignes": []})["assignes"] == []
+    )
+    assert verifier_creation(ENFANT, OPTION_ON, BASE | {"assignes": ["enfant_1"]})
+    for assignes in (["enfant_2"], ["enfant_1", "enfant_2"]):
+        with pytest.raises(NonAutorise):
+            verifier_creation(ENFANT, OPTION_ON, BASE | {"assignes": assignes})
+
+
+@pytest.mark.parametrize("option", [False, True])
+def test_creation_ecran(option: bool) -> None:
+    """CL9 : idée seulement, cree_par None ; autres champs ou statuts refusés."""
+    reglages = OPTION_ON if option else OPTION_OFF
+    for statut in (None, "idee", "a_faire"):
+        champs = (
+            BASE | {"description": "d"} | ({} if statut is None else {"statut": statut})
+        )
+        resultat = verifier_creation(ECRAN, reglages, champs)
+        assert resultat["statut"] == "idee"
+        assert resultat["cree_par"] is None
+    for statut in ("en_cours", "en_attente", "fait"):
+        with pytest.raises(NonAutorise, match="choisissez d'abord l'enfant"):
+            verifier_creation(ECRAN, reglages, BASE | {"statut": statut})
+    for champ in ({"priorite": "haute"}, {"assignes": []}, {"groupe": None}):
+        with pytest.raises(NonAutorise, match="choisissez d'abord l'enfant"):
+            verifier_creation(ECRAN, reglages, BASE | champ)
+
+
+def test_creation_lecteur() -> None:
+    """Un lecteur ne crée rien."""
+    with pytest.raises(NonAutorise, match="Lecture seule"):
+        verifier_creation(LECTEUR, OPTION_ON, BASE)
+    with pytest.raises(NonAutorise):
+        exiger_ecriture(LECTEUR)
+    exiger_ecriture(ECRAN)
+
+
+# ---------------------------------------------------------------------------
+# verifier_deplacement : son ticket ou non, couples de statuts, attente
+# ---------------------------------------------------------------------------
+
+COLONNES = [Statut.A_FAIRE, Statut.EN_COURS, Statut.EN_ATTENTE, Statut.FAIT]
+
+
+@pytest.mark.parametrize("actuel", list(Statut))
+@pytest.mark.parametrize("demande", list(Statut))
+def test_deplacement_parent(actuel: Statut, demande: Statut) -> None:
+    """Un parent fait toute transition, sur tout ticket."""
+    verifier_deplacement(PARENT_NON_ADMIN, _ticket(statut=actuel), demande, True)
+
+
+@pytest.mark.parametrize("actuel", list(Statut))
+@pytest.mark.parametrize("demande", list(Statut))
+def test_deplacement_enfant_son_ticket(actuel: Statut, demande: Statut) -> None:
+    """CA7, CL11 : un enfant reste entre a_faire, en_cours, en_attente et fait."""
+    ticket = _ticket(statut=actuel, assignes=("enfant_1",))
+    if actuel in COLONNES and demande in COLONNES:
+        verifier_deplacement(ENFANT, ticket, demande, False)
+    else:
+        with pytest.raises(NonAutorise):
+            verifier_deplacement(ENFANT, ticket, demande, False)
+
+
+@pytest.mark.parametrize("actuel", COLONNES)
+@pytest.mark.parametrize("demande", COLONNES)
+def test_deplacement_enfant_attente(actuel: Statut, demande: Statut) -> None:
+    """CL12 : un motif seulement en entrant en attente."""
+    ticket = _ticket(statut=actuel, assignes=("enfant_1",))
+    if demande == Statut.EN_ATTENTE and actuel != Statut.EN_ATTENTE:
+        verifier_deplacement(ENFANT, ticket, demande, True)
+    else:
+        with pytest.raises(NonAutorise):
+            verifier_deplacement(ENFANT, ticket, demande, True)
+
+
+@pytest.mark.parametrize(
+    "ticket",
+    [
+        _ticket(assignes=("enfant_2",)),  # ticket d'un autre
+        _ticket(groupe="enfants"),  # ticket de groupe non pris
+        _ticket(assignes=("enfant_1",), archive_le=INSTANT),  # archivé
+    ],
+)
+def test_deplacement_enfant_pas_son_ticket(ticket: Ticket) -> None:
+    """CA7 : un enfant ne déplace que son ticket."""
+    assert not est_son_ticket(ENFANT, ticket)
+    with pytest.raises(NonAutorise, match="ses propres tickets"):
+        verifier_deplacement(ENFANT, ticket, Statut.EN_COURS, False)
+
+
+def test_deplacement_ecran_et_lecteur() -> None:
+    """Écran sans enfant et lecteur ne déplacent rien."""
+    ticket = _ticket(assignes=("enfant_1",))
+    with pytest.raises(NonAutorise, match="choisissez d'abord l'enfant"):
+        verifier_deplacement(ECRAN, ticket, Statut.EN_COURS, False)
+    with pytest.raises(NonAutorise, match="Lecture seule"):
+        verifier_deplacement(LECTEUR, ticket, Statut.EN_COURS, False)
+
+
+# ---------------------------------------------------------------------------
+# verifier_prise
+# ---------------------------------------------------------------------------
+
+ENFANTS = ["enfant_1", "enfant_2"]
+
+
+def test_prise_autorisee() -> None:
+    """CA8 : un membre du groupe prend un ticket non pris (enfant ou parent)."""
+    for statut in (Statut.A_FAIRE, Statut.EN_COURS, Statut.EN_ATTENTE):
+        verifier_prise(ENFANT, _ticket(groupe="enfants", statut=statut), ENFANTS)
+    verifier_prise(PARENT, _ticket(groupe="parents"), ["parent_a", "parent_b"])
+
+
+@pytest.mark.parametrize(
+    ("acteur", "ticket", "membres", "erreur"),
+    [
+        (ENFANT, _ticket(groupe="parents"), ["parent_a"], NonAutorise),
+        (
+            ENFANT,
+            _ticket(groupe="enfants", assignes=("enfant_2",)),
+            ENFANTS,
+            ConflitEtat,
+        ),
+        (ENFANT, _ticket(), [], ConflitEtat),  # sans groupe
+        (ENFANT, _ticket(groupe="enfants", statut=Statut.IDEE), ENFANTS, ConflitEtat),
+        (ENFANT, _ticket(groupe="enfants", statut=Statut.FAIT), ENFANTS, ConflitEtat),
+        (ENFANT, _ticket(groupe="enfants", archive_le=INSTANT), ENFANTS, ConflitEtat),
+        (ADMIN_NON_LIE, _ticket(groupe="parents"), ["parent_a"], NonAutorise),
+        (ECRAN, _ticket(groupe="enfants"), ENFANTS, NonAutorise),
+        (LECTEUR, _ticket(groupe="enfants"), ENFANTS, NonAutorise),
+    ],
+)
+def test_prise_refusee(
+    acteur: Acteur, ticket: Ticket, membres: list[str], erreur: type[Exception]
+) -> None:
+    """CA8, CL14, CL15 : hors du groupe, déjà pris, sans groupe, idée, fait."""
+    with pytest.raises(erreur):
+        verifier_prise(acteur, ticket, membres)
+
+
+# ---------------------------------------------------------------------------
+# verifier_parent, verifier_administration, verifier_membre_cible
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "action", ["modifier", "assigner", "valider", "ecarter", "archiver", "supprimer"]
+)
+def test_actions_de_parent(action: str) -> None:
+    """CA6, CA9 : réservées aux parents, admin ou non."""
+    for acteur in (PARENT, PARENT_NON_ADMIN, ADMIN_NON_LIE):
+        verifier_parent(acteur, action)
+    with pytest.raises(NonAutorise, match="Seul un parent"):
+        verifier_parent(ENFANT, action)
+    with pytest.raises(NonAutorise, match="choisissez d'abord l'enfant"):
+        verifier_parent(ECRAN, action)
+    with pytest.raises(NonAutorise, match="Lecture seule"):
+        verifier_parent(LECTEUR, action)
+
+
+def test_administration() -> None:
+    """CA10, CL5, CL22 : gestion réservée aux parents administrateurs HA."""
+    verifier_administration(PARENT)
+    verifier_administration(ADMIN_NON_LIE)
+    for acteur in (
+        PARENT_NON_ADMIN,
+        ENFANT,
+        ECRAN,
+        LECTEUR,
+        _acteur(Profil.ENFANT, ENFANT_2, admin=True),
+    ):
+        with pytest.raises(NonAutorise):
+            verifier_administration(acteur)
+
+
+def test_membre_cible() -> None:
+    """CL19 : ni se rétrograder en enfant, ni supprimer son propre membre."""
+    verifier_membre_cible(PARENT, "parent_a", {"couleur": "#000000"})
+    verifier_membre_cible(PARENT, "parent_a", {"role": "parent"})
+    verifier_membre_cible(PARENT, "parent_b", {"role": "enfant"})
+    verifier_membre_cible(PARENT, "parent_b", None)
+    verifier_membre_cible(ADMIN_NON_LIE, "parent_a", None)
+    with pytest.raises(NonAutorise):
+        verifier_membre_cible(PARENT, "parent_a", {"role": "enfant"})
+    with pytest.raises(NonAutorise):
+        verifier_membre_cible(PARENT, "parent_a", None)

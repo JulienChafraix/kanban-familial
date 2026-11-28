@@ -1,0 +1,407 @@
+"""Forme des messages, codes d'erreur et lecture (section 6.4 de l'analyse P1-b).
+
+CA1 (``moi``), CA12 (commandes et schémas), CA13 (codes d'erreur) et CA14
+(lecture du tableau).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Any
+
+from homeassistant.components import websocket_api
+from homeassistant.core import HomeAssistant
+import pytest
+import voluptuous as vol
+
+from custom_components.kanban_familial import websocket
+
+from .conftest import Kanban
+
+type Champs = Callable[[Kanban], dict[str, Any]]
+
+# Commande -> (message minimal valide, champs obligatoires). Tous passent avec
+# le compte de Parent A (parent, administrateur HA).
+COMMANDES: dict[str, tuple[Champs, tuple[str, ...]]] = {
+    "tableau": (lambda k: {}, ()),
+    "subscribe": (lambda k: {}, ()),
+    "ticket/creer": (
+        lambda k: {"titre": "Ranger", "projet": "maison"},
+        ("titre", "projet"),
+    ),
+    "ticket/deplacer": (
+        lambda k: {**k.cible("e1"), "statut": "en_cours"},
+        ("ticket_id", "version", "statut"),
+    ),
+    "ticket/modifier": (
+        lambda k: {**k.cible("e1"), "titre": "Autre"},
+        ("ticket_id", "version"),
+    ),
+    "ticket/assigner": (
+        lambda k: {**k.cible("e1"), "assignes": []},
+        ("ticket_id", "version", "assignes"),
+    ),
+    "ticket/prendre": (lambda k: k.cible("groupe_parents"), ("ticket_id", "version")),
+    "ticket/valider": (lambda k: k.cible("idee"), ("ticket_id", "version")),
+    "ticket/ecarter": (lambda k: k.cible("idee_e1"), ("ticket_id", "version")),
+    "ticket/archiver": (lambda k: k.cible("e2"), ("ticket_id", "version")),
+    "ticket/supprimer": (lambda k: k.cible("attente"), ("ticket_id", "version")),
+    "membre/creer": (
+        lambda k: {"prenom": "Enfant 3", "role": "enfant", "couleur": "#123456"},
+        ("prenom", "role", "couleur"),
+    ),
+    "membre/modifier": (
+        lambda k: {"membre_id": "enfant_1", "couleur": "#123456"},
+        ("membre_id",),
+    ),
+    "membre/supprimer": (lambda k: {"membre_id": "enfant_1"}, ("membre_id",)),
+    "groupe/creer": (lambda k: {"nom": "Vaisselle"}, ("nom",)),
+    "groupe/modifier": (
+        lambda k: {"groupe_id": "enfants", "nom": "Les enfants"},
+        ("groupe_id",),
+    ),
+    "groupe/supprimer": (lambda k: {"groupe_id": "libre"}, ("groupe_id",)),
+    "projet/creer": (
+        lambda k: {"nom": "Jardin", "icone": "mdi:flower", "couleur": "#22aa44"},
+        ("nom", "icone", "couleur"),
+    ),
+    "projet/modifier": (
+        lambda k: {"projet_id": "maison", "nom": "Logis"},
+        ("projet_id",),
+    ),
+    "projet/supprimer": (lambda k: {"projet_id": "ecole"}, ("projet_id",)),
+    "reglages/modifier": (lambda k: {"archiver_fait": False}, ()),
+}
+
+AU_MOINS_UN = {
+    "ticket/modifier": lambda k: k.cible("e1"),
+    "membre/modifier": lambda k: {"membre_id": "enfant_1"},
+    "groupe/modifier": lambda k: {"groupe_id": "enfants"},
+    "projet/modifier": lambda k: {"projet_id": "maison"},
+    "reglages/modifier": lambda k: {},
+}
+
+
+@pytest.fixture
+async def kanban_libre(kanban: Kanban) -> Kanban:
+    """Le tableau de test, avec un groupe libre supprimable."""
+    await kanban.manager.async_creer_groupe("Libre")
+    return kanban
+
+
+def test_21_commandes_enregistrees(hass: HomeAssistant) -> None:
+    """CA12 : 21 commandes sous le préfixe kanban_familial/."""
+    noms = {g._ws_command for g in websocket._COMMANDES}
+    assert noms == {f"kanban_familial/{c}" for c in COMMANDES}
+    assert len(noms) == 21
+
+
+async def test_commandes_dans_hass(hass: HomeAssistant, kanban: Kanban) -> None:
+    """CA12 : les commandes sont connues de websocket_api après le chargement."""
+    gestionnaires = hass.data[websocket_api.DOMAIN]
+    for commande in COMMANDES:
+        assert f"kanban_familial/{commande}" in gestionnaires
+
+
+@pytest.mark.parametrize("commande", sorted(COMMANDES))
+async def test_message_minimal_valide(kanban_libre: Kanban, commande: str) -> None:
+    """CA12 : un message valide minimal passe."""
+    client = await kanban_libre.client("parent_admin")
+    reponse = await client.envoyer(commande, **COMMANDES[commande][0](kanban_libre))
+    assert reponse["success"], reponse
+
+
+@pytest.mark.parametrize("commande", sorted(COMMANDES))
+async def test_cle_en_trop(kanban: Kanban, commande: str) -> None:
+    """CA12 : une clé en trop donne invalid_format, en français."""
+    client = await kanban.client("parent_admin")
+    champs = COMMANDES[commande][0](kanban)
+    erreur = await client.erreur(commande, **champs, inattendu=1)
+    assert erreur["code"] == "invalid_format"
+    assert erreur["message"] == "Message mal formé : inattendu (champ non autorisé)."
+
+
+@pytest.mark.parametrize(
+    ("commande", "champ"),
+    [
+        (c, champ)
+        for c, (_, obligatoires) in sorted(COMMANDES.items())
+        for champ in obligatoires
+    ],
+)
+async def test_champ_obligatoire_manquant(
+    kanban: Kanban, commande: str, champ: str
+) -> None:
+    """CA12 : un champ obligatoire absent est nommé, en français."""
+    client = await kanban.client("parent_admin")
+    champs = COMMANDES[commande][0](kanban)
+    del champs[champ]
+    erreur = await client.erreur(commande, **champs)
+    assert erreur["code"] == "invalid_format"
+    assert erreur["message"].startswith("Message mal formé : ")
+    assert f"{champ} (champ obligatoire manquant)" in erreur["message"]
+
+
+@pytest.mark.parametrize("commande", sorted(AU_MOINS_UN))
+async def test_aucun_champ_a_modifier(kanban: Kanban, commande: str) -> None:
+    """CA12 : une modification sans aucun champ est mal formée."""
+    client = await kanban.client("parent_admin")
+    erreur = await client.erreur(commande, **AU_MOINS_UN[commande](kanban))
+    assert erreur == {
+        "code": "invalid_format",
+        "message": "Message mal formé : aucun champ à modifier.",
+    }
+
+
+@pytest.mark.parametrize(
+    ("commande", "champs", "attendu"),
+    [
+        (
+            "ticket/deplacer",
+            {"version": True, "statut": "fait"},
+            "version (type incorrect)",
+        ),
+        (
+            "ticket/deplacer",
+            {"version": 0, "statut": "fait"},
+            "version (valeur hors limites)",
+        ),
+        (
+            "ticket/deplacer",
+            {"version": "1", "statut": "fait"},
+            "version (type incorrect)",
+        ),
+        (
+            "ticket/deplacer",
+            {"version": 1, "statut": "x"},
+            "statut (valeur hors liste)",
+        ),
+        (
+            "ticket/deplacer",
+            {"version": 1, "statut": "fait", "ordre": True},
+            "ordre (type incorrect)",
+        ),
+        ("ticket/modifier", {"version": 1, "titre": 3}, "titre (type incorrect)"),
+        (
+            "ticket/modifier",
+            {"version": 1, "titre": "x" * 201},
+            "titre (longueur hors limites)",
+        ),
+        (
+            "ticket/modifier",
+            {"version": 1, "etiquettes": "a"},
+            "etiquettes (type incorrect)",
+        ),
+        (
+            "ticket/assigner",
+            {"version": 1, "assignes": [3]},
+            "assignes[0] (type incorrect)",
+        ),
+        (
+            "ticket/archiver",
+            {"version": 1, "archive": "oui"},
+            "archive (type incorrect)",
+        ),
+        ("ticket/archiver", {"version": 1, "archive": 1}, "archive (type incorrect)"),
+    ],
+)
+async def test_types_stricts(
+    kanban: Kanban, commande: str, champs: dict[str, Any], attendu: str
+) -> None:
+    """CA12 : aucune coercition ; la nature de l'erreur vient du code Probatio."""
+    client = await kanban.client("parent_admin")
+    erreur = await client.erreur(commande, ticket_id=kanban.tickets["e1"], **champs)
+    assert erreur["code"] == "invalid_format"
+    assert attendu in erreur["message"]
+    assert kanban.version("e1") == 1
+
+
+async def test_plusieurs_erreurs(kanban: Kanban) -> None:
+    """CA12 : toutes les erreurs sont citées, avec des chemins imbriqués."""
+    client = await kanban.client("parent_admin")
+    erreur = await client.erreur(
+        "ticket/deplacer", ticket_id="", statut="en_attente", attente={"raison": "x"}
+    )
+    message = erreur["message"]
+    assert message.startswith("Message mal formé : ")
+    for morceau in (
+        "ticket_id (longueur hors limites)",
+        "version (champ obligatoire manquant)",
+        "attente",
+    ):
+        assert morceau in message
+    # Le texte anglais de la bibliothèque n'est jamais repris.
+    for anglais in ("required", "expected", "not a valid", "extra keys"):
+        assert anglais not in message
+
+
+def test_message_invalide_valeur_invalide() -> None:
+    """CA12 : un code inconnu ou absent donne « valeur invalide »."""
+    assert (
+        websocket.message_invalide(vol.Invalid("x", path=["a", 2, "b"]))
+        == "Message mal formé : a[2].b (valeur invalide)."
+    )
+    assert websocket.message_invalide(vol.Invalid("x")) == (
+        "Message mal formé : message (valeur invalide)."
+    )
+
+
+async def test_not_found(kanban: Kanban) -> None:
+    """CA13 : ticket, membre, groupe et projet inconnus."""
+    client = await kanban.client("parent_admin")
+    cas: list[tuple[str, dict[str, Any], str]] = [
+        (
+            "ticket/deplacer",
+            {"ticket_id": "inconnu", "version": 1, "statut": "fait"},
+            "ticket",
+        ),
+        ("membre/modifier", {"membre_id": "inconnu", "couleur": "#000000"}, "membre"),
+        ("groupe/modifier", {"groupe_id": "inconnu", "nom": "x"}, "groupe"),
+        ("projet/modifier", {"projet_id": "inconnu", "nom": "x"}, "projet"),
+        ("projet/supprimer", {"projet_id": "inconnu"}, "projet"),
+    ]
+    for commande, champs, collection in cas:
+        erreur = await client.erreur(commande, **champs)
+        assert erreur == {
+            "code": "not_found",
+            "message": f"{collection} introuvable : inconnu",
+        }
+
+
+async def test_conflict_et_version_conflict(kanban: Kanban) -> None:
+    """CA13 : projet référencé, groupe par défaut, version périmée."""
+    client = await kanban.client("parent_admin")
+    erreur = await client.erreur("projet/supprimer", projet_id="maison")
+    assert erreur["code"] == "conflict"
+    assert "archivez-le plutôt" in erreur["message"]
+    erreur = await client.erreur("groupe/supprimer", groupe_id="enfants")
+    assert erreur["code"] == "conflict"
+    erreur = await client.erreur(
+        "groupe/modifier", groupe_id="enfants", membres=["enfant_1"]
+    )
+    assert erreur["code"] == "conflict"
+    erreur = await client.erreur(
+        "ticket/deplacer", ticket_id=kanban.tickets["e1"], version=2, statut="fait"
+    )
+    assert erreur == {
+        "code": "version_conflict",
+        "message": "Ce ticket a été modifié entre-temps (version 1, vous aviez la 2). "
+        "Rechargez-le puis recommencez.",
+    }
+
+
+async def test_invalid_format_du_modele(kanban: Kanban) -> None:
+    """CA13 : les refus du modèle sortent en invalid_format, message de P1-a."""
+    client = await kanban.client("parent_admin")
+    for champs, debut in (
+        ({"titre": "  ", "projet": "maison"}, "titre"),
+        ({"titre": "x", "projet": "inconnu"}, "projet"),
+        (
+            {"titre": "x", "projet": "maison", "echeance": {"date": "demain"}},
+            "echeance.date",
+        ),
+        ({"titre": "x", "projet": "maison", "assignes": ["inconnu"]}, "assignes"),
+    ):
+        erreur = await client.erreur("ticket/creer", **champs)
+        assert erreur["code"] == "invalid_format"
+        assert erreur["message"].startswith(debut)
+    erreur = await client.erreur(
+        "membre/creer", prenom="X", role="enfant", couleur="rouge"
+    )
+    assert erreur["code"] == "invalid_format"
+    erreur = await client.erreur("reglages/modifier", limite_en_cours=0)
+    assert (
+        erreur["message"]
+        == "Message mal formé : limite_en_cours (valeur hors limites)."
+    )
+
+
+async def test_not_loaded(hass: HomeAssistant, kanban: Kanban) -> None:
+    """CA13 : entrée déchargée, lecture et écriture répondent not_loaded."""
+    client = await kanban.client("parent_admin")
+    assert await hass.config_entries.async_unload(kanban.entree.entry_id)
+    await hass.async_block_till_done()
+    attendu = {"code": "not_loaded", "message": "Le Kanban familial n'est pas chargé."}
+    assert await client.erreur("tableau") == attendu
+    assert await client.erreur("subscribe") == attendu
+    assert await client.erreur("ticket/creer", titre="x", projet="maison") == attendu
+    # Une erreur de forme passe avant : invalid_format.
+    assert (await client.erreur("tableau", x=1))["code"] == "invalid_format"
+
+
+# ---------------------------------------------------------------------------
+# CA14 : lecture ; CA1 : moi
+# ---------------------------------------------------------------------------
+
+
+async def test_tableau(kanban: Kanban) -> None:
+    """CA14 : contenu complet, tickets archivés absents, groupes calculés."""
+    parent = await kanban.client("parent_admin")
+    await parent.ok("ticket/archiver", **kanban.cible("e2"))
+    await parent.ok("projet/modifier", projet_id="vacances", archive=True)
+    tableau = await parent.ok("tableau")
+    assert set(tableau) == {
+        "protocole",
+        "moi",
+        "reglages",
+        "membres",
+        "groupes",
+        "projets",
+        "tickets",
+    }
+    assert tableau["protocole"] == 1
+    assert tableau["reglages"]["enfants_creent_directement"] is False
+    assert [m["id"] for m in tableau["membres"]] == [
+        "parent_a",
+        "parent_b",
+        "enfant_1",
+        "enfant_2",
+    ]
+    groupes = {g["id"]: g["membres"] for g in tableau["groupes"]}
+    assert groupes == {
+        "parents": ["parent_a", "parent_b"],
+        "enfants": ["enfant_1", "enfant_2"],
+        "tout_le_monde": ["parent_a", "parent_b", "enfant_1", "enfant_2"],
+    }
+    assert {p["id"]: p["archive"] for p in tableau["projets"]} == {
+        "quotidien": False,
+        "maison": False,
+        "vacances": True,
+        "ecole": False,
+    }
+    ids = [t["id"] for t in tableau["tickets"]]
+    assert kanban.tickets["e2"] not in ids
+    assert len(ids) == len(kanban.tickets) - 1
+    for ticket in tableau["tickets"]:
+        assert ticket["version"] == 1
+        assert ticket["archive_le"] is None
+    assert tableau["tickets"] == [t.as_dict() for t in kanban.manager.tickets_actifs()]
+
+    await parent.ok("ticket/archiver", **kanban.cible("e2"), archive=False)
+    assert kanban.tickets["e2"] in [
+        t["id"] for t in (await parent.ok("tableau"))["tickets"]
+    ]
+
+
+@pytest.mark.parametrize(
+    ("nom", "attendu"),
+    [
+        ("parent_admin", ("parent", "parent_a", False, True)),
+        ("parent", ("parent", "parent_b", False, False)),
+        ("tablette", ("ecran", None, True, False)),
+        ("admin", ("parent", None, False, True)),
+        ("invite", ("lecteur", None, False, False)),
+        ("enfant_lie", ("enfant", "enfant_2", False, False)),
+        ("supervisor", ("lecteur", None, False, False)),
+    ],
+)
+async def test_moi(kanban: Kanban, nom: str, attendu: tuple[Any, ...]) -> None:
+    """CA1 : profil, membre, écran partagé et administration des 7 comptes."""
+    client = await kanban.client(nom)
+    moi = (await client.ok("tableau"))["moi"]
+    assert (
+        moi["profil"],
+        moi["membre_id"],
+        moi["ecran_partage"],
+        moi["administration"],
+    ) == (attendu)

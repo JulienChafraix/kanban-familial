@@ -1,0 +1,861 @@
+"""API WebSocket du Kanban familial (lot P1-b, carte d03).
+
+21 commandes ``kanban_familial/...`` : la lecture du tableau, l'abonnement en
+temps réel et les écritures, avec les droits appliqués côté serveur
+(``droits.py``). Le désabonnement passe par la commande standard
+``unsubscribe_events``.
+
+Le module s'appelle ``websocket.py`` (et non ``websocket_api.py``) pour éviter
+toute confusion avec ``homeassistant.components.websocket_api``.
+
+Ordre de traitement d'une commande d'écriture, toujours le même :
+1. schéma (message d'erreur en français, construit à partir des codes stables
+   de Probatio, jamais de leur texte anglais) ;
+2. entrée chargée ;
+3. les attentes nécessaires, s'il y en a (``hass.auth.async_get_user``) ;
+4. puis, **sans aucun ``await`` jusqu'à l'appel du gestionnaire** : acteur,
+   ticket visé (existence, version, archivage), droits, écriture. Le
+   gestionnaire revérifie la version dans le même tour de boucle.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Awaitable, Callable, Mapping
+from dataclasses import dataclass
+import functools
+import inspect
+from typing import TYPE_CHECKING, Any, Final
+
+from homeassistant.components import websocket_api
+from homeassistant.components.websocket_api import ActiveConnection
+from homeassistant.core import HomeAssistant, callback
+import voluptuous as vol
+
+from .changements import Collection, Publication
+from .const import (
+    DOMAIN,
+    ERR_CONFLICT,
+    ERR_NOT_LOADED,
+    ERR_VERSION_CONFLICT,
+    OPTION_ECRANS_PARTAGES,
+    Priorite,
+    Role,
+    Statut,
+)
+from .droits import (
+    Acteur,
+    resoudre_acteur,
+    verifier_administration,
+    verifier_creation,
+    verifier_deplacement,
+    verifier_membre_cible,
+    verifier_parent,
+    verifier_prise,
+)
+from .exceptions import (
+    ConflitEtat,
+    ConflitReference,
+    ConflitVersion,
+    ElementIntrouvable,
+    ErreurValidation,
+    KanbanError,
+    NonAutorise,
+)
+from .models import Ticket
+
+if TYPE_CHECKING:
+    from homeassistant.auth.models import User
+
+    from . import KanbanConfigEntry
+    from .manager import KanbanManager
+
+PREFIXE: Final = f"{DOMAIN}/"
+
+# ---------------------------------------------------------------------------
+# Validateurs communs (aucune coercition ; formats et valeurs contrôlés par
+# models.py)
+# ---------------------------------------------------------------------------
+
+_ENTIER_MAX = 2**53 - 1
+
+
+def _entier_pos(valeur: Any) -> int:
+    """Entier natif (pas un booléen), de 1 à 2**53 - 1."""
+    if isinstance(valeur, bool) or not isinstance(valeur, int):
+        raise vol.Invalid("entier attendu", code="type")
+    if not 1 <= valeur <= _ENTIER_MAX:
+        raise vol.Invalid("entier hors limites", code="range")
+    return valeur
+
+
+def _nombre(valeur: Any) -> int | float:
+    """Nombre natif (pas un booléen) ; le modèle vérifie qu'il est fini."""
+    if isinstance(valeur, bool) or not isinstance(valeur, int | float):
+        raise vol.Invalid("nombre attendu", code="type")
+    return valeur
+
+
+_ID = vol.All(str, vol.Length(min=1, max=64))
+_TEXTE = vol.All(str, vol.Length(max=200))
+_DESCRIPTION = vol.All(str, vol.Length(max=10_000))
+_URL = vol.All(str, vol.Length(max=2_000))
+_IDS = vol.All([_ID], vol.Length(max=50))
+_ETIQUETTES = vol.All([vol.All(str, vol.Length(max=50))], vol.Length(max=20))
+_STATUT = vol.In([s.value for s in Statut])
+_PRIORITE = vol.In([p.value for p in Priorite])
+_ROLE = vol.In([r.value for r in Role])
+_ECHEANCE = vol.Any(
+    None, {vol.Required("date"): str, vol.Optional("heure"): vol.Any(None, str)}
+)
+_ATTENTE = vol.Any(
+    None,
+    {vol.Required("motif"): _TEXTE, vol.Optional("relance_le"): vol.Any(None, str)},
+)
+_AU_NOM_DE = {vol.Optional("au_nom_de"): _ID}
+_CIBLE = {vol.Required("ticket_id"): _ID, vol.Required("version"): _entier_pos}
+
+# Nature d'une erreur de schéma, d'après le code stable de Probatio.
+_NATURES: Final = {
+    "required": "champ obligatoire manquant",
+    "extra_keys_not_allowed": "champ non autorisé",
+    "type": "type incorrect",
+    "not_a_dictionary": "type incorrect",
+    "not_a_sequence": "type incorrect",
+    "length": "longueur hors limites",
+    "range": "valeur hors limites",
+    "not_in_list": "valeur hors liste",
+}
+_LONGUEUR_MAX_SEGMENT = 64
+
+
+class _MessageMalForme(Exception):
+    """Erreur de forme détectée hors du schéma (aucun champ à modifier)."""
+
+
+class _NonCharge(Exception):
+    """Aucune entrée du Kanban n'est chargée."""
+
+
+def _chemin(chemin: list[Any]) -> str:
+    texte = ""
+    for segment in chemin:
+        if isinstance(segment, int) and not isinstance(segment, bool):
+            texte += f"[{segment}]"
+        else:
+            morceau = str(segment)[:_LONGUEUR_MAX_SEGMENT]
+            texte += f".{morceau}" if texte else morceau
+    return texte or "message"
+
+
+def message_invalide(err: vol.Invalid) -> str:
+    """Message français d'une erreur de schéma : champs fautifs et nature."""
+    erreurs = err.errors if isinstance(err, vol.MultipleInvalid) else [err]
+    parties: list[str] = []
+    for erreur in erreurs:
+        partie = f"{_chemin(list(erreur.path))} ({_NATURES.get(erreur.code, 'valeur invalide')})"
+        if partie not in parties:
+            parties.append(partie)
+    return f"Message mal formé : {' ; '.join(parties)}."
+
+
+def _traduire(err: Exception) -> tuple[str, str] | None:
+    """Code WebSocket et message d'une erreur de l'intégration (table 5.5)."""
+    match err:
+        case vol.Invalid():
+            return websocket_api.ERR_INVALID_FORMAT, message_invalide(err)
+        case _MessageMalForme():
+            return websocket_api.ERR_INVALID_FORMAT, f"Message mal formé : {err}."
+        case _NonCharge():
+            return ERR_NOT_LOADED, "Le Kanban familial n'est pas chargé."
+        case NonAutorise():
+            return websocket_api.ERR_UNAUTHORIZED, str(err)
+        case ErreurValidation():
+            return websocket_api.ERR_INVALID_FORMAT, str(err)
+        case ElementIntrouvable():
+            return websocket_api.ERR_NOT_FOUND, str(err)
+        case ConflitVersion():
+            return ERR_VERSION_CONFLICT, str(err)
+        case ConflitEtat() | ConflitReference():
+            return ERR_CONFLICT, str(err)
+        case KanbanError():
+            # Aucune autre erreur de l'intégration n'est attendue ici ; elle
+            # ne doit pas sortir en home_assistant_error.
+            return ERR_CONFLICT, str(err)
+    return None
+
+
+_ERREURS_TRADUITES = (
+    vol.Invalid,
+    _MessageMalForme,
+    _NonCharge,
+    KanbanError,
+)
+
+
+# ---------------------------------------------------------------------------
+# Requête et décorateur commun
+# ---------------------------------------------------------------------------
+
+
+@dataclass(slots=True)
+class _Requete:
+    """Une commande reçue, après validation de son schéma."""
+
+    hass: HomeAssistant
+    connection: ActiveConnection
+    msg: dict[str, Any]
+    # Champs du message, sans id, type ni au_nom_de.
+    donnees: dict[str, Any]
+    au_nom_de: str | None
+
+    @property
+    def entree(self) -> KanbanConfigEntry:
+        """L'entrée chargée, relue à chaque accès."""
+        entrees = self.hass.config_entries.async_loaded_entries(DOMAIN)
+        if not entrees:
+            raise _NonCharge
+        return entrees[0]
+
+    @property
+    def manager(self) -> KanbanManager:
+        """Le gestionnaire de l'entrée chargée."""
+        return self.entree.runtime_data
+
+    @property
+    def ecrans_partages(self) -> list[str]:
+        """Comptes HA déclarés écrans partagés (options de l'entrée)."""
+        return list(self.entree.options.get(OPTION_ECRANS_PARTAGES, []))
+
+    @property
+    def utilisateur(self) -> User:
+        """Utilisateur HA de la connexion."""
+        return self.connection.user
+
+    def acteur(self) -> Acteur:
+        """Acteur de la commande, recalculé à chaque appel (aucun cache)."""
+        return resoudre_acteur(
+            self.manager, self.ecrans_partages, self.utilisateur, self.au_nom_de
+        )
+
+    def origine(self, acteur: Acteur) -> Any:
+        """Origine des changements, avec le contexte HA de la commande."""
+        return acteur.origine(self.connection.context(self.msg))
+
+    def repondre(self, resultat: Any = None) -> None:
+        """Résultat de la commande."""
+        self.connection.send_result(self.msg["id"], resultat)
+
+
+type _Fonction = Callable[[_Requete], None] | Callable[[_Requete], Awaitable[None]]
+
+_COMMANDES: list[websocket_api.const.WebSocketCommandHandler] = []
+
+
+def _preparer(
+    hass: HomeAssistant,
+    connection: ActiveConnection,
+    msg: dict[str, Any],
+    schema: vol.Schema,
+    au_moins_un: frozenset[str] | None,
+) -> _Requete:
+    donnees = schema({k: v for k, v in msg.items() if k not in ("id", "type")})
+    au_nom_de = donnees.pop("au_nom_de", None)
+    if au_moins_un is not None and not au_moins_un & set(donnees):
+        raise _MessageMalForme("aucun champ à modifier")
+    requete = _Requete(hass, connection, msg, donnees, au_nom_de)
+    requete.entree  # noqa: B018  # not_loaded avant tout le reste
+    return requete
+
+
+def _envoyer_erreur(connection: ActiveConnection, msg_id: int, err: Exception) -> None:
+    traduction = _traduire(err)
+    if traduction is None:  # pragma: no cover - filtré par _ERREURS_TRADUITES
+        raise err
+    connection.send_error(msg_id, *traduction)
+
+
+def _commande(
+    type_: str,
+    champs: Mapping[Any, Any] | None = None,
+    *,
+    ecriture: bool = True,
+    au_moins_un: frozenset[str] | None = None,
+) -> Callable[[_Fonction], websocket_api.const.WebSocketCommandHandler]:
+    """Déclare une commande ``kanban_familial/<type_>``.
+
+    HA ne valide que ``type`` (et ``id``) ; le reste du message est validé
+    ici, pour renvoyer un message d'erreur en français. Les clés en trop sont
+    refusées. ``au_nom_de`` n'existe que dans les commandes d'écriture.
+    """
+    schema = vol.Schema({**(champs or {}), **(_AU_NOM_DE if ecriture else {})})
+    nom = PREFIXE + type_
+    schema_ha = vol.All(vol.Schema({vol.Required("type"): nom}, extra=vol.ALLOW_EXTRA))
+
+    def decorer(fonction: _Fonction) -> websocket_api.const.WebSocketCommandHandler:
+        if inspect.iscoroutinefunction(fonction):
+
+            @websocket_api.websocket_command(schema_ha)
+            @websocket_api.async_response
+            @functools.wraps(fonction)
+            async def gestionnaire_async(
+                hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+            ) -> None:
+                try:
+                    requete = _preparer(hass, connection, msg, schema, au_moins_un)
+                    await fonction(requete)  # type: ignore[misc]
+                except _ERREURS_TRADUITES as err:
+                    _envoyer_erreur(connection, msg["id"], err)
+
+            gestionnaire: websocket_api.const.WebSocketCommandHandler = (
+                gestionnaire_async
+            )
+        else:
+
+            @websocket_api.websocket_command(schema_ha)
+            @callback
+            @functools.wraps(fonction)
+            def gestionnaire_sync(
+                hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+            ) -> None:
+                try:
+                    fonction(_preparer(hass, connection, msg, schema, au_moins_un))
+                except _ERREURS_TRADUITES as err:
+                    _envoyer_erreur(connection, msg["id"], err)
+
+            gestionnaire = gestionnaire_sync
+
+        _COMMANDES.append(gestionnaire)
+        return gestionnaire
+
+    return decorer
+
+
+@callback
+def async_enregistrer_commandes(hass: HomeAssistant) -> None:
+    """Enregistre les commandes auprès de websocket_api (dans async_setup)."""
+    for gestionnaire in _COMMANDES:
+        websocket_api.async_register_command(hass, gestionnaire)
+
+
+# ---------------------------------------------------------------------------
+# Lecture et abonnement
+# ---------------------------------------------------------------------------
+
+
+def _instantane(requete: _Requete) -> dict[str, Any]:
+    acteur = requete.acteur()
+    return {**requete.manager.instantane(), "moi": acteur.moi()}
+
+
+def _objet_en_dict(manager: KanbanManager, collection: Collection, objet: Any) -> Any:
+    if objet is None:
+        return None
+    if collection is Collection.GROUPE:
+        return manager.groupe_en_dict(objet)
+    return objet.as_dict()
+
+
+def evenement_changements(
+    manager: KanbanManager, publication: Publication
+) -> dict[str, Any] | None:
+    """Événement ``changements`` d'une publication, ou None s'il est vide.
+
+    Les règles de récurrence ne sont pas transmises : l'instantané ne les
+    contient pas (commandes de récurrence en P3).
+    """
+    changements = [
+        {
+            "collection": c.collection.value,
+            "action": c.action.value,
+            "id": c.id,
+            "objet": _objet_en_dict(manager, c.collection, c.objet),
+        }
+        for c in publication.changements
+        if c.collection is not Collection.RECURRENCE
+    ]
+    if not changements:
+        return None
+    return {
+        "type": "changements",
+        "origine": None
+        if publication.origine is None
+        else publication.origine.as_dict(),
+        "changements": changements,
+    }
+
+
+@_commande("tableau", ecriture=False)
+@callback
+def _tableau(requete: _Requete) -> None:
+    """Instantané du tableau, avec le profil de l'appelant (``moi``)."""
+    requete.repondre(_instantane(requete))
+
+
+@_commande("subscribe", ecriture=False)
+@callback
+def _subscribe(requete: _Requete) -> None:
+    """Résultat vide, puis instantané, puis un événement par écriture.
+
+    Tout se passe dans le même appel synchrone : aucun changement ne peut se
+    glisser entre l'instantané et l'enregistrement de l'écouteur.
+    """
+    contenu = _instantane(requete)
+    manager = requete.manager
+    connection = requete.connection
+    msg_id = requete.msg["id"]
+
+    @callback
+    def sur_publication(publication: Publication) -> None:
+        evenement = evenement_changements(manager, publication)
+        if evenement is not None:
+            connection.send_event(msg_id, evenement)
+
+    @callback
+    def sur_fin() -> None:
+        connection.send_event(msg_id, {"type": "fin", "raison": "dechargement"})
+
+    connection.subscriptions[msg_id] = manager.ecouter(sur_publication, sur_fin)
+    connection.send_result(msg_id)
+    connection.send_event(msg_id, {"type": "instantane", **contenu})
+
+
+# ---------------------------------------------------------------------------
+# Tickets
+# ---------------------------------------------------------------------------
+
+
+def _cible(requete: _Requete, *, archive_permis: bool = False) -> Ticket:
+    """Ticket visé : existence, puis version, puis archivage."""
+    ticket = requete.manager.ticket(requete.donnees["ticket_id"])
+    version = requete.donnees["version"]
+    if ticket.version != version:
+        raise ConflitVersion(ticket.version, version)
+    if ticket.archive_le is not None and not archive_permis:
+        raise ConflitEtat("Ce ticket est archivé.")
+    return ticket
+
+
+async def _modifier_ticket(
+    requete: _Requete, acteur: Acteur, ticket: Ticket, **changements: Any
+) -> None:
+    nouveau = await requete.manager.async_modifier_ticket(
+        ticket.id,
+        version_attendue=ticket.version,
+        origine=requete.origine(acteur),
+        **changements,
+    )
+    requete.repondre({"ticket": nouveau.as_dict()})
+
+
+def _extraire(donnees: Mapping[str, Any], cles: tuple[str, ...]) -> dict[str, Any]:
+    """Champs facultatifs présents dans le message (seul l'envoyé change)."""
+    return {cle: donnees[cle] for cle in cles if cle in donnees}
+
+
+@_commande(
+    "ticket/creer",
+    {
+        vol.Required("titre"): _TEXTE,
+        vol.Required("projet"): _ID,
+        vol.Optional("description"): _DESCRIPTION,
+        vol.Optional("statut"): _STATUT,
+        vol.Optional("assignes"): _IDS,
+        vol.Optional("groupe"): vol.Any(None, _ID),
+        vol.Optional("priorite"): _PRIORITE,
+        vol.Optional("echeance"): _ECHEANCE,
+        vol.Optional("etiquettes"): _ETIQUETTES,
+        vol.Optional("attente"): _ATTENTE,
+        vol.Optional("ordre"): _nombre,
+    },
+)
+async def _ticket_creer(requete: _Requete) -> None:
+    acteur = requete.acteur()
+    manager = requete.manager
+    champs = verifier_creation(acteur, manager.reglages(), requete.donnees)
+    ticket = await manager.async_creer_ticket(origine=requete.origine(acteur), **champs)
+    requete.repondre({"ticket": ticket.as_dict()})
+
+
+@_commande(
+    "ticket/deplacer",
+    {
+        **_CIBLE,
+        vol.Required("statut"): _STATUT,
+        vol.Optional("ordre"): _nombre,
+        vol.Optional("attente"): _ATTENTE,
+    },
+)
+async def _ticket_deplacer(requete: _Requete) -> None:
+    acteur = requete.acteur()
+    ticket = _cible(requete)
+    donnees = requete.donnees
+    verifier_deplacement(
+        acteur, ticket, Statut(donnees["statut"]), donnees.get("attente") is not None
+    )
+    await _modifier_ticket(
+        requete, acteur, ticket, **_extraire(donnees, ("statut", "ordre", "attente"))
+    )
+
+
+_CHAMPS_MODIFIER_TICKET = (
+    "titre",
+    "description",
+    "projet",
+    "priorite",
+    "echeance",
+    "etiquettes",
+)
+
+
+@_commande(
+    "ticket/modifier",
+    {
+        **_CIBLE,
+        vol.Optional("titre"): _TEXTE,
+        vol.Optional("description"): _DESCRIPTION,
+        vol.Optional("projet"): _ID,
+        vol.Optional("priorite"): _PRIORITE,
+        vol.Optional("echeance"): _ECHEANCE,
+        vol.Optional("etiquettes"): _ETIQUETTES,
+    },
+    au_moins_un=frozenset(_CHAMPS_MODIFIER_TICKET),
+)
+async def _ticket_modifier(requete: _Requete) -> None:
+    acteur = requete.acteur()
+    ticket = _cible(requete)
+    verifier_parent(acteur, "modifier")
+    await _modifier_ticket(
+        requete, acteur, ticket, **_extraire(requete.donnees, _CHAMPS_MODIFIER_TICKET)
+    )
+
+
+@_commande(
+    "ticket/assigner",
+    {
+        **_CIBLE,
+        vol.Required("assignes"): _IDS,
+        vol.Optional("groupe"): vol.Any(None, _ID),
+    },
+)
+async def _ticket_assigner(requete: _Requete) -> None:
+    acteur = requete.acteur()
+    ticket = _cible(requete)
+    verifier_parent(acteur, "assigner")
+    await _modifier_ticket(
+        requete, acteur, ticket, **_extraire(requete.donnees, ("assignes", "groupe"))
+    )
+
+
+@_commande("ticket/prendre", _CIBLE)
+async def _ticket_prendre(requete: _Requete) -> None:
+    acteur = requete.acteur()
+    ticket = _cible(requete)
+    manager = requete.manager
+    membres = (
+        [m.id for m in manager.membres_du_groupe(ticket.groupe)]
+        if ticket.groupe is not None
+        else []
+    )
+    verifier_prise(acteur, ticket, membres)
+    assert acteur.membre is not None  # garanti par verifier_prise
+    await _modifier_ticket(requete, acteur, ticket, assignes=[acteur.membre.id])
+
+
+@_commande("ticket/valider", _CIBLE)
+async def _ticket_valider(requete: _Requete) -> None:
+    acteur = requete.acteur()
+    ticket = _cible(requete)
+    verifier_parent(acteur, "valider")
+    if ticket.statut != Statut.IDEE:
+        raise ConflitEtat("Seule une idée peut être validée.")
+    await _modifier_ticket(requete, acteur, ticket, statut=Statut.A_FAIRE.value)
+
+
+async def _archiver(
+    requete: _Requete, acteur: Acteur, ticket: Ticket, archive: bool
+) -> None:
+    nouveau = await requete.manager.async_archiver_ticket(
+        ticket.id,
+        archive,
+        version_attendue=ticket.version,
+        origine=requete.origine(acteur),
+    )
+    requete.repondre({"ticket": nouveau.as_dict()})
+
+
+@_commande("ticket/ecarter", _CIBLE)
+async def _ticket_ecarter(requete: _Requete) -> None:
+    acteur = requete.acteur()
+    ticket = _cible(requete)
+    verifier_parent(acteur, "ecarter")
+    if ticket.statut != Statut.IDEE:
+        raise ConflitEtat("Seule une idée peut être écartée.")
+    await _archiver(requete, acteur, ticket, True)
+
+
+@_commande("ticket/archiver", {**_CIBLE, vol.Optional("archive", default=True): bool})
+async def _ticket_archiver(requete: _Requete) -> None:
+    acteur = requete.acteur()
+    ticket = _cible(requete, archive_permis=True)
+    verifier_parent(acteur, "archiver")
+    await _archiver(requete, acteur, ticket, requete.donnees["archive"])
+
+
+@_commande("ticket/supprimer", _CIBLE)
+async def _ticket_supprimer(requete: _Requete) -> None:
+    acteur = requete.acteur()
+    ticket = _cible(requete, archive_permis=True)
+    verifier_parent(acteur, "supprimer")
+    await requete.manager.async_supprimer_ticket(
+        ticket.id, version_attendue=ticket.version, origine=requete.origine(acteur)
+    )
+    requete.repondre()
+
+
+# ---------------------------------------------------------------------------
+# Membres
+# ---------------------------------------------------------------------------
+
+_CHAMPS_MEMBRE = {
+    vol.Optional("avatar"): vol.Any(None, _URL),
+    vol.Optional("person"): vol.Any(None, _TEXTE),
+    vol.Optional("utilisateur_id"): vol.Any(None, _ID),
+}
+_NOMS_CHAMPS_MEMBRE = (
+    "prenom",
+    "role",
+    "couleur",
+    "avatar",
+    "person",
+    "utilisateur_id",
+)
+
+
+async def _utilisateur_lie(requete: _Requete) -> tuple[str, User | None] | None:
+    """Lit l'utilisateur HA à lier, s'il y en a un (seule attente permise)."""
+    utilisateur_id = requete.donnees.get("utilisateur_id")
+    if utilisateur_id is None:
+        return None
+    return utilisateur_id, await requete.hass.auth.async_get_user(utilisateur_id)
+
+
+def _verifier_utilisateur(
+    requete: _Requete, lien: tuple[str, User | None] | None
+) -> None:
+    """CL20 : l'utilisateur existe, n'est pas système ni écran partagé."""
+    if lien is None:
+        return
+    utilisateur_id, utilisateur = lien
+    if utilisateur is None:
+        raise ErreurValidation(
+            f"utilisateur_id : utilisateur Home Assistant inconnu {utilisateur_id}",
+            "utilisateur_id",
+        )
+    if utilisateur.system_generated:
+        raise ErreurValidation(
+            "utilisateur_id : un utilisateur système ne peut pas être lié à un membre",
+            "utilisateur_id",
+        )
+    if utilisateur_id in requete.ecrans_partages:
+        raise ErreurValidation(
+            "utilisateur_id : un écran partagé ne peut pas être lié à un membre",
+            "utilisateur_id",
+        )
+
+
+async def _administration_apres_attente(
+    requete: _Requete,
+) -> tuple[Acteur, tuple[str, User | None] | None]:
+    """Droits contrôlés avant l'attente (prudence) puis de nouveau après.
+
+    Rien n'est attendu entre le second contrôle et l'écriture.
+    """
+    verifier_administration(requete.acteur())
+    lien = await _utilisateur_lie(requete)
+    acteur = requete.acteur()
+    verifier_administration(acteur)
+    return acteur, lien
+
+
+@_commande(
+    "membre/creer",
+    {
+        vol.Required("prenom"): _TEXTE,
+        vol.Required("role"): _ROLE,
+        vol.Required("couleur"): _TEXTE,
+        **_CHAMPS_MEMBRE,
+    },
+)
+async def _membre_creer(requete: _Requete) -> None:
+    acteur, lien = await _administration_apres_attente(requete)
+    _verifier_utilisateur(requete, lien)
+    membre = await requete.manager.async_creer_membre(
+        origine=requete.origine(acteur), **requete.donnees
+    )
+    requete.repondre({"membre": membre.as_dict()})
+
+
+@_commande(
+    "membre/modifier",
+    {
+        vol.Required("membre_id"): _ID,
+        vol.Optional("prenom"): _TEXTE,
+        vol.Optional("role"): _ROLE,
+        vol.Optional("couleur"): _TEXTE,
+        **_CHAMPS_MEMBRE,
+    },
+    au_moins_un=frozenset(_NOMS_CHAMPS_MEMBRE),
+)
+async def _membre_modifier(requete: _Requete) -> None:
+    acteur, lien = await _administration_apres_attente(requete)
+    changements = dict(requete.donnees)
+    membre_id = changements.pop("membre_id")
+    verifier_membre_cible(acteur, membre_id, changements)
+    _verifier_utilisateur(requete, lien)
+    membre = await requete.manager.async_modifier_membre(
+        membre_id, origine=requete.origine(acteur), **changements
+    )
+    requete.repondre({"membre": membre.as_dict()})
+
+
+@_commande("membre/supprimer", {vol.Required("membre_id"): _ID})
+async def _membre_supprimer(requete: _Requete) -> None:
+    acteur = requete.acteur()
+    verifier_administration(acteur)
+    membre_id = requete.donnees["membre_id"]
+    verifier_membre_cible(acteur, membre_id, None)
+    await requete.manager.async_supprimer_membre(
+        membre_id, origine=requete.origine(acteur)
+    )
+    requete.repondre()
+
+
+# ---------------------------------------------------------------------------
+# Groupes
+# ---------------------------------------------------------------------------
+
+
+@_commande("groupe/creer", {vol.Required("nom"): _TEXTE, vol.Optional("membres"): _IDS})
+async def _groupe_creer(requete: _Requete) -> None:
+    acteur = requete.acteur()
+    verifier_administration(acteur)
+    manager = requete.manager
+    groupe = await manager.async_creer_groupe(
+        origine=requete.origine(acteur), **requete.donnees
+    )
+    requete.repondre({"groupe": manager.groupe_en_dict(groupe)})
+
+
+@_commande(
+    "groupe/modifier",
+    {
+        vol.Required("groupe_id"): _ID,
+        vol.Optional("nom"): _TEXTE,
+        vol.Optional("membres"): _IDS,
+    },
+    au_moins_un=frozenset({"nom", "membres"}),
+)
+async def _groupe_modifier(requete: _Requete) -> None:
+    acteur = requete.acteur()
+    verifier_administration(acteur)
+    manager = requete.manager
+    changements = dict(requete.donnees)
+    groupe_id = changements.pop("groupe_id")
+    groupe = await manager.async_modifier_groupe(
+        groupe_id, origine=requete.origine(acteur), **changements
+    )
+    requete.repondre({"groupe": manager.groupe_en_dict(groupe)})
+
+
+@_commande("groupe/supprimer", {vol.Required("groupe_id"): _ID})
+async def _groupe_supprimer(requete: _Requete) -> None:
+    acteur = requete.acteur()
+    verifier_administration(acteur)
+    await requete.manager.async_supprimer_groupe(
+        requete.donnees["groupe_id"], origine=requete.origine(acteur)
+    )
+    requete.repondre()
+
+
+# ---------------------------------------------------------------------------
+# Projets
+# ---------------------------------------------------------------------------
+
+
+@_commande(
+    "projet/creer",
+    {
+        vol.Required("nom"): _TEXTE,
+        vol.Required("icone"): _TEXTE,
+        vol.Required("couleur"): _TEXTE,
+    },
+)
+async def _projet_creer(requete: _Requete) -> None:
+    acteur = requete.acteur()
+    verifier_administration(acteur)
+    projet = await requete.manager.async_creer_projet(
+        origine=requete.origine(acteur), **requete.donnees
+    )
+    requete.repondre({"projet": projet.as_dict()})
+
+
+@_commande(
+    "projet/modifier",
+    {
+        vol.Required("projet_id"): _ID,
+        vol.Optional("nom"): _TEXTE,
+        vol.Optional("icone"): _TEXTE,
+        vol.Optional("couleur"): _TEXTE,
+        vol.Optional("archive"): bool,
+    },
+    au_moins_un=frozenset({"nom", "icone", "couleur", "archive"}),
+)
+async def _projet_modifier(requete: _Requete) -> None:
+    acteur = requete.acteur()
+    verifier_administration(acteur)
+    changements = dict(requete.donnees)
+    projet_id = changements.pop("projet_id")
+    projet = await requete.manager.async_modifier_projet(
+        projet_id, origine=requete.origine(acteur), **changements
+    )
+    requete.repondre({"projet": projet.as_dict()})
+
+
+@_commande("projet/supprimer", {vol.Required("projet_id"): _ID})
+async def _projet_supprimer(requete: _Requete) -> None:
+    acteur = requete.acteur()
+    verifier_administration(acteur)
+    await requete.manager.async_supprimer_projet(
+        requete.donnees["projet_id"], origine=requete.origine(acteur)
+    )
+    requete.repondre()
+
+
+# ---------------------------------------------------------------------------
+# Réglages
+# ---------------------------------------------------------------------------
+
+_REGLAGES_BOOLEENS = (
+    "boite_a_idees",
+    "enfants_creent_directement",
+    "limite_en_cours_active",
+    "archiver_fait",
+)
+_REGLAGES_ENTIERS = ("limite_en_cours", "archiver_fait_apres_jours")
+
+
+@_commande(
+    "reglages/modifier",
+    {
+        **{vol.Optional(cle): bool for cle in _REGLAGES_BOOLEENS},
+        **{vol.Optional(cle): _entier_pos for cle in _REGLAGES_ENTIERS},
+    },
+    au_moins_un=frozenset(_REGLAGES_BOOLEENS + _REGLAGES_ENTIERS),
+)
+async def _reglages_modifier(requete: _Requete) -> None:
+    acteur = requete.acteur()
+    verifier_administration(acteur)
+    reglages = await requete.manager.async_modifier_reglages(
+        origine=requete.origine(acteur), **requete.donnees
+    )
+    requete.repondre({"reglages": reglages.as_dict()})

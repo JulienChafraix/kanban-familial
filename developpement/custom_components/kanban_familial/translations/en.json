@@ -9,5 +9,19 @@
     "abort": {
       "single_instance_allowed": "The family Kanban is already set up. Only one instance is allowed."
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Shared screens",
+        "description": "Home Assistant accounts of shared screens, such as the wall tablet. They have a child's rights and act on behalf of the child chosen on screen.",
+        "data": {
+          "ecrans_partages": "Shared screen accounts"
+        },
+        "data_description": {
+          "ecrans_partages": "Only active, non-administrator accounts that are not linked to a family member are listed."
+        }
+      }
+    }
   }
 }
