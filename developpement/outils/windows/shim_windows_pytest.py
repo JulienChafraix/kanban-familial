@@ -1,4 +1,4 @@
-"""Plugin pytest local (Windows seulement, hors dépôt).
+"""Plugin pytest pour Windows, chargé à la demande (``-p shim_windows_pytest``).
 
 La boucle asyncio Proactor de Windows crée une paire de sockets AF_INET que
 pytest-socket (activé par le plugin HA) interdit. On neutralise donc le
