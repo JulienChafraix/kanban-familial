@@ -30,7 +30,8 @@ Le principe : **le panneau masque, l'intégration refuse.** Le panneau Lit (d04)
 | La tablette murale est un **écran partagé** : compte HA dédié non administrateur, **déclaré dans les options de l'intégration**, droits d'un enfant, actions au nom de l'enfant choisi | utilisateur, 28/11/2026 ; conception, section 8 ; brief, décision 4 |
 | Utilisateur non lié et non écran : un admin HA est traité comme un parent, les autres ne font que lire | conception, section 8 ; brief |
 | Appels du système sans utilisateur : comme un parent, mais seulement en P2 (non exposés ici) | brief |
-| Motif obligatoire pour « En attente » ; seul un parent fait passer `idee` → `a_faire` ; limite d'en-cours optionnelle, désactivée par défaut, reportable | brief ; conception, section 2 |
+| Motif obligatoire pour « En attente » ; seul un parent fait passer `idee` → `a_faire` ; limite d'en-cours optionnelle, désactivée par défaut, reportable | brief ; conception, section 2 (la limite est tranchée par Q3, ligne suivante) |
+| **Q1** : tout parent gère membres, groupes, projets et réglages, administrateur HA ou non ; **Q2** : un enfant rend au groupe un ticket qu'il a pris lui-même, tant qu'il est à faire ; **Q3** : limite d'en-cours pour les enfants seulement, **active par défaut à 3**, appliquée par le serveur, réglable par un parent | utilisateur, 28/11/2026 (sections 7 et 9.6) |
 | Écrans : tablette 10 pouces allumée en permanence et téléphones (Companion), donc plusieurs abonnés et des reconnexions fréquentes | utilisateur, 28/11/2026 ; brief, d03 |
 | Événements bus, services et entités en P2 : prévoir un point unique de publication | brief |
 | Schémas des messages validés avec voluptuous, comme dans le cœur | brief |
@@ -45,13 +46,14 @@ Le principe : **le panneau masque, l'intégration refuse.** Le panneau Lit (d04)
 1. **Résolution de l'acteur** de chaque commande : parent, enfant, écran partagé, lecteur (section 3.1).
 2. **Option « écrans partagés »** dans les options de l'entrée (flux d'options HA, réservé aux administrateurs).
 3. **Application des droits et des règles du process**, côté serveur, sur chaque commande d'écriture (sections 3.3 à 3.5).
-4. **API WebSocket** : 21 commandes `kanban_familial/...`, plus le désabonnement par la commande standard `unsubscribe_events` (section 5.4).
+4. **API WebSocket** : 22 commandes `kanban_familial/...`, plus le désabonnement par la commande standard `unsubscribe_events` (section 5.4).
 5. **Abonnement temps réel** : instantané complet, puis lots de changements ; désabonnement à la fermeture et au déchargement de l'entrée.
 6. **Concurrence** : un numéro de version par ticket, obligatoire dans toute commande qui vise un ticket existant.
 7. **Archivage des tickets** (commandes `archiver` et `ecarter`) : nouveau champ `archive_le`.
 8. **Point unique de publication des changements** dans le gestionnaire, sur lequel P2 se branchera.
-9. **Migration du Store 1.1 → 1.2** : champs `version` et `archive_le` des tickets.
-10. **Tests** et CI verte (jobs `tests` et `hassfest`).
+9. **Migration du Store 1.1 → 1.2** : champs `version`, `archive_le` et `pris_par` des tickets ; limite d'en-cours activée (Q3).
+10. **Rendre un ticket pris** (`ticket/rendre`, Q2) et **limite d'en-cours des enfants** (Q3), décidés par l'utilisateur le 28/11/2026.
+11. **Tests** et CI verte (jobs `tests` et `hassfest`).
 
 ### Hors lot
 
@@ -61,7 +63,6 @@ Le principe : **le panneau masque, l'intégration refuse.** Le panneau Lit (d04)
 | Entités `todo`/`sensor`/`calendar`, services `create_ticket`…, événements bus `kanban_familial_ticket_*`, notifications | P2 (ils se brancheront sur `KanbanManager.ecouter`, section 5.7) |
 | Appels du système sans utilisateur (services, automatisations) traités comme un parent | P2 |
 | Archivage **automatique** des tickets faits après N jours (`archiver_fait_apres_jours`) | P2 (`archive_done`) ; seul l'archivage manuel est fait ici |
-| **Limite d'en-cours** : réglage stocké mais non appliqué | reportée (section 3.5, question Q3) |
 | Effet du réglage `boite_a_idees` | P3 (« boîte à idées avec validation », conception section 10) |
 | Commandes WebSocket des **règles de récurrence** ; génération des occurrences | P3 (la règle n'a d'utilité qu'avec la génération) |
 | Mode enfants, étoiles | P3 |
@@ -95,7 +96,7 @@ Remarques :
 - Un parent qui passe par la tablette a les droits de l'enfant choisi : c'est voulu (brief).
 - `au_nom_de` n'existe que dans les commandes d'écriture. Dans `tableau` et `subscribe`, le schéma le refuse comme clé en trop (`invalid_format`).
 
-L'acteur garde aussi `admin_ha = user.is_admin` (vrai seulement dans les cas 3 et 4 ; faux pour un écran et pour un utilisateur système), `utilisateur_id = user.id` et `ecran_partage`.
+L'acteur garde aussi `admin_ha = user.is_admin` (vrai seulement dans les cas 3 et 4 ; faux pour un écran et pour un utilisateur système), `utilisateur_id = user.id` et `ecran_partage`. Depuis la décision Q1, `admin_ha` est une simple information : il ne donne aucun droit. Un admin HA non lié est un parent par son profil (cas 4).
 
 **« Son propre ticket »**, pour un enfant : un ticket non archivé dont le membre de l'acteur fait partie des `assignes`. Un ticket de groupe qu'il vient de prendre en fait partie, puisque la prise l'ajoute aux assignés (section 3.4). Un ticket de groupe qu'il n'a pas encore pris n'est **pas** le sien.
 
@@ -104,7 +105,8 @@ L'acteur garde aussi `admin_ha = user.is_admin` (vrai seulement dans les cas 3 e
 | Réglage | Emplacement retenu | Défaut | Qui le change | Migration |
 |---|---|---|---|---|
 | **Écrans partagés** (`ecrans_partages` : liste d'identifiants d'utilisateurs HA) | **options de l'entrée** (`entry.options`), saisies par un flux d'options HA | `[]` | un administrateur HA, depuis Paramètres › Appareils et services › Kanban familial › Configurer | aucune : `entry.options` absent = `[]` |
-| **Création directe par un enfant** (`enfants_creent_tickets` du brief) | **réglage existant du Store** `reglages.enfants_creent_directement` (P1-a, CA17) | `False` | un parent administrateur HA, par `kanban_familial/reglages/modifier` (puis l'écran Paramètres en d07) | aucune : la clé existe déjà |
+| **Création directe par un enfant** (`enfants_creent_tickets` du brief) | **réglage existant du Store** `reglages.enfants_creent_directement` (P1-a, CA17) | `False` | un parent (Q1 : administrateur HA ou non), par `kanban_familial/reglages/modifier` (puis l'écran Paramètres en d07) | aucune : la clé existe déjà |
+| **Limite d'en-cours des enfants** (Q3) | **réglages existants du Store** `reglages.limite_en_cours_active` et `reglages.limite_en_cours` (P1-a) | **`True`** et `3` (Q3) | un parent, par `kanban_familial/reglages/modifier` | 1.1 → 1.2 : `limite_en_cours_active: false`, seule valeur possible en 1.1 (aucune interface ne la changeait), passe à `true` ; `limite_en_cours` est gardé (5.8) |
 
 Pourquoi deux emplacements :
 - **Écrans partagés dans les options de l'entrée.**
@@ -120,7 +122,7 @@ Le flux d'options est un `OptionsFlow` simple, **sans rechargement** de l'entré
 
 ### 3.3 Matrice des droits, traduite par commande
 
-Légende : **P** = parent (lié, ou admin HA non lié) ; **PA** = parent avec `admin_ha` ; **E** = enfant (lié, ou écran partagé + `au_nom_de`) ; **Éc** = écran partagé sans `au_nom_de` ; **L** = lecteur.
+Légende : **P** = parent (lié, administrateur HA ou non, ou admin HA non lié) ; **E** = enfant (lié, ou écran partagé + `au_nom_de`) ; **Éc** = écran partagé sans `au_nom_de` ; **L** = lecteur.
 
 | Ligne de la matrice | Commande(s) | P | E | Éc | L |
 |---|---|---|---|---|---|
@@ -129,12 +131,13 @@ Légende : **P** = parent (lié, ou admin HA non lié) ; **PA** = parent avec `a
 | Créer un ticket directement | `ticket/creer`, autre statut | oui, tout statut | si `enfants_creent_directement` : `a_faire` seulement ; sinon le ticket **arrive en `idee`** | arrive en `idee` | non |
 | Valider ou écarter une idée | `ticket/valider`, `ticket/ecarter` ; et toute sortie de `idee` par `ticket/deplacer` | oui | non | non | non |
 | Déplacer ses propres tickets | `ticket/deplacer` | oui, tout ticket | oui, sur son ticket, sous conditions (3.4) | non | non |
-| Prendre un ticket de son groupe | `ticket/prendre` | oui s'il a un membre et en fait partie | oui s'il fait partie du groupe | non | non |
+| Prendre un ticket de son groupe | `ticket/prendre` | oui s'il a un membre et en fait partie | oui s'il fait partie du groupe (et sous la limite d'en-cours si le ticket est en cours, 3.5) | non | non |
+| Rendre un ticket pris soi-même (Q2) | `ticket/rendre` | oui s'il l'a pris lui-même (3.4) | oui s'il l'a pris lui-même, encore à faire (3.4) | non | non |
 | Modifier ou supprimer n'importe quel ticket | `ticket/modifier`, `ticket/assigner`, `ticket/archiver`, `ticket/supprimer` | oui | non | non | non |
-| Gérer membres, groupes et projets | `membre/*`, `groupe/*`, `projet/*` | **PA seulement** | non | non | non |
-| (réglages, non listés dans la matrice) | `reglages/modifier` | **PA seulement** | non | non | non |
+| Gérer membres, groupes et projets | `membre/*`, `groupe/*`, `projet/*` | oui (Q1) | non | non | non |
+| (réglages, non listés dans la matrice) | `reglages/modifier` | oui (Q1) | non | non | non |
 
-« Oui (admin HA) » dans la matrice de la conception est lu littéralement : pour gérer, il faut être parent **et** administrateur HA (question Q1).
+« Oui (admin HA) » dans la matrice de la conception a d'abord été lu littéralement (parent **et** administrateur HA). L'utilisateur a tranché le 28/11/2026 (Q1) : **tout parent** gère, administrateur HA ou non. Le flux d'options (écrans partagés) reste réservé aux administrateurs par HA lui-même (3.2).
 
 ### 3.4 Règles détaillées par commande
 
@@ -159,6 +162,7 @@ Légende : **P** = parent (lié, ou admin HA non lié) ; **PA** = parent avec `a
   1. le ticket est **son** ticket (3.1) ;
   2. le statut actuel **et** le statut demandé sont dans `{a_faire, en_cours, en_attente, fait}` : un enfant ne sort pas un ticket de `idee`, ne l'y ramène pas et n'y réordonne rien ;
   3. `attente` n'est fourni que si le ticket **entre** en `en_attente` (statut actuel différent de `en_attente`). Changer le motif d'un ticket déjà en attente revient à le modifier.
+- Limite d'en-cours (Q3, 3.5) : un enfant qui ferait entrer en `en_cours` un ticket dont un enfant assigné a déjà `limite_en_cours` tickets en cours reçoit `limite_en_cours`. Un parent n'est jamais limité.
 - Règle du process, pour tous : entrer en `en_attente` exige `attente.motif`. Le modèle le vérifie déjà (`Ticket.valider`) et renvoie `invalid_format`. La sortie de `en_attente` vide `attente`, et le passage en `fait` remplit `fait_le` (invariants de P1-a).
 - Écran sans `au_nom_de` et lecteur : `unauthorized`.
 
@@ -169,8 +173,31 @@ Légende : **P** = parent (lié, ou admin HA non lié) ; **PA** = parent avec `a
   - le membre fait partie de `manager.membres_du_groupe(ticket.groupe)` (sinon `unauthorized`) ;
   - `ticket.assignes` est vide (sinon `conflict`, « déjà pris ») ;
   - statut dans `{a_faire, en_cours, en_attente}` (sinon `conflict`) ;
-  - ticket non archivé.
-- Effet : `assignes = [membre]`. Le `groupe` est conservé, conformément à l'hypothèse H4 de P1-a, et le statut est inchangé.
+  - ticket non archivé ;
+  - si le ticket est déjà `en_cours` et que l'acteur est un enfant : limite d'en-cours (Q3, sinon `limite_en_cours`).
+- Effet : `assignes = [membre]` et `pris_par = membre` (Q2). Le `groupe` est conservé, conformément à l'hypothèse H4 de P1-a, et le statut est inchangé.
+
+**`ticket/rendre`** (« Je le rends », décision Q2 du 28/11/2026)
+- Acteur : profil `parent` ou `enfant` **avec un membre** (enfant lié, ou tablette avec `au_nom_de`) ; écran sans `au_nom_de`, lecteur et admin non lié : `unauthorized`.
+- Conditions, dans l'ordre (`droits.verifier_rendu`) :
+  - ticket non archivé (sinon `conflict`) ;
+  - `ticket.groupe` non nul (sinon `conflict`) ;
+  - au moins un assigné (sinon `conflict`, « pris par personne ») ;
+  - `ticket.pris_par` = le membre de l'acteur (sinon `unauthorized` : il ne l'a pas pris lui-même, par exemple un parent le lui a assigné) ;
+  - le membre est le **seul** assigné (sinon `conflict`) ;
+  - statut `a_faire` (sinon `conflict`, « déjà commencé »).
+- Effet : `assignes = []`, `pris_par = None` ; `groupe` et statut conservés. Le ticket redevient un ticket de groupe à prendre.
+- Codes : `unauthorized` quand il s'agit de qui agit, `conflict` quand il s'agit de l'état du ticket, comme pour `ticket/prendre`.
+- Un parent peut aussi rendre un ticket qu'il a pris lui-même, sous les mêmes conditions : c'est la symétrie de `ticket/prendre` (CL14), sans droit nouveau puisqu'il a déjà `ticket/assigner`. Pour rendre le ticket d'un enfant, un parent utilise `ticket/assigner` (`assignes = []`, `groupe` gardé).
+
+**`pris_par`** (champ du ticket, géré par le serveur, Q2) : le membre qui a pris ce ticket de groupe par `ticket/prendre`.
+- posé seulement par `ticket/prendre` ; remis à `None` par `ticket/rendre` ;
+- effacé par toute autre écriture des assignés ou du groupe, même avec la même valeur : `ticket/assigner`, nettoyage à la suppression d'un membre ou d'un groupe ;
+- conservé par les changements de statut, d'ordre et de titre, par l'archivage et par le désarchivage ;
+- invariant du modèle (`Ticket.valider`) : si `pris_par` est rempli, le ticket a un groupe et `assignes == [pris_par]` ;
+- refusé en entrée du client (CL21), et par `async_creer_ticket` et `async_modifier_ticket` (`ErreurValidation`) ; visible dans l'instantané, pour que le panneau affiche « Rendre ».
+
+Pourquoi ce choix : c'est le plus simple qui réponde à « s'il l'a pris lui-même ». Un parent qui assigne le ticket reprend la main, et toute autre écriture des assignés efface la prise. Le rendu n'est donc possible qu'après une prise que rien n'a modifiée depuis. Le statut est lu au moment du rendu (« pas commencé » = `a_faire`), sans historique.
 
 **`ticket/valider`** : parent seulement ; le statut actuel doit être `idee` (sinon `conflict`). Le ticket passe en `a_faire`, en fin de colonne.
 
@@ -180,9 +207,9 @@ Légende : **P** = parent (lié, ou admin HA non lié) ; **PA** = parent avec `a
 
 **`ticket/archiver`** (`archive` : vrai pour archiver, faux pour désarchiver) et **`ticket/supprimer`** : parent seulement. Ce sont les deux seules commandes acceptées sur un ticket archivé.
 
-**Gestion** (`membre/*`, `groupe/*`, `projet/*`, `reglages/modifier`) : parent avec `admin_ha`. S'y ajoutent ces contrôles :
+**Gestion** (`membre/*`, `groupe/*`, `projet/*`, `reglages/modifier`) : tout parent, administrateur HA ou non (Q1). S'y ajoutent ces contrôles :
 - `utilisateur_id` d'un membre (création ou modification) : l'utilisateur doit exister dans HA (`await hass.auth.async_get_user(id)`), ne pas être un utilisateur système et ne pas être déclaré écran partagé (sinon `invalid_format`). L'unicité est déjà contrôlée par le gestionnaire.
-- Un acteur ne peut ni passer **son propre** membre en `enfant` ni supprimer son propre membre (`unauthorized`, CL19).
+- Un acteur ne peut ni passer **son propre** membre en `enfant`, ni supprimer son propre membre, ni le délier de son compte ou le lier à un autre compte (`unauthorized`, CL19), ni lier son compte à un membre enfant (M3).
 
 ### 3.5 Règles du process
 
@@ -190,18 +217,18 @@ Légende : **P** = parent (lié, ou admin HA non lié) ; **PA** = parent avec `a
 |---|---|---|
 | Motif obligatoire pour `en_attente` | `Ticket.valider` (P1-a) | appliquée telle quelle, pour tous les acteurs |
 | Seul un parent sort un ticket de `idee` | `droits.verifier_deplacement` et `verifier_parent` (valider) | appliquée ; l'enfant ne peut pas non plus contourner la règle par la création, puisque son statut est forcé à `idee` quand l'option est désactivée |
-| Limite d'en-cours | — | **reportée** |
+| Limite d'en-cours | `droits.verifier_limite_en_cours`, appelée par `ticket/deplacer` et `ticket/prendre` | **appliquée aux enfants**, active par défaut à 3 (décision Q3 du 28/11/2026) |
 
-Pourquoi reporter la limite d'en-cours :
-- elle est désactivée par défaut ;
-- la conception (section 2) la donne « par personne » sans dire comment compter :
-  - un ticket avec deux assignés compte-t-il pour chacun ?
-  - les tickets de groupe pris comptent-ils ?
-  - la limite vaut-elle aussi pour les parents ?
-  - un parent peut-il passer outre ?
-- P1-a l'avait déjà classée en P2/P3.
-
-L'appliquer maintenant, ce serait trancher ces points sans l'utilisateur (question Q3). Le réglage reste stocké et sans effet. `ticket/deplacer` est le seul endroit où il faudra l'ajouter.
+Règles de la limite d'en-cours (Q3) :
+- Réglages : `limite_en_cours_active` (**`True` par défaut**) et `limite_en_cours` (3 par défaut, entier ≥ 1). Un parent les change par `reglages/modifier`, y compris pour désactiver la limite.
+- On compte, pour chaque enfant, ses tickets **non archivés en `en_cours`** dont il fait partie des assignés. Un ticket à plusieurs assignés compte pour chacun. Les tickets de groupe pris comptent, puisque la prise ajoute l'enfant aux assignés.
+- **Seul un acteur enfant est contrôlé** (enfant lié, ou tablette avec `au_nom_de`). Un parent n'a pas de limite et peut faire passer un enfant au-delà de la sienne, quelle que soit la commande (`deplacer`, `assigner`, `creer`…).
+- Un enfant **entre** dans un ticket en cours quand, après la commande, le ticket est en `en_cours` et qu'il en est assigné sans l'avoir déjà été en `en_cours`. Réordonner un ticket déjà en cours, ou le faire sortir de `en_cours`, n'est pas une entrée.
+- **Qui dépasse ?** On contrôle chaque enfant assigné qui entre : l'acteur, mais aussi un autre enfant assigné au même ticket. S'il a déjà `limite_en_cours` tickets en cours, la commande est refusée. Choix prudent : un enfant qui déplace un ticket à deux assignés ne fait pas dépasser l'autre enfant. Les parents assignés ne comptent pas.
+- Refus : code `limite_en_cours`, message « Limite atteinte : 3 tickets en cours au maximum. », ou « Limite atteinte pour <prénom> : … » quand c'est un autre enfant qui dépasserait (au singulier pour une limite de 1). Le ticket n'est pas modifié.
+- Commandes accessibles à un enfant qui peuvent faire entrer un ticket en cours : `ticket/deplacer` vers `en_cours` (depuis `a_faire`, `en_attente` ou `fait`) et `ticket/prendre` d'un ticket déjà en cours. `ticket/creer` n'en fait pas partie : un enfant ne crée qu'en `idee` ou `a_faire` (`en_cours` : `unauthorized`). `ticket/rendre` retire un assigné. Les autres commandes qui changent le statut ou les assignés sont réservées aux parents.
+- Un enfant déjà au-delà de la limite (à cause d'un parent, ou après une baisse du réglage) garde ses tickets. Il peut les réordonner et les sortir de `en_cours`, mais il n'en fait entrer aucun autre.
+- Le contrôle se fait dans le même tour de boucle que l'écriture (CA18) : deux commandes concurrentes ne peuvent pas dépasser la limite ensemble.
 
 ### 3.6 Cas limites tranchés
 
@@ -213,7 +240,7 @@ Tous ces cas sont tranchés du côté prudent : on refuse plutôt qu'on autorise
 | CL2 | Utilisateur déclaré écran partagé **et** lié à un membre | L'écran prime (droits d'enfant). Lier un membre à un écran partagé est refusé (`invalid_format`), et le flux d'options ne propose pas les utilisateurs déjà liés à un membre. |
 | CL3 | Administrateur HA déclaré écran partagé | Écran (droits d'enfant, `admin_ha` faux). Le flux d'options ne propose pas les administrateurs, car la tablette est « non administrateur » (décision 4). |
 | CL4 | Admin HA lié à un membre **enfant** | Enfant : le lien prime sur le statut d'admin. |
-| CL5 | Parent lié **non** admin HA | Parent pour les tickets ; gestion des membres, groupes, projets et réglages refusée (`unauthorized`). Question Q1. |
+| CL5 | Parent lié **non** admin HA | Parent pour tout, gestion comprise (décision Q1 du 28/11/2026), avec les garde-fous de CL19 et M3. Le flux d'options reste réservé aux administrateurs par HA. |
 | CL6 | Utilisateur (hors écran) lié à un membre enfant | Droits d'enfant, pour lui-même. `au_nom_de` refusé. |
 | CL7 | `au_nom_de` envoyé par un utilisateur qui n'est pas un écran partagé, même un parent | `unauthorized` : personne n'agit au nom d'un autre hors de la tablette. |
 | CL8 | `au_nom_de` inconnu ; `au_nom_de` d'un parent ; `au_nom_de` dans une lecture | `not_found` ; `unauthorized` ; `invalid_format` (clé en trop). |
@@ -221,17 +248,17 @@ Tous ces cas sont tranchés du côté prudent : on refuse plutôt qu'on autorise
 | CL10 | Création par un enfant | Champs `titre`, `projet`, `description`, `statut` (`idee`/`a_faire`) et `assignes` (`[]` ou lui-même). Tout autre champ, autre membre ou autre statut : `unauthorized`. Option désactivée : statut forcé à `idee`, sans refus. |
 | CL11 | Ticket en `idee` et enfant (même assigné, même auteur) | L'enfant ne le déplace pas, ne le réordonne pas et ne le prend pas. Il ne ramène pas non plus un ticket vers `idee`. |
 | CL12 | Enfant et motif d'attente | Seulement en entrant en `en_attente`. Changer le motif sans changer de statut : `unauthorized`. |
-| CL13 | Enfant qui veut « rendre » un ticket ou se retirer des assignés | Refusé (aucune commande enfant ne retire un assigné). Un parent le fait par `ticket/assigner`. Question Q2. |
-| CL14 | Parent et `ticket/prendre` | Mêmes conditions que l'enfant (être membre du groupe, ticket non pris). Pour le reste, le parent utilise `ticket/assigner`. Un admin non lié n'a pas de membre : `unauthorized`. |
+| CL13 | Enfant qui veut « rendre » un ticket ou se retirer des assignés | Décision Q2 du 28/11/2026 : `ticket/rendre`, seulement pour un ticket de groupe qu'il a pris lui-même (`pris_par`), dont il est le seul assigné et qui est encore `a_faire`. Tout autre cas est refusé : `unauthorized` s'il ne l'a pas pris lui-même, `conflict` pour l'état du ticket. Un ticket assigné par un parent se rend par un parent (`ticket/assigner`). |
+| CL14 | Parent et `ticket/prendre`, `ticket/rendre` | Mêmes conditions que l'enfant (être membre du groupe, ticket non pris ; pour rendre, l'avoir pris lui-même et ticket à faire), sans limite d'en-cours. Pour le reste, le parent utilise `ticket/assigner`. Un admin non lié n'a pas de membre : `unauthorized`. |
 | CL15 | Prendre un ticket déjà pris, sans groupe, en `idee` ou en `fait` | `conflict`. |
 | CL16 | Ticket archivé | Seuls `ticket/archiver` avec `archive: false` et `ticket/supprimer` (parent) sont acceptés. Toute autre commande : `conflict`. Absent de l'instantané. |
 | CL17 | Projet archivé | Créer un ticket dans ce projet, ou y déplacer un ticket par `ticket/modifier`, est refusé (`invalid_format`). Les tickets qui s'y trouvent déjà restent manipulables. |
 | CL18 | Écarter une idée | Archivage, sans suppression. Le statut `idee` est conservé, ce qui permet de la retrouver dans l'historique. |
-| CL19 | Un parent admin qui se rétrograde en enfant ou supprime son propre membre | `unauthorized`, pour éviter de perdre ses droits par erreur. |
+| CL19 | Un parent (admin HA ou non) qui se rétrograde en enfant, supprime son propre membre, ou le délie de son compte (ou le lie à un autre compte) | `unauthorized`, pour éviter de perdre ses droits par erreur. Le dernier cas est ajouté avec Q1 : un parent non administrateur deviendrait lecteur en se déliant. Un autre parent peut le faire. |
 | CL20 | `utilisateur_id` inexistant, système ou écran partagé | `invalid_format`. |
-| CL21 | Champs gérés par l'intégration (`id`, `cree_par`, `cree_le`, `maj_le`, `fait_le`, `version`, `archive_le`, `recurrence_id`, `occurrence`) envoyés par un client | Refusés par le schéma (clé en trop : `invalid_format`). `cree_par` est toujours calculé à partir de l'acteur. |
-| CL22 | Réglages | Parent admin HA seulement, comme la gestion. |
-| CL23 | Limite d'en-cours | Non appliquée dans ce lot (3.5). |
+| CL21 | Champs gérés par l'intégration (`id`, `cree_par`, `cree_le`, `maj_le`, `fait_le`, `version`, `archive_le`, `pris_par`, `recurrence_id`, `occurrence`) envoyés par un client | Refusés par le schéma (clé en trop : `invalid_format`). `cree_par` est toujours calculé à partir de l'acteur. |
+| CL22 | Réglages | Tout parent, comme la gestion (Q1). |
+| CL23 | Limite d'en-cours | Décision Q3 du 28/11/2026 : enfants seulement, active par défaut à 3, appliquée par le serveur (3.5). Refus `limite_en_cours` si un enfant assigné dépasserait ; jamais pour un parent ; réordonner ne compte pas. |
 | CL24 | `boite_a_idees = false` | Sans effet dans ce lot (P3). |
 | CL25 | Lecture | Tout utilisateur authentifié lit tout le tableau, sans filtrage par droits (décision : « les autres peuvent seulement lire »). |
 | CL26 | À la tablette, un enfant agit au nom d'un autre enfant | Accepté : c'est la nature d'un écran partagé, sans code. Signalé en risque R3. |
@@ -245,14 +272,14 @@ Tous ces cas sont tranchés du côté prudent : on refuse plutôt qu'on autorise
 
 **Acteurs et options (d14)**
 
-- **CA1 : résolution de l'acteur.** Pour chaque cas du tableau 3.1, la commande `tableau` renvoie un champ `moi` avec le profil attendu (`parent`, `enfant`, `ecran`, `lecteur`), le `membre_id`, `ecran_partage` et `administration` (= profil parent avec `admin_ha`). Les cas CL1 à CL4 et CL6 sont couverts.
+- **CA1 : résolution de l'acteur.** Pour chaque cas du tableau 3.1, la commande `tableau` renvoie un champ `moi` avec le profil attendu (`parent`, `enfant`, `ecran`, `lecteur`), le `membre_id`, `ecran_partage` et `administration` (= profil parent, administrateur HA ou non, depuis Q1). Les cas CL1 à CL4 et CL6 sont couverts.
 - **CA2 : `au_nom_de`.** Depuis un écran partagé, `au_nom_de` = un enfant donne les droits de cet enfant, et c'est lui qui est enregistré dans `cree_par`. `au_nom_de` = un parent donne `unauthorized` ; un membre inconnu donne `not_found`. Venant d'un utilisateur qui n'est pas un écran : `unauthorized`. Dans une commande de lecture : `invalid_format`.
 - **CA3 : option des écrans partagés.**
   - Le flux d'options (`Configurer`) propose en sélection multiple les utilisateurs HA actifs, à l'exclusion des utilisateurs système, des administrateurs et des utilisateurs liés à un membre.
   - Il enregistre `entry.options["ecrans_partages"]` sans recharger l'entrée.
   - La commande suivante en tient compte, sans rechargement ni réabonnement.
   - Les textes sont en anglais (`en.json`) et en français (`fr.json`), avec les mêmes clés.
-- **CA4 : création directe par un enfant.** Le réglage `enfants_creent_directement` vaut `False` par défaut, et seul un parent admin le change par `reglages/modifier`. Option désactivée : un enfant qui demande `a_faire` obtient un ticket en `idee`. Option activée : il obtient `a_faire`. Dans les deux états, `en_cours`, `en_attente` et `fait` sont refusés à l'enfant.
+- **CA4 : création directe par un enfant.** Le réglage `enfants_creent_directement` vaut `False` par défaut, et seul un parent le change par `reglages/modifier`. Option désactivée : un enfant qui demande `a_faire` obtient un ticket en `idee`. Option activée : il obtient `a_faire`. Dans les deux états, `en_cours`, `en_attente` et `fait` sont refusés à l'enfant.
 
 **Matrice et process (d14)**
 
@@ -267,20 +294,29 @@ Tous ces cas sont tranchés du côté prudent : on refuse plutôt qu'on autorise
   - `en_attente` sans motif donne `invalid_format`, pour tous.
   - Un parent déplace n'importe quel ticket.
 - **CA8 : prendre un ticket de groupe.**
-  - Un membre du groupe prend un ticket non pris : `assignes = [lui]`, `groupe` conservé. Ensuite, l'enfant peut le déplacer.
+  - Un membre du groupe prend un ticket non pris : `assignes = [lui]`, `pris_par = lui`, `groupe` conservé. Ensuite, l'enfant peut le déplacer.
   - Un membre qui n'est pas du groupe reçoit `unauthorized`, de même qu'un admin non lié.
   - Un ticket déjà pris, sans groupe, en `idee` ou en `fait` donne `conflict`.
 - **CA9 : modifier, assigner, archiver, supprimer.** Un parent (admin ou non) le peut sur tout ticket. Un enfant et un écran reçoivent `unauthorized` sur chacune de ces commandes, y compris sur leurs propres tickets.
-- **CA10 : gestion.** Un parent admin, lié ou non, crée, modifie et supprime membres, groupes et projets, et modifie les réglages. Un parent non admin, un enfant, un écran et un lecteur reçoivent `unauthorized`. Les contrôles CL19 et CL20 sont appliqués.
+- **CA10 : gestion.** Tout parent (lié et administrateur HA, lié et non administrateur, ou admin HA non lié) crée, modifie et supprime membres, groupes et projets, et modifie les réglages (Q1). Un enfant, un écran (avec ou sans `au_nom_de`), un lecteur et un utilisateur système reçoivent `unauthorized`. Les contrôles CL19 (dont la déliaison de son propre membre), M3 et CL20 sont appliqués.
 - **CA11 : tickets et projets archivés.** CL16 et CL17 sont appliqués. Un ticket archivé disparaît de l'instantané, et un ticket désarchivé y revient.
+- **CA22 : rendre un ticket pris (Q2).**
+  - Un enfant (lié, ou tablette avec `au_nom_de`) rend un ticket de groupe qu'il a pris lui-même et qui est encore `a_faire` : `assignes = []`, `pris_par = null`, `groupe` et statut conservés. Un autre membre du groupe peut ensuite le prendre. Un parent rend de même un ticket qu'il a pris.
+  - Refus `unauthorized` : écran sans `au_nom_de`, lecteur, utilisateur système, admin non lié, membre qui ne l'a pas pris (autre enfant, parent, ticket assigné par un parent, prise effacée par une réassignation). Refus `conflict` : ticket sans groupe, non pris, à plusieurs assignés, commencé ou archivé.
+  - `pris_par` est posé par la prise, effacé par toute autre écriture des assignés ou du groupe, et refusé en entrée (CL21).
+- **CA23 : limite d'en-cours (Q3).**
+  - Active par défaut, à 3 ; un fichier 1.1 la reçoit active à la migration. Un parent la règle ou la désactive par `reglages/modifier`.
+  - Un enfant fait entrer des tickets en cours jusqu'à N ; au N+1, il reçoit `limite_en_cours`, avec un message français, et rien n'est écrit. Valable pour `ticket/deplacer` et pour `ticket/prendre` d'un ticket en cours, depuis le compte lié comme depuis la tablette.
+  - Ticket à deux assignés : refus si l'un des enfants assignés dépasserait.
+  - Réordonner un ticket déjà en cours, une limite désactivée ou un acteur parent : jamais de refus.
 
 **API WebSocket (d03)**
 
 - **CA12 : commandes et schémas.**
-  - Les 21 commandes de la section 5.4 sont enregistrées sous le préfixe `kanban_familial/`.
+  - Les 22 commandes de la section 5.4 sont enregistrées sous le préfixe `kanban_familial/`.
   - Chaque message est validé par un schéma voluptuous qui refuse les clés en trop.
   - Une erreur de forme renvoie `invalid_format` avec un message **en français** qui nomme le ou les champs fautifs et la nature de l'erreur. Ce message est construit à partir du `path` et du `code` de l'erreur Probatio, jamais à partir de son texte anglais.
-- **CA13 : codes d'erreur.** Les exceptions sont traduites selon la table 5.5 (`unauthorized`, `invalid_format`, `not_found`, `version_conflict`, `conflict`, `not_loaded`), avec des messages en français. Aucune erreur de l'intégration ne sort en `home_assistant_error` ni en `unknown_error`.
+- **CA13 : codes d'erreur.** Les exceptions sont traduites selon la table 5.5 (`unauthorized`, `invalid_format`, `not_found`, `version_conflict`, `conflict`, `limite_en_cours`, `not_loaded`), avec des messages en français. Aucune erreur de l'intégration ne sort en `home_assistant_error` ni en `unknown_error`.
 - **CA14 : lecture.** `kanban_familial/tableau` renvoie `protocole`, `moi`, `reglages`, les membres, les groupes (avec leurs membres calculés), les projets (archivés compris) et les tickets non archivés. Chaque ticket porte sa `version`.
 - **CA15 : abonnement.**
   - `kanban_familial/subscribe` répond par un résultat vide, puis par un événement `instantane` de même contenu que `tableau`.
@@ -305,7 +341,7 @@ Tous ces cas sont tranchés du côté prudent : on refuse plutôt qu'on autorise
   - Un écouteur qui lève une exception n'empêche ni les autres écouteurs ni l'écriture.
 - **CA20 : stockage 1.2.**
   - Au premier démarrage, le fichier est écrit en version 1.2.
-  - Un fichier 1.1 est migré : chaque ticket reçoit `version: 1` et `archive_le: null`. L'étape est idempotente.
+  - Un fichier 1.1 est migré : chaque ticket reçoit `version: 1`, `archive_le: null` et `pris_par: null`, et `limite_en_cours_active: false` devient `true` (Q3, `limite_en_cours` gardé). L'étape est idempotente.
   - Les autres données sont inchangées.
 - **CA21 : non-régression et CI.**
   - Les tests de P1-a passent, adaptés seulement là où le format change (version mineure, nouveaux champs).
@@ -327,7 +363,7 @@ Tous ces cas sont tranchés du côté prudent : on refuse plutôt qu'on autorise
 | 5 | `changements.py` (nouveau, pur) | `Collection`, `Action`, `Origine`, `Changement`, `Publication` (5.7) |
 | 6 | `manager.py` | version et archivage des tickets, paramètre `origine`, publication, écouteurs, instantané (5.2) |
 | 7 | `droits.py` (nouveau, pur) | `Profil`, `Acteur`, résolution et vérifications (5.3) |
-| 8 | `websocket.py` (nouveau) | décorateur commun, schémas, 21 commandes, sérialisation, traduction des erreurs (5.4 à 5.6) |
+| 8 | `websocket.py` (nouveau) | décorateur commun, schémas, 22 commandes, sérialisation, traduction des erreurs (5.4 à 5.6) |
 | 9 | `__init__.py` | `CONFIG_SCHEMA`, `async_setup` qui enregistre les commandes, `async_unload_entry` qui ferme les écouteurs |
 | 10 | `config_flow.py` | `async_get_options_flow` et `KanbanOptionsFlow` (5.9) |
 | 11 | `translations/en.json`, `translations/fr.json` | section `options` |
@@ -355,6 +391,7 @@ Le module s'appelle `websocket.py` et non `websocket_api.py`, pour éviter toute
 | **nouvelle** `async_archiver_ticket(ticket_id, archive: bool = True, *, version_attendue=None, origine=None)` | `archive_le` = maintenant ou `None`, `maj_le`, `version + 1`. Archiver un ticket déjà archivé, ou désarchiver un ticket qui ne l'est pas : `ConflitEtat`. Action publiée : `archive` ou `desarchive`. |
 | nettoyages dans `async_supprimer_membre`, `async_supprimer_groupe` et `async_supprimer_recurrence` | chaque ticket modifié reçoit `version + 1`, et chaque objet modifié est ajouté au lot publié. Centraliser dans un utilitaire `_remplacer_ticket(ancien, **changements) -> Ticket` qui incrémente `version` et met `maj_le`. |
 | **nouvelle** `tickets_actifs() -> list[Ticket]` | tickets dont `archive_le is None` |
+| **nouvelles** `async_prendre_ticket(ticket_id, membre_id, *, version_attendue=None, origine=None)` et `async_rendre_ticket(...)` (Q2) | prise : `assignes = [membre]`, `pris_par = membre` ; rendu : `assignes = []`, `pris_par = None` (`ConflitEtat` si ce membre ne l'a pas pris). Écriture commune `_async_ecrire_ticket`, partagée avec `async_modifier_ticket`, qui efface `pris_par` quand `assignes` ou `groupe` changent ; `_remplacer_ticket` fait de même pour les nettoyages. |
 | **nouvelle** `ecouter(sur_publication, sur_fin=None) -> Callable[[], None]` (`@callback`) | enregistre un écouteur et renvoie sa fonction de retrait, **idempotente** |
 | **nouvelle** `fermer()` (`@callback`) | appelle `sur_fin()` de chaque écouteur, puis vide la liste ; appelée par `async_unload_entry` |
 | **nouvelle** `nb_ecouteurs` (propriété) | pour les tests de fuite |
@@ -377,10 +414,10 @@ class Acteur:
     membre: Membre | None
     utilisateur_id: str
     ecran_partage: bool
-    admin_ha: bool          # user.is_admin, sauf pour un écran ou un utilisateur système (False)
+    admin_ha: bool          # user.is_admin, sauf pour un écran ou un utilisateur système (False) ; information seulement (Q1)
 
     @property
-    def administration(self) -> bool:      # profil parent ET admin HA
+    def administration(self) -> bool:      # profil parent (Q1)
     def origine(self, contexte: Context | None) -> Origine
     def moi(self) -> dict[str, Any]        # {"profil", "membre_id", "ecran_partage", "administration"}
 
@@ -391,6 +428,9 @@ def exiger_ecriture(acteur: Acteur) -> None                   # lecteur -> NonAu
 def verifier_creation(acteur, reglages: Reglages, champs: dict) -> dict  # champs ajustés (statut forcé)
 def verifier_deplacement(acteur, ticket, statut: Statut, attente_fournie: bool) -> None
 def verifier_prise(acteur, ticket, membres_du_groupe: Iterable[str]) -> None   # NonAutorise, ConflitEtat
+def verifier_rendu(acteur, ticket) -> None                    # Q2 : NonAutorise, ConflitEtat
+def verifier_limite_en_cours(acteur, reglages, ticket, statut, assignes,
+                             tickets_actifs, membres) -> None  # Q3 : LimiteEnCours
 def verifier_parent(acteur, action: str) -> None              # modifier, assigner, valider, ecarter, archiver, supprimer
 def verifier_administration(acteur) -> None
 def verifier_membre_cible(acteur, membre_id: str, changements: Mapping | None) -> None  # CL19
@@ -403,7 +443,8 @@ Les messages de `NonAutorise` sont en français et disent la règle, par exemple
 - « Seul un parent peut valider une idée. »
 - « Depuis un écran partagé, choisissez d'abord l'enfant (au_nom_de). »
 - « Un enfant ne peut pas renseigner le champ priorite. »
-- « Gestion réservée aux parents administrateurs de Home Assistant. »
+- « Gestion réservée aux parents. »
+- « Limite atteinte : 3 tickets en cours au maximum. » (`LimiteEnCours`, code `limite_en_cours`)
 - « Lecture seule : votre compte n'est lié à aucun membre. »
 
 ### 5.4 `websocket.py` : commandes
@@ -471,7 +512,7 @@ _AU_NOM_DE   = {vol.Optional("au_nom_de"): _ID}           # dans toutes les comm
 _CIBLE       = {vol.Required("ticket_id"): _ID, vol.Required("version"): _ENTIER_POS}
 ```
 
-**Les 21 commandes** (préfixe `kanban_familial/`). Toutes les commandes d'écriture acceptent `au_nom_de`. Les droits renvoient à la section 3.3.
+**Les 22 commandes** (préfixe `kanban_familial/`). Toutes les commandes d'écriture acceptent `au_nom_de`. Les droits renvoient à la section 3.3.
 
 | Commande | Champs (en plus de `type` et `id`) | Réponse | Droits |
 |---|---|---|---|
@@ -481,21 +522,22 @@ _CIBLE       = {vol.Required("ticket_id"): _ID, vol.Required("version"): _ENTIER
 | `ticket/deplacer` | `_CIBLE`, **`statut`**, `ordre`, `attente` | `{"ticket": {...}}` | P ; E sur son ticket (3.4) |
 | `ticket/modifier` | `_CIBLE`, au moins un champ parmi `titre`, `description`, `projet`, `priorite`, `echeance`, `etiquettes` (sinon `invalid_format`, « aucun champ à modifier ») | `{"ticket": {...}}` | P |
 | `ticket/assigner` | `_CIBLE`, **`assignes`** `_IDS`, `groupe` `Any(None, _ID)` | `{"ticket": {...}}` | P |
-| `ticket/prendre` | `_CIBLE` | `{"ticket": {...}}` | P ou E avec membre, membre du groupe |
+| `ticket/prendre` | `_CIBLE` | `{"ticket": {...}}` | P ou E avec membre, membre du groupe (E : limite d'en-cours si le ticket est en cours) |
+| `ticket/rendre` (Q2) | `_CIBLE` | `{"ticket": {...}}` | P ou E avec membre, qui l'a pris lui-même (3.4) |
 | `ticket/valider` | `_CIBLE` | `{"ticket": {...}}` | P |
 | `ticket/ecarter` | `_CIBLE` | `{"ticket": {...}}` | P |
 | `ticket/archiver` | `_CIBLE`, `archive` `bool` (vrai par défaut) | `{"ticket": {...}}` | P |
 | `ticket/supprimer` | `_CIBLE` | `null` | P |
-| `membre/creer` | **`prenom`**, **`role`**, **`couleur`** `str`, `avatar` `Any(None, str)`, `person` `Any(None, str)`, `utilisateur_id` `Any(None, _ID)` | `{"membre": {...}}` | PA |
-| `membre/modifier` | **`membre_id`**, au moins un champ parmi ceux de `membre/creer` | `{"membre": {...}}` | PA, CL19, CL20 |
-| `membre/supprimer` | **`membre_id`** | `null` | PA, CL19 |
-| `groupe/creer` | **`nom`**, `membres` `_IDS` | `{"groupe": {...}}` | PA |
-| `groupe/modifier` | **`groupe_id`**, `nom`, `membres` | `{"groupe": {...}}` | PA |
-| `groupe/supprimer` | **`groupe_id`** | `null` | PA |
-| `projet/creer` | **`nom`**, **`icone`** `str`, **`couleur`** `str` | `{"projet": {...}}` | PA |
-| `projet/modifier` | **`projet_id`**, `nom`, `icone`, `couleur`, `archive` `bool` | `{"projet": {...}}` | PA |
-| `projet/supprimer` | **`projet_id`** | `null` | PA |
-| `reglages/modifier` | au moins un champ parmi `boite_a_idees`, `enfants_creent_directement`, `limite_en_cours_active`, `archiver_fait` (`bool`) et `limite_en_cours`, `archiver_fait_apres_jours` (`_ENTIER_POS`) | `{"reglages": {...}}` | PA |
+| `membre/creer` | **`prenom`**, **`role`**, **`couleur`** `str`, `avatar` `Any(None, str)`, `person` `Any(None, str)`, `utilisateur_id` `Any(None, _ID)` | `{"membre": {...}}` | P |
+| `membre/modifier` | **`membre_id`**, au moins un champ parmi ceux de `membre/creer` | `{"membre": {...}}` | P, CL19, CL20 |
+| `membre/supprimer` | **`membre_id`** | `null` | P, CL19 |
+| `groupe/creer` | **`nom`**, `membres` `_IDS` | `{"groupe": {...}}` | P |
+| `groupe/modifier` | **`groupe_id`**, `nom`, `membres` | `{"groupe": {...}}` | P |
+| `groupe/supprimer` | **`groupe_id`** | `null` | P |
+| `projet/creer` | **`nom`**, **`icone`** `str`, **`couleur`** `str` | `{"projet": {...}}` | P |
+| `projet/modifier` | **`projet_id`**, `nom`, `icone`, `couleur`, `archive` `bool` | `{"projet": {...}}` | P |
+| `projet/supprimer` | **`projet_id`** | `null` | P |
+| `reglages/modifier` | au moins un champ parmi `boite_a_idees`, `enfants_creent_directement`, `limite_en_cours_active`, `archiver_fait` (`bool`) et `limite_en_cours`, `archiver_fait_apres_jours` (`_ENTIER_POS`) | `{"reglages": {...}}` | P |
 
 Les champs en gras sont obligatoires (`vol.Required`), les autres facultatifs (`vol.Optional`, sans valeur par défaut, sauf `archive`). Un champ facultatif absent n'est pas transmis au gestionnaire : seul ce qui est envoyé change.
 
@@ -510,10 +552,11 @@ Les champs en gras sont obligatoires (`vol.Required`), les autres facultatifs (`
 | `NonAutorise` | `unauthorized` | « Un enfant ne peut déplacer que ses propres tickets. » |
 | `ElementIntrouvable` | `not_found` | « ticket introuvable : 3f2a… » (message existant) |
 | `ConflitVersion` | `version_conflict` | « Ce ticket a été modifié entre-temps (version 4, vous aviez la 3). Rechargez-le puis recommencez. » |
-| `ConflitEtat`, `ConflitReference` | `conflict` | « Ce ticket a déjà été pris. » ; « Ce ticket est archivé. » ; « Le projet maison est utilisé par 2 ticket(s)… » |
+| `ConflitEtat`, `ConflitReference` | `conflict` | « Ce ticket a déjà été pris. » ; « Ce ticket est archivé. » ; « Seul un ticket encore à faire peut être rendu : il est déjà commencé. » ; « Le projet maison est utilisé par 2 ticket(s)… » |
+| `LimiteEnCours` (Q3) | `limite_en_cours` | « Limite atteinte : 3 tickets en cours au maximum. » ; « Limite atteinte pour Enfant 2 : 3 tickets en cours au maximum. » |
 | entrée non chargée | `not_loaded` | « Le Kanban familial n'est pas chargé. » |
 
-Les trois codes HA (`unauthorized`, `invalid_format`, `not_found`) reprennent les constantes `ERR_*` de `websocket_api/const.py`. `version_conflict`, `conflict` et `not_loaded` sont propres à l'intégration : `send_error` accepte n'importe quel code (`connection.py`). Ils sont définis dans `const.py`.
+Les trois codes HA (`unauthorized`, `invalid_format`, `not_found`) reprennent les constantes `ERR_*` de `websocket_api/const.py`. `version_conflict`, `conflict`, `limite_en_cours` et `not_loaded` sont propres à l'intégration : `send_error` accepte n'importe quel code (`connection.py`). Ils sont définis dans `const.py`.
 
 ### 5.6 Abonnement, instantané et événements
 
@@ -623,8 +666,14 @@ def _migrer_1_2(donnees: dict) -> dict:
         if isinstance(ticket, dict):
             ticket.setdefault("version", 1)
             ticket.setdefault("archive_le", None)
+            ticket.setdefault("pris_par", None)          # Q2
+    reglages = donnees.get("reglages")
+    if isinstance(reglages, dict) and reglages.get("limite_en_cours_active") is False:
+        reglages["limite_en_cours_active"] = True        # Q3
     return donnees
 ```
+
+- Q2 et Q3 (28/11/2026) : le Store 1.2 n'est pas encore publié (PR non fusionnée). `pris_par` et l'activation de la limite entrent donc dans la même étape, sans nouvelle version. En 1.1, `limite_en_cours_active: false` est forcément la valeur par défaut (aucune interface ne la changeait) : elle passe à `true`. L'étape reste idempotente (`f(f(x)) = f(x)`). Seule limite : après un retour arrière en 0.1.0 (R4), une limite désactivée par un parent en 1.2 serait réactivée au retour en 1.2. Rien ne survit à l'écriture par 0.1.0 qui permette de distinguer ce choix de la valeur par défaut.
 
 - L'étape est idempotente et n'ajoute que des champs facultatifs avec une valeur par défaut, comme l'exige le contrat de `storage.py`. `Ticket.from_dict` donne de toute façon `version = 1` et `archive_le = None` si les clés manquent.
 - Retour arrière : l'intégration 1.1 ignore ces clés, puis les perd à sa prochaine écriture, et les tickets archivés y réapparaissent. C'est acceptable selon H7 de P1-a (risque R4).
@@ -679,7 +728,7 @@ class KanbanOptionsFlow(OptionsFlow):
 | Fixture | Utilisateur HA | Lié à | Rôle attendu |
 |---|---|---|---|
 | `u_parent_admin` | admin | Parent A | parent, administration |
-| `u_parent` | non admin | Parent B | parent, sans administration |
+| `u_parent` | non admin | Parent B | parent, avec administration (Q1) |
 | `u_tablette` | non admin, « Tablette », dans `options["ecrans_partages"]` | aucun | écran ; enfant avec `au_nom_de` |
 | `u_admin` | admin, « Admin » | aucun | parent sans membre |
 | `u_invite` | non admin, « Invité » | aucun | lecteur |
@@ -697,6 +746,9 @@ class KanbanOptionsFlow(OptionsFlow):
 - `verifier_creation`, paramétré : profil × statut demandé × option (vrai/faux) × champ interdit.
 - `verifier_deplacement`, paramétré : son ticket ou non, chaque couple de statuts, attente fournie ou non.
 - `verifier_prise` : membre du groupe ou non, déjà pris, sans groupe, idée, fait, admin non lié.
+- `verifier_rendu` (Q2) : autorisé (enfant par la tablette ou lié, parent) ; refusé pour lecteur, écran, admin non lié, ticket pris par un autre, assigné par un parent, sans groupe, non pris, à deux assignés, en cours, fait, archivé.
+- `verifier_limite_en_cours` (Q3) : active par défaut à 3 ; autorisé jusqu'à N, refusé au N+1 (compte lié et tablette, depuis `a_faire` ou `en_attente`, au singulier pour 1) ; sans effet si inactive, pour un parent, vers un autre statut, pour un réordonnancement, sur les tickets archivés et pour les assignés parents ; ticket à deux assignés.
+- `verifier_administration` (Q1) : tout parent autorisé ; enfant, écran (même admin HA) et lecteur refusés. `verifier_membre_cible` : déliaison de son propre membre refusée.
 
 ### 6.3 `tests/test_websocket_droits.py` : au moins un test autorisé et un test refusé par ligne de la matrice
 
@@ -709,13 +761,15 @@ class KanbanOptionsFlow(OptionsFlow):
 | Déplacer ses tickets | tablette au nom d'Enfant 1 : son ticket `a_faire` → `en_cours` → `en_attente` (motif) → `fait`, puis réordonnancement ; `u_enfant_lie` sur le ticket d'Enfant 2 ; Parent B déplace le ticket d'Enfant 1 | Enfant 1 sur le ticket d'Enfant 2 → `unauthorized` ; sur le ticket de groupe non pris → `unauthorized` ; ramener en `idee` → `unauthorized` ; changer le motif sans changer de statut → `unauthorized` ; `en_attente` sans motif → `invalid_format` ; tablette sans `au_nom_de` → `unauthorized` |
 | Prendre | tablette au nom d'Enfant 1 sur le ticket de groupe `enfants` : `assignes = [enfant_1]`, `groupe` conservé, puis déplacement accepté ; Parent A prend un ticket du groupe `parents` | Enfant 1 sur le ticket du groupe `parents` → `unauthorized` ; Enfant 2 sur le ticket déjà pris → `conflict` ; `u_admin` → `unauthorized` ; ticket sans groupe → `conflict` ; idée → `conflict` |
 | Modifier ou supprimer n'importe quel ticket | Parent B : `modifier` (titre), `assigner`, `archiver` puis désarchiver, `supprimer` sur le ticket d'Enfant 1 | tablette au nom d'Enfant 1 sur **son** ticket : `modifier` → `unauthorized`, `assigner` → `unauthorized`, `archiver` → `unauthorized`, `supprimer` → `unauthorized` ; `u_invite` → `unauthorized` |
-| Gérer membres, groupes, projets, réglages | Parent A et `u_admin` : `projet/creer`, `groupe/creer`, `membre/creer`, `membre/modifier`, `reglages/modifier` | `u_parent` (Parent B, non admin) → `unauthorized` ; tablette au nom d'Enfant 1 → `unauthorized` ; `u_enfant_lie` → `unauthorized` |
+| Rendre un ticket pris soi-même (Q2) | tablette au nom d'Enfant 1 : prend puis rend le ticket de groupe `enfants` (`assignes = []`, groupe gardé) ; Enfant 2 le prend et le rend ; Parent A rend un ticket du groupe `parents` qu'il a pris | tablette sans `au_nom_de`, invité, Supervisor, `u_admin`, Enfant 2 et Parent B sur la prise d'Enfant 1 → `unauthorized` ; ticket assigné par un parent → `unauthorized` (avec groupe) ou `conflict` (sans groupe) ; non pris, commencé, archivé → `conflict` ; prise effacée par `ticket/assigner` → `unauthorized` |
+| Limite d'en-cours (Q3) | tablette au nom d'Enfant 1 : 3e ticket en cours accepté, réordonnancement accepté ; Parent B fait passer Enfant 1 à 5 tickets en cours (`deplacer`, `assigner`) ; limite désactivée par Parent B → aucun refus ; Enfant 2 prend un ticket de groupe en cours | 4e ticket → `limite_en_cours` (« Limite atteinte : 3 tickets en cours au maximum. ») ; limite baissée à 1 → refus ; ticket à deux assignés dont Enfant 2 est au maximum → refus pour Enfant 1 (message « pour Enfant 2 ») et pour Enfant 2 ; prise d'un ticket en cours au-delà de la limite → refus ; création en `en_cours` par un enfant → `unauthorized` |
+| Gérer membres, groupes, projets, réglages | Parent A, `u_parent` (Parent B, non admin, Q1) et `u_admin` : `projet/*`, `groupe/*`, `membre/*`, `reglages/modifier` | tablette avec ou sans `au_nom_de`, `u_enfant_lie`, invité et Supervisor → `unauthorized` ; Parent B ne se rétrograde pas, ne se supprime pas, ne se délie pas et ne lie pas son compte à un enfant |
 
 À ces lignes s'ajoutent les tests des cas qui ne sont pas des lignes de la matrice :
 - `au_nom_de` : un parent depuis la tablette → `unauthorized` ; un inconnu → `not_found` ; `au_nom_de` envoyé par Parent A → `unauthorized` ; `au_nom_de` dans `tableau` → `invalid_format`.
 - CL2 : Tablette liée à un membre parent par modification directe du gestionnaire. Elle reste un écran, et `membre/modifier` pour lier un écran → `invalid_format`.
 - CL4 : un admin lié à Enfant 2 a le profil `enfant`.
-- CL16 et CL17, CL19 et CL20, CL21 (`cree_par`, `version` ou `archive_le` dans `ticket/creer` → `invalid_format`).
+- CL16 et CL17, CL19 et CL20, CL21 (`cree_par`, `version`, `archive_le` ou `pris_par` dans `ticket/creer` → `invalid_format`).
 - Ticket archivé : `deplacer` → `conflict`, puis désarchiver et `supprimer` acceptés.
 
 ### 6.4 `tests/test_websocket_api.py` (forme, codes, lecture)
@@ -781,6 +835,8 @@ class KanbanOptionsFlow(OptionsFlow):
 | CA19 | 6.8 ; 6.5 (lot) |
 | CA20 | 6.8 ; tests de P1-a adaptés |
 | CA21 | CI : `tests` et `hassfest` ; `test_donnees_neutres.py` |
+| CA22 | 6.2 (`verifier_rendu`) ; 6.3 (ligne « Rendre ») ; `test_manager_p1b.py` (prise, rendu, effacement de `pris_par`) ; `test_models.py` (`test_ticket_pris_par`) |
+| CA23 | 6.2 (`verifier_limite_en_cours`) ; 6.3 (ligne « Limite d'en-cours ») ; `test_storage.py` (premier démarrage, migration, fichier 1.2 désactivé conservé) |
 
 ---
 
@@ -808,9 +864,9 @@ class KanbanOptionsFlow(OptionsFlow):
 **R4. Retour arrière de l'intégration en 0.1.0.** Les champs `version` et `archive_le` sont perdus, et les tickets archivés réapparaissent. *Hypothèse retenue :* c'est acceptable (H7 de P1-a). Les versions repartent à 1 sans gêner la concurrence, puisque les clients se réabonnent.
 
 **R5. Blocage par mauvaise configuration.**
-- Si le seul administrateur HA est lié à un membre enfant (CL4), plus personne ne peut gérer les membres par l'API.
-- CL19 empêche de se rétrograder soi-même, mais pas qu'un autre admin le fasse, ni une liaison faite à la création.
-- *Hypothèse retenue :* c'est rare dans une famille à deux parents administrateurs. Le recours est un autre compte admin non lié, qui est traité comme un parent. À documenter dans l'installation (P4).
+- Depuis Q1, tout parent lié gère. Le blocage ne survient que si plus aucun membre parent n'est lié à un compte actif et qu'aucun admin HA n'est non lié (par exemple si le seul compte parent est lié à un enfant, CL4).
+- CL19 empêche de se rétrograder ou de se délier soi-même, mais pas qu'un autre parent le fasse. Inversement, un parent non administrateur peut désormais rétrograder ou supprimer le membre d'un parent administrateur : c'est la conséquence voulue de Q1.
+- *Hypothèse retenue :* c'est rare dans une famille à deux parents. Le recours est un compte admin HA non lié, traité comme un parent. À documenter dans l'installation (P4).
 
 **R6. Ordre entre événements et résultats.** Un abonné, y compris l'auteur de la commande, peut recevoir l'événement avant le résultat. *Hypothèse retenue :* le contrat client est fixé dès maintenant (section 5.6) : on applique un ticket seulement si sa version est plus grande. d04 le respectera.
 
@@ -820,15 +876,17 @@ class KanbanOptionsFlow(OptionsFlow):
 
 **R9. Prénoms des tests.** Le brief demande les prénoms d'exemple des maquettes dans les tests, mais CA20 de P1-a les y interdit. *Hypothèse retenue :* on garde le jeu neutre (Parent A/B, Enfant 1/2), et CA20 reste vert. C'est un point à signaler à l'orchestrateur ; il n'appelle pas de décision de l'utilisateur.
 
-### Questions pour l'utilisateur
+### Questions pour l'utilisateur (toutes décidées)
 
 - **Q1. Un parent dont le compte HA n'est pas administrateur peut-il gérer les membres, les groupes, les projets et les réglages ?**
-  - La conception dit « Oui (admin HA) ».
-  - *Hypothèse retenue :* non. Il gère les tickets comme tout parent, mais la gestion est réservée aux parents administrateurs. Si les deux parents sont administrateurs, la question n'a pas d'effet pratique.
+  - La conception dit « Oui (admin HA) ». Hypothèse initiale : non.
+  - **Décidé le 28/11/2026 par l'utilisateur : oui.** Tout membre parent lié à son compte HA gère (`membre/*`, `groupe/*`, `projet/*`, `reglages/modifier`), administrateur HA ou non. Garde-fous inchangés : admin HA non lié traité comme un parent ; CL19 (étendu à la déliaison de son propre membre) et M3 ; un écran partagé reste un écran ; enfant, écran, lecteur et utilisateur système refusés. Le flux d'options reste réservé aux administrateurs par HA (3.2, 3.3, CL5, CA10).
 - **Q2. Un enfant peut-il « rendre » un ticket qu'il a pris par erreur (se retirer des assignés) ?**
-  - *Hypothèse retenue :* non, un parent le fait. C'est facile à ouvrir plus tard avec une commande `ticket/rendre` réservée à l'enfant assigné.
-- **Q3. Limite d'en-cours : sur quoi porte-t-elle ?** Par personne : un ticket à deux assignés compte-t-il pour chacun ? Pour les enfants seulement, ou aussi pour les parents ? Un parent peut-il passer outre ?
-  - *Hypothèse retenue :* elle est reportée. Le réglage reste stocké et désactivé, et la règle s'ajoutera dans `ticket/deplacer` une fois la réponse connue.
+  - Hypothèse initiale : non, un parent le fait.
+  - **Décidé le 28/11/2026 par l'utilisateur : oui, s'il l'a pris lui-même** par « C'est moi », tant que le ticket est `a_faire`. Nouvelle commande `ticket/rendre` ; champ `pris_par` géré par le serveur. Un parent peut rendre un ticket qu'il a pris lui-même (symétrie) et garde `ticket/assigner` pour le reste (3.4, CL13, CA22).
+- **Q3. Limite d'en-cours : sur quoi porte-t-elle ?**
+  - Hypothèse initiale : reportée.
+  - **Décidé le 28/11/2026 par l'utilisateur : pour les enfants seulement, appliquée par le serveur, active par défaut à 3** ; un parent la règle ou la désactive. Un ticket à plusieurs assignés compte pour chacun. Un parent n'est jamais limité et peut faire dépasser un enfant. Refus si l'un des enfants assignés dépasserait (choix prudent). Nouveau code `limite_en_cours` (3.5, CL23, CA23, 5.5).
 
 ---
 
@@ -881,7 +939,7 @@ Deux précisions :
 | E1 | `Collection` a une sixième valeur, `recurrence`. Les écritures des règles de récurrence publient donc aussi leurs changements, mais `websocket.py` ne les transmet pas aux clients, et un lot qui ne contient que des règles ne produit aucun événement. | CA19 et le test 6.8 demandent que **toutes** les écritures du gestionnaire passent par `_publier`, y compris `async_*_recurrence`. L'instantané ne contient pas les règles, puisque leurs commandes relèvent de P3. |
 | E2 | `KanbanStore._async_migrate_func` relit les données migrées (`KanbanManager.verifier_donnees`) avant de les rendre à HA. | HA réécrit le fichier juste après la migration. Comme tout fichier 1.1 passe désormais par l'étape 1.1 → 1.2, un fichier illisible aurait été réécrit en 1.2 avant d'être refusé. Avec cette relecture, il reste intact : c'est la garantie de P1-a, couverte par `test_donnees_illisibles_refusees`. |
 | E3 | `groupe/modifier` et `projet/modifier` exigent au moins un champ (« aucun champ à modifier »), comme `ticket/modifier`, `membre/modifier` et `reglages/modifier`. | Cohérence. Une modification vide publierait un changement sans objet. |
-| E4 | `membre/creer` et `membre/modifier` contrôlent le droit de gestion **avant** l'attente `hass.auth.async_get_user`, puis de nouveau après. Rien n'est attendu entre le second contrôle et l'écriture. | Sans le premier contrôle, un compte non administrateur pourrait savoir si un compte HA existe (`invalid_format` ou `unauthorized`). Le second contrôle respecte l'invariant de CA18. |
+| E4 | `membre/creer` et `membre/modifier` contrôlent le droit de gestion **avant** l'attente `hass.auth.async_get_user`, puis de nouveau après. Rien n'est attendu entre le second contrôle et l'écriture. | Sans le premier contrôle, un compte sans droit de gestion (non parent depuis Q1) pourrait savoir si un compte HA existe (`invalid_format` ou `unauthorized`). Le second contrôle respecte l'invariant de CA18. |
 | E5 | Les schémas bornent aussi `couleur`, `icone`, `person` et `prenom` (200 caractères) ainsi que `avatar` (2 000 caractères). Le plan prévoyait un simple `str` pour certains d'entre eux. | Taille des messages bornée. Le format reste contrôlé par `models.py`. |
 | E6 | Une `KanbanError` qui n'est pas dans la table 5.5 sort en `conflict`. | CA13 : aucune erreur de l'intégration ne doit sortir en `home_assistant_error`. Ce cas n'est pas attendu dans une commande (`VersionStockageIncompatible`). |
 | E7 | Un écran partagé sans `au_nom_de` qui tente une action réservée aux parents (valider, modifier…) reçoit le message « choisissez d'abord l'enfant ». | C'est le message prévu par CL9 pour toute écriture de l'écran, même si l'enfant n'aurait pas ce droit non plus. Le code reste `unauthorized`. |
@@ -941,3 +999,22 @@ Le test `test_toutes_les_ecritures_sont_couvertes` (CA19) exclut désormais `asy
 - HA déconseille le retour d'un booléen (discussion d'architecture 1463) et lève une erreur pour les intégrations du cœur. Si cela s'étend un jour aux intégrations personnalisées, lever une `HomeAssistantError` donnera le même état `failed_unload`.
 
 Tests : `test_dechargement_ne_bloque_pas_indefiniment` vérifie l'état `failed_unload`, le message, la fin envoyée aux écouteurs, le refus du rechargement, puis l'écriture tardive. `test_ecriture_va_au_bout_si_la_commande_est_annulee` couvre R2. `test_ajout_devenu_non_conforme_refuse_a_la_soumission`, paramétré sur quatre cas (lié, administrateur, désactivé, supprimé), et `test_ecran_declare_devenu_non_conforme_accepte_a_la_soumission` couvrent R3.
+
+### 9.6 Décisions de l'utilisateur du 28/11/2026
+
+L'utilisateur a tranché les trois questions ouvertes (section 7). Chaque point a au moins un test autorisé et un test refusé.
+
+| # | Ce qui a changé dans le code | Tests |
+|---|---|---|
+| Q1 | `Acteur.administration` vaut « profil parent », sans condition sur `admin_ha` (gardé comme information) ; `verifier_administration` l'utilise, et `moi.administration` suit. Message : « Gestion réservée aux parents. » `verifier_membre_cible` refuse en plus de délier son propre membre de son compte ou de le lier à un autre compte, car un parent non administrateur deviendrait lecteur (CL19). | `test_droits.py` : `test_resoudre_acteur`, `test_administration`, `test_administration_message`, `test_membre_cible_deliaison` ; `test_websocket_api.py::test_moi` ; `test_websocket_droits.py` : `test_gestion_autorisee` (avec `parent`), `test_gestion_refusee` (avec `supervisor`), `test_parent_non_admin_garde_fous` |
+| Q2 | `Ticket.pris_par` (modèle, `as_dict`/`from_dict`, invariant dans `valider`) ; migration 1.1 → 1.2 complétée. Gestionnaire : `async_prendre_ticket`, `async_rendre_ticket`, écriture commune `_async_ecrire_ticket` ; `pris_par` effacé par toute autre écriture des assignés ou du groupe (`async_modifier_ticket`, et `_remplacer_ticket` pour les nettoyages). `droits.verifier_rendu`. Commande `kanban_familial/ticket/rendre` (22 commandes) ; `ticket/prendre` passe par `async_prendre_ticket`. | `test_droits.py` : `test_rendu_autorise`, `test_rendu_refuse` ; `test_manager_p1b.py` : `test_prise_et_rendu`, `test_pris_par_efface_quand_les_assignes_changent`, `test_pris_par_garde_et_nettoyages`, `test_pris_par_refuse_en_entree`, et CA19 étendu aux deux nouvelles écritures ; `test_models.py::test_ticket_pris_par` ; `test_websocket_droits.py` : `test_rendre_autorise`, `test_rendre_refuse`, CL21 avec `pris_par` ; `test_websocket_api.py` : 22 commandes et schéma de `ticket/rendre` ; `test_storage.py` : migration |
+| Q3 | `REGLAGES_PAR_DEFAUT["limite_en_cours_active"] = True` ; la migration 1.1 → 1.2 passe `false` à `true` et garde la limite. Exception `LimiteEnCours`, code `ERR_LIMITE_EN_COURS = "limite_en_cours"` (table 5.5). `droits.verifier_limite_en_cours`, appelée par `ticket/deplacer` et `ticket/prendre` (`websocket._verifier_limite`), sans `await` avant l'écriture. | `test_droits.py` : `test_limite_active_par_defaut`, `test_limite_autorisee_jusqu_a_n`, `test_limite_refusee_au_n_plus_un`, `test_limite_sans_effet`, `test_limite_ticket_a_deux_assignes` ; `test_websocket_droits.py` : `test_limite_en_cours_deplacer`, `test_limite_en_cours_parent_au_dela`, `test_limite_en_cours_reglee_par_un_parent`, `test_limite_en_cours_deux_assignes`, `test_limite_en_cours_prise` ; `test_storage.py` : premier démarrage, `test_migration_1_1_vers_1_2`, `test_migration_1_2_garde_une_limite_reglee`, `test_limite_desactivee_en_1_2_conservee`, idempotence ; `test_models.py` et `test_manager.py` : `test_reglages` (défaut `True`) ; `test_websocket_api.py::test_traduction_des_erreurs` |
+
+Points tranchés au passage, du côté prudent :
+- **Parent et `ticket/rendre`** : permis pour un ticket qu'il a pris lui-même, aux mêmes conditions que l'enfant. C'est la symétrie de la prise ; il n'y gagne aucun droit, puisqu'il a déjà `ticket/assigner`.
+- **« Pas commencé »** = statut `a_faire` au moment du rendu, sans historique. Un ticket pris, mis en cours puis remis à faire peut donc être rendu.
+- **Ordre des contrôles de `ticket/rendre`** : identité de l'acteur, archivage, groupe, ticket pris par quelqu'un, pris par l'acteur, seul assigné, statut. Comme pour la prise, `unauthorized` porte sur qui agit et `conflict` sur l'état du ticket.
+- **Limite et autres enfants** : un enfant ne fait pas dépasser un autre enfant assigné au même ticket ; le message nomme alors l'enfant concerné.
+- **Retour arrière** (R4) : une limite désactivée en 1.2 serait réactivée après un aller-retour par 0.1.0 (5.8).
+
+Le flux d'options (écrans partagés) n'a pas changé : HA le réserve aux administrateurs.
