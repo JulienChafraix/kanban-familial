@@ -458,9 +458,17 @@ async def test_gestion_refusee(kanban: Kanban, nom: str) -> None:
         ("membre/supprimer", {"membre_id": "enfant_1"}),
         ("reglages/modifier", {"enfants_creent_directement": True}),
     ]
+    attendu = {
+        "parent": "Gestion réservée",
+        "tablette": "Depuis un écran partagé, choisissez d'abord l'enfant",
+        "tablette_e1": "Gestion réservée",
+        "enfant_lie": "Gestion réservée",
+        "invite": "Lecture seule",
+    }[nom]
     for commande, champs in commandes:
         erreur = await client.erreur(commande, **champs, **extra)
         _code(erreur, "unauthorized")
+        assert erreur["message"].startswith(attendu), (commande, erreur)
     assert kanban.manager.reglages().enfants_creent_directement is False
     assert len(kanban.manager.membres()) == 4
 

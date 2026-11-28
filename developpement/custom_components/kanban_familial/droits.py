@@ -310,9 +310,16 @@ def verifier_parent(acteur: Acteur, action: str) -> None:
 
 
 def verifier_administration(acteur: Acteur) -> None:
-    """Gestion des membres, groupes, projets et réglages : parent admin HA."""
+    """Gestion des membres, groupes, projets et réglages : parent admin HA.
+
+    Un écran sans enfant choisi reçoit, comme pour toute autre écriture, le
+    message « choisissez d'abord l'enfant » (CL9, E7), même si l'enfant
+    n'aurait pas ce droit non plus.
+    """
     if acteur.profil is Profil.LECTEUR:
         raise NonAutorise(MSG_LECTURE_SEULE)
+    if acteur.profil is Profil.ECRAN:
+        raise NonAutorise(MSG_CHOISIR_ENFANT)
     if not acteur.administration:
         raise NonAutorise(MSG_ADMINISTRATION)
 

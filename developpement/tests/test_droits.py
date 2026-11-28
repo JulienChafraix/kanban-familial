@@ -509,6 +509,21 @@ def test_administration() -> None:
             verifier_administration(acteur)
 
 
+@pytest.mark.parametrize(
+    ("acteur", "message"),
+    [
+        (ECRAN, "choisissez d'abord l'enfant"),
+        (LECTEUR, "Lecture seule"),
+        (ENFANT, "Gestion réservée aux parents administrateurs"),
+        (PARENT_NON_ADMIN, "Gestion réservée aux parents administrateurs"),
+    ],
+)
+def test_administration_message(acteur: Acteur, message: str) -> None:
+    """CL9, E7 : l'écran sans enfant choisi reçoit « choisissez d'abord l'enfant »."""
+    with pytest.raises(NonAutorise, match=message):
+        verifier_administration(acteur)
+
+
 def test_membre_cible() -> None:
     """CL19 : ni se rétrograder en enfant, ni supprimer son propre membre."""
     verifier_membre_cible(PARENT, "parent_a", {"couleur": "#000000"})
