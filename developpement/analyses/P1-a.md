@@ -113,7 +113,7 @@ Décisions qui s'appliquent, avec leur source :
 - **CA10 : Membre.**
   - Champs : `id`, `prenom`, `role`, `couleur`, `avatar`, `person`, `utilisateur_id`.
   - `prenom` est obligatoire et non vide. `role` vaut `parent` ou `enfant`. `couleur` est au format `#rrggbb`.
-  - `avatar` est facultatif. `person` est facultatif, au format `person.<slug>`. `utilisateur_id` est facultatif et unique entre les membres.
+  - `avatar` est facultatif ; s'il est donné, ce ne peut être qu'une icône `mdi:…` ou une URL `https://…`, `/local/…` ou `/api/image/…`, sans caractère de contrôle, guillemet, chevron, parenthèse ni segment `..` (ajouté à la relecture). `person` est facultatif, au format `person.<slug>`. `utilisateur_id` est facultatif et unique entre les membres.
   - L'`id` est un slug unique tiré du prénom (suffixe `_2`, `_3`… en cas de collision) et ne change pas si le prénom change.
 - **CA11 : Groupes.**
   - Les membres des groupes par défaut sont calculés et jamais stockés : `parents` = rôle parent, `enfants` = rôle enfant, `tout_le_monde` = tous.
@@ -320,7 +320,7 @@ Toute la conversion est centralisée ici.
 
 | Classe | Champs (type, défaut) |
 |---|---|
-| `Membre` | `id: str`, `prenom: str`, `role: Role`, `couleur: str`, `avatar: str \| None = None` (None = initiales, sinon URL ou `mdi:…`), `person: str \| None = None`, `utilisateur_id: str \| None = None` |
+| `Membre` | `id: str`, `prenom: str`, `role: Role`, `couleur: str`, `avatar: str \| None = None` (None = initiales, sinon `mdi:…`, `https://…`, `/local/…` ou `/api/image/…` ; voir `valider_avatar`), `person: str \| None = None`, `utilisateur_id: str \| None = None` |
 | `Groupe` | `id: str`, `nom: str`, `regle_auto: RegleAuto \| None = None`, `membres: list[str] = []` (stocké seulement si `regle_auto is None`) |
 | `Projet` | `id: str`, `nom: str`, `icone: str`, `couleur: str`, `archive: bool = False` |
 | `Echeance` | `date: date`, `heure: time \| None = None` |
@@ -505,26 +505,28 @@ jobs:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: developpement } }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with: { python-version: "3.13", cache: pip, cache-dependency-path: developpement/requirements_test.txt }
       - run: pip install -r requirements_test.txt
+      - run: ruff check . && ruff format --check .
       - run: pytest -v
 
   hassfest:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: hassfest sur developpement/
-        run: docker run --rm -v "${{ github.workspace }}/developpement:/github/workspace" ghcr.io/home-assistant/hassfest
+      - uses: actions/checkout@v5
+      - run: mkdir -p "$RUNNER_TEMP/hassfest" && cp -r developpement/custom_components "$RUNNER_TEMP/hassfest/"
+      - name: hassfest sur une copie de custom_components/
+        run: docker run --rm -v "$RUNNER_TEMP/hassfest:/github/workspace" ghcr.io/home-assistant/hassfest
 
   tests-ha-actuelle:
     runs-on: ubuntu-latest
     continue-on-error: true
     defaults: { run: { working-directory: developpement } }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with: { python-version: "3.14" }
       - run: pip install -r requirements_test_ha_actuelle.txt
       - run: pytest -v -p no:respx
@@ -535,7 +537,7 @@ Pourquoi ne pas utiliser l'action `home-assistant/actions/hassfest@master` :
 - Le point d'entrée de l'image cherche les manifestes dans `custom_components/*/manifest.json` et `./manifest.json` du répertoire courant, et sort en erreur s'il n'en trouve aucun (`script/hassfest/docker/entrypoint.sh`).
 - Le répertoire courant est `WORKDIR /github/workspace` (`script/hassfest/docker/Dockerfile`, dépôt `home-assistant/core`).
 
-On monte donc `developpement/` à la place de `/github/workspace` : hassfest y trouve `custom_components/kanban_familial/manifest.json` sans que le code bouge. L'image suit la HA du moment, ce qui correspond aux règles appliquées par HACS et par HA.
+On monte donc une copie de `developpement/custom_components/` (dans `$RUNNER_TEMP/hassfest/`) à la place de `/github/workspace` : hassfest y trouve `custom_components/kanban_familial/manifest.json` sans que le code bouge. *Révisé à la relecture :* la première version montait tout `developpement/`. Les images d'avant août 2026 cherchaient `manifest.json` dans tout le dossier monté, et le panneau (d04, `node_modules/`) en apportera d'autres : la copie isole hassfest de ces fichiers. Les actions sont passées en `checkout@v5` et `setup-python@v6` (Node 24). L'image suit la HA du moment, ce qui correspond aux règles appliquées par HACS et par HA.
 
 `-p no:respx` est recommandé par le README de `pytest-homeassistant`. Les épingles de version (`0.13.316` et `2026.11.3`) sont à mettre à jour à la main. Pas de Dependabot dans ce lot.
 
@@ -593,10 +595,12 @@ Préciser le couple Python/HA retenu et renvoyer au risque R2 pour Windows.
 **R2. Tests sous Windows.**
 - HA ne prend pas Windows en charge officiellement. Une partie de l'outillage de test suppose Linux (modules Unix comme `fcntl`, sockets). Je n'ai pas pu confirmer que `pytest-homeassistant-custom-component` 0.13.316 s'installe et tourne sous Windows.
 - *Hypothèse retenue :* le développeur essaie dans `developpement/.venv`. En cas d'échec à l'installation ou à l'import, la **CI Linux fait foi** pour CA18. Il note l'erreur exacte dans la PR et propose WSL2 pour la suite, sans rien installer sur le système.
+- *Constaté pendant le lot :* les tests tournent sous Windows, au prix de contournements rangés dans `developpement/outils/windows/` et chargés seulement à la demande (`PYTHONPATH=outils/windows … -p shim_windows_pytest`, jamais en CI) : `lru-dict` 1.4.1 au lieu de 1.3.0 (pas de roue Windows cp313), modules `fcntl` et `resource` vides, blocage des sockets de pytest-socket désactivé en local. WSL2 n'a pas été nécessaire. La CI Linux reste la référence, notamment pour la détection d'accès réseau.
 
 **R3. hassfest hors de la racine.**
 - Le montage de `developpement/` dans le conteneur repose sur le `WORKDIR` et le script d'entrée actuels de l'image hassfest, qui ne font pas partie d'une interface documentée.
 - *Hypothèse retenue :* c'est acceptable. Si l'image change, le job échouera bruyamment, sans faux positif. On le reverra en P4 avec le zip HACS.
+- *Révisé à la relecture :* on ne monte plus tout `developpement/`, mais une copie de `developpement/custom_components/` seule (voir l'étape 12), pour que d'autres `manifest.json` (panneau, `node_modules/`) ne soient jamais vus par hassfest. Le job est vert en CI (« Invalid integrations: 0 »).
 
 **R4. Récurrence, champ seulement : collection séparée plutôt que champ imbriqué.**
 - Le brief dit « le champ seulement ». La conception décrit le champ `recurrence` du ticket comme « → Règle de récurrence (facultative), numéro d'occurrence ». La règle survit à chaque carte : une règle, plusieurs tickets successifs.
@@ -610,6 +614,8 @@ Préciser le couple Python/HA retenu et renvoyer au risque R2 pour Windows.
 - Une `person` peut exister sans compte, et un compte sans `person`. La maquette montre aussi un enfant « pas de compte Home Assistant ».
 - Pour les droits (d03), il faut retrouver le membre à partir de l'utilisateur de la connexion WebSocket.
 - *Hypothèse retenue :* deux champs facultatifs. `person` sert à la présence et aux notifications. `utilisateur_id` sert aux droits et est unique. d03 pourra pré-remplir `utilisateur_id` depuis la `person` choisie. Leur existence réelle dans HA n'est pas vérifiée en P1-a : seuls le format et l'unicité le sont.
+
+*Les hypothèses sont numérotées à partir de H3 (il n’y a pas de H1 ni de H2) ; les numéros sont gardés tels quels car le code et les tests les citent (H4, H5…).*
 
 **H3. Projets par défaut.**
 - Le brief cite Quotidien, Maison, Vacances et École sans dire s'il faut les créer d'office.
@@ -625,10 +631,13 @@ Préciser le couple Python/HA retenu et renvoyer au risque R2 pour Windows.
 
 **H6. Membre supprimé et historique.**
 - *Hypothèse retenue :* la suppression nettoie les références actives (assignés, groupes, rotation) mais garde `cree_par` comme trace. L'affichage d'un « ancien membre » relève de d04.
+- *Complété à la relecture :* tant qu'un id est encore cité dans un `cree_par` (ticket ou règle), il n'est **jamais réattribué** : un nouveau membre de même prénom reçoit un autre slug (`enfant_1_2`), sinon il hériterait des tickets de l'ancien et de ses droits en d03. Un id cité nulle part peut resservir. Le format de stockage ne change pas.
+- Si le dernier membre d'une rotation `tour_de_role` est supprimé, la règle est désactivée (`active=False`) ; elle devra être corrigée avant d'être réactivée.
 
 **H7. Rétrogradation de version mineure.**
 - Si des données 1.5 sont chargées par du code 1.1, HA les réécrit en 1.1. Les champs inconnus de `from_dict` seraient alors perdus à la prochaine écriture.
 - *Hypothèse retenue :* c'est acceptable, car une rétrogradation de l'intégration est un cas marginal. C'est le contrat des versions mineures, qui doivent rester rétrocompatibles.
+- *Précisé à la relecture :* HA réécrit le fichier juste après la migration, avant même la validation par l'intégration. Après une rétrogradation puis une remise à niveau, les étapes de migration sont donc rejouées sur des données déjà migrées. D'où deux règles, écrites dans la docstring de `storage.py` : **chaque étape de migration doit être idempotente**, et une version mineure n'ajoute que des champs facultatifs, jamais de valeur d'énumération.
 
 **H8. Fichier de stockage corrompu.** Le comportement de HA face à un JSON illisible n'est pas testé dans ce lot. *Hypothèse retenue :* on se fie au Store de HA. Pas de test dédié.
 
