@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Kanban familial",
+        "description": "Ajouter le Kanban familial à Home Assistant. Les données sont stockées localement et incluses dans les sauvegardes."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Le Kanban familial est déjà configuré. Une seule instance est possible."
+    }
+  }
+}

@@ -1,0 +1,63 @@
+"""CA20 : aucun prénom d'exemple des maquettes dans le code ni dans les tests.
+
+La liste des prénoms à exclure n'existe que dans ce fichier, écrite à l'envers :
+ce fichier peut donc être analysé comme les autres.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+import re
+import unicodedata
+
+RACINE = Path(__file__).parent.parent
+DOSSIERS = (RACINE / "custom_components", RACINE / "tests")
+EXTENSIONS = {".py", ".json", ".yaml", ".yml", ".md", ".txt", ".js", ".ts"}
+
+# Prénoms d'exemple des maquettes : ils ne doivent apparaître nulle part. Ils
+# sont écrits à l'envers pour que ce fichier n'en contienne pas non plus.
+_PRENOMS_A_L_ENVERS = ("erialC", "craM", "aéL", "moT", "sènI")
+PRENOMS_EXCLUS = tuple(p[::-1] for p in _PRENOMS_A_L_ENVERS)
+
+
+def _sans_accents(texte: str) -> str:
+    decompose = unicodedata.normalize("NFKD", texte)
+    return "".join(c for c in decompose if not unicodedata.combining(c)).casefold()
+
+
+MOTIF = re.compile(
+    r"\b(" + "|".join(re.escape(_sans_accents(p)) for p in PRENOMS_EXCLUS) + r")\b"
+)
+
+
+def _fichiers() -> list[Path]:
+    return sorted(
+        chemin
+        for dossier in DOSSIERS
+        for chemin in dossier.rglob("*")
+        if chemin.is_file()
+        and chemin.suffix in EXTENSIONS
+        and "__pycache__" not in chemin.parts
+    )
+
+
+def test_motif_insensible_a_la_casse_et_aux_accents() -> None:
+    """Le motif trouve les variantes et ignore les mots qui ne font que contenir un prénom."""
+    for prenom in PRENOMS_EXCLUS:
+        for texte in (prenom, prenom.upper(), _sans_accents(prenom), f"({prenom}.)"):
+            assert MOTIF.search(_sans_accents(texte)), texte
+    for texte in ("tomate", "marche", "clairement", "Parent A", "Enfant 1"):
+        assert not MOTIF.search(_sans_accents(texte)), texte
+
+
+def test_aucun_prenom_reel() -> None:
+    """Aucun fichier du code ni des tests ne contient un prénom d'exemple."""
+    fichiers = _fichiers()
+    assert fichiers, "aucun fichier analysé"
+    trouves = []
+    for chemin in fichiers:
+        texte = _sans_accents(chemin.read_text(encoding="utf-8"))
+        for numero, ligne in enumerate(texte.splitlines(), start=1):
+            if MOTIF.search(ligne):
+                trouves.append(f"{chemin.relative_to(RACINE)}:{numero}")
+    assert trouves == []

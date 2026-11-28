@@ -1,0 +1,920 @@
+"""Modèle de données du Kanban familial.
+
+Toute la conversion entre les objets Python et le JSON du stockage est ici.
+
+Deux niveaux de contrôle :
+- ``from_dict`` lit un dictionnaire (stockage ou saisie) et vérifie les types,
+  les formats et les valeurs autorisées de chaque champ ;
+- ``valider`` vérifie les règles qui croisent plusieurs champs d'un même objet
+  (motif obligatoire en attente, rotation non vide...).
+
+Le chargement depuis le stockage n'appelle que ``from_dict`` : un état produit
+par un nettoyage de références (une rotation vidée par la suppression d'un
+membre) reste lisible. Les écritures du gestionnaire appellent les deux, puis
+contrôlent les références entre collections (voir manager.py).
+
+Ces fonctions sont pures : elles n'utilisent pas ``hass``.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime, time
+from enum import StrEnum
+import math
+import re
+from typing import Any, Self
+from urllib.parse import unquote
+
+from .const import (
+    REGLAGES_PAR_DEFAUT,
+    BaseRecurrence,
+    ModeQui,
+    Priorite,
+    RegleAuto,
+    Role,
+    Statut,
+    TypeFin,
+)
+from .exceptions import ErreurValidation
+
+# Motifs appliqués avec ``fullmatch`` (``$`` accepterait un saut de ligne
+# final) et chiffres ASCII seulement (``\d`` accepte tous les chiffres Unicode).
+_RE_COULEUR = re.compile(r"#[0-9a-fA-F]{6}")
+_RE_ICONE = re.compile(r"mdi:[a-z0-9-]+")
+_RE_PERSON = re.compile(r"person\.[a-z0-9_]+")
+_RE_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+_RE_HEURE = re.compile(r"[0-9]{2}:[0-9]{2}")
+# Longueurs bornées : int() refuse les chaînes de plus de 4300 chiffres.
+_RE_INTERVALLE = re.compile(r"[0-9]{1,3}")
+_RE_JOUR_MOIS = re.compile(r"-?[0-9]{1,2}")
+_INTERVALLE_MAX = 999
+# Plus grand entier exact en JavaScript (le panneau) et dans un double.
+_ENTIER_MAX = 2**53 - 1
+# Ni espace, ni caractère de contrôle, ni guillemet, ni chevron, ni barre
+# oblique inverse, ni parenthèse (qui fermerait un url(...) dans un style).
+_RE_AVATAR_URL = re.compile(
+    r"""(?:https://|/local/|/api/image/)[^\s\x00-\x1f\x7f"'<>\\()]+"""
+)
+
+_JOURS_RRULE = ("MO", "TU", "WE", "TH", "FR", "SA", "SU")
+_FREQUENCES_RRULE = ("DAILY", "WEEKLY", "MONTHLY")
+
+# ---------------------------------------------------------------------------
+# Validateurs publics
+# ---------------------------------------------------------------------------
+
+
+def valider_couleur(valeur: Any, champ: str = "couleur") -> str:
+    """Vérifie une couleur au format #rrggbb."""
+    if not isinstance(valeur, str) or not _RE_COULEUR.fullmatch(valeur):
+        raise ErreurValidation(
+            f"{champ} : couleur attendue au format #rrggbb, reçu {valeur!r}", champ
+        )
+    return valeur
+
+
+def valider_icone(valeur: Any, champ: str = "icone") -> str:
+    """Vérifie une icône Material Design (mdi:nom-de-l-icone)."""
+    if not isinstance(valeur, str) or not _RE_ICONE.fullmatch(valeur):
+        raise ErreurValidation(
+            f"{champ} : icône attendue au format mdi:nom, reçu {valeur!r}", champ
+        )
+    return valeur
+
+
+def valider_person(valeur: Any, champ: str = "person") -> str:
+    """Vérifie un identifiant d'entité person.<slug>."""
+    if not isinstance(valeur, str) or not _RE_PERSON.fullmatch(valeur):
+        raise ErreurValidation(
+            f"{champ} : entité attendue au format person.<nom>, reçu {valeur!r}",
+            champ,
+        )
+    return valeur
+
+
+def valider_avatar(valeur: Any, champ: str = "avatar") -> str:
+    """Vérifie un avatar : icône mdi:..., URL https://... ou image servie par HA.
+
+    Chemins acceptés côté HA : ``/local/...`` (dossier www) et ``/api/image/...``
+    (images téléversées), sans segment ``..``, même encodé. Tout autre schéma
+    (``javascript:``, ``data:``, ``http:``...) est refusé, l'avatar finissant
+    dans un attribut ``src``.
+    """
+    if isinstance(valeur, str) and valeur.startswith("mdi:"):
+        return valider_icone(valeur, champ)
+    if (
+        not isinstance(valeur, str)
+        or not _RE_AVATAR_URL.fullmatch(valeur)
+        # urlsplit lèverait ValueError sur « https://[x » : découpe à la main.
+        or ".." in unquote(re.split(r"[?#]", valeur, maxsplit=1)[0]).split("/")
+    ):
+        raise ErreurValidation(
+            f"{champ} : icône mdi:..., URL https://..., /local/... ou "
+            f"/api/image/... attendue, reçu {valeur!r}",
+            champ,
+        )
+    return valeur
+
+
+def valider_rrule(
+    regle: Any,
+    base: BaseRecurrence = BaseRecurrence.DATES_FIXES,
+    champ: str = "regle",
+) -> str:
+    """Vérifie une RRULE (RFC 5545) limitée au sous-ensemble des maquettes.
+
+    Clés acceptées : FREQ (DAILY, WEEKLY, MONTHLY), INTERVAL (1 à 999), BYDAY
+    (WEEKLY seulement) et BYMONTHDAY (MONTHLY seulement, 1 à 31 ou -1).
+    COUNT et UNTIL sont refusés : la fin passe par le champ ``fin``.
+    Avec la base ``apres_fin``, BYDAY et BYMONTHDAY sont refusés.
+
+    Les espaces autour des clés, des valeurs et des éléments de liste sont
+    tolérés. Renvoie la forme canonique, celle qui est stockée : majuscules,
+    sans espaces, clés dans l'ordre FREQ, INTERVAL, BYDAY, BYMONTHDAY, entiers
+    sans zéro de tête, jours dans l'ordre de la semaine ou du mois.
+    """
+
+    def erreur(message: str) -> ErreurValidation:
+        return ErreurValidation(f"{champ} : {message}", champ)
+
+    if not isinstance(regle, str) or not regle.strip():
+        raise erreur("règle de récurrence vide")
+    parties: dict[str, str] = {}
+    for morceau in regle.strip().upper().split(";"):
+        cle, egal, valeur = morceau.partition("=")
+        cle, valeur = cle.strip(), valeur.strip()
+        if not egal or not cle or not valeur:
+            raise erreur(f"élément mal formé {morceau!r}")
+        if cle in parties:
+            raise erreur(f"clé {cle} en double")
+        if cle in ("COUNT", "UNTIL"):
+            raise erreur(f"{cle} refusé : la fin se règle avec le champ fin")
+        if cle not in ("FREQ", "INTERVAL", "BYDAY", "BYMONTHDAY"):
+            raise erreur(f"clé {cle} non prise en charge")
+        parties[cle] = valeur
+
+    freq = parties.get("FREQ")
+    if freq is None:
+        raise erreur("FREQ est obligatoire")
+    if freq not in _FREQUENCES_RRULE:
+        raise erreur(f"FREQ={freq} non pris en charge (DAILY, WEEKLY ou MONTHLY)")
+    canonique = [f"FREQ={freq}"]
+
+    if "INTERVAL" in parties:
+        intervalle = parties["INTERVAL"]
+        if (
+            not _RE_INTERVALLE.fullmatch(intervalle)
+            or not 1 <= int(intervalle) <= _INTERVALLE_MAX
+        ):
+            raise erreur(
+                f"INTERVAL doit être un entier de 1 à {_INTERVALLE_MAX}, "
+                f"reçu {intervalle!r}"
+            )
+        canonique.append(f"INTERVAL={int(intervalle)}")
+
+    if "BYDAY" in parties:
+        if freq != "WEEKLY":
+            raise erreur("BYDAY n'est permis qu'avec FREQ=WEEKLY")
+        jours = [jour.strip() for jour in parties["BYDAY"].split(",")]
+        if any(jour not in _JOURS_RRULE for jour in jours):
+            raise erreur(f"BYDAY invalide {parties['BYDAY']!r} (MO à SU)")
+        if len(set(jours)) != len(jours):
+            raise erreur("BYDAY contient un jour en double")
+        jours.sort(key=_JOURS_RRULE.index)
+        canonique.append(f"BYDAY={','.join(jours)}")
+
+    if "BYMONTHDAY" in parties:
+        if freq != "MONTHLY":
+            raise erreur("BYMONTHDAY n'est permis qu'avec FREQ=MONTHLY")
+        jours_mois: list[int] = []
+        for texte_jour in parties["BYMONTHDAY"].split(","):
+            jour = texte_jour.strip()
+            if not _RE_JOUR_MOIS.fullmatch(jour) or not (
+                1 <= int(jour) <= 31 or int(jour) == -1
+            ):
+                raise erreur(f"BYMONTHDAY invalide {jour!r} (1 à 31 ou -1)")
+            jours_mois.append(int(jour))
+        if len(set(jours_mois)) != len(jours_mois):
+            raise erreur("BYMONTHDAY contient un jour en double")
+        # -1 (dernier jour du mois) après les jours numérotés.
+        jours_mois.sort(key=lambda jour: (jour < 0, jour))
+        canonique.append(f"BYMONTHDAY={','.join(map(str, jours_mois))}")
+
+    if base == BaseRecurrence.APRES_FIN and (
+        "BYDAY" in parties or "BYMONTHDAY" in parties
+    ):
+        raise erreur(
+            "BYDAY et BYMONTHDAY sont refusés avec la base apres_fin",
+        )
+    return ";".join(canonique)
+
+
+def nettoyer_etiquettes(valeur: Any, champ: str = "etiquettes") -> list[str]:
+    """Retire les espaces autour des étiquettes et les dédoublonne dans l'ordre."""
+    if valeur is None:
+        return []
+    if isinstance(valeur, str) or not isinstance(valeur, Iterable):
+        raise ErreurValidation(f"{champ} : liste attendue", champ)
+    resultat: list[str] = []
+    for etiquette in valeur:
+        if not isinstance(etiquette, str) or not etiquette.strip():
+            raise ErreurValidation(f"{champ} : étiquette vide", champ)
+        propre = etiquette.strip()
+        if propre not in resultat:
+            resultat.append(propre)
+    return resultat
+
+
+# ---------------------------------------------------------------------------
+# Conversions de champs (lisent la valeur native ou sa forme JSON)
+# ---------------------------------------------------------------------------
+
+
+def _texte(valeur: Any, champ: str) -> str:
+    """Texte obligatoire, non vide, sans espaces autour."""
+    if not isinstance(valeur, str) or not valeur.strip():
+        raise ErreurValidation(f"{champ} : texte obligatoire", champ)
+    return valeur.strip()
+
+
+def _texte_libre(valeur: Any, champ: str) -> str:
+    """Texte qui peut être vide (description)."""
+    if valeur is None:
+        return ""
+    if not isinstance(valeur, str):
+        raise ErreurValidation(f"{champ} : texte attendu", champ)
+    return valeur
+
+
+def _texte_facultatif(valeur: Any, champ: str) -> str | None:
+    """Texte facultatif : None ou une chaîne vide valent « absent »."""
+    if valeur is None or valeur == "":
+        return None
+    return _texte(valeur, champ)
+
+
+def _identifiant(valeur: Any, champ: str = "id") -> str:
+    if not isinstance(valeur, str) or not valeur:
+        raise ErreurValidation(f"{champ} : identifiant attendu", champ)
+    return valeur
+
+
+def _identifiant_facultatif(valeur: Any, champ: str) -> str | None:
+    if valeur is None or valeur == "":
+        return None
+    return _identifiant(valeur, champ)
+
+
+def _enum[E: StrEnum](cls: type[E], valeur: Any, champ: str) -> E:
+    try:
+        return cls(valeur)
+    except ValueError:
+        permis = ", ".join(membre.value for membre in cls)
+        raise ErreurValidation(
+            f"{champ} : valeur {valeur!r} hors liste ({permis})", champ
+        ) from None
+
+
+def _booleen(valeur: Any, champ: str) -> bool:
+    if not isinstance(valeur, bool):
+        raise ErreurValidation(f"{champ} : booléen attendu", champ)
+    return valeur
+
+
+def _entier(valeur: Any, champ: str, minimum: int | None = None) -> int:
+    """Entier natif, au plus ``_ENTIER_MAX`` (sérialisable et exact côté panneau)."""
+    if isinstance(valeur, bool) or not isinstance(valeur, int):
+        raise ErreurValidation(f"{champ} : entier attendu, reçu {valeur!r}", champ)
+    if minimum is not None and valeur < minimum:
+        raise ErreurValidation(f"{champ} : entier >= {minimum} attendu", champ)
+    if valeur > _ENTIER_MAX:
+        raise ErreurValidation(f"{champ} : entier <= {_ENTIER_MAX} attendu", champ)
+    return valeur
+
+
+def _nombre(valeur: Any, champ: str) -> float:
+    if isinstance(valeur, bool) or not isinstance(valeur, int | float):
+        raise ErreurValidation(f"{champ} : nombre attendu", champ)
+    try:
+        nombre = float(valeur)
+    except OverflowError:
+        # Entier trop grand pour un double (10**400...).
+        raise ErreurValidation(f"{champ} : nombre fini attendu", champ) from None
+    if not math.isfinite(nombre):
+        raise ErreurValidation(f"{champ} : nombre fini attendu", champ)
+    return nombre
+
+
+def _date(valeur: Any, champ: str) -> date:
+    if isinstance(valeur, datetime):
+        raise ErreurValidation(f"{champ} : date sans heure attendue", champ)
+    if isinstance(valeur, date):
+        return valeur
+    if isinstance(valeur, str) and _RE_DATE.fullmatch(valeur):
+        try:
+            return date.fromisoformat(valeur)
+        except ValueError:
+            pass
+    raise ErreurValidation(
+        f"{champ} : date attendue au format AAAA-MM-JJ, reçu {valeur!r}", champ
+    )
+
+
+def _date_facultative(valeur: Any, champ: str) -> date | None:
+    return None if valeur is None else _date(valeur, champ)
+
+
+def _heure(valeur: Any, champ: str) -> time:
+    if isinstance(valeur, time):
+        return time(valeur.hour, valeur.minute)
+    if isinstance(valeur, str) and _RE_HEURE.fullmatch(valeur):
+        try:
+            return time.fromisoformat(valeur)
+        except ValueError:
+            pass
+    raise ErreurValidation(
+        f"{champ} : heure attendue au format HH:MM, reçu {valeur!r}", champ
+    )
+
+
+def _heure_facultative(valeur: Any, champ: str) -> time | None:
+    return None if valeur is None else _heure(valeur, champ)
+
+
+def _horodatage(valeur: Any, champ: str) -> datetime:
+    if isinstance(valeur, str):
+        try:
+            valeur = datetime.fromisoformat(valeur)
+        except ValueError:
+            raise ErreurValidation(
+                f"{champ} : horodatage ISO 8601 attendu, reçu {valeur!r}", champ
+            ) from None
+    if not isinstance(valeur, datetime):
+        raise ErreurValidation(f"{champ} : horodatage attendu", champ)
+    if valeur.tzinfo is None:
+        return valeur.replace(tzinfo=UTC)
+    return valeur.astimezone(UTC)
+
+
+def _horodatage_facultatif(valeur: Any, champ: str) -> datetime | None:
+    return None if valeur is None else _horodatage(valeur, champ)
+
+
+def _liste_ids(valeur: Any, champ: str, *, retirer_doublons: bool) -> list[str]:
+    """Liste d'identifiants ; doublons retirés ou refusés selon le cas."""
+    if valeur is None:
+        return []
+    if isinstance(valeur, str) or not isinstance(valeur, Iterable):
+        raise ErreurValidation(f"{champ} : liste attendue", champ)
+    resultat: list[str] = []
+    for element in valeur:
+        ident = _identifiant(element, champ)
+        if ident in resultat:
+            if retirer_doublons:
+                continue
+            raise ErreurValidation(f"{champ} : {ident} en double", champ)
+        resultat.append(ident)
+    return resultat
+
+
+def _dict(valeur: Any, champ: str) -> Mapping[str, Any]:
+    if not isinstance(valeur, Mapping):
+        raise ErreurValidation(f"{champ} : objet attendu", champ)
+    return valeur
+
+
+def _iso(valeur: date | datetime | None) -> str | None:
+    return None if valeur is None else valeur.isoformat()
+
+
+def _hhmm(valeur: time | None) -> str | None:
+    return None if valeur is None else valeur.strftime("%H:%M")
+
+
+def _figer(objet: Any, *champs: str) -> None:
+    """Convertit en tuples les champs listes d'une dataclass gelée.
+
+    Les objets renvoyés par le gestionnaire sont ses objets internes : une
+    liste modifiable en place (``ticket.assignes.append(...)``) contournerait
+    la validation et l'écriture.
+    """
+    for champ in champs:
+        object.__setattr__(objet, champ, tuple(getattr(objet, champ)))
+
+
+# ---------------------------------------------------------------------------
+# Classes du modèle
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Membre:
+    """Un membre de la famille."""
+
+    id: str
+    prenom: str
+    role: Role
+    couleur: str
+    # None : initiales ; sinon une URL ou une icône mdi:...
+    avatar: str | None = None
+    person: str | None = None
+    utilisateur_id: str | None = None
+
+    @classmethod
+    def from_dict(cls, d: Mapping[str, Any]) -> Self:
+        """Lit un membre."""
+        d = _dict(d, "membre")
+        person = _texte_facultatif(d.get("person"), "person")
+        avatar = _texte_facultatif(d.get("avatar"), "avatar")
+        return cls(
+            id=_identifiant(d.get("id")),
+            prenom=_texte(d.get("prenom"), "prenom"),
+            role=_enum(Role, d.get("role"), "role"),
+            couleur=valider_couleur(d.get("couleur")),
+            avatar=None if avatar is None else valider_avatar(avatar),
+            person=None if person is None else valider_person(person),
+            utilisateur_id=_texte_facultatif(d.get("utilisateur_id"), "utilisateur_id"),
+        )
+
+    def as_dict(self) -> dict[str, Any]:
+        """Forme JSON du membre."""
+        return {
+            "id": self.id,
+            "prenom": self.prenom,
+            "role": self.role.value,
+            "couleur": self.couleur,
+            "avatar": self.avatar,
+            "person": self.person,
+            "utilisateur_id": self.utilisateur_id,
+        }
+
+    def valider(self) -> None:
+        """Aucune règle croisée pour un membre."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Groupe:
+    """Un groupe de membres.
+
+    Les groupes par défaut ont une ``regle_auto`` : leurs membres sont calculés
+    à partir du rôle et ne sont jamais stockés. Un groupe libre (sans règle)
+    stocke une liste explicite de membres.
+    """
+
+    id: str
+    nom: str
+    regle_auto: RegleAuto | None = None
+    membres: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        """Fige les listes en tuples."""
+        _figer(self, "membres")
+
+    @classmethod
+    def from_dict(cls, d: Mapping[str, Any]) -> Self:
+        """Lit un groupe."""
+        d = _dict(d, "groupe")
+        regle = d.get("regle_auto")
+        regle_auto = None if regle is None else _enum(RegleAuto, regle, "regle_auto")
+        return cls(
+            id=_identifiant(d.get("id")),
+            nom=_texte(d.get("nom"), "nom"),
+            regle_auto=regle_auto,
+            membres=()
+            if regle_auto is not None
+            else _liste_ids(d.get("membres"), "membres", retirer_doublons=True),
+        )
+
+    def as_dict(self) -> dict[str, Any]:
+        """Forme JSON du groupe (sans liste de membres s'il est calculé)."""
+        resultat: dict[str, Any] = {
+            "id": self.id,
+            "nom": self.nom,
+            "regle_auto": None if self.regle_auto is None else self.regle_auto.value,
+        }
+        if self.regle_auto is None:
+            resultat["membres"] = list(self.membres)
+        return resultat
+
+    def valider(self) -> None:
+        """Aucune règle croisée pour un groupe."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Projet:
+    """Un projet (quotidien, maison...)."""
+
+    id: str
+    nom: str
+    icone: str
+    couleur: str
+    archive: bool = False
+
+    @classmethod
+    def from_dict(cls, d: Mapping[str, Any]) -> Self:
+        """Lit un projet."""
+        d = _dict(d, "projet")
+        return cls(
+            id=_identifiant(d.get("id")),
+            nom=_texte(d.get("nom"), "nom"),
+            icone=valider_icone(d.get("icone")),
+            couleur=valider_couleur(d.get("couleur")),
+            archive=_booleen(d.get("archive", False), "archive"),
+        )
+
+    def as_dict(self) -> dict[str, Any]:
+        """Forme JSON du projet."""
+        return {
+            "id": self.id,
+            "nom": self.nom,
+            "icone": self.icone,
+            "couleur": self.couleur,
+            "archive": self.archive,
+        }
+
+    def valider(self) -> None:
+        """Aucune règle croisée pour un projet."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Echeance:
+    """Échéance d'un ticket : une date, avec une heure facultative."""
+
+    date: date
+    heure: time | None = None
+
+    @classmethod
+    def lire(cls, valeur: Any, champ: str = "echeance") -> Self | None:
+        """Lit une échéance (objet, dictionnaire ou None)."""
+        if valeur is None or isinstance(valeur, cls):
+            return valeur
+        d = _dict(valeur, champ)
+        if d.get("date") is None:
+            if d.get("heure") is not None:
+                raise ErreurValidation(f"{champ} : heure sans date", champ)
+            raise ErreurValidation(f"{champ} : date obligatoire", champ)
+        return cls(
+            date=_date(d["date"], f"{champ}.date"),
+            heure=_heure_facultative(d.get("heure"), f"{champ}.heure"),
+        )
+
+    def as_dict(self) -> dict[str, Any]:
+        """Forme JSON de l'échéance."""
+        return {"date": _iso(self.date), "heure": _hhmm(self.heure)}
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Attente:
+    """Mise en attente d'un ticket : motif obligatoire, relance facultative."""
+
+    motif: str
+    relance_le: date | None = None
+
+    @classmethod
+    def lire(cls, valeur: Any, champ: str = "attente") -> Self | None:
+        """Lit une attente (objet, dictionnaire ou None)."""
+        if valeur is None or isinstance(valeur, cls):
+            return valeur
+        d = _dict(valeur, champ)
+        return cls(
+            motif=_texte(d.get("motif"), f"{champ}.motif"),
+            relance_le=_date_facultative(d.get("relance_le"), f"{champ}.relance_le"),
+        )
+
+    def as_dict(self) -> dict[str, Any]:
+        """Forme JSON de l'attente."""
+        return {"motif": self.motif, "relance_le": _iso(self.relance_le)}
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Ticket:
+    """Un ticket du tableau."""
+
+    id: str
+    titre: str
+    description: str = ""
+    projet: str
+    statut: Statut = Statut.A_FAIRE
+    assignes: tuple[str, ...] = ()
+    groupe: str | None = None
+    priorite: Priorite = Priorite.NORMALE
+    echeance: Echeance | None = None
+    etiquettes: tuple[str, ...] = ()
+    attente: Attente | None = None
+    ordre: float
+    recurrence_id: str | None = None
+    occurrence: int | None = None
+    cree_par: str | None = None
+    cree_le: datetime
+    maj_le: datetime
+    fait_le: datetime | None = None
+
+    def __post_init__(self) -> None:
+        """Fige les listes en tuples."""
+        _figer(self, "assignes", "etiquettes")
+
+    @classmethod
+    def from_dict(cls, d: Mapping[str, Any]) -> Self:
+        """Lit un ticket."""
+        d = _dict(d, "ticket")
+        occurrence = d.get("occurrence")
+        return cls(
+            id=_identifiant(d.get("id")),
+            titre=_texte(d.get("titre"), "titre"),
+            description=_texte_libre(d.get("description"), "description"),
+            projet=_identifiant(d.get("projet"), "projet"),
+            statut=_enum(Statut, d.get("statut", Statut.A_FAIRE), "statut"),
+            assignes=_liste_ids(d.get("assignes"), "assignes", retirer_doublons=False),
+            groupe=_identifiant_facultatif(d.get("groupe"), "groupe"),
+            priorite=_enum(Priorite, d.get("priorite", Priorite.NORMALE), "priorite"),
+            echeance=Echeance.lire(d.get("echeance")),
+            etiquettes=nettoyer_etiquettes(d.get("etiquettes")),
+            attente=Attente.lire(d.get("attente")),
+            ordre=_nombre(d.get("ordre"), "ordre"),
+            recurrence_id=_identifiant_facultatif(
+                d.get("recurrence_id"), "recurrence_id"
+            ),
+            occurrence=None
+            if occurrence is None
+            else _entier(occurrence, "occurrence", minimum=1),
+            cree_par=_identifiant_facultatif(d.get("cree_par"), "cree_par"),
+            cree_le=_horodatage(d.get("cree_le"), "cree_le"),
+            maj_le=_horodatage(d.get("maj_le"), "maj_le"),
+            fait_le=_horodatage_facultatif(d.get("fait_le"), "fait_le"),
+        )
+
+    def as_dict(self) -> dict[str, Any]:
+        """Forme JSON du ticket."""
+        return {
+            "id": self.id,
+            "titre": self.titre,
+            "description": self.description,
+            "projet": self.projet,
+            "statut": self.statut.value,
+            "assignes": list(self.assignes),
+            "groupe": self.groupe,
+            "priorite": self.priorite.value,
+            "echeance": None if self.echeance is None else self.echeance.as_dict(),
+            "etiquettes": list(self.etiquettes),
+            "attente": None if self.attente is None else self.attente.as_dict(),
+            "ordre": self.ordre,
+            "recurrence_id": self.recurrence_id,
+            "occurrence": self.occurrence,
+            "cree_par": self.cree_par,
+            "cree_le": _iso(self.cree_le),
+            "maj_le": _iso(self.maj_le),
+            "fait_le": _iso(self.fait_le),
+        }
+
+    def valider(self) -> None:
+        """Règles croisées : motif en attente, occurrence liée à une règle."""
+        if self.statut == Statut.EN_ATTENTE and self.attente is None:
+            raise ErreurValidation(
+                "attente : un motif est obligatoire pour le statut en_attente",
+                "attente",
+            )
+        if self.statut != Statut.EN_ATTENTE and self.attente is not None:
+            raise ErreurValidation(
+                "attente : seul un ticket en_attente peut avoir un motif", "attente"
+            )
+        if self.occurrence is not None and self.recurrence_id is None:
+            raise ErreurValidation(
+                "occurrence : un numéro d'occurrence demande une règle de récurrence",
+                "occurrence",
+            )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class QuiRecurrence:
+    """Qui fait une tâche récurrente."""
+
+    mode: ModeQui
+    # Ordre de rotation pour tour_de_role.
+    membres: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        """Fige les listes en tuples."""
+        _figer(self, "membres")
+
+    @classmethod
+    def lire(cls, valeur: Any, champ: str = "qui") -> Self:
+        """Lit le « qui » d'une règle."""
+        if isinstance(valeur, cls):
+            return valeur
+        d = _dict(valeur, champ)
+        return cls(
+            mode=_enum(ModeQui, d.get("mode"), f"{champ}.mode"),
+            membres=_liste_ids(
+                d.get("membres"), f"{champ}.membres", retirer_doublons=False
+            ),
+        )
+
+    def as_dict(self) -> dict[str, Any]:
+        """Forme JSON."""
+        return {"mode": self.mode.value, "membres": list(self.membres)}
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class FinRecurrence:
+    """Fin d'une règle : jamais, à une date, ou après un nombre de fois."""
+
+    type: TypeFin = TypeFin.JAMAIS
+    date: date | None = None
+    nombre: int | None = None
+
+    @classmethod
+    def lire(cls, valeur: Any, champ: str = "fin") -> Self:
+        """Lit la fin d'une règle ; les champs sans objet sont remis à None."""
+        if valeur is None:
+            return cls()
+        if isinstance(valeur, cls):
+            return valeur
+        d = _dict(valeur, champ)
+        type_fin = _enum(TypeFin, d.get("type", TypeFin.JAMAIS), f"{champ}.type")
+        date_fin = d.get("date") if type_fin == TypeFin.LE else None
+        nombre = d.get("nombre") if type_fin == TypeFin.APRES else None
+        return cls(
+            type=type_fin,
+            date=_date_facultative(date_fin, f"{champ}.date"),
+            nombre=None
+            if nombre is None
+            else _entier(nombre, f"{champ}.nombre", minimum=1),
+        )
+
+    def as_dict(self) -> dict[str, Any]:
+        """Forme JSON."""
+        return {"type": self.type.value, "date": _iso(self.date), "nombre": self.nombre}
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ModeleTicket:
+    """Modèle des tickets créés par une règle de récurrence."""
+
+    titre: str
+    projet: str
+    description: str = ""
+    priorite: Priorite = Priorite.NORMALE
+    etiquettes: tuple[str, ...] = ()
+    groupe: str | None = None
+    heure: time | None = None
+
+    def __post_init__(self) -> None:
+        """Fige les listes en tuples."""
+        _figer(self, "etiquettes")
+
+    @classmethod
+    def lire(cls, valeur: Any, champ: str = "modele") -> Self:
+        """Lit un modèle de ticket."""
+        if isinstance(valeur, cls):
+            return valeur
+        d = _dict(valeur, champ)
+        return cls(
+            titre=_texte(d.get("titre"), f"{champ}.titre"),
+            projet=_identifiant(d.get("projet"), f"{champ}.projet"),
+            description=_texte_libre(d.get("description"), f"{champ}.description"),
+            priorite=_enum(
+                Priorite, d.get("priorite", Priorite.NORMALE), f"{champ}.priorite"
+            ),
+            etiquettes=nettoyer_etiquettes(d.get("etiquettes"), f"{champ}.etiquettes"),
+            groupe=_identifiant_facultatif(d.get("groupe"), f"{champ}.groupe"),
+            heure=_heure_facultative(d.get("heure"), f"{champ}.heure"),
+        )
+
+    def as_dict(self) -> dict[str, Any]:
+        """Forme JSON."""
+        return {
+            "titre": self.titre,
+            "projet": self.projet,
+            "description": self.description,
+            "priorite": self.priorite.value,
+            "etiquettes": list(self.etiquettes),
+            "groupe": self.groupe,
+            "heure": _hhmm(self.heure),
+        }
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class RegleRecurrence:
+    """Règle d'une tâche récurrente. Aucune occurrence n'est générée en P1-a."""
+
+    id: str
+    regle: str
+    debut: date
+    base: BaseRecurrence = BaseRecurrence.DATES_FIXES
+    qui: QuiRecurrence
+    fin: FinRecurrence = field(default_factory=FinRecurrence)
+    modele: ModeleTicket
+    derniere_occurrence: int = 0
+    active: bool = True
+    cree_par: str | None = None
+    cree_le: datetime
+    maj_le: datetime
+
+    @classmethod
+    def from_dict(cls, d: Mapping[str, Any]) -> Self:
+        """Lit une règle (la RRULE n'est contrôlée que par ``valider``)."""
+        d = _dict(d, "recurrence")
+        regle = d.get("regle")
+        if not isinstance(regle, str) or not regle.strip():
+            raise ErreurValidation("regle : règle de récurrence vide", "regle")
+        return cls(
+            id=_identifiant(d.get("id")),
+            regle=regle.strip().upper(),
+            debut=_date(d.get("debut"), "debut"),
+            base=_enum(
+                BaseRecurrence, d.get("base", BaseRecurrence.DATES_FIXES), "base"
+            ),
+            qui=QuiRecurrence.lire(d.get("qui")),
+            fin=FinRecurrence.lire(d.get("fin")),
+            modele=ModeleTicket.lire(d.get("modele")),
+            derniere_occurrence=_entier(
+                d.get("derniere_occurrence", 0), "derniere_occurrence", minimum=0
+            ),
+            active=_booleen(d.get("active", True), "active"),
+            cree_par=_identifiant_facultatif(d.get("cree_par"), "cree_par"),
+            cree_le=_horodatage(d.get("cree_le"), "cree_le"),
+            maj_le=_horodatage(d.get("maj_le"), "maj_le"),
+        )
+
+    def as_dict(self) -> dict[str, Any]:
+        """Forme JSON de la règle."""
+        return {
+            "id": self.id,
+            "regle": self.regle,
+            "debut": _iso(self.debut),
+            "base": self.base.value,
+            "qui": self.qui.as_dict(),
+            "fin": self.fin.as_dict(),
+            "modele": self.modele.as_dict(),
+            "derniere_occurrence": self.derniere_occurrence,
+            "active": self.active,
+            "cree_par": self.cree_par,
+            "cree_le": _iso(self.cree_le),
+            "maj_le": _iso(self.maj_le),
+        }
+
+    def valider(self) -> None:
+        """Règles croisées : RRULE selon la base, rotation, fin."""
+        valider_rrule(self.regle, self.base)
+        if self.qui.mode == ModeQui.TOUR_DE_ROLE and not self.qui.membres:
+            raise ErreurValidation(
+                "qui.membres : le tour de rôle demande au moins un membre",
+                "qui.membres",
+            )
+        if self.fin.type == TypeFin.LE and self.fin.date is None:
+            raise ErreurValidation("fin.date : date de fin obligatoire", "fin.date")
+        if self.fin.type == TypeFin.APRES and self.fin.nombre is None:
+            raise ErreurValidation(
+                "fin.nombre : nombre de fois obligatoire (>= 1)", "fin.nombre"
+            )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Reglages:
+    """Réglages visibles dans les paramètres.
+
+    Seuls les réglages sont stockés en P1-a : leur effet (archivage, limite
+    d'en-cours, boîte à idées) viendra en P2 et P3.
+    """
+
+    boite_a_idees: bool = REGLAGES_PAR_DEFAUT["boite_a_idees"]
+    enfants_creent_directement: bool = REGLAGES_PAR_DEFAUT["enfants_creent_directement"]
+    limite_en_cours_active: bool = REGLAGES_PAR_DEFAUT["limite_en_cours_active"]
+    limite_en_cours: int = REGLAGES_PAR_DEFAUT["limite_en_cours"]
+    archiver_fait: bool = REGLAGES_PAR_DEFAUT["archiver_fait"]
+    archiver_fait_apres_jours: int = REGLAGES_PAR_DEFAUT["archiver_fait_apres_jours"]
+
+    @classmethod
+    def from_dict(cls, d: Mapping[str, Any] | None) -> Self:
+        """Lit les réglages ; une clé manquante prend sa valeur par défaut."""
+        d = {**REGLAGES_PAR_DEFAUT, **_dict(d or {}, "reglages")}
+        return cls(
+            boite_a_idees=_booleen(d["boite_a_idees"], "boite_a_idees"),
+            enfants_creent_directement=_booleen(
+                d["enfants_creent_directement"], "enfants_creent_directement"
+            ),
+            limite_en_cours_active=_booleen(
+                d["limite_en_cours_active"], "limite_en_cours_active"
+            ),
+            limite_en_cours=_entier(d["limite_en_cours"], "limite_en_cours", 1),
+            archiver_fait=_booleen(d["archiver_fait"], "archiver_fait"),
+            archiver_fait_apres_jours=_entier(
+                d["archiver_fait_apres_jours"], "archiver_fait_apres_jours", 1
+            ),
+        )
+
+    def as_dict(self) -> dict[str, Any]:
+        """Forme JSON des réglages."""
+        return {
+            "boite_a_idees": self.boite_a_idees,
+            "enfants_creent_directement": self.enfants_creent_directement,
+            "limite_en_cours_active": self.limite_en_cours_active,
+            "limite_en_cours": self.limite_en_cours,
+            "archiver_fait": self.archiver_fait,
+            "archiver_fait_apres_jours": self.archiver_fait_apres_jours,
+        }
+
+    def valider(self) -> None:
+        """Aucune règle croisée pour les réglages."""
