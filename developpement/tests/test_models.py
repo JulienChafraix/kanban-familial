@@ -255,6 +255,8 @@ def test_membre_aller_retour() -> None:
         "https://exemple.test/avatar.png",
         "/local/avatars/enfant_1.png",
         "/api/image/serve/0123abcd/512x512",
+        "/local/avatars/enfant..1.png",
+        "https://exemple.test/a.png?v=..",
     ],
 )
 def test_avatar_accepte(avatar: str) -> None:
@@ -275,6 +277,16 @@ def test_avatar_accepte(avatar: str) -> None:
         "https://exemple.test/a b.png",
         "https://",
         42,
+        # Caractères de contrôle, parenthèses et remontée de dossier.
+        "https://exemple.test/a\x00b.png",
+        "https://exemple.test/a\x7fb.png",
+        "https://exemple.test/a\x1bb.png",
+        "https://exemple.test/a).png",
+        "https://exemple.test/(a.png",
+        "/local/../secrets.yaml",
+        "/local/avatars/../../secrets.yaml",
+        "/local/%2e%2e/secrets.yaml",
+        "/api/image/..",
     ],
 )
 def test_avatar_refuse(avatar: Any) -> None:

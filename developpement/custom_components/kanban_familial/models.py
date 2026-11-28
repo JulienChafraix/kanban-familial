@@ -25,6 +25,7 @@ from enum import StrEnum
 import math
 import re
 from typing import Any, Self
+from urllib.parse import unquote
 
 from .const import (
     REGLAGES_PAR_DEFAUT,
@@ -51,8 +52,11 @@ _RE_JOUR_MOIS = re.compile(r"-?[0-9]{1,2}")
 _INTERVALLE_MAX = 999
 # Plus grand entier exact en JavaScript (le panneau) et dans un double.
 _ENTIER_MAX = 2**53 - 1
-# Ni espace, ni guillemet, ni chevron, ni barre oblique inverse.
-_RE_AVATAR_URL = re.compile(r"""(?:https://|/local/|/api/image/)[^\s"'<>\\]+""")
+# Ni espace, ni caractère de contrôle, ni guillemet, ni chevron, ni barre
+# oblique inverse, ni parenthèse (qui fermerait un url(...) dans un style).
+_RE_AVATAR_URL = re.compile(
+    r"""(?:https://|/local/|/api/image/)[^\s\x00-\x1f\x7f"'<>\\()]+"""
+)
 
 _JOURS_RRULE = ("MO", "TU", "WE", "TH", "FR", "SA", "SU")
 _FREQUENCES_RRULE = ("DAILY", "WEEKLY", "MONTHLY")
@@ -94,12 +98,18 @@ def valider_avatar(valeur: Any, champ: str = "avatar") -> str:
     """Vérifie un avatar : icône mdi:..., URL https://... ou image servie par HA.
 
     Chemins acceptés côté HA : ``/local/...`` (dossier www) et ``/api/image/...``
-    (images téléversées). Tout autre schéma (``javascript:``, ``data:``,
-    ``http:``...) est refusé, l'avatar finissant dans un attribut ``src``.
+    (images téléversées), sans segment ``..``, même encodé. Tout autre schéma
+    (``javascript:``, ``data:``, ``http:``...) est refusé, l'avatar finissant
+    dans un attribut ``src``.
     """
     if isinstance(valeur, str) and valeur.startswith("mdi:"):
         return valider_icone(valeur, champ)
-    if not isinstance(valeur, str) or not _RE_AVATAR_URL.fullmatch(valeur):
+    if (
+        not isinstance(valeur, str)
+        or not _RE_AVATAR_URL.fullmatch(valeur)
+        # urlsplit lèverait ValueError sur « https://[x » : découpe à la main.
+        or ".." in unquote(re.split(r"[?#]", valeur, maxsplit=1)[0]).split("/")
+    ):
         raise ErreurValidation(
             f"{champ} : icône mdi:..., URL https://..., /local/... ou "
             f"/api/image/... attendue, reçu {valeur!r}",
