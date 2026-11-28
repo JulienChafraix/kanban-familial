@@ -17,18 +17,19 @@ L'API WebSocket, le panneau, les entités et la génération des tâches récurr
 
 ## Lancer les tests
 
-Versions de référence : **Python 3.13** et `pytest-homeassistant-custom-component==0.13.316`, qui épingle **HA 2026.2.3**, la dernière version de HA compatible avec Python 3.13. Voir `analyses/P1-a.md`, risque R1.
+Versions de référence : **Python 3.14** (au moins 3.14.2) et `pytest-homeassistant==2026.11.3`, le paquet de test officiel de Home Assistant, qui épingle **HA 2026.11.3**. Voir `analyses/P1-a.md`, risque R1.
 
-La CI (GitHub Actions, `.github/workflows/ci.yml`) fait foi. Elle lance à chaque PR :
-- `tests` : ruff et pytest sur Python 3.13 (bloquant) ;
-- `hassfest` : la validation de l'intégration par Home Assistant (bloquant) ;
-- `tests-ha-actuelle` : pytest sur Python 3.14 avec la HA du moment (informatif).
+La CI (GitHub Actions, `.github/workflows/ci.yml`) fait foi. Elle lance à chaque PR deux jobs bloquants :
+- `tests` : ruff et pytest sur Python 3.14 ;
+- `hassfest` : la validation de l'intégration par Home Assistant.
+
+L'option `-p no:respx`, recommandée par le README de `pytest-homeassistant`, est déjà dans `pyproject.toml`.
 
 ### Sous Linux ou WSL2
 
 ```sh
 cd developpement
-python3.13 -m venv .venv
+python3.14 -m venv .venv
 .venv/bin/pip install -r requirements_test.txt
 .venv/bin/pytest
 .venv/bin/ruff check . && .venv/bin/ruff format --check .
@@ -36,16 +37,15 @@ python3.13 -m venv .venv
 
 ### Sous Windows
 
-Home Assistant ne prend pas Windows en charge (risque R2). Trois obstacles, contournés localement par `outils/windows/` :
+Home Assistant ne prend pas Windows en charge (risque R2). Deux obstacles, contournés localement par `outils/windows/` :
 
-1. `lru-dict==1.3.0`, épinglé par HA 2026.2.3, n'a pas de roue Windows pour Python 3.13 et demande un compilateur C. Le script `installer_dependances.py` installe la même liste de paquets, avec `lru-dict` 1.4.1 (roue binaire, même API).
-2. HA importe les modules Unix `fcntl` et `resource`. Des substituts vides sont dans `outils/windows/`.
-3. Le plugin de test HA interdit les sockets, or la boucle asyncio de Windows en crée une paire. Le plugin `shim_windows_pytest` lève cette interdiction.
+1. HA importe les modules Unix `fcntl` et `resource`. Des substituts vides sont dans `outils/windows/`.
+2. Le plugin de test HA interdit les sockets, or la boucle asyncio de Windows en crée une paire. Le plugin `shim_windows_pytest` lève cette interdiction.
 
 ```powershell
 cd developpement
-py -3.13 -m venv .venv
-.venv\Scripts\python outils\windows\installer_dependances.py
+py -3.14 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements_test.txt
 $env:PYTHONPATH = "outils\windows"
 .venv\Scripts\python -m pytest -p shim_windows_pytest
 Remove-Item Env:PYTHONPATH
