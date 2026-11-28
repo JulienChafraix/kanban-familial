@@ -145,6 +145,42 @@ async def test_dechargement_attend_la_sauvegarde_en_cours(
     assert entree_chargee.runtime_data.membre("enfant_1").prenom == "Enfant 1"
 
 
+async def test_ecriture_va_au_bout_si_la_commande_est_annulee(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    entree_chargee: MockConfigEntry,
+) -> None:
+    """L'écriture d'une commande annulée en cours de sauvegarde va à son terme.
+
+    Le changement est déjà en mémoire et publié : sans ``shield``, l'annulation
+    de la commande annulerait aussi l'écriture, et le disque divergerait.
+    """
+    manager: KanbanManager = entree_chargee.runtime_data
+    commencee = asyncio.Event()
+    liberer = asyncio.Event()
+    originale = KanbanStore.async_save
+
+    async def lente(self: KanbanStore, data: dict[str, Any]) -> None:
+        commencee.set()
+        await liberer.wait()
+        await originale(self, data)
+
+    with patch.object(KanbanStore, "async_save", lente):
+        creation = hass.async_create_task(
+            manager.async_creer_membre("Enfant 1", "enfant", "#112233")
+        )
+        await commencee.wait()
+        creation.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await creation
+        assert manager.membre("enfant_1").prenom == "Enfant 1"
+        assert "enfant_1" not in hass_storage[STORAGE_KEY]["data"]["membres"]
+        liberer.set()
+        assert await manager.async_attendre_sauvegardes() == 0
+
+    assert "enfant_1" in hass_storage[STORAGE_KEY]["data"]["membres"]
+
+
 async def test_dechargement_ne_bloque_pas_indefiniment(
     hass: HomeAssistant,
     hass_storage: dict[str, Any],
