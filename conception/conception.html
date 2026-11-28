@@ -408,7 +408,7 @@ footer .inner{padding-block:40px 40px;color:var(--muted);font-size:13px;border-t
         <div style="display:grid;gap:14px;min-width:0">
           <div class="table-scroll"><h3>Membre</h3><table><tbody>
             <tr><td>prenom</td><td>texte</td></tr>
-            <tr><td>couleur, avatar</td><td>couleur, initiales ou photo</td></tr>
+            <tr><td>couleur, avatar</td><td>couleur ; avatar kawaii choisi dans un jeu intégré, initiales ou photo</td></tr>
             <tr><td>role</td><td>parent · enfant</td></tr>
             <tr><td>person</td><td><code>person.*</code> facultative (compte HA, téléphone)</td></tr>
           </tbody></table></div>
@@ -518,12 +518,12 @@ automation:
       <h2>À trancher ensemble</h2>
       <ol class="questions">
         <li><b>Quelle version du cœur de Home Assistant ?</b>Le système est Home Assistant OS 18.5 ; la version du cœur (Paramètres › À propos, par ex. 2026.11) fixe la version minimale déclarée par l’intégration.</li>
-        <li><b>Qui fait partie de la famille dans l’outil ?</b>Prénoms, rôles, et si les plus jeunes lisent (sinon : avatars et icônes en priorité).</li>
+        <li><b>Un picto par ticket pour les non-lectrices ?</b>Un champ facultatif (icône ou émoji) affiché en grand en mode enfants, pour que la plus jeune reconnaisse « ranger les jouets » sans lire.</li>
         <li><b>Des étoiles en mode enfants ?</b>Elles motivent, mais on peut préférer un simple « Bravo » sans compteur.</li>
         <li><b>Dépôt public au moment de l’installation ?</b>HACS n’installe que depuis un dépôt public. Sinon, on copie l’intégration à la main dans <code>custom_components</code>.</li>
       </ol>
       <p class="prose" style="margin-top:14px"><b>Tranché le 27/11/2026 :</b> on part sur l’intégration maison (option D), avec un dépôt GitHub. Vikunja reste le plan B.</p>
-      <p class="prose" style="margin-top:8px"><b>Tranché le 28/11/2026 :</b> le tableau s’affichera sur une tablette murale de 10 pouces et sur les téléphones (app Companion). La carte murale et l’affichage mobile du panneau comptent autant l’un que l’autre, et l’API temps réel doit supporter plusieurs écrans abonnés et des reconnexions fréquentes. Le même jour : la création directe de tickets par un enfant est réglable et désactivée par défaut, un enfant ne fait que déplacer ses tickets, seuls les parents ont un compte HA et la tablette est un écran partagé avec les droits d’un enfant (voir la section Droits). L’installation de la maison est Home Assistant OS 18.5 : add-ons disponibles (le plan B Vikunja reste possible) et HACS utilisable.</p>
+      <p class="prose" style="margin-top:8px"><b>Tranché le 28/11/2026 :</b> le tableau s’affichera sur une tablette murale de 10 pouces et sur les téléphones (app Companion). La carte murale et l’affichage mobile du panneau comptent autant l’un que l’autre, et l’API temps réel doit supporter plusieurs écrans abonnés et des reconnexions fréquentes. Le même jour : la création directe de tickets par un enfant est réglable et désactivée par défaut, un enfant ne fait que déplacer ses tickets, seuls les parents ont un compte HA et la tablette est un écran partagé avec les droits d’un enfant (voir la section Droits). L’installation de la maison est Home Assistant OS 18.5 : add-ons disponibles (le plan B Vikunja reste possible) et HACS utilisable. La famille compte quatre membres : deux parents et deux filles de 7 ans et de 3 ans ½. La plus jeune ne lit pas encore et l’aînée commence : en mode enfants, avatars et pictos passent avant le texte. Les membres auront des avatars kawaii. Les prénoms réels ne sont saisis que dans l’écran Paramètres, à l’installation, et restent hors du dépôt.</p>
     </section>
 
     <section id="sources">
