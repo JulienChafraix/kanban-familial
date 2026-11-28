@@ -38,7 +38,7 @@ a{color:#1f62c4}a:hover{color:#174a94}
         <span id="fr-lbl-qui" style="font-size: 13px; font-weight: 600; color: #4b5866">Assigné à</span>
         <div role="group" aria-labelledby="fr-lbl-qui" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
           <sc-for list="{{people}}" as="p" hint-placeholder-count="5">
-            <button type="button" aria-pressed="{{p.pressed}}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px 0 4px; border-radius: 99px; border: 1.5px solid {{p.bd}}; background: {{p.bg}}; font: inherit; font-size: 14px; font-weight: 600; color: #17212c"><span style="width: 28px; height: 28px; border-radius: 50%; background: {{p.color}}; color: #ffffff; display: grid; place-items: center; font-size: 12px; font-weight: 700">{{p.ini}}</span>{{p.name}}</button>
+            <button type="button" aria-pressed="{{p.pressed}}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px 0 4px; border-radius: 99px; border: 1.5px solid {{p.bd}}; background: {{p.bg}}; font: inherit; font-size: 14px; font-weight: 600; color: #17212c"><span style="width: 30px; height: 30px; box-sizing: border-box; border-radius: 50%; background: {{p.tint}}; border: 1.5px solid {{p.color}}; overflow: hidden; display: grid; place-items: center"><img src="{{p.av}}" alt="" style="width: 100%; height: 100%; display: block"></span>{{p.name}}</button>
           </sc-for>
         </div>
       </div>
@@ -112,7 +112,7 @@ a{color:#1f62c4}a:hover{color:#174a94}
                 <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: #566373">
                   Ordre :
                   <sc-for list="{{order}}" as="o" hint-placeholder-count="3">
-                    <span style="display: inline-flex; align-items: center; gap: 6px"><span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 2px; border-radius: 99px; background: #ffffff; border: 1px solid #d7dde5; color: #17212c; font-weight: 600"><span style="width: 22px; height: 22px; border-radius: 50%; background: {{o.color}}; color: #ffffff; display: grid; place-items: center; font-size: 11px; font-weight: 700">{{o.ini}}</span>{{o.name}}</span><span aria-hidden="true">{{o.arrow}}</span></span>
+                    <span style="display: inline-flex; align-items: center; gap: 6px"><span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 2px; border-radius: 99px; background: #ffffff; border: 1px solid #d7dde5; color: #17212c; font-weight: 600"><span style="width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; background: {{o.tint}}; border: 1.5px solid {{o.color}}; overflow: hidden; display: grid; place-items: center"><img src="{{o.av}}" alt="" style="width: 100%; height: 100%; display: block"></span>{{o.name}}</span><span aria-hidden="true">{{o.arrow}}</span></span>
                   </sc-for>
                   <span>(glisser pour changer)</span>
                 </span>
@@ -133,7 +133,7 @@ a{color:#1f62c4}a:hover{color:#174a94}
               <sc-if value="{{hasOcc}}" hint-placeholder-val="{{true}}">
                 <div style="display: flex; flex-wrap: wrap; gap: 6px">
                   <sc-for list="{{occ}}" as="x" hint-placeholder-count="3">
-                    <span style="display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border-radius: 99px; background: #f1f5fb; font-size: 13px; font-weight: 600; color: #17212c"><span style="min-width: 22px; height: 22px; padding: 0 4px; box-sizing: border-box; border-radius: 99px; background: {{x.color}}; color: #ffffff; display: grid; place-items: center; font-size: 11px; font-weight: 700">{{x.ini}}</span>{{x.date}} · {{x.who}}</span>
+                    <span style="display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border-radius: 99px; background: #f1f5fb; font-size: 13px; font-weight: 600; color: #17212c"><sc-if value="{{x.isKid}}" hint-placeholder-val="{{true}}"><span style="width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; background: {{x.tint}}; border: 1.5px solid {{x.color}}; overflow: hidden; display: grid; place-items: center"><img src="{{x.av}}" alt="" style="width: 100%; height: 100%; display: block"></span></sc-if><sc-if value="{{x.isOther}}" hint-placeholder-val="{{false}}"><span style="min-width: 24px; height: 24px; padding: 0 4px; box-sizing: border-box; border-radius: 99px; background: {{x.color}}; color: #ffffff; display: grid; place-items: center; font-size: 11px; font-weight: 700">{{x.ini}}</span></sc-if>{{x.date}} · {{x.who}}</span>
                   </sc-for>
                 </div>
               </sc-if>
@@ -163,13 +163,15 @@ class Component extends DCLogic {
   }
   renderVals() {
     const s = this.state;
-    const KIDS = [
-      { name: 'Tom', ini: 'T', color: '#047857' }, { name: 'Inès', ini: 'I', color: '#be185d' }, { name: 'Léa', ini: 'L', color: '#7e22ce' }
-    ];
+    const P = {
+      C: { name: 'Claire', color: '#c2410c', tint: '#ffedd5', av: '/_blob/f67cf43981684740f03de5b8f74e6725' },
+      M: { name: 'Marc', color: '#1d4ed8', tint: '#dbeafe', av: '/_blob/8646842519e22e089ce2959eb4cd889f' },
+      L: { name: 'Léa', color: '#7e22ce', tint: '#f3e8ff', av: '/_blob/6ec911bfea1bc5cec77d078f90e59b3b' },
+      I: { name: 'Inès', color: '#be185d', tint: '#fce7f3', av: '/_blob/d673c22d9bb9c20bc080ff6203016ca8' }
+    };
+    const KIDS = [P.I, P.L];
     const people = [
-      { name: 'Claire', ini: 'C', color: '#c2410c' }, { name: 'Marc', ini: 'M', color: '#1d4ed8' },
-      { name: 'Léa', ini: 'L', color: '#7e22ce', on: true }, { name: 'Tom', ini: 'T', color: '#047857', on: true },
-      { name: 'Inès', ini: 'I', color: '#be185d', on: true }
+      Object.assign({}, P.C), Object.assign({}, P.M), Object.assign({ on: true }, P.L), Object.assign({ on: true }, P.I)
     ].map((p) => Object.assign(p, { pressed: p.on ? 'true' : 'false', bd: p.on ? '#1f62c4' : '#d7dde5', bg: p.on ? '#e1ebfa' : '#ffffff' }));
 
     const seg = (on) => ({ checked: on ? 'true' : 'false', bg: on ? '#ffffff' : 'transparent', weight: on ? '700' : '600', shadow: on ? '0 1px 2px rgba(20, 32, 48, 0.10)' : 'none' });
@@ -222,9 +224,9 @@ class Component extends DCLogic {
       }
     }
     const whoAt = (k) => {
-      if (s.who === 'tour') return KIDS[k % 3];
-      if (s.who === 'ensemble') return { name: 'les trois', ini: '3', color: '#56636f' };
-      return { name: 'le premier qui la prend', ini: '?', color: '#56636f' };
+      if (s.who === 'tour') return Object.assign({ isKid: true, isOther: false }, KIDS[k % KIDS.length]);
+      if (s.who === 'ensemble') return { name: 'les deux', ini: '2', color: '#56636f', isKid: false, isOther: true };
+      return { name: 'la première qui la prend', ini: '?', color: '#56636f', isKid: false, isOther: true };
     };
 
     const repeats = s.freq !== 'once';
@@ -237,14 +239,14 @@ class Component extends DCLogic {
         summary = 'Choisis au moins un jour.';
       } else {
         summary = 'Les prochaines fois';
-        occ = dates.map((d, k) => { const w = whoAt(k); return { date: fmt(d), who: w.name, ini: w.ini, color: w.color }; });
+        occ = dates.map((d, k) => { const w = whoAt(k); return Object.assign({}, w, { date: fmt(d), who: w.name }); });
       }
       rule = 'Si elle n’est pas faite à temps, la carte reste en retard et ne se dédouble pas.';
     } else if (repeats) {
       const back = new Date(new Date(2026, 10, 30).getTime() + (s.freq === 'jour' ? n : s.freq === 'semaine' ? 7 * n : 30 * n) * DAY);
       summary = 'Revient ' + n + ' ' + UNIT[s.freq] + ' après avoir été finie.';
       const w = whoAt(0);
-      occ = [{ date: 'prochaine fois', who: w.name, ini: w.ini, color: w.color }];
+      occ = [Object.assign({}, w, { date: 'prochaine fois', who: w.name })];
       rule = 'Exemple : finie le lun. 30 nov., elle revient le ' + fmt(back) + '.';
     }
 
@@ -257,7 +259,7 @@ class Component extends DCLogic {
       dec: () => this.setState({ interval: Math.max(1, this.state.interval - 1) }),
       inc: () => this.setState({ interval: Math.min(12, this.state.interval + 1) }),
       isRotation: s.who === 'tour',
-      order: KIDS.map((k, i) => Object.assign({}, k, { arrow: i < 2 ? '→' : '' })),
+      order: KIDS.map((k, i) => Object.assign({}, k, { arrow: i < KIDS.length - 1 ? '→' : '' })),
       summary: summary, occ: occ, hasOcc: occ.length > 0, rule: rule
     };
   }

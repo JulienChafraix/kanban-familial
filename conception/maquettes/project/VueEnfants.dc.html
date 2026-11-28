@@ -37,7 +37,7 @@ a{color:#1f62c4}a:hover{color:#174a94}
         <a href="VuePersonne.dc.html" aria-current="page" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 99px; background: #ffffff; color: #1b2433; font-weight: 800; font-size: 15px; text-decoration: none; box-shadow: 0 2px 0 #c3d6e8">Par personne</a>
       </nav>
       <span style="flex: 1"></span>
-      <a href="FicheTicket.dc.html" style="display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 99px; background: #6d3fc0; color: #ffffff; font-weight: 800; font-size: 16px; text-decoration: none; box-shadow: 0 4px 0 #4a2a86">
+      <a href="IdeeEnfant.dc.html" style="display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 99px; background: #6d3fc0; color: #ffffff; font-weight: 800; font-size: 16px; text-decoration: none; box-shadow: 0 4px 0 #4a2a86">
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>
         J’ai une idée
       </a>
@@ -49,16 +49,16 @@ a{color:#1f62c4}a:hover{color:#174a94}
 
     <div role="group" aria-label="Qui afficher" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 12px 18px; background: #ffffff; border: 2px solid #d3e2ef; border-radius: 24px">
       <span style="font-family: Fredoka, Nunito, sans-serif; font-weight: 600; font-size: 18px; color: #33475e">On regarde qui ?</span>
-      <button type="button" aria-pressed="true" style="display: inline-flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 18px 0 6px; border-radius: 99px; border: 3px solid #1b2433; background: #fff7d6; font: inherit; font-size: 16px; font-weight: 800; color: #1b2433">
+      <button type="button" aria-pressed="true" style="display: inline-flex; align-items: center; gap: 10px; min-height: 60px; padding: 0 18px 0 6px; border-radius: 99px; border: 3px solid #1b2433; background: #fff7d6; font: inherit; font-size: 16px; font-weight: 800; color: #1b2433">
         <span aria-hidden="true" style="display: flex">
-          <span style="width: 36px; height: 36px; border-radius: 50%; background: #7e22ce; border: 2px solid #ffffff"></span>
-          <span style="width: 36px; height: 36px; border-radius: 50%; background: #047857; border: 2px solid #ffffff; margin-left: -14px"></span>
-          <span style="width: 36px; height: 36px; border-radius: 50%; background: #be185d; border: 2px solid #ffffff; margin-left: -14px"></span>
+          <sc-for list="{{kids}}" as="k" hint-placeholder-count="2">
+            <span style="width: 42px; height: 42px; box-sizing: border-box; border-radius: 50%; background: {{k.tint}}; border: 2px solid #ffffff; box-shadow: 0 0 0 2px {{k.color}}; overflow: hidden; margin-right: -10px"><img src="{{k.av}}" alt="" style="width: 100%; height: 100%; display: block"></span>
+          </sc-for>
         </span>
-        Tous les enfants
+        <span style="padding-left: 10px">Les deux</span>
       </button>
-      <sc-for list="{{kids}}" as="k" hint-placeholder-count="3">
-        <button type="button" aria-pressed="false" style="display: inline-flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 18px 0 6px; border-radius: 99px; border: 3px solid {{k.tint}}; background: #ffffff; font: inherit; font-size: 16px; font-weight: 800; color: #1b2433"><span style="width: 42px; height: 42px; border-radius: 50%; background: {{k.color}}; color: #ffffff; display: grid; place-items: center; font-family: Fredoka, Nunito, sans-serif; font-size: 20px; font-weight: 600">{{k.ini}}</span>{{k.name}}</button>
+      <sc-for list="{{kids}}" as="k" hint-placeholder-count="2">
+        <button type="button" aria-pressed="false" style="display: inline-flex; align-items: center; gap: 10px; min-height: 60px; padding: 0 18px 0 6px; border-radius: 99px; border: 3px solid {{k.ring}}; background: #ffffff; font: inherit; font-size: 16px; font-weight: 800; color: #1b2433"><span style="width: 48px; height: 48px; box-sizing: border-box; border-radius: 50%; background: {{k.tint}}; border: 2px solid {{k.color}}; overflow: hidden"><img src="{{k.av}}" alt="" style="width: 100%; height: 100%; display: block"></span>{{k.name}}</button>
       </sc-for>
     </div>
 
@@ -67,12 +67,15 @@ a{color:#1f62c4}a:hover{color:#174a94}
         <h2 style="margin: 0; font-family: Fredoka, Nunito, sans-serif; font-weight: 700; font-size: 24px">Qui veut s’en occuper ?</h2>
         <span style="font-size: 15px; font-weight: 700; color: #6b5310">Touche ta tête pour prendre la tâche.</span>
       </div>
-      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px">
+      <sc-if value="{{poolEmpty}}" hint-placeholder-val="{{false}}">
+        <span style="font-size: 16px; font-weight: 800; color: #6b5310">Tout est pris, bravo !</span>
+      </sc-if>
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px">
         <sc-for list="{{pool}}" as="g" hint-placeholder-count="3">
           <div style="display: flex; flex-direction: column; gap: 14px; padding: 16px; background: #ffffff; border: 2px solid #ead68a; border-radius: 22px; box-shadow: 0 4px 0 #ead68a">
-            <a href="FicheTicket.dc.html" style="display: flex; align-items: center; gap: 14px; text-decoration: none; color: #1b2433">
-              <span style="width: 52px; height: 52px; flex: none; border-radius: 16px; background: {{g.tint}}; color: {{g.fg}}; display: grid; place-items: center">
-                <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="{{g.icon}}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>
+            <span style="display: flex; align-items: center; gap: 14px">
+              <span style="width: 64px; height: 64px; flex: none; border-radius: 18px; background: {{g.tint}}; color: {{g.fg}}; display: grid; place-items: center">
+                <svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true"><path d="{{g.icon}}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>
               </span>
               <span style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
                 <span style="font-size: 18px; font-weight: 800; line-height: 1.25">{{g.title}}</span>
@@ -81,11 +84,11 @@ a{color:#1f62c4}a:hover{color:#174a94}
                   {{g.due}}
                 </span>
               </span>
-            </a>
-            <div style="display: flex; align-items: center; gap: 10px">
+            </span>
+            <div style="display: flex; align-items: center; gap: 12px">
               <span style="font-size: 14px; font-weight: 800; color: #5b6b7d">C’est moi :</span>
-              <sc-for list="{{g.kids}}" as="k" hint-placeholder-count="3">
-                <button type="button" aria-label="{{k.name}} s’en occupe" style="width: 48px; height: 48px; border-radius: 50%; border: 3px solid #ffffff; background: {{k.color}}; color: #ffffff; font-family: Fredoka, Nunito, sans-serif; font-size: 20px; font-weight: 600; box-shadow: 0 0 0 2px {{k.color}}; padding: 0">{{k.ini}}</button>
+              <sc-for list="{{g.takers}}" as="k" hint-placeholder-count="2">
+                <button type="button" aria-label="{{k.name}} s’en occupe" onClick="{{k.take}}" style="width: 60px; height: 60px; box-sizing: border-box; border-radius: 50%; border: 3px solid #ffffff; background: {{k.tint}}; box-shadow: 0 0 0 3px {{k.color}}; padding: 0; overflow: hidden; cursor: pointer"><img src="{{k.av}}" alt="" style="width: 100%; height: 100%; display: block"></button>
               </sc-for>
             </div>
           </div>
@@ -94,7 +97,7 @@ a{color:#1f62c4}a:hover{color:#174a94}
     </section>
 
     <div style="overflow-x: auto; padding-bottom: 6px">
-      <div style="min-width: 1120px; display: flex; flex-direction: column; gap: 12px">
+      <div style="min-width: 1180px; display: flex; flex-direction: column; gap: 12px">
         <div style="display: grid; grid-template-columns: 170px repeat(5, minmax(0, 1fr)); gap: 12px; padding: 0 14px">
           <span></span>
           <sc-for list="{{cols}}" as="c" hint-placeholder-count="5">
@@ -106,49 +109,46 @@ a{color:#1f62c4}a:hover{color:#174a94}
             </span>
           </sc-for>
         </div>
-        <sc-for list="{{lanes}}" as="lane" hint-placeholder-count="3">
-          <div style="display: grid; grid-template-columns: 170px repeat(5, minmax(0, 1fr)); gap: 12px; padding: 14px; background: {{lane.tint}}; border-radius: 26px; align-items: start">
-            <div style="display: flex; flex-direction: column; gap: 10px; padding: 2px">
-              <span style="display: flex; align-items: center; gap: 10px">
-                <span style="width: 52px; height: 52px; border-radius: 50%; background: {{lane.color}}; color: #ffffff; display: grid; place-items: center; font-family: Fredoka, Nunito, sans-serif; font-size: 24px; font-weight: 600; flex: none; border: 3px solid #ffffff">{{lane.ini}}</span>
+        <sc-for list="{{lanes}}" as="lane" hint-placeholder-count="2">
+          <div style="display: grid; grid-template-columns: 170px repeat(5, minmax(0, 1fr)); gap: 12px; padding: 14px; background: {{lane.laneBg}}; border-radius: 26px; align-items: start">
+            <div style="display: flex; flex-direction: column; gap: 12px; padding: 2px">
+              <span style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px">
+                <span style="width: 76px; height: 76px; box-sizing: border-box; border-radius: 50%; background: {{lane.tint}}; border: 3px solid {{lane.color}}; overflow: hidden"><img src="{{lane.av}}" alt="" style="width: 100%; height: 100%; display: block"></span>
                 <span style="font-family: Fredoka, Nunito, sans-serif; font-weight: 700; font-size: 22px">{{lane.name}}</span>
               </span>
-              <span style="display: flex; flex-direction: column; gap: 4px">
-                <span style="font-size: 13px; font-weight: 800; color: #3f4c5c">Je m’y mets : {{lane.wipText}}</span>
-                <span style="display: flex; gap: 5px" aria-hidden="true">
-                  <sc-for list="{{lane.slots}}" as="s" hint-placeholder-count="3">
-                    <span style="width: 22px; height: 12px; border-radius: 99px; background: {{s.bg}}; border: 2px solid {{lane.color}}"></span>
-                  </sc-for>
-                </span>
+              <span role="img" aria-label="{{lane.wipLabel}}" style="display: flex; gap: 5px">
+                <sc-for list="{{lane.slots}}" as="s" hint-placeholder-count="3">
+                  <span style="width: 22px; height: 12px; border-radius: 99px; background: {{s.bg}}; border: 2px solid {{lane.color}}"></span>
+                </sc-for>
               </span>
-              <span style="display: flex; flex-direction: column; gap: 4px">
-                <span style="font-size: 13px; font-weight: 800; color: #3f4c5c">Cette semaine : {{lane.starText}}</span>
-                <span style="display: flex; gap: 2px" aria-hidden="true">
-                  <sc-for list="{{lane.stars}}" as="s" hint-placeholder-count="5">
-                    <svg width="20" height="20" viewBox="0 0 24 24"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" stroke="#b07a00" stroke-width="1.6" stroke-linejoin="round" fill="{{s.fill}}"></path></svg>
-                  </sc-for>
-                </span>
-              </span>
+              <a href="EtoilesA.dc.html" aria-label="{{lane.starLabel}}" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px 0 10px; border-radius: 99px; background: #fff3c4; border: 2px solid #f1d36b; color: #5c4400; font-family: Fredoka, Nunito, sans-serif; font-size: 22px; font-weight: 700; text-decoration: none">
+                <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" stroke="#b07a00" stroke-width="1.6" stroke-linejoin="round" fill="#f7c234"></path></svg>
+                {{lane.stars}}
+              </a>
+              <sc-if value="{{lane.cheer}}" hint-placeholder-val="{{false}}">
+                <span style="align-self: flex-start; padding: 6px 12px; border-radius: 14px; background: #1f7a45; color: #ffffff; font-size: 15px; font-weight: 800">Bravo ! +1 étoile</span>
+              </sc-if>
             </div>
             <sc-for list="{{lane.cells}}" as="cell" hint-placeholder-count="5">
               <div style="display: flex; flex-direction: column; gap: 10px; min-height: 60px">
                 <sc-for list="{{cell.items}}" as="it" hint-placeholder-count="1">
-                  <a href="FicheTicket.dc.html" style="display: flex; flex-direction: column; gap: 10px; padding: 12px; background: {{it.bg}}; border: 2px {{it.borderStyle}} {{it.border}}; border-radius: 18px; text-decoration: none; color: #1b2433; box-shadow: 0 3px 0 {{it.shadow}}">
-                    <span style="display: flex; align-items: flex-start; gap: 10px">
-                      <span style="width: 38px; height: 38px; flex: none; border-radius: 12px; background: {{it.tint}}; color: {{it.fg}}; display: grid; place-items: center">
-                        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="{{it.icon}}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>
+                  <div style="display: flex; flex-direction: column; gap: 10px; padding: 12px; background: {{it.bg}}; border: 2px {{it.borderStyle}} {{it.border}}; border-radius: 18px; box-shadow: 0 3px 0 {{it.shadow}}">
+                    <span style="display: flex; align-items: center; gap: 10px">
+                      <span style="width: 52px; height: 52px; flex: none; border-radius: 15px; background: {{it.tint}}; color: {{it.fg}}; display: grid; place-items: center">
+                        <svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><path d="{{it.icon}}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>
                       </span>
-                      <span style="font-size: 16px; font-weight: 800; line-height: 1.3; flex: 1; min-width: 0">{{it.title}}</span>
-                      <sc-if value="{{it.done}}" hint-placeholder-val="{{false}}">
-                        <span aria-label="Fait" style="width: 28px; height: 28px; flex: none; border-radius: 50%; background: #21804a; color: #ffffff; display: grid; place-items: center">
-                          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>
-                        </span>
-                      </sc-if>
+                      <span style="font-size: 16px; font-weight: 800; line-height: 1.25; flex: 1; min-width: 0">{{it.title}}</span>
                     </span>
                     <sc-if value="{{it.hasMeta}}" hint-placeholder-val="{{false}}">
                       <span style="align-self: flex-start; padding: 3px 10px; border-radius: 99px; background: {{it.metaBg}}; color: {{it.metaFg}}; font-size: 13px; font-weight: 800">{{it.meta}}</span>
                     </sc-if>
-                  </a>
+                    <sc-if value="{{it.hasAction}}" hint-placeholder-val="{{false}}">
+                      <button type="button" onClick="{{it.act}}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border: 0; border-radius: 14px; background: {{it.actBg}}; color: #ffffff; font: inherit; font-size: 16px; font-weight: 800; box-shadow: 0 3px 0 {{it.actShadow}}; cursor: pointer">
+                        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{it.actIcon}}" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="{{it.actFill}}"></path></svg>
+                        {{it.actLabel}}
+                      </button>
+                    </sc-if>
+                  </div>
                 </sc-for>
               </div>
             </sc-for>
@@ -156,88 +156,123 @@ a{color:#1f62c4}a:hover{color:#174a94}
         </sc-for>
       </div>
     </div>
+    <p style="margin: 0; font-size: 14px; font-weight: 700; color: #4b5d70">Un enfant déplace ses tickets avec les gros boutons ; il ne les modifie pas. Les parents changent le titre ou l’échéance depuis leur téléphone.</p>
   </main>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
 class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      t: {
+        cabane: { kid: 'L', col: 'idee' }, fournitures: { kid: 'L', col: 'afaire' }, volcans: { kid: 'L', col: 'encours' },
+        jouetsL: { kid: 'L', col: 'encours' }, livre: { kid: 'L', col: 'pause' }, chat: { kid: 'L', col: 'fait' },
+        jeux: { kid: 'I', col: 'idee' }, plante: { kid: 'I', col: 'afaire' }, jouetsI: { kid: 'I', col: 'encours' }, table: { kid: 'I', col: 'fait' },
+        chambre: { kid: '', col: 'pool' }, couverts: { kid: '', col: 'pool' }, route: { kid: '', col: 'pool' }
+      },
+      stars: { L: 9, I: 4 },
+      cheer: ''
+    };
+  }
   renderVals() {
     const ICON = {
-      sun: 'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
-      house: 'M3 11l9-7 9 7M5 9.5V20h14V9.5M10 20v-6h4v6',
-      bag: 'M4 8h16v11H4zM9 8V5h6v3M4 13h16',
-      pencil: 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4'
+      maison: 'M3 11l9-7 9 7M5 9.5V20h14V9.5M10 20v-6h4v6',
+      lit: 'M3 6v13M3 15h18M21 19v-6a2 2 0 0 0-2-2h-9v4M7 13.5a1.8 1.8 0 1 0 0-3.6a1.8 1.8 0 1 0 0 3.6',
+      table: 'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 3v18M2.5 3v5h3V3M20 3c-1.5 1-2 3.5-2 6.5h2V21',
+      jouets: 'M4 14h7v7H4zM13 14h7v7h-7zM8.5 5h7v7h-7z',
+      livre: 'M3 5c3-1.5 6-1.5 9 1c3-2.5 6-2.5 9-1v14c-3-1.5-6-1.5-9 1c-3-2.5-6-2.5-9-1zM12 6v14',
+      plante: 'M12 21v-9M12 12c0-4-3-7-8-7c0 4 3 7 8 7zM12 15c0-3 2.5-6 7-6c0 3.5-2.5 6-7 6zM7 21h10',
+      patte: 'M8 9a2 2 0 1 0 0-4a2 2 0 1 0 0 4M16 9a2 2 0 1 0 0-4a2 2 0 1 0 0 4M4.5 14a2 2 0 1 0 0-4a2 2 0 1 0 0 4M19.5 14a2 2 0 1 0 0-4a2 2 0 1 0 0 4M12 12c-3 0-6 4-6 6.5c0 2 2 2.5 3 2.5s2-.5 3-.5s2 .5 3 .5s3-.5 3-2.5c0-2.5-3-6.5-6-6.5z'
     };
     const PR = {
-      q: { icon: ICON.sun, tint: '#e9e7fd', fg: '#4338ca' },
-      m: { icon: ICON.house, tint: '#fdebd3', fg: '#9a4a06' },
-      v: { icon: ICON.bag, tint: '#d9f3f8', fg: '#0e6f84' },
-      e: { icon: ICON.pencil, tint: '#e6f4d4', fg: '#4d7c0f' }
+      q: { tint: '#e9e7fd', fg: '#4338ca' }, m: { tint: '#fdebd3', fg: '#9a4a06' },
+      v: { tint: '#d9f3f8', fg: '#0e6f84' }, e: { tint: '#e6f4d4', fg: '#4d7c0f' }
     };
-    const kids = [
-      { name: 'Léa', ini: 'L', color: '#7e22ce', tint: '#e9d5ff' },
-      { name: 'Tom', ini: 'T', color: '#047857', tint: '#bbf7d0' },
-      { name: 'Inès', ini: 'I', color: '#be185d', tint: '#fbcfe8' }
-    ];
+    const K = {
+      L: { k: 'L', name: 'Léa', color: '#7e22ce', tint: '#f3e8ff', ring: '#d8b4fe', laneBg: '#f3eafe', av: '/_blob/6ec911bfea1bc5cec77d078f90e59b3b' },
+      I: { k: 'I', name: 'Inès', color: '#be185d', tint: '#fce7f3', ring: '#f9a8d4', laneBg: '#fdebf3', av: '/_blob/d673c22d9bb9c20bc080ff6203016ca8' }
+    };
+    const T = {
+      cabane: ['Construire une cabane au fond du jardin', 'maison', 'm', 'Papa ou maman doit dire oui'],
+      fournitures: ['Liste des fournitures pour janvier', 'livre', 'e', 'avant le 5 janvier'],
+      volcans: ['Exposé sur les volcans', 'livre', 'e', 'pour demain !', 'late'],
+      jouetsL: ['Trier les jouets pour le vide-grenier', 'jouets', 'm', 'avec Inès'],
+      livre: ['Rendre le livre à la médiathèque', 'livre', 'q', 'elle rouvre le 2 déc.', 'wait'],
+      chat: ['Nourrir le chat', 'patte', 'q', 'hier'],
+      jeux: ['Soirée jeux de société le vendredi', 'jouets', 'q', 'Papa ou maman doit dire oui'],
+      plante: ['Arroser la plante', 'plante', 'm', 'mercredi'],
+      jouetsI: ['Trier les jouets pour le vide-grenier', 'jouets', 'm', 'avec Léa'],
+      table: ['Mettre la table', 'table', 'q', 'hier'],
+      chambre: ['Ranger la chambre', 'lit', 'q', 'avant samedi'],
+      couverts: ['Ranger les couverts', 'table', 'q', 'ce soir'],
+      route: ['Préparer les jeux pour la route', 'jouets', 'v', 'en juillet']
+    };
     const META = {
-      late: { bg: '#ffe6cc', fg: '#8a3d00' },
-      wait: { bg: '#fde2ea', fg: '#9b2747' },
-      idea: { bg: '#ede4fb', fg: '#5b34a3' },
-      done: { bg: '#d8f1e0', fg: '#1a6b3c' },
-      plain: { bg: '#eef3f8', fg: '#33475e' }
+      late: { bg: '#ffe6cc', fg: '#8a3d00' }, wait: { bg: '#fde2ea', fg: '#9b2747' }, idea: { bg: '#ede4fb', fg: '#5b34a3' },
+      done: { bg: '#d8f1e0', fg: '#1a6b3c' }, plain: { bg: '#eef3f8', fg: '#33475e' }
     };
-    const it = (title, pr, meta, kind) => {
-      const k = kind || 'plain';
-      const m = META[k];
+    const ACT = {
+      afaire: { label: 'Je m’y mets', to: 'encours', bg: '#9a5b00', shadow: '#6e4100', icon: 'M8 5l11 7-11 7z', fill: 'currentColor' },
+      encours: { label: 'Fini !', to: 'fait', bg: '#1f7a45', shadow: '#145230', icon: 'M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z', fill: 'currentColor' },
+      pause: { label: 'Je reprends', to: 'encours', bg: '#5b6b7d', shadow: '#3d4955', icon: 'M8 5l11 7-11 7z', fill: 'currentColor' }
+    };
+    const s = this.state;
+    const move = (id, to, kid) => {
+      const t = Object.assign({}, this.state.t);
+      t[id] = { kid: kid || t[id].kid, col: to };
+      const stars = Object.assign({}, this.state.stars);
+      let cheer = '';
+      if (to === 'fait') { stars[t[id].kid] = stars[t[id].kid] + 1; cheer = t[id].kid; }
+      this.setState({ t: t, stars: stars, cheer: cheer });
+    };
+    const card = (id) => {
+      const d = T[id];
+      const col = s.t[id].col;
+      const kind = col === 'idee' ? 'idea' : (col === 'fait' ? 'done' : (d[4] || 'plain'));
+      const m = META[kind];
+      const a = ACT[col];
       return {
-        title: title, icon: PR[pr].icon, tint: PR[pr].tint, fg: PR[pr].fg,
-        meta: meta || '', hasMeta: !!meta, metaBg: m.bg, metaFg: m.fg,
-        done: k === 'done',
-        bg: k === 'done' ? '#f3fbf6' : '#ffffff',
-        border: k === 'idea' ? '#a98ae0' : (k === 'done' ? '#b5e0c4' : '#ffffff'),
-        borderStyle: k === 'idea' ? 'dashed' : 'solid',
-        shadow: k === 'done' ? '#b5e0c4' : 'rgba(27, 36, 51, 0.10)'
+        title: d[0], icon: ICON[d[1]], tint: PR[d[2]].tint, fg: PR[d[2]].fg,
+        meta: col === 'fait' && d[3] !== 'hier' ? 'tout à l’heure' : d[3], hasMeta: true, metaBg: m.bg, metaFg: m.fg,
+        bg: kind === 'done' ? '#f3fbf6' : '#ffffff',
+        border: kind === 'idea' ? '#a98ae0' : (kind === 'done' ? '#b5e0c4' : '#ffffff'),
+        borderStyle: kind === 'idea' ? 'dashed' : 'solid',
+        shadow: kind === 'done' ? '#b5e0c4' : 'rgba(27, 36, 51, 0.10)',
+        hasAction: !!a, actLabel: a ? a.label : '', actBg: a ? a.bg : '', actShadow: a ? a.shadow : '', actIcon: a ? a.icon : '', actFill: a ? a.fill : 'none',
+        act: () => { if (a) move(id, a.to); }
       };
     };
-    const lane = (kid, tint, wip, stars, cells) => ({
-      name: kid.name, ini: kid.ini, color: kid.color, tint: tint,
-      cells: cells.map((c) => ({ items: c })),
-      wipText: wip + ' sur 3',
-      slots: [0, 1, 2].map((i) => ({ bg: i < wip ? kid.color : '#ffffff' })),
-      starText: stars + (stars > 1 ? ' étoiles' : ' étoile'),
-      stars: [0, 1, 2, 3, 4].map((i) => ({ fill: i < stars ? '#f7c234' : '#ffffff' }))
-    });
+    const COLS = ['idee', 'afaire', 'encours', 'pause', 'fait'];
+    const lane = (k) => {
+      const ids = Object.keys(s.t).filter((id) => s.t[id].kid === k.k);
+      const wip = ids.filter((id) => s.t[id].col === 'encours').length;
+      return Object.assign({}, k, {
+        cells: COLS.map((c) => ({ items: ids.filter((id) => s.t[id].col === c).map(card) })),
+        slots: [0, 1, 2].map((i) => ({ bg: i < wip ? k.color : '#ffffff' })),
+        wipLabel: wip + ' tâche' + (wip > 1 ? 's' : '') + ' en cours sur 3',
+        stars: String(s.stars[k.k]), starLabel: s.stars[k.k] + ' étoiles : voir mes étoiles',
+        cheer: s.cheer === k.k
+      });
+    };
+    const kids = [K.L, K.I];
+    const poolIds = Object.keys(s.t).filter((id) => s.t[id].col === 'pool');
     return {
       nav: ['Aperçu', 'Énergie', 'Carte', 'Journal', 'Historique', 'Kanban', 'Paramètres'].map((l) => ({ label: l, bg: l === 'Kanban' ? '#e1ebfa' : 'transparent', fg: l === 'Kanban' ? '#1f62c4' : '#3d4955', weight: l === 'Kanban' ? '800' : '600' })),
       kids: kids,
-      pool: [
-        { title: 'Ranger la chambre', due: 'avant samedi', icon: PR.q.icon, tint: PR.q.tint, fg: PR.q.fg, kids: kids },
-        { title: 'Arroser les plantes', due: 'mercredi', icon: PR.m.icon, tint: PR.m.tint, fg: PR.m.fg, kids: kids },
-        { title: 'Préparer les jeux pour la route', due: 'en juillet', icon: PR.v.icon, tint: PR.v.tint, fg: PR.v.fg, kids: kids }
-      ],
+      pool: poolIds.map((id) => ({
+        title: T[id][0], due: T[id][3], icon: ICON[T[id][1]], tint: PR[T[id][2]].tint, fg: PR[T[id][2]].fg,
+        takers: kids.map((k) => Object.assign({}, k, { take: () => move(id, 'afaire', k.k) }))
+      })),
+      poolEmpty: poolIds.length === 0,
       cols: [
         { label: 'Mes idées', color: '#7650c4', icon: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3', fill: 'none' },
         { label: 'À faire', color: '#56636f', icon: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01', fill: 'none' },
-        { label: 'Je m’y mets', color: '#b56f00', icon: 'M8 5l11 7-11 7z', fill: 'currentColor' },
+        { label: 'Je m’y mets', color: '#9a5b00', icon: 'M8 5l11 7-11 7z', fill: 'currentColor' },
         { label: 'En pause', color: '#c0375b', icon: 'M9 5v14M15 5v14', fill: 'none' },
         { label: 'Bravo, fini !', color: '#21804a', icon: 'M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z', fill: 'currentColor' }
       ],
-      lanes: [
-        lane(kids[0], '#f3eafe', 2, 3, [
-          [it('Construire une cabane au fond du jardin', 'm', 'Papa ou maman doit dire oui', 'idea')], [],
-          [it('Exposé sur les volcans', 'e', 'pour demain !', 'late'), it('Trier les jouets pour le vide-grenier', 'm', 'avec Tom')],
-          [], [it('Nourrir le chat', 'q', 'hier', 'done')]
-        ]),
-        lane(kids[1], '#e2f7ea', 1, 4, [
-          [it('Soirée jeux de société le vendredi', 'q', 'Papa ou maman doit dire oui', 'idea')], [],
-          [it('Trier les jouets pour le vide-grenier', 'm', 'avec Léa')], [],
-          [it('Sortir les poubelles', 'q', 'lundi', 'done'), it('Trouver un sac à dos', 'v', 'le 24 nov.', 'done')]
-        ]),
-        lane(kids[2], '#fdebf3', 0, 2, [
-          [], [it('Liste des fournitures pour janvier', 'e', 'avant le 5 janvier')], [],
-          [it('Rendre le livre à la médiathèque', 'q', 'elle rouvre le 2 déc.', 'wait')], [it('Mettre la table', 'q', 'hier', 'done')]
-        ])
-      ]
+      lanes: kids.map(lane)
     };
   }
 }
