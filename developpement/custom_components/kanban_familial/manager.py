@@ -146,8 +146,16 @@ class KanbanManager:
     def _charger(self, donnees: Any) -> bool:
         """Lit les données et les normalise ; renvoie True si elles ont changé.
 
-        Toute incohérence lève ``ErreurValidation`` avant que l'état soit
-        remplacé : le fichier n'est pas réécrit.
+        Chaque objet passe par ``from_dict`` (types, formats, valeurs
+        autorisées) et chaque clé doit être l'id de son objet ; une erreur à
+        ce niveau lève ``ErreurValidation`` avant que l'état soit remplacé, et
+        le fichier n'est pas réécrit. Les règles croisées (``valider``) et les
+        références entre collections ne sont pas contrôlées ici : un état
+        issu d'un nettoyage de références reste lisible.
+
+        Normalisations : groupes par défaut et réglages manquants rétablis,
+        RRULE remise sous forme canonique quand elle est valide (une RRULE
+        invalide est gardée telle quelle).
         """
         if not isinstance(donnees, Mapping):
             raise ErreurValidation(
@@ -179,6 +187,18 @@ class KanbanManager:
         projets = collection("projets", Projet.from_dict)
         tickets = collection("tickets", Ticket.from_dict)
         recurrences = collection("recurrences", RegleRecurrence.from_dict)
+
+        # Une RRULE valide écrite à la main (espaces, zéros de tête, ordre des
+        # clés) est remise sous forme canonique ; une RRULE invalide reste
+        # lisible et sera refusée à la prochaine modification de la règle.
+        for ident, regle in list(recurrences.items()):
+            try:
+                canonique = valider_rrule(regle.regle, regle.base)
+            except ErreurValidation:
+                continue
+            if canonique != regle.regle:
+                recurrences[ident] = dataclasses.replace(regle, regle=canonique)
+                modifie = True
 
         # Un groupe par défaut manquant est recréé avec son identifiant fixe ;
         # un groupe par défaut qui a perdu sa règle la retrouve (son nom, que

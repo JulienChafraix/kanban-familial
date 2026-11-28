@@ -395,6 +395,33 @@ async def test_normalisation(hass: HomeAssistant, hass_storage: dict[str, Any]) 
     assert manager.reglages().archiver_fait_apres_jours == 14
 
 
+async def test_rrule_canonique_au_chargement(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """Une RRULE valide est remise sous forme canonique ; une invalide est gardée."""
+    donnees = _donnees_minimales()
+    commun = {
+        "debut": "2026-12-01",
+        "qui": {"mode": "ensemble"},
+        "modele": {"titre": "Ranger", "projet": "maison"},
+        "cree_le": "2026-11-28T09:00:00+00:00",
+        "maj_le": "2026-11-28T09:00:00+00:00",
+    }
+    donnees["recurrences"] = {
+        "r1": {"id": "r1", "regle": "byday=th, mo;freq=weekly;interval=01", **commun},
+        "r2": {"id": "r2", "regle": "FREQ=YEARLY", **commun},
+    }
+    hass_storage[STORAGE_KEY] = fichier_stockage(donnees, 1, 1)
+
+    entree = await _setup(hass)
+    assert entree.state is ConfigEntryState.LOADED
+    ecrit = hass_storage[STORAGE_KEY]["data"]["recurrences"]
+    assert ecrit["r1"]["regle"] == "FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,TH"
+    assert ecrit["r2"]["regle"] == "FREQ=YEARLY"
+    manager: KanbanManager = entree.runtime_data
+    assert manager.recurrence("r1").regle == "FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,TH"
+
+
 async def test_donnees_illisibles_refusees(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
