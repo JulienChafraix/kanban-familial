@@ -1,3 +1,5 @@
-# Référence bloquante : Python 3.13 et HA 2026.2.3 (voir analyses/P1-a.md, R1).
-pytest-homeassistant-custom-component==0.13.316
+# Référence bloquante : Python 3.14 et HA 2026.11.3 (voir analyses/P1-a.md, R1).
+# pytest-homeassistant 2026.11.3 épingle homeassistant==2026.11.3 et exige
+# Python >= 3.14.2.
+pytest-homeassistant==2026.11.3
 ruff==0.14.6
