@@ -31,7 +31,7 @@ from homeassistant.components.websocket_api import ActiveConnection
 from homeassistant.core import HomeAssistant, callback
 import voluptuous as vol
 
-from .changements import Collection, Publication
+from .changements import Collection, Origine, Publication
 from .const import (
     DOMAIN,
     ERR_CONFLICT,
@@ -237,7 +237,7 @@ class _Requete:
             self.manager, self.ecrans_partages, self.utilisateur, self.au_nom_de
         )
 
-    def origine(self, acteur: Acteur) -> Any:
+    def origine(self, acteur: Acteur) -> Origine:
         """Origine des changements, avec le contexte HA de la commande."""
         return acteur.origine(self.connection.context(self.msg))
 

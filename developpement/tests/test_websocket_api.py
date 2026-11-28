@@ -14,7 +14,7 @@ from homeassistant.core import HomeAssistant
 import pytest
 import voluptuous as vol
 
-from custom_components.kanban_familial import websocket
+from custom_components.kanban_familial import exceptions as exc, websocket
 
 from .conftest import Kanban
 
@@ -405,3 +405,20 @@ async def test_moi(kanban: Kanban, nom: str, attendu: tuple[Any, ...]) -> None:
         moi["ecran_partage"],
         moi["administration"],
     ) == (attendu)
+
+
+def test_traduction_des_erreurs() -> None:
+    """CA13 : chaque erreur de l'intégration a son code, jamais home_assistant_error."""
+    cas = [
+        (exc.NonAutorise("x"), "unauthorized"),
+        (exc.ErreurValidation("x"), "invalid_format"),
+        (exc.ElementIntrouvable("ticket", "t"), "not_found"),
+        (exc.ConflitVersion(2, 1), "version_conflict"),
+        (exc.ConflitEtat("x"), "conflict"),
+        (exc.ConflitReference("x"), "conflict"),
+        # Erreur non prévue dans une commande : jamais home_assistant_error.
+        (exc.VersionStockageIncompatible("x"), "conflict"),
+    ]
+    for erreur, code in cas:
+        assert websocket._traduire(erreur) == (code, str(erreur))
+    assert websocket._traduire(ValueError("x")) is None

@@ -67,7 +67,10 @@ def _cles(arbre: dict[str, Any], prefixe: str = "") -> set[str]:
 
 
 def test_traductions() -> None:
-    """CA2 : en.json et fr.json ont les mêmes clés, toutes renseignées."""
+    """CA2 (P1-a), CA3 (P1-b) : mêmes clés en anglais et en français.
+
+    La section options (flux d'options des écrans partagés) est comprise.
+    """
     en = json.loads((TRADUCTIONS / "en.json").read_text(encoding="utf-8"))
     fr = json.loads((TRADUCTIONS / "fr.json").read_text(encoding="utf-8"))
     cles_en = _cles(en)
@@ -76,4 +79,8 @@ def test_traductions() -> None:
         "config.step.user.title",
         "config.step.user.description",
         "config.abort.single_instance_allowed",
+        "options.step.init.title",
+        "options.step.init.description",
+        "options.step.init.data.ecrans_partages",
+        "options.step.init.data_description.ecrans_partages",
     } <= cles_en
