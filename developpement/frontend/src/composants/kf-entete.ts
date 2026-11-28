@@ -1,4 +1,5 @@
 import { html, nothing } from "lit";
+import { live } from "lit/directives/live.js";
 import type { EtatClient } from "../api/client.ts";
 import type { Membre } from "../api/types.ts";
 import { definir } from "../definir.ts";
@@ -125,9 +126,13 @@ export class KfEntete extends ElementLeger {
       ${this._indicateur()}
       ${membre && !this.enfant ? html`<kf-avatar .membre=${membre} .taille=${36}></kf-avatar>` : nothing}
       ${this.vue && !(this.ecran && !this.enfant)
-        ? html`<select
+        ? // .value (live) suit la vue réellement affichée, même après un choix
+          // de l'utilisateur ; ?selected couvre le premier rendu et une option
+          // ajoutée dans le même rendu (la valeur est posée avant les options).
+          html`<select
             class="liste-vues"
             aria-label=${textes.vues.choisir}
+            .value=${live(choix)}
             @change=${(e: Event) => this.surOnglet((e.target as HTMLSelectElement).value as ChoixVue)}
           >
             ${options.map(([v, libelle]) => html`<option value=${v} ?selected=${v === choix}>${libelle}</option>`)}

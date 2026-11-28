@@ -132,3 +132,28 @@ describe("téléphone", () => {
     expect(panneau).toBeTruthy();
   });
 });
+
+describe("liste des vues du téléphone (relecture, tour 1)", () => {
+  const liste = (racine: ShadowRoot) => racine.querySelector("select.liste-vues") as HTMLSelectElement;
+  const choisir = (racine: ShadowRoot, valeur: string) => {
+    const select = liste(racine);
+    select.value = valeur;
+    select.dispatchEvent(new Event("change"));
+  };
+
+  it("la liste suit la vue réellement affichée, même après un choix de l'utilisateur", async () => {
+    const { panneau, racine } = await monterPanneau({ narrow: true, instantane: instantane() });
+    expect(liste(racine).value).toBe("mes-taches");
+    // « Par personne » d'un parent lié ouvre « Mes tâches » : la liste le montre.
+    choisir(racine, "personne");
+    await stabiliser(panneau);
+    expect(liste(racine).value).toBe("mes-taches");
+    // Choix de l'utilisateur, puis changement de vue par le panneau.
+    choisir(racine, "globale");
+    await stabiliser(panneau);
+    expect(liste(racine).value).toBe("globale");
+    panneau["_choisirOnglet"]("projet");
+    await stabiliser(panneau);
+    expect(liste(racine).value).toBe("projet");
+  });
+});
