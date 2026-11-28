@@ -89,7 +89,7 @@ a{color:#1f62c4}a:hover{color:#174a94}
             <sc-for list="{{col.ideas}}" as="idea" hint-placeholder-count="0">
               <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; background: #ffffff; border: 1px dashed #a993d9; border-radius: 12px">
                 <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #4b5866"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{idea.projColor}}"></span>{{idea.proj}}</span>
-                <span style="font-size: 15px; font-weight: 600; line-height: 1.35">{{idea.title}}</span>
+                <span style="font-size: 15px; font-weight: 600; line-height: 1.35">{{idea.pt}}{{idea.title}}</span>
                 <span style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #566373"><span style="width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid {{idea.byColor}}; background: {{idea.byTint}}; overflow: hidden; display: grid; place-items: center"><img src="{{idea.byAv}}" alt="" style="width: 100%; height: 100%; display: block"></span>Proposée par {{idea.by}}</span>
                 <span style="display: flex; gap: 6px">
                   <button type="button" style="flex: 1; min-height: 34px; border-radius: 8px; border: 0; background: #21804a; color: #ffffff; font: inherit; font-size: 13px; font-weight: 700">Valider</button>
@@ -103,7 +103,7 @@ a{color:#1f62c4}a:hover{color:#174a94}
                   <span style="width: 8px; height: 8px; border-radius: 50%; background: {{card.projColor}}"></span>{{card.proj}}
                   <sc-if value="{{card.high}}" hint-placeholder-val="{{false}}"><span style="margin-left: auto; padding: 1px 7px; border-radius: 6px; background: #fbe5eb; color: #a3304f; font-size: 11px; font-weight: 700">Prioritaire</span></sc-if>
                 </span>
-                <span style="font-size: 15px; font-weight: 600; line-height: 1.35; color: {{card.titleColor}}">{{card.title}}</span>
+                <span style="font-size: 15px; font-weight: 600; line-height: 1.35; color: {{card.titleColor}}">{{card.pt}}{{card.title}}</span>
                 <sc-if value="{{card.hasWaiting}}" hint-placeholder-val="{{false}}">
                   <span style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #b0304f"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1" width="3" height="10" rx="1" fill="currentColor"></rect><rect x="7" y="1" width="3" height="10" rx="1" fill="currentColor"></rect></svg>{{card.waiting}}</span>
                 </sc-if>
@@ -131,6 +131,8 @@ a{color:#1f62c4}a:hover{color:#174a94}
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":980}}'>
 class Component extends DCLogic {
   renderVals() {
+    const PIC = { 'Ranger la chambre': '🛏️', 'Liste des fournitures pour janvier': '✏️', 'Trier les jouets pour le vide-grenier': '🧸', 'Exposé sur les volcans': '🌋', 'Mettre la table': '🍽️', 'Nourrir le chat': '🐱', 'Rendre le livre à la médiathèque': '📚', 'Arroser les plantes': '🌱', 'Préparer les jeux pour la route': '🎲', 'Construire une cabane au fond du jardin': '🔨', 'Soirée jeux de société le vendredi': '🎲', 'Choisir son seau et sa pelle': '🏖️', 'Faire des châteaux de sable': '🏰', 'Faire du kayak de mer': '🛶', 'Choisir le film du vendredi': '🎬', 'Commander les chaussures de foot': '⚽', 'Réparer la fuite du lavabo': '🔧', 'Passeport de Léa': '🛂', 'Prendre rendez-vous chez le dentiste pour Inès': '🦷' };
+    const pt = (t) => (PIC[t] ? PIC[t] + ' ' : ''); // picto facultatif, affiché devant le titre
     const P = {
       C: { name: 'Claire', color: '#c2410c', tint: '#ffedd5', av: '/_blob/f67cf43981684740f03de5b8f74e6725' },
       M: { name: 'Marc', color: '#1d4ed8', tint: '#dbeafe', av: '/_blob/8646842519e22e089ce2959eb4cd889f' },
@@ -144,13 +146,13 @@ class Component extends DCLogic {
     const card = (title, pr, people, o) => {
       o = o || {};
       return {
-        title: title, proj: PR[pr].name, projColor: PR[pr].color, people: people.map((k) => P[k]),
+        title: title, pt: pt(title), proj: PR[pr].name, projColor: PR[pr].color, people: people.map((k) => P[k]),
         due: o.due || '', hasDue: !!o.due, dueColor: o.late ? '#b0304f' : '#4b5866',
         waiting: o.waiting || '', hasWaiting: !!o.waiting, group: o.group || '', hasGroup: !!o.group,
         high: !!o.high, titleColor: o.done ? '#4b5866' : '#17212c'
       };
     };
-    const idea = (title, pr, by) => ({ title: title, proj: PR[pr].name, projColor: PR[pr].color, by: P[by].name, byAv: P[by].av, byTint: P[by].tint, byColor: P[by].color });
+    const idea = (title, pr, by) => ({ title: title, pt: pt(title), proj: PR[pr].name, projColor: PR[pr].color, by: P[by].name, byAv: P[by].av, byTint: P[by].tint, byColor: P[by].color });
     const cols = [
       { label: 'Idées', color: '#7650c4', hint: 'à valider', isIdeas: true, cards: [],
         ideas: [idea('Soirée jeux de société le vendredi', 'q', 'I'), idea('Construire une cabane au fond du jardin', 'm', 'L')] },

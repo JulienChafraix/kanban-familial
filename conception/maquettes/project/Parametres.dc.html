@@ -74,14 +74,20 @@ a{color:#1f62c4}a:hover{color:#174a94}
         <section aria-labelledby="h-ecran" style="background: #ffffff; border: 1px solid #dde3ea; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px">
           <div style="display: flex; align-items: center; gap: 10px">
             <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="13" rx="2" stroke="#3d4955" stroke-width="1.8" fill="none"></rect><path d="M9 21h6" stroke="#3d4955" stroke-width="1.8" stroke-linecap="round"></path></svg>
-            <h2 id="h-ecran" style="margin: 0; font-size: 18px; font-weight: 700">Écran partagé</h2>
+            <h2 id="h-ecran" style="margin: 0; font-size: 18px; font-weight: 700">Écrans partagés</h2>
             <a href="Tablette.dc.html" style="margin-left: auto; font-size: 13px; font-weight: 700">Voir la tablette</a>
           </div>
           <div style="display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 10px 14px; align-items: center; font-size: 14px">
-            <label for="p-compte" style="font-weight: 600; color: #3d4955">Compte de l’écran</label>
-            <select id="p-compte" style="min-height: 38px; border: 1px solid #d7dde5; border-radius: 9px; padding: 0 10px; font: inherit; font-size: 14px; background: #ffffff; color: #17212c">
-              <option>Tablette du salon (non administrateur)</option>
-            </select>
+            <span id="lbl-ecrans" style="font-weight: 600; color: #3d4955; align-self: start; padding-top: 8px">Comptes déclarés</span>
+            <div role="group" aria-labelledby="lbl-ecrans" style="display: flex; flex-direction: column; gap: 4px">
+              <sc-for list="{{screens}}" as="sc" hint-placeholder-count="2">
+                <button type="button" role="checkbox" aria-checked="{{sc.checked}}" onClick="{{sc.toggle}}" style="display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0; border: 0; background: transparent; font: inherit; font-size: 14px; color: #17212c; text-align: left; cursor: pointer">
+                  <span aria-hidden="true" style="width: 20px; height: 20px; flex: none; box-sizing: border-box; border-radius: 5px; border: 2px solid {{sc.boxBd}}; background: {{sc.boxBg}}; display: grid; place-items: center"><svg width="14" height="14" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg></span>
+                  <span style="font-weight: 600">{{sc.name}}</span>
+                  <span style="font-size: 12px; color: #566373">{{sc.help}}</span>
+                </button>
+              </sc-for>
+            </div>
             <span style="font-weight: 600; color: #3d4955">Droits</span>
             <span>Ceux d’un enfant : proposer une idée, prendre et déplacer ses tickets.</span>
             <span style="font-weight: 600; color: #3d4955">Qui agit</span>
@@ -89,7 +95,21 @@ a{color:#1f62c4}a:hover{color:#174a94}
             <span style="font-weight: 600; color: #3d4955">Affichage</span>
             <span>Mode enfants, plein écran, sans menu de Home Assistant.</span>
           </div>
-          <p style="margin: 0; padding: 10px 12px; border-radius: 10px; background: #f3f5f8; font-size: 13px; line-height: 1.5; color: #3d4955">Seuls les parents ont un compte Home Assistant. Un administrateur non lié à un membre est traité comme un parent ; tout autre compte non lié ne peut que lire.</p>
+          <p style="margin: 0; padding: 10px 12px; border-radius: 10px; background: #f3f5f8; font-size: 13px; line-height: 1.5; color: #3d4955">Seuls les parents ont un compte Home Assistant. Tout parent gère les membres, groupes, projets et réglages, même s’il n’est pas administrateur de Home Assistant. Un administrateur non lié à un membre est traité comme un parent ; tout autre compte non lié ne peut que lire.</p>
+        </section>
+
+        <section aria-labelledby="h-notif" style="background: #ffffff; border: 1px solid #dde3ea; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px">
+          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px">
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4" stroke="#3d4955" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>
+            <h2 id="h-notif" style="margin: 0; font-size: 18px; font-weight: 700">Notifications aux parents</h2>
+            <span style="margin-left: auto; font-size: 13px; color: #566373">sur l’app Companion</span>
+          </div>
+          <sc-for list="{{notifs}}" as="n" hint-placeholder-count="4">
+            <button type="button" role="checkbox" aria-checked="{{n.checked}}" onClick="{{n.toggle}}" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 4px 0; border: 0; border-top: 1px solid #eef1f5; background: transparent; font: inherit; color: #17212c; text-align: left; cursor: pointer">
+              <span aria-hidden="true" style="width: 20px; height: 20px; flex: none; box-sizing: border-box; border-radius: 5px; border: 2px solid {{n.boxBd}}; background: {{n.boxBg}}; display: grid; place-items: center"><svg width="14" height="14" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg></span>
+              <span style="display: flex; flex-direction: column; min-width: 0"><span style="font-weight: 600; font-size: 15px">{{n.label}}</span><span style="font-size: 13px; color: #566373">{{n.help}}</span></span>
+            </button>
+          </sc-for>
         </section>
       </div>
 
@@ -127,7 +147,7 @@ a{color:#1f62c4}a:hover{color:#174a94}
         </section>
 
         <section aria-labelledby="h-regles" style="background: #ffffff; border: 1px solid #dde3ea; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px">
-          <h2 id="h-regles" style="margin: 0 0 6px; font-size: 18px; font-weight: 700">Règles du process</h2>
+          <h2 id="h-regles" style="margin: 0 0 6px; font-size: 18px; font-weight: 700">Options</h2>
           <sc-for list="{{rules}}" as="r" hint-placeholder-count="5">
             <div style="display: flex; align-items: center; gap: 14px; padding: 10px 0; border-top: 1px solid #eef1f5">
               <span style="display: flex; flex-direction: column; flex: 1; min-width: 0"><span style="font-weight: 600; font-size: 15px">{{r.label}}</span><span style="font-size: 13px; color: #566373">{{r.help}}</span></span>
@@ -158,7 +178,8 @@ a{color:#1f62c4}a:hover{color:#174a94}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { rules: { ideas: true, kidsCreate: false, wip: false, archive: true, stars: true }, editing: 'L', avL: 'chat', price: 5 };
+    this.state = { rules: { ideas: true, kidsCreate: false, wip: true, archive: true, stars: true }, editing: 'L', avL: 'chat', price: 5,
+      screens: { cuisine: true, invite: false }, notifs: { assign: true, kidDone: true, validate: true, remind: true } };
   }
   renderVals() {
     const AV = {
@@ -175,7 +196,7 @@ class Component extends DCLogic {
       I: { k: 'I', name: 'Inès', color: '#be185d', tint: '#fce7f3', av: AV.lapin }
     };
     const parent = { role: 'Parent', roleBg: '#e1ebfa', roleFg: '#1c4d9b', personFont: "'JetBrains Mono', ui-monospace, Consolas, monospace" };
-    const kid = { role: 'Enfant', roleBg: '#efe9fb', roleFg: '#5b3aa3', person: 'Pas de compte Home Assistant', personFont: 'inherit', notif: 'Agit sur la tablette du salon, en touchant son avatar' };
+    const kid = { role: 'Enfant', roleBg: '#efe9fb', roleFg: '#5b3aa3', person: 'Pas de compte, utilise la tablette', personFont: 'inherit', notif: 'Agit sur la tablette cuisine, en touchant son avatar' };
     const LABELS = { renard: 'Renard', ours: 'Ours', chat: 'Chat', lapin: 'Lapin', panda: 'Panda', grenouille: 'Grenouille', poussin: 'Poussin', koala: 'Koala' };
     const member = (p, extra) => {
       const open = s.editing === p.k;
@@ -220,11 +241,23 @@ class Component extends DCLogic {
       rules: [
         rule('ideas', 'Boîte à idées', 'Tout le monde propose, un parent valide ou écarte.'),
         rule('kidsCreate', 'Les enfants créent des tickets directement', 'Désactivé par défaut : leurs ajouts arrivent dans Idées.'),
-        rule('wip', 'Limite de 3 tickets En cours par personne', 'Pour finir avant de commencer.'),
-        rule('archive', 'Archiver les tickets faits après 14 jours', 'Ils restent dans l’historique.'),
+        rule('wip', 'Limite d’en-cours : 3 par enfant', 'Pour les enfants seulement. Un parent peut la dépasser.'),
+        rule('archive', 'Tickets faits visibles pendant 14 jours', 'Puis ils passent dans l’historique.'),
         rule('stars', 'Étoiles en mode enfants', 'Chaque enfant ne voit que les siennes.')
       ],
       starsOn: !!r.stars,
+      screens: [
+        { id: 'cuisine', name: 'Tablette cuisine', help: 'non administrateur · droits d’un enfant' },
+        { id: 'invite', name: 'Invités', help: 'non administrateur · lecture seule' }
+      ].map((x) => ({ name: x.name, help: x.help, checked: s.screens[x.id] ? 'true' : 'false', boxBg: s.screens[x.id] ? '#1f62c4' : '#ffffff', boxBd: s.screens[x.id] ? '#1f62c4' : '#9aa6b2',
+        toggle: () => { const n = Object.assign({}, this.state.screens); n[x.id] = !n[x.id]; this.setState({ screens: n }); } })),
+      notifs: [
+        { id: 'assign', label: 'On m’assigne un ticket', help: 'Ou un ticket de mon groupe.' },
+        { id: 'kidDone', label: 'Un enfant a fini une tâche', help: 'Avec l’étoile gagnée.' },
+        { id: 'validate', label: 'Une idée ou une envie attend ma réponse', help: 'Valider ou écarter depuis la notification.' },
+        { id: 'remind', label: 'Relance', help: 'Échéance demain, ticket en retard ou en attente depuis longtemps.' }
+      ].map((x) => ({ label: x.label, help: x.help, checked: s.notifs[x.id] ? 'true' : 'false', boxBg: s.notifs[x.id] ? '#1f62c4' : '#ffffff', boxBd: s.notifs[x.id] ? '#1f62c4' : '#9aa6b2',
+        toggle: () => { const n = Object.assign({}, this.state.notifs); n[x.id] = !n[x.id]; this.setState({ notifs: n }); } })),
       priceText: s.price + ' étoiles',
       priceDown: () => this.setState({ price: Math.max(1, this.state.price - 1) }),
       priceUp: () => this.setState({ price: Math.min(20, this.state.price + 1) })

@@ -27,7 +27,10 @@ a{color:#1f62c4}a:hover{color:#174a94}
     <div style="display: flex; flex-direction: column; gap: 18px; padding: 4px 24px 8px">
       <div style="display: flex; flex-direction: column; gap: 6px">
         <label for="f-titre" style="font-size: 13px; font-weight: 600; color: #4b5866">Titre</label>
-        <input id="f-titre" class="filled" placeholder="Réparer la fuite du lavabo" style="font: inherit; font-family: 'Bricolage Grotesque', Figtree, sans-serif; font-size: 24px; font-weight: 700; border: 1px solid #d7dde5; border-radius: 10px; padding: 8px 12px; color: #17212c">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <sc-if value="{{hasPicto}}" hint-placeholder-val="{{true}}"><span aria-label="Picto du ticket" role="img" style="width: 50px; height: 50px; flex: none; border-radius: 12px; background: #fdebd3; display: grid; place-items: center; font-size: 30px; line-height: 1">{{pictoNow}}</span></sc-if>
+          <input id="f-titre" class="filled" placeholder="Réparer la fuite du lavabo" style="flex: 1; min-width: 0; font: inherit; font-family: 'Bricolage Grotesque', Figtree, sans-serif; font-size: 24px; font-weight: 700; border: 1px solid #d7dde5; border-radius: 10px; padding: 8px 12px; color: #17212c">
+        </div>
       </div>
 
       <div style="display: flex; flex-direction: column; gap: 8px">
@@ -84,13 +87,16 @@ a{color:#1f62c4}a:hover{color:#174a94}
       </div>
 
       <div style="display: flex; flex-direction: column; gap: 8px">
-        <span id="lbl-picto" style="font-size: 13px; font-weight: 600; color: #4b5866">Picto pour les enfants <span style="font-weight: 500; color: #566373">· facultatif, affiché en grand sur la tablette</span></span>
-        <div role="radiogroup" aria-labelledby="lbl-picto" style="display: flex; flex-wrap: wrap; gap: 6px">
-          <sc-for list="{{pictos}}" as="pc" hint-placeholder-count="10">
-            <button type="button" role="radio" aria-checked="{{pc.checked}}" aria-label="{{pc.label}}" title="{{pc.label}}" onClick="{{pc.pick}}" style="width: 44px; height: 44px; padding: 0; border-radius: 12px; border: 1.5px solid {{pc.bd}}; background: {{pc.bg}}; color: {{pc.fg}}; display: grid; place-items: center; cursor: pointer">
-              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="{{pc.d}}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>
-            </button>
+        <span id="lbl-picto" style="font-size: 13px; font-weight: 600; color: #4b5866">Picto <span style="font-weight: 500; color: #566373">· facultatif : à côté du titre sur les cartes, en grand en mode enfants</span></span>
+        <div role="radiogroup" aria-labelledby="lbl-picto" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
+          <sc-for list="{{pictos}}" as="pc" hint-placeholder-count="8">
+            <button type="button" role="radio" aria-checked="{{pc.checked}}" aria-label="{{pc.label}}" title="{{pc.label}}" onClick="{{pc.pick}}" style="width: 44px; height: 44px; padding: 0; border-radius: 12px; border: 1.5px solid {{pc.bd}}; background: {{pc.bg}}; display: grid; place-items: center; font-size: 24px; line-height: 1; cursor: pointer">{{pc.e}}</button>
           </sc-for>
+          <button type="button" style="display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1.5px solid #d7dde5; background: #ffffff; font: inherit; font-size: 14px; font-weight: 600; color: #17212c; cursor: pointer">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M20 20l-4.8-4.8" stroke="#4b5866" stroke-width="2.2" stroke-linecap="round" fill="none"></path></svg>
+            Chercher une icône
+          </button>
+          <button type="button" role="radio" aria-checked="{{none.checked}}" onClick="{{none.pick}}" style="min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1.5px solid {{none.bd}}; background: {{none.bg}}; font: inherit; font-size: 14px; font-weight: 600; color: #17212c; cursor: pointer">Aucun</button>
         </div>
       </div>
 
@@ -131,7 +137,7 @@ a{color:#1f62c4}a:hover{color:#174a94}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { status: 'en_attente', assigned: { M: true }, picto: 'goutte' };
+    this.state = { status: 'en_attente', assigned: { M: true }, picto: '🔧' };
   }
   renderVals() {
     const st = this.state.status;
@@ -155,25 +161,19 @@ class Component extends DCLogic {
       toggle: () => { const n = Object.assign({}, this.state.assigned); n[p.k] = !n[p.k]; this.setState({ assigned: n }); }
     }));
     const PICTOS = [
-      { id: 'aucun', label: 'Aucun picto', d: 'M5 5l14 14M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18' },
-      { id: 'maison', label: 'Maison', d: 'M3 11l9-7 9 7M5 9.5V20h14V9.5M10 20v-6h4v6' },
-      { id: 'goutte', label: 'Eau', d: 'M12 3c3.5 4.5 6 8 6 11a6 6 0 0 1-12 0c0-3 2.5-6.5 6-11z' },
-      { id: 'lit', label: 'Chambre', d: 'M3 6v13M3 15h18M21 19v-6a2 2 0 0 0-2-2h-9v4M7 13.5a1.8 1.8 0 1 0 0-3.6a1.8 1.8 0 1 0 0 3.6' },
-      { id: 'table', label: 'Repas', d: 'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 3v18M2.5 3v5h3V3M20 3c-1.5 1-2 3.5-2 6.5h2V21' },
-      { id: 'jouets', label: 'Jouets', d: 'M4 14h7v7H4zM13 14h7v7h-7zM8.5 5h7v7h-7z' },
-      { id: 'livre', label: 'Livre', d: 'M3 5c3-1.5 6-1.5 9 1c3-2.5 6-2.5 9-1v14c-3-1.5-6-1.5-9 1c-3-2.5-6-2.5-9-1zM12 6v14' },
-      { id: 'plante', label: 'Plantes', d: 'M12 21v-9M12 12c0-4-3-7-8-7c0 4 3 7 8 7zM12 15c0-3 2.5-6 7-6c0 3.5-2.5 6-7 6zM7 21h10' },
-      { id: 'poubelle', label: 'Poubelle', d: 'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6' },
-      { id: 'patte', label: 'Animal', d: 'M8 9a2 2 0 1 0 0-4a2 2 0 1 0 0 4M16 9a2 2 0 1 0 0-4a2 2 0 1 0 0 4M4.5 14a2 2 0 1 0 0-4a2 2 0 1 0 0 4M19.5 14a2 2 0 1 0 0-4a2 2 0 1 0 0 4M12 12c-3 0-6 4-6 6.5c0 2 2 2.5 3 2.5s2-.5 3-.5s2 .5 3 .5s3-.5 3-2.5c0-2.5-3-6.5-6-6.5z' }
+      { e: '🔧', label: 'Bricolage' }, { e: '🧸', label: 'Jouets' }, { e: '🪥', label: 'Dents' }, { e: '🛏️', label: 'Chambre' },
+      { e: '🍽️', label: 'Repas' }, { e: '🧺', label: 'Linge' }, { e: '📚', label: 'Livres' }, { e: '🛒', label: 'Courses' }
     ];
+    const cur = this.state.picto;
     const pictos = PICTOS.map((pc) => {
-      const on = pc.id === this.state.picto;
+      const on = pc.e === cur;
       return Object.assign({}, pc, {
-        checked: on ? 'true' : 'false', bd: on ? '#1f62c4' : '#d7dde5', bg: on ? '#e1ebfa' : '#ffffff', fg: on ? '#1f62c4' : '#4b5866',
-        pick: () => this.setState({ picto: pc.id })
+        checked: on ? 'true' : 'false', bd: on ? '#1f62c4' : '#d7dde5', bg: on ? '#e1ebfa' : '#ffffff',
+        pick: () => this.setState({ picto: pc.e })
       });
     });
-    return { statuses: statuses, people: people, pictos: pictos, waiting: st === 'en_attente' };
+    const none = { checked: cur ? 'false' : 'true', bd: cur ? '#d7dde5' : '#1f62c4', bg: cur ? '#ffffff' : '#e1ebfa', pick: () => this.setState({ picto: '' }) };
+    return { statuses: statuses, people: people, pictos: pictos, none: none, hasPicto: !!cur, pictoNow: cur, waiting: st === 'en_attente' };
   }
 }
 </script>
