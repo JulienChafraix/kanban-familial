@@ -169,3 +169,49 @@ describe("écran partagé", () => {
     expect(retour).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("écran partagé : détachement et messages (relecture, tour 1)", () => {
+  it("détacher puis rattacher le panneau revient à « Qui es-tu ? », sans l'ancien au_nom_de", async () => {
+    const { panneau, racine, connexion } = await ecran();
+    (racine.querySelector(`[data-membre="${ENFANT_1}"]`) as HTMLButtonElement).click();
+    await stabiliserFaux(panneau);
+    expect(texte(racine.querySelector(".qui"))).toContain("Tu es Enfant 1");
+    panneau.remove();
+    document.body.appendChild(panneau);
+    await stabiliserFaux(panneau);
+    connexion.emettreInstantane(
+      instantane({ moi: MOI_ECRAN, tickets: [ticket({ id: "a", assignes: [ENFANT_1], statut: "a_faire" })] }),
+    );
+    await stabiliserFaux(panneau);
+    expect(racine.querySelector(".qui-es-tu")).not.toBeNull();
+    expect(racine.querySelector(".qui")).toBeNull();
+    // Une écriture partie malgré tout n'emporte pas l'enfant précédent.
+    panneau["_agir"]({ type: "prendre", ticketId: "a" });
+    await stabiliserFaux(panneau);
+    expect(connexion.commandes()).toHaveLength(1);
+    expect(connexion.commandes()[0]).not.toHaveProperty("au_nom_de");
+  });
+
+  it("les messages se ferment au retour au sélecteur", async () => {
+    const { panneau, racine } = await ecran();
+    (racine.querySelector(`[data-membre="${ENFANT_1}"]`) as HTMLButtonElement).click();
+    await stabiliserFaux(panneau);
+    panneau.notifier({ titre: "Erreur", texte: "Message de l'enfant précédent" });
+    await stabiliserFaux(panneau);
+    expect(racine.querySelector(".notification")).not.toBeNull();
+    bouton(racine, "Ce n'est pas moi")?.click();
+    await stabiliserFaux(panneau);
+    expect(racine.querySelector(".qui-es-tu")).not.toBeNull();
+    expect(racine.querySelector(".notification")).toBeNull();
+  });
+
+  it("détacher le panneau coupe les minuteries des messages", async () => {
+    const { panneau } = await ecran();
+    panneau.notifier({ titre: "Erreur", texte: "x" });
+    panneau.notifier({ titre: "Erreur", texte: "y" });
+    await stabiliserFaux(panneau);
+    panneau.remove();
+    expect(vi.getTimerCount()).toBe(0);
+    expect(panneau["_notifications"]).toEqual([]);
+  });
+});

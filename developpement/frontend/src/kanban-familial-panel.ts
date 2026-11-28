@@ -179,6 +179,8 @@ export class KanbanFamilialPanel extends LitElement {
   private _intervalle: ReturnType<typeof setInterval> | null = null;
   private _observateurTaille: ResizeObserver | null = null;
   private _numeroNotification = 0;
+  /** Minuteries de fermeture des messages, par numéro. */
+  private readonly _minuteriesNotifications = new Map<number, unknown>();
   private readonly _ecran: EcranPartage;
   private readonly _deplacements: GestionDeplacements;
   private readonly _glisser: ControleurGlisser;
@@ -276,7 +278,11 @@ export class KanbanFamilialPanel extends LitElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this._arreterClient();
+    // Panneau détaché : la tablette revient à « personne » (pas d'au_nom_de
+    // hérité au rattachement), et le délai d'inactivité est coupé.
+    this._ecran.oublier();
     this._ecran.arreter();
+    this._fermerNotifications();
     if (this._intervalle !== null) clearInterval(this._intervalle);
     this._intervalle = null;
     for (const type of ["pointerdown", "keydown", "wheel", "touchstart"]) {
@@ -394,11 +400,26 @@ export class KanbanFamilialPanel extends LitElement {
   notifier(message: MessageErreur): void {
     const id = ++this._numeroNotification;
     this._notifications = [...this._notifications, { id, ...message }];
-    this.horloge.setTimeout(() => this._fermerNotification(id), DUREE_NOTIFICATION_MS);
+    this._minuteriesNotifications.set(
+      id,
+      this.horloge.setTimeout(() => this._fermerNotification(id), DUREE_NOTIFICATION_MS),
+    );
   }
 
   private _fermerNotification(id: number): void {
+    const minuterie = this._minuteriesNotifications.get(id);
+    if (minuterie !== undefined) this.horloge.clearTimeout(minuterie);
+    this._minuteriesNotifications.delete(id);
     this._notifications = this._notifications.filter((n) => n.id !== id);
+  }
+
+  /** Tous les messages se ferment, minuteries comprises. */
+  private _fermerNotifications(): void {
+    for (const minuterie of this._minuteriesNotifications.values()) {
+      this.horloge.clearTimeout(minuterie);
+    }
+    this._minuteriesNotifications.clear();
+    if (this._notifications.length) this._notifications = [];
   }
 
   // ------------------------------------------------------------------
@@ -423,6 +444,8 @@ export class KanbanFamilialPanel extends LitElement {
     this._attente = null;
     this._confirmation = null;
     this._menuVues = false;
+    // Les messages de l'enfant précédent ne restent pas à l'écran.
+    this._fermerNotifications();
   }
 
   // ------------------------------------------------------------------
