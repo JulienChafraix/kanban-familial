@@ -51,3 +51,33 @@ jobs:
           -v "$RUNNER_TEMP/hassfest:/github/workspace"
           ghcr.io/home-assistant/hassfest
 
+
+  # Panneau (lot P1-c) : lint, typage, tests Vitest et construction. Le
+  # bundle commité doit être identique à celui que construit la CI.
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: developpement/frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: developpement/frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: developpement/frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Bundle commité identique à la construction
+        run: |
+          git diff --exit-code --stat -- ../custom_components/kanban_familial/frontend
+          test -z "$(git status --porcelain -- ../custom_components/kanban_familial/frontend)"
+      - name: Bundle construit (en cas d'écart)
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: bundle-construit
+          path: developpement/custom_components/kanban_familial/frontend/

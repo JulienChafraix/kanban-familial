@@ -15,7 +15,10 @@ C'est une intégration maison, `kanban_familial`. Elle comprend :
 
 ## Où en est le projet
 
-**Phase P0, le cadrage.** La conception et les maquettes sont faites. Le code n'est pas encore commencé.
+**Phase P1, le MVP.** La conception et les maquettes sont faites (P0). Le code avance lot par lot dans `developpement/` :
+- P1-a : modèle de données et stockage ;
+- P1-b : droits parents/enfants et API WebSocket ;
+- P1-c : le panneau « Kanban » de la barre latérale, avec les vues globale, par projet et par personne, le glisser-déposer au doigt et l'écran partagé de la tablette. Une page de démonstration le montre sans Home Assistant (voir `developpement/frontend/README.md`).
 
 | Document | Version en ligne | Source dans ce dépôt |
 |---|---|---|
@@ -31,7 +34,7 @@ Les artefacts en ligne sont privés pour l'instant. Les fichiers HTML de ce dép
 |---|---|
 | `/` | Pilotage : ce README, le `CLAUDE.md` et le Kanban de suivi |
 | `conception/` | La page de conception et le canevas des maquettes |
-| `developpement/` | Le code à venir : l'intégration `custom_components/kanban_familial`, le panneau, la carte et les tests |
+| `developpement/` | Le code : l'intégration `custom_components/kanban_familial`, le panneau (`frontend/`), bientôt la carte, et les tests |
 | `idees/` | Les pistes qui ne sont pas encore engagées |
 
 HACS attend `custom_components/` à la racine du dépôt. Comme le code vivra dans `developpement/`, il faudra publier l'intégration en archive zip à chaque version (option `zip_release` de HACS). Cette question est à régler en phase P4.

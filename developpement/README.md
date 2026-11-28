@@ -4,7 +4,8 @@ Le code de l'intégration Home Assistant `kanban_familial` et ses tests.
 
 | Chemin | Contenu |
 |---|---|
-| `custom_components/kanban_familial/` | L'intégration : manifeste, config flow et flux d'options, modèle de données, stockage, gestionnaire, droits, API WebSocket |
+| `custom_components/kanban_familial/` | L'intégration : manifeste, config flow et flux d'options, modèle de données, stockage, gestionnaire, droits, API WebSocket, panneau (`panneau.py` et le bundle construit dans `frontend/`) |
+| `frontend/` | Les sources du panneau (TypeScript, Lit), ses tests et sa page de démonstration : voir `frontend/README.md` |
 | `tests/` | Les tests `pytest` |
 | `analyses/` | Les analyses des lots |
 | `outils/windows/` | Les contournements pour lancer les tests sous Windows (jamais utilisés en CI) |
@@ -24,15 +25,27 @@ Le code de l'intégration Home Assistant `kanban_familial` et ses tests.
 
 Ce qui change pour les données : chaque ticket porte un numéro de `version` (concurrence entre la tablette et les téléphones), une date `archive_le` (archivage manuel) et `pris_par`, le membre qui a pris un ticket de groupe (« C'est moi ») et peut le rendre tant qu'il n'est pas commencé. Le stockage passe en 1.2, avec une migration automatique depuis 1.1.
 
-Le panneau, les entités, les actions et la génération des tâches récurrentes viendront dans les lots suivants. La limite d'en-cours des enfants est appliquée par le serveur : active par défaut, à 3 tickets en cours par enfant, réglable ou désactivable par un parent (`reglages/modifier`). Un parent n'a pas de limite.
+Les entités, les actions et la génération des tâches récurrentes viendront dans les lots suivants. La limite d'en-cours des enfants est appliquée par le serveur : active par défaut, à 3 tickets en cours par enfant, réglable ou désactivable par un parent (`reglages/modifier`). Un parent n'a pas de limite.
+
+**Lot P1-c** (version 0.3.0) : le panneau « Kanban » de la barre latérale. Voir `analyses/P1-c.md`.
+
+| Fichier | Rôle |
+|---|---|
+| `panneau.py` | Sert le dossier `frontend/` sous `/kanban_familial_static` (une fois par démarrage de HA) et enregistre le panneau `kanban-familial`, visible de tous les utilisateurs ; l'URL du module porte l'empreinte du bundle (`?v=`) pour casser le cache |
+| `frontend/kanban-familial-panel.js` | Le bundle construit depuis `developpement/frontend` (commité) ; `LICENCES-TIERS.txt` à côté |
+
+Le manifeste déclare `http` en `dependencies`, `frontend` et `panel_custom` en `after_dependencies`. Le panneau n'appelle que l'API WebSocket de P1-b : il masque ce qui n'est pas permis, le serveur reste juge. Il ne fait aucune requête hors de la maison (ni police, ni CDN).
+
+**Ne pas réserver le panneau aux administrateurs.** Depuis peu, un administrateur peut changer « réservé aux administrateurs » d'un panneau dans l'interface de HA. Pour le Kanban, cela le ferait disparaître de la tablette et des parents non administrateurs.
 
 ## Lancer les tests
 
 Versions de référence : **Python 3.14** (au moins 3.14.2) et `pytest-homeassistant==2026.11.3`, le paquet de test officiel de Home Assistant, qui épingle **HA 2026.11.3**. Voir `analyses/P1-a.md`, risque R1.
 
-La CI (GitHub Actions, `.github/workflows/ci.yml`) fait foi. Elle lance à chaque PR deux jobs bloquants :
+La CI (GitHub Actions, `.github/workflows/ci.yml`) fait foi. Elle lance à chaque PR trois jobs bloquants :
 - `tests` : ruff et pytest sur Python 3.14 ;
-- `hassfest` : la validation de l'intégration par Home Assistant.
+- `hassfest` : la validation de l'intégration par Home Assistant ;
+- `frontend` : `npm ci`, lint, typage, tests Vitest et construction du panneau, puis la vérification que le bundle commité est identique à celui construit.
 
 L'option `-p no:respx`, recommandée par le README de `pytest-homeassistant`, est déjà dans `pyproject.toml`.
 
@@ -64,3 +77,16 @@ Remove-Item Env:PYTHONPATH
 ```
 
 Le résultat sous Windows est indicatif : en cas d'écart, la CI Linux fait foi.
+
+### Le panneau (frontend)
+
+Node 26 et npm 11. Depuis `developpement/frontend` :
+
+```sh
+npm ci
+npm run lint && npm run typecheck && npm test
+npm run build      # puis committer custom_components/kanban_familial/frontend/
+npm run demo       # page de démonstration : http://localhost:5173/demo/
+```
+
+Détails (reproductibilité du bundle, paramètres de la démonstration, licences) : `frontend/README.md`.
