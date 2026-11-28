@@ -125,6 +125,7 @@ def test_etiquettes_nettoyees() -> None:
         "FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,TH",
         "FREQ=MONTHLY;BYMONTHDAY=5",
         "FREQ=DAILY;INTERVAL=2",
+        "FREQ=DAILY;INTERVAL=999",
         "FREQ=MONTHLY;BYMONTHDAY=-1",
         "freq=weekly;byday=sa",
     ],
@@ -163,6 +164,12 @@ def test_rrule_acceptee(regle: str) -> None:
         "FREQ=DAILY;INTERVAL=٣",
         "FREQ=MONTHLY;BYMONTHDAY=٥",
         "FREQ=MONTHLY;BYMONTHDAY=5,05",
+        # Longueurs bornées : int() lève ValueError au-delà de 4300 chiffres.
+        "FREQ=DAILY;INTERVAL=1000",
+        "FREQ=DAILY;INTERVAL=0001",
+        "FREQ=DAILY;INTERVAL=" + "1" * 5000,
+        "FREQ=MONTHLY;BYMONTHDAY=005",
+        "FREQ=MONTHLY;BYMONTHDAY=" + "0" * 5000 + "1",
     ],
 )
 def test_rrule_refusee(regle: Any) -> None:
@@ -343,6 +350,9 @@ def test_ticket_aller_retour_complet() -> None:
         ({"etiquettes": ["ok", " "]}, "etiquettes"),
         ({"occurrence": 0, "recurrence_id": "r1"}, "occurrence"),
         ({"ordre": "premier"}, "ordre"),
+        # float() lève OverflowError sur un entier aussi grand.
+        ({"ordre": 10**400}, "ordre"),
+        ({"occurrence": 2**53, "recurrence_id": "r1"}, "occurrence"),
     ],
 )
 def test_ticket_valeur_refusee(changement: dict[str, Any], champ: str) -> None:
@@ -404,6 +414,8 @@ def test_regle_regles_croisees(changement: dict[str, Any]) -> None:
     "changement",
     [
         {"fin": {"type": "apres", "nombre": 0}},
+        {"fin": {"type": "apres", "nombre": 10**400}},
+        {"derniere_occurrence": 2**53},
         {"fin": {"type": "le", "date": "demain"}},
         {"qui": {"mode": "chacun"}},
         {"base": "toujours"},
@@ -439,7 +451,9 @@ def test_reglages() -> None:
     for invalide in (
         {"limite_en_cours": 0},
         {"limite_en_cours": True},
+        {"limite_en_cours": 10**400},
         {"archiver_fait_apres_jours": "14"},
+        {"archiver_fait_apres_jours": 2**53},
         {"boite_a_idees": 1},
     ):
         with pytest.raises(ErreurValidation):

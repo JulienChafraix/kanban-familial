@@ -45,8 +45,12 @@ _RE_ICONE = re.compile(r"mdi:[a-z0-9-]+")
 _RE_PERSON = re.compile(r"person\.[a-z0-9_]+")
 _RE_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 _RE_HEURE = re.compile(r"[0-9]{2}:[0-9]{2}")
-_RE_ENTIER = re.compile(r"-?[0-9]+")
-_RE_NATUREL = re.compile(r"[0-9]+")
+# Longueurs bornées : int() refuse les chaînes de plus de 4300 chiffres.
+_RE_INTERVALLE = re.compile(r"[0-9]{1,3}")
+_RE_JOUR_MOIS = re.compile(r"-?[0-9]{1,2}")
+_INTERVALLE_MAX = 999
+# Plus grand entier exact en JavaScript (le panneau) et dans un double.
+_ENTIER_MAX = 2**53 - 1
 # Ni espace, ni guillemet, ni chevron, ni barre oblique inverse.
 _RE_AVATAR_URL = re.compile(r"""(?:https://|/local/|/api/image/)[^\s"'<>\\]+""")
 
@@ -111,7 +115,7 @@ def valider_rrule(
 ) -> str:
     """Vérifie une RRULE (RFC 5545) limitée au sous-ensemble des maquettes.
 
-    Clés acceptées : FREQ (DAILY, WEEKLY, MONTHLY), INTERVAL (>= 1), BYDAY
+    Clés acceptées : FREQ (DAILY, WEEKLY, MONTHLY), INTERVAL (1 à 999), BYDAY
     (WEEKLY seulement) et BYMONTHDAY (MONTHLY seulement, 1 à 31 ou -1).
     COUNT et UNTIL sont refusés : la fin passe par le champ ``fin``.
     Avec la base ``apres_fin``, BYDAY et BYMONTHDAY sont refusés.
@@ -150,8 +154,14 @@ def valider_rrule(
 
     if "INTERVAL" in parties:
         intervalle = parties["INTERVAL"]
-        if not _RE_NATUREL.fullmatch(intervalle) or int(intervalle) < 1:
-            raise erreur(f"INTERVAL doit être un entier >= 1, reçu {intervalle!r}")
+        if (
+            not _RE_INTERVALLE.fullmatch(intervalle)
+            or not 1 <= int(intervalle) <= _INTERVALLE_MAX
+        ):
+            raise erreur(
+                f"INTERVAL doit être un entier de 1 à {_INTERVALLE_MAX}, "
+                f"reçu {intervalle!r}"
+            )
         canonique.append(f"INTERVAL={int(intervalle)}")
 
     if "BYDAY" in parties:
@@ -171,7 +181,7 @@ def valider_rrule(
         jours_mois: list[int] = []
         for texte_jour in parties["BYMONTHDAY"].split(","):
             jour = texte_jour.strip()
-            if not _RE_ENTIER.fullmatch(jour) or not (
+            if not _RE_JOUR_MOIS.fullmatch(jour) or not (
                 1 <= int(jour) <= 31 or int(jour) == -1
             ):
                 raise erreur(f"BYMONTHDAY invalide {jour!r} (1 à 31 ou -1)")
@@ -264,19 +274,27 @@ def _booleen(valeur: Any, champ: str) -> bool:
 
 
 def _entier(valeur: Any, champ: str, minimum: int | None = None) -> int:
+    """Entier natif, au plus ``_ENTIER_MAX`` (sérialisable et exact côté panneau)."""
     if isinstance(valeur, bool) or not isinstance(valeur, int):
         raise ErreurValidation(f"{champ} : entier attendu, reçu {valeur!r}", champ)
     if minimum is not None and valeur < minimum:
         raise ErreurValidation(f"{champ} : entier >= {minimum} attendu", champ)
+    if valeur > _ENTIER_MAX:
+        raise ErreurValidation(f"{champ} : entier <= {_ENTIER_MAX} attendu", champ)
     return valeur
 
 
 def _nombre(valeur: Any, champ: str) -> float:
     if isinstance(valeur, bool) or not isinstance(valeur, int | float):
         raise ErreurValidation(f"{champ} : nombre attendu", champ)
-    if not math.isfinite(valeur):
+    try:
+        nombre = float(valeur)
+    except OverflowError:
+        # Entier trop grand pour un double (10**400...).
+        raise ErreurValidation(f"{champ} : nombre fini attendu", champ) from None
+    if not math.isfinite(nombre):
         raise ErreurValidation(f"{champ} : nombre fini attendu", champ)
-    return float(valeur)
+    return nombre
 
 
 def _date(valeur: Any, champ: str) -> date:
