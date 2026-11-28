@@ -1488,23 +1488,23 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
             .perso=${this.perso}
           ></kf-carte>`)}
       ${s?E`<div class="emplacement" aria-hidden="true"></div>`:O}
-    </section>`}});function jn(e,t){return t===`idee`?P.indications.idee:t===`fait`&&e.etat.reglages.archiver_fait?P.indicationFait(e.etat.reglages.archiver_fait_apres_jours):``}z(`kf-tableau`,class extends B{static properties={ctx:{attribute:!1},tickets:{attribute:!1},couloirs:{attribute:!1},statuts:{attribute:!1}};constructor(){super(),this.tickets=[],this.couloirs=null,this.statuts=H}_teteCouloir(e){if(e.type===`membre`&&e.membre){let t=e.membre?an(this.ctx.etat,e.membre.id):null;return E`<div class="tete-couloir">
+    </section>`}});function jn(e,t){return t===`idee`?P.indications.idee:t===`fait`&&e.etat.reglages.archiver_fait?P.indicationFait(e.etat.reglages.archiver_fait_apres_jours):``}z(`kf-tableau`,class extends B{static properties={ctx:{attribute:!1},tickets:{attribute:!1},couloirs:{attribute:!1},statuts:{attribute:!1}};constructor(){super(),this.tickets=[],this.couloirs=null,this.statuts=H}_teteCouloir(e){if(e.type===`membre`&&e.membre){let t=e.membre?an(this.ctx.etat,e.membre.id):null;return E`<div class="tete-couloir" role="rowheader">
         <span class="nom"><kf-avatar .membre=${e.membre} .taille=${32}></kf-avatar>${e.titre}</span>
         ${t?E`<span class="badge-en-cours ${t.atteint?`atteint`:``}"
               >${P.personne.enCours(t.n,t.limite)}</span
             >`:O}
-      </div>`}return e.type===`groupe`?E`<div class="tete-couloir">
+      </div>`}return e.type===`groupe`?E`<div class="tete-couloir" role="rowheader">
         <span class="nom"
           ><kf-avatar .pointille=${!0} .texte=${Mt(e.groupe?.nom??`?`)} .taille=${32}></kf-avatar
           >${e.titre}</span
         >
-      </div>`:e.type===`projet`&&e.projet?E`<div class="tete-couloir">
+      </div>`:e.type===`projet`&&e.projet?E`<div class="tete-couloir" role="rowheader">
         <span class="nom"
           ><span class="pastille grande" style=${V({background:K(e.projet.couleur)})}></span
           >${e.titre}</span
         >
         ${e.archive?E`<span class="mention">${P.carte.archive}</span>`:O}
-      </div>`:E`<div class="tete-couloir"><span class="nom">${e.titre}</span></div>`}_colonnes(){let e=Qt(this.tickets);return E`<div class="defile-horizontal" data-defile>
+      </div>`:E`<div class="tete-couloir" role="rowheader"><span class="nom">${e.titre}</span></div>`}_colonnes(){let e=Qt(this.tickets);return E`<div class="defile-horizontal" data-defile>
       <div class="grille" style=${V({gridTemplateColumns:`repeat(${this.statuts.length}, minmax(180px, 1fr))`})}>
         ${this.statuts.map(t=>E`<kf-colonne
             .ctx=${this.ctx}
@@ -1532,6 +1532,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         ${R(this.couloirs,e=>e.cle,e=>{let n=Qt(e.tickets),r=e.type===`membre`?e.membre?.id??null:null;return E`<div class="couloir" role="row" aria-label=${e.titre}>
               ${this._teteCouloir(e)}
               ${this.statuts.map(i=>E`<kf-colonne
+                  role="cell"
                   .ctx=${this.ctx}
                   .statut=${i}
                   .tickets=${n[i]}

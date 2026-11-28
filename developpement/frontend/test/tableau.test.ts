@@ -50,6 +50,25 @@ describe("tableau", () => {
     expect(ids).toEqual(["d", "c", "a", "b"]);
   });
 
+  it("couloirs : rôles de tableau cohérents (ligne = en-tête de ligne + cellules)", async () => {
+    const tickets = [ticket({ statut: "a_faire", projet: "maison" }), ticket({ statut: "fait", projet: "ecole", fait_le: new Date().toISOString() })];
+    const { panneau, racine } = await monterPanneau({ instantane: instantane({ tickets }) });
+    panneau["_vue"] = { ...vueGlobale(), regroupement: "projet" };
+    await stabiliser(panneau);
+    const table = racine.querySelector('kf-tableau [role="table"]') as HTMLElement;
+    expect(table).not.toBeNull();
+    const lignes = tous(table, '[role="row"]');
+    expect(lignes.length).toBeGreaterThan(1);
+    const [tete, ...couloirs] = lignes;
+    expect([...tete.children].every((c) => c.getAttribute("role") === "columnheader")).toBe(true);
+    for (const ligne of couloirs) {
+      const roles = [...ligne.children].map((c) => c.getAttribute("role"));
+      expect(roles[0], ligne.getAttribute("aria-label") ?? "").toBe("rowheader");
+      expect(roles.slice(1).every((r) => r === "cell"), roles.join(",")).toBe(true);
+      expect(roles).toHaveLength(tete.children.length);
+    }
+  });
+
   it("affiche « Chargement du tableau… » avant le premier instantané", async () => {
     const { racine } = await monterPanneau();
     expect(texte(racine.querySelector(".message-central"))).toBe("Chargement du tableau…");

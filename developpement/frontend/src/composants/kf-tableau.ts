@@ -47,7 +47,7 @@ export class KfTableau extends ElementLeger {
   private _teteCouloir(c: Couloir) {
     if (c.type === "membre" && c.membre) {
       const badge = c.membre ? badgeEnCours(this.ctx.etat, c.membre.id) : null;
-      return html`<div class="tete-couloir">
+      return html`<div class="tete-couloir" role="rowheader">
         <span class="nom"><kf-avatar .membre=${c.membre} .taille=${32}></kf-avatar>${c.titre}</span>
         ${badge
           ? html`<span class="badge-en-cours ${badge.atteint ? "atteint" : ""}"
@@ -57,7 +57,7 @@ export class KfTableau extends ElementLeger {
       </div>`;
     }
     if (c.type === "groupe") {
-      return html`<div class="tete-couloir">
+      return html`<div class="tete-couloir" role="rowheader">
         <span class="nom"
           ><kf-avatar .pointille=${true} .texte=${initiales(c.groupe?.nom ?? "?")} .taille=${32}></kf-avatar
           >${c.titre}</span
@@ -65,7 +65,7 @@ export class KfTableau extends ElementLeger {
       </div>`;
     }
     if (c.type === "projet" && c.projet) {
-      return html`<div class="tete-couloir">
+      return html`<div class="tete-couloir" role="rowheader">
         <span class="nom"
           ><span class="pastille grande" style=${styleMap({ background: couleurSure(c.projet.couleur) })}></span
           >${c.titre}</span
@@ -73,7 +73,7 @@ export class KfTableau extends ElementLeger {
         ${c.archive ? html`<span class="mention">${textes.carte.archive}</span>` : nothing}
       </div>`;
     }
-    return html`<div class="tete-couloir"><span class="nom">${c.titre}</span></div>`;
+    return html`<div class="tete-couloir" role="rowheader"><span class="nom">${c.titre}</span></div>`;
   }
 
   private _colonnes() {
@@ -126,6 +126,7 @@ export class KfTableau extends ElementLeger {
               ${this._teteCouloir(c)}
               ${this.statuts.map(
                 (s) => html`<kf-colonne
+                  role="cell"
                   .ctx=${this.ctx}
                   .statut=${s}
                   .tickets=${parColonne[s]}
