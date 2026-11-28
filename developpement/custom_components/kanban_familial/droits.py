@@ -337,3 +337,18 @@ def verifier_membre_cible(
         raise NonAutorise("Vous ne pouvez pas supprimer votre propre membre.")
     if changements.get("role") == Role.ENFANT:
         raise NonAutorise("Vous ne pouvez pas passer votre propre membre en enfant.")
+
+
+def verifier_liaison(
+    acteur: Acteur, role: Role | str, utilisateur_id: str | None
+) -> None:
+    """CL19 étendu : ne pas lier son propre compte HA à un membre enfant.
+
+    ``role`` et ``utilisateur_id`` sont ceux du membre **après** la création
+    ou la modification. Sans cette règle, un administrateur non lié (parent,
+    avec gestion) perdrait ses droits en se liant à un enfant (CL4).
+    """
+    if utilisateur_id == acteur.utilisateur_id and role == Role.ENFANT:
+        raise NonAutorise(
+            "Vous ne pouvez pas lier votre propre compte à un membre enfant."
+        )

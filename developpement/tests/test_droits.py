@@ -21,6 +21,7 @@ from custom_components.kanban_familial.droits import (
     verifier_administration,
     verifier_creation,
     verifier_deplacement,
+    verifier_liaison,
     verifier_membre_cible,
     verifier_parent,
     verifier_prise,
@@ -535,3 +536,16 @@ def test_membre_cible() -> None:
         verifier_membre_cible(PARENT, "parent_a", {"role": "enfant"})
     with pytest.raises(NonAutorise):
         verifier_membre_cible(PARENT, "parent_a", None)
+
+
+def test_liaison() -> None:
+    """CL19 étendu : l'acteur ne lie pas son propre compte à un membre enfant."""
+    # ADMIN_NON_LIE et PARENT ont pour compte HA « u » (voir _acteur).
+    verifier_liaison(ADMIN_NON_LIE, Role.PARENT, "u")
+    verifier_liaison(ADMIN_NON_LIE, Role.ENFANT, "u-autre")
+    verifier_liaison(ADMIN_NON_LIE, Role.ENFANT, None)
+    verifier_liaison(PARENT, "parent", "u")
+    for acteur in (ADMIN_NON_LIE, PARENT):
+        for role in (Role.ENFANT, "enfant"):
+            with pytest.raises(NonAutorise, match="votre propre compte"):
+                verifier_liaison(acteur, role, "u")

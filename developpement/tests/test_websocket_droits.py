@@ -12,6 +12,7 @@ import pytest
 
 from custom_components.kanban_familial.const import Statut
 
+from .common import MockUser
 from .conftest import Kanban
 
 E1 = {"au_nom_de": "enfant_1"}
@@ -614,13 +615,66 @@ async def test_se_retrograder_ou_se_supprimer(kanban: Kanban) -> None:
     assert kanban.manager.membre("parent_a").role == "parent"
 
 
+async def test_admin_non_lie_ne_se_lie_pas_a_un_enfant(kanban: Kanban) -> None:
+    """CL19 étendu : un admin non lié ne se rétrograde pas en se liant à un enfant."""
+    admin = await kanban.client("admin")
+    moi = kanban.utilisateurs["admin"].id
+    erreur = await admin.erreur(
+        "membre/creer",
+        prenom="Enfant 3",
+        role="enfant",
+        couleur="#123456",
+        utilisateur_id=moi,
+    )
+    _code(erreur, "unauthorized")
+    assert "votre propre compte" in erreur["message"]
+    _code(
+        await admin.erreur("membre/modifier", membre_id="enfant_1", utilisateur_id=moi),
+        "unauthorized",
+    )
+    # Lier son compte à un parent tout en le passant en enfant : refusé aussi.
+    _code(
+        await admin.erreur(
+            "membre/modifier", membre_id="parent_b", utilisateur_id=moi, role="enfant"
+        ),
+        "unauthorized",
+    )
+    assert len(kanban.manager.membres()) == 4
+    assert kanban.manager.membre("enfant_1").utilisateur_id is None
+    assert kanban.manager.membre_par_utilisateur(moi) is None
+    assert (await admin.ok("tableau"))["moi"]["administration"] is True
+
+    # Se lier à un membre parent reste permis ; ensuite, CL19 s'applique.
+    membre = (
+        await admin.ok(
+            "membre/creer",
+            prenom="Parent C",
+            role="parent",
+            couleur="#123456",
+            utilisateur_id=moi,
+        )
+    )["membre"]
+    _code(
+        await admin.erreur("membre/modifier", membre_id=membre["id"], role="enfant"),
+        "unauthorized",
+    )
+    # Lier un autre compte à un enfant reste permis.
+    await admin.ok(
+        "membre/modifier",
+        membre_id="enfant_1",
+        utilisateur_id=kanban.utilisateurs["invite"].id,
+    )
+
+
 async def test_utilisateur_id_controle(kanban: Kanban) -> None:
     """CL20 : utilisateur inexistant, système ou écran partagé refusé."""
     parent = await kanban.client("parent_admin")
+    desactive = MockUser(name="Ancien compte", is_active=False).add_to_hass(kanban.hass)
     for utilisateur_id in (
         "inconnu",
         kanban.utilisateurs["supervisor"].id,
         kanban.utilisateurs["tablette"].id,
+        desactive.id,
     ):
         erreur = await parent.erreur(
             "membre/creer",
@@ -638,6 +692,11 @@ async def test_utilisateur_id_controle(kanban: Kanban) -> None:
         utilisateur_id=kanban.utilisateurs["parent"].id,
     )
     _code(erreur, "invalid_format")
+    erreur = await parent.erreur(
+        "membre/modifier", membre_id="enfant_1", utilisateur_id=desactive.id
+    )
+    _code(erreur, "invalid_format")
+    assert "désactivé" in erreur["message"]
     membre = (
         await parent.ok(
             "membre/creer",

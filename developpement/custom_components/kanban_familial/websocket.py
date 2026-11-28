@@ -48,6 +48,7 @@ from .droits import (
     verifier_administration,
     verifier_creation,
     verifier_deplacement,
+    verifier_liaison,
     verifier_membre_cible,
     verifier_parent,
     verifier_prise,
@@ -642,7 +643,7 @@ async def _utilisateur_lie(requete: _Requete) -> tuple[str, User | None] | None:
 def _verifier_utilisateur(
     requete: _Requete, lien: tuple[str, User | None] | None
 ) -> None:
-    """CL20 : l'utilisateur existe, n'est pas système ni écran partagé."""
+    """CL20 : l'utilisateur existe, est actif, n'est pas système ni écran partagé."""
     if lien is None:
         return
     utilisateur_id, utilisateur = lien
@@ -654,6 +655,12 @@ def _verifier_utilisateur(
     if utilisateur.system_generated:
         raise ErreurValidation(
             "utilisateur_id : un utilisateur système ne peut pas être lié à un membre",
+            "utilisateur_id",
+        )
+    if not utilisateur.is_active:
+        raise ErreurValidation(
+            "utilisateur_id : un compte Home Assistant désactivé ne peut pas être "
+            "lié à un membre",
             "utilisateur_id",
         )
     if utilisateur_id in requete.ecrans_partages:
@@ -688,6 +695,8 @@ async def _administration_apres_attente(
 )
 async def _membre_creer(requete: _Requete) -> None:
     acteur, lien = await _administration_apres_attente(requete)
+    donnees = requete.donnees
+    verifier_liaison(acteur, donnees["role"], donnees.get("utilisateur_id"))
     _verifier_utilisateur(requete, lien)
     membre = await requete.manager.async_creer_membre(
         origine=requete.origine(acteur), **requete.donnees
@@ -711,6 +720,12 @@ async def _membre_modifier(requete: _Requete) -> None:
     changements = dict(requete.donnees)
     membre_id = changements.pop("membre_id")
     verifier_membre_cible(acteur, membre_id, changements)
+    actuel = requete.manager.membre(membre_id)
+    verifier_liaison(
+        acteur,
+        changements.get("role", actuel.role),
+        changements.get("utilisateur_id", actuel.utilisateur_id),
+    )
     _verifier_utilisateur(requete, lien)
     membre = await requete.manager.async_modifier_membre(
         membre_id, origine=requete.origine(acteur), **changements
