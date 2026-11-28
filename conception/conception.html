@@ -188,14 +188,14 @@ footer .inner{padding-block:40px 40px;color:var(--muted);font-size:13px;border-t
 
 <header class="top wrap">
   <div class="inner">
-    <p class="eyebrow">Conception · v2 · 27 novembre 2026</p>
+    <p class="eyebrow">Conception · v3 · 28 novembre 2026</p>
     <h1>Conception du Kanban familial</h1>
     <p class="lede">Un tableau Kanban pour toute la famille, intégré à Home Assistant : plusieurs projets, des tickets confiés à une personne ou à un groupe, et trois façons de regarder le même tableau.</p>
     <div class="brief">
       <div><b>Constat</b><p>Aucune solution existante ne couvre à la fois les colonnes, les personnes, les projets et les vues filtrées.</p></div>
       <div><b>Décision</b><p>Une intégration Home Assistant maison, <code>kanban_familial</code>, avec son panneau et sa carte. Validée le 27/11/2026.</p></div>
       <div><b>Process</b><p>Idées, À faire, En cours, En attente (avec motif), Fait.</p></div>
-      <div><b>Prochaine étape</b><p>Préparer l’environnement de test et poser le squelette de l’intégration dans le <a href="https://github.com/JulienChafraix/kanban-familial" target="_blank" rel="noopener">dépôt GitHub</a>.</p></div>
+      <div><b>Prochaine étape</b><p>Développement par lots dans le <a href="https://github.com/JulienChafraix/kanban-familial" target="_blank" rel="noopener">dépôt GitHub</a> : P1-a (squelette, stockage) livré le 28/11/2026, P1-b (droits, API temps réel) en cours.</p></div>
     </div>
     <nav class="toc" aria-label="Sommaire">
       <a href="#besoin">Besoin</a><a href="#process">Process</a><a href="#existant">Existant</a><a href="#options">Options</a><a href="#architecture">Architecture</a><a href="#donnees">Données</a><a href="#vues">Vues</a><a href="#droits">Droits</a><a href="#automatisations">Automatisations</a><a href="#feuille-de-route">Feuille de route</a><a href="#questions">Questions ouvertes</a><a href="#sources">Sources</a>
@@ -404,14 +404,17 @@ footer .inner{padding-block:40px 40px;color:var(--muted);font-size:13px;border-t
           <tr><td>attente</td><td>motif (obligatoire en En attente), relance_le</td></tr>
           <tr><td>ordre</td><td>position dans la colonne</td></tr>
           <tr><td>recurrence</td><td>→ Règle de récurrence (facultative), numéro d’occurrence</td></tr>
-          <tr><td>historique</td><td>cree_par, cree_le, maj_le, fait_le</td></tr>
+          <tr><td>envie</td><td>oui / non : idée payée en étoiles par un enfant (phase 3)</td></tr>
+          <tr><td>version</td><td>numéro incrémenté à chaque écriture, pour les écrans concurrents</td></tr>
+          <tr><td>historique</td><td>cree_par (le membre, même depuis la tablette), cree_le, maj_le, fait_le</td></tr>
         </tbody></table></div>
         <div style="display:grid;gap:14px;min-width:0">
           <div class="table-scroll"><h3>Membre</h3><table><tbody>
             <tr><td>prenom</td><td>texte</td></tr>
             <tr><td>couleur, avatar</td><td>couleur ; avatar kawaii choisi dans un jeu intégré, initiales ou photo</td></tr>
             <tr><td>role</td><td>parent · enfant</td></tr>
-            <tr><td>person</td><td><code>person.*</code> facultative (compte HA, téléphone)</td></tr>
+            <tr><td>utilisateur</td><td>compte HA, parents seulement ; les enfants n’en ont pas</td></tr>
+            <tr><td>person</td><td><code>person.*</code> facultative (présence, téléphone pour les notifications)</td></tr>
           </tbody></table></div>
           <div class="table-scroll"><h3>Groupe <small>Parents, Enfants, Tout le monde par défaut</small></h3><table><tbody>
             <tr><td>nom</td><td>texte</td></tr>
@@ -428,6 +431,18 @@ footer .inner{padding-block:40px 40px;color:var(--muted);font-size:13px;border-t
             <tr><td>fin</td><td>jamais · le (date) · apres (nombre de fois)</td></tr>
             <tr><td>modele</td><td>titre, projet, description et échéance horaire copiés à chaque carte</td></tr>
             <tr><td>prochaine</td><td>date et membre de la prochaine carte, calculés par l’intégration</td></tr>
+          </tbody></table></div>
+          <div class="table-scroll"><h3>Étoiles <small>par enfant, phase 3</small></h3><table><tbody>
+            <tr><td>tirelire</td><td>solde cumulé ; total de la semaine en appui</td></tr>
+            <tr><td>mouvements</td><td>gain (tâche finie), retrait, réservation et débit d’une envie, remboursement, correction par un parent</td></tr>
+          </tbody></table></div>
+          <div class="table-scroll"><h3>Réglages</h3><table><tbody>
+            <tr><td>ecrans_partages</td><td>comptes HA de la tablette, droits d’un enfant</td></tr>
+            <tr><td>enfants_creent_tickets</td><td>non par défaut : leurs tickets arrivent en Idées</td></tr>
+            <tr><td>fait_visible_jours</td><td>14 par défaut</td></tr>
+            <tr><td>limite_en_cours</td><td>désactivée ; 3 par enfant en mode enfants</td></tr>
+            <tr><td>prix_envie</td><td>5 étoiles</td></tr>
+            <tr><td>notifications</td><td>assignation, tâche finie par un enfant, idée ou envie à valider, relance</td></tr>
           </tbody></table></div>
           <div class="table-scroll"><h3>Vue enregistrée</h3><table><tbody>
             <tr><td>filtres</td><td>projets, membres ou groupe</td></tr>
@@ -446,7 +461,7 @@ footer .inner{padding-block:40px 40px;color:var(--muted);font-size:13px;border-t
         <article><h3>Vue par projet</h3><p>Un projet choisi (Vacances, Maison…), son avancement et ses membres. Couloirs par personne pour voir qui porte quoi.</p><a class="go" href="https://claude.ai/artifact/XfVZhizyq7qkLKedVaA5FJ#artboard-VueProjet" target="_blank" rel="noopener">Voir la maquette</a></article>
         <article><h3>Vue par personne ou groupe</h3><p>Une personne, plusieurs, ou un groupe comme Enfants : un couloir par personne, plus les tickets du groupe à prendre. À l’ouverture, chacun arrive sur « Mes tâches ».</p><a class="go" href="https://claude.ai/artifact/XfVZhizyq7qkLKedVaA5FJ#artboard-VuePersonne" target="_blank" rel="noopener">Voir la maquette</a></article>
       </div>
-      <p class="prose" style="margin-top:14px"><b>Mode enfants.</b> Quand on choisit le groupe Enfants ou un enfant, ou quand un enfant est connecté, la vue passe dans un habillage pour eux : grands avatars, pictos de projet, colonnes « Mes idées », « Je m’y mets », « Bravo, fini ! », un « C’est moi » par enfant sur les tâches à prendre, et des étoiles, que chacun ne voit que pour lui : une par tâche finie, elles se cumulent dans une tirelire (avec le total de la semaine en appui) et se dépensent pour proposer une « envie » (choisir le film, aller au parc) qu’un parent valide ; une envie coûte 5 étoiles, réglable. Les idées ordinaires restent gratuites. Un parent peut l’éteindre. <a href="https://claude.ai/artifact/XfVZhizyq7qkLKedVaA5FJ#artboard-VueEnfants" target="_blank" rel="noopener">Voir la maquette</a>.</p>
+      <p class="prose" style="margin-top:14px"><b>Mode enfants.</b> Quand on choisit le groupe Enfants ou un enfant, et par défaut sur la tablette, la vue passe dans un habillage pour eux : grands avatars, pictos de projet, colonnes « Mes idées », « Je m’y mets », « Bravo, fini ! », un « C’est moi » par enfant sur les tâches à prendre, et des étoiles, que chacun ne voit que pour lui : une par tâche finie, elles se cumulent dans une tirelire (avec le total de la semaine en appui) et se dépensent pour proposer une « envie » (choisir le film, aller au parc) qu’un parent valide ; une envie coûte 5 étoiles, réglable. Les idées ordinaires restent gratuites. Un parent peut l’éteindre. Sur la tablette, écran partagé, un sélecteur « Qui es-tu ? » avec les grands avatars kawaii fixe l’enfant au nom duquel on agit, et revient à « personne » après un moment d’inactivité. Chaque ticket peut porter un picto (émoji ou icône) affiché en grand, pour la plus jeune qui ne lit pas. <a href="https://claude.ai/artifact/XfVZhizyq7qkLKedVaA5FJ#artboard-VueEnfants" target="_blank" rel="noopener">Voir la maquette</a>.</p>
       <p class="prose" style="margin-top:14px">Autres écrans maquettés : <a href="https://claude.ai/artifact/XfVZhizyq7qkLKedVaA5FJ#artboard-FicheTicket" target="_blank" rel="noopener">fiche ticket</a>, <a href="https://claude.ai/artifact/XfVZhizyq7qkLKedVaA5FJ#artboard-FicheRecurrente" target="_blank" rel="noopener">tâche récurrente</a>,<a href="https://claude.ai/artifact/XfVZhizyq7qkLKedVaA5FJ#artboard-Parametres" target="_blank" rel="noopener">paramètres</a> (membres, groupes, projets) et <a href="https://claude.ai/artifact/XfVZhizyq7qkLKedVaA5FJ#artboard-Mobile" target="_blank" rel="noopener">téléphone</a>.</p>
     </section>
 
@@ -463,6 +478,7 @@ footer .inner{padding-block:40px 40px;color:var(--muted);font-size:13px;border-t
             <tr><td>Créer un ticket directement</td><td><span class="pill yes">Oui</span></td><td><span class="pill part">Réglable</span> non par défaut</td></tr>
             <tr><td>Déplacer ses propres tickets</td><td><span class="pill yes">Oui</span></td><td><span class="pill yes">Oui</span></td></tr>
             <tr><td>Modifier ses propres tickets (titre, échéance…)</td><td><span class="pill yes">Oui</span></td><td><span class="pill no">Non</span></td></tr>
+            <tr><td>Proposer une envie (5 étoiles)</td><td><span class="pill no">Non</span></td><td><span class="pill yes">Oui</span></td></tr>
             <tr><td>Prendre un ticket de son groupe</td><td><span class="pill yes">Oui</span></td><td><span class="pill yes">Oui</span></td></tr>
             <tr><td>Modifier ou supprimer n’importe quel ticket</td><td><span class="pill yes">Oui</span></td><td><span class="pill no">Non</span></td></tr>
             <tr><td>Gérer membres, groupes et projets</td><td><span class="pill yes">Oui</span> (admin HA)</td><td><span class="pill no">Non</span></td></tr>
@@ -505,10 +521,10 @@ automation:
       <h2>Cinq phases</h2>
       <p class="prose">Le détail, ticket par ticket, est dans le <a href="https://claude.ai/artifact/9MYj57GVxeUFBJScfjGQ4h" target="_blank" rel="noopener">suivi du projet</a>.</p>
       <ol class="roadmap">
-        <li><span class="ph">P0</span><div><h3>Cadrage</h3><p>Conception, maquettes, choix de l’intégration maison, dépôt GitHub, validation en famille, environnement de test, essai des solutions existantes.</p></div></li>
-        <li><span class="ph">P1</span><div><h3>MVP</h3><p>Intégration, stockage, membres, groupes et projets, tickets, panneau avec les trois vues, temps réel, droits.</p></div></li>
-        <li><span class="ph">P2</span><div><h3>Intégration Home Assistant</h3><p>Entités <code>todo</code>, capteurs et calendrier, actions et événements, notifications.</p></div></li>
-        <li><span class="ph">P3</span><div><h3>Confort famille</h3><p>Carte pour tablette murale, mode enfants, boîte à idées avec validation, tickets récurrents avec rotation.</p></div></li>
+        <li><span class="ph">P0</span><div><h3>Cadrage <small style="font-weight:500;color:var(--muted)">· presque terminé</small></h3><p>Conception, maquettes, choix de l’intégration maison, dépôt GitHub, validation en famille, environnement de test, essai des solutions existantes.</p></div></li>
+        <li><span class="ph">P1</span><div><h3>MVP <small style="font-weight:500;color:var(--muted)">· en cours</small></h3><p>Intégration, stockage, membres, groupes et projets, tickets, panneau avec les trois vues, temps réel, droits. Quatre lots : P1-a squelette et stockage (livré le 28/11/2026), P1-b droits et API temps réel (en cours), P1-c panneau et vues, P1-d fiche ticket et Paramètres.</p></div></li>
+        <li><span class="ph">P2</span><div><h3>Intégration Home Assistant</h3><p>Lot P2-a : entités <code>todo</code>, capteurs et calendrier. Lot P2-b : actions et événements, archivage et relances automatiques, notifications aux parents.</p></div></li>
+        <li><span class="ph">P3</span><div><h3>Confort famille</h3><p>Lot P3-a : tickets récurrents avec rotation. Lot P3-b : mode enfants, boîte à idées, étoiles et envies, avatars kawaii. Lot P3-c : carte pour la tablette murale.</p></div></li>
         <li><span class="ph">P4</span><div><h3>Mise en service</h3><p>Tests, intégration continue, paquet HACS, licence MIT et passage du dépôt en public, installation sur le Home Assistant de la maison.</p></div></li>
       </ol>
       <p class="prose"><b>Pour plus tard :</b> une intégration avec Capte Diem, notée le 27/11/2026. Son périmètre reste à définir. Elle figure dans la colonne Idées du suivi.</p>
