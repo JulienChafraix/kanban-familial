@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 from pathlib import Path
+import re
 from typing import Any
 
 from homeassistant.components import frontend
@@ -158,3 +159,34 @@ async def test_fichiers_statiques(
 
     inconnu = await client.get(f"{URL_STATIQUE}/inconnu.js")
     assert inconnu.status == 404
+
+
+def test_bundle_autonome() -> None:
+    """CA6, CA8 : un module ES unique, sans import ni requête hors de HA."""
+    contenu = BUNDLE.read_text(encoding="utf-8")
+    assert "customElements" in contenu
+    assert "kanban-familial-panel" in contenu
+    # Aucun import statique ou dynamique : Lit est embarqué.
+    assert re.search(r"(^|[;\s])import\s*[\w{*\"'(]", contenu) is None
+    assert "export{" in contenu.replace(" ", "")
+    # Ni police, ni CDN, ni source map.
+    for interdit in (
+        "fonts.googleapis",
+        "cdn.",
+        "unpkg",
+        "jsdelivr",
+        "sourceMappingURL",
+    ):
+        assert interdit not in contenu, interdit
+    # Construit sous Windows ou Linux : fins de ligne LF, aucun chemin absolu.
+    assert "\r" not in contenu
+    for chemin in ("developpement", "node_modules", "/home/", "/Users/", "\\Users\\"):
+        assert chemin not in contenu, chemin
+
+
+def test_licences_tiers() -> None:
+    """CA8 : l'avis BSD-3-Clause de Lit accompagne le bundle."""
+    texte = (BUNDLE.parent / "LICENCES-TIERS.txt").read_text(encoding="utf-8")
+    assert "BSD 3-Clause License" in texte
+    assert "Copyright (c) 2017 Google LLC" in texte
+    assert "lit 3.3.3" in texte
