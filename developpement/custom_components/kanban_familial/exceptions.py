@@ -36,5 +36,30 @@ class ConflitReference(KanbanError):
     """Suppression ou modification refusée (élément référencé ou par défaut)."""
 
 
+class NonAutorise(KanbanError):
+    """L'acteur n'a pas le droit de faire cette action (code ``unauthorized``)."""
+
+
+class ConflitVersion(KanbanError):
+    """Le ticket a changé depuis la version connue du client."""
+
+    def __init__(self, version_actuelle: int, version_recue: int) -> None:
+        """Garde les deux versions pour le message et l'interface."""
+        super().__init__(
+            f"Ce ticket a été modifié entre-temps (version {version_actuelle}, "
+            f"vous aviez la {version_recue}). Rechargez-le puis recommencez."
+        )
+        self.version_actuelle = version_actuelle
+        self.version_recue = version_recue
+
+
+class ConflitEtat(KanbanError):
+    """L'état du ticket ne permet pas l'action (déjà pris, archivé, statut)."""
+
+
+class LimiteEnCours(KanbanError):
+    """Un enfant dépasserait sa limite de tickets en cours (code ``limite_en_cours``)."""
+
+
 class VersionStockageIncompatible(KanbanError):
     """Le fichier de stockage ne peut pas être lu par cette version."""

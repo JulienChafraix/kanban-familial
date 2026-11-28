@@ -1,11 +1,20 @@
 """Gestionnaire des données du Kanban familial.
 
-C'est l'API Python interne qu'appelleront l'API WebSocket (d03) et les actions
-(P2). Chaque écriture :
-1. valide tout (types, règles croisées, références entre collections) ;
-2. applique le changement sans ``await`` entre la validation et l'application,
-   si bien qu'une erreur laisse l'état intact ;
-3. réécrit le fichier de stockage.
+C'est l'API Python interne qu'appellent l'API WebSocket (d03) et
+qu'appelleront les actions (P2). Chaque écriture :
+1. valide tout (types, règles croisées, références entre collections, version
+   attendue d'un ticket) ;
+2. applique le changement en mémoire ;
+3. publie le lot de changements (``_publier``, point unique de publication) ;
+4. réécrit le fichier de stockage.
+
+**Invariant de concurrence.** Aucun ``await`` ne sépare le premier contrôle de
+l'application en mémoire et de ``_publier`` : la seule attente est
+``await self._async_sauver()``, à la fin. Une erreur laisse donc l'état
+intact, deux commandes concurrentes ne peuvent pas s'entrelacer, et l'ordre des
+publications est celui des applications (les versions croissent toujours).
+L'API WebSocket contrôle les droits dans le même tour de boucle, juste avant
+d'appeler ces méthodes.
 
 Les objets renvoyés sont immuables (dataclasses gelées) : on les modifie en
 passant par les méthodes ``async_modifier_*``.
@@ -13,18 +22,23 @@ passant par les méthodes ``async_modifier_*``.
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Callable, Iterable, Mapping
+import contextlib
 import dataclasses
 from datetime import datetime
+import logging
 from typing import Any, Protocol
 import uuid
 
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util, slugify
 
+from .changements import Action, Changement, Collection, Origine, Publication
 from .const import (
     GROUPES_PAR_DEFAUT,
     PROJETS_PAR_DEFAUT,
+    PROTOCOLE_WS,
     REGLAGES_PAR_DEFAUT,
     ModeQui,
     RegleAuto,
@@ -32,7 +46,13 @@ from .const import (
     Statut,
     TypeFin,
 )
-from .exceptions import ConflitReference, ElementIntrouvable, ErreurValidation
+from .exceptions import (
+    ConflitEtat,
+    ConflitReference,
+    ConflitVersion,
+    ElementIntrouvable,
+    ErreurValidation,
+)
 from .models import (
     FinRecurrence,
     Groupe,
@@ -45,16 +65,35 @@ from .models import (
 )
 from .storage import KanbanStore
 
+_LOGGER = logging.getLogger(__name__)
+
+# Attente maximale des sauvegardes en cours au déchargement (secondes), comme
+# HA pour les tâches d'une entrée.
+DELAI_SAUVEGARDES = 10.0
+
+type SurPublication = Callable[[Publication], None]
+type SurFin = Callable[[], None]
+
+
+@dataclasses.dataclass(eq=False, slots=True)
+class _Ecouteur:
+    """Écouteur enregistré par ``ecouter`` (comparé par identité)."""
+
+    sur_publication: SurPublication
+    sur_fin: SurFin | None
+
 
 class _AvecId(Protocol):
     @property
     def id(self) -> str: ...
 
 
-_IDS_GROUPES_PAR_DEFAUT = frozenset(ident for ident, _, _ in GROUPES_PAR_DEFAUT)
+_IDS_GROUPES_PAR_DEFAUT_ORDONNES = tuple(ident for ident, _, _ in GROUPES_PAR_DEFAUT)
+_IDS_GROUPES_PAR_DEFAUT = frozenset(_IDS_GROUPES_PAR_DEFAUT_ORDONNES)
 
 # Champs modifiables de l'extérieur. Les champs gérés par l'intégration (id,
-# cree_par, cree_le, maj_le, fait_le, derniere_occurrence) n'y figurent pas.
+# cree_par, cree_le, maj_le, fait_le, version, archive_le, pris_par,
+# derniere_occurrence) n'y figurent pas.
 _CHAMPS_MEMBRE = frozenset(
     {"prenom", "role", "couleur", "avatar", "person", "utilisateur_id"}
 )
@@ -78,6 +117,9 @@ _CHAMPS_TICKET = frozenset(
     }
 )
 _CHAMPS_CREATION_TICKET = (_CHAMPS_TICKET - {"titre", "projet"}) | {"cree_par"}
+# Champs dont le changement efface pris_par : le ticket n'est plus celui que
+# le membre a pris lui-même (décision Q2 du 28/11/2026).
+_CHAMPS_EFFACANT_PRISE = frozenset({"assignes", "groupe"})
 _CHAMPS_RECURRENCE = frozenset(
     {"regle", "debut", "base", "qui", "fin", "modele", "active"}
 )
@@ -113,6 +155,86 @@ class KanbanManager:
         self._tickets: dict[str, Ticket] = {}
         self._recurrences: dict[str, RegleRecurrence] = {}
         self._reglages = Reglages()
+        self._ecouteurs: list[_Ecouteur] = []
+        self._sauvegardes: set[asyncio.Task[None]] = set()
+
+    # ------------------------------------------------------------------
+    # Publication des changements (point unique, pour d03 et P2)
+    # ------------------------------------------------------------------
+
+    @callback
+    def ecouter(
+        self, sur_publication: SurPublication, sur_fin: SurFin | None = None
+    ) -> Callable[[], None]:
+        """Enregistre un écouteur ; renvoie sa fonction de retrait (idempotente).
+
+        ``sur_publication`` reçoit chaque ``Publication``, de façon synchrone,
+        juste après l'application en mémoire. ``sur_fin`` est appelée par
+        ``fermer`` (déchargement de l'entrée).
+        """
+        ecouteur = _Ecouteur(sur_publication, sur_fin)
+        self._ecouteurs.append(ecouteur)
+
+        @callback
+        def retirer() -> None:
+            with contextlib.suppress(ValueError):
+                self._ecouteurs.remove(ecouteur)
+
+        return retirer
+
+    @callback
+    def fermer(self) -> None:
+        """Prévient chaque écouteur de la fin (``sur_fin``) puis les retire tous."""
+        ecouteurs, self._ecouteurs = self._ecouteurs, []
+        for ecouteur in ecouteurs:
+            if ecouteur.sur_fin is None:
+                continue
+            try:
+                ecouteur.sur_fin()
+            except Exception:
+                _LOGGER.exception("Erreur d'un écouteur du Kanban à la fermeture")
+
+    @property
+    def nb_ecouteurs(self) -> int:
+        """Nombre d'écouteurs enregistrés (tests de fuite)."""
+        return len(self._ecouteurs)
+
+    @callback
+    def _publier(
+        self, changements: Iterable[Changement], origine: Origine | None
+    ) -> None:
+        """Seul endroit qui notifie les écouteurs.
+
+        Appelé après l'application en mémoire et avant la sauvegarde. Un
+        écouteur qui lève une exception n'empêche ni les autres ni l'écriture.
+        """
+        publication = Publication(changements=tuple(changements), origine=origine)
+        for ecouteur in list(self._ecouteurs):
+            try:
+                ecouteur.sur_publication(publication)
+            except Exception:
+                _LOGGER.exception("Erreur d'un écouteur du Kanban")
+
+    def _changements_groupes_par_defaut(self) -> list[Changement]:
+        """Les groupes par défaut, dont les membres calculés viennent de changer.
+
+        L'objet ``Groupe`` lui-même ne change pas : ses membres sont calculés
+        à partir des rôles, pas stockés. ``avant`` vaut donc ``None`` (état
+        antérieur non fourni) plutôt que le même objet, qui ferait croire à un
+        changement nul. Les membres avant et après se lisent dans le
+        changement du membre publié dans le même lot.
+        """
+        return [
+            Changement(
+                collection=Collection.GROUPE,
+                action=Action.MODIFIE,
+                id=ident,
+                objet=self._groupes[ident],
+                avant=None,
+            )
+            for ident in _IDS_GROUPES_PAR_DEFAUT_ORDONNES
+            if ident in self._groupes
+        ]
 
     # ------------------------------------------------------------------
     # Chargement et sauvegarde
@@ -127,6 +249,14 @@ class KanbanManager:
             return
         if self._charger(donnees):
             await self._async_sauver()
+
+    def verifier_donnees(self, donnees: Any) -> None:
+        """Lève ``ErreurValidation`` si les données ne peuvent pas être chargées.
+
+        Utilisée par le Store avant de réécrire un fichier migré. À appeler sur
+        un gestionnaire jetable : son état est remplacé.
+        """
+        self._charger(donnees)
 
     def _initialiser(self) -> None:
         """Groupes, projets et réglages par défaut."""
@@ -237,7 +367,37 @@ class KanbanManager:
         }
 
     async def _async_sauver(self) -> None:
-        await self._store.async_save(self._serialiser())
+        """Écrit l'état courant, dans une tâche gardée jusqu'à sa fin.
+
+        Les données sont lues tout de suite (dans le même tour de boucle que
+        l'écriture en mémoire). La tâche est protégée (``shield``) : si la
+        commande qui l'attend est annulée, l'écriture va quand même au bout.
+        ``async_attendre_sauvegardes`` l'attend au déchargement.
+        """
+        tache = self.hass.async_create_task(
+            self._store.async_save(self._serialiser()),
+            "kanban_familial : sauvegarde",
+        )
+        if not tache.done():
+            self._sauvegardes.add(tache)
+            tache.add_done_callback(self._sauvegardes.discard)
+        await asyncio.shield(tache)
+
+    async def async_attendre_sauvegardes(self) -> int:
+        """Attend les sauvegardes en cours, au plus ``DELAI_SAUVEGARDES``.
+
+        Appelée au déchargement : sans elle, un rechargement pourrait relire
+        le fichier avant la fin d'une écriture et perdre le dernier changement.
+        Renvoie le nombre de sauvegardes encore en cours après le délai (0 si
+        toutes sont finies). Elles ne sont pas annulées : elles iront à leur
+        terme.
+        """
+        if not self._sauvegardes:
+            return 0
+        _, restantes = await asyncio.wait(
+            set(self._sauvegardes), timeout=DELAI_SAUVEGARDES
+        )
+        return len(restantes)
 
     # ------------------------------------------------------------------
     # Outils internes
@@ -288,11 +448,28 @@ class KanbanManager:
         if ident is not None and ident not in collection:
             raise ErreurValidation(f"{champ} : référence inconnue {ident}", champ)
 
+    def _remplacer_ticket(self, ancien: Ticket, **changements: Any) -> Ticket:
+        """Nouvelle version d'un ticket : ``version + 1`` et ``maj_le`` à jour.
+
+        Un changement des assignés ou du groupe efface ``pris_par`` (Q2).
+        """
+        if _CHAMPS_EFFACANT_PRISE & changements.keys():
+            changements.setdefault("pris_par", None)
+        return dataclasses.replace(
+            ancien,
+            **{"maj_le": self._maintenant(), **changements},
+            version=ancien.version + 1,
+        )
+
     def _fin_de_colonne(self, statut: Statut, sauf: str | None = None) -> float:
+        """Ordre juste après le dernier ticket actif de la colonne.
+
+        Les tickets archivés, absents du tableau, ne repoussent pas la fin.
+        """
         ordres = [
             t.ordre
             for t in self._tickets.values()
-            if t.statut == statut and t.id != sauf
+            if t.statut == statut and t.id != sauf and t.archive_le is None
         ]
         return max(ordres) + 1.0 if ordres else 1.0
 
@@ -325,7 +502,13 @@ class KanbanManager:
 
     def membres_du_groupe(self, groupe_id: str) -> list[Membre]:
         """Membres d'un groupe, calculés à partir du rôle pour les groupes par défaut."""
-        groupe = self.groupe(groupe_id)
+        return self._membres_de(self.groupe(groupe_id))
+
+    def groupe_en_dict(self, groupe: Groupe) -> dict[str, Any]:
+        """Forme JSON d'un groupe pour les clients, avec ses membres calculés."""
+        return {**groupe.as_dict(), "membres": [m.id for m in self._membres_de(groupe)]}
+
+    def _membres_de(self, groupe: Groupe) -> list[Membre]:
         if groupe.regle_auto is None:
             return [self._membres[i] for i in groupe.membres if i in self._membres]
         if groupe.regle_auto == RegleAuto.TOUS:
@@ -348,6 +531,25 @@ class KanbanManager:
     def ticket(self, ticket_id: str) -> Ticket:
         """Un ticket par son identifiant."""
         return self._obtenir(self._tickets, "ticket", ticket_id)
+
+    def tickets_actifs(self) -> list[Ticket]:
+        """Tickets non archivés, dans l'ordre d'insertion."""
+        return [t for t in self._tickets.values() if t.archive_le is None]
+
+    def instantane(self) -> dict[str, Any]:
+        """État complet du tableau pour les clients (forme JSON).
+
+        Projets archivés compris, tickets archivés exclus, groupes avec leurs
+        membres calculés. L'API WebSocket y ajoute ``moi``.
+        """
+        return {
+            "protocole": PROTOCOLE_WS,
+            "reglages": self._reglages.as_dict(),
+            "membres": [m.as_dict() for m in self._membres.values()],
+            "groupes": [self.groupe_en_dict(g) for g in self._groupes.values()],
+            "projets": [p.as_dict() for p in self._projets.values()],
+            "tickets": [t.as_dict() for t in self.tickets_actifs()],
+        }
 
     def recurrences(self) -> list[RegleRecurrence]:
         """Règles de récurrence dans l'ordre d'insertion."""
@@ -384,6 +586,8 @@ class KanbanManager:
         avatar: str | None = None,
         person: str | None = None,
         utilisateur_id: str | None = None,
+        *,
+        origine: Origine | None = None,
     ) -> Membre:
         """Ajoute un membre ; son id est le slug du prénom."""
         brouillon = Membre.from_dict(
@@ -402,39 +606,87 @@ class KanbanManager:
         )
         self._verifier_membre(membre)
         self._membres[membre.id] = membre
+        self._publier(
+            [
+                Changement(
+                    collection=Collection.MEMBRE,
+                    action=Action.CREE,
+                    id=membre.id,
+                    objet=membre,
+                ),
+                *self._changements_groupes_par_defaut(),
+            ],
+            origine,
+        )
         await self._async_sauver()
         return membre
 
-    async def async_modifier_membre(self, membre_id: str, **changements: Any) -> Membre:
+    async def async_modifier_membre(
+        self, membre_id: str, *, origine: Origine | None = None, **changements: Any
+    ) -> Membre:
         """Modifie un membre ; son id ne change pas, même si le prénom change."""
         _verifier_champs(changements, _CHAMPS_MEMBRE)
         actuel = self.membre(membre_id)
         membre = Membre.from_dict({**actuel.as_dict(), **changements})
         self._verifier_membre(membre)
         self._membres[membre_id] = membre
+        lot = [
+            Changement(
+                collection=Collection.MEMBRE,
+                action=Action.MODIFIE,
+                id=membre_id,
+                objet=membre,
+                avant=actuel,
+            )
+        ]
+        if membre.role != actuel.role:
+            lot.extend(self._changements_groupes_par_defaut())
+        self._publier(lot, origine)
         await self._async_sauver()
         return membre
 
-    async def async_supprimer_membre(self, membre_id: str) -> None:
+    async def async_supprimer_membre(
+        self, membre_id: str, *, origine: Origine | None = None
+    ) -> None:
         """Supprime un membre et le retire des tickets, groupes libres et rotations.
 
         ``cree_par`` est conservé comme trace. Une règle en tour de rôle dont
         la rotation devient vide est désactivée : elle devra être corrigée
-        avant d'être réactivée.
+        avant d'être réactivée. Chaque ticket modifié change de version.
         """
-        self.membre(membre_id)
+        actuel = self.membre(membre_id)
         maintenant = self._maintenant()
+        lot: list[Changement] = [
+            Changement(
+                collection=Collection.MEMBRE,
+                action=Action.SUPPRIME,
+                id=membre_id,
+                avant=actuel,
+            )
+        ]
         for ticket in list(self._tickets.values()):
             if membre_id in ticket.assignes:
-                self._tickets[ticket.id] = dataclasses.replace(
+                nouveau = self._remplacer_ticket(
                     ticket,
                     assignes=tuple(i for i in ticket.assignes if i != membre_id),
                     maj_le=maintenant,
                 )
+                self._tickets[ticket.id] = nouveau
+                lot.append(self._changement_ticket(Action.MODIFIE, nouveau, ticket))
         for groupe in list(self._groupes.values()):
             if membre_id in groupe.membres:
-                self._groupes[groupe.id] = dataclasses.replace(
+                nouveau_groupe = dataclasses.replace(
                     groupe, membres=tuple(i for i in groupe.membres if i != membre_id)
+                )
+                self._groupes[groupe.id] = nouveau_groupe
+                lot.append(
+                    Changement(
+                        collection=Collection.GROUPE,
+                        action=Action.MODIFIE,
+                        id=groupe.id,
+                        objet=nouveau_groupe,
+                        avant=groupe,
+                    )
                 )
         for regle in list(self._recurrences.values()):
             if membre_id in regle.qui.membres:
@@ -442,14 +694,26 @@ class KanbanManager:
                     regle.qui,
                     membres=tuple(i for i in regle.qui.membres if i != membre_id),
                 )
-                self._recurrences[regle.id] = dataclasses.replace(
+                nouvelle = dataclasses.replace(
                     regle,
                     qui=qui,
                     active=regle.active
                     and (bool(qui.membres) or qui.mode != ModeQui.TOUR_DE_ROLE),
                     maj_le=maintenant,
                 )
+                self._recurrences[regle.id] = nouvelle
+                lot.append(
+                    Changement(
+                        collection=Collection.RECURRENCE,
+                        action=Action.MODIFIE,
+                        id=regle.id,
+                        objet=nouvelle,
+                        avant=regle,
+                    )
+                )
         del self._membres[membre_id]
+        lot.extend(self._changements_groupes_par_defaut())
+        self._publier(lot, origine)
         await self._async_sauver()
 
     # ------------------------------------------------------------------
@@ -457,7 +721,11 @@ class KanbanManager:
     # ------------------------------------------------------------------
 
     async def async_creer_groupe(
-        self, nom: str, membres: Iterable[str] | None = None
+        self,
+        nom: str,
+        membres: Iterable[str] | None = None,
+        *,
+        origine: Origine | None = None,
     ) -> Groupe:
         """Crée un groupe libre ; les doublons de membres sont retirés."""
         brouillon = Groupe.from_dict({"id": "_", "nom": nom, "membres": membres})
@@ -466,10 +734,23 @@ class KanbanManager:
         )
         self._verifier_membres_existent(groupe.membres, "membres")
         self._groupes[groupe.id] = groupe
+        self._publier(
+            [
+                Changement(
+                    collection=Collection.GROUPE,
+                    action=Action.CREE,
+                    id=groupe.id,
+                    objet=groupe,
+                )
+            ],
+            origine,
+        )
         await self._async_sauver()
         return groupe
 
-    async def async_modifier_groupe(self, groupe_id: str, **changements: Any) -> Groupe:
+    async def async_modifier_groupe(
+        self, groupe_id: str, *, origine: Origine | None = None, **changements: Any
+    ) -> Groupe:
         """Renomme un groupe ou change les membres d'un groupe libre."""
         actuel = self.groupe(groupe_id)
         if actuel.regle_auto is not None and (
@@ -483,10 +764,24 @@ class KanbanManager:
         groupe = Groupe.from_dict({**actuel.as_dict(), **changements})
         self._verifier_membres_existent(groupe.membres, "membres")
         self._groupes[groupe_id] = groupe
+        self._publier(
+            [
+                Changement(
+                    collection=Collection.GROUPE,
+                    action=Action.MODIFIE,
+                    id=groupe_id,
+                    objet=groupe,
+                    avant=actuel,
+                )
+            ],
+            origine,
+        )
         await self._async_sauver()
         return groupe
 
-    async def async_supprimer_groupe(self, groupe_id: str) -> None:
+    async def async_supprimer_groupe(
+        self, groupe_id: str, *, origine: Origine | None = None
+    ) -> None:
         """Supprime un groupe libre et le retire des tickets et des modèles."""
         groupe = self.groupe(groupe_id)
         if groupe.regle_auto is not None or groupe_id in _IDS_GROUPES_PAR_DEFAUT:
@@ -494,26 +789,47 @@ class KanbanManager:
                 f"Le groupe par défaut {groupe_id} ne peut pas être supprimé"
             )
         maintenant = self._maintenant()
+        lot: list[Changement] = [
+            Changement(
+                collection=Collection.GROUPE,
+                action=Action.SUPPRIME,
+                id=groupe_id,
+                avant=groupe,
+            )
+        ]
         for ticket in list(self._tickets.values()):
             if ticket.groupe == groupe_id:
-                self._tickets[ticket.id] = dataclasses.replace(
-                    ticket, groupe=None, maj_le=maintenant
-                )
+                nouveau = self._remplacer_ticket(ticket, groupe=None, maj_le=maintenant)
+                self._tickets[ticket.id] = nouveau
+                lot.append(self._changement_ticket(Action.MODIFIE, nouveau, ticket))
         for regle in list(self._recurrences.values()):
             if regle.modele.groupe == groupe_id:
-                self._recurrences[regle.id] = dataclasses.replace(
+                nouvelle = dataclasses.replace(
                     regle,
                     modele=dataclasses.replace(regle.modele, groupe=None),
                     maj_le=maintenant,
                 )
+                self._recurrences[regle.id] = nouvelle
+                lot.append(
+                    Changement(
+                        collection=Collection.RECURRENCE,
+                        action=Action.MODIFIE,
+                        id=regle.id,
+                        objet=nouvelle,
+                        avant=regle,
+                    )
+                )
         del self._groupes[groupe_id]
+        self._publier(lot, origine)
         await self._async_sauver()
 
     # ------------------------------------------------------------------
     # Projets
     # ------------------------------------------------------------------
 
-    async def async_creer_projet(self, nom: str, icone: str, couleur: str) -> Projet:
+    async def async_creer_projet(
+        self, nom: str, icone: str, couleur: str, *, origine: Origine | None = None
+    ) -> Projet:
         """Crée un projet ; son id est le slug du nom."""
         brouillon = Projet.from_dict(
             {"id": "_", "nom": nom, "icone": icone, "couleur": couleur}
@@ -522,21 +838,48 @@ class KanbanManager:
             brouillon, id=self._slug_unique(brouillon.nom, self._projets)
         )
         self._projets[projet.id] = projet
+        self._publier(
+            [
+                Changement(
+                    collection=Collection.PROJET,
+                    action=Action.CREE,
+                    id=projet.id,
+                    objet=projet,
+                )
+            ],
+            origine,
+        )
         await self._async_sauver()
         return projet
 
-    async def async_modifier_projet(self, projet_id: str, **changements: Any) -> Projet:
+    async def async_modifier_projet(
+        self, projet_id: str, *, origine: Origine | None = None, **changements: Any
+    ) -> Projet:
         """Modifie un projet, y compris son archivage ; son id ne change pas."""
         _verifier_champs(changements, _CHAMPS_PROJET)
         actuel = self.projet(projet_id)
         projet = Projet.from_dict({**actuel.as_dict(), **changements})
         self._projets[projet_id] = projet
+        self._publier(
+            [
+                Changement(
+                    collection=Collection.PROJET,
+                    action=Action.MODIFIE,
+                    id=projet_id,
+                    objet=projet,
+                    avant=actuel,
+                )
+            ],
+            origine,
+        )
         await self._async_sauver()
         return projet
 
-    async def async_supprimer_projet(self, projet_id: str) -> None:
+    async def async_supprimer_projet(
+        self, projet_id: str, *, origine: Origine | None = None
+    ) -> None:
         """Supprime un projet qui n'est référencé par aucun ticket ni aucune règle."""
-        self.projet(projet_id)
+        actuel = self.projet(projet_id)
         nb_tickets = sum(1 for t in self._tickets.values() if t.projet == projet_id)
         nb_regles = sum(
             1 for r in self._recurrences.values() if r.modele.projet == projet_id
@@ -547,11 +890,35 @@ class KanbanManager:
                 f"{nb_regles} règle(s) de récurrence : archivez-le plutôt"
             )
         del self._projets[projet_id]
+        self._publier(
+            [
+                Changement(
+                    collection=Collection.PROJET,
+                    action=Action.SUPPRIME,
+                    id=projet_id,
+                    avant=actuel,
+                )
+            ],
+            origine,
+        )
         await self._async_sauver()
 
     # ------------------------------------------------------------------
     # Tickets
     # ------------------------------------------------------------------
+
+    @staticmethod
+    def _changement_ticket(
+        action: Action, ticket: Ticket | None, avant: Ticket | None
+    ) -> Changement:
+        ident = ticket.id if ticket is not None else avant.id  # type: ignore[union-attr]
+        return Changement(
+            collection=Collection.TICKET,
+            action=action,
+            id=ident,
+            objet=ticket,
+            avant=avant,
+        )
 
     def _verifier_ticket(self, ticket: Ticket) -> None:
         ticket.valider()
@@ -562,10 +929,39 @@ class KanbanManager:
             self._recurrences, ticket.recurrence_id, "recurrence_id"
         )
 
-    async def async_creer_ticket(
-        self, titre: str, projet: str, **champs: Any
+    def _verifier_projet_actif(self, projet_id: str) -> None:
+        if self._projets[projet_id].archive:
+            raise ErreurValidation(
+                f"projet : le projet {projet_id} est archivé", "projet"
+            )
+
+    def _ticket_modifiable(
+        self,
+        ticket_id: str,
+        version_attendue: int | None,
+        *,
+        archive_permis: bool = False,
     ) -> Ticket:
-        """Crée un ticket ; sans ``ordre``, il est placé en fin de colonne."""
+        """Le ticket visé, après les contrôles d'existence, d'archivage et de version."""
+        actuel = self.ticket(ticket_id)
+        if actuel.archive_le is not None and not archive_permis:
+            raise ConflitEtat("Ce ticket est archivé.")
+        if version_attendue is not None and version_attendue != actuel.version:
+            raise ConflitVersion(actuel.version, version_attendue)
+        return actuel
+
+    async def async_creer_ticket(
+        self,
+        titre: str,
+        projet: str,
+        *,
+        origine: Origine | None = None,
+        **champs: Any,
+    ) -> Ticket:
+        """Crée un ticket (version 1) ; sans ``ordre``, il va en fin de colonne.
+
+        Un projet archivé est refusé.
+        """
         _verifier_champs(champs, _CHAMPS_CREATION_TICKET)
         maintenant = self._maintenant()
         donnees: dict[str, Any] = {
@@ -577,9 +973,12 @@ class KanbanManager:
             "cree_le": maintenant,
             "maj_le": maintenant,
             "fait_le": None,
+            "version": 1,
+            "archive_le": None,
         }
         ticket = Ticket.from_dict(donnees)
         self._verifier_ticket(ticket)
+        self._verifier_projet_actif(ticket.projet)
         if ticket.cree_par is not None and ticket.cree_par not in self._membres:
             raise ErreurValidation(
                 f"cree_par : membre inconnu {ticket.cree_par}", "cree_par"
@@ -592,32 +991,114 @@ class KanbanManager:
             fait_le=maintenant if ticket.statut == Statut.FAIT else None,
         )
         self._tickets[ticket.id] = ticket
+        self._publier([self._changement_ticket(Action.CREE, ticket, None)], origine)
         await self._async_sauver()
         return ticket
 
-    async def async_modifier_ticket(self, ticket_id: str, **changements: Any) -> Ticket:
+    async def async_modifier_ticket(
+        self,
+        ticket_id: str,
+        *,
+        version_attendue: int | None = None,
+        origine: Origine | None = None,
+        **changements: Any,
+    ) -> Ticket:
         """Modifie un ticket en tenant les invariants de statut.
 
-        - ``maj_le`` avance à chaque modification ;
+        Contrôles, dans l'ordre : ticket introuvable, archivé (``ConflitEtat``),
+        version périmée (``ConflitVersion``, si ``version_attendue`` est
+        fourni), validations, changement vers un projet archivé.
+
+        - ``version`` augmente de 1 et ``maj_le`` avance ;
         - le passage en ``fait`` remplit ``fait_le``, la sortie le vide ;
         - la sortie de ``en_attente`` vide ``attente`` ;
         - un changement de statut sans ``ordre`` place le ticket en fin de
-          sa nouvelle colonne.
+          sa nouvelle colonne ;
+        - un changement des assignés ou du groupe efface ``pris_par``.
         """
         _verifier_champs(changements, _CHAMPS_TICKET)
-        actuel = self.ticket(ticket_id)
+        return await self._async_ecrire_ticket(
+            ticket_id, version_attendue, origine, changements
+        )
+
+    async def async_prendre_ticket(
+        self,
+        ticket_id: str,
+        membre_id: str,
+        *,
+        version_attendue: int | None = None,
+        origine: Origine | None = None,
+    ) -> Ticket:
+        """« C'est moi » : le membre devient le seul assigné et ``pris_par``.
+
+        Les droits (groupe, ticket non pris, statut) sont contrôlés par
+        l'appelant (``droits.verifier_prise``). Le modèle refuse un ticket
+        sans groupe. Le groupe et le statut sont conservés.
+        """
+        return await self._async_ecrire_ticket(
+            ticket_id,
+            version_attendue,
+            origine,
+            {"assignes": [membre_id], "pris_par": membre_id},
+        )
+
+    async def async_rendre_ticket(
+        self,
+        ticket_id: str,
+        membre_id: str,
+        *,
+        version_attendue: int | None = None,
+        origine: Origine | None = None,
+    ) -> Ticket:
+        """Rend au groupe un ticket que le membre a pris lui-même.
+
+        Le ticket revient sans assigné, ``groupe`` et statut conservés. Les
+        autres conditions (statut ``a_faire``...) sont contrôlées par
+        l'appelant (``droits.verifier_rendu``). Un ticket que ce membre n'a
+        pas pris lui-même lève ``ConflitEtat``.
+        """
+        actuel = self._ticket_modifiable(ticket_id, version_attendue)
+        if actuel.pris_par is None or actuel.pris_par != membre_id:
+            raise ConflitEtat("Ce ticket n'a pas été pris par ce membre.")
+        return await self._async_ecrire_ticket(
+            ticket_id,
+            version_attendue,
+            origine,
+            {"assignes": [], "pris_par": None},
+        )
+
+    async def _async_ecrire_ticket(
+        self,
+        ticket_id: str,
+        version_attendue: int | None,
+        origine: Origine | None,
+        changements: Mapping[str, Any],
+    ) -> Ticket:
+        """Écriture commune des modifications de ticket (invariants de statut).
+
+        ``changements`` peut contenir ``pris_par``, que seules la prise et le
+        rendu fixent ; sinon, un changement des assignés ou du groupe l'efface.
+        """
+        actuel = self._ticket_modifiable(ticket_id, version_attendue)
         maintenant = self._maintenant()
         donnees = {
             **actuel.as_dict(),
             **{cle: _en_dict(valeur) for cle, valeur in changements.items()},
             "maj_le": maintenant,
+            "version": actuel.version + 1,
         }
+        if "pris_par" not in changements and (
+            _CHAMPS_EFFACANT_PRISE & changements.keys()
+        ):
+            donnees["pris_par"] = None
         if "statut" in changements and "attente" not in changements:
             nouveau_statut = changements["statut"]
             if nouveau_statut != Statut.EN_ATTENTE:
                 donnees["attente"] = None
         ticket = Ticket.from_dict(donnees)
         self._verifier_ticket(ticket)
+        if ticket.projet != actuel.projet:
+            self._verifier_projet_actif(ticket.projet)
 
         if ticket.statut != actuel.statut:
             if "ordre" not in changements:
@@ -630,13 +1111,55 @@ class KanbanManager:
                 ticket = dataclasses.replace(ticket, fait_le=None)
 
         self._tickets[ticket_id] = ticket
+        self._publier(
+            [self._changement_ticket(Action.MODIFIE, ticket, actuel)], origine
+        )
         await self._async_sauver()
         return ticket
 
-    async def async_supprimer_ticket(self, ticket_id: str) -> None:
-        """Supprime un ticket."""
-        self.ticket(ticket_id)
+    async def async_archiver_ticket(
+        self,
+        ticket_id: str,
+        archive: bool = True,
+        *,
+        version_attendue: int | None = None,
+        origine: Origine | None = None,
+    ) -> Ticket:
+        """Archive (``archive_le`` = maintenant) ou désarchive un ticket.
+
+        Archiver un ticket déjà archivé, ou désarchiver un ticket qui ne l'est
+        pas, lève ``ConflitEtat``.
+        """
+        actuel = self._ticket_modifiable(
+            ticket_id, version_attendue, archive_permis=True
+        )
+        if archive and actuel.archive_le is not None:
+            raise ConflitEtat("Ce ticket est déjà archivé.")
+        if not archive and actuel.archive_le is None:
+            raise ConflitEtat("Ce ticket n'est pas archivé.")
+        maintenant = self._maintenant()
+        ticket = self._remplacer_ticket(
+            actuel, archive_le=maintenant if archive else None, maj_le=maintenant
+        )
+        self._tickets[ticket_id] = ticket
+        action = Action.ARCHIVE if archive else Action.DESARCHIVE
+        self._publier([self._changement_ticket(action, ticket, actuel)], origine)
+        await self._async_sauver()
+        return ticket
+
+    async def async_supprimer_ticket(
+        self,
+        ticket_id: str,
+        *,
+        version_attendue: int | None = None,
+        origine: Origine | None = None,
+    ) -> None:
+        """Supprime un ticket, archivé ou non."""
+        actuel = self._ticket_modifiable(
+            ticket_id, version_attendue, archive_permis=True
+        )
         del self._tickets[ticket_id]
+        self._publier([self._changement_ticket(Action.SUPPRIME, None, actuel)], origine)
         await self._async_sauver()
 
     # ------------------------------------------------------------------
@@ -662,6 +1185,7 @@ class KanbanManager:
         fin: Any = None,
         active: bool = True,
         cree_par: str | None = None,
+        origine: Origine | None = None,
     ) -> RegleRecurrence:
         """Crée une règle de récurrence, sans générer de ticket."""
         maintenant = self._maintenant()
@@ -685,11 +1209,26 @@ class KanbanManager:
         if cree_par is not None and cree_par not in self._membres:
             raise ErreurValidation(f"cree_par : membre inconnu {cree_par}", "cree_par")
         self._recurrences[recurrence.id] = recurrence
+        self._publier(
+            [
+                Changement(
+                    collection=Collection.RECURRENCE,
+                    action=Action.CREE,
+                    id=recurrence.id,
+                    objet=recurrence,
+                )
+            ],
+            origine,
+        )
         await self._async_sauver()
         return recurrence
 
     async def async_modifier_recurrence(
-        self, recurrence_id: str, **changements: Any
+        self,
+        recurrence_id: str,
+        *,
+        origine: Origine | None = None,
+        **changements: Any,
     ) -> RegleRecurrence:
         """Modifie une règle ; ``qui``, ``fin`` et ``modele`` sont remplacés en entier."""
         _verifier_champs(changements, _CHAMPS_RECURRENCE)
@@ -703,29 +1242,69 @@ class KanbanManager:
             donnees["fin"] = {"type": TypeFin.JAMAIS}
         recurrence = self._verifier_recurrence(RegleRecurrence.from_dict(donnees))
         self._recurrences[recurrence_id] = recurrence
+        self._publier(
+            [
+                Changement(
+                    collection=Collection.RECURRENCE,
+                    action=Action.MODIFIE,
+                    id=recurrence_id,
+                    objet=recurrence,
+                    avant=actuelle,
+                )
+            ],
+            origine,
+        )
         await self._async_sauver()
         return recurrence
 
-    async def async_supprimer_recurrence(self, recurrence_id: str) -> None:
+    async def async_supprimer_recurrence(
+        self, recurrence_id: str, *, origine: Origine | None = None
+    ) -> None:
         """Supprime une règle et détache ses tickets (recurrence_id, occurrence)."""
-        self.recurrence(recurrence_id)
+        actuelle = self.recurrence(recurrence_id)
         maintenant = self._maintenant()
+        lot: list[Changement] = [
+            Changement(
+                collection=Collection.RECURRENCE,
+                action=Action.SUPPRIME,
+                id=recurrence_id,
+                avant=actuelle,
+            )
+        ]
         for ticket in list(self._tickets.values()):
             if ticket.recurrence_id == recurrence_id:
-                self._tickets[ticket.id] = dataclasses.replace(
+                nouveau = self._remplacer_ticket(
                     ticket, recurrence_id=None, occurrence=None, maj_le=maintenant
                 )
+                self._tickets[ticket.id] = nouveau
+                lot.append(self._changement_ticket(Action.MODIFIE, nouveau, ticket))
         del self._recurrences[recurrence_id]
+        self._publier(lot, origine)
         await self._async_sauver()
 
     # ------------------------------------------------------------------
     # Réglages
     # ------------------------------------------------------------------
 
-    async def async_modifier_reglages(self, **changements: Any) -> Reglages:
+    async def async_modifier_reglages(
+        self, *, origine: Origine | None = None, **changements: Any
+    ) -> Reglages:
         """Modifie un ou plusieurs réglages."""
         _verifier_champs(changements, _CHAMPS_REGLAGES)
+        avant = self._reglages
         reglages = Reglages.from_dict({**self._reglages.as_dict(), **changements})
         self._reglages = reglages
+        self._publier(
+            [
+                Changement(
+                    collection=Collection.REGLAGES,
+                    action=Action.MODIFIE,
+                    id=None,
+                    objet=reglages,
+                    avant=avant,
+                )
+            ],
+            origine,
+        )
         await self._async_sauver()
         return reglages

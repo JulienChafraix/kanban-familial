@@ -75,14 +75,14 @@ async def _setup(hass: HomeAssistant) -> MockConfigEntry:
 async def test_premier_demarrage(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """CA6 : sans fichier, le setup écrit les valeurs par défaut en version 1.1."""
+    """CA6 : sans fichier, le setup écrit les valeurs par défaut (version courante)."""
     assert STORAGE_KEY not in hass_storage
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
 
     fichier = hass_storage[STORAGE_KEY]
     assert fichier["version"] == 1
-    assert fichier["minor_version"] == 1
+    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 2
     donnees = fichier["data"]
     assert donnees["groupes"] == {
         "parents": {"id": "parents", "nom": "Parents", "regle_auto": "parent"},
@@ -102,6 +102,9 @@ async def test_premier_demarrage(
         "archive": False,
     }
     assert donnees["reglages"] == REGLAGES_PAR_DEFAUT
+    # Q3 : la limite d'en-cours des enfants est active par défaut, à 3.
+    assert donnees["reglages"]["limite_en_cours_active"] is True
+    assert donnees["reglages"]["limite_en_cours"] == 3
     assert donnees["membres"] == donnees["tickets"] == donnees["recurrences"] == {}
 
 
@@ -221,11 +224,11 @@ async def test_chaque_mutation_est_ecrite(
 
     projet = await manager.async_creer_projet("Bricolage", "mdi:hammer", "#123456")
     assert projet.id in fichier()["projets"]
-    await manager.async_modifier_projet(projet.id, archive=True)
-    assert fichier()["projets"][projet.id]["archive"] is True
-
+    # P1-b : un ticket ne peut plus être créé dans un projet archivé (CL17).
     ticket = await manager.async_creer_ticket("Réparer la porte", projet.id)
     assert fichier()["tickets"][ticket.id]["titre"] == "Réparer la porte"
+    await manager.async_modifier_projet(projet.id, archive=True)
+    assert fichier()["projets"][projet.id]["archive"] is True
     await manager.async_modifier_ticket(ticket.id, statut="en_cours")
     assert fichier()["tickets"][ticket.id]["statut"] == "en_cours"
 
@@ -264,21 +267,139 @@ async def test_migration_appliquee(
     hass_storage: dict[str, Any],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """CA8a : une étape enregistrée est appliquée et le fichier réécrit."""
+    """CA8a : une étape enregistrée est appliquée et le fichier réécrit.
 
-    def etape_1_2(donnees: dict[str, Any]) -> dict[str, Any]:
+    P1-b : l'étape fictive vise 1.3, après l'étape réelle 1.1 -> 1.2.
+    """
+
+    def etape_1_3(donnees: dict[str, Any]) -> dict[str, Any]:
         donnees["vues"] = {}
         return donnees
 
-    monkeypatch.setattr(const, "STORAGE_MINOR_VERSION", 2)
-    monkeypatch.setattr(storage, "MIGRATIONS", {(1, 2): etape_1_2})
+    monkeypatch.setattr(const, "STORAGE_MINOR_VERSION", 3)
+    monkeypatch.setattr(
+        storage, "MIGRATIONS", {**storage.MIGRATIONS, (1, 3): etape_1_3}
+    )
     hass_storage[STORAGE_KEY] = fichier_stockage(_donnees_minimales(), 1, 1)
 
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
-    assert hass_storage[STORAGE_KEY]["minor_version"] == 2
+    assert hass_storage[STORAGE_KEY]["minor_version"] == 3
     assert hass_storage[STORAGE_KEY]["data"]["vues"] == {}
     assert entree.runtime_data.membre("parent_a").prenom == "Parent A"
+
+
+def _ticket_1_1(ident: str) -> dict[str, Any]:
+    """Ticket au format 1.1 (sans version, archive_le ni pris_par)."""
+    return {
+        "id": ident,
+        "titre": f"Ticket {ident}",
+        "description": "",
+        "projet": "maison",
+        "statut": "a_faire",
+        "assignes": ["parent_a"],
+        "groupe": None,
+        "priorite": "normale",
+        "echeance": None,
+        "etiquettes": [],
+        "attente": None,
+        "ordre": 1.0,
+        "recurrence_id": None,
+        "occurrence": None,
+        "cree_par": None,
+        "cree_le": "2026-11-28T09:00:00+00:00",
+        "maj_le": "2026-11-28T09:00:00+00:00",
+        "fait_le": None,
+    }
+
+
+async def test_migration_1_1_vers_1_2(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """CA20 (P1-b) : version 1, archive_le et pris_par null ; limite active (Q3)."""
+    donnees = _donnees_minimales()
+    donnees["tickets"] = {"t1": _ticket_1_1("t1"), "t2": _ticket_1_1("t2")}
+    # Réglages tels que 1.1 les écrivait : limite inactive par défaut.
+    donnees["reglages"]["limite_en_cours_active"] = False
+    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 1)
+
+    entree = await _setup(hass)
+    assert entree.state is ConfigEntryState.LOADED
+    fichier = hass_storage[STORAGE_KEY]
+    assert (fichier["version"], fichier["minor_version"]) == (1, 2)
+    for ident in ("t1", "t2"):
+        attendu = {
+            **donnees["tickets"][ident],
+            "version": 1,
+            "archive_le": None,
+            "pris_par": None,
+        }
+        assert fichier["data"]["tickets"][ident] == attendu
+    # Q3 : la limite devient active, avec la même valeur (3).
+    assert fichier["data"]["reglages"] == {
+        **donnees["reglages"],
+        "limite_en_cours_active": True,
+    }
+    assert fichier["data"]["reglages"]["limite_en_cours"] == 3
+    # Les autres données sont inchangées.
+    for cle in ("membres", "groupes", "projets", "recurrences"):
+        assert fichier["data"][cle] == donnees[cle]
+    manager: KanbanManager = entree.runtime_data
+    assert manager.ticket("t1").version == 1
+    assert manager.ticket("t1").archive_le is None
+    assert manager.ticket("t1").pris_par is None
+    assert manager.reglages().limite_en_cours_active is True
+
+
+async def test_migration_1_2_garde_une_limite_reglee(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """Q3 : la limite d'en-cours d'un fichier 1.1 garde sa valeur (5)."""
+    donnees = _donnees_minimales()
+    donnees["reglages"]["limite_en_cours_active"] = False
+    donnees["reglages"]["limite_en_cours"] = 5
+    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 1)
+    entree = await _setup(hass)
+    reglages = entree.runtime_data.reglages()
+    assert (reglages.limite_en_cours_active, reglages.limite_en_cours) == (True, 5)
+
+
+async def test_limite_desactivee_en_1_2_conservee(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """Q3 : un fichier 1.2 où un parent a désactivé la limite n'est pas migré."""
+    donnees = _donnees_minimales()
+    donnees["reglages"]["limite_en_cours_active"] = False
+    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 2)
+    entree = await _setup(hass)
+    assert entree.runtime_data.reglages().limite_en_cours_active is False
+
+
+def test_migration_1_2_idempotente() -> None:
+    """CA20 (P1-b) : l'étape rejouée sur des données 1.2 ne change rien."""
+    etape = storage.MIGRATIONS[(1, 2)]
+    donnees = _donnees_minimales()
+    donnees["tickets"] = {
+        "t1": {
+            **_ticket_1_1("t1"),
+            "version": 4,
+            "archive_le": "2026-11-28T10:00:00+00:00",
+            "pris_par": None,
+        }
+    }
+    attendu = copy.deepcopy(donnees)
+    assert etape(copy.deepcopy(donnees)) == attendu
+    assert etape(etape(copy.deepcopy(donnees))) == attendu
+    # Q3 : réglages 1.1 (limite inactive) : une fois migrés, rejouer l'étape
+    # ne change plus rien.
+    ancien = _donnees_minimales()
+    ancien["reglages"]["limite_en_cours_active"] = False
+    une_fois = etape(copy.deepcopy(ancien))
+    assert une_fois["reglages"]["limite_en_cours_active"] is True
+    assert etape(copy.deepcopy(une_fois)) == une_fois
+    # Données sans tickets ou qui ne sont pas un objet : rendues telles quelles.
+    assert etape({"tickets": None}) == {"tickets": None}
+    assert etape(["x"]) == ["x"]  # type: ignore[arg-type]
 
 
 async def test_mineure_plus_recente_acceptee(
@@ -425,7 +546,11 @@ async def test_rrule_canonique_au_chargement(
 async def test_donnees_illisibles_refusees(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """Un contenu invalide fait échouer le setup sans réécrire le fichier."""
+    """Un contenu invalide fait échouer le setup sans réécrire le fichier.
+
+    Le fichier est en 1.1 : la migration vers 1.2 relit les données avant que
+    HA ne réécrive le fichier, qui reste donc intact.
+    """
     donnees = _donnees_minimales()
     donnees["membres"]["parent_a"]["role"] = "inconnu"
     hass_storage[STORAGE_KEY] = fichier_stockage(donnees, 1, 1)

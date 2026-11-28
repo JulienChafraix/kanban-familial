@@ -2,15 +2,20 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.config_entries import ConfigEntryState, OperationNotAllowed
 from homeassistant.core import HomeAssistant
+import pytest
 
+from custom_components.kanban_familial import manager as manager_module
 from custom_components.kanban_familial.const import DOMAIN, STORAGE_KEY
 from custom_components.kanban_familial.manager import KanbanManager
+from custom_components.kanban_familial.storage import KanbanStore
 
 from .common import MockConfigEntry
 from .conftest import recharger
@@ -35,7 +40,7 @@ def test_manifeste() -> None:
         "iot_class": "local_push",
         "requirements": [],
         "single_config_entry": True,
-        "version": "0.1.0",
+        "version": "0.2.0",
     }
     for cle, valeur in attendu.items():
         assert manifeste[cle] == valeur, cle
@@ -101,3 +106,122 @@ async def test_recharger_deux_fois(
     manager = await recharger(hass, entree_chargee)
     manager = await recharger(hass, entree_chargee)
     assert [g.id for g in manager.groupes()] == ["parents", "enfants", "tout_le_monde"]
+
+
+async def test_dechargement_attend_la_sauvegarde_en_cours(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    entree_chargee: MockConfigEntry,
+) -> None:
+    """Une sauvegarde ralentie pendant un rechargement ne perd pas le changement."""
+    manager: KanbanManager = entree_chargee.runtime_data
+    liberer = asyncio.Event()
+    originale = KanbanStore.async_save
+
+    async def lente(self: KanbanStore, data: dict[str, Any]) -> None:
+        await liberer.wait()
+        await originale(self, data)
+
+    with patch.object(KanbanStore, "async_save", lente):
+        creation = hass.async_create_task(
+            manager.async_creer_membre("Enfant 1", "enfant", "#112233")
+        )
+        dechargement = hass.async_create_task(
+            hass.config_entries.async_unload(entree_chargee.entry_id)
+        )
+        # Sans attente des sauvegardes, le déchargement finirait ici, avant
+        # l'écriture du membre.
+        for _ in range(100):
+            if dechargement.done():
+                break
+            await asyncio.sleep(0)
+        liberer.set()
+        assert await dechargement
+        assert "enfant_1" in hass_storage[STORAGE_KEY]["data"]["membres"]
+        await creation
+
+    assert await hass.config_entries.async_setup(entree_chargee.entry_id)
+    await hass.async_block_till_done()
+    assert entree_chargee.runtime_data.membre("enfant_1").prenom == "Enfant 1"
+
+
+async def test_ecriture_va_au_bout_si_la_commande_est_annulee(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    entree_chargee: MockConfigEntry,
+) -> None:
+    """L'écriture d'une commande annulée en cours de sauvegarde va à son terme.
+
+    Le changement est déjà en mémoire et publié : sans ``shield``, l'annulation
+    de la commande annulerait aussi l'écriture, et le disque divergerait.
+    """
+    manager: KanbanManager = entree_chargee.runtime_data
+    commencee = asyncio.Event()
+    liberer = asyncio.Event()
+    originale = KanbanStore.async_save
+
+    async def lente(self: KanbanStore, data: dict[str, Any]) -> None:
+        commencee.set()
+        await liberer.wait()
+        await originale(self, data)
+
+    with patch.object(KanbanStore, "async_save", lente):
+        creation = hass.async_create_task(
+            manager.async_creer_membre("Enfant 1", "enfant", "#112233")
+        )
+        await commencee.wait()
+        creation.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await creation
+        assert manager.membre("enfant_1").prenom == "Enfant 1"
+        assert "enfant_1" not in hass_storage[STORAGE_KEY]["data"]["membres"]
+        liberer.set()
+        assert await manager.async_attendre_sauvegardes() == 0
+
+    assert "enfant_1" in hass_storage[STORAGE_KEY]["data"]["membres"]
+
+
+async def test_dechargement_ne_bloque_pas_indefiniment(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    entree_chargee: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Une sauvegarde qui dépasse le délai fait échouer le déchargement.
+
+    Le déchargement ne dure que le délai prévu, puis échoue (failed_unload)
+    au lieu de laisser un rechargement relire un état antérieur à l'écriture
+    tardive. Les écouteurs sont tout de même prévenus et retirés, HA refuse
+    de recharger l'entrée, et l'écriture en cours va à son terme.
+    """
+    manager: KanbanManager = entree_chargee.runtime_data
+    liberer = asyncio.Event()
+    originale = KanbanStore.async_save
+    fins: list[bool] = []
+    manager.ecouter(lambda _publication: None, lambda: fins.append(True))
+
+    async def bloquee(self: KanbanStore, data: dict[str, Any]) -> None:
+        await liberer.wait()
+        await originale(self, data)
+
+    with (
+        patch.object(KanbanStore, "async_save", bloquee),
+        patch.object(manager_module, "DELAI_SAUVEGARDES", 0.05),
+    ):
+        creation = hass.async_create_task(
+            manager.async_creer_membre("Enfant 1", "enfant", "#112233")
+        )
+        await asyncio.sleep(0)
+        assert not await hass.config_entries.async_unload(entree_chargee.entry_id)
+        assert entree_chargee.state is ConfigEntryState.FAILED_UNLOAD
+        assert "redémarrage de Home Assistant" in caplog.text
+        assert fins == [True]
+        assert manager.nb_ecouteurs == 0
+        assert not hass.config_entries.async_loaded_entries(DOMAIN)
+        with pytest.raises(OperationNotAllowed):
+            await hass.config_entries.async_reload(entree_chargee.entry_id)
+        assert not creation.done()
+        liberer.set()
+        await creation
+
+    assert "enfant_1" in hass_storage[STORAGE_KEY]["data"]["membres"]

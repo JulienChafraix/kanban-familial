@@ -4,7 +4,7 @@ Le code de l'intégration Home Assistant `kanban_familial` et ses tests.
 
 | Chemin | Contenu |
 |---|---|
-| `custom_components/kanban_familial/` | L'intégration : manifeste, config flow, modèle de données, stockage, gestionnaire |
+| `custom_components/kanban_familial/` | L'intégration : manifeste, config flow et flux d'options, modèle de données, stockage, gestionnaire, droits, API WebSocket |
 | `tests/` | Les tests `pytest` |
 | `analyses/` | Les analyses des lots |
 | `outils/windows/` | Les contournements pour lancer les tests sous Windows (jamais utilisés en CI) |
@@ -13,7 +13,18 @@ Le code de l'intégration Home Assistant `kanban_familial` et ses tests.
 
 **Lot P1-a** : squelette de l'intégration (ajout depuis l'interface, une seule instance), modèle de données (membres, groupes, projets, tickets, règles de récurrence, réglages) et stockage versionné dans `.storage/kanban_familial`.
 
-L'API WebSocket, le panneau, les entités et la génération des tâches récurrentes viendront dans les lots suivants.
+**Lot P1-b** (version 0.2.0, stockage 1.2) : droits parents/enfants vérifiés côté serveur et API WebSocket. Voir `analyses/P1-b.md`.
+
+| Fichier | Rôle |
+|---|---|
+| `droits.py` | Résolution de l'acteur de chaque commande (parent, enfant, écran partagé, lecteur) et vérification des droits, commande par commande |
+| `websocket.py` | 22 commandes `kanban_familial/...` : `tableau`, `subscribe`, `ticket/*` (dont `ticket/rendre`), `membre/*`, `groupe/*`, `projet/*`, `reglages/modifier`. Messages d'erreur en français ; désabonnement par `unsubscribe_events` |
+| `changements.py` | Changements publiés par le gestionnaire (`KanbanManager.ecouter`), point unique sur lequel P2 se branchera |
+| `config_flow.py` | Flux d'options « Écrans partagés » (Configurer), réservé aux administrateurs HA, sans rechargement |
+
+Ce qui change pour les données : chaque ticket porte un numéro de `version` (concurrence entre la tablette et les téléphones), une date `archive_le` (archivage manuel) et `pris_par`, le membre qui a pris un ticket de groupe (« C'est moi ») et peut le rendre tant qu'il n'est pas commencé. Le stockage passe en 1.2, avec une migration automatique depuis 1.1.
+
+Le panneau, les entités, les actions et la génération des tâches récurrentes viendront dans les lots suivants. La limite d'en-cours des enfants est appliquée par le serveur : active par défaut, à 3 tickets en cours par enfant, réglable ou désactivable par un parent (`reglages/modifier`). Un parent n'a pas de limite.
 
 ## Lancer les tests
 

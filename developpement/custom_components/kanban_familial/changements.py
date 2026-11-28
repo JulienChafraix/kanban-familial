@@ -1,0 +1,83 @@
+"""Changements publiés par le gestionnaire (point unique de publication).
+
+Chaque écriture réussie du gestionnaire publie **une** ``Publication`` : la
+liste des objets touchés par l'opération (nettoyages compris) et son origine.
+L'API WebSocket (d03) la transmet aux abonnés ; les événements, les entités et
+les notifications de P2 se brancheront au même endroit
+(``KanbanManager.ecouter``), sans toucher aux méthodes d'écriture.
+
+Module pur : il n'utilise pas ``hass``.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from homeassistant.core import Context
+
+
+class Collection(StrEnum):
+    """Collection de l'objet touché."""
+
+    TICKET = "ticket"
+    MEMBRE = "membre"
+    GROUPE = "groupe"
+    PROJET = "projet"
+    REGLAGES = "reglages"
+    # Règles de récurrence : publiées pour P2/P3, mais pas transmises aux
+    # clients WebSocket, dont l'instantané ne les contient pas (P1-b).
+    RECURRENCE = "recurrence"
+
+
+class Action(StrEnum):
+    """Nature du changement."""
+
+    CREE = "cree"
+    MODIFIE = "modifie"
+    SUPPRIME = "supprime"
+    ARCHIVE = "archive"
+    DESARCHIVE = "desarchive"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Origine:
+    """Qui est à l'origine d'une opération."""
+
+    # Compte HA (celui de la tablette s'il s'agit d'un écran partagé).
+    utilisateur_id: str | None
+    # Membre au nom duquel on agit (None : admin non lié, écran sans enfant).
+    membre_id: str | None
+    ecran_partage: bool = False
+    # Contexte HA de la commande ; P2 le passera à hass.bus.async_fire.
+    contexte: Context | None = None
+
+    def as_dict(self) -> dict[str, Any]:
+        """Forme publiée aux clients (sans l'identifiant du compte HA)."""
+        return {"membre_id": self.membre_id, "ecran_partage": self.ecran_partage}
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Changement:
+    """Un objet touché par une opération."""
+
+    collection: Collection
+    action: Action
+    # None pour les réglages.
+    id: str | None
+    # Objet après le changement (dataclass du modèle) ; None s'il est supprimé.
+    objet: Any | None = None
+    # Objet avant le changement ; None s'il vient d'être créé, ou pour un
+    # groupe par défaut dont seuls les membres calculés ont changé (l'objet
+    # lui-même est inchangé : voir le changement du membre dans le même lot).
+    avant: Any | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Publication:
+    """Lot de changements d'une opération, dans l'ordre d'application."""
+
+    changements: tuple[Changement, ...]
+    origine: Origine | None

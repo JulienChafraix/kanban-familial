@@ -9,5 +9,22 @@
     "abort": {
       "single_instance_allowed": "Le Kanban familial est déjà configuré. Une seule instance est possible."
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Écrans partagés",
+        "description": "Comptes Home Assistant des écrans partagés, comme la tablette murale. Ils ont les droits d'un enfant et agissent au nom de l'enfant choisi.",
+        "data": {
+          "ecrans_partages": "Comptes des écrans partagés"
+        },
+        "data_description": {
+          "ecrans_partages": "Seuls les comptes actifs, non administrateurs et non liés à un membre de la famille sont proposés. Un compte déjà déclaré qui ne remplit plus ces conditions reste coché, marqué « non conforme » : décochez-le pour le retirer."
+        }
+      }
+    },
+    "error": {
+      "compte_non_conforme": "Ces comptes ne remplissent plus les conditions d'un écran partagé (actif, non administrateur, non lié à un membre) : {comptes}. Ils ne sont pas ajoutés."
+    }
   }
 }

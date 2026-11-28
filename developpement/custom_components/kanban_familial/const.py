@@ -12,7 +12,25 @@ TITRE_ENTREE: Final = "Kanban familial"
 # migration enregistrée dans storage.MIGRATIONS.
 STORAGE_KEY: Final = DOMAIN
 STORAGE_VERSION = 1
-STORAGE_MINOR_VERSION = 1
+# 1.2 (lot P1-b) : champs version, archive_le et pris_par des tickets ; limite
+# d'en-cours active par défaut.
+STORAGE_MINOR_VERSION = 2
+
+# Options de l'entrée (flux d'options, réservé aux administrateurs HA) :
+# identifiants des comptes HA des écrans partagés (tablette murale).
+OPTION_ECRANS_PARTAGES: Final = "ecrans_partages"
+
+# Version du format des messages de l'API WebSocket (champ protocole de
+# l'instantané). À augmenter en cas de changement incompatible.
+PROTOCOLE_WS: Final = 1
+
+# Codes d'erreur WebSocket propres à l'intégration (unauthorized,
+# invalid_format et not_found reprennent ceux de websocket_api).
+ERR_VERSION_CONFLICT: Final = "version_conflict"
+ERR_CONFLICT: Final = "conflict"
+ERR_NOT_LOADED: Final = "not_loaded"
+# Limite d'en-cours d'un enfant atteinte (décision Q3 du 28/11/2026).
+ERR_LIMITE_EN_COURS: Final = "limite_en_cours"
 
 
 class Statut(StrEnum):
@@ -93,7 +111,8 @@ PROJETS_PAR_DEFAUT: Final[tuple[tuple[str, str, str, str], ...]] = (
 REGLAGES_PAR_DEFAUT: Final[dict[str, Any]] = {
     "boite_a_idees": True,
     "enfants_creent_directement": False,
-    "limite_en_cours_active": False,
+    # Active par défaut, pour les enfants seulement (décision Q3 du 28/11/2026).
+    "limite_en_cours_active": True,
     "limite_en_cours": 3,
     "archiver_fait": True,
     "archiver_fait_apres_jours": 14,

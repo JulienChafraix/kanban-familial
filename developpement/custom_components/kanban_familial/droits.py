@@ -1,0 +1,453 @@
+"""Droits parents/enfants, vérifiés côté serveur (lot P1-b, carte d14).
+
+Le principe : le panneau masque, l'intégration refuse. Chaque commande
+d'écriture résout son acteur (``resoudre_acteur``) puis appelle la
+vérification qui la concerne, dans le même tour de boucle que l'écriture.
+
+Module pur : il n'utilise pas ``hass``. De l'utilisateur HA, on ne lit que
+``id``, ``is_admin`` et ``system_generated``.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Collection as Ensemble, Iterable, Mapping
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import TYPE_CHECKING, Any
+
+from .changements import Origine
+from .const import Role, Statut
+from .exceptions import ConflitEtat, LimiteEnCours, NonAutorise
+from .models import Membre, Reglages, Ticket
+
+if TYPE_CHECKING:
+    from homeassistant.auth.models import User
+    from homeassistant.core import Context
+
+    from .manager import KanbanManager
+
+
+class Profil(StrEnum):
+    """Profil de l'acteur d'une commande."""
+
+    PARENT = "parent"
+    ENFANT = "enfant"
+    # Écran partagé (tablette) sans enfant choisi.
+    ECRAN = "ecran"
+    LECTEUR = "lecteur"
+
+
+# Colonnes dans lesquelles un enfant déplace ses tickets : il ne sort pas un
+# ticket de « Idées », ne l'y ramène pas et n'y réordonne rien.
+COLONNES_ENFANT = frozenset(
+    {Statut.A_FAIRE, Statut.EN_COURS, Statut.EN_ATTENTE, Statut.FAIT}
+)
+# Statuts dans lesquels un ticket de groupe peut être pris.
+STATUTS_PRISE = frozenset({Statut.A_FAIRE, Statut.EN_COURS, Statut.EN_ATTENTE})
+# Champs qu'un enfant peut renseigner à la création.
+CHAMPS_CREATION_ENFANT = frozenset(
+    {"titre", "projet", "description", "statut", "assignes"}
+)
+# Champs qu'un écran partagé sans enfant choisi peut renseigner (idée).
+CHAMPS_CREATION_ECRAN = frozenset({"titre", "projet", "description", "statut"})
+
+MSG_LECTURE_SEULE = "Lecture seule : votre compte n'est lié à aucun membre."
+MSG_CHOISIR_ENFANT = "Depuis un écran partagé, choisissez d'abord l'enfant (au_nom_de)."
+MSG_ADMINISTRATION = "Gestion réservée aux parents."
+MSG_AU_NOM_DE = (
+    "au_nom_de n'est permis que depuis un écran partagé : personne n'agit au "
+    "nom d'un autre en dehors de la tablette."
+)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Acteur:
+    """Qui fait la commande, recalculé à chaque commande (aucun cache)."""
+
+    profil: Profil
+    membre: Membre | None
+    utilisateur_id: str
+    ecran_partage: bool
+    # user.is_admin, sauf pour un écran partagé ou un utilisateur système.
+    # Information seulement : depuis la décision Q1 du 28/11/2026, il ne
+    # donne aucun droit (un admin non lié est un parent par son profil).
+    admin_ha: bool
+
+    @property
+    def administration(self) -> bool:
+        """Gestion des membres, groupes, projets et réglages permise.
+
+        Tout parent, administrateur HA ou non (décision Q1 du 28/11/2026).
+        """
+        return self.profil is Profil.PARENT
+
+    @property
+    def membre_id(self) -> str | None:
+        """Identifiant du membre de l'acteur, s'il en a un."""
+        return None if self.membre is None else self.membre.id
+
+    def origine(self, contexte: Context | None = None) -> Origine:
+        """Origine publiée avec les changements de la commande."""
+        return Origine(
+            utilisateur_id=self.utilisateur_id,
+            membre_id=self.membre_id,
+            ecran_partage=self.ecran_partage,
+            contexte=contexte,
+        )
+
+    def moi(self) -> dict[str, Any]:
+        """Champ ``moi`` de la lecture du tableau."""
+        return {
+            "profil": self.profil.value,
+            "membre_id": self.membre_id,
+            "ecran_partage": self.ecran_partage,
+            "administration": self.administration,
+        }
+
+
+def resoudre_acteur(
+    manager: KanbanManager,
+    ecrans_partages: Ensemble[str],
+    user: User,
+    au_nom_de: str | None,
+) -> Acteur:
+    """Calcule l'acteur d'une commande (tableau 3.1 de l'analyse P1-b).
+
+    Lève ``NonAutorise`` (``au_nom_de`` interdit ou membre non enfant) ou
+    ``ElementIntrouvable`` (``au_nom_de`` inconnu).
+    """
+
+    def acteur(
+        profil: Profil,
+        membre: Membre | None = None,
+        *,
+        ecran: bool = False,
+        admin: bool = False,
+    ) -> Acteur:
+        return Acteur(
+            profil=profil,
+            membre=membre,
+            utilisateur_id=user.id,
+            ecran_partage=ecran,
+            admin_ha=admin,
+        )
+
+    # 1. Utilisateur système (Supervisor...) : lecture seule en P1-b, même
+    #    s'il est dans le groupe admin. Les appels système sont pour P2.
+    if user.system_generated:
+        if au_nom_de is not None:
+            raise NonAutorise(MSG_AU_NOM_DE)
+        return acteur(Profil.LECTEUR)
+
+    # 2. Écran partagé : il reste un écran même s'il est lié à un membre ou
+    #    administrateur ; il agit au nom de l'enfant choisi.
+    if user.id in ecrans_partages:
+        if au_nom_de is None:
+            return acteur(Profil.ECRAN, ecran=True)
+        membre = manager.membre(au_nom_de)
+        if membre.role != Role.ENFANT:
+            raise NonAutorise(
+                "Depuis un écran partagé, on n'agit qu'au nom d'un enfant."
+            )
+        return acteur(Profil.ENFANT, membre, ecran=True)
+
+    if au_nom_de is not None:
+        raise NonAutorise(MSG_AU_NOM_DE)
+
+    # 3. Compte lié à un membre : le rôle vient du membre, même pour un admin.
+    membre = manager.membre_par_utilisateur(user.id)
+    if membre is not None:
+        profil = Profil.PARENT if membre.role == Role.PARENT else Profil.ENFANT
+        return acteur(profil, membre, admin=user.is_admin)
+
+    # 4. Administrateur HA non lié : parent, sans membre.
+    if user.is_admin:
+        return acteur(Profil.PARENT, admin=True)
+
+    # 5. Tout autre compte : lecture seule.
+    return acteur(Profil.LECTEUR)
+
+
+def est_son_ticket(acteur: Acteur, ticket: Ticket) -> bool:
+    """Ticket non archivé dont le membre de l'acteur fait partie des assignés."""
+    return (
+        acteur.membre is not None
+        and ticket.archive_le is None
+        and acteur.membre.id in ticket.assignes
+    )
+
+
+def exiger_ecriture(acteur: Acteur) -> None:
+    """Refuse toute écriture à un lecteur."""
+    if acteur.profil is Profil.LECTEUR:
+        raise NonAutorise(MSG_LECTURE_SEULE)
+
+
+def verifier_creation(
+    acteur: Acteur, reglages: Reglages, champs: Mapping[str, Any]
+) -> dict[str, Any]:
+    """Contrôle une création de ticket ; renvoie les champs à transmettre.
+
+    Le statut d'un enfant ou d'un écran est ajusté (forcé à ``idee`` quand la
+    création directe est désactivée), et ``cree_par`` est toujours calculé à
+    partir de l'acteur.
+    """
+    exiger_ecriture(acteur)
+    resultat = dict(champs)
+
+    if acteur.profil is Profil.PARENT:
+        resultat["cree_par"] = acteur.membre_id
+        return resultat
+
+    statut = champs.get("statut")
+    if acteur.profil is Profil.ECRAN:
+        for champ in champs:
+            if champ not in CHAMPS_CREATION_ECRAN:
+                raise NonAutorise(
+                    f"Depuis un écran partagé sans enfant choisi, le champ {champ} "
+                    "n'est pas permis : choisissez d'abord l'enfant (au_nom_de)."
+                )
+        if statut not in (None, Statut.IDEE, Statut.A_FAIRE):
+            raise NonAutorise(
+                "Depuis un écran partagé sans enfant choisi, on ne propose que "
+                "des idées : choisissez d'abord l'enfant (au_nom_de)."
+            )
+        resultat["statut"] = Statut.IDEE.value
+        resultat["cree_par"] = None
+        return resultat
+
+    # Enfant (compte lié, ou écran partagé avec au_nom_de).
+    assert acteur.membre is not None
+    for champ in champs:
+        if champ not in CHAMPS_CREATION_ENFANT:
+            raise NonAutorise(f"Un enfant ne peut pas renseigner le champ {champ}.")
+    if statut not in (None, Statut.IDEE, Statut.A_FAIRE):
+        raise NonAutorise(
+            "Un enfant ne crée un ticket qu'en idée ou, si c'est permis, à faire."
+        )
+    assignes = list(champs.get("assignes") or [])
+    if assignes not in ([], [acteur.membre.id]):
+        raise NonAutorise("Un enfant ne peut assigner un ticket qu'à lui-même.")
+    direct = reglages.enfants_creent_directement and statut in (None, Statut.A_FAIRE)
+    resultat["statut"] = (Statut.A_FAIRE if direct else Statut.IDEE).value
+    resultat["cree_par"] = acteur.membre.id
+    return resultat
+
+
+def _refuser_non_parent(acteur: Acteur, message_enfant: str) -> None:
+    if acteur.profil is Profil.PARENT:
+        return
+    if acteur.profil is Profil.LECTEUR:
+        raise NonAutorise(MSG_LECTURE_SEULE)
+    if acteur.profil is Profil.ECRAN:
+        raise NonAutorise(MSG_CHOISIR_ENFANT)
+    raise NonAutorise(message_enfant)
+
+
+def verifier_deplacement(
+    acteur: Acteur, ticket: Ticket, statut: Statut, attente_fournie: bool
+) -> None:
+    """Contrôle un déplacement (statut, ordre, motif d'attente).
+
+    Un parent déplace tout ticket. Un enfant ne déplace que son ticket, entre
+    « À faire », « En cours », « En attente » et « Fait », et ne donne un motif
+    qu'en faisant entrer le ticket en attente.
+    """
+    if acteur.profil is not Profil.ENFANT:
+        _refuser_non_parent(acteur, "")
+        return
+    if not est_son_ticket(acteur, ticket):
+        raise NonAutorise("Un enfant ne peut déplacer que ses propres tickets.")
+    if ticket.statut not in COLONNES_ENFANT or statut not in COLONNES_ENFANT:
+        raise NonAutorise(
+            "Seul un parent peut sortir un ticket des idées ou l'y ramener."
+        )
+    if attente_fournie and not (
+        statut == Statut.EN_ATTENTE and ticket.statut != Statut.EN_ATTENTE
+    ):
+        raise NonAutorise(
+            "Un enfant ne donne un motif d'attente qu'en mettant le ticket en "
+            "attente ; le changer ensuite revient à modifier le ticket."
+        )
+
+
+def verifier_prise(
+    acteur: Acteur, ticket: Ticket, membres_du_groupe: Iterable[str]
+) -> None:
+    """Contrôle « Je m'en occupe » sur un ticket de groupe."""
+    if acteur.profil is Profil.LECTEUR:
+        raise NonAutorise(MSG_LECTURE_SEULE)
+    if acteur.profil is Profil.ECRAN:
+        raise NonAutorise(MSG_CHOISIR_ENFANT)
+    if acteur.membre is None:
+        raise NonAutorise(
+            "Prendre un ticket demande un compte lié à un membre : aucun membre lié."
+        )
+    if ticket.archive_le is not None:
+        raise ConflitEtat("Ce ticket est archivé.")
+    if ticket.groupe is None:
+        raise ConflitEtat("Ce ticket n'est pas un ticket de groupe.")
+    if acteur.membre.id not in set(membres_du_groupe):
+        raise NonAutorise("Vous ne faites pas partie du groupe de ce ticket.")
+    if ticket.assignes:
+        raise ConflitEtat("Ce ticket a déjà été pris.")
+    if ticket.statut not in STATUTS_PRISE:
+        raise ConflitEtat(
+            "Seul un ticket à faire, en cours ou en attente peut être pris."
+        )
+
+
+def verifier_rendu(acteur: Acteur, ticket: Ticket) -> None:
+    """Contrôle « Je le rends » : rendre au groupe un ticket pris soi-même.
+
+    Décision Q2 du 28/11/2026. Le membre de l'acteur (enfant, ou parent par
+    symétrie avec la prise) doit avoir pris ce ticket de groupe lui-même par
+    ``ticket/prendre``, en être le seul assigné, et le ticket doit être
+    encore à faire. Codes : ``unauthorized`` quand il s'agit de qui agit,
+    ``conflict`` quand il s'agit de l'état du ticket (comme pour la prise).
+    """
+    if acteur.profil is Profil.LECTEUR:
+        raise NonAutorise(MSG_LECTURE_SEULE)
+    if acteur.profil is Profil.ECRAN:
+        raise NonAutorise(MSG_CHOISIR_ENFANT)
+    if acteur.membre is None:
+        raise NonAutorise(
+            "Rendre un ticket demande un compte lié à un membre : aucun membre lié."
+        )
+    if ticket.archive_le is not None:
+        raise ConflitEtat("Ce ticket est archivé.")
+    if ticket.groupe is None:
+        raise ConflitEtat("Ce ticket n'est pas un ticket de groupe.")
+    if not ticket.assignes:
+        raise ConflitEtat("Ce ticket n'a été pris par personne.")
+    if ticket.pris_par != acteur.membre.id:
+        raise NonAutorise(
+            "Vous ne pouvez rendre qu'un ticket que vous avez pris vous-même "
+            "(« C'est moi ») ; un parent peut le réassigner."
+        )
+    if ticket.assignes != (acteur.membre.id,):
+        raise ConflitEtat("D'autres membres sont assignés à ce ticket.")
+    if ticket.statut != Statut.A_FAIRE:
+        raise ConflitEtat(
+            "Seul un ticket encore à faire peut être rendu : il est déjà commencé."
+        )
+
+
+def verifier_limite_en_cours(
+    acteur: Acteur,
+    reglages: Reglages,
+    ticket: Ticket,
+    statut: Statut,
+    assignes: Iterable[str],
+    tickets_actifs: Iterable[Ticket],
+    membres: Mapping[str, Membre],
+) -> None:
+    """Limite d'en-cours des enfants (décision Q3 du 28/11/2026).
+
+    ``ticket`` est l'état actuel ; ``statut`` et ``assignes`` ceux qu'il
+    aurait après la commande. Seul un acteur enfant est contrôlé : un parent
+    n'a pas de limite et peut en faire dépasser une à un enfant.
+
+    Un enfant **entre** dans ce ticket en cours s'il en sera assigné avec le
+    statut ``en_cours`` sans l'être déjà (ticket déjà en cours et déjà
+    assigné : un réordonnancement ne compte pas). Pour chaque enfant assigné
+    qui entre, l'acteur ou un autre, on compte ses autres tickets en cours non
+    archivés ; s'il en a déjà ``limite_en_cours``, la commande est refusée
+    (``LimiteEnCours``). Un ticket à plusieurs assignés compte pour chacun.
+    """
+    if acteur.profil is not Profil.ENFANT or not reglages.limite_en_cours_active:
+        return
+    if statut != Statut.EN_COURS:
+        return
+    deja = set(ticket.assignes) if ticket.statut == Statut.EN_COURS else set()
+    tickets = [t for t in tickets_actifs if t.id != ticket.id and t.archive_le is None]
+    limite = reglages.limite_en_cours
+    for membre_id in dict.fromkeys(assignes):
+        membre = membres.get(membre_id)
+        if membre is None or membre.role != Role.ENFANT or membre_id in deja:
+            continue
+        en_cours = sum(
+            1
+            for t in tickets
+            if t.statut == Statut.EN_COURS and membre_id in t.assignes
+        )
+        if en_cours >= limite:
+            maximum = f"{limite} ticket{'s' if limite > 1 else ''} en cours au maximum"
+            if acteur.membre_id == membre_id:
+                raise LimiteEnCours(f"Limite atteinte : {maximum}.")
+            raise LimiteEnCours(f"Limite atteinte pour {membre.prenom} : {maximum}.")
+
+
+_MESSAGES_PARENT = {
+    "modifier": "Seul un parent peut modifier un ticket.",
+    "assigner": "Seul un parent peut assigner un ticket.",
+    "valider": "Seul un parent peut valider une idée.",
+    "ecarter": "Seul un parent peut écarter une idée.",
+    "archiver": "Seul un parent peut archiver un ticket.",
+    "supprimer": "Seul un parent peut supprimer un ticket.",
+}
+
+
+def verifier_parent(acteur: Acteur, action: str) -> None:
+    """Action réservée aux parents (modifier, assigner, valider, écarter...)."""
+    _refuser_non_parent(
+        acteur, _MESSAGES_PARENT.get(action, "Action réservée aux parents.")
+    )
+
+
+def verifier_administration(acteur: Acteur) -> None:
+    """Gestion des membres, groupes, projets et réglages : tout parent.
+
+    Parent lié, administrateur HA ou non, ou administrateur HA non lié
+    (décision Q1 du 28/11/2026). Enfant, écran et lecteur sont refusés.
+
+    Un écran sans enfant choisi reçoit, comme pour toute autre écriture, le
+    message « choisissez d'abord l'enfant » (CL9, E7), même si l'enfant
+    n'aurait pas ce droit non plus.
+    """
+    if acteur.profil is Profil.LECTEUR:
+        raise NonAutorise(MSG_LECTURE_SEULE)
+    if acteur.profil is Profil.ECRAN:
+        raise NonAutorise(MSG_CHOISIR_ENFANT)
+    if not acteur.administration:
+        raise NonAutorise(MSG_ADMINISTRATION)
+
+
+def verifier_membre_cible(
+    acteur: Acteur, membre_id: str, changements: Mapping[str, Any] | None
+) -> None:
+    """CL19 : ne pas se rétrograder en enfant ni supprimer son propre membre.
+
+    Ni délier son propre membre de son compte, ni le lier à un autre compte :
+    depuis la décision Q1, un parent non administrateur gère les membres, et
+    il deviendrait lecteur en se déliant. ``changements`` vaut None pour une
+    suppression.
+    """
+    if acteur.membre_id != membre_id:
+        return
+    if changements is None:
+        raise NonAutorise("Vous ne pouvez pas supprimer votre propre membre.")
+    if changements.get("role") == Role.ENFANT:
+        raise NonAutorise("Vous ne pouvez pas passer votre propre membre en enfant.")
+    if (
+        "utilisateur_id" in changements
+        and changements["utilisateur_id"] != acteur.utilisateur_id
+    ):
+        raise NonAutorise(
+            "Vous ne pouvez pas délier votre propre membre de votre compte."
+        )
+
+
+def verifier_liaison(
+    acteur: Acteur, role: Role | str, utilisateur_id: str | None
+) -> None:
+    """CL19 étendu : ne pas lier son propre compte HA à un membre enfant.
+
+    ``role`` et ``utilisateur_id`` sont ceux du membre **après** la création
+    ou la modification. Sans cette règle, un administrateur non lié (parent,
+    avec gestion) perdrait ses droits en se liant à un enfant (CL4).
+    """
+    if utilisateur_id == acteur.utilisateur_id and role == Role.ENFANT:
+        raise NonAutorise(
+            "Vous ne pouvez pas lier votre propre compte à un membre enfant."
+        )
