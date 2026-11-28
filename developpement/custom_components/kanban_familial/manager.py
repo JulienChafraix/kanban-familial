@@ -213,14 +213,21 @@ class KanbanManager:
                 _LOGGER.exception("Erreur d'un écouteur du Kanban")
 
     def _changements_groupes_par_defaut(self) -> list[Changement]:
-        """Les groupes par défaut, dont les membres calculés viennent de changer."""
+        """Les groupes par défaut, dont les membres calculés viennent de changer.
+
+        L'objet ``Groupe`` lui-même ne change pas : ses membres sont calculés
+        à partir des rôles, pas stockés. ``avant`` vaut donc ``None`` (état
+        antérieur non fourni) plutôt que le même objet, qui ferait croire à un
+        changement nul. Les membres avant et après se lisent dans le
+        changement du membre publié dans le même lot.
+        """
         return [
             Changement(
                 collection=Collection.GROUPE,
                 action=Action.MODIFIE,
                 id=ident,
                 objet=self._groupes[ident],
-                avant=self._groupes[ident],
+                avant=None,
             )
             for ident in _IDS_GROUPES_PAR_DEFAUT_ORDONNES
             if ident in self._groupes
@@ -448,10 +455,14 @@ class KanbanManager:
         )
 
     def _fin_de_colonne(self, statut: Statut, sauf: str | None = None) -> float:
+        """Ordre juste après le dernier ticket actif de la colonne.
+
+        Les tickets archivés, absents du tableau, ne repoussent pas la fin.
+        """
         ordres = [
             t.ordre
             for t in self._tickets.values()
-            if t.statut == statut and t.id != sauf
+            if t.statut == statut and t.id != sauf and t.archive_le is None
         ]
         return max(ordres) + 1.0 if ordres else 1.0
 

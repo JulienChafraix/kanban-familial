@@ -132,6 +132,19 @@ async def test_ticket_archive(
     assert manager.tickets() == []
 
 
+async def test_fin_de_colonne_ignore_les_archives(manager: KanbanManager) -> None:
+    """Un ticket archivé ne repousse pas la fin de colonne des tickets actifs."""
+    actif = await manager.async_creer_ticket("Ranger", "maison", ordre=2.0)
+    archive = await manager.async_creer_ticket("Ancien", "maison", ordre=100.0)
+    await manager.async_archiver_ticket(archive.id)
+    nouveau = await manager.async_creer_ticket("Nouveau", "maison")
+    assert nouveau.ordre == 3.0
+    autre = await manager.async_creer_ticket("Autre", "maison", statut="en_cours")
+    deplace = await manager.async_modifier_ticket(autre.id, statut="a_faire")
+    assert deplace.ordre == 4.0
+    assert actif.ordre == 2.0
+
+
 async def test_projet_archive(manager: KanbanManager) -> None:
     """CA11, CL17 : ni création ni déplacement vers un projet archivé."""
     ticket = await manager.async_creer_ticket("Ranger", "maison")
@@ -317,6 +330,14 @@ async def test_membres_calcules_publies(manager: KanbanManager) -> None:
         [Collection.MEMBRE],
         [Collection.MEMBRE, *groupes],
     ]
+    # L'objet d'un groupe par défaut ne change pas (seuls ses membres calculés
+    # changent) : son état antérieur n'est pas fourni (avant=None), plutôt
+    # qu'un « avant » identique à l'objet qui ferait croire à un changement nul.
+    for publication in (recues[0], recues[2]):
+        for changement in publication.changements[1:]:
+            assert changement.action is Action.MODIFIE
+            assert changement.objet == manager.groupe(changement.id)
+            assert changement.avant is None
 
 
 async def test_ecouteur_en_erreur(

@@ -69,7 +69,9 @@ class Changement:
     id: str | None
     # Objet après le changement (dataclass du modèle) ; None s'il est supprimé.
     objet: Any | None = None
-    # Objet avant le changement ; None s'il vient d'être créé.
+    # Objet avant le changement ; None s'il vient d'être créé, ou pour un
+    # groupe par défaut dont seuls les membres calculés ont changé (l'objet
+    # lui-même est inchangé : voir le changement du membre dans le même lot).
     avant: Any | None = None
 
 
