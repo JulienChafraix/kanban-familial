@@ -142,8 +142,8 @@ describe("glisser-déposer au doigt", () => {
     vi.advanceTimersByTime(1);
     expect(monte.panneau["_glisse"]?.ticketId).toBe("a");
     // Le défilement du geste est bloqué une fois le glissement lancé.
-    const toucher = new Event("touchmove", { cancelable: true });
-    window.dispatchEvent(toucher);
+    const toucher = new Event("touchmove", { cancelable: true, bubbles: true, composed: true });
+    el.dispatchEvent(toucher);
     expect(toucher.defaultPrevented).toBe(true);
     window.dispatchEvent(pointeur("pointermove", centres[":fait"].x, 300, { pointerType: "touch" }));
     window.dispatchEvent(pointeur("pointerup", centres[":fait"].x, 300, { pointerType: "touch" }));
@@ -161,8 +161,8 @@ describe("glisser-déposer au doigt", () => {
     const el = carte(monte.racine, "a") as HTMLElement;
     el.dispatchEvent(pointeur("pointerdown", 290, 80, { pointerType: "touch" }));
     window.dispatchEvent(pointeur("pointermove", 290, 120, { pointerType: "touch" }));
-    const toucher = new Event("touchmove", { cancelable: true });
-    window.dispatchEvent(toucher);
+    const toucher = new Event("touchmove", { cancelable: true, bubbles: true, composed: true });
+    el.dispatchEvent(toucher);
     expect(toucher.defaultPrevented).toBe(false);
     vi.advanceTimersByTime(400);
     expect(monte.panneau["_glisse"]).toBeNull();
@@ -329,5 +329,109 @@ describe("gestion des déplacements (unité)", () => {
     expect(await p).toBe(false);
     expect(g.surcouches.size).toBe(0);
     expect(notifier).toHaveBeenCalledWith({ titre: "Action refusée", texte: "Non." });
+  });
+});
+
+describe("glisser-déposer (relecture, tour 1)", () => {
+  it("touchstart et touchmove non passifs posés sur l'hôte dès le montage, retirés au détachement", async () => {
+    const ajouts = vi.spyOn(HTMLElement.prototype, "addEventListener");
+    const retraits = vi.spyOn(HTMLElement.prototype, "removeEventListener");
+    const { panneau } = await monterPanneau({ instantane: instantane() });
+    const surHote = (espion: typeof ajouts, type: string) =>
+      espion.mock.calls.filter(
+        (appel, i) => espion.mock.contexts[i] === panneau && appel[0] === type,
+      );
+    for (const type of ["touchstart", "touchmove"]) {
+      const appels = surHote(ajouts, type).filter(
+        (appel) => typeof appel[2] === "object" && appel[2]?.passive === false,
+      );
+      expect(appels, type).toHaveLength(1);
+    }
+    panneau.remove();
+    for (const type of ["touchstart", "touchmove"]) {
+      const ecouteur = surHote(ajouts, type).find(
+        (appel) => typeof appel[2] === "object" && appel[2]?.passive === false,
+      )?.[1];
+      expect(surHote(retraits, type).some((appel) => appel[1] === ecouteur), type).toBe(true);
+    }
+    ajouts.mockRestore();
+    retraits.mockRestore();
+  });
+
+  it("hors glissement, le toucher garde son défilement (aucun preventDefault)", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: false });
+    const a = ticket({ id: "a", statut: "a_faire" });
+    const monte = await monterPanneau({ instantane: instantane({ tickets: [a] }), fauxTemps: true });
+    monte.panneau["_vue"] = vueGlobale();
+    await stabiliserFaux(monte.panneau);
+    placerTableau(monte.racine);
+    const el = carte(monte.racine, "a") as HTMLElement;
+    for (const type of ["touchstart", "touchmove"]) {
+      const e = new Event(type, { cancelable: true, bubbles: true, composed: true });
+      el.dispatchEvent(e);
+      expect(e.defaultPrevented, type).toBe(false);
+    }
+    // Pendant l'appui (avant 300 ms) non plus.
+    el.dispatchEvent(pointeur("pointerdown", 290, 80, { pointerType: "touch" }));
+    const pendant = new Event("touchmove", { cancelable: true, bubbles: true, composed: true });
+    el.dispatchEvent(pendant);
+    expect(pendant.defaultPrevented).toBe(false);
+    vi.advanceTimersByTime(300);
+    const glisse = new Event("touchmove", { cancelable: true, bubbles: true, composed: true });
+    el.dispatchEvent(glisse);
+    expect(glisse.defaultPrevented).toBe(true);
+    window.dispatchEvent(pointeur("pointercancel", 290, 80, { pointerType: "touch" }));
+    const apres = new Event("touchmove", { cancelable: true, bubbles: true, composed: true });
+    el.dispatchEvent(apres);
+    expect(apres.defaultPrevented).toBe(false);
+  });
+
+  it("réordonner à la souris : le clic qui suit le dépôt n'ouvre pas l'aperçu", async () => {
+    const a = ticket({ id: "a", statut: "a_faire", ordre: 1 });
+    const b = ticket({ id: "b", statut: "a_faire", ordre: 2 });
+    const { panneau, racine, connexion } = await tableau([a, b]);
+    glisserSouris(carte(racine, "a") as HTMLElement, { x: 290, y: 80 }, { x: 290, y: 300 });
+    await stabiliser(panneau);
+    expect(connexion.commandes()).toHaveLength(1);
+    // La carte est en cours d'envoi (plus de data-glisser) : Chromium lui envoie le click.
+    const el = carte(racine, "a") as HTMLElement;
+    expect(el.hasAttribute("data-glisser")).toBe(false);
+    el.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, cancelable: true }));
+    await stabiliser(panneau);
+    expect(racine.querySelector("kf-apercu")).toBeNull();
+  });
+
+  it("un clic simple, sans glissement, ouvre toujours l'aperçu (y compris juste après un dépôt)", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const a = ticket({ id: "a", statut: "a_faire", ordre: 1, titre: "Premier" });
+    const b = ticket({ id: "b", statut: "a_faire", ordre: 2, titre: "Second" });
+    const { panneau, racine } = await tableau([a, b]);
+    glisserSouris(carte(racine, "a") as HTMLElement, { x: 290, y: 80 }, { x: 290, y: 300 });
+    await stabiliser(panneau);
+    // Le clic ignoré l'est pour une durée bornée.
+    vi.advanceTimersByTime(1000);
+    const el = carte(racine, "b") as HTMLElement;
+    el.dispatchEvent(pointeur("pointerdown", 290, 140));
+    window.dispatchEvent(pointeur("pointerup", 290, 140));
+    el.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, cancelable: true }));
+    await stabiliser(panneau);
+    expect(texte(racine.querySelector("kf-apercu h2"))).toBe("Second");
+  });
+
+  it("survol : l'état du glissement ne change que si la cible change", async () => {
+    const a = ticket({ id: "a", statut: "a_faire" });
+    const { panneau, racine, centres } = await tableau([a]);
+    const el = carte(racine, "a") as HTMLElement;
+    el.dispatchEvent(pointeur("pointerdown", 290, 80));
+    window.dispatchEvent(pointeur("pointermove", centres[":fait"].x, 300));
+    await stabiliser(panneau);
+    const avant = panneau["_glisse"];
+    expect(avant?.cible?.zoneId).toBe(":fait");
+    window.dispatchEvent(pointeur("pointermove", centres[":fait"].x + 2, 302));
+    expect(panneau["_glisse"]).toBe(avant);
+    window.dispatchEvent(pointeur("pointermove", centres[":en_cours"].x, 300));
+    expect(panneau["_glisse"]).not.toBe(avant);
+    expect(panneau["_glisse"]?.cible?.zoneId).toBe(":en_cours");
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
   });
 });

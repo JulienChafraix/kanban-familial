@@ -228,7 +228,10 @@ export class KanbanFamilialPanel extends LitElement {
         this._glisse = { ticketId, couloir, zonesInterdites: new Set(interdites), cible: null };
       },
       surSurvol: (cible) => {
-        if (this._glisse) this._glisse = { ...this._glisse, cible };
+        const g = this._glisse;
+        // Pas de nouveau rendu tant que la cible ne change pas.
+        if (!g || (g.cible?.zoneId === cible?.zoneId && g.cible?.index === cible?.index)) return;
+        this._glisse = { ...g, cible };
       },
       surDepot: (id, cible) => this._deposer(id, cible),
       surFin: () => {

@@ -16,6 +16,13 @@ import { APPUI_LONG_MS, REPOS, transition } from "./machine.ts";
 /** Distance au bord qui déclenche le défilement automatique. */
 export const BORD_DEFILEMENT_PX = 48;
 const VITESSE_DEFILEMENT = 12;
+/**
+ * Après un vrai glissement, le click que le navigateur envoie à la carte
+ * capturée (setPointerCapture) est ignoré, pendant cette durée au plus.
+ * Seul un click sur la carte glissée l'est : un bouton d'un dialogue ouvert
+ * par le dépôt, ou une autre carte, réagit normalement.
+ */
+export const CLIC_IGNORE_MS = 400;
 
 export interface DescriptionZone {
   statut: Statut;
@@ -57,6 +64,8 @@ export class ControleurGlisser implements ReactiveController {
   private _dernier = { x: 0, y: 0 };
   private _defilement: { el: HTMLElement; dx: number; dy: number } | null = null;
   private _animation: number | null = null;
+  private _clicIgnore: ReturnType<typeof setTimeout> | null = null;
+  private _ticketClicIgnore: string | null = null;
 
   constructor(
     private readonly hote: HoteGlisser,
@@ -72,11 +81,18 @@ export class ControleurGlisser implements ReactiveController {
 
   hostConnected(): void {
     this.hote.addEventListener("pointerdown", this._surBas);
+    // Chromium décide au touchstart si le geste peut bloquer le défilement :
+    // les écouteurs non passifs sont donc posés avant tout geste.
+    this.hote.addEventListener("touchstart", this._surToucher, { passive: false });
+    this.hote.addEventListener("touchmove", this._surToucher, { passive: false });
   }
 
   hostDisconnected(): void {
     this.hote.removeEventListener("pointerdown", this._surBas);
+    this.hote.removeEventListener("touchstart", this._surToucher);
+    this.hote.removeEventListener("touchmove", this._surToucher);
     this.annuler();
+    this._finIgnorerClic();
   }
 
   /** Annule le geste en cours (Échap, ticket modifié, délai d'inactivité…). */
@@ -132,10 +148,41 @@ export class ControleurGlisser implements ReactiveController {
     if (e.key === "Escape") this._appliquer({ type: "echap" });
   };
 
-  /** Bloque le défilement du geste une fois le glissement lancé. */
-  private readonly _surToucherBouge = (e: TouchEvent): void => {
+  /**
+   * Bloque le défilement du geste une fois le glissement lancé ; hors
+   * glissement (appui en cours compris), le défilement reste normal.
+   */
+  private readonly _surToucher = (e: Event): void => {
     if (this._etat.nom === "glisse" && e.cancelable) e.preventDefault();
   };
+
+  /** Le click qui suit le dépôt n'ouvre pas l'aperçu. */
+  private readonly _avalerClic = (e: Event): void => {
+    const ticket = this._ticketClicIgnore;
+    const surLaCarte = e
+      .composedPath()
+      .some((el) => el instanceof HTMLElement && el.dataset.carte !== undefined && el.dataset.ticket === ticket);
+    if (!surLaCarte) return;
+    e.stopPropagation();
+    e.preventDefault();
+    this._finIgnorerClic();
+  };
+
+  private _ignorerProchainClic(ticket: string): void {
+    this._finIgnorerClic();
+    this._ticketClicIgnore = ticket;
+    window.addEventListener("click", this._avalerClic, { capture: true });
+    this._clicIgnore = setTimeout(() => this._finIgnorerClic(), CLIC_IGNORE_MS);
+  }
+
+  private _finIgnorerClic(): void {
+    window.removeEventListener("click", this._avalerClic, { capture: true });
+    this._ticketClicIgnore = null;
+    if (this._clicIgnore !== null) {
+      clearTimeout(this._clicIgnore);
+      this._clicIgnore = null;
+    }
+  }
 
   private readonly _surMenu = (e: Event): void => {
     if (this._etat.nom !== "repos") e.preventDefault();
@@ -148,11 +195,6 @@ export class ControleurGlisser implements ReactiveController {
     window[methode]("pointercancel", this._surAnnule as EventListener);
     window[methode]("keydown", this._surTouche as EventListener);
     window[methode]("contextmenu", this._surMenu);
-    if (actif) {
-      window.addEventListener("touchmove", this._surToucherBouge, { passive: false });
-    } else {
-      window.removeEventListener("touchmove", this._surToucherBouge);
-    }
   }
 
   private _appliquer(entree: Parameters<typeof transition>[1]): void {
@@ -337,7 +379,10 @@ export class ControleurGlisser implements ReactiveController {
     this._pointeurId = null;
     this._zones = [];
     this._etat = REPOS;
-    if (enGlissement) this.options.surFin();
+    if (enGlissement) {
+      if (this._ticket) this._ignorerProchainClic(this._ticket);
+      this.options.surFin();
+    }
     this._ticket = null;
   }
 }
