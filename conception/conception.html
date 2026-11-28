@@ -440,7 +440,7 @@ footer .inner{padding-block:40px 40px;color:var(--muted);font-size:13px;border-t
             <tr><td>ecrans_partages</td><td>comptes HA de la tablette, droits d’un enfant</td></tr>
             <tr><td>enfants_creent_tickets</td><td>non par défaut : leurs tickets arrivent en Idées</td></tr>
             <tr><td>fait_visible_jours</td><td>14 par défaut</td></tr>
-            <tr><td>limite_en_cours</td><td>désactivée ; 3 par enfant en mode enfants</td></tr>
+            <tr><td>limite_en_cours</td><td>enfants seulement, 3 par défaut ; les parents n’ont pas de limite</td></tr>
             <tr><td>prix_envie</td><td>5 étoiles</td></tr>
             <tr><td>notifications</td><td>assignation, tâche finie par un enfant, idée ou envie à valider, relance</td></tr>
           </tbody></table></div>
@@ -480,12 +480,13 @@ footer .inner{padding-block:40px 40px;color:var(--muted);font-size:13px;border-t
             <tr><td>Modifier ses propres tickets (titre, échéance…)</td><td><span class="pill yes">Oui</span></td><td><span class="pill no">Non</span></td></tr>
             <tr><td>Proposer une envie (5 étoiles)</td><td><span class="pill no">Non</span></td><td><span class="pill yes">Oui</span></td></tr>
             <tr><td>Prendre un ticket de son groupe</td><td><span class="pill yes">Oui</span></td><td><span class="pill yes">Oui</span></td></tr>
+            <tr><td>Rendre au groupe un ticket pris par erreur (pas encore commencé)</td><td><span class="pill yes">Oui</span></td><td><span class="pill yes">Oui</span></td></tr>
             <tr><td>Modifier ou supprimer n’importe quel ticket</td><td><span class="pill yes">Oui</span></td><td><span class="pill no">Non</span></td></tr>
-            <tr><td>Gérer membres, groupes et projets</td><td><span class="pill yes">Oui</span> (admin HA)</td><td><span class="pill no">Non</span></td></tr>
+            <tr><td>Gérer membres, groupes, projets et réglages</td><td><span class="pill yes">Oui</span> (admin HA ou non)</td><td><span class="pill no">Non</span></td></tr>
           </tbody>
         </table>
       </div>
-      <p class="prose" style="margin-top:14px"><b>Comptes et tablette (tranché le 28/11/2026).</b> Seuls les parents ont un compte Home Assistant ; les enfants sont des membres sans compte, représentés par leur avatar. La tablette murale est un <em>écran partagé</em> : un compte dédié, non administrateur, déclaré dans les options de l’intégration, qui a les droits d’un enfant. On y agit au nom de l’enfant choisi (« C’est moi ») : c’est lui qui apparaît dans l’historique. Les parents valident et modifient depuis leur téléphone. Un administrateur HA non lié à un membre est traité comme un parent ; tout autre compte non lié ne peut que lire.</p>
+      <p class="prose" style="margin-top:14px"><b>Comptes et tablette (tranché le 28/11/2026).</b> Seuls les parents ont un compte Home Assistant ; les enfants sont des membres sans compte, représentés par leur avatar. La tablette murale est un <em>écran partagé</em> : un compte dédié, non administrateur, déclaré dans les options de l’intégration, qui a les droits d’un enfant. On y agit au nom de l’enfant choisi (« C’est moi ») : c’est lui qui apparaît dans l’historique. Les parents valident et modifient depuis leur téléphone. Un administrateur HA non lié à un membre est traité comme un parent ; tout autre compte non lié ne peut que lire. Tout parent gère les membres, groupes, projets et réglages, qu’il soit admin de Home Assistant ou non. La limite d’en-cours ne s’applique qu’aux enfants (3 chacun par défaut ; un ticket à deux compte pour chacun) ; un parent peut la dépasser pour un enfant.</p>
     </section>
 
     <section id="automatisations">

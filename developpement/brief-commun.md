@@ -99,8 +99,9 @@ Tu es l'**orchestrateur de développement** du Kanban familial. Tu développes u
 - **Famille :** 2 parents et 2 filles, de 7 ans et de 3 ans ½. La plus jeune ne lit pas encore et l'aînée commence : en mode enfants, avatars et pictos passent avant le texte. **Les vrais prénoms ne vont jamais dans le dépôt** (code, tests, docs). Ils se saisissent dans l'écran Paramètres. Dans les tests et les exemples, on utilise Claire, Marc, Léa, Tom et Inès.
 - **Avatars kawaii :** un jeu d'avatars intégré, au choix dans les Paramètres (carte d19). Les illustrations doivent être originales ou sous licence libre compatible.
 - **Droits :**
-  - un enfant propose des idées, prend un ticket de son groupe et **déplace seulement** ses tickets (statut et ordre) ;
-  - un parent valide les idées, modifie tout et gère les membres, groupes et projets ;
+  - un enfant propose des idées, prend un ticket de son groupe et **déplace seulement** ses tickets (statut et ordre). Il peut **rendre au groupe un ticket qu'il a pris lui-même**, tant qu'il est en `a_faire` ;
+  - un parent valide les idées, modifie tout et gère les membres, groupes, projets et réglages, **qu'il soit admin HA ou non** ;
+  - **la limite d'en-cours ne s'applique qu'aux enfants** : 3 par défaut, et un ticket à plusieurs compte pour chacun. Les parents n'ont pas de limite et peuvent la dépasser pour un enfant ;
   - la création directe de tickets par un enfant est une **option désactivée par défaut** : sans elle, ce qu'un enfant crée arrive dans Idées ;
   - **seuls les parents ont un compte HA**. Les enfants sont des avatars ;
   - **la tablette est un écran partagé** : un compte HA dédié, non admin, déjà créé, déclaré dans les options. Il a les droits d'un enfant et agit au nom de l'enfant choisi, qui est enregistré dans l'historique ;
