@@ -239,7 +239,8 @@ def test_toutes_les_ecritures_sont_couvertes() -> None:
     ecritures = {
         nom
         for nom in dir(KanbanManager)
-        if nom.startswith("async_") and nom != "async_load"
+        if nom.startswith("async_")
+        and nom not in ("async_load", "async_attendre_sauvegardes")
     }
     assert ecritures == set(ECRITURES)
 
