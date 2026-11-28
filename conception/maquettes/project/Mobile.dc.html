@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Mes tâches sur téléphone</title>
+<title>Téléphone d’un parent</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -15,31 +15,56 @@ a{color:#1f62c4}a:hover{color:#174a94}
 </style>
 </helmet>
 <div style="width: 390px; height: 844px; box-sizing: border-box; background: #f3f5f8; color: #17212c; font-family: Figtree, 'Segoe UI', system-ui, sans-serif; display: flex; flex-direction: column; position: relative; overflow: hidden">
-  <div style="display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: #ffffff; border-bottom: 1px solid #dde3ea">
-    <button type="button" aria-label="Menu de Home Assistant" style="width: 40px; height: 40px; border: 0; border-radius: 10px; background: transparent; display: grid; place-items: center; color: #3d4955">
+  <div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #ffffff; border-bottom: 1px solid #dde3ea">
+    <button type="button" aria-label="Menu de Home Assistant" style="width: 44px; height: 44px; border: 0; border-radius: 10px; background: transparent; display: grid; place-items: center; color: #3d4955">
       <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"></path></svg>
     </button>
     <span style="font-weight: 700; font-size: 17px">Kanban familial</span>
-    <span style="margin-left: auto; width: 34px; height: 34px; border-radius: 50%; background: #7e22ce; color: #ffffff; display: grid; place-items: center; font-size: 14px; font-weight: 700" title="Léa">L</span>
+    <span title="Claire" style="margin-left: auto; width: 38px; height: 38px; box-sizing: border-box; border-radius: 50%; background: #ffedd5; border: 2px solid #c2410c; overflow: hidden"><img src="/_blob/f67cf43981684740f03de5b8f74e6725" alt="Claire" style="width: 100%; height: 100%; display: block"></span>
   </div>
 
-  <div style="padding: 18px 16px 10px; display: flex; flex-direction: column; gap: 4px">
-    <h1 style="margin: 0; font-family: 'Bricolage Grotesque', Figtree, sans-serif; font-size: 26px; letter-spacing: -0.02em">Mes tâches</h1>
-    <span style="font-size: 14px; color: #566373">Léa · 2 en cours · 1 à faire</span>
-  </div>
+  <div style="flex: 1; overflow-y: auto; padding: 14px 16px 110px; display: flex; flex-direction: column; gap: 12px">
+    <section aria-labelledby="h-valider" style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; background: #ffffff; border: 1px solid #d9cdf3">
+      <div style="display: flex; align-items: center; gap: 8px">
+        <h2 id="h-valider" style="margin: 0; font-size: 16px; font-weight: 700">À valider</h2>
+        <span style="min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 99px; background: #6d3fc0; color: #ffffff; font-size: 12px; font-weight: 700; display: grid; place-items: center">{{pendingCount}}</span>
+      </div>
+      <sc-if value="{{noPending}}" hint-placeholder-val="{{false}}">
+        <span style="font-size: 14px; color: #566373">Rien à valider. Les filles ont tout ce qu’il faut.</span>
+      </sc-if>
+      <sc-for list="{{pending}}" as="p" hint-placeholder-count="3">
+        <div style="display: flex; flex-direction: column; gap: 8px; padding: 10px 0; border-top: 1px solid #eef1f5">
+          <span style="display: flex; align-items: center; gap: 10px">
+            <span style="width: 36px; height: 36px; flex: none; box-sizing: border-box; border-radius: 50%; background: {{p.tint}}; border: 2px solid {{p.color}}; overflow: hidden"><img src="{{p.av}}" alt="" style="width: 100%; height: 100%; display: block"></span>
+            <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+              <span style="font-size: 12px; font-weight: 700; color: {{p.kindFg}}">{{p.kind}}</span>
+              <span style="font-size: 15px; font-weight: 600; line-height: 1.3">{{p.pt}}{{p.title}}</span>
+            </span>
+          </span>
+          <span style="display: flex; gap: 8px">
+            <button type="button" onClick="{{p.yes}}" style="flex: 1; min-height: 44px; border-radius: 10px; border: 0; background: #21804a; color: #ffffff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer">{{p.yesLabel}}</button>
+            <button type="button" onClick="{{p.no}}" style="flex: 1; min-height: 44px; border-radius: 10px; border: 1px solid #d7dde5; background: #ffffff; color: #3d4955; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">{{p.noLabel}}</button>
+          </span>
+        </div>
+      </sc-for>
+    </section>
 
-  <div role="tablist" aria-label="Colonnes" style="display: flex; gap: 4px; margin: 0 16px; padding: 4px; background: #e3e8ee; border-radius: 12px">
-    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
-      <button type="button" role="tab" aria-selected="{{t.selected}}" onClick="{{t.pick}}" style="flex: 1; min-height: 44px; border: 0; border-radius: 9px; background: {{t.bg}}; font: inherit; font-size: 13px; font-weight: {{t.weight}}; color: #17212c; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; box-shadow: {{t.shadow}}"><span style="display: inline-flex; align-items: center; gap: 5px"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{t.color}}"></span>{{t.label}}</span><span style="font-size: 12px; color: #566373">{{t.count}}</span></button>
-    </sc-for>
-  </div>
+    <div style="display: flex; flex-direction: column; gap: 2px; padding-top: 4px">
+      <h1 style="margin: 0; font-family: 'Bricolage Grotesque', Figtree, sans-serif; font-size: 24px; letter-spacing: -0.02em">Mes tâches</h1>
+      <span style="font-size: 14px; color: #566373">Claire · 2 en cours · 1 à faire · 1 en attente</span>
+    </div>
 
-  <div style="flex: 1; overflow-y: auto; padding: 14px 16px 120px; display: flex; flex-direction: column; gap: 10px">
+    <div role="tablist" aria-label="Colonnes" style="display: flex; gap: 4px; padding: 4px; background: #e3e8ee; border-radius: 12px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+        <button type="button" role="tab" aria-selected="{{t.selected}}" onClick="{{t.pick}}" style="flex: 1; min-height: 44px; border: 0; border-radius: 9px; background: {{t.bg}}; font: inherit; font-size: 13px; font-weight: {{t.weight}}; color: #17212c; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; box-shadow: {{t.shadow}}"><span style="display: inline-flex; align-items: center; gap: 5px"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{t.color}}"></span>{{t.label}}</span><span style="font-size: 12px; color: #566373">{{t.count}}</span></button>
+      </sc-for>
+    </div>
+
     <sc-for list="{{items}}" as="it" hint-placeholder-count="2">
       <div style="display: flex; align-items: center; gap: 12px; padding: 14px; background: #ffffff; border: 1px solid #dde3ea; border-radius: 14px; box-shadow: 0 1px 2px rgba(20, 32, 48, 0.06)">
         <a href="FicheTicket.dc.html" style="display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 0; text-decoration: none; color: #17212c">
           <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #4b5866"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{it.projColor}}"></span>{{it.proj}}</span>
-          <span style="font-size: 16px; font-weight: 600; line-height: 1.3">{{it.title}}</span>
+          <span style="font-size: 16px; font-weight: 600; line-height: 1.3">{{it.pt}}{{it.title}}</span>
           <sc-if value="{{it.hasMeta}}" hint-placeholder-val="{{true}}"><span style="font-size: 13px; font-weight: 600; color: {{it.metaColor}}">{{it.meta}}</span></sc-if>
         </a>
         <sc-if value="{{it.canAdvance}}" hint-placeholder-val="{{true}}">
@@ -50,23 +75,13 @@ a{color:#1f62c4}a:hover{color:#174a94}
       </div>
     </sc-for>
     <sc-if value="{{empty}}" hint-placeholder-val="{{false}}">
-      <div style="padding: 28px 16px; text-align: center; color: #566373; font-size: 15px; line-height: 1.5; border: 1.5px dashed #c3cbd5; border-radius: 14px">Rien ici pour l’instant.<br>Regarde ce qui est à prendre juste en dessous.</div>
+      <div style="padding: 24px 16px; text-align: center; color: #566373; font-size: 15px; line-height: 1.5; border: 1.5px dashed #c3cbd5; border-radius: 14px">Rien ici pour l’instant.</div>
     </sc-if>
-
-    <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px; padding: 12px; border: 2px dashed #8d99a6; border-radius: 14px; background: #fbfcfd">
-      <span style="font-size: 14px; font-weight: 700">À prendre pour les Enfants</span>
-      <sc-for list="{{pool}}" as="g" hint-placeholder-count="2">
-        <div style="display: flex; align-items: center; gap: 10px">
-          <span style="display: flex; flex-direction: column; flex: 1; min-width: 0"><span style="font-size: 15px; font-weight: 600">{{g.title}}</span><span style="font-size: 12px; color: #566373">{{g.meta}}</span></span>
-          <button type="button" style="min-height: 40px; padding: 0 12px; border-radius: 10px; border: 0; background: #1f62c4; color: #ffffff; font: inherit; font-size: 13px; font-weight: 700">Je le prends</button>
-        </div>
-      </sc-for>
-    </div>
   </div>
 
-  <a href="FicheTicket.dc.html" style="position: absolute; right: 16px; bottom: 20px; display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 18px; border-radius: 16px; background: #7650c4; color: #ffffff; font-size: 15px; font-weight: 700; text-decoration: none; box-shadow: 0 8px 20px rgba(60, 40, 120, 0.35)">
+  <a href="FicheTicket.dc.html" style="position: absolute; right: 16px; bottom: 20px; display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 18px; border-radius: 16px; background: #1f62c4; color: #ffffff; font-size: 15px; font-weight: 700; text-decoration: none; box-shadow: 0 8px 20px rgba(20, 50, 110, 0.35)">
     <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
-    Proposer une idée
+    Nouveau ticket
   </a>
 </div>
 </x-dc>
@@ -74,31 +89,46 @@ a{color:#1f62c4}a:hover{color:#174a94}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { tab: 'en_cours' };
+    this.state = { tab: 'en_cours', done: {} };
   }
   renderVals() {
+    const PIC = { 'Ranger la chambre': '🛏️', 'Liste des fournitures pour janvier': '✏️', 'Trier les jouets pour le vide-grenier': '🧸', 'Exposé sur les volcans': '🌋', 'Mettre la table': '🍽️', 'Nourrir le chat': '🐱', 'Rendre le livre à la médiathèque': '📚', 'Arroser les plantes': '🌱', 'Préparer les jeux pour la route': '🎲', 'Construire une cabane au fond du jardin': '🔨', 'Soirée jeux de société le vendredi': '🎲', 'Choisir son seau et sa pelle': '🏖️', 'Faire des châteaux de sable': '🏰', 'Faire du kayak de mer': '🛶', 'Choisir le film du vendredi': '🎬', 'Commander les chaussures de foot': '⚽', 'Réparer la fuite du lavabo': '🔧', 'Passeport de Léa': '🛂', 'Prendre rendez-vous chez le dentiste pour Inès': '🦷' };
+    const pt = (t) => (PIC[t] ? PIC[t] + ' ' : ''); // picto facultatif, affiché devant le titre
     const PR = { q: ['Quotidien', '#4f46e5'], m: ['Maison', '#b45309'], v: ['Vacances', '#0891b2'], e: ['École', '#65a30d'] };
+    const K = {
+      L: { color: '#7e22ce', tint: '#f3e8ff', av: '/_blob/6ec911bfea1bc5cec77d078f90e59b3b' },
+      I: { color: '#be185d', tint: '#fce7f3', av: '/_blob/d673c22d9bb9c20bc080ff6203016ca8' }
+    };
     const it = (title, pr, meta, o) => {
       o = o || {};
       return {
-        title: title, proj: PR[pr][0], projColor: PR[pr][1], meta: meta || '', hasMeta: !!meta,
+        title: title, pt: pt(title), proj: PR[pr][0], projColor: PR[pr][1], meta: meta || '', hasMeta: !!meta,
         metaColor: o.late ? '#b0304f' : '#4b5866', canAdvance: !!o.action,
         actionShort: o.action === 'start' ? 'Go' : 'Fini', actionLabel: o.action === 'start' ? 'Commencer' : 'Marquer comme fait',
         actionColor: o.action === 'start' ? '#b56f00' : '#21804a'
       };
     };
     const data = {
-      a_faire: [it('Ranger ses affaires de sport', 'q', 'ce soir', { action: 'start' })],
-      en_cours: [it('Exposé sur les volcans', 'e', 'pour demain', { late: true, action: 'done' }), it('Trier les jouets pour le vide-grenier', 'm', 'avec Tom', { action: 'done' })],
-      en_attente: [],
-      fait: [it('Nourrir le chat', 'q', 'fait hier')]
+      a_faire: [it('Réserver le gîte en Bretagne', 'v', 'avant le 15 déc. · prioritaire', { action: 'start' })],
+      en_cours: [it('Souscrire l’assurance annulation', 'v', '', { action: 'done' }), it('Prendre rendez-vous chez le dentiste pour Inès', 'q', 'cette semaine', { action: 'done' })],
+      en_attente: [it('Passeport de Léa', 'v', 'RDV mairie le 12 déc.', { late: true })],
+      fait: [it('Poser les congés d’été', 'v', 'fait le 20 nov.')]
     };
-    const tab = this.state.tab;
+    const PENDING = [
+      Object.assign({ id: 'cabane', kind: 'Idée de Léa', kindFg: '#5b34a3', pt: pt('Construire une cabane au fond du jardin'), title: 'Construire une cabane au fond du jardin', yesLabel: 'Valider', noLabel: 'Écarter' }, K.L),
+      Object.assign({ id: 'jeux', kind: 'Idée d’Inès', kindFg: '#5b34a3', pt: pt('Soirée jeux de société le vendredi'), title: 'Soirée jeux de société le vendredi', yesLabel: 'Valider', noLabel: 'Écarter' }, K.I),
+      Object.assign({ id: 'film', kind: 'Envie de Léa · 5 étoiles', kindFg: '#7a5600', pt: pt('Choisir le film du vendredi'), title: 'Choisir le film du vendredi', yesLabel: 'Oui', noLabel: 'Pas maintenant' }, K.L)
+    ];
+    const s = this.state;
+    const close = (id) => { const d = Object.assign({}, this.state.done); d[id] = true; this.setState({ done: d }); };
+    const pending = PENDING.filter((p) => !s.done[p.id]).map((p) => Object.assign({}, p, { yes: () => close(p.id), no: () => close(p.id) }));
+    const tab = s.tab;
     const defs = [
       { id: 'a_faire', label: 'À faire', color: '#56636f' }, { id: 'en_cours', label: 'En cours', color: '#b56f00' },
       { id: 'en_attente', label: 'Attente', color: '#c0375b' }, { id: 'fait', label: 'Fait', color: '#21804a' }
     ];
     return {
+      pending: pending, pendingCount: String(pending.length), noPending: pending.length === 0,
       tabs: defs.map((d) => ({
         label: d.label, color: d.color, count: String(data[d.id].length), selected: d.id === tab ? 'true' : 'false',
         bg: d.id === tab ? '#ffffff' : 'transparent', weight: d.id === tab ? '700' : '600',
@@ -106,11 +136,7 @@ class Component extends DCLogic {
         pick: () => this.setState({ tab: d.id })
       })),
       items: data[tab],
-      empty: data[tab].length === 0,
-      pool: [
-        { title: 'Ranger la chambre', meta: 'Quotidien · samedi' },
-        { title: 'Arroser les plantes', meta: 'Maison · mercredi' }
-      ]
+      empty: data[tab].length === 0
     };
   }
 }

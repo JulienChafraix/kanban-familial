@@ -85,14 +85,19 @@ a{color:#1f62c4}a:hover{color:#174a94}
         <sc-for list="{{lanes}}" as="lane" hint-placeholder-count="5">
           <div style="display: grid; grid-template-columns: 150px repeat(5, minmax(0, 1fr)); gap: 10px; padding: 10px; background: #e7ebf0; border-radius: 14px; align-items: start">
             <div style="display: flex; align-items: center; gap: 10px; padding: 4px 2px">
-              <span style="width: 32px; height: 32px; box-sizing: border-box; border-radius: 50%; background: {{lane.color}}; color: {{lane.fg}}; border: {{lane.border}}; display: grid; place-items: center; font-size: 13px; font-weight: 700; flex: none">{{lane.ini}}</span>
+              <sc-if value="{{lane.isGroup}}" hint-placeholder-val="{{false}}">
+                <span style="width: 36px; height: 36px; box-sizing: border-box; border-radius: 50%; background: #ffffff; color: #3d4955; border: 2px dashed #8d99a6; display: grid; place-items: center; font-size: 13px; font-weight: 700; flex: none">{{lane.ini}}</span>
+              </sc-if>
+              <sc-if value="{{lane.isPerson}}" hint-placeholder-val="{{true}}">
+                <span style="width: 36px; height: 36px; box-sizing: border-box; border-radius: 50%; background: {{lane.tint}}; border: 2px solid {{lane.color}}; overflow: hidden; display: grid; place-items: center; flex: none"><img src="{{lane.av}}" alt="" style="width: 100%; height: 100%; display: block"></span>
+              </sc-if>
               <span style="display: flex; flex-direction: column; min-width: 0"><span style="font-weight: 700; font-size: 14px">{{lane.name}}</span><span style="font-size: 12px; color: #566373">{{lane.sub}}</span></span>
             </div>
             <sc-for list="{{lane.cells}}" as="cell" hint-placeholder-count="5">
               <div style="display: flex; flex-direction: column; gap: 6px; min-height: 44px">
                 <sc-for list="{{cell.items}}" as="it" hint-placeholder-count="1">
                   <a href="FicheTicket.dc.html" style="display: flex; flex-direction: column; gap: 6px; padding: 10px; background: #ffffff; border: 1px {{it.borderStyle}} {{it.borderColor}}; border-radius: 10px; text-decoration: none; color: #17212c; box-shadow: 0 1px 2px rgba(20, 32, 48, 0.06)">
-                    <span style="font-size: 14px; font-weight: 600; line-height: 1.35">{{it.title}}</span>
+                    <span style="font-size: 14px; font-weight: 600; line-height: 1.35">{{it.pt}}{{it.title}}</span>
                     <sc-if value="{{it.hasMeta}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px; font-weight: 600; color: {{it.metaColor}}">{{it.meta}}</span></sc-if>
                   </a>
                 </sc-for>
@@ -108,15 +113,24 @@ a{color:#1f62c4}a:hover{color:#174a94}
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":980}}'>
 class Component extends DCLogic {
   renderVals() {
+    const PIC = { 'Ranger la chambre': '🛏️', 'Liste des fournitures pour janvier': '✏️', 'Trier les jouets pour le vide-grenier': '🧸', 'Exposé sur les volcans': '🌋', 'Mettre la table': '🍽️', 'Nourrir le chat': '🐱', 'Rendre le livre à la médiathèque': '📚', 'Arroser les plantes': '🌱', 'Préparer les jeux pour la route': '🎲', 'Construire une cabane au fond du jardin': '🔨', 'Soirée jeux de société le vendredi': '🎲', 'Choisir son seau et sa pelle': '🏖️', 'Faire des châteaux de sable': '🏰', 'Faire du kayak de mer': '🛶', 'Choisir le film du vendredi': '🎬', 'Commander les chaussures de foot': '⚽', 'Réparer la fuite du lavabo': '🔧', 'Passeport de Léa': '🛂', 'Prendre rendez-vous chez le dentiste pour Inès': '🦷' };
+    const pt = (t) => (PIC[t] ? PIC[t] + ' ' : ''); // picto facultatif, affiché devant le titre
     const it = (title, meta, kind) => ({
-      title: title, meta: meta || '', hasMeta: !!meta,
+      title: title, pt: pt(title), meta: meta || '', hasMeta: !!meta,
       metaColor: kind === 'wait' ? '#b0304f' : (kind === 'late' ? '#b0304f' : '#4b5866'),
       borderStyle: kind === 'idea' || kind === 'group' ? 'dashed' : 'solid',
       borderColor: kind === 'idea' ? '#a993d9' : (kind === 'group' ? '#8d99a6' : '#dde3ea')
     });
-    const lane = (name, ini, color, sub, cells, isGroup) => ({
-      name: name, ini: ini, sub: sub, color: isGroup ? '#ffffff' : color, fg: isGroup ? '#3d4955' : '#ffffff',
-      border: isGroup ? '2px dashed #8d99a6' : '0', cells: cells.map((c) => ({ items: c }))
+    const P = {
+      C: { color: '#c2410c', tint: '#ffedd5', av: '/_blob/f67cf43981684740f03de5b8f74e6725' },
+      M: { color: '#1d4ed8', tint: '#dbeafe', av: '/_blob/8646842519e22e089ce2959eb4cd889f' },
+      L: { color: '#7e22ce', tint: '#f3e8ff', av: '/_blob/6ec911bfea1bc5cec77d078f90e59b3b' },
+      I: { color: '#be185d', tint: '#fce7f3', av: '/_blob/d673c22d9bb9c20bc080ff6203016ca8' }
+    };
+    const lane = (name, key, sub, cells, isGroup) => ({
+      name: name, ini: isGroup ? key : '', sub: sub, isGroup: !!isGroup, isPerson: !isGroup,
+      color: isGroup ? '' : P[key].color, tint: isGroup ? '' : P[key].tint, av: isGroup ? '' : P[key].av,
+      cells: cells.map((c) => ({ items: c }))
     });
     const projects = [
       { name: 'Quotidien', color: '#4f46e5', open: '6' }, { name: 'Maison', color: '#b45309', open: '7' },
@@ -131,21 +145,21 @@ class Component extends DCLogic {
         { label: 'Fait', color: '#21804a', count: '3' }
       ],
       lanes: [
-        lane('Claire', 'C', '#c2410c', 'parent · 4 tickets', [
+        lane('Claire', 'C', 'parent · 4 tickets', [
           [], [it('Réserver le gîte en Bretagne', 'Avant le 15 déc. · prioritaire')], [it('Souscrire l’assurance annulation')],
-          [it('Passeport de Tom', 'RDV mairie le 12 déc.', 'wait')], [it('Poser les congés d’été', 'fait le 20 nov.')]
+          [it('Passeport de Léa', 'RDV mairie le 12 déc.', 'wait')], [it('Poser les congés d’été', 'fait le 20 nov.')]
         ]),
-        lane('Marc', 'M', '#1d4ed8', 'parent · 3 tickets', [
+        lane('Marc', 'M', 'parent · 3 tickets', [
           [], [it('Révision de la voiture', 'avant le 1er juillet')], [it('Comparer les billets de train')],
           [], [it('Choisir la région', 'fait le 12 nov.')]
         ]),
-        lane('Léa', 'L', '#7e22ce', 'enfant · 1 idée', [
+        lane('Léa', 'L', 'enfant · 1 idée', [
           [it('Faire du kayak de mer', 'proposée par Léa', 'idea')], [], [], [], []
         ]),
-        lane('Tom', 'T', '#047857', 'enfant · 2 tickets', [
-          [it('Visiter les phares', 'proposée par Tom', 'idea')], [], [], [], [it('Trouver un sac à dos', 'fait le 24 nov.')]
+        lane('Inès', 'I', 'enfant · 2 tickets', [
+          [it('Faire des châteaux de sable', 'proposée par Inès', 'idea')], [], [], [], [it('Choisir son seau et sa pelle', 'fait le 24 nov.')]
         ]),
-        lane('Enfants', 'E', '', 'groupe · à prendre', [
+        lane('Enfants', 'E', 'groupe · à prendre', [
           [], [it('Préparer les jeux pour la route', 'qui veut le prend ?', 'group')], [], [], []
         ], true)
       ]

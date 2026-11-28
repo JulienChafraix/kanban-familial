@@ -15,7 +15,7 @@ a{color:#1f62c4}a:hover{color:#174a94}
 .filled::placeholder{color:#17212c;opacity:1}
 </style>
 </helmet>
-<div style="width: 760px; height: 1000px; box-sizing: border-box; padding: 32px; background: #5d6875; font-family: Figtree, 'Segoe UI', system-ui, sans-serif; color: #17212c; display: flex; align-items: flex-start; justify-content: center">
+<div style="width: 760px; height: 1100px; box-sizing: border-box; padding: 32px; background: #5d6875; font-family: Figtree, 'Segoe UI', system-ui, sans-serif; color: #17212c; display: flex; align-items: flex-start; justify-content: center">
   <form aria-labelledby="fiche-titre" style="width: 100%; background: #ffffff; border-radius: 18px; box-shadow: 0 24px 60px rgba(10, 20, 35, 0.35); display: flex; flex-direction: column">
     <div style="display: flex; align-items: center; gap: 12px; padding: 20px 24px 8px">
       <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #4b5866"><span style="width: 9px; height: 9px; border-radius: 50%; background: #b45309"></span>Maison</span>
@@ -27,7 +27,10 @@ a{color:#1f62c4}a:hover{color:#174a94}
     <div style="display: flex; flex-direction: column; gap: 18px; padding: 4px 24px 8px">
       <div style="display: flex; flex-direction: column; gap: 6px">
         <label for="f-titre" style="font-size: 13px; font-weight: 600; color: #4b5866">Titre</label>
-        <input id="f-titre" class="filled" placeholder="Réparer la fuite du lavabo" style="font: inherit; font-family: 'Bricolage Grotesque', Figtree, sans-serif; font-size: 24px; font-weight: 700; border: 1px solid #d7dde5; border-radius: 10px; padding: 8px 12px; color: #17212c">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <sc-if value="{{hasPicto}}" hint-placeholder-val="{{true}}"><span aria-label="Picto du ticket" role="img" style="width: 50px; height: 50px; flex: none; border-radius: 12px; background: #fdebd3; display: grid; place-items: center; font-size: 30px; line-height: 1">{{pictoNow}}</span></sc-if>
+          <input id="f-titre" class="filled" placeholder="Réparer la fuite du lavabo" style="flex: 1; min-width: 0; font: inherit; font-family: 'Bricolage Grotesque', Figtree, sans-serif; font-size: 24px; font-weight: 700; border: 1px solid #d7dde5; border-radius: 10px; padding: 8px 12px; color: #17212c">
+        </div>
       </div>
 
       <div style="display: flex; flex-direction: column; gap: 8px">
@@ -56,7 +59,7 @@ a{color:#1f62c4}a:hover{color:#174a94}
         <span id="lbl-qui" style="font-size: 13px; font-weight: 600; color: #4b5866">Assigné à</span>
         <div role="group" aria-labelledby="lbl-qui" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
           <sc-for list="{{people}}" as="p" hint-placeholder-count="5">
-            <button type="button" aria-pressed="{{p.pressed}}" onClick="{{p.toggle}}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px 0 4px; border-radius: 99px; border: 1.5px solid {{p.bd}}; background: {{p.bg}}; font: inherit; font-size: 14px; font-weight: 600; color: #17212c; cursor: pointer"><span style="width: 28px; height: 28px; border-radius: 50%; background: {{p.color}}; color: #ffffff; display: grid; place-items: center; font-size: 12px; font-weight: 700">{{p.ini}}</span>{{p.name}}</button>
+            <button type="button" aria-pressed="{{p.pressed}}" onClick="{{p.toggle}}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px 0 4px; border-radius: 99px; border: 1.5px solid {{p.bd}}; background: {{p.bg}}; font: inherit; font-size: 14px; font-weight: 600; color: #17212c; cursor: pointer"><span style="width: 30px; height: 30px; box-sizing: border-box; border-radius: 50%; background: {{p.tint}}; border: 1.5px solid {{p.color}}; overflow: hidden; display: grid; place-items: center"><img src="{{p.av}}" alt="" style="width: 100%; height: 100%; display: block"></span>{{p.name}}</button>
           </sc-for>
           <span style="font-size: 13px; color: #566373; padding: 0 4px">ou un groupe</span>
           <button type="button" aria-pressed="false" style="min-height: 36px; padding: 0 12px; border-radius: 99px; border: 1.5px dashed #8d99a6; background: #ffffff; font: inherit; font-size: 14px; font-weight: 600; color: #3d4955">Parents</button>
@@ -80,6 +83,20 @@ a{color:#1f62c4}a:hover{color:#174a94}
             <button type="button" role="radio" aria-checked="false" style="flex: 1; min-height: 34px; border: 0; border-radius: 7px; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: #4b5866">Normale</button>
             <button type="button" role="radio" aria-checked="true" style="flex: 1; min-height: 34px; border: 0; border-radius: 7px; background: #ffffff; font: inherit; font-size: 13px; font-weight: 700; color: #a3304f; box-shadow: 0 1px 2px rgba(20, 32, 48, 0.08)">Haute</button>
           </div>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <span id="lbl-picto" style="font-size: 13px; font-weight: 600; color: #4b5866">Picto <span style="font-weight: 500; color: #566373">· facultatif : à côté du titre sur les cartes, en grand en mode enfants</span></span>
+        <div role="radiogroup" aria-labelledby="lbl-picto" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
+          <sc-for list="{{pictos}}" as="pc" hint-placeholder-count="8">
+            <button type="button" role="radio" aria-checked="{{pc.checked}}" aria-label="{{pc.label}}" title="{{pc.label}}" onClick="{{pc.pick}}" style="width: 44px; height: 44px; padding: 0; border-radius: 12px; border: 1.5px solid {{pc.bd}}; background: {{pc.bg}}; display: grid; place-items: center; font-size: 24px; line-height: 1; cursor: pointer">{{pc.e}}</button>
+          </sc-for>
+          <button type="button" style="display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1.5px solid #d7dde5; background: #ffffff; font: inherit; font-size: 14px; font-weight: 600; color: #17212c; cursor: pointer">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M20 20l-4.8-4.8" stroke="#4b5866" stroke-width="2.2" stroke-linecap="round" fill="none"></path></svg>
+            Chercher une icône
+          </button>
+          <button type="button" role="radio" aria-checked="{{none.checked}}" onClick="{{none.pick}}" style="min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1.5px solid {{none.bd}}; background: {{none.bg}}; font: inherit; font-size: 14px; font-weight: 600; color: #17212c; cursor: pointer">Aucun</button>
         </div>
       </div>
 
@@ -116,11 +133,11 @@ a{color:#1f62c4}a:hover{color:#174a94}
   </form>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":760,"height":1000}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":760,"height":1100}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { status: 'en_attente', assigned: { M: true } };
+    this.state = { status: 'en_attente', assigned: { M: true }, picto: '🔧' };
   }
   renderVals() {
     const st = this.state.status;
@@ -135,14 +152,28 @@ class Component extends DCLogic {
     }));
     const a = this.state.assigned;
     const people = [
-      { k: 'C', name: 'Claire', ini: 'C', color: '#c2410c' }, { k: 'M', name: 'Marc', ini: 'M', color: '#1d4ed8' },
-      { k: 'L', name: 'Léa', ini: 'L', color: '#7e22ce' }, { k: 'T', name: 'Tom', ini: 'T', color: '#047857' },
-      { k: 'I', name: 'Inès', ini: 'I', color: '#be185d' }
+      { k: 'C', name: 'Claire', color: '#c2410c', tint: '#ffedd5', av: '/_blob/f67cf43981684740f03de5b8f74e6725' },
+      { k: 'M', name: 'Marc', color: '#1d4ed8', tint: '#dbeafe', av: '/_blob/8646842519e22e089ce2959eb4cd889f' },
+      { k: 'L', name: 'Léa', color: '#7e22ce', tint: '#f3e8ff', av: '/_blob/6ec911bfea1bc5cec77d078f90e59b3b' },
+      { k: 'I', name: 'Inès', color: '#be185d', tint: '#fce7f3', av: '/_blob/d673c22d9bb9c20bc080ff6203016ca8' }
     ].map((p) => Object.assign(p, {
       pressed: a[p.k] ? 'true' : 'false', bd: a[p.k] ? '#1f62c4' : '#d7dde5', bg: a[p.k] ? '#e1ebfa' : '#ffffff',
       toggle: () => { const n = Object.assign({}, this.state.assigned); n[p.k] = !n[p.k]; this.setState({ assigned: n }); }
     }));
-    return { statuses: statuses, people: people, waiting: st === 'en_attente' };
+    const PICTOS = [
+      { e: '🔧', label: 'Bricolage' }, { e: '🧸', label: 'Jouets' }, { e: '🪥', label: 'Dents' }, { e: '🛏️', label: 'Chambre' },
+      { e: '🍽️', label: 'Repas' }, { e: '🧺', label: 'Linge' }, { e: '📚', label: 'Livres' }, { e: '🛒', label: 'Courses' }
+    ];
+    const cur = this.state.picto;
+    const pictos = PICTOS.map((pc) => {
+      const on = pc.e === cur;
+      return Object.assign({}, pc, {
+        checked: on ? 'true' : 'false', bd: on ? '#1f62c4' : '#d7dde5', bg: on ? '#e1ebfa' : '#ffffff',
+        pick: () => this.setState({ picto: pc.e })
+      });
+    });
+    const none = { checked: cur ? 'false' : 'true', bd: cur ? '#d7dde5' : '#1f62c4', bg: cur ? '#ffffff' : '#e1ebfa', pick: () => this.setState({ picto: '' }) };
+    return { statuses: statuses, people: people, pictos: pictos, none: none, hasPicto: !!cur, pictoNow: cur, waiting: st === 'en_attente' };
   }
 }
 </script>
