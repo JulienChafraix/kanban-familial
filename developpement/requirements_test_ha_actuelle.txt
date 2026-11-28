@@ -1,0 +1,3 @@
+# Job informatif (non bloquant) : Python 3.14 et HA actuelle.
+# Ne jamais installer ce fichier dans le même environnement que requirements_test.txt.
+pytest-homeassistant==2026.11.3
