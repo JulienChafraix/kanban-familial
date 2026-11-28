@@ -610,6 +610,11 @@ class Ticket:
     cree_le: datetime
     maj_le: datetime
     fait_le: datetime | None = None
+    # Numéro de version (concurrence) : 1 à la création, + 1 à chaque
+    # changement. Géré par le gestionnaire, jamais par le client.
+    version: int = 1
+    # Date d'archivage ; un ticket archivé n'apparaît plus sur le tableau.
+    archive_le: datetime | None = None
 
     def __post_init__(self) -> None:
         """Fige les listes en tuples."""
@@ -643,6 +648,8 @@ class Ticket:
             cree_le=_horodatage(d.get("cree_le"), "cree_le"),
             maj_le=_horodatage(d.get("maj_le"), "maj_le"),
             fait_le=_horodatage_facultatif(d.get("fait_le"), "fait_le"),
+            version=_entier(d.get("version", 1), "version", minimum=1),
+            archive_le=_horodatage_facultatif(d.get("archive_le"), "archive_le"),
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -666,6 +673,8 @@ class Ticket:
             "cree_le": _iso(self.cree_le),
             "maj_le": _iso(self.maj_le),
             "fait_le": _iso(self.fait_le),
+            "version": self.version,
+            "archive_le": _iso(self.archive_le),
         }
 
     def valider(self) -> None:

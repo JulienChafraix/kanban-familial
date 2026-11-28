@@ -1,0 +1,385 @@
+"""Compléments P1-b du gestionnaire : version, archivage, publication.
+
+CA11 (tickets et projets archivés), CA18 (version des tickets) et CA19 (point
+unique de publication), section 6.8 de l'analyse.
+"""
+
+from __future__ import annotations
+
+import copy
+from datetime import UTC, datetime
+from typing import Any
+
+from freezegun.api import FrozenDateTimeFactory
+import pytest
+
+from custom_components.kanban_familial.changements import (
+    Action,
+    Collection,
+    Origine,
+    Publication,
+)
+from custom_components.kanban_familial.const import STORAGE_KEY, Statut
+from custom_components.kanban_familial.exceptions import (
+    ConflitEtat,
+    ConflitVersion,
+    ElementIntrouvable,
+    ErreurValidation,
+)
+from custom_components.kanban_familial.manager import KanbanManager
+from custom_components.kanban_familial.models import Membre
+
+INSTANT = datetime(2026, 11, 28, 9, 0, tzinfo=UTC)
+ORIGINE = Origine(utilisateur_id="u-test", membre_id="parent_a")
+
+
+# ---------------------------------------------------------------------------
+# CA18 : version des tickets
+# ---------------------------------------------------------------------------
+
+
+async def test_version_augmente_a_chaque_changement(
+    manager: KanbanManager, famille: dict[str, Membre], hass_storage: dict[str, Any]
+) -> None:
+    """CA18 : 1 à la création, + 1 à chaque changement, nettoyages compris."""
+    enfant = famille["Enfant 2"]
+    groupe = await manager.async_creer_groupe("Vaisselle", [enfant.id])
+    regle = await manager.async_creer_recurrence(
+        "FREQ=DAILY",
+        "2026-12-01",
+        {"mode": "ensemble"},
+        {"titre": "Mettre la table", "projet": "quotidien"},
+    )
+    ticket = await manager.async_creer_ticket(
+        "Vaisselle",
+        "maison",
+        assignes=[enfant.id],
+        groupe=groupe.id,
+        recurrence_id=regle.id,
+        occurrence=1,
+    )
+    assert ticket.version == 1
+    assert ticket.archive_le is None
+
+    versions = [ticket.version]
+    modifie = await manager.async_modifier_ticket(ticket.id, titre="Plats")
+    versions.append(modifie.version)
+    versions.append((await manager.async_archiver_ticket(ticket.id)).version)
+    versions.append((await manager.async_archiver_ticket(ticket.id, False)).version)
+    await manager.async_supprimer_recurrence(regle.id)
+    versions.append(manager.ticket(ticket.id).version)
+    await manager.async_supprimer_groupe(groupe.id)
+    versions.append(manager.ticket(ticket.id).version)
+    await manager.async_supprimer_membre(enfant.id)
+    versions.append(manager.ticket(ticket.id).version)
+    assert versions == [1, 2, 3, 4, 5, 6, 7]
+    assert hass_storage[STORAGE_KEY]["data"]["tickets"][ticket.id]["version"] == 7
+
+
+async def test_version_perimee_ne_change_rien(
+    manager: KanbanManager, hass_storage: dict[str, Any]
+) -> None:
+    """CA18 : une version attendue périmée lève ConflitVersion, état intact."""
+    ticket = await manager.async_creer_ticket("Ranger", "maison")
+    await manager.async_modifier_ticket(ticket.id, version_attendue=1, titre="Ranger 2")
+    avant = manager.ticket(ticket.id)
+    fichier = copy.deepcopy(hass_storage[STORAGE_KEY])
+    for appel in (
+        manager.async_modifier_ticket(ticket.id, version_attendue=1, titre="Autre"),
+        manager.async_archiver_ticket(ticket.id, version_attendue=1),
+        manager.async_supprimer_ticket(ticket.id, version_attendue=1),
+    ):
+        with pytest.raises(ConflitVersion) as erreur:
+            await appel
+        assert (erreur.value.version_actuelle, erreur.value.version_recue) == (2, 1)
+        assert "version 2" in str(erreur.value)
+        assert "vous aviez la 1" in str(erreur.value)
+    assert manager.ticket(ticket.id) == avant
+    assert hass_storage[STORAGE_KEY] == fichier
+
+
+# ---------------------------------------------------------------------------
+# CA11 : tickets et projets archivés
+# ---------------------------------------------------------------------------
+
+
+async def test_ticket_archive(
+    manager: KanbanManager, freezer: FrozenDateTimeFactory
+) -> None:
+    """CA11, CL16 : un ticket archivé ne se modifie plus, mais se supprime."""
+    freezer.move_to(INSTANT)
+    ticket = await manager.async_creer_ticket("Ranger", "maison")
+    archive = await manager.async_archiver_ticket(ticket.id)
+    assert archive.archive_le == INSTANT
+    assert archive.as_dict()["archive_le"] == INSTANT.isoformat()
+    assert manager.tickets_actifs() == []
+    assert manager.tickets() == [archive]
+    assert manager.instantane()["tickets"] == []
+
+    with pytest.raises(ConflitEtat):
+        await manager.async_modifier_ticket(ticket.id, titre="Autre")
+    with pytest.raises(ConflitEtat):
+        await manager.async_archiver_ticket(ticket.id)
+
+    desarchive = await manager.async_archiver_ticket(ticket.id, False)
+    assert desarchive.archive_le is None
+    assert manager.tickets_actifs() == [desarchive]
+    with pytest.raises(ConflitEtat):
+        await manager.async_archiver_ticket(ticket.id, False)
+
+    await manager.async_archiver_ticket(ticket.id)
+    await manager.async_supprimer_ticket(ticket.id)
+    assert manager.tickets() == []
+
+
+async def test_projet_archive(manager: KanbanManager) -> None:
+    """CA11, CL17 : ni création ni déplacement vers un projet archivé."""
+    ticket = await manager.async_creer_ticket("Ranger", "maison")
+    autre = await manager.async_creer_ticket("Tondre", "vacances")
+    await manager.async_modifier_projet("vacances", archive=True)
+
+    with pytest.raises(ErreurValidation) as erreur:
+        await manager.async_creer_ticket("Valise", "vacances")
+    assert erreur.value.champ == "projet"
+    with pytest.raises(ErreurValidation) as erreur:
+        await manager.async_modifier_ticket(ticket.id, projet="vacances")
+    assert erreur.value.champ == "projet"
+    assert manager.ticket(ticket.id).projet == "maison"
+
+    # Les tickets déjà dans le projet archivé restent manipulables.
+    modifie = await manager.async_modifier_ticket(autre.id, statut="en_cours")
+    assert modifie.statut == Statut.EN_COURS
+
+
+# ---------------------------------------------------------------------------
+# CA19 : point unique de publication
+# ---------------------------------------------------------------------------
+
+
+async def _preparer(manager: KanbanManager) -> dict[str, str]:
+    """Objets visés par les écritures paramétrées."""
+    parent = await manager.async_creer_membre("Parent A", "parent", "#112233")
+    groupe = await manager.async_creer_groupe("Courses", [parent.id])
+    projet = await manager.async_creer_projet("Jardin", "mdi:flower", "#22aa44")
+    regle = await manager.async_creer_recurrence(
+        "FREQ=DAILY",
+        "2026-12-01",
+        {"mode": "ensemble"},
+        {"titre": "Arroser", "projet": projet.id},
+    )
+    ticket = await manager.async_creer_ticket("Ranger", "maison")
+    return {
+        "membre": parent.id,
+        "groupe": groupe.id,
+        "projet": projet.id,
+        "regle": regle.id,
+        "ticket": ticket.id,
+    }
+
+
+ECRITURES: dict[str, Any] = {
+    "async_creer_membre": lambda m, o: m.async_creer_membre(
+        "Enfant 1", "enfant", "#445566", origine=ORIGINE
+    ),
+    "async_modifier_membre": lambda m, o: m.async_modifier_membre(
+        o["membre"], couleur="#445566", origine=ORIGINE
+    ),
+    "async_supprimer_membre": lambda m, o: m.async_supprimer_membre(
+        o["membre"], origine=ORIGINE
+    ),
+    "async_creer_groupe": lambda m, o: m.async_creer_groupe("Lessive", origine=ORIGINE),
+    "async_modifier_groupe": lambda m, o: m.async_modifier_groupe(
+        o["groupe"], nom="Grandes courses", origine=ORIGINE
+    ),
+    "async_supprimer_groupe": lambda m, o: m.async_supprimer_groupe(
+        o["groupe"], origine=ORIGINE
+    ),
+    "async_creer_projet": lambda m, o: m.async_creer_projet(
+        "Bricolage", "mdi:hammer", "#123456", origine=ORIGINE
+    ),
+    "async_modifier_projet": lambda m, o: m.async_modifier_projet(
+        o["projet"], archive=True, origine=ORIGINE
+    ),
+    "async_supprimer_projet": lambda m, o: m.async_supprimer_projet(
+        "ecole", origine=ORIGINE
+    ),
+    "async_creer_ticket": lambda m, o: m.async_creer_ticket(
+        "Valise", "maison", origine=ORIGINE
+    ),
+    "async_modifier_ticket": lambda m, o: m.async_modifier_ticket(
+        o["ticket"], statut="fait", origine=ORIGINE
+    ),
+    "async_archiver_ticket": lambda m, o: m.async_archiver_ticket(
+        o["ticket"], origine=ORIGINE
+    ),
+    "async_supprimer_ticket": lambda m, o: m.async_supprimer_ticket(
+        o["ticket"], origine=ORIGINE
+    ),
+    "async_creer_recurrence": lambda m, o: m.async_creer_recurrence(
+        "FREQ=WEEKLY",
+        "2026-12-01",
+        {"mode": "ensemble"},
+        {"titre": "Tondre", "projet": "maison"},
+        origine=ORIGINE,
+    ),
+    "async_modifier_recurrence": lambda m, o: m.async_modifier_recurrence(
+        o["regle"], active=False, origine=ORIGINE
+    ),
+    "async_supprimer_recurrence": lambda m, o: m.async_supprimer_recurrence(
+        o["regle"], origine=ORIGINE
+    ),
+    "async_modifier_reglages": lambda m, o: m.async_modifier_reglages(
+        boite_a_idees=False, origine=ORIGINE
+    ),
+}
+
+
+def test_toutes_les_ecritures_sont_couvertes() -> None:
+    """CA19 : la liste paramétrée couvre toutes les écritures du gestionnaire."""
+    ecritures = {
+        nom
+        for nom in dir(KanbanManager)
+        if nom.startswith("async_") and nom != "async_load"
+    }
+    assert ecritures == set(ECRITURES)
+
+
+@pytest.mark.parametrize("nom", sorted(ECRITURES))
+async def test_chaque_ecriture_publie(manager: KanbanManager, nom: str) -> None:
+    """CA19 : chaque écriture publie une Publication, avec l'origine passée."""
+    objets = await _preparer(manager)
+    recues: list[Publication] = []
+    manager.ecouter(recues.append)
+    await ECRITURES[nom](manager, objets)
+    assert len(recues) == 1
+    assert recues[0].origine is ORIGINE
+    assert recues[0].changements
+    for changement in recues[0].changements:
+        assert isinstance(changement.collection, Collection)
+        assert isinstance(changement.action, Action)
+
+
+async def test_ecriture_refusee_ne_publie_rien(manager: KanbanManager) -> None:
+    """CA15 : une écriture refusée ne publie rien."""
+    recues: list[Publication] = []
+    manager.ecouter(recues.append)
+    with pytest.raises(ErreurValidation):
+        await manager.async_creer_ticket("", "maison")
+    with pytest.raises(ElementIntrouvable):
+        await manager.async_modifier_ticket("inconnu", titre="x")
+    assert recues == []
+
+
+async def test_contenu_des_publications(
+    manager: KanbanManager, famille: dict[str, Membre]
+) -> None:
+    """CA19 : objets avant et après, groupes par défaut, ordre d'application."""
+    recues: list[Publication] = []
+    manager.ecouter(recues.append)
+    enfant = famille["Enfant 2"]
+    ticket = await manager.async_creer_ticket("Ranger", "maison", assignes=[enfant.id])
+    deplace = await manager.async_modifier_ticket(ticket.id, statut="en_cours")
+    await manager.async_supprimer_membre(enfant.id)
+
+    (cree,), (modifie,), lot = (p.changements for p in recues)
+    assert (cree.collection, cree.action, cree.id) == (
+        Collection.TICKET,
+        Action.CREE,
+        ticket.id,
+    )
+    assert cree.objet == ticket
+    assert cree.avant is None
+    assert modifie.objet == deplace
+    assert modifie.avant == ticket
+    assert [(c.collection, c.action, c.id) for c in lot] == [
+        (Collection.MEMBRE, Action.SUPPRIME, enfant.id),
+        (Collection.TICKET, Action.MODIFIE, ticket.id),
+        (Collection.GROUPE, Action.MODIFIE, "parents"),
+        (Collection.GROUPE, Action.MODIFIE, "enfants"),
+        (Collection.GROUPE, Action.MODIFIE, "tout_le_monde"),
+    ]
+    assert lot[1].objet.version == 3
+    assert lot[1].objet.assignes == ()
+
+
+async def test_membres_calcules_publies(manager: KanbanManager) -> None:
+    """Créer un membre ou changer son rôle publie les groupes par défaut."""
+    recues: list[Publication] = []
+    manager.ecouter(recues.append)
+    membre = await manager.async_creer_membre("Enfant 1", "enfant", "#112233")
+    await manager.async_modifier_membre(membre.id, couleur="#445566")
+    await manager.async_modifier_membre(membre.id, role="parent")
+    collections = [[c.collection for c in p.changements] for p in recues]
+    groupes = [Collection.GROUPE] * 3
+    assert collections == [
+        [Collection.MEMBRE, *groupes],
+        [Collection.MEMBRE],
+        [Collection.MEMBRE, *groupes],
+    ]
+
+
+async def test_ecouteur_en_erreur(
+    manager: KanbanManager, caplog: pytest.LogCaptureFixture
+) -> None:
+    """CA19 : un écouteur qui lève n'empêche ni les autres ni l'écriture."""
+    recues: list[Publication] = []
+
+    def en_erreur(publication: Publication) -> None:
+        raise RuntimeError("écouteur cassé")
+
+    manager.ecouter(en_erreur)
+    manager.ecouter(recues.append)
+    ticket = await manager.async_creer_ticket("Ranger", "maison")
+    assert len(recues) == 1
+    assert manager.ticket(ticket.id) == ticket
+    assert "écouteur cassé" in caplog.text
+
+
+async def test_retrait_et_fermeture(
+    manager: KanbanManager, caplog: pytest.LogCaptureFixture
+) -> None:
+    """CA16, CA19 : retrait idempotent ; fermer appelle sur_fin et vide la liste."""
+    recues: list[Publication] = []
+    fins: list[str] = []
+    retirer = manager.ecouter(recues.append)
+    manager.ecouter(recues.append, lambda: fins.append("b"))
+    assert manager.nb_ecouteurs == 2
+    retirer()
+    retirer()
+    assert manager.nb_ecouteurs == 1
+    await manager.async_creer_ticket("Ranger", "maison")
+    assert len(recues) == 1
+
+    def fin_en_erreur() -> None:
+        raise RuntimeError("fin cassée")
+
+    manager.ecouter(recues.append, fin_en_erreur)
+    manager.ecouter(recues.append, lambda: fins.append("c"))
+    manager.fermer()
+    assert fins == ["b", "c"]
+    assert "fin cassée" in caplog.text
+    assert manager.nb_ecouteurs == 0
+    retirer()
+    await manager.async_creer_ticket("Ranger", "maison")
+    assert len(recues) == 1
+
+
+async def test_instantane(manager: KanbanManager, famille: dict[str, Membre]) -> None:
+    """CA14 : groupes avec membres calculés, projets archivés compris."""
+    await manager.async_modifier_projet("vacances", archive=True)
+    libre = await manager.async_creer_groupe("Vaisselle", [famille["Enfant 1"].id])
+    instantane = manager.instantane()
+    assert instantane["protocole"] == 1
+    assert instantane["reglages"] == manager.reglages().as_dict()
+    assert [m["id"] for m in instantane["membres"]] == [
+        "parent_a",
+        "parent_b",
+        "enfant_1",
+        "enfant_2",
+    ]
+    groupes = {g["id"]: g for g in instantane["groupes"]}
+    assert groupes["parents"]["membres"] == ["parent_a", "parent_b"]
+    assert groupes["enfants"]["membres"] == ["enfant_1", "enfant_2"]
+    assert len(groupes["tout_le_monde"]["membres"]) == 4
+    assert groupes[libre.id]["membres"] == ["enfant_1"]
+    assert {p["id"]: p["archive"] for p in instantane["projets"]}["vacances"] is True

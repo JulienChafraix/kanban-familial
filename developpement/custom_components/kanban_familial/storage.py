@@ -39,9 +39,21 @@ _LOGGER = logging.getLogger(__name__)
 
 type EtapeMigration = Callable[[dict[str, Any]], dict[str, Any]]
 
+
+def _migrer_1_2(donnees: dict[str, Any]) -> dict[str, Any]:
+    """1.1 -> 1.2 : ``version`` et ``archive_le`` de chaque ticket (idempotente)."""
+    tickets = donnees.get("tickets") if isinstance(donnees, dict) else None
+    if isinstance(tickets, dict):
+        for ticket in tickets.values():
+            if isinstance(ticket, dict):
+                ticket.setdefault("version", 1)
+                ticket.setdefault("archive_le", None)
+    return donnees
+
+
 # Version cible (majeure, mineure) -> étape qui y mène depuis la version
-# précédente. Vide tant que le format n'a pas changé depuis la version 1.1.
-MIGRATIONS: dict[tuple[int, int], EtapeMigration] = {}
+# précédente.
+MIGRATIONS: dict[tuple[int, int], EtapeMigration] = {(1, 2): _migrer_1_2}
 
 
 def migrer(
@@ -90,8 +102,18 @@ class KanbanStore(Store[dict[str, Any]]):
         old_minor_version: int,
         old_data: dict[str, Any],
     ) -> dict[str, Any]:
-        """Appelée par HA quand la version du fichier diffère."""
-        return migrer(old_major_version, old_minor_version, old_data)
+        """Appelée par HA quand la version du fichier diffère.
+
+        HA réécrit le fichier juste après cette méthode. Les données migrées
+        sont donc d'abord relues comme au chargement : un fichier illisible
+        lève ``ErreurValidation`` ici et reste intact sur le disque.
+        """
+        resultat = migrer(old_major_version, old_minor_version, old_data)
+        # Import tardif : manager.py importe ce module.
+        from .manager import KanbanManager
+
+        KanbanManager(self.hass, self).verifier_donnees(resultat)
+        return resultat
 
 
 def creer_store(hass: HomeAssistant) -> KanbanStore:
