@@ -12,6 +12,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 import pytest
 from pytest_homeassistant.typing import ClientSessionGenerator, WebSocketGenerator
+from yarl import URL
 
 from custom_components.kanban_familial import panneau
 from custom_components.kanban_familial.const import (
@@ -161,6 +162,39 @@ async def test_fichiers_statiques(
     assert inconnu.status == 404
 
 
+@pytest.mark.parametrize(
+    "chemin",
+    [
+        "../manifest.json",
+        "%2e%2e/manifest.json",
+        "%2E%2E/manifest.json",
+        "..%2fmanifest.json",
+        "%2e%2e%2fmanifest.json",
+        "..%5cmanifest.json",
+    ],
+)
+async def test_fichiers_statiques_sans_traversee(
+    hass: HomeAssistant,
+    entree_chargee: MockConfigEntry,
+    hass_client_no_auth: ClientSessionGenerator,
+    chemin: str,
+) -> None:
+    """CA3 : aucun fichier hors du dossier du bundle n'est servi (relecture P1-c)."""
+    client = await hass_client_no_auth()
+    manifeste = (BUNDLE.parent.parent / "manifest.json").read_bytes()
+
+    # encoded=True : l'URL part telle quelle, sans normalisation par le client.
+    def brute(suite: str) -> URL:
+        return client.make_url("/").join(URL(f"{URL_STATIQUE}/{suite}", encoded=True))
+
+    # Témoin : la même construction d'URL atteint bien le dossier statique.
+    temoin = await client.session.get(brute(FICHIER_PANNEAU))
+    assert temoin.status == 200
+    reponse = await client.session.get(brute(chemin))
+    assert reponse.status in (400, 403, 404), (chemin, reponse.status)
+    assert await reponse.read() != manifeste
+
+
 def test_bundle_autonome() -> None:
     """CA6, CA8 : un module ES unique, sans import ni requête hors de HA."""
     contenu = BUNDLE.read_text(encoding="utf-8")
@@ -168,6 +202,7 @@ def test_bundle_autonome() -> None:
     assert "kanban-familial-panel" in contenu
     # Aucun import statique ou dynamique : Lit est embarqué.
     assert re.search(r"(^|[;\s])import\s*[\w{*\"'(]", contenu) is None
+    assert re.search(r"\bimport\s*\(", contenu) is None
     assert "export{" in contenu.replace(" ", "")
     # Ni police, ni CDN, ni source map.
     for interdit in (
