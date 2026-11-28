@@ -46,11 +46,11 @@ Paramètres d'URL :
 
 | Paramètre | Valeurs |
 |---|---|
-| `profil` | `parent` (défaut, Claire), `enfant` (Léa), `ecran` (tablette), `lecteur`, `admin` (parent sans membre) |
+| `profil` | `parent` (défaut : le parent de démonstration), `enfant` (un enfant de démonstration), `ecran` (tablette), `lecteur`, `admin` (parent sans membre) |
 | `theme` | `clair` (défaut), `sombre` |
 | `scenario` | `refus`, `conflit`, `limite` (le prochain déplacement est refusé), `deconnexion` (coupure après 3 s, retour après 8 s), `hors-ligne` (coupure après 1 s, sans retour), `lent` (réponses après 2 s) |
 | `vue` | `globale`, `projet`, `personne` (groupe Enfants), `mes-taches` ; avec `projet=<id>` (défaut `vacances`) et `regrouper=aucun\|projet\|personne` |
-| `enfant` | `lea` ou `ines` : sur l'écran partagé, enfant déjà choisi |
+| `enfant` | identifiant d'un enfant de `demo/donnees-demo.ts` : sur l'écran partagé, enfant déjà choisi |
 | `onglet` | colonne affichée sur téléphone : `a_faire`, `en_cours`, `en_attente`, `fait`, `idee` |
 | `ouvrir` | `attente` (dialogue du motif), `apercu`, `refus` (déplacement refusé au bout de 0,5 s), `menu` (menu Vues) |
 | `narrow` | `1` ou `0` pour forcer la disposition ; sinon téléphone si la largeur est d'au plus 870 px, comme HA |
@@ -63,7 +63,7 @@ Exemples (captures de l'analyse, section 11) :
 | Vue globale, sombre | 1280 × 800 | `/demo/?vue=globale&theme=sombre` |
 | Vue par projet, couloirs par personne | 1280 × 800 | `/demo/?vue=projet&projet=vacances` |
 | Écran partagé : « Qui es-tu ? » | 1280 × 800 | `/demo/?profil=ecran` |
-| Écran partagé, enfant choisi | 1280 × 800 | `/demo/?profil=ecran&enfant=lea` |
+| Écran partagé, enfant choisi | 1280 × 800 | `/demo/?profil=ecran&enfant=<id>` (`<id>` : premier enfant de `demo/donnees-demo.ts`) |
 | Dialogue « Mettre en attente » | 1280 × 800 | `/demo/?vue=globale&ouvrir=attente` |
 | Refus du serveur | 1280 × 800 | `/demo/?vue=globale&ouvrir=refus` (attendre 1 s ; le message reste 8 s) |
 | Téléphone : « Mes tâches » d'un parent | 390 × 844 | `/demo/` |

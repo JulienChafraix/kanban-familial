@@ -15,6 +15,9 @@ RACINE = Path(__file__).parent.parent
 # d'exemple ne figurent que dans frontend/demo/ (page de démonstration).
 DOSSIERS_FRONTEND = (RACINE / "frontend" / "src", RACINE / "frontend" / "test")
 DOSSIERS = (RACINE / "custom_components", RACINE / "tests", *DOSSIERS_FRONTEND)
+# Documentation du panneau (frontend/*.md, sans les sous-dossiers : la page
+# de démonstration et ses captures gardent la famille fictive des maquettes).
+DOCUMENTATION_FRONTEND = RACINE / "frontend"
 EXTENSIONS = {
     ".py",
     ".json",
@@ -45,7 +48,7 @@ MOTIF = re.compile(
 
 
 def _fichiers() -> list[Path]:
-    return sorted(
+    code = (
         chemin
         for dossier in DOSSIERS
         for chemin in dossier.rglob("*")
@@ -54,6 +57,8 @@ def _fichiers() -> list[Path]:
         and "__pycache__" not in chemin.parts
         and "node_modules" not in chemin.parts
     )
+    documentation = DOCUMENTATION_FRONTEND.glob("*.md")
+    return sorted({*code, *documentation})
 
 
 def test_motif_insensible_a_la_casse_et_aux_accents() -> None:
@@ -87,3 +92,5 @@ def test_dossiers_du_panneau_analyses() -> None:
         )
     bundle = RACINE / "custom_components" / "kanban_familial" / "frontend"
     assert any(f.suffix == ".js" and bundle in f.parents for f in fichiers)
+    assert DOCUMENTATION_FRONTEND / "README.md" in fichiers
+    assert not any(DOCUMENTATION_FRONTEND / "demo" in f.parents for f in fichiers)
