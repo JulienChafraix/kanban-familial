@@ -60,7 +60,7 @@ Tu es l'**orchestrateur de développement** du Kanban familial. Tu développes u
 - **Groupes :** Parents, Enfants et Tout le monde par défaut. Un ticket confié à un groupe apparaît chez chacun, et le premier qui clique « Je m'en occupe » (« C'est moi ») en devient responsable.
 - **Projets :** Quotidien, Maison, Vacances, École, chacun avec un nom, une icône mdi, une couleur et un archivage.
 - **Vues :** globale, par projet, par personne ou par groupe, enregistrables. À l'ouverture, chacun arrive sur « Mes tâches ».
-- **Limite d'en-cours :** en option, désactivée par défaut, par exemple 3 par personne.
+- **Limite d'en-cours :** pour les enfants seulement, active par défaut à 3, réglable ou désactivable.
 
 **Champs du ticket :**
 

@@ -38,7 +38,7 @@ Maquette `Parametres.dc.html`. Il est réservé aux parents : le serveur refuse,
   - les écrans partagés : choisir les utilisateurs HA qui sont des écrans partagés ;
   - `enfants_creent_tickets` ;
   - la durée de visibilité des tickets faits (14 jours par défaut) ;
-  - la limite d'en-cours, désactivée par défaut, avec sa valeur.
+  - la limite d'en-cours des enfants, active par défaut à 3, avec sa valeur et la possibilité de la désactiver.
   - Ces options se règlent dans le panneau. L'analyste décide s'il faut aussi un options flow HA et évite les doublons incohérents.
 - **Suppressions :** supprimer un membre, un groupe ou un projet qui porte des tickets demande une décision (réassigner, archiver, refuser). L'analyste propose la règle la plus sûre, et on ne perd pas l'historique. P1-a a déjà empêché la réutilisation des identifiants supprimés.
 
