@@ -63,6 +63,23 @@ describe("client WebSocket", () => {
     expect(obs.surInstantane).toHaveBeenCalledTimes(2);
   });
 
+  it("fin : l'abonnement est désabonné avant d'être oublié", async () => {
+    const c = new FausseConnexion();
+    const { obs } = observateur();
+    const client = new ClientKanban(c, obs);
+    client.demarrer();
+    await tick();
+    c.emettreInstantane(instantane());
+    c.abonnements[0].desabonner.mockRejectedValueOnce({ code: "not_found" });
+    c.emettre({ type: "fin", raison: "dechargement" });
+    expect(c.abonnements[0].desabonner).toHaveBeenCalledOnce();
+    await tick();
+    expect(client.etat).toBe("indisponible");
+    // Arrêter ensuite ne désabonne pas une seconde fois.
+    client.arreter();
+    expect(c.abonnements[0].desabonner).toHaveBeenCalledOnce();
+  });
+
   it("fin et not_loaded : nouvel essai après 1, 2, 5, 10 puis 30 s", async () => {
     const c = new FausseConnexion();
     const { obs } = observateur();

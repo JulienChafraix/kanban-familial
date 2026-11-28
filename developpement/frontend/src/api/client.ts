@@ -145,7 +145,10 @@ export class ClientKanban {
         break;
       case "fin":
         // Entrée déchargée : l'abonnement ne vaut plus rien côté serveur.
+        // On le désabonne quand même, pour libérer la bibliothèque (le
+        // serveur peut répondre par une erreur, ignorée).
         this._generation += 1;
+        this._desabonner?.().catch(() => undefined);
         this._desabonner = null;
         this._changerEtat("indisponible");
         this._planifier();
