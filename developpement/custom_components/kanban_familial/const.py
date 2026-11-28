@@ -117,3 +117,12 @@ REGLAGES_PAR_DEFAUT: Final[dict[str, Any]] = {
     "archiver_fait": True,
     "archiver_fait_apres_jours": 14,
 }
+
+# Panneau « Kanban » de la barre latérale (lot P1-c).
+URL_PANNEAU: Final = "kanban-familial"
+COMPOSANT_PANNEAU: Final = "kanban-familial-panel"
+TITRE_PANNEAU: Final = "Kanban"
+ICONE_PANNEAU: Final = "mdi:view-column"
+# Dossier frontend/ de l'intégration, servi sans authentification (code seul).
+URL_STATIQUE: Final = "/kanban_familial_static"
+FICHIER_PANNEAU: Final = "kanban-familial-panel.js"

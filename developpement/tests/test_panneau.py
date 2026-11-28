@@ -1,0 +1,160 @@
+"""Panneau « Kanban » : enregistrement et fichiers statiques (lot P1-c)."""
+
+from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+from typing import Any
+
+from homeassistant.components import frontend
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.core import HomeAssistant
+import pytest
+from pytest_homeassistant.typing import ClientSessionGenerator, WebSocketGenerator
+
+from custom_components.kanban_familial import panneau
+from custom_components.kanban_familial.const import (
+    FICHIER_PANNEAU,
+    URL_PANNEAU,
+    URL_STATIQUE,
+)
+
+from .common import MockConfigEntry
+from .conftest import recharger
+
+BUNDLE = (
+    Path(__file__).parent.parent
+    / "custom_components"
+    / "kanban_familial"
+    / "frontend"
+    / FICHIER_PANNEAU
+)
+
+
+def _empreinte_attendue() -> str:
+    return hashlib.sha256(BUNDLE.read_bytes()).hexdigest()[:12]
+
+
+def _panneau(hass: HomeAssistant) -> Any:
+    return hass.data.get(frontend.DATA_PANELS, {}).get(URL_PANNEAU)
+
+
+def test_modules_importables() -> None:
+    """Étape 1 : frontend, panel_custom et StaticPathConfig existent dans HA."""
+    from homeassistant.components import panel_custom
+    from homeassistant.components.http import StaticPathConfig
+
+    assert callable(panel_custom.async_register_panel)
+    assert StaticPathConfig("/x", "y").cache_headers is True
+
+
+async def test_panneau_enregistre(
+    hass: HomeAssistant, entree_chargee: MockConfigEntry
+) -> None:
+    """CA1 : panneau visible de tous, module versionné par l'empreinte."""
+    assert frontend.async_panel_exists(hass, URL_PANNEAU)
+    panel = _panneau(hass)
+    empreinte = _empreinte_attendue()
+    assert panel.component_name == "custom"
+    assert panel.sidebar_title == "Kanban"
+    assert panel.sidebar_icon == "mdi:view-column"
+    assert panel.require_admin is False
+    config = panel.config
+    assert config["version"] == empreinte
+    assert config["_panel_custom"]["name"] == "kanban-familial-panel"
+    assert config["_panel_custom"]["embed_iframe"] is False
+    assert config["_panel_custom"]["module_url"] == (
+        f"/kanban_familial_static/kanban-familial-panel.js?v={empreinte}"
+    )
+    assert len(empreinte) == 12
+    assert all(c in "0123456789abcdef" for c in empreinte)
+
+
+async def test_dechargement_et_rechargements(
+    hass: HomeAssistant,
+    entree_chargee: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """CA2 : retiré au déchargement, réenregistré au rechargement, sans erreur."""
+    assert await hass.config_entries.async_unload(entree_chargee.entry_id)
+    await hass.async_block_till_done()
+    assert not frontend.async_panel_exists(hass, URL_PANNEAU)
+
+    assert await hass.config_entries.async_setup(entree_chargee.entry_id)
+    await hass.async_block_till_done()
+    assert frontend.async_panel_exists(hass, URL_PANNEAU)
+
+    # Deux rechargements de suite : la route statique n'est pas réenregistrée.
+    await recharger(hass, entree_chargee)
+    await recharger(hass, entree_chargee)
+    assert frontend.async_panel_exists(hass, URL_PANNEAU)
+    assert "Overwriting panel" not in caplog.text
+    assert not [r for r in caplog.records if r.levelname in ("ERROR", "WARNING")]
+
+
+async def test_retrait_puis_ajout_de_l_entree(
+    hass: HomeAssistant, entree_chargee: MockConfigEntry
+) -> None:
+    """CA2 : supprimer puis rajouter l'entrée ne lève aucune erreur."""
+    assert await hass.config_entries.async_remove(entree_chargee.entry_id)
+    await hass.async_block_till_done()
+    assert not frontend.async_panel_exists(hass, URL_PANNEAU)
+
+    nouvelle = MockConfigEntry(domain="kanban_familial", title="Kanban", data={})
+    nouvelle.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(nouvelle.entry_id)
+    await hass.async_block_till_done()
+    assert nouvelle.state is ConfigEntryState.LOADED
+    assert frontend.async_panel_exists(hass, URL_PANNEAU)
+
+
+async def test_panneau_existant_remplace(
+    hass: HomeAssistant, entree_chargee: MockConfigEntry
+) -> None:
+    """Un panneau resté enregistré (déchargement raté) est remplacé sans erreur."""
+    assert await panneau.async_enregistrer_panneau(hass)
+    assert frontend.async_panel_exists(hass, URL_PANNEAU)
+
+
+async def test_bundle_absent(
+    hass: HomeAssistant,
+    entree: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """CA2 : sans bundle, erreur journalisée, entrée chargée, API utilisable."""
+    monkeypatch.setattr(panneau, "DOSSIER_FRONTEND", tmp_path)
+    entree.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entree.entry_id)
+    await hass.async_block_till_done()
+    assert entree.state is ConfigEntryState.LOADED
+    assert not frontend.async_panel_exists(hass, URL_PANNEAU)
+    assert "Panneau introuvable" in caplog.text
+    assert any(r.levelname == "ERROR" for r in caplog.records)
+
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "kanban_familial/tableau"})
+    reponse = await client.receive_json()
+    assert reponse["success"], reponse
+    assert reponse["result"]["protocole"] == 1
+
+
+async def test_fichiers_statiques(
+    hass: HomeAssistant,
+    entree_chargee: MockConfigEntry,
+    hass_client_no_auth: ClientSessionGenerator,
+) -> None:
+    """CA3 : bundle servi sans authentification, avec un cache long."""
+    client = await hass_client_no_auth()
+    empreinte = _empreinte_attendue()
+    reponse = await client.get(f"{URL_STATIQUE}/{FICHIER_PANNEAU}?v={empreinte}")
+    assert reponse.status == 200
+    assert reponse.content_type in ("text/javascript", "application/javascript")
+    assert "max-age=2678400" in reponse.headers["Cache-Control"]
+    assert "public" in reponse.headers["Cache-Control"]
+    assert await reponse.read() == BUNDLE.read_bytes()
+
+    inconnu = await client.get(f"{URL_STATIQUE}/inconnu.js")
+    assert inconnu.status == 404
