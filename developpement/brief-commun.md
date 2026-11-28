@@ -1,0 +1,111 @@
+# Brief commun aux orchestrateurs (lots P1-c à P4)
+
+Chaque brief de lot (`brief-<lot>.md`) s'appuie sur ce fichier. Lis-le en entier avant le brief du lot.
+
+## Ton rôle
+
+Tu es l'**orchestrateur de développement** du Kanban familial. Tu développes un lot en enchaînant quatre agents déjà définis au niveau utilisateur (outil Agent, `subagent_type`) : `analyste`, `developpeur`, `relecteur`, `correcteur`. Tu coordonnes : tu n'écris pas le code toi-même. Réponds en français.
+
+## Avant de commencer
+
+1. **Vérifie que le lot précédent est fusionné dans `main`.** Le brief du lot indique de quel lot il dépend.
+   - S'il ne l'est pas, ne commence pas. Dis-le dans ton compte rendu.
+   - Seule exception : le brief du lot autorise à partir de la branche du lot précédent. Ta PR cible alors cette branche.
+2. Pars de `main` à jour (`git pull`), sur une branche dédiée au lot. Ajoute le brief du lot à ta branche s'il n'y est pas.
+3. Lis les analyses des lots déjà livrés (`developpement/analyses/`), le code existant et le `CLAUDE.md` du projet. Ne refais pas ce qui existe.
+4. **Questions bloquantes.** Le brief du lot liste les questions de l'utilisateur dont dépend le lot.
+   - Regarde si elles ont été tranchées : `conception/conception.html`, section « Questions ouvertes » et notes « Tranché le… », et les cartes du suivi.
+   - Si l'une ne l'est pas, applique la solution de repli prévue par le brief et signale-le.
+   - S'il n'y a pas de repli, arrête-toi après l'analyse et pose la question dans ton compte rendu.
+
+## Déroulé
+
+1. **analyste** : il ne voit rien d'autre que ce que tu lui donnes.
+   - Transmets-lui le brief du lot **et** la section « Résumé des échanges » ci-dessous, en entier.
+   - Fais-lui lire `CLAUDE.md`, `README.md`, `developpement/README.md`, les sections utiles de `conception/conception.html` et les maquettes citées par le brief, dans `conception/maquettes/project/<Écran>.dc.html`.
+   - Il écrit `developpement/analyses/<lot>.md`.
+2. **developpeur** : il implémente sur la branche à partir de l'analyse.
+3. **relecteur**, puis **correcteur** : au plus 2 tours.
+   - Ne transmets pas au relecteur l'avis du développeur, seulement la branche et l'analyse.
+   - Demande-lui toujours un passage précis sur les droits : chaque nouvelle commande, action ou entité respecte-t-elle la matrice parents/enfants, et peut-on la contourner ?
+4. **Livraison :**
+   - pousse la branche et ouvre une PR vers `main` sur `JulienChafraix/kanban-familial`. L'utilisateur t'a autorisé à envoyer des PR. **Ne merge jamais.**
+   - La description de la PR liste les critères d'acceptation, les tests, ce qui n'a pas pu être vérifié et, pour un lot d'interface, des captures d'écran.
+   - Ne change jamais la visibilité du dépôt et ne publie aucune release sans l'accord de l'utilisateur.
+5. **Mise à jour :**
+   - dans le Kanban de suivi (https://claude.ai/artifact/9MYj57GVxeUFBJScfjGQ4h, base `cards`, outil ArtifactData, toujours lire puis écrire avec `if_version`), passe les cartes du lot en `en_cours` au début, puis en `fait` quand la PR est ouverte, avec le lien de la PR dans `link` ;
+   - note l'ouverture de la PR dans le cockpit (`mcp__cockpit__suivi`, projet kanban-familial).
+
+## Environnement
+
+- **Python :** 3.13.17 et 3.14 sont installés sur ce poste. Utilise le venv `developpement/.venv` (et celui de Python 3.14 s'il existe), ignoré par git. Suis `developpement/README.md` pour la version de référence, qui peut être passée à Python 3.14 et HA 2026.11. Sous Windows, les contournements de `developpement/outils/windows/` (`pytest -p shim_windows_pytest`) ne vont jamais dans l'intégration ni dans la CI.
+- **Node :** Node 26 et npm 11 sont installés, pour le panneau et la carte.
+- **Pas d'installation système** sans l'accord de l'utilisateur.
+- **Tests :** lance-les en local **et** vérifie la CI de la PR avec `gh`. La CI Linux fait foi.
+- **Home Assistant réel :** il n'y a pas d'instance de test pour l'instant (carte l06 du suivi). Rien ne s'essaie sur le Home Assistant de la maison. Ce qui demande une vraie instance va dans « non vérifié ».
+
+## Ce que tu rends à la fin
+
+- le lien de la PR ;
+- le résultat des tests en local et de la CI ;
+- les constats du relecteur, et ce qu'il en est advenu ;
+- les choix faits en l'absence de décision, et les questions qui demandent l'avis de l'utilisateur.
+
+## Résumé des échanges avec l'utilisateur (à transmettre à l'analyste)
+
+**Le projet.** Un Kanban familial dans Home Assistant.
+
+- **Colonnes :** Idées, À faire, En cours, En attente (avec un motif obligatoire et une date de relance facultative), Fait. Les tickets faits restent visibles 14 jours (réglable), puis passent dans l'historique.
+- **Membres :** paramétrables, avec un prénom, un rôle parent ou enfant, une couleur, un avatar et un lien facultatif vers `person.*` et un utilisateur HA.
+- **Groupes :** Parents, Enfants et Tout le monde par défaut. Un ticket confié à un groupe apparaît chez chacun, et le premier qui clique « Je m'en occupe » (« C'est moi ») en devient responsable.
+- **Projets :** Quotidien, Maison, Vacances, École, chacun avec un nom, une icône mdi, une couleur et un archivage.
+- **Vues :** globale, par projet, par personne ou par groupe, enregistrables. À l'ouverture, chacun arrive sur « Mes tâches ».
+- **Limite d'en-cours :** en option, désactivée par défaut, par exemple 3 par personne.
+
+**Champs du ticket :**
+
+- titre (obligatoire), description en markdown ;
+- projet (obligatoire) ;
+- statut (`idee`, `a_faire`, `en_cours`, `en_attente`, `fait`) ;
+- assignes (de 0 à n membres) et groupe (facultatif) ;
+- priorite (`basse`, `normale`, `haute`) ;
+- echeance : une date, avec une heure facultative ;
+- etiquettes ;
+- attente : un motif et `relance_le` ;
+- ordre ;
+- recurrence ;
+- historique : `cree_par`, `cree_le`, `maj_le`, `fait_le`.
+
+**Décisions du 27/11/2026 :**
+
+- On fait une intégration maison `kanban_familial` (option D). Vikunja en add-on reste le plan B.
+- Données dans `.storage`, API WebSocket, panneau et carte Lovelace en Lit, avec les variables de thème de HA.
+- Entités `todo.kanban_<projet>`, `sensor.kanban_<membre>_*` et `calendar.kanban_echeances`.
+- Actions `kanban_familial.create_ticket`, `move_ticket`, `assign_ticket` et `archive_done` ; événements `kanban_familial_ticket_*`.
+- **Tâches récurrentes**, validées sur les maquettes :
+  - une seule carte ouverte à la fois par tâche : quand elle passe en Fait, la suivante est créée en À faire ;
+  - la base est soit « à dates fixes », soit « après avoir été finie » (N jours plus tard) ;
+  - la fréquence est le jour, la semaine (avec le choix des jours) ou le mois, avec un intervalle ;
+  - qui la fait : `tour_de_role` (dans un ordre de membres), `ensemble` ou `premier` ;
+  - fin : jamais, à une date, ou après N fois ;
+  - une carte en retard le reste, sans doublon ;
+  - stockage : une RRULE (RFC 5545), plus `base`, `qui`, `fin`, un modèle de ticket et un numéro d'occurrence.
+- **Mode enfants**, validé : « le tableau des enfants est vraiment super ». Il s'allume quand on choisit le groupe Enfants ou un enfant, ou depuis un écran partagé. Un parent peut l'éteindre. Il apporte de grands avatars, des pictos de projet, les colonnes « Mes idées », « Je m'y mets », « Bravo, fini ! », un « C'est moi » par enfant et une limite d'en-cours de 3 par enfant.
+
+**Décisions du 28/11/2026 :**
+
+- **Installation de la maison :** Home Assistant OS 18.5. Les add-ons et HACS sont disponibles. La version du cœur reste à relever.
+- **Écrans :** une **tablette murale de 10 pouces**, allumée en permanence, et les **téléphones** par l'app Companion. L'affichage mobile du panneau et la carte murale comptent autant l'un que l'autre. Plusieurs écrans sont abonnés en même temps, avec des reconnexions fréquentes.
+- **Famille :** 2 parents et 2 filles, de 7 ans et de 3 ans ½. La plus jeune ne lit pas encore et l'aînée commence : en mode enfants, avatars et pictos passent avant le texte. **Les vrais prénoms ne vont jamais dans le dépôt** (code, tests, docs). Ils se saisissent dans l'écran Paramètres. Dans les tests et les exemples, on utilise Claire, Marc, Léa, Tom et Inès.
+- **Avatars kawaii :** un jeu d'avatars intégré, au choix dans les Paramètres (carte d19). Les illustrations doivent être originales ou sous licence libre compatible.
+- **Droits :**
+  - un enfant propose des idées, prend un ticket de son groupe et **déplace seulement** ses tickets (statut et ordre) ;
+  - un parent valide les idées, modifie tout et gère les membres, groupes et projets ;
+  - la création directe de tickets par un enfant est une **option désactivée par défaut** : sans elle, ce qu'un enfant crée arrive dans Idées ;
+  - **seuls les parents ont un compte HA**. Les enfants sont des avatars ;
+  - **la tablette est un écran partagé** : un compte HA dédié, non admin, déjà créé, déclaré dans les options. Il a les droits d'un enfant et agit au nom de l'enfant choisi, qui est enregistré dans l'historique ;
+  - un admin HA non lié est traité comme un parent. Tout autre compte non lié ne peut que lire ;
+  - les droits sont vérifiés côté serveur : le panneau masque, l'intégration refuse.
+- **Étoiles en mode enfants :** oui, liées aux idées. Le mécanisme reste à préciser (carte c11) : dépenser des étoiles pour proposer une « envie », gagner une étoile par idée retenue, ou les deux. Les idées ordinaires restent gratuites.
+- **Picto par ticket** (question ouverte) : un champ facultatif (icône ou émoji), affiché en grand en mode enfants.
+- **Dépôt :** privé aujourd'hui, il passera en public pour l'installation par HACS (dépôt personnalisé), au plus tard en P4, après une vérification de l'historique. HACS demande `custom_components/` à la racine, or le code vit dans `developpement/` : on publie une archive zip par version (`zip_release`).

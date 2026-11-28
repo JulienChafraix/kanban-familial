@@ -44,6 +44,25 @@ Tiens-les à jour au fil du projet :
 - **Dépôt GitHub privé :** https://github.com/JulienChafraix/kanban-familial. Il contient tout ce dossier. Les fichiers HTML sont les sources des artefacts : après chaque publication d'un artefact, committer sa source.
 - **Questions ouvertes :** voir la section 11 de la conception.
 
+## Développement par lots
+
+Chaque lot est développé par une session orchestratrice, qui enchaîne quatre agents : analyste, développeur, relecteur, correcteur. Elle livre une PR que l'utilisateur fusionne. Les briefs sont dans `developpement/` : `brief-commun.md` (déroulé et résumé des décisions, à tenir à jour), puis un brief par lot.
+
+| Lot | Contenu | Cartes |
+|---|---|---|
+| P1-a | Squelette, modèle, stockage (fusionné le 28/11/2026) | d01, d02 |
+| P1-b | Droits parents/enfants, API WebSocket | d14, d03 |
+| P1-c | Panneau Kanban, vues | d04, d05 |
+| P1-d | Fiche ticket, Paramètres (fin du MVP) | d06, d07 |
+| P2-a | Entités todo, capteurs, calendrier | d08 |
+| P2-b | Actions, événements, travail planifié, notifications | d09, d10 |
+| P3-a | Tâches récurrentes avec rotation | d13 |
+| P3-b | Mode enfants, boîte à idées, étoiles, avatars kawaii | d18, d12, d19, c11 |
+| P3-c | Carte Lovelace pour la tablette murale | d11 |
+| P4 | Tests de bout en bout, paquet HACS, passage en public, guide de mise en service | d15, d16, d17 |
+
+Pour lancer un lot : une session dans ce dossier, avec un worktree depuis `main`, et le message « Lis `developpement/brief-commun.md` puis `developpement/brief-<lot>.md` et exécute-les ». Quand une décision change, mets à jour `brief-commun.md` en même temps que la conception.
+
 ## Pistes pour plus tard
 
 - **Intégration avec Capte Diem :** notée le 27/11/2026, avec un périmètre à définir. Elle est dans la colonne Idées du suivi (carte f01). À reproposer après la mise en service, pas avant.
