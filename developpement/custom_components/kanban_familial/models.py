@@ -898,8 +898,10 @@ class RegleRecurrence:
 class Reglages:
     """Réglages visibles dans les paramètres.
 
-    Seuls les réglages sont stockés en P1-a : leur effet (archivage, limite
-    d'en-cours, boîte à idées) viendra en P2 et P3.
+    Appliqués en P1-b : ``enfants_creent_directement`` et la limite
+    d'en-cours des enfants (``limite_en_cours_active``, active par défaut, et
+    ``limite_en_cours``). L'effet de l'archivage automatique et de la boîte à
+    idées viendra en P2 et P3.
     """
 
     boite_a_idees: bool = REGLAGES_PAR_DEFAUT["boite_a_idees"]

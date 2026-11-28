@@ -912,3 +912,138 @@ async def test_champs_geres_par_l_integration(
     erreur = await parent.erreur("ticket/creer", **NOUVEAU, **champ)
     _code(erreur, "invalid_format")
     assert f"{next(iter(champ))} (champ non autorisé)" in erreur["message"]
+
+
+# ---------------------------------------------------------------------------
+# Limite d'en-cours des enfants (Q3 : active par défaut, à 3)
+# ---------------------------------------------------------------------------
+
+
+async def _en_cours(kanban: Kanban, nombre: int, *assignes: str) -> list[str]:
+    """Tickets en cours créés directement (sans limite) pour ces assignés."""
+    return [
+        (
+            await kanban.manager.async_creer_ticket(
+                f"En cours {i}", "maison", statut="en_cours", assignes=list(assignes)
+            )
+        ).id
+        for i in range(nombre)
+    ]
+
+
+async def test_limite_en_cours_deplacer(kanban: Kanban) -> None:
+    """Q3 : autorisé jusqu'à 3, refusé au 4e ; réordonner ne compte pas."""
+    assert kanban.manager.reglages().limite_en_cours_active is True
+    await _en_cours(kanban, 2, "enfant_1")
+    tablette = await kanban.client("tablette")
+    ticket = (
+        await tablette.ok(
+            "ticket/deplacer", **kanban.cible("e1"), statut="en_cours", **E1
+        )
+    )["ticket"]
+    assert ticket["statut"] == "en_cours"  # 3e : autorisé
+    erreur = await tablette.erreur(
+        "ticket/deplacer", **kanban.cible("attente"), statut="en_cours", **E1
+    )
+    _code(erreur, "limite_en_cours")
+    assert erreur["message"] == "Limite atteinte : 3 tickets en cours au maximum."
+    assert kanban.manager.ticket(kanban.tickets["attente"]).statut == "en_attente"
+    # Réordonner un ticket déjà en cours reste permis.
+    await tablette.ok(
+        "ticket/deplacer", **kanban.cible("e1"), statut="en_cours", ordre=0.5, **E1
+    )
+    # Le créer directement en cours n'est pas permis à un enfant.
+    _code(
+        await tablette.erreur(
+            "ticket/creer", **NOUVEAU, statut="en_cours", assignes=["enfant_1"], **E1
+        ),
+        "unauthorized",
+    )
+
+
+async def test_limite_en_cours_parent_au_dela(kanban: Kanban) -> None:
+    """Q3 : un parent fait passer un enfant au-delà de la limite, sans refus."""
+    await _en_cours(kanban, 3, "enfant_1")
+    parent = await kanban.client("parent")
+    await parent.ok("ticket/deplacer", **kanban.cible("e1"), statut="en_cours")
+    (autre,) = await _en_cours(kanban, 1, "enfant_2")
+    kanban.tickets["autre"] = autre
+    ticket = (
+        await parent.ok(
+            "ticket/assigner",
+            **kanban.cible("autre"),
+            assignes=["enfant_2", "enfant_1"],
+        )
+    )["ticket"]
+    assert ticket["assignes"] == ["enfant_2", "enfant_1"]
+    en_cours = [
+        t
+        for t in kanban.manager.tickets_actifs()
+        if t.statut == "en_cours" and "enfant_1" in t.assignes
+    ]
+    assert len(en_cours) == 5
+
+
+async def test_limite_en_cours_reglee_par_un_parent(kanban: Kanban) -> None:
+    """Q3 : un parent (non admin, Q1) baisse la limite, puis la désactive."""
+    parent = await kanban.client("parent")
+    await parent.ok("reglages/modifier", limite_en_cours=1)
+    await _en_cours(kanban, 1, "enfant_1")
+    tablette = await kanban.client("tablette")
+    erreur = await tablette.erreur(
+        "ticket/deplacer", **kanban.cible("e1"), statut="en_cours", **E1
+    )
+    _code(erreur, "limite_en_cours")
+    assert "1 ticket en cours au maximum" in erreur["message"]
+    await parent.ok("reglages/modifier", limite_en_cours_active=False)
+    await _en_cours(kanban, 5, "enfant_1")
+    await tablette.ok("ticket/deplacer", **kanban.cible("e1"), statut="en_cours", **E1)
+    await tablette.ok(
+        "ticket/deplacer", **kanban.cible("attente"), statut="en_cours", **E1
+    )
+
+
+async def test_limite_en_cours_deux_assignes(kanban: Kanban) -> None:
+    """Q3 : refus si l'un des enfants assignés dépasserait sa limite."""
+    partage = await kanban.manager.async_creer_ticket(
+        "Laver la voiture", "maison", assignes=["enfant_1", "enfant_2"]
+    )
+    kanban.tickets["partage"] = partage.id
+    await _en_cours(kanban, 3, "enfant_2")
+    tablette = await kanban.client("tablette")
+    erreur = await tablette.erreur(
+        "ticket/deplacer", **kanban.cible("partage"), statut="en_cours", **E1
+    )
+    _code(erreur, "limite_en_cours")
+    assert erreur["message"] == (
+        "Limite atteinte pour Enfant 2 : 3 tickets en cours au maximum."
+    )
+    enfant = await kanban.client("enfant_lie")
+    erreur = await enfant.erreur(
+        "ticket/deplacer", **kanban.cible("partage"), statut="en_cours"
+    )
+    _code(erreur, "limite_en_cours")
+    assert erreur["message"].startswith("Limite atteinte : 3")
+    assert kanban.version("partage") == 1
+
+
+async def test_limite_en_cours_prise(kanban: Kanban) -> None:
+    """Q3 : prendre un ticket de groupe déjà en cours, c'est y entrer."""
+    groupe = await kanban.manager.async_creer_ticket(
+        "Ranger le garage", "maison", statut="en_cours", groupe="enfants"
+    )
+    kanban.tickets["groupe_en_cours"] = groupe.id
+    await _en_cours(kanban, 3, "enfant_1")
+    tablette = await kanban.client("tablette")
+    erreur = await tablette.erreur(
+        "ticket/prendre", **kanban.cible("groupe_en_cours"), **E1
+    )
+    _code(erreur, "limite_en_cours")
+    # Prendre un ticket à faire n'entre pas en cours : permis.
+    await tablette.ok("ticket/prendre", **kanban.cible("groupe_enfants"), **E1)
+    # Enfant 2 a de la place : il prend le ticket en cours.
+    enfant = await kanban.client("enfant_lie")
+    ticket = (await enfant.ok("ticket/prendre", **kanban.cible("groupe_en_cours")))[
+        "ticket"
+    ]
+    assert (ticket["assignes"], ticket["statut"]) == (["enfant_2"], "en_cours")

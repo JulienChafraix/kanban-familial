@@ -455,7 +455,7 @@ def test_reglages() -> None:
     assert Reglages.from_dict({}).as_dict() == {
         "boite_a_idees": True,
         "enfants_creent_directement": False,
-        "limite_en_cours_active": False,
+        "limite_en_cours_active": True,  # Q3 : active par défaut
         "limite_en_cours": 3,
         "archiver_fait": True,
         "archiver_fait_apres_jours": 14,

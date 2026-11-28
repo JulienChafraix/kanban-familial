@@ -773,7 +773,7 @@ async def test_reglages(manager: KanbanManager, hass_storage: dict[str, Any]) ->
     assert manager.reglages().as_dict() == {
         "boite_a_idees": True,
         "enfants_creent_directement": False,
-        "limite_en_cours_active": False,
+        "limite_en_cours_active": True,  # Q3 : active par défaut
         "limite_en_cours": 3,
         "archiver_fait": True,
         "archiver_fait_apres_jours": 14,
@@ -788,11 +788,11 @@ async def test_reglages(manager: KanbanManager, hass_storage: dict[str, Any]) ->
             await manager.async_modifier_reglages(**invalide)
 
     reglages = await manager.async_modifier_reglages(
-        limite_en_cours_active=True, limite_en_cours=2, archiver_fait_apres_jours=7
+        limite_en_cours_active=False, limite_en_cours=2, archiver_fait_apres_jours=7
     )
     assert reglages.limite_en_cours == 2
     ecrit = hass_storage[STORAGE_KEY]["data"]["reglages"]
-    assert ecrit["limite_en_cours_active"] is True
+    assert ecrit["limite_en_cours_active"] is False
     assert ecrit["limite_en_cours"] == 2
     assert ecrit["archiver_fait_apres_jours"] == 7
     assert ecrit["boite_a_idees"] is True

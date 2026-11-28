@@ -102,6 +102,9 @@ async def test_premier_demarrage(
         "archive": False,
     }
     assert donnees["reglages"] == REGLAGES_PAR_DEFAUT
+    # Q3 : la limite d'en-cours des enfants est active par défaut, à 3.
+    assert donnees["reglages"]["limite_en_cours_active"] is True
+    assert donnees["reglages"]["limite_en_cours"] == 3
     assert donnees["membres"] == donnees["tickets"] == donnees["recurrences"] == {}
 
 
@@ -313,9 +316,11 @@ def _ticket_1_1(ident: str) -> dict[str, Any]:
 async def test_migration_1_1_vers_1_2(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """CA20 (P1-b) : chaque ticket reçoit version 1, archive_le et pris_par null."""
+    """CA20 (P1-b) : version 1, archive_le et pris_par null ; limite active (Q3)."""
     donnees = _donnees_minimales()
     donnees["tickets"] = {"t1": _ticket_1_1("t1"), "t2": _ticket_1_1("t2")}
+    # Réglages tels que 1.1 les écrivait : limite inactive par défaut.
+    donnees["reglages"]["limite_en_cours_active"] = False
     hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 1)
 
     entree = await _setup(hass)
@@ -330,13 +335,44 @@ async def test_migration_1_1_vers_1_2(
             "pris_par": None,
         }
         assert fichier["data"]["tickets"][ident] == attendu
+    # Q3 : la limite devient active, avec la même valeur (3).
+    assert fichier["data"]["reglages"] == {
+        **donnees["reglages"],
+        "limite_en_cours_active": True,
+    }
+    assert fichier["data"]["reglages"]["limite_en_cours"] == 3
     # Les autres données sont inchangées.
-    for cle in ("membres", "groupes", "projets", "recurrences", "reglages"):
+    for cle in ("membres", "groupes", "projets", "recurrences"):
         assert fichier["data"][cle] == donnees[cle]
     manager: KanbanManager = entree.runtime_data
     assert manager.ticket("t1").version == 1
     assert manager.ticket("t1").archive_le is None
     assert manager.ticket("t1").pris_par is None
+    assert manager.reglages().limite_en_cours_active is True
+
+
+async def test_migration_1_2_garde_une_limite_reglee(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """Q3 : la limite d'en-cours d'un fichier 1.1 garde sa valeur (5)."""
+    donnees = _donnees_minimales()
+    donnees["reglages"]["limite_en_cours_active"] = False
+    donnees["reglages"]["limite_en_cours"] = 5
+    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 1)
+    entree = await _setup(hass)
+    reglages = entree.runtime_data.reglages()
+    assert (reglages.limite_en_cours_active, reglages.limite_en_cours) == (True, 5)
+
+
+async def test_limite_desactivee_en_1_2_conservee(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """Q3 : un fichier 1.2 où un parent a désactivé la limite n'est pas migré."""
+    donnees = _donnees_minimales()
+    donnees["reglages"]["limite_en_cours_active"] = False
+    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 2)
+    entree = await _setup(hass)
+    assert entree.runtime_data.reglages().limite_en_cours_active is False
 
 
 def test_migration_1_2_idempotente() -> None:
@@ -354,6 +390,13 @@ def test_migration_1_2_idempotente() -> None:
     attendu = copy.deepcopy(donnees)
     assert etape(copy.deepcopy(donnees)) == attendu
     assert etape(etape(copy.deepcopy(donnees))) == attendu
+    # Q3 : réglages 1.1 (limite inactive) : une fois migrés, rejouer l'étape
+    # ne change plus rien.
+    ancien = _donnees_minimales()
+    ancien["reglages"]["limite_en_cours_active"] = False
+    une_fois = etape(copy.deepcopy(ancien))
+    assert une_fois["reglages"]["limite_en_cours_active"] is True
+    assert etape(copy.deepcopy(une_fois)) == une_fois
     # Données sans tickets ou qui ne sont pas un objet : rendues telles quelles.
     assert etape({"tickets": None}) == {"tickets": None}
     assert etape(["x"]) == ["x"]  # type: ignore[arg-type]

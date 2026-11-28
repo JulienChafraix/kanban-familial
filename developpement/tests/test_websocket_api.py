@@ -425,6 +425,7 @@ def test_traduction_des_erreurs() -> None:
         (exc.ConflitVersion(2, 1), "version_conflict"),
         (exc.ConflitEtat("x"), "conflict"),
         (exc.ConflitReference("x"), "conflict"),
+        (exc.LimiteEnCours("x"), "limite_en_cours"),
         # Erreur non prévue dans une commande : jamais home_assistant_error.
         (exc.VersionStockageIncompatible("x"), "conflict"),
     ]

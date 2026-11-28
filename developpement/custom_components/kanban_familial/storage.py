@@ -43,7 +43,11 @@ type EtapeMigration = Callable[[dict[str, Any]], dict[str, Any]]
 def _migrer_1_2(donnees: dict[str, Any]) -> dict[str, Any]:
     """1.1 -> 1.2 (idempotente).
 
-    Tickets : ``version`` (1), ``archive_le`` et ``pris_par`` (null).
+    - Tickets : ``version`` (1), ``archive_le`` et ``pris_par`` (null).
+    - Réglages : la limite d'en-cours devient active par défaut (décision Q3
+      du 28/11/2026). En 1.1, aucune interface ne permettait de la changer :
+      ``limite_en_cours_active: false`` est forcément la valeur par défaut
+      d'alors, et passe à ``true``. ``limite_en_cours`` est gardé tel quel.
     """
     if not isinstance(donnees, dict):
         return donnees
@@ -54,6 +58,9 @@ def _migrer_1_2(donnees: dict[str, Any]) -> dict[str, Any]:
                 ticket.setdefault("version", 1)
                 ticket.setdefault("archive_le", None)
                 ticket.setdefault("pris_par", None)
+    reglages = donnees.get("reglages")
+    if isinstance(reglages, dict) and reglages.get("limite_en_cours_active") is False:
+        reglages["limite_en_cours_active"] = True
     return donnees
 
 

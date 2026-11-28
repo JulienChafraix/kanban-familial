@@ -24,7 +24,7 @@ Le code de l'intégration Home Assistant `kanban_familial` et ses tests.
 
 Ce qui change pour les données : chaque ticket porte un numéro de `version` (concurrence entre la tablette et les téléphones), une date `archive_le` (archivage manuel) et `pris_par`, le membre qui a pris un ticket de groupe (« C'est moi ») et peut le rendre tant qu'il n'est pas commencé. Le stockage passe en 1.2, avec une migration automatique depuis 1.1.
 
-Le panneau, les entités, les actions et la génération des tâches récurrentes viendront dans les lots suivants. La limite d'en-cours est stockée mais pas encore appliquée.
+Le panneau, les entités, les actions et la génération des tâches récurrentes viendront dans les lots suivants. La limite d'en-cours des enfants est appliquée par le serveur : active par défaut, à 3 tickets en cours par enfant, réglable ou désactivable par un parent (`reglages/modifier`). Un parent n'a pas de limite.
 
 ## Lancer les tests
 

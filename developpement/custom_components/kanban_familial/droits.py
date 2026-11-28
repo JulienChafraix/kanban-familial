@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any
 
 from .changements import Origine
 from .const import Role, Statut
-from .exceptions import ConflitEtat, NonAutorise
+from .exceptions import ConflitEtat, LimiteEnCours, NonAutorise
 from .models import Membre, Reglages, Ticket
 
 if TYPE_CHECKING:
@@ -331,6 +331,51 @@ def verifier_rendu(acteur: Acteur, ticket: Ticket) -> None:
         raise ConflitEtat(
             "Seul un ticket encore à faire peut être rendu : il est déjà commencé."
         )
+
+
+def verifier_limite_en_cours(
+    acteur: Acteur,
+    reglages: Reglages,
+    ticket: Ticket,
+    statut: Statut,
+    assignes: Iterable[str],
+    tickets_actifs: Iterable[Ticket],
+    membres: Mapping[str, Membre],
+) -> None:
+    """Limite d'en-cours des enfants (décision Q3 du 28/11/2026).
+
+    ``ticket`` est l'état actuel ; ``statut`` et ``assignes`` ceux qu'il
+    aurait après la commande. Seul un acteur enfant est contrôlé : un parent
+    n'a pas de limite et peut en faire dépasser une à un enfant.
+
+    Un enfant **entre** dans ce ticket en cours s'il en sera assigné avec le
+    statut ``en_cours`` sans l'être déjà (ticket déjà en cours et déjà
+    assigné : un réordonnancement ne compte pas). Pour chaque enfant assigné
+    qui entre, l'acteur ou un autre, on compte ses autres tickets en cours non
+    archivés ; s'il en a déjà ``limite_en_cours``, la commande est refusée
+    (``LimiteEnCours``). Un ticket à plusieurs assignés compte pour chacun.
+    """
+    if acteur.profil is not Profil.ENFANT or not reglages.limite_en_cours_active:
+        return
+    if statut != Statut.EN_COURS:
+        return
+    deja = set(ticket.assignes) if ticket.statut == Statut.EN_COURS else set()
+    tickets = [t for t in tickets_actifs if t.id != ticket.id and t.archive_le is None]
+    limite = reglages.limite_en_cours
+    for membre_id in dict.fromkeys(assignes):
+        membre = membres.get(membre_id)
+        if membre is None or membre.role != Role.ENFANT or membre_id in deja:
+            continue
+        en_cours = sum(
+            1
+            for t in tickets
+            if t.statut == Statut.EN_COURS and membre_id in t.assignes
+        )
+        if en_cours >= limite:
+            maximum = f"{limite} ticket{'s' if limite > 1 else ''} en cours au maximum"
+            if acteur.membre_id == membre_id:
+                raise LimiteEnCours(f"Limite atteinte : {maximum}.")
+            raise LimiteEnCours(f"Limite atteinte pour {membre.prenom} : {maximum}.")
 
 
 _MESSAGES_PARENT = {

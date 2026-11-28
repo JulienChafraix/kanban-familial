@@ -20,7 +20,7 @@ Ordre de traitement d'une commande d'écriture, toujours le même :
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Iterable, Mapping
 from dataclasses import dataclass
 import functools
 import inspect
@@ -35,6 +35,7 @@ from .changements import Collection, Origine, Publication
 from .const import (
     DOMAIN,
     ERR_CONFLICT,
+    ERR_LIMITE_EN_COURS,
     ERR_NOT_LOADED,
     ERR_VERSION_CONFLICT,
     OPTION_ECRANS_PARTAGES,
@@ -49,6 +50,7 @@ from .droits import (
     verifier_creation,
     verifier_deplacement,
     verifier_liaison,
+    verifier_limite_en_cours,
     verifier_membre_cible,
     verifier_parent,
     verifier_prise,
@@ -61,6 +63,7 @@ from .exceptions import (
     ElementIntrouvable,
     ErreurValidation,
     KanbanError,
+    LimiteEnCours,
     NonAutorise,
 )
 from .models import Ticket
@@ -179,6 +182,8 @@ def _traduire(err: Exception) -> tuple[str, str] | None:
             return ERR_VERSION_CONFLICT, str(err)
         case ConflitEtat() | ConflitReference():
             return ERR_CONFLICT, str(err)
+        case LimiteEnCours():
+            return ERR_LIMITE_EN_COURS, str(err)
         case KanbanError():
             # Aucune autre erreur de l'intégration n'est attendue ici ; elle
             # ne doit pas sortir en home_assistant_error.
@@ -449,6 +454,32 @@ async def _modifier_ticket(
     requete.repondre({"ticket": nouveau.as_dict()})
 
 
+def _verifier_limite(
+    requete: _Requete,
+    acteur: Acteur,
+    ticket: Ticket,
+    statut: Statut,
+    assignes: Iterable[str],
+) -> None:
+    """Limite d'en-cours des enfants (Q3), sur l'état du tableau à cet instant.
+
+    Seules ``ticket/deplacer`` et ``ticket/prendre`` peuvent faire entrer un
+    enfant acteur dans un ticket en cours : il ne crée qu'en idée ou à faire,
+    et les autres commandes qui changent statut ou assignés sont réservées aux
+    parents, qui n'ont pas de limite.
+    """
+    manager = requete.manager
+    verifier_limite_en_cours(
+        acteur,
+        manager.reglages(),
+        ticket,
+        statut,
+        assignes,
+        manager.tickets_actifs(),
+        {m.id: m for m in manager.membres()},
+    )
+
+
 def _extraire(donnees: Mapping[str, Any], cles: tuple[str, ...]) -> dict[str, Any]:
     """Champs facultatifs présents dans le message (seul l'envoyé change)."""
     return {cle: donnees[cle] for cle in cles if cle in donnees}
@@ -491,9 +522,9 @@ async def _ticket_deplacer(requete: _Requete) -> None:
     acteur = requete.acteur()
     ticket = _cible(requete)
     donnees = requete.donnees
-    verifier_deplacement(
-        acteur, ticket, Statut(donnees["statut"]), donnees.get("attente") is not None
-    )
+    statut = Statut(donnees["statut"])
+    verifier_deplacement(acteur, ticket, statut, donnees.get("attente") is not None)
+    _verifier_limite(requete, acteur, ticket, statut, ticket.assignes)
     await _modifier_ticket(
         requete, acteur, ticket, **_extraire(donnees, ("statut", "ordre", "attente"))
     )
@@ -560,6 +591,8 @@ async def _ticket_prendre(requete: _Requete) -> None:
     )
     verifier_prise(acteur, ticket, membres)
     assert acteur.membre is not None  # garanti par verifier_prise
+    # Prendre un ticket déjà en cours, c'est y entrer (limite d'en-cours).
+    _verifier_limite(requete, acteur, ticket, ticket.statut, [acteur.membre.id])
     nouveau = await manager.async_prendre_ticket(
         ticket.id,
         acteur.membre.id,

@@ -22,6 +22,7 @@ from custom_components.kanban_familial.droits import (
     verifier_creation,
     verifier_deplacement,
     verifier_liaison,
+    verifier_limite_en_cours,
     verifier_membre_cible,
     verifier_parent,
     verifier_prise,
@@ -30,6 +31,7 @@ from custom_components.kanban_familial.droits import (
 from custom_components.kanban_familial.exceptions import (
     ConflitEtat,
     ElementIntrouvable,
+    LimiteEnCours,
     NonAutorise,
 )
 from custom_components.kanban_familial.models import Membre, Reglages, Ticket
@@ -628,3 +630,110 @@ def test_liaison() -> None:
         for role in (Role.ENFANT, "enfant"):
             with pytest.raises(NonAutorise, match="votre propre compte"):
                 verifier_liaison(acteur, role, "u")
+
+
+# ---------------------------------------------------------------------------
+# verifier_limite_en_cours (Q3)
+# ---------------------------------------------------------------------------
+
+LIMITE_2 = Reglages(limite_en_cours_active=True, limite_en_cours=2)
+MEMBRES = {m.id: m for m in (PARENT_A, PARENT_B, ENFANT_1, ENFANT_2)}
+
+
+def _en_cours(ident: str, *assignes: str, **champs: Any) -> Ticket:
+    return _ticket(id=ident, statut=Statut.EN_COURS, assignes=assignes, **champs)
+
+
+def _limite(
+    acteur: Acteur,
+    ticket: Ticket,
+    tickets: list[Ticket],
+    *,
+    statut: Statut = Statut.EN_COURS,
+    assignes: tuple[str, ...] | None = None,
+    reglages: Reglages = LIMITE_2,
+) -> None:
+    verifier_limite_en_cours(
+        acteur,
+        reglages,
+        ticket,
+        statut,
+        ticket.assignes if assignes is None else assignes,
+        tickets,
+        MEMBRES,
+    )
+
+
+def test_limite_active_par_defaut() -> None:
+    """Q3 : active par défaut, à 3."""
+    assert (Reglages().limite_en_cours_active, Reglages().limite_en_cours) == (True, 3)
+
+
+def test_limite_autorisee_jusqu_a_n() -> None:
+    """Q3 : un enfant entre en cours tant qu'il en a moins de N."""
+    nouveau = _ticket(id="n", assignes=("enfant_1",))
+    _limite(ENFANT, nouveau, [nouveau])
+    _limite(ENFANT, nouveau, [nouveau, _en_cours("a", "enfant_1")])  # atteint N
+
+
+def test_limite_refusee_au_n_plus_un() -> None:
+    """Q3 : au N+1, refus avec un message clair."""
+    nouveau = _ticket(id="n", assignes=("enfant_1",))
+    tickets = [nouveau, _en_cours("a", "enfant_1"), _en_cours("b", "enfant_1")]
+    with pytest.raises(LimiteEnCours, match=r"^Limite atteinte : 2 tickets en cours"):
+        _limite(ENFANT, nouveau, tickets)
+    # Même refus depuis le compte lié de l'enfant, et pour une autre entrée.
+    lie = _acteur(Profil.ENFANT, ENFANT_1)
+    attente = _ticket(id="w", statut=Statut.EN_ATTENTE, assignes=("enfant_1",))
+    with pytest.raises(LimiteEnCours):
+        _limite(lie, attente, [*tickets, attente])
+    # Singulier pour une limite de 1.
+    with pytest.raises(LimiteEnCours, match="1 ticket en cours au maximum"):
+        _limite(
+            ENFANT,
+            nouveau,
+            tickets,
+            reglages=Reglages(limite_en_cours_active=True, limite_en_cours=1),
+        )
+
+
+def test_limite_sans_effet() -> None:
+    """Q3 : limite inactive, parent, autre statut, réordonnancement, archivés."""
+    nouveau = _ticket(id="n", assignes=("enfant_1",))
+    pleins = [_en_cours(c, "enfant_1") for c in "abcde"]
+    _limite(ENFANT, nouveau, pleins, reglages=Reglages(limite_en_cours_active=False))
+    for parent in (PARENT, PARENT_NON_ADMIN, ADMIN_NON_LIE):
+        _limite(parent, nouveau, pleins)
+        _limite(parent, nouveau, pleins, assignes=("enfant_1", "enfant_2"))
+    _limite(ENFANT, nouveau, pleins, statut=Statut.FAIT)
+    # Réordonner un ticket déjà en cours n'est pas une entrée.
+    _limite(ENFANT, pleins[0], pleins)
+    # Les tickets archivés et ceux des parents ne comptent pas.
+    archives = [_en_cours(c, "enfant_1", archive_le=INSTANT) for c in "xy"]
+    _limite(ENFANT, nouveau, [nouveau, *archives])
+    _limite(ENFANT, _ticket(id="n", assignes=("enfant_1", "parent_a")), pleins[:1])
+
+
+def test_limite_ticket_a_deux_assignes() -> None:
+    """Q3 : refus si l'un des enfants assignés dépasserait, même pas l'acteur."""
+    partage = _ticket(id="p", assignes=("enfant_1", "enfant_2"))
+    pleins_e2 = [_en_cours("a", "enfant_2"), _en_cours("b", "enfant_2")]
+    with pytest.raises(LimiteEnCours, match="pour Enfant 2 : 2 tickets"):
+        _limite(ENFANT, partage, [partage, *pleins_e2])
+    # Un ticket à deux assignés compte pour chacun.
+    pleins_communs = [
+        _en_cours("a", "enfant_1", "enfant_2"),
+        _en_cours("b", "enfant_2"),
+    ]
+    nouveau_e1 = _ticket(id="n", assignes=("enfant_1",))
+    _limite(ENFANT, nouveau_e1, pleins_communs)
+    with pytest.raises(LimiteEnCours):
+        _limite(_acteur(Profil.ENFANT, ENFANT_2), partage, pleins_communs)
+    # Déjà en cours pour Enfant 2 : seul Enfant 1 entre, et il a de la place.
+    en_cours_e2 = _en_cours("p", "enfant_2")
+    _limite(
+        ENFANT,
+        en_cours_e2,
+        [*pleins_e2, en_cours_e2],
+        assignes=("enfant_1", "enfant_2"),
+    )

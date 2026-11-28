@@ -57,5 +57,9 @@ class ConflitEtat(KanbanError):
     """L'état du ticket ne permet pas l'action (déjà pris, archivé, statut)."""
 
 
+class LimiteEnCours(KanbanError):
+    """Un enfant dépasserait sa limite de tickets en cours (code ``limite_en_cours``)."""
+
+
 class VersionStockageIncompatible(KanbanError):
     """Le fichier de stockage ne peut pas être lu par cette version."""
