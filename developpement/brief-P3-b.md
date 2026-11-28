@@ -12,13 +12,9 @@ Lis d'abord `developpement/brief-commun.md`.
 
 ## Questions bloquantes : à vérifier avant l'analyse
 
-1. **Le mécanisme des étoiles (c11).** Il y a trois pistes :
-   - (1) en gagner en finissant ses tâches et en dépenser pour proposer une « envie » qu'un parent valide ;
-   - (2) gagner une étoile par idée retenue ;
-   - (3) les deux.
-   - **Repli s'il n'est pas tranché :** on fait seulement le compteur d'étoiles gagnées (une par tâche finie) et l'affichage, sans dépense ni lien avec les idées. Signale-le.
-2. **Le picto par ticket.** S'il a été tranché par oui, il est déjà dans le modèle depuis P1-d : en mode enfants, il s'affiche en grand. Sinon, on utilise le picto du projet.
-3. **L'atelier famille (c05) et la présentation des maquettes à la famille (c06).** Ce sont des cartes logistiques de l'utilisateur. Si elles sont faites, des retours peuvent être notés dans la conception ou le suivi : tiens-en compte. Sinon, suis les maquettes.
+Les étoiles et le picto par ticket ont été tranchés le 28/11/2026 (voir plus bas et le brief commun). Il reste à vérifier :
+
+1. **L'atelier famille (c05) et la présentation des maquettes à la famille (c06).** Ce sont des cartes logistiques de l'utilisateur. Si elles sont faites, des retours peuvent être notés dans la conception ou le suivi : tiens-en compte. Sinon, suis les maquettes.
 
 ## Le lot
 
@@ -54,13 +50,17 @@ Maquette `VueEnfants.dc.html`.
 - **Un parent valide ou écarte** depuis son téléphone. Les boutons existent depuis P1-d, la notification depuis P2-b. Prévois une vue « Idées à valider » rapide.
 - L'option `enfants_creent_tickets` de P1-b garde son effet.
 
-### Les étoiles (c11)
+### Les étoiles (c11, décidé le 28/11/2026 : « gagner puis dépenser »)
 
-- Selon la décision (voir les questions bloquantes) :
-  - une étoile par tâche finie, comptée par enfant et par semaine (du lundi au dimanche, fuseau HA) ;
-  - l'enfant ne voit que ses propres étoiles, une fois le sélecteur passé. Les parents voient tout ;
-  - selon le mécanisme choisi : une dépense d'étoiles pour une « envie », ou un gain par idée retenue, avec la validation parentale.
-- Les étoiles sont stockées côté serveur, avec une migration du Store, et leur historique est conservé.
+- **Gagner :** une étoile par tâche finie par l'enfant. Pour une tâche faite à plusieurs (`ensemble`), chacun en gagne une. Repasser la tâche de Fait à un autre statut retire l'étoile, sans descendre sous zéro.
+- **Cumuler :** les étoiles s'accumulent dans une **tirelire** qui ne se vide qu'en dépensant. Le total « cette semaine » (du lundi au dimanche, fuseau HA) s'affiche en appui.
+- **Dépenser :** depuis la tablette, l'enfant propose une **« envie »** (choisir le film, aller au parc), avec un picto et un titre facultatif.
+  - Une envie coûte **5 étoiles**, prix réglable dans les Paramètres.
+  - Les étoiles sont **réservées** à la proposition, **débitées** quand un parent valide, **rendues** s'il refuse.
+  - Sans assez d'étoiles, le bouton montre visuellement ce qui manque, sans texte à lire.
+- **Les envies** sont une sorte d'idée à part (type « envie ») : elles arrivent dans « Mes idées », et un parent les valide depuis son téléphone (notification de P2-b). Les **idées ordinaires restent gratuites**.
+- **La visibilité :** chaque enfant ne voit que ses étoiles, une fois le sélecteur passé. Les parents voient tout et peuvent corriger un solde, en gardant une trace.
+- **Le stockage** est côté serveur, avec une migration du Store, et chaque mouvement est historisé (gain, retrait, réservation, débit, remboursement, correction).
 - Un `sensor.kanban_<membre>_etoiles_semaine` s'ajoute aux capteurs de P2-a, si c'est simple.
 
 ### Tests
@@ -69,7 +69,8 @@ Maquette `VueEnfants.dc.html`.
 - « C'est moi », la limite d'en-cours (côté serveur et côté interface), la félicitation sans animation quand `prefers-reduced-motion` est actif.
 - Les avatars : le choix, l'affichage, le repli.
 - La boîte à idées : la proposition depuis l'écran partagé, la validation et le refus par un parent.
-- Les étoiles : le calcul hebdomadaire, la visibilité par enfant, le mécanisme choisi.
+- Les étoiles : le gain, le retrait, le cumul, le total de la semaine, la réservation, le débit et le remboursement d'une envie, le solde insuffisant, la visibilité par enfant, la correction par un parent, et les droits côté serveur.
+- Le picto de ticket en grand, avec le repli sur le picto du projet.
 - Des captures d'écran du mode enfants sur la tablette (1280 × 800), à joindre à la PR.
 
 ### Hors lot

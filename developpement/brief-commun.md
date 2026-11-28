@@ -94,7 +94,7 @@ Tu es l'**orchestrateur de développement** du Kanban familial. Tu développes u
 
 **Décisions du 28/11/2026 :**
 
-- **Installation de la maison :** Home Assistant OS 18.5. Les add-ons et HACS sont disponibles. La version du cœur reste à relever.
+- **Installation de la maison :** Home Assistant OS 18.5, avec le cœur en **2026.11**. C'est la version minimale de l'intégration et la référence des tests. Les add-ons et HACS sont disponibles.
 - **Écrans :** une **tablette murale de 10 pouces**, allumée en permanence, et les **téléphones** par l'app Companion. L'affichage mobile du panneau et la carte murale comptent autant l'un que l'autre. Plusieurs écrans sont abonnés en même temps, avec des reconnexions fréquentes.
 - **Famille :** 2 parents et 2 filles, de 7 ans et de 3 ans ½. La plus jeune ne lit pas encore et l'aînée commence : en mode enfants, avatars et pictos passent avant le texte. **Les vrais prénoms ne vont jamais dans le dépôt** (code, tests, docs). Ils se saisissent dans l'écran Paramètres. Dans les tests et les exemples, on utilise Claire, Marc, Léa, Tom et Inès.
 - **Avatars kawaii :** un jeu d'avatars intégré, au choix dans les Paramètres (carte d19). Les illustrations doivent être originales ou sous licence libre compatible.
@@ -106,6 +106,11 @@ Tu es l'**orchestrateur de développement** du Kanban familial. Tu développes u
   - **la tablette est un écran partagé** : un compte HA dédié, non admin, déjà créé, déclaré dans les options. Il a les droits d'un enfant et agit au nom de l'enfant choisi, qui est enregistré dans l'historique ;
   - un admin HA non lié est traité comme un parent. Tout autre compte non lié ne peut que lire ;
   - les droits sont vérifiés côté serveur : le panneau masque, l'intégration refuse.
-- **Étoiles en mode enfants :** oui, liées aux idées. Le mécanisme reste à préciser (carte c11) : dépenser des étoiles pour proposer une « envie », gagner une étoile par idée retenue, ou les deux. Les idées ordinaires restent gratuites.
-- **Picto par ticket** (question ouverte) : un champ facultatif (icône ou émoji), affiché en grand en mode enfants.
-- **Dépôt :** privé aujourd'hui, il passera en public pour l'installation par HACS (dépôt personnalisé), au plus tard en P4, après une vérification de l'historique. HACS demande `custom_components/` à la racine, or le code vit dans `developpement/` : on publie une archive zip par version (`zip_release`).
+- **Étoiles en mode enfants** (carte c11), le principe « gagner puis dépenser » :
+  - une étoile par tâche finie ;
+  - les étoiles **se cumulent** dans une tirelire, avec le total de la semaine en appui ;
+  - on les **dépense pour proposer une « envie »** (choisir le film, aller au parc), qu'un parent valide. Une envie coûte **5 étoiles**, et ce prix se règle dans les Paramètres ;
+  - les idées ordinaires restent gratuites ;
+  - chaque enfant ne voit que ses étoiles.
+- **Picto par ticket :** oui. C'est un champ facultatif, un **émoji ou une icône mdi** choisi dans une grille. Il s'affiche en grand en mode enfants, sinon on affiche le picto du projet.
+- **Dépôt :** privé aujourd'hui, il passera en public pour l'installation par HACS (dépôt personnalisé), au plus tard en P4, après une vérification de l'historique. Il sera sous **licence MIT**. HACS demande `custom_components/` à la racine, or le code vit dans `developpement/` : on publie une archive zip par version (`zip_release`).

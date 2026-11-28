@@ -11,10 +11,10 @@ Lis d'abord `developpement/brief-commun.md`.
 
 ## Questions bloquantes : à vérifier avant l'analyse
 
-1. **La version du cœur de Home Assistant de la maison** (question ouverte de la conception, carte l01). Elle fixe la version minimale déclarée par l'intégration (`homeassistant` dans `hacs.json`, et la HA de référence de la CI).
-   - **Repli :** déclarer la version de la HA de référence de la CI et le signaler.
-2. **Le passage du dépôt en public** est décidé (28/11/2026), mais **c'est l'utilisateur qui change la visibilité**. Tu prépares tout, tu vérifies et tu lui demandes. Tu ne le fais jamais toi-même.
-3. **La première release** (tag et publication) se fait aussi avec son accord explicite. Tu peux préparer le workflow et tester sur une branche, mais tu ne publies pas.
+1. **La version de Home Assistant :** tranché. Le cœur de la maison est en **2026.11**. C'est la version minimale à déclarer (`homeassistant` dans `hacs.json`) et la référence de la CI. Si l'utilisateur a mis HA à jour depuis, demande-lui la nouvelle version.
+2. **La licence :** tranché, ce sera **MIT**. Le titulaire est l'utilisateur. Demande-lui sous quel nom il veut apparaître, ou mets le nom de son compte GitHub.
+3. **Le passage du dépôt en public** est décidé (28/11/2026), mais **c'est l'utilisateur qui change la visibilité**. Tu prépares tout, tu vérifies et tu lui demandes. Tu ne le fais jamais toi-même.
+4. **La première release** (tag et publication) se fait aussi avec son accord explicite. Tu peux préparer le workflow et tester sur une branche, mais tu ne publies pas.
 
 ## Le lot
 
@@ -45,7 +45,7 @@ Lis d'abord `developpement/brief-commun.md`.
   - les actions et événements, avec l'exemple du linge ;
   - le plan B, la sauvegarde, la désinstallation.
   - La partie développeur actuelle passe dans `developpement/README.md`.
-- **La licence :** l'analyste propose une licence libre adaptée (MIT, par exemple), à faire valider par l'utilisateur, et vérifie la compatibilité avec les dépendances et les avatars embarqués.
+- **La licence :** ajoute un fichier `LICENSE` (MIT, décidé le 28/11/2026). L'analyste vérifie que les dépendances embarquées et les avatars sont compatibles et que leurs crédits sont repris.
 
 ### Préparer le passage en public
 
@@ -79,4 +79,4 @@ Lis d'abord `developpement/brief-commun.md`.
 ## Ce que tu rends en plus
 
 - le rapport d'audit de l'historique, avec une demande claire à l'utilisateur pour le passage en public ;
-- la liste de ce que l'utilisateur doit faire lui-même, dans l'ordre : licence à valider, dépôt à passer en public, première release à autoriser, guide de mise en service à suivre.
+- la liste de ce que l'utilisateur doit faire lui-même, dans l'ordre : nom du titulaire de la licence, dépôt à passer en public, première release à autoriser, guide de mise en service à suivre.

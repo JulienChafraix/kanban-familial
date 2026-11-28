@@ -52,9 +52,16 @@ Maquette `Parametres.dc.html`. Il est réservé aux parents : le serveur refuse,
 ### Hors lot
 
 - La récurrence (P3-a).
-- Les avatars kawaii, le mode enfants, les étoiles et le picto en grand (P3-b).
+- Les avatars kawaii, le mode enfants, les étoiles et l'affichage du picto en grand (P3-b).
 - Les notifications (P2-b).
+
+### Le picto par ticket (décidé le 28/11/2026)
+
+- **Le modèle :** ajoute un champ facultatif `picto`, un émoji ou une icône mdi, avec une migration du Store et une validation (un seul émoji, ou un nom `mdi:` valide).
+- **La fiche :** un sélecteur en grille, avec une sélection d'émojis courants de la vie de famille (🧸 jouets, 🪥 dents, 🛏️ lit, 🍽️ table, 🧺 linge, 🐱 animal, 📚 devoirs, 🛒 courses…), une recherche d'icônes mdi et un bouton « aucun ».
+- **La carte du tableau :** le picto s'affiche à côté du titre, à défaut le picto du projet. Il passe en grand dans le mode enfants (P3-b).
+- **L'API WebSocket** et les droits suivent : seul un parent modifie le picto. Une idée d'enfant peut en porter un dès sa création.
 
 ## Questions bloquantes
 
-**Picto par ticket.** Si l'utilisateur l'a tranché par oui, ajoute le champ (une icône mdi ou un émoji, facultatif) au modèle, avec une migration du Store, ainsi qu'à la fiche et à la carte du tableau. Sinon, ne l'ajoute pas et rappelle la question dans ton compte rendu.
+Aucune.
