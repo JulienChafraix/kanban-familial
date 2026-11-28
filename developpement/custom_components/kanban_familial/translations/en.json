@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Kanban familial",
+        "description": "Add the family Kanban board to Home Assistant. Data is stored locally and included in backups."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "The family Kanban is already set up. Only one instance is allowed."
+    }
+  }
+}

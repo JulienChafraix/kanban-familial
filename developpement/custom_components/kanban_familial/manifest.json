@@ -1,0 +1,14 @@
+{
+  "domain": "kanban_familial",
+  "name": "Kanban familial",
+  "codeowners": ["@JulienChafraix"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/JulienChafraix/kanban-familial",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/JulienChafraix/kanban-familial/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

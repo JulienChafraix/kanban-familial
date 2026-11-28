@@ -1,0 +1,103 @@
+"""Tests du manifeste, du chargement et du déchargement (CA1, CA4, CA5)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.core import HomeAssistant
+
+from custom_components.kanban_familial.const import DOMAIN, STORAGE_KEY
+from custom_components.kanban_familial.manager import KanbanManager
+
+from .common import MockConfigEntry
+from .conftest import recharger
+
+MANIFESTE = (
+    Path(__file__).parent.parent
+    / "custom_components"
+    / "kanban_familial"
+    / "manifest.json"
+)
+
+
+def test_manifeste() -> None:
+    """CA1 : clés obligatoires, valeurs attendues et ordre exigé par hassfest."""
+    manifeste = json.loads(MANIFESTE.read_text(encoding="utf-8"))
+    attendu = {
+        "domain": "kanban_familial",
+        "name": "Kanban familial",
+        "config_flow": True,
+        "dependencies": [],
+        "integration_type": "service",
+        "iot_class": "local_push",
+        "requirements": [],
+        "single_config_entry": True,
+        "version": "0.1.0",
+    }
+    for cle, valeur in attendu.items():
+        assert manifeste[cle] == valeur, cle
+    assert manifeste["codeowners"]
+    assert manifeste["documentation"].startswith("https://")
+    assert manifeste["issue_tracker"].startswith("https://")
+    cles = list(manifeste)
+    assert cles == ["domain", "name", *sorted(cles[2:])]
+
+
+async def test_setup_charge_le_manager(
+    hass: HomeAssistant, entree_chargee: MockConfigEntry
+) -> None:
+    """CA4 : l'entrée est chargée et porte un KanbanManager."""
+    assert entree_chargee.state is ConfigEntryState.LOADED
+    assert isinstance(entree_chargee.runtime_data, KanbanManager)
+    assert hass.config_entries.async_entries(DOMAIN) == [entree_chargee]
+
+
+async def test_unload_puis_reload_conserve_les_donnees(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    entree_chargee: MockConfigEntry,
+) -> None:
+    """CA5 : le déchargement garde les données, le rechargement les retrouve."""
+    manager: KanbanManager = entree_chargee.runtime_data
+    parent = await manager.async_creer_membre("Parent A", "parent", "#112233")
+    ticket = await manager.async_creer_ticket(
+        "Sortir les poubelles", "maison", assignes=[parent.id]
+    )
+
+    assert await hass.config_entries.async_unload(entree_chargee.entry_id)
+    await hass.async_block_till_done()
+    assert entree_chargee.state is ConfigEntryState.NOT_LOADED
+    assert ticket.id in hass_storage[STORAGE_KEY]["data"]["tickets"]
+    assert parent.id in hass_storage[STORAGE_KEY]["data"]["membres"]
+
+    assert await hass.config_entries.async_setup(entree_chargee.entry_id)
+    await hass.async_block_till_done()
+    nouveau: KanbanManager = entree_chargee.runtime_data
+    assert nouveau is not manager
+    assert nouveau.membre(parent.id).as_dict() == parent.as_dict()
+    assert nouveau.ticket(ticket.id).as_dict() == ticket.as_dict()
+
+
+async def test_suppression_de_l_entree_garde_les_donnees(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    entree_chargee: MockConfigEntry,
+) -> None:
+    """H5 : supprimer l'intégration ne supprime pas le tableau de la famille."""
+    manager: KanbanManager = entree_chargee.runtime_data
+    await manager.async_creer_membre("Enfant 1", "enfant", "#112233")
+    assert await hass.config_entries.async_remove(entree_chargee.entry_id)
+    await hass.async_block_till_done()
+    assert "enfant_1" in hass_storage[STORAGE_KEY]["data"]["membres"]
+
+
+async def test_recharger_deux_fois(
+    hass: HomeAssistant, entree_chargee: MockConfigEntry
+) -> None:
+    """Le cycle déchargement/rechargement est répétable."""
+    manager = await recharger(hass, entree_chargee)
+    manager = await recharger(hass, entree_chargee)
+    assert [g.id for g in manager.groupes()] == ["parents", "enfants", "tout_le_monde"]
