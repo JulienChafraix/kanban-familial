@@ -851,3 +851,53 @@ Les adresses developers.home-assistant.io redirigent vers contributors.home-assi
   - `homeassistant/__init__.py` (`install_as_voluptuous()`) ;
   - `packages/pytest-homeassistant/pytest_homeassistant/plugins.py` (`hass_ws_client`, `hass_admin_user`, `hass_read_only_user`, `hass_supervisor_user`, `local_auth` ; `MockUser` et `CLIENT_ID` venant de `.common`).
 - Paquet `probatio` installé dans `developpement/.venv` : `error.py` (`Invalid.path`, `Invalid.code`, `MultipleInvalid.errors`, codes `required`, `extra_keys_not_allowed`, `type`, `length`, `range`, `not_in_list`…) et `__init__.py` (`ALLOW_EXTRA`).
+
+---
+
+## 9. Écarts constatés au développement
+
+Section ajoutée par le développeur le 28/11/2026. Chaque écart est tranché du côté prudent.
+
+### 9.1 API de HA 2026.11.3 vérifiées dans le paquet installé (risque R2)
+
+Les API citées en section 5 ont été relues dans `developpement/.venv` (HA 2026.11.3, `pytest-homeassistant` 2026.11.3, Probatio 0.13.0). Elles correspondent toutes à l'analyse :
+- `websocket_command` accepte `All(Schema, ...)` et étend le premier validateur avec le schéma de base ;
+- `async_response` lance une tâche avec `eager_start=True` ;
+- `send_error` accepte un code libre ;
+- `connection.subscriptions` est vidé par `async_handle_close`, et `unsubscribe_events` répond `not_found` pour un id inconnu ;
+- `async_loaded_entries`, `OptionsFlow.config_entry` et `OptionsFlowManager.async_finish_flow` (aucun rechargement pour un `OptionsFlow` simple) sont conformes ;
+- `SelectSelector` existe, et aucun sélecteur d'utilisateur n'est disponible ;
+- `User.is_admin` et `User.system_generated` sont conformes ;
+- les fixtures `hass_ws_client` et `hass_supervisor_user`, ainsi que `CLIENT_ID` et `MockUser` dans `pytest_homeassistant.common`, sont conformes.
+
+Deux précisions :
+- **Le paquet `voluptuous` 0.16.0 est bien installé**, contrairement à ce que disent la section 5.4 et le risque R1. Il est tiré par `annotatedyaml` et `hass-nabucasa`. Cela ne change rien : `import homeassistant` remplace `voluptuous` dans `sys.modules` par la couche de Probatio. On l'a vérifié : `vol.Invalid` est `probatio.error.Invalid`, et les erreurs portent `path` et `code`. Les modules de l'intégration importent `homeassistant` avant `voluptuous`.
+- Un utilisateur système (le Supervisor) n'accepte qu'un jeton de rafraîchissement sans `client_id`. L'outil de test `jeton()` en tient compte.
+
+### 9.2 Écarts par rapport au plan
+
+| # | Écart | Raison |
+|---|---|---|
+| E1 | `Collection` a une sixième valeur, `recurrence`. Les écritures des règles de récurrence publient donc aussi leurs changements, mais `websocket.py` ne les transmet pas aux clients, et un lot qui ne contient que des règles ne produit aucun événement. | CA19 et le test 6.8 demandent que **toutes** les écritures du gestionnaire passent par `_publier`, y compris `async_*_recurrence`. L'instantané ne contient pas les règles, puisque leurs commandes relèvent de P3. |
+| E2 | `KanbanStore._async_migrate_func` relit les données migrées (`KanbanManager.verifier_donnees`) avant de les rendre à HA. | HA réécrit le fichier juste après la migration. Comme tout fichier 1.1 passe désormais par l'étape 1.1 → 1.2, un fichier illisible aurait été réécrit en 1.2 avant d'être refusé. Avec cette relecture, il reste intact : c'est la garantie de P1-a, couverte par `test_donnees_illisibles_refusees`. |
+| E3 | `groupe/modifier` et `projet/modifier` exigent au moins un champ (« aucun champ à modifier »), comme `ticket/modifier`, `membre/modifier` et `reglages/modifier`. | Cohérence. Une modification vide publierait un changement sans objet. |
+| E4 | `membre/creer` et `membre/modifier` contrôlent le droit de gestion **avant** l'attente `hass.auth.async_get_user`, puis de nouveau après. Rien n'est attendu entre le second contrôle et l'écriture. | Sans le premier contrôle, un compte non administrateur pourrait savoir si un compte HA existe (`invalid_format` ou `unauthorized`). Le second contrôle respecte l'invariant de CA18. |
+| E5 | Les schémas bornent aussi `couleur`, `icone`, `person` et `prenom` (200 caractères) ainsi que `avatar` (2 000 caractères). Le plan prévoyait un simple `str` pour certains d'entre eux. | Taille des messages bornée. Le format reste contrôlé par `models.py`. |
+| E6 | Une `KanbanError` qui n'est pas dans la table 5.5 sort en `conflict`. | CA13 : aucune erreur de l'intégration ne doit sortir en `home_assistant_error`. Ce cas n'est pas attendu dans une commande (`VersionStockageIncompatible`). |
+| E7 | Un écran partagé sans `au_nom_de` qui tente une action réservée aux parents (valider, modifier…) reçoit le message « choisissez d'abord l'enfant ». | C'est le message prévu par CL9 pour toute écriture de l'écran, même si l'enfant n'aurait pas ce droit non plus. Le code reste `unauthorized`. |
+| E8 | Pour un enfant, tout champ présent hors de la liste permise est refusé à la création, même avec la valeur `null` (par exemple `attente: null`). | Lecture littérale de CL10 (« tout autre champ présent »). |
+| E9 | CL21 : le champ `id` n'est pas testé comme champ de ticket. | Dans un message WebSocket, `id` est l'identifiant du message, et le client de test l'écrase. Les autres champs gérés par l'intégration sont testés. |
+
+### 9.3 Tests de P1-a adaptés
+
+Ils ne sont adaptés que là où le format change :
+- `test_premier_demarrage` lit `const.STORAGE_MINOR_VERSION`, qui vaut 2 ;
+- `test_migration_appliquee` ajoute une étape fictive vers 1.3 après l'étape réelle vers 1.2 ;
+- `test_chaque_mutation_est_ecrite` crée le ticket avant d'archiver son projet, car CL17 interdit désormais l'inverse ;
+- `test_manifeste` attend la version `0.2.0` ;
+- `test_traductions` couvre aussi la section `options`.
+
+### 9.4 Non vérifié localement
+
+- **hassfest** ne tourne qu'en CI. Le manifeste ne déclare aucune dépendance : `websocket_api` fait partie des composants que hassfest autorise sans déclaration, et `async_register_command` crée lui-même ses données. `CONFIG_SCHEMA` est défini, puisque l'intégration a un `async_setup`. Les traductions du flux d'options suivent le schéma `options.step.init.{title, description, data, data_description}`.
+- Les tests ont tourné sous Windows avec les contournements de `outils/windows/`. La CI Linux fait foi.
