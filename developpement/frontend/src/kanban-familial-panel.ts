@@ -403,6 +403,14 @@ export class KanbanFamilialPanel extends LitElement {
   private _majEtat(etat: EtatTableau): void {
     const ancien = this._etat;
     this._etat = etat;
+    if (
+      ancien &&
+      (ancien.moi.profil !== etat.moi.profil || ancien.moi.membre_id !== etat.moi.membre_id)
+    ) {
+      // Liaison changée : la disponibilité de « Mes tâches » (bandeau) est
+      // recalculée, la vue courante de l'utilisateur est gardée.
+      this._bandeau = vueDeDepart(etat.moi, etat).bandeau;
+    }
     if (etat.moi.profil === "ecran") this._ecran.verifier(etat);
     else if (this._enfant) this._ecran.oublier();
     const glisse = this._glisse;

@@ -13,7 +13,7 @@ import {
   PARENT_A,
   ticket,
 } from "./outils/donnees.ts";
-import { monterPanneau, nettoyer, texte } from "./outils/monter.ts";
+import { monterPanneau, nettoyer, stabiliser, texte, tous } from "./outils/monter.ts";
 
 afterEach(nettoyer);
 
@@ -73,5 +73,43 @@ describe("vue de départ", () => {
     const { racine } = await monterPanneau({ instantane: instantane({ moi: MOI_LECTEUR }) });
     expect(racine.querySelector("kf-barre-filtres")).not.toBeNull();
     expect(texte(racine.querySelector(".bandeau"))).toContain("Lecture seule");
+  });
+});
+
+describe("moi change en cours de route (relecture, tour 1)", () => {
+  const relireMoi = async (monte: Awaited<ReturnType<typeof monterPanneau>>, moi: typeof MOI_PARENT) => {
+    // Un membre change : le client relit moi par kanban_familial/tableau.
+    monte.connexion.emettreChangements([
+      { collection: "membre", action: "modifie", id: PARENT_A, objet: instantane().membres[0] },
+    ]);
+    await stabiliser(monte.panneau);
+    const index = monte.connexion.enAttente.findIndex((x) => x.message.type === "kanban_familial/tableau");
+    monte.connexion.resoudre(instantane({ moi }), index);
+    await stabiliser(monte.panneau);
+  };
+
+  const options = (racine: ShadowRoot) =>
+    tous<HTMLOptionElement>(racine, "select.liste-vues option").map((o) => o.value);
+  const bandeaux = (racine: ShadowRoot) => tous(racine, ".bandeau").map(texte).join(" ");
+
+  it("parent délié : bandeau « sans membre », « Mes tâches » retiré, vue gardée", async () => {
+    const monte = await monterPanneau({ narrow: true, instantane: instantane() });
+    monte.panneau["_choisirOnglet"]("globale");
+    await stabiliser(monte.panneau);
+    expect(options(monte.racine)).toContain("mes-taches");
+    await relireMoi(monte, MOI_ADMIN);
+    expect(bandeaux(monte.racine)).toContain("« Mes tâches » n'est pas disponible");
+    expect(options(monte.racine)).not.toContain("mes-taches");
+    expect(monte.panneau["_vue"]?.type).toBe("globale");
+  });
+
+  it("administrateur lié ensuite : « Mes tâches » proposé, bandeau retiré, vue gardée", async () => {
+    const monte = await monterPanneau({ narrow: true, instantane: instantane({ moi: MOI_ADMIN }) });
+    expect(bandeaux(monte.racine)).toContain("« Mes tâches » n'est pas disponible");
+    expect(options(monte.racine)).not.toContain("mes-taches");
+    await relireMoi(monte, MOI_PARENT);
+    expect(options(monte.racine)).toContain("mes-taches");
+    expect(bandeaux(monte.racine)).not.toContain("« Mes tâches » n'est pas disponible");
+    expect(monte.panneau["_vue"]?.type).toBe("globale");
   });
 });
