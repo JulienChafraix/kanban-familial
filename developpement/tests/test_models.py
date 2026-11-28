@@ -211,10 +211,10 @@ def test_groupe_par_defaut_sans_liste_de_membres() -> None:
     groupe = Groupe.from_dict(
         {"id": "enfants", "nom": "Enfants", "regle_auto": "enfant", "membres": ["x"]}
     )
-    assert groupe.membres == []
+    assert groupe.membres == ()
     assert "membres" not in groupe.as_dict()
     libre = Groupe.from_dict({"id": "g", "nom": "G", "membres": ["a", "b", "a"]})
-    assert libre.membres == ["a", "b"]
+    assert libre.membres == ("a", "b")
     assert libre.as_dict()["membres"] == ["a", "b"]
 
 

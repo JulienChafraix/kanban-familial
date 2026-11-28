@@ -331,6 +331,17 @@ def _hhmm(valeur: time | None) -> str | None:
     return None if valeur is None else valeur.strftime("%H:%M")
 
 
+def _figer(objet: Any, *champs: str) -> None:
+    """Convertit en tuples les champs listes d'une dataclass gelée.
+
+    Les objets renvoyés par le gestionnaire sont ses objets internes : une
+    liste modifiable en place (``ticket.assignes.append(...)``) contournerait
+    la validation et l'écriture.
+    """
+    for champ in champs:
+        object.__setattr__(objet, champ, tuple(getattr(objet, champ)))
+
+
 # ---------------------------------------------------------------------------
 # Classes du modèle
 # ---------------------------------------------------------------------------
@@ -392,7 +403,11 @@ class Groupe:
     id: str
     nom: str
     regle_auto: RegleAuto | None = None
-    membres: list[str] = field(default_factory=list)
+    membres: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        """Fige les listes en tuples."""
+        _figer(self, "membres")
 
     @classmethod
     def from_dict(cls, d: Mapping[str, Any]) -> Self:
@@ -404,7 +419,7 @@ class Groupe:
             id=_identifiant(d.get("id")),
             nom=_texte(d.get("nom"), "nom"),
             regle_auto=regle_auto,
-            membres=[]
+            membres=()
             if regle_auto is not None
             else _liste_ids(d.get("membres"), "membres", retirer_doublons=True),
         )
@@ -519,11 +534,11 @@ class Ticket:
     description: str = ""
     projet: str
     statut: Statut = Statut.A_FAIRE
-    assignes: list[str] = field(default_factory=list)
+    assignes: tuple[str, ...] = ()
     groupe: str | None = None
     priorite: Priorite = Priorite.NORMALE
     echeance: Echeance | None = None
-    etiquettes: list[str] = field(default_factory=list)
+    etiquettes: tuple[str, ...] = ()
     attente: Attente | None = None
     ordre: float
     recurrence_id: str | None = None
@@ -532,6 +547,10 @@ class Ticket:
     cree_le: datetime
     maj_le: datetime
     fait_le: datetime | None = None
+
+    def __post_init__(self) -> None:
+        """Fige les listes en tuples."""
+        _figer(self, "assignes", "etiquettes")
 
     @classmethod
     def from_dict(cls, d: Mapping[str, Any]) -> Self:
@@ -610,7 +629,11 @@ class QuiRecurrence:
 
     mode: ModeQui
     # Ordre de rotation pour tour_de_role.
-    membres: list[str] = field(default_factory=list)
+    membres: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        """Fige les listes en tuples."""
+        _figer(self, "membres")
 
     @classmethod
     def lire(cls, valeur: Any, champ: str = "qui") -> Self:
@@ -670,9 +693,13 @@ class ModeleTicket:
     projet: str
     description: str = ""
     priorite: Priorite = Priorite.NORMALE
-    etiquettes: list[str] = field(default_factory=list)
+    etiquettes: tuple[str, ...] = ()
     groupe: str | None = None
     heure: time | None = None
+
+    def __post_init__(self) -> None:
+        """Fige les listes en tuples."""
+        _figer(self, "etiquettes")
 
     @classmethod
     def lire(cls, valeur: Any, champ: str = "modele") -> Self:

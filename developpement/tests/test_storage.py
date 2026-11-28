@@ -192,7 +192,7 @@ async def test_aller_retour_types_natifs(
     assert ticket.echeance.heure == time(16, 15)
     assert ticket.attente is not None
     assert ticket.attente.relance_le == date(2026, 12, 20)
-    assert ticket.etiquettes == ["cuisine", "école"]
+    assert ticket.etiquettes == ("cuisine", "école")
     assert ticket.cree_le.tzinfo is not None
     assert nouveau.projet("ecole").nom == "École"
     assert nouveau.groupe("equipe_vaisselle").nom == "Équipe vaisselle"

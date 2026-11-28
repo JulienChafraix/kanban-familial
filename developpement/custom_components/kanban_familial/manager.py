@@ -228,6 +228,18 @@ class KanbanManager:
             if ident not in self._membres:
                 raise ErreurValidation(f"{champ} : membre inconnu {ident}", champ)
 
+    def _ids_membres_pris(self) -> set[str]:
+        """Ids de membre à ne pas attribuer : membres actuels et ``cree_par``.
+
+        ``cree_par`` est gardé comme trace après la suppression d'un membre :
+        redonner son id à un nouveau membre lui ferait hériter des tickets et
+        des règles de l'ancien (et des droits qui en découleront en d03).
+        """
+        pris = set(self._membres)
+        pris.update(t.cree_par for t in self._tickets.values() if t.cree_par)
+        pris.update(r.cree_par for r in self._recurrences.values() if r.cree_par)
+        return pris
+
     def _verifier_reference(
         self, collection: Mapping[str, Any], ident: str | None, champ: str
     ) -> None:
@@ -344,7 +356,7 @@ class KanbanManager:
             }
         )
         membre = dataclasses.replace(
-            brouillon, id=self._slug_unique(brouillon.prenom, self._membres)
+            brouillon, id=self._slug_unique(brouillon.prenom, self._ids_membres_pris())
         )
         self._verifier_membre(membre)
         self._membres[membre.id] = membre
@@ -374,18 +386,19 @@ class KanbanManager:
             if membre_id in ticket.assignes:
                 self._tickets[ticket.id] = dataclasses.replace(
                     ticket,
-                    assignes=[i for i in ticket.assignes if i != membre_id],
+                    assignes=tuple(i for i in ticket.assignes if i != membre_id),
                     maj_le=maintenant,
                 )
         for groupe in list(self._groupes.values()):
             if membre_id in groupe.membres:
                 self._groupes[groupe.id] = dataclasses.replace(
-                    groupe, membres=[i for i in groupe.membres if i != membre_id]
+                    groupe, membres=tuple(i for i in groupe.membres if i != membre_id)
                 )
         for regle in list(self._recurrences.values()):
             if membre_id in regle.qui.membres:
                 qui = dataclasses.replace(
-                    regle.qui, membres=[i for i in regle.qui.membres if i != membre_id]
+                    regle.qui,
+                    membres=tuple(i for i in regle.qui.membres if i != membre_id),
                 )
                 self._recurrences[regle.id] = dataclasses.replace(
                     regle,

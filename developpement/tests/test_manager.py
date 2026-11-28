@@ -176,11 +176,11 @@ async def test_groupe_libre(manager: KanbanManager) -> None:
     )
     assert groupe.id == "courses"
     assert groupe.regle_auto is None
-    assert groupe.membres == [enfant.id, parent.id]
+    assert groupe.membres == (enfant.id, parent.id)
     assert _ids(manager.membres_du_groupe(groupe.id)) == [enfant.id, parent.id]
 
     groupe = await manager.async_modifier_groupe(groupe.id, membres=[parent.id])
-    assert groupe.membres == [parent.id]
+    assert groupe.membres == (parent.id,)
     with pytest.raises(ErreurValidation):
         await manager.async_modifier_groupe(groupe.id, membres=["inconnu"])
     with pytest.raises(ErreurValidation):
@@ -250,11 +250,11 @@ async def test_ticket_valeurs_par_defaut(
     assert ticket.projet == "quotidien"
     assert ticket.description == ""
     assert ticket.statut is Statut.A_FAIRE
-    assert ticket.assignes == []
+    assert ticket.assignes == ()
     assert ticket.groupe is None
     assert ticket.priorite is Priorite.NORMALE
     assert ticket.echeance is None
-    assert ticket.etiquettes == []
+    assert ticket.etiquettes == ()
     assert ticket.attente is None
     assert ticket.ordre == 1.0
     assert ticket.recurrence_id is None
@@ -343,11 +343,11 @@ async def test_etiquettes_nettoyees(manager: KanbanManager) -> None:
     ticket = await manager.async_creer_ticket(
         "Courses", "quotidien", etiquettes=[" lait ", "pain", "lait"]
     )
-    assert ticket.etiquettes == ["lait", "pain"]
+    assert ticket.etiquettes == ("lait", "pain")
     ticket = await manager.async_modifier_ticket(
         ticket.id, etiquettes=["pain ", " œufs", "pain"]
     )
-    assert ticket.etiquettes == ["pain", "œufs"]
+    assert ticket.etiquettes == ("pain", "œufs")
 
 
 async def test_maj_le_avance(
@@ -441,7 +441,7 @@ async def test_ticket_assignes_et_groupe(
         groupe="enfants",
         echeance={"date": "2026-12-01"},
     )
-    assert ticket.assignes == ["enfant_1"]
+    assert ticket.assignes == ("enfant_1",)
     assert ticket.groupe == "enfants"
     assert ticket.echeance is not None and ticket.echeance.heure is None
 
@@ -473,7 +473,7 @@ async def test_creer_regle_sans_generer(
         cree_par="parent_a",
     )
     assert len(regle.id) == 32
-    assert regle.qui.membres == ["enfant_2", "enfant_1"]
+    assert regle.qui.membres == ("enfant_2", "enfant_1")
     assert regle.derniere_occurrence == 0
     assert regle.active is True
     assert regle.fin.date == date(2027, 6, 30)
@@ -622,18 +622,82 @@ async def test_supprimer_membre_nettoie(
 
     with pytest.raises(ElementIntrouvable):
         manager.membre("enfant_1")
-    assert manager.ticket(ticket.id).assignes == ["parent_a"]
+    assert manager.ticket(ticket.id).assignes == ("parent_a",)
     assert manager.ticket(ticket.id).cree_par == "enfant_1"
-    assert manager.groupe(groupe.id).membres == ["enfant_2"]
-    assert manager.recurrence(regle.id).qui.membres == ["enfant_2"]
+    assert manager.groupe(groupe.id).membres == ("enfant_2",)
+    assert manager.recurrence(regle.id).qui.membres == ("enfant_2",)
     assert manager.recurrence(regle.id).active is True
     # Une rotation vidée désactive la règle, qui reste lisible au rechargement.
-    assert manager.recurrence(seul.id).qui.membres == []
+    assert manager.recurrence(seul.id).qui.membres == ()
     assert manager.recurrence(seul.id).active is False
     assert "enfant_1" not in hass_storage[STORAGE_KEY]["data"]["membres"]
     assert _ids(manager.membres_du_groupe("enfants")) == ["enfant_2"]
 
     # Le ticket reste modifiable malgré un cree_par qui n'existe plus.
+    await manager.async_modifier_ticket(ticket.id, titre="Vaisselle du soir")
+
+
+@pytest.mark.parametrize("auteur_de", ["ticket", "recurrence"])
+async def test_id_de_membre_supprime_non_reattribue(
+    manager: KanbanManager, famille: dict[str, Any], auteur_de: str
+) -> None:
+    """Un nouveau membre de même prénom n'hérite pas du cree_par d'un ancien."""
+    if auteur_de == "ticket":
+        cree = await manager.async_creer_ticket("Ranger", "maison", cree_par="enfant_1")
+        auteur = lambda: manager.ticket(cree.id).cree_par  # noqa: E731
+    else:
+        cree = await manager.async_creer_recurrence(
+            "FREQ=DAILY",
+            "2026-12-01",
+            {"mode": "ensemble"},
+            {"titre": "Ranger", "projet": "maison"},
+            cree_par="enfant_1",
+        )
+        auteur = lambda: manager.recurrence(cree.id).cree_par  # noqa: E731
+    await manager.async_supprimer_membre("enfant_1")
+
+    nouveau = await manager.async_creer_membre("Enfant 1", "enfant", "#123456")
+
+    assert nouveau.id == "enfant_1_2"
+    assert auteur() == "enfant_1"
+    # Sans trace dans cree_par, l'id libéré peut resservir.
+    await manager.async_supprimer_membre("enfant_2")
+    assert (await manager.async_creer_membre("Enfant 2", "enfant", "#654321")).id == (
+        "enfant_2"
+    )
+
+
+async def test_objets_renvoyes_non_modifiables(
+    manager: KanbanManager, hass_storage: dict[str, Any], famille: dict[str, Any]
+) -> None:
+    """Les listes des objets renvoyés ne se modifient pas en place."""
+    groupe = await manager.async_creer_groupe("Vaisselle", ["enfant_1"])
+    regle = await manager.async_creer_recurrence(
+        "FREQ=DAILY",
+        "2026-12-01",
+        {"mode": "tour_de_role", "membres": ["enfant_1"]},
+        {"titre": "Vaisselle", "projet": "quotidien", "etiquettes": ["cuisine"]},
+    )
+    ticket = await manager.async_creer_ticket(
+        "Vaisselle", "quotidien", assignes=["enfant_1"], etiquettes=["cuisine"]
+    )
+    avant = manager._serialiser()
+
+    for liste in (
+        manager.ticket(ticket.id).assignes,
+        manager.ticket(ticket.id).etiquettes,
+        manager.groupe(groupe.id).membres,
+        manager.recurrence(regle.id).qui.membres,
+        manager.recurrence(regle.id).modele.etiquettes,
+    ):
+        assert isinstance(liste, tuple)
+        with pytest.raises(AttributeError):
+            liste.append("fantome")  # type: ignore[attr-defined]
+
+    assert manager._serialiser() == avant
+    assert hass_storage[STORAGE_KEY]["data"]["tickets"][ticket.id]["assignes"] == [
+        "enfant_1"
+    ]
     await manager.async_modifier_ticket(ticket.id, titre="Vaisselle du soir")
 
 
