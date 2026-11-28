@@ -1151,3 +1151,45 @@ Aucune autre question n'est bloquante : les autres choix sont des hypothèses de
 **Outils frontend**
 - Lit, licence BSD-3-Clause (`packages/lit/package.json`) : https://github.com/lit/lit/blob/main/packages/lit/package.json
 - Vite 8 (Rolldown), annonce du 12/03/2026 : https://vite.dev/blog/announcing-vite8 ; Vite 8.1 : https://vite.dev/blog/announcing-vite8-1 ; maturité du minificateur de Rolldown : https://theregister.com/2026/03/16/vite_8_rolldown
+
+---
+
+## 17. Écarts constatés au développement (28/11/2026)
+
+### 17.1 Écarts au plan, et pourquoi
+
+| # | Analyse | Réalisé | Raison |
+|---|---|---|---|
+| E1 | Chaque composant `kf-*` a sa racine d'ombre (3.5) | Les composants `kf-*` rendent **dans la racine d'ombre du panneau** (`ElementLeger`, `createRenderRoot` = l'élément). Seul `kanban-familial-panel` a une racine d'ombre, avec tous les styles (`theme.ts`). | Une seule racine : le contrôleur de glissement relève zones et cartes par un simple `querySelectorAll`, les tests interrogent une seule racine, et les styles ne sont déclarés qu'une fois. L'encapsulation vis-à-vis de HA reste assurée par la racine du panneau. |
+| E2 | Arborescence 4.1 | Fichiers ajoutés : `composants/contexte.ts` (contexte partagé et actions), `composants/element-leger.ts`, `composants/dialogue.ts` (ouverture des `<dialog>`, repli jsdom), `composants/kf-menu-vues.ts` (le menu « Vues » est un petit dialogue à part, pas un bloc de `kf-entete`) ; `test/outils/monter.ts` et `test/outils/glisser.ts`. | Lisibilité ; même comportement. |
+| E3 | TypeScript, « dernière version » | **TypeScript 6.0.3**, pas 7.0.2 (dernière au 28/11/2026) | `typescript-eslint` 8.74 exige TypeScript `<6.1`. |
+| E4 | Script `demo` : `vite --open /demo/` | `vite --port 5173 --strictPort`, sans ouvrir de navigateur ; la page est sur http://localhost:5173/demo/ | Port fixe demandé ; pas de lancement de navigateur depuis un script. |
+| E5 | `vite.config.ts` | Chemins relatifs au dossier `frontend/` (les scripts npm y tournent), sans `node:url` | Évite la dépendance `@types/node` pour typer la configuration. |
+| E6 | Minification | `build.rolldownOptions.output.minify: true` en plus de `build.minify` | En mode bibliothèque au format `es`, Vite ne retire pas les espaces. Bundle de 125,7 Ko, déterministe (17.3). |
+| E7 | Grille : `align-items: start` (maquette) | `align-items: stretch` : les cinq colonnes ont la hauteur de la plus longue | Constaté sur la démonstration : on ne pouvait pas déposer sous la dernière carte d'une colonne courte. |
+| E8 | Paramètres d'URL de la démonstration (11) | En plus : `enfant` (enfant déjà choisi sur l'écran partagé), `onglet` (colonne sur téléphone), `ouvrir` (`attente`, `apercu`, `refus`, `menu`), `projet`, `regrouper`, `narrow`, et le scénario `hors-ligne` (coupure sans retour). Disposition téléphone de la démo : largeur ≤ 870 px, comme `narrow` dans HA. | Rendre chaque capture accessible par une seule URL. |
+| E9 | Client : nouvel essai après un échec d'abonnement | Si l'échec est une **perte de connexion** (code 3), le client attend `ready` au lieu de programmer un essai ; nouvel état `session_expiree` pour `reconnect-error`. | Éviter deux abonnements simultanés (minuterie et `ready`). |
+| E10 | « Déplacer vers… », « Go », « Fini » | Ordre omis : le serveur place le ticket en fin de colonne (`_fin_de_colonne`). | Pas de position visée pour ces actions. |
+| E11 | « Je le rends » | Affiché sur les cartes de l'acteur dans son propre couloir (vue par personne), dans la liste du téléphone et dans l'aperçu. | Les « propres tickets » de l'acteur, comme le prévoit 5.5. |
+| E12 | En retard : « En retard · 12 nov. » | L'heure est ajoutée si elle existe (« En retard · 28 nov. à 18:00 ») | Un ticket du jour dont l'heure est passée serait sinon peu clair. |
+| E13 | Idée sans auteur (écran partagé, admin non lié) | « Idée proposée » au lieu de « Proposée par X » | `cree_par` est nul. |
+| E14 | Plan de tests 10.2 | Deux tests Python de plus dans `test_panneau.py` : bundle autonome (aucun `import`, ni CDN, ni source map, ni chemin absolu, LF) et présence de l'avis BSD de Lit (CA6, CA8). Le glisser-déposer est aussi testé de bout en bout dans jsdom, par des événements de pointeur et des rectangles simulés. | Couvrir CA6 et CA8 par un test, et le contrôleur au-delà des fonctions pures. |
+| E15 | Nombres des colonnes en mode couloirs | Ils comptent les tickets distincts présents dans les couloirs (sans les tickets « à prendre », qui sont dans leurs blocs). | Constaté sur la démonstration. |
+| E16 | `README.md` à la racine | Mis à jour : il disait encore « le code n'est pas encore commencé ». | Plan technique, étape 15. |
+
+### 17.2 Vérifications
+
+- `npm ci`, `npm run lint`, `npm run typecheck`, `npm test` (19 fichiers, 197 tests) et `npm run build` passent sous Windows (Node 26.13.0, npm 11.20.0).
+- `package-lock.json` régénéré depuis un dossier propre : il contient `@rolldown/binding-linux-x64-gnu` et `lightningcss-linux-x64-gnu` (R2).
+- pytest : 652 tests passent sous Windows (`-p shim_windows_pytest`) ; ruff propre.
+- Glisser-déposer à la souris essayé dans un vrai Chromium (navigateur intégré, page de démonstration) : la carte change de colonne et la commande est appliquée.
+
+### 17.3 Reproductibilité du bundle
+
+- Deux constructions de suite : même SHA-256 (`81b0ef79…5eb4`).
+- Construction depuis une copie propre placée ailleurs sur le disque (`npm ci`, autre chemin absolu) : même SHA-256. Aucun chemin, aucune date, aucun CR dans le bundle (vérifié aussi par `test_bundle_autonome`).
+- **Non vérifié localement :** l'identité avec une construction Linux. C'est le job `frontend` de la CI qui le vérifie ; en cas d'écart, il dépose le bundle construit en artefact.
+
+### 17.4 Non vérifié
+
+En plus de la section 14 : le job `hassfest` (lancé seulement en CI), la construction sous Linux (17.3), le défilement automatique pendant un glissement (non testé dans jsdom, qui ne fait pas de mise en page) et les captures de la section 11, que l'orchestrateur prend sur la page de démonstration.
