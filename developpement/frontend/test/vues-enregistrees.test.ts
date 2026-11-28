@@ -87,7 +87,7 @@ describe("stockage", () => {
     const c = new FausseConnexion();
     c.reponses["frontend/get_user_data"] = () => ({ value: { version: 1, vues: [vue()] } });
     const s = new StockageVues(c, memoire());
-    expect((await s.charger()).map((v) => v.id)).toEqual(["v1"]);
+    expect((await s.charger())?.map((v) => v.id)).toEqual(["v1"]);
     expect(c.envoyes[0]).toEqual({ type: "frontend/get_user_data", key: CLE_VUES });
     expect(await s.enregistrer([vue({ epinglee: true })])).toBe(true);
     expect(c.envoyes[1]).toEqual({
@@ -107,11 +107,36 @@ describe("stockage", () => {
     const local = memoire();
     local.setItem(CLE_VUES, JSON.stringify({ version: 1, vues: [vue({ id: "locale" })] }));
     const s = new StockageVues(c, local);
-    expect((await s.charger()).map((v) => v.id)).toEqual(["locale"]);
+    expect((await s.charger())?.map((v) => v.id)).toEqual(["locale"]);
     expect(s.local).toBe(true);
     expect(await s.enregistrer([vue({ id: "nouvelle" })])).toBe(true);
     expect(JSON.parse(local.getItem(CLE_VUES) ?? "{}").vues[0].id).toBe("nouvelle");
     expect(c.envoyes.filter((m) => m.type === "frontend/set_user_data")).toHaveLength(0);
+  });
+
+  it("erreur passagère à la lecture : pas de repli local, rien n'est écrasé", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const c = new FausseConnexion();
+    let echec = true;
+    c.reponses["frontend/get_user_data"] = () => {
+      if (echec) throw { type: "result", success: false, error: { code: 3, message: "Connection lost" } };
+      return { value: { version: 1, vues: [vue({ id: "serveur" })] } };
+    };
+    const local = memoire();
+    local.setItem(CLE_VUES, JSON.stringify({ version: 1, vues: [vue({ id: "locale" })] }));
+    const s = new StockageVues(c, local);
+    expect(await s.charger()).toBeNull();
+    expect(s.local).toBe(false);
+    expect(s.charge).toBe(false);
+    // Tant que la liste n'est pas lue, on n'écrit rien (ni serveur ni localStorage).
+    expect(await s.enregistrer([vue({ id: "nouvelle" })])).toBe(false);
+    expect(c.envoyes.filter((m) => m.type === "frontend/set_user_data")).toHaveLength(0);
+    expect(JSON.parse(local.getItem(CLE_VUES) ?? "{}").vues[0].id).toBe("locale");
+    // Lecture suivante réussie.
+    echec = false;
+    expect((await s.charger())?.map((v) => v.id)).toEqual(["serveur"]);
+    expect(s.charge).toBe(true);
+    expect(await s.enregistrer([vue({ id: "nouvelle" })])).toBe(true);
   });
 
   it("écriture refusée : faux (« Vue non enregistrée. »)", async () => {
@@ -188,6 +213,62 @@ describe("menu Vues du panneau", () => {
     const onglets = tous(racine, ".onglets-vues button").map(texte);
     expect(onglets).toContain("Épinglée");
     expect(onglets).not.toContain("Autre");
+  });
+
+  it("enregistrer avant la fin de la lecture attend la liste du serveur", async () => {
+    const connexion = new FausseConnexion();
+    delete connexion.reponses["frontend/get_user_data"];
+    const { panneau, racine } = await monterPanneau({ connexion, instantane: instantane() });
+    bouton(racine.querySelector("kf-entete") as Element, "Vues")?.click();
+    await stabiliser(panneau);
+    const menu = racine.querySelector("kf-menu-vues") as HTMLElement;
+    const champ = menu.querySelector("input[name=nom]") as HTMLInputElement;
+    champ.value = "Nouvelle";
+    champ.dispatchEvent(new Event("input"));
+    menu.querySelector("form")?.dispatchEvent(new Event("submit", { cancelable: true }));
+    await stabiliser(panneau);
+    expect(connexion.envoyes.filter((m) => m.type === "frontend/set_user_data")).toHaveLength(0);
+    const index = connexion.enAttente.findIndex((x) => x.message.type === "frontend/get_user_data");
+    expect(index).toBeGreaterThanOrEqual(0);
+    connexion.resoudre({ value: { version: 1, vues: [vue({ id: "existante", nom: "Existante" })] } }, index);
+    await stabiliser(panneau);
+    const ecrit = connexion.envoyes.filter((m) => m.type === "frontend/set_user_data").at(-1);
+    expect((ecrit?.value as { vues: VueEnregistree[] }).vues.map((v) => v.nom)).toEqual(["Existante", "Nouvelle"]);
+  });
+
+  it("lecture en échec passager : vues relues à ready", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const connexion = new FausseConnexion();
+    let echec = true;
+    connexion.reponses["frontend/get_user_data"] = () => {
+      if (echec) throw { code: "home_assistant_error", message: "x" };
+      return { value: { version: 1, vues: [vue({ nom: "Relue", epinglee: true })] } };
+    };
+    const { panneau, racine } = await monterPanneau({ connexion, instantane: instantane() });
+    expect(tous(racine, ".onglets-vues button").map(texte)).not.toContain("Relue");
+    echec = false;
+    connexion.declencher("ready");
+    await stabiliser(panneau);
+    expect(tous(racine, ".onglets-vues button").map(texte)).toContain("Relue");
+  });
+
+  it("enregistrer alors que la liste reste illisible : refusé, rien n'est écrasé", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const connexion = new FausseConnexion();
+    connexion.reponses["frontend/get_user_data"] = () => {
+      throw { code: "home_assistant_error", message: "x" };
+    };
+    const { panneau, racine } = await monterPanneau({ connexion, instantane: instantane() });
+    bouton(racine.querySelector("kf-entete") as Element, "Vues")?.click();
+    await stabiliser(panneau);
+    const menu = racine.querySelector("kf-menu-vues") as HTMLElement;
+    const champ = menu.querySelector("input[name=nom]") as HTMLInputElement;
+    champ.value = "Nouvelle";
+    champ.dispatchEvent(new Event("input"));
+    menu.querySelector("form")?.dispatchEvent(new Event("submit", { cancelable: true }));
+    await stabiliser(panneau);
+    expect(texte(menu.querySelector(".erreur"))).toBe("Vue non enregistrée.");
+    expect(connexion.envoyes.filter((m) => m.type === "frontend/set_user_data")).toHaveLength(0);
   });
 
   it("le menu est absent sur l'écran partagé", async () => {

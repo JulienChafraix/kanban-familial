@@ -3,6 +3,7 @@
  * frontend/get_user_data et frontend/set_user_data, repli sur localStorage.
  */
 import type { Connexion } from "../api/connexion.ts";
+import { codeErreur } from "../api/erreurs.ts";
 import { textes } from "../textes.ts";
 import type { EtatTableau } from "./tableau.ts";
 import type { Regroupement, TypeVue, Vue } from "./vues.ts";
@@ -129,9 +130,16 @@ export function ouvrirVue(v: VueEnregistree, etat: EtatTableau): Vue {
   };
 }
 
-/** Lecture et écriture des vues : user_data de HA, ou localStorage en repli. */
+/**
+ * Lecture et écriture des vues : user_data de HA, ou localStorage en repli
+ * quand HA ne connaît pas la commande (unknown_command). Une erreur
+ * passagère (coupure, erreur du serveur) ne bascule pas en local : la liste
+ * reste « non lue » et aucune écriture ne part, pour ne pas écraser les vues
+ * du serveur avec une liste incomplète.
+ */
 export class StockageVues {
   private _local = false;
+  private _charge = false;
 
   constructor(
     private readonly connexion: Connexion | null,
@@ -143,7 +151,13 @@ export class StockageVues {
     return this._local;
   }
 
-  async charger(): Promise<VueEnregistree[]> {
+  /** Vrai une fois la liste lue (serveur ou localStorage). */
+  get charge(): boolean {
+    return this._charge;
+  }
+
+  /** Liste lue, ou null si la lecture a échoué de façon passagère. */
+  async charger(): Promise<VueEnregistree[] | null> {
     if (this.connexion) {
       try {
         const r = await this.connexion.sendMessagePromise<{ value?: unknown }>({
@@ -151,17 +165,24 @@ export class StockageVues {
           key: CLE_VUES,
         });
         this._local = false;
+        this._charge = true;
         return lireDonnees(r?.value);
       } catch (erreur) {
+        if (codeErreur(erreur) !== "unknown_command") {
+          console.warn("Kanban familial : vues non lues", erreur);
+          return null;
+        }
         console.warn("Kanban familial : vues lues dans localStorage", erreur);
       }
     }
     this._local = true;
+    this._charge = true;
     return this._chargerLocal();
   }
 
   /** Renvoie faux si l'écriture a échoué (« Vue non enregistrée. »). */
   async enregistrer(vues: readonly VueEnregistree[]): Promise<boolean> {
+    if (!this._charge) return false;
     const valeur = ecrireDonnees(vues);
     if (!this._local && this.connexion) {
       try {

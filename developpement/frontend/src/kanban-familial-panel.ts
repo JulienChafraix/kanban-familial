@@ -176,6 +176,8 @@ export class KanbanFamilialPanel extends LitElement {
   private _connexion: Connexion | null = null;
   private _client: ClientKanban | null = null;
   private _stockage: StockageVues | null = null;
+  /** Lecture des vues en cours : une écriture l'attend. */
+  private _chargementVues: Promise<void> = Promise.resolve();
   private _intervalle: ReturnType<typeof setInterval> | null = null;
   private _observateurTaille: ResizeObserver | null = null;
   private _numeroNotification = 0;
@@ -308,6 +310,7 @@ export class KanbanFamilialPanel extends LitElement {
   }
 
   private _arreterClient(): void {
+    this._connexion?.removeEventListener("ready", this._surPret);
     this._client?.arreter();
     this._client = null;
     this._connexion = null;
@@ -330,10 +333,33 @@ export class KanbanFamilialPanel extends LitElement {
     this._client.auNomDe = this._enfant;
     this._client.demarrer();
     this._stockage = new StockageVues(connexion, stockageLocal());
+    connexion.addEventListener("ready", this._surPret);
+    this._chargerVues();
+  }
+
+  /** Reconnexion : les vues sont relues (elles ont pu changer, ou n'avoir pas été lues). */
+  private readonly _surPret = (): void => {
+    this._chargerVues();
+  };
+
+  private _chargerVues(): void {
     const stockage = this._stockage;
-    void stockage.charger().then((vues) => {
-      if (this._stockage === stockage) this._vuesEnregistrees = vues;
+    if (!stockage) return;
+    this._chargementVues = this._chargementVues.then(async () => {
+      const vues = await stockage.charger();
+      // Lecture en échec passager (null) : la liste affichée est gardée.
+      if (this._stockage === stockage && vues) this._vuesEnregistrees = vues;
     });
+  }
+
+  /** Vrai quand la liste des vues est lue : sinon, aucune écriture. */
+  private async _vuesPretes(): Promise<boolean> {
+    await this._chargementVues;
+    if (this._stockage && !this._stockage.charge) {
+      this._chargerVues();
+      await this._chargementVues;
+    }
+    return this._stockage?.charge ?? false;
   }
 
   private _exigerEtat(): EtatTableau {
@@ -634,31 +660,43 @@ export class KanbanFamilialPanel extends LitElement {
     this._menuVues = false;
   }
 
-  private async _sauverVues(vues: VueEnregistree[]): Promise<void> {
-    this._vuesEnregistrees = vues;
-    const ok = (await this._stockage?.enregistrer(vues)) ?? false;
+  /**
+   * Modifie la liste une fois lue : le calcul part de la liste du serveur,
+   * jamais d'une liste vide parce que la lecture n'est pas finie.
+   */
+  private async _sauverVues(calcul: (vues: VueEnregistree[]) => VueEnregistree[]): Promise<boolean> {
+    const stockage = this._stockage;
+    let ok = false;
+    if ((await this._vuesPretes()) && stockage && this._stockage === stockage) {
+      const vues = calcul(this._vuesEnregistrees);
+      this._vuesEnregistrees = vues;
+      ok = await stockage.enregistrer(vues);
+    }
     if (!ok) this.notifier({ titre: textes.erreurs.erreur, texte: textes.vues.nonEnregistree });
+    return ok;
   }
 
   private async _enregistrerVue(nom: string): Promise<string | null> {
-    if (!this._vue) return null;
+    const actuelle = this._vue;
+    if (!actuelle) return null;
+    if (!(await this._vuesPretes())) return textes.vues.nonEnregistree;
     const erreur = verifierNouvelleVue(nom, this._vuesEnregistrees);
     if (erreur) return erreur;
-    const vue = creerVue(nom, this._vue);
-    await this._sauverVues([...this._vuesEnregistrees, vue]);
+    const vue = creerVue(nom, actuelle);
+    await this._sauverVues((vues) => [...vues, vue]);
     this._courante = vue.id;
     return null;
   }
 
   private _epinglerVue(id: string): void {
-    void this._sauverVues(
-      this._vuesEnregistrees.map((v) => (v.id === id ? { ...v, epinglee: !v.epinglee } : v)),
+    void this._sauverVues((vues) =>
+      vues.map((v) => (v.id === id ? { ...v, epinglee: !v.epinglee } : v)),
     );
   }
 
   private _supprimerVue(id: string): void {
     if (this._courante === id) this._courante = null;
-    void this._sauverVues(this._vuesEnregistrees.filter((v) => v.id !== id));
+    void this._sauverVues((vues) => vues.filter((v) => v.id !== id));
   }
 
   // ------------------------------------------------------------------

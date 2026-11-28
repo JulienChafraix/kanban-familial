@@ -1,11 +1,11 @@
-var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&&`adoptedStyleSheets`in Document.prototype&&`replace`in CSSStyleSheet.prototype,n=Symbol(),r=/* @__PURE__ */ new WeakMap,i=class{constructor(e,t,r){if(this._$cssResult$=!0,r!==n)throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");this.cssText=e,this.t=t}get styleSheet(){let e=this.o,n=this.t;if(t&&e===void 0){let t=n!==void 0&&n.length===1;t&&(e=r.get(n)),e===void 0&&((this.o=e=new CSSStyleSheet).replaceSync(this.cssText),t&&r.set(n,e))}return e}toString(){return this.cssText}},a=e=>new i(typeof e==`string`?e:e+``,void 0,n),o=(e,...t)=>new i(e.length===1?e[0]:t.reduce((t,n,r)=>t+(e=>{if(!0===e._$cssResult$)return e.cssText;if(typeof e==`number`)return e;throw Error(`Value passed to 'css' function must be a 'css' function result: `+e+`. Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.`)})(n)+e[r+1],e[0]),e,n),s=(n,r)=>{if(t)n.adoptedStyleSheets=r.map(e=>e instanceof CSSStyleSheet?e:e.styleSheet);else for(let t of r){let r=document.createElement(`style`),i=e.litNonce;i!==void 0&&r.setAttribute(`nonce`,i),r.textContent=t.cssText,n.appendChild(r)}},c=t?e=>e:e=>e instanceof CSSStyleSheet?(e=>{let t=``;for(let n of e.cssRules)t+=n.cssText;return a(t)})(e):e,{is:l,defineProperty:u,getOwnPropertyDescriptor:d,getOwnPropertyNames:f,getOwnPropertySymbols:p,getPrototypeOf:m}=Object,h=globalThis,g=h.trustedTypes,ee=g?g.emptyScript:``,te=h.reactiveElementPolyfillSupport,_=(e,t)=>e,v={toAttribute(e,t){switch(t){case Boolean:e=e?ee:null;break;case Object:case Array:e=e==null?e:JSON.stringify(e)}return e},fromAttribute(e,t){let n=e;switch(t){case Boolean:n=e!==null;break;case Number:n=e===null?null:Number(e);break;case Object:case Array:try{n=JSON.parse(e)}catch{n=null}}return n}},ne=(e,t)=>!l(e,t),re={attribute:!0,type:String,converter:v,reflect:!1,useDefault:!1,hasChanged:ne};Symbol.metadata??=Symbol(`metadata`),h.litPropertyMetadata??=/* @__PURE__ */ new WeakMap;var y=class extends HTMLElement{static addInitializer(e){this._$Ei(),(this.l??=[]).push(e)}static get observedAttributes(){return this.finalize(),this._$Eh&&[...this._$Eh.keys()]}static createProperty(e,t=re){if(t.state&&(t.attribute=!1),this._$Ei(),this.prototype.hasOwnProperty(e)&&((t=Object.create(t)).wrapped=!0),this.elementProperties.set(e,t),!t.noAccessor){let n=Symbol(),r=this.getPropertyDescriptor(e,n,t);r!==void 0&&u(this.prototype,e,r)}}static getPropertyDescriptor(e,t,n){let{get:r,set:i}=d(this.prototype,e)??{get(){return this[t]},set(e){this[t]=e}};return{get:r,set(t){let a=r?.call(this);i?.call(this,t),this.requestUpdate(e,a,n)},configurable:!0,enumerable:!0}}static getPropertyOptions(e){return this.elementProperties.get(e)??re}static _$Ei(){if(this.hasOwnProperty(_(`elementProperties`)))return;let e=m(this);e.finalize(),e.l!==void 0&&(this.l=[...e.l]),this.elementProperties=new Map(e.elementProperties)}static finalize(){if(this.hasOwnProperty(_(`finalized`)))return;if(this.finalized=!0,this._$Ei(),this.hasOwnProperty(_(`properties`))){let e=this.properties,t=[...f(e),...p(e)];for(let n of t)this.createProperty(n,e[n])}let e=this[Symbol.metadata];if(e!==null){let t=litPropertyMetadata.get(e);if(t!==void 0)for(let[e,n]of t)this.elementProperties.set(e,n)}this._$Eh=/* @__PURE__ */ new Map;for(let[e,t]of this.elementProperties){let n=this._$Eu(e,t);n!==void 0&&this._$Eh.set(n,e)}this.elementStyles=this.finalizeStyles(this.styles)}static finalizeStyles(e){let t=[];if(Array.isArray(e)){let n=new Set(e.flat(1/0).reverse());for(let e of n)t.unshift(c(e))}else e!==void 0&&t.push(c(e));return t}static _$Eu(e,t){let n=t.attribute;return!1===n?void 0:typeof n==`string`?n:typeof e==`string`?e.toLowerCase():void 0}constructor(){super(),this._$Ep=void 0,this.isUpdatePending=!1,this.hasUpdated=!1,this._$Em=null,this._$Ev()}_$Ev(){this._$ES=new Promise(e=>this.enableUpdating=e),this._$AL=/* @__PURE__ */ new Map,this._$E_(),this.requestUpdate(),this.constructor.l?.forEach(e=>e(this))}addController(e){(this._$EO??=/* @__PURE__ */ new Set).add(e),this.renderRoot!==void 0&&this.isConnected&&e.hostConnected?.()}removeController(e){this._$EO?.delete(e)}_$E_(){let e=/* @__PURE__ */ new Map,t=this.constructor.elementProperties;for(let n of t.keys())this.hasOwnProperty(n)&&(e.set(n,this[n]),delete this[n]);e.size>0&&(this._$Ep=e)}createRenderRoot(){let e=this.shadowRoot??this.attachShadow(this.constructor.shadowRootOptions);return s(e,this.constructor.elementStyles),e}connectedCallback(){this.renderRoot??=this.createRenderRoot(),this.enableUpdating(!0),this._$EO?.forEach(e=>e.hostConnected?.())}enableUpdating(e){}disconnectedCallback(){this._$EO?.forEach(e=>e.hostDisconnected?.())}attributeChangedCallback(e,t,n){this._$AK(e,n)}_$ET(e,t){let n=this.constructor.elementProperties.get(e),r=this.constructor._$Eu(e,n);if(r!==void 0&&!0===n.reflect){let i=(n.converter?.toAttribute===void 0?v:n.converter).toAttribute(t,n.type);this._$Em=e,i==null?this.removeAttribute(r):this.setAttribute(r,i),this._$Em=null}}_$AK(e,t){let n=this.constructor,r=n._$Eh.get(e);if(r!==void 0&&this._$Em!==r){let e=n.getPropertyOptions(r),i=typeof e.converter==`function`?{fromAttribute:e.converter}:e.converter?.fromAttribute===void 0?v:e.converter;this._$Em=r;let a=i.fromAttribute(t,e.type);this[r]=a??this._$Ej?.get(r)??a,this._$Em=null}}requestUpdate(e,t,n,r=!1,i){if(e!==void 0){let a=this.constructor;if(!1===r&&(i=this[e]),n??=a.getPropertyOptions(e),!((n.hasChanged??ne)(i,t)||n.useDefault&&n.reflect&&i===this._$Ej?.get(e)&&!this.hasAttribute(a._$Eu(e,n))))return;this.C(e,t,n)}!1===this.isUpdatePending&&(this._$ES=this._$EP())}C(e,t,{useDefault:n,reflect:r,wrapped:i},a){n&&!(this._$Ej??=/* @__PURE__ */ new Map).has(e)&&(this._$Ej.set(e,a??t??this[e]),!0!==i||a!==void 0)||(this._$AL.has(e)||(this.hasUpdated||n||(t=void 0),this._$AL.set(e,t)),!0===r&&this._$Em!==e&&(this._$Eq??=/* @__PURE__ */ new Set).add(e))}async _$EP(){this.isUpdatePending=!0;try{await this._$ES}catch(e){Promise.reject(e)}let e=this.scheduleUpdate();return e!=null&&await e,!this.isUpdatePending}scheduleUpdate(){return this.performUpdate()}performUpdate(){if(!this.isUpdatePending)return;if(!this.hasUpdated){if(this.renderRoot??=this.createRenderRoot(),this._$Ep){for(let[e,t]of this._$Ep)this[e]=t;this._$Ep=void 0}let e=this.constructor.elementProperties;if(e.size>0)for(let[t,n]of e){let{wrapped:e}=n,r=this[t];!0!==e||this._$AL.has(t)||r===void 0||this.C(t,void 0,n,r)}}let e=!1,t=this._$AL;try{e=this.shouldUpdate(t),e?(this.willUpdate(t),this._$EO?.forEach(e=>e.hostUpdate?.()),this.update(t)):this._$EM()}catch(t){throw e=!1,this._$EM(),t}e&&this._$AE(t)}willUpdate(e){}_$AE(e){this._$EO?.forEach(e=>e.hostUpdated?.()),this.hasUpdated||(this.hasUpdated=!0,this.firstUpdated(e)),this.updated(e)}_$EM(){this._$AL=/* @__PURE__ */ new Map,this.isUpdatePending=!1}get updateComplete(){return this.getUpdateComplete()}getUpdateComplete(){return this._$ES}shouldUpdate(e){return!0}update(e){this._$Eq&&=this._$Eq.forEach(e=>this._$ET(e,this[e])),this._$EM()}updated(e){}firstUpdated(e){}};y.elementStyles=[],y.shadowRootOptions={mode:`open`},y[_(`elementProperties`)]=/* @__PURE__ */ new Map,y[_(`finalized`)]=/* @__PURE__ */ new Map,te?.({ReactiveElement:y}),(h.reactiveElementVersions??=[]).push(`2.1.2`);var ie=globalThis,ae=e=>e,b=ie.trustedTypes,oe=b?b.createPolicy(`lit-html`,{createHTML:e=>e}):void 0,se=`$lit$`,x=`lit$${Math.random().toFixed(9).slice(2)}$`,ce=`?`+x,le=`<${ce}>`,S=document,C=()=>S.createComment(``),w=e=>e===null||typeof e!=`object`&&typeof e!=`function`,ue=Array.isArray,de=e=>ue(e)||typeof e?.[Symbol.iterator]==`function`,fe=`[ 	
-\f\r]`,T=/<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g,pe=/-->/g,me=/>/g,E=RegExp(`>|${fe}(?:([^\\s"'>=/]+)(${fe}*=${fe}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`,`g`),he=/'/g,ge=/"/g,_e=/^(?:script|style|textarea|title)$/i,D=(e=>(t,...n)=>({_$litType$:e,strings:t,values:n}))(1),O=Symbol.for(`lit-noChange`),k=Symbol.for(`lit-nothing`),ve=/* @__PURE__ */ new WeakMap,A=S.createTreeWalker(S,129);function ye(e,t){if(!ue(e)||!e.hasOwnProperty(`raw`))throw Error(`invalid template strings array`);return oe===void 0?t:oe.createHTML(t)}var be=(e,t)=>{let n=e.length-1,r=[],i,a=t===2?`<svg>`:t===3?`<math>`:``,o=T;for(let t=0;t<n;t++){let n=e[t],s,c,l=-1,u=0;for(;u<n.length&&(o.lastIndex=u,c=o.exec(n),c!==null);)u=o.lastIndex,o===T?c[1]===`!--`?o=pe:c[1]===void 0?c[2]===void 0?c[3]!==void 0&&(o=E):(_e.test(c[2])&&(i=RegExp(`</`+c[2],`g`)),o=E):o=me:o===E?c[0]===`>`?(o=i??T,l=-1):c[1]===void 0?l=-2:(l=o.lastIndex-c[2].length,s=c[1],o=c[3]===void 0?E:c[3]===`"`?ge:he):o===ge||o===he?o=E:o===pe||o===me?o=T:(o=E,i=void 0);let d=o===E&&e[t+1].startsWith(`/>`)?` `:``;a+=o===T?n+le:l>=0?(r.push(s),n.slice(0,l)+se+n.slice(l)+x+d):n+x+(l===-2?t:d)}return[ye(e,a+(e[n]||`<?>`)+(t===2?`</svg>`:t===3?`</math>`:``)),r]},xe=class e{constructor({strings:t,_$litType$:n},r){let i;this.parts=[];let a=0,o=0,s=t.length-1,c=this.parts,[l,u]=be(t,n);if(this.el=e.createElement(l,r),A.currentNode=this.el.content,n===2||n===3){let e=this.el.content.firstChild;e.replaceWith(...e.childNodes)}for(;(i=A.nextNode())!==null&&c.length<s;){if(i.nodeType===1){if(i.hasAttributes())for(let e of i.getAttributeNames())if(e.endsWith(se)){let t=u[o++],n=i.getAttribute(e).split(x),r=/([.?@])?(.*)/.exec(t);c.push({type:1,index:a,name:r[2],strings:n,ctor:r[1]===`.`?Ce:r[1]===`?`?we:r[1]===`@`?Te:N}),i.removeAttribute(e)}else e.startsWith(x)&&(c.push({type:6,index:a}),i.removeAttribute(e));if(_e.test(i.tagName)){let e=i.textContent.split(x),t=e.length-1;if(t>0){i.textContent=b?b.emptyScript:``;for(let n=0;n<t;n++)i.append(e[n],C()),A.nextNode(),c.push({type:2,index:++a});i.append(e[t],C())}}}else if(i.nodeType===8){if(i.data===ce)c.push({type:2,index:a});else{let e=-1;for(;(e=i.data.indexOf(x,e+1))!==-1;)c.push({type:7,index:a}),e+=x.length-1}}a++}}static createElement(e,t){let n=S.createElement(`template`);return n.innerHTML=e,n}};function j(e,t,n=e,r){if(t===O)return t;let i=r===void 0?n._$Cl:n._$Co?.[r],a=w(t)?void 0:t._$litDirective$;return i?.constructor!==a&&(i?._$AO?.(!1),a===void 0?i=void 0:(i=new a(e),i._$AT(e,n,r)),r===void 0?n._$Cl=i:(n._$Co??=[])[r]=i),i!==void 0&&(t=j(e,i._$AS(e,t.values),i,r)),t}var Se=class{constructor(e,t){this._$AV=[],this._$AN=void 0,this._$AD=e,this._$AM=t}get parentNode(){return this._$AM.parentNode}get _$AU(){return this._$AM._$AU}u(e){let{el:{content:t},parts:n}=this._$AD,r=(e?.creationScope??S).importNode(t,!0);A.currentNode=r;let i=A.nextNode(),a=0,o=0,s=n[0];for(;s!==void 0;){if(a===s.index){let t;s.type===2?t=new M(i,i.nextSibling,this,e):s.type===1?t=new s.ctor(i,s.name,s.strings,this,e):s.type===6&&(t=new Ee(i,this,e)),this._$AV.push(t),s=n[++o]}a!==s?.index&&(i=A.nextNode(),a++)}return A.currentNode=S,r}p(e){let t=0;for(let n of this._$AV)n!==void 0&&(n.strings===void 0?n._$AI(e[t]):(n._$AI(e,n,t),t+=n.strings.length-2)),t++}},M=class e{get _$AU(){return this._$AM?._$AU??this._$Cv}constructor(e,t,n,r){this.type=2,this._$AH=k,this._$AN=void 0,this._$AA=e,this._$AB=t,this._$AM=n,this.options=r,this._$Cv=r?.isConnected??!0}get parentNode(){let e=this._$AA.parentNode,t=this._$AM;return t!==void 0&&e?.nodeType===11&&(e=t.parentNode),e}get startNode(){return this._$AA}get endNode(){return this._$AB}_$AI(e,t=this){e=j(this,e,t),w(e)?e===k||e==null||e===``?(this._$AH!==k&&this._$AR(),this._$AH=k):e!==this._$AH&&e!==O&&this._(e):e._$litType$===void 0?e.nodeType===void 0?de(e)?this.k(e):this._(e):this.T(e):this.$(e)}O(e){return this._$AA.parentNode.insertBefore(e,this._$AB)}T(e){this._$AH!==e&&(this._$AR(),this._$AH=this.O(e))}_(e){this._$AH!==k&&w(this._$AH)?this._$AA.nextSibling.data=e:this.T(S.createTextNode(e)),this._$AH=e}$(e){let{values:t,_$litType$:n}=e,r=typeof n==`number`?this._$AC(e):(n.el===void 0&&(n.el=xe.createElement(ye(n.h,n.h[0]),this.options)),n);if(this._$AH?._$AD===r)this._$AH.p(t);else{let e=new Se(r,this),n=e.u(this.options);e.p(t),this.T(n),this._$AH=e}}_$AC(e){let t=ve.get(e.strings);return t===void 0&&ve.set(e.strings,t=new xe(e)),t}k(t){ue(this._$AH)||(this._$AH=[],this._$AR());let n=this._$AH,r,i=0;for(let a of t)i===n.length?n.push(r=new e(this.O(C()),this.O(C()),this,this.options)):r=n[i],r._$AI(a),i++;i<n.length&&(this._$AR(r&&r._$AB.nextSibling,i),n.length=i)}_$AR(e=this._$AA.nextSibling,t){for(this._$AP?.(!1,!0,t);e!==this._$AB;){let t=ae(e).nextSibling;ae(e).remove(),e=t}}setConnected(e){this._$AM===void 0&&(this._$Cv=e,this._$AP?.(e))}},N=class{get tagName(){return this.element.tagName}get _$AU(){return this._$AM._$AU}constructor(e,t,n,r,i){this.type=1,this._$AH=k,this._$AN=void 0,this.element=e,this.name=t,this._$AM=r,this.options=i,n.length>2||n[0]!==``||n[1]!==``?(this._$AH=Array(n.length-1).fill(/* @__PURE__ */ new String),this.strings=n):this._$AH=k}_$AI(e,t=this,n,r){let i=this.strings,a=!1;if(i===void 0)e=j(this,e,t,0),a=!w(e)||e!==this._$AH&&e!==O,a&&(this._$AH=e);else{let r=e,o,s;for(e=i[0],o=0;o<i.length-1;o++)s=j(this,r[n+o],t,o),s===O&&(s=this._$AH[o]),a||=!w(s)||s!==this._$AH[o],s===k?e=k:e!==k&&(e+=(s??``)+i[o+1]),this._$AH[o]=s}a&&!r&&this.j(e)}j(e){e===k?this.element.removeAttribute(this.name):this.element.setAttribute(this.name,e??``)}},Ce=class extends N{constructor(){super(...arguments),this.type=3}j(e){this.element[this.name]=e===k?void 0:e}},we=class extends N{constructor(){super(...arguments),this.type=4}j(e){this.element.toggleAttribute(this.name,!!e&&e!==k)}},Te=class extends N{constructor(e,t,n,r,i){super(e,t,n,r,i),this.type=5}_$AI(e,t=this){if((e=j(this,e,t,0)??k)===O)return;let n=this._$AH,r=e===k&&n!==k||e.capture!==n.capture||e.once!==n.once||e.passive!==n.passive,i=e!==k&&(n===k||r);r&&this.element.removeEventListener(this.name,this,n),i&&this.element.addEventListener(this.name,this,e),this._$AH=e}handleEvent(e){typeof this._$AH==`function`?this._$AH.call(this.options?.host??this.element,e):this._$AH.handleEvent(e)}},Ee=class{constructor(e,t,n){this.element=e,this.type=6,this._$AN=void 0,this._$AM=t,this.options=n}get _$AU(){return this._$AM._$AU}_$AI(e){j(this,e)}},De={M:se,P:x,A:ce,C:1,L:be,R:Se,D:de,V:j,I:M,H:N,N:we,U:Te,B:Ce,F:Ee};(0,ie.litHtmlPolyfillSupport)?.(xe,M),(ie.litHtmlVersions??=[]).push(`3.3.3`);var Oe=(e,t,n)=>{let r=n?.renderBefore??t,i=r._$litPart$;if(i===void 0){let e=n?.renderBefore??null;r._$litPart$=i=new M(t.insertBefore(C(),e),e,void 0,n??{})}return i._$AI(e),i},ke=globalThis,P=class extends y{constructor(){super(...arguments),this.renderOptions={host:this},this._$Do=void 0}createRenderRoot(){let e=super.createRenderRoot();return this.renderOptions.renderBefore??=e.firstChild,e}update(e){let t=this.render();this.hasUpdated||(this.renderOptions.isConnected=this.isConnected),super.update(e),this._$Do=Oe(t,this.renderRoot,this.renderOptions)}connectedCallback(){super.connectedCallback(),this._$Do?.setConnected(!0)}disconnectedCallback(){super.disconnectedCallback(),this._$Do?.setConnected(!1)}render(){return O}};P._$litElement$=!0,P.finalized=!0,ke.litElementHydrateSupport?.({LitElement:P}),(0,ke.litElementPolyfillSupport)?.({LitElement:P}),(ke.litElementVersions??=[]).push(`4.2.2`);var Ae={setTimeout:(e,t)=>setTimeout(e,t),clearTimeout:e=>clearTimeout(e)},F={titre:`Kanban familial`,colonnes:{idee:`Idées`,a_faire:`À faire`,en_cours:`En cours`,en_attente:`En attente`,fait:`Fait`},colonnesCourtes:{idee:`Idées`,a_faire:`À faire`,en_cours:`En cours`,en_attente:`Attente`,fait:`Fait`},indications:{idee:`à valider`},vues:{globale:`Globale`,projet:`Par projet`,personne:`Par personne`,mesTaches:`Mes tâches`,menu:`Vues`,choisir:`Vue affichée`,enregistrer:`Enregistrer la vue actuelle…`,nom:`Nom de la vue`,valider:`Enregistrer`,ouvrir:`Ouvrir`,epingler:`Épingler`,desepingler:`Désépingler`,supprimer:`Supprimer`,aucune:`Aucune vue enregistrée.`,nomVide:`Donnez un nom à la vue.`,nomLong:`40 caractères au plus.`,tropDeVues:`20 vues au plus : supprimez-en une d'abord.`,nonEnregistree:`Vue non enregistrée.`,fermer:`Fermer`},filtres:{groupe:`Filtres`,projets:`Projets`,personnes:`Personnes`,toutLeMonde:`Tout le monde`,regrouper:`Regrouper`,aucun:`Aucun`,projet:`Projet`,personne:`Personne`,rechercher:`Rechercher un ticket`,afficher:`Afficher`,tousLesProjets:`Tous les projets`,couloirs:`Couloirs`,parPersonne:`Par personne`},carte:{prioritaire:`Prioritaire`,enRetard:`En retard`,aPrendre:`à prendre`,proposeePar:e=>`Proposée par ${e}`,ideeProposee:`Idée proposée`,relance:e=>`relance le ${e}`,faitLe:e=>`fait le ${e}`,avec:e=>`avec ${e}`,plus:e=>`+${e}`,projetInconnu:`Projet inconnu`,archive:`archivé`,envoi:`Envoi…`,ouvrir:e=>`${e} : ouvrir l'aperçu`},actions:{prendre:`Je m'en occupe`,prendreEcran:`C'est moi !`,rendre:`Je le rends`,rendreEcran:`Pas moi`,valider:`Valider`,ecarter:`Écarter`,go:`Go`,goLong:`Commencer`,fini:`Fini`,finiLong:`Marquer comme fait`,deplacerVers:`Déplacer vers…`,fermer:`Fermer`,annuler:`Annuler`},confirmation:{titre:`Écarter cette idée ?`,texte:`Elle sera archivée.`},attente:{titre:e=>`Mettre en attente : ${e}`,motif:`Motif`,exemple:`Plombier le 4 déc.`,relance:`Relancer le`,valider:`Mettre en attente`,motifObligatoire:`Le motif est obligatoire.`},apercu:{titre:`Aperçu du ticket`,projet:`Projet`,statut:`Statut`,assignes:`Responsables`,groupe:`Groupe`,priorite:`Priorité`,echeance:`Échéance`,attente:`En attente`,relance:`Relance`,etiquettes:`Étiquettes`,description:`Description`,creePar:e=>`Créé par ${e}`,creeLe:e=>`Créé le ${e}`,majLe:e=>`Modifié le ${e}`,faitLe:e=>`Fait le ${e}`,priorites:{basse:`Basse`,normale:`Normale`,haute:`Haute`},groupeAPrendre:e=>`${e} · à prendre`,personne:`Personne`,disparu:`Ce ticket n'est plus sur le tableau.`},personne:{aPrendre:e=>`À prendre par le groupe ${e}`,aPrendreAide:`Le premier qui clique en devient responsable.`,aValider:`À valider`,rienAValider:`Rien à valider.`,ideeDe:e=>/^[aeiouyàâäéèêëîïôöùûü]/i.test(e)?`Idée d'${e}`:`Idée de ${e}`,enCours:(e,t)=>`${e} en cours sur ${t}`,resume:(e,t,n)=>`${e} en cours · ${t} à faire · ${n} en attente`,aPrendreCouloir:e=>`${e} · à prendre`,sansResponsable:`Sans responsable`},projet:{onglets:`Projet affiché`,resume:(e,t)=>`${e} ticket${e>1?`s`:``} · ${t} idée${t>1?`s`:``} à valider`,avancement:`Avancement`,faits:(e,t)=>`${e} / ${t} faits`,aucun:`Aucun projet.`},mobile:{menu:`Menu de Home Assistant`,colonnes:`Colonnes`,vide:`Rien ici pour l'instant.`},compteur:(e,t)=>`${e} ticket${e>1?`s`:``} · Fait : ${t}`,faitsRecents:e=>`${e} derniers jours`,faitsTous:`tous`,indicationFait:e=>`${e} jours`,etat:{chargement:`Chargement du tableau…`,deconnecte:`Connexion perdue · reconnexion…`,indisponible:`Kanban indisponible`,nonCharge:`Le Kanban familial n'est pas chargé dans Home Assistant.`,sessionExpiree:`Session expirée : rechargez la page.`},bandeaux:{lectureSeule:`Lecture seule : votre compte n'est lié à aucun membre.`,sansMembre:`Vous n'êtes lié à aucun membre : « Mes tâches » n'est pas disponible.`,nouvelleVersion:`Une nouvelle version du Kanban est disponible.`,recharger:`Recharger`,protocole:`Version du serveur incompatible : rechargez la page.`},ecran:{quiEsTu:`Qui es-tu ?`,note:`Écran partagé : ce que tu fais ensuite est noté à ton nom.`,taches:e=>`${e} tâche${e>1?`s`:``}`,aucunEnfant:`Aucun enfant n'est encore enregistré. Un parent peut en ajouter dans les Paramètres.`,tuEs:e=>`Tu es ${e}`,pasMoi:`Ce n'est pas moi`},erreurs:{refusee:`Action refusée`,limite:`Limite atteinte`,conflitVersion:`Ticket modifié ailleurs`,conflitVersionTexte:`Ce ticket vient d'être modifié sur un autre écran. Il a été remis à jour : recommencez si besoin.`,impossible:`Action impossible`,introuvable:`Introuvable`,indisponible:`Kanban indisponible`,connexionPerdue:`Connexion perdue`,deplacementPerdu:`Le déplacement n'a pas été enregistré.`,actionPerdue:`L'action n'a pas été enregistrée.`,erreur:`Erreur`,inattendue:`Erreur inattendue.`,glissementAnnule:`Ce ticket vient d'être modifié sur un autre écran.`,limiteMessage:e=>`Limite atteinte : ${e} ticket${e>1?`s`:``} en cours au maximum.`},notifications:{fermer:`Fermer le message`,region:`Messages`}};function je(e,t){if(e&&typeof e==`object`&&t in e)return e[t]}function Me(e){return e&&typeof e==`object`&&`error`in e?e.error:void 0}function Ne(e){if(typeof e==`number`)return e;for(let t of[e,Me(e)]){let e=je(t,`code`);if(typeof e==`string`||typeof e==`number`)return e}}function Pe(e){for(let t of[e,Me(e)]){let e=je(t,`message`);if(typeof e==`string`&&e.trim())return e}}function Fe(e,t=!0){let n=Ne(e),r=Pe(e),i=F.erreurs;switch(n){case`unauthorized`:case`invalid_format`:return{titre:i.refusee,texte:r??i.inattendue};case`limite_en_cours`:return{titre:i.limite,texte:r??i.inattendue};case`version_conflict`:return{titre:i.conflitVersion,texte:i.conflitVersionTexte};case`conflict`:return{titre:i.impossible,texte:r??i.inattendue};case`not_found`:return{titre:i.introuvable,texte:r??i.inattendue};case`not_loaded`:return{titre:i.indisponible,texte:F.etat.nonCharge};case 3:return{titre:i.connexionPerdue,texte:t?i.deplacementPerdu:i.actionPerdue};default:return{titre:i.erreur,texte:r??i.inattendue}}}var Ie=`kanban_familial`,Le=[1e3,2e3,5e3,1e4,3e4],Re=class{connexion;observateur;horloge;_etat=`arrete`;_desabonner=null;_generation=0;_essais=0;_minuterie=null;auNomDe=null;_surPret=()=>this._pret();_surDeconnecte=()=>this._deconnecte();_surErreurReconnexion=()=>this._sessionExpiree();constructor(e,t,n=Ae){this.connexion=e,this.observateur=t,this.horloge=n}get etat(){return this._etat}demarrer(){this._etat===`arrete`&&(this.connexion.addEventListener(`ready`,this._surPret),this.connexion.addEventListener(`disconnected`,this._surDeconnecte),this.connexion.addEventListener(`reconnect-error`,this._surErreurReconnexion),this._essais=0,this._abonner())}arreter(){if(this._etat===`arrete`)return;this.connexion.removeEventListener(`ready`,this._surPret),this.connexion.removeEventListener(`disconnected`,this._surDeconnecte),this.connexion.removeEventListener(`reconnect-error`,this._surErreurReconnexion),this._annulerMinuterie(),this._generation+=1;let e=this._desabonner;this._desabonner=null,e&&e().catch(()=>void 0),this._changerEtat(`arrete`)}_changerEtat(e){this._etat!==e&&(this._etat=e,this.observateur.surEtat(e))}async _abonner(){this._annulerMinuterie();let e=++this._generation;this._desabonner=null,this._etat!==`deconnecte`&&this._etat!==`indisponible`&&this._changerEtat(`connexion`);try{let t=await this.connexion.subscribeMessage(t=>{e===this._generation&&this._recevoir(t)},{type:`${Ie}/subscribe`},{resubscribe:!1});if(e!==this._generation){t().catch(()=>void 0);return}this._desabonner=t}catch(t){if(e!==this._generation)return;let n=Ne(t);if(n===3){this._changerEtat(`deconnecte`);return}n===`not_loaded`&&this._changerEtat(`indisponible`),this._planifier()}}_recevoir(e){switch(e.type){case`instantane`:{let{type:t,...n}=e;this._essais=0,this.observateur.surInstantane(n),this._changerEtat(`abonne`);break}case`changements`:this.observateur.surChangements(e.changements),e.changements.some(e=>e.collection===`membre`)&&this._relireMoi();break;case`fin`:this._generation+=1,this._desabonner?.().catch(()=>void 0),this._desabonner=null,this._changerEtat(`indisponible`),this._planifier()}}async _relireMoi(){try{let e=await this.connexion.sendMessagePromise({type:`${Ie}/tableau`});e?.moi&&this._etat!==`arrete`&&this.observateur.surMoi(e.moi)}catch{}}_planifier(){this._annulerMinuterie();let e=Le[Math.min(this._essais,Le.length-1)];this._essais+=1,this._minuterie=this.horloge.setTimeout(()=>{this._minuterie=null,this._abonner()},e)}_annulerMinuterie(){this._minuterie!==null&&(this.horloge.clearTimeout(this._minuterie),this._minuterie=null)}_pret(){this._etat!==`arrete`&&this._etat!==`session_expiree`&&(this._essais=0,this._abonner())}_deconnecte(){this._etat!==`arrete`&&(this._generation+=1,this._desabonner=null,this._annulerMinuterie(),this._changerEtat(`deconnecte`))}_sessionExpiree(){this._etat!==`arrete`&&(this._generation+=1,this._desabonner=null,this._annulerMinuterie(),this._changerEtat(`session_expiree`))}async commande(e,t){let n={type:`${Ie}/${e}`,...t};this.auNomDe&&(n.au_nom_de=this.auNomDe);let r=await this.connexion.sendMessagePromise(n);return r?.ticket&&this.observateur.surTicket(r.ticket),r.ticket}deplacer(e,t,n,r){let i={ticket_id:e.id,version:e.version,statut:t};return n!==void 0&&(i.ordre=n),r!==void 0&&(i.attente=r),this.commande(`ticket/deplacer`,i)}prendre(e){return this.commande(`ticket/prendre`,{ticket_id:e.id,version:e.version})}rendre(e){return this.commande(`ticket/rendre`,{ticket_id:e.id,version:e.version})}valider(e){return this.commande(`ticket/valider`,{ticket_id:e.id,version:e.version})}ecarter(e){return this.commande(`ticket/ecarter`,{ticket_id:e.id,version:e.version})}},ze={ATTRIBUTE:1,CHILD:2,PROPERTY:3,BOOLEAN_ATTRIBUTE:4,EVENT:5,ELEMENT:6},Be=e=>(...t)=>({_$litDirective$:e,values:t}),Ve=class{constructor(e){}get _$AU(){return this._$AM._$AU}_$AT(e,t,n){this._$Ct=e,this._$AM=t,this._$Ci=n}_$AS(e,t){return this.update(e,t)}update(e,t){return this.render(...t)}},{I:He}=De,Ue=e=>e,We=()=>document.createComment(``),I=(e,t,n)=>{let r=e._$AA.parentNode,i=t===void 0?e._$AB:t._$AA;if(n===void 0)n=new He(r.insertBefore(We(),i),r.insertBefore(We(),i),e,e.options);else{let t=n._$AB.nextSibling,a=n._$AM,o=a!==e;if(o){let t;n._$AQ?.(e),n._$AM=e,n._$AP!==void 0&&(t=e._$AU)!==a._$AU&&n._$AP(t)}if(t!==i||o){let e=n._$AA;for(;e!==t;){let t=Ue(e).nextSibling;Ue(r).insertBefore(e,i),e=t}}}return n},L=(e,t,n=e)=>(e._$AI(t,n),e),Ge={},Ke=(e,t=Ge)=>e._$AH=t,qe=e=>e._$AH,Je=e=>{e._$AR(),e._$AA.remove()},Ye=(e,t,n)=>{let r=/* @__PURE__ */ new Map;for(let i=t;i<=n;i++)r.set(e[i],i);return r},R=Be(class extends Ve{constructor(e){if(super(e),e.type!==ze.CHILD)throw Error(`repeat() can only be used in text expressions`)}dt(e,t,n){let r;n===void 0?n=t:t!==void 0&&(r=t);let i=[],a=[],o=0;for(let t of e)i[o]=r?r(t,o):o,a[o]=n(t,o),o++;return{values:a,keys:i}}render(e,t,n){return this.dt(e,t,n).values}update(e,[t,n,r]){let i=qe(e),{values:a,keys:o}=this.dt(t,n,r);if(!Array.isArray(i))return this.ut=o,a;let s=this.ut??=[],c=[],l,u,d=0,f=i.length-1,p=0,m=a.length-1;for(;d<=f&&p<=m;)if(i[d]===null)d++;else if(i[f]===null)f--;else if(s[d]===o[p])c[p]=L(i[d],a[p]),d++,p++;else if(s[f]===o[m])c[m]=L(i[f],a[m]),f--,m--;else if(s[d]===o[m])c[m]=L(i[d],a[m]),I(e,c[m+1],i[d]),d++,m--;else if(s[f]===o[p])c[p]=L(i[f],a[p]),I(e,i[d],i[f]),f--,p++;else if(l===void 0&&(l=Ye(o,p,m),u=Ye(s,d,f)),l.has(s[d])){if(l.has(s[f])){let t=u.get(o[p]),n=t===void 0?null:i[t];if(n===null){let t=I(e,i[d]);L(t,a[p]),c[p]=t}else c[p]=L(n,a[p]),I(e,i[d],n),i[t]=null;p++}else Je(i[f]),f--}else Je(i[d]),d++;for(;p<=m;){let t=I(e,c[m+1]);L(t,a[p]),c[p++]=t}for(;d<=f;){let e=i[d++];e!==null&&Je(e)}return this.ut=o,Ke(e,c),O}});function z(e,t){customElements.get(e)||customElements.define(e,t)}var B=class extends P{createRenderRoot(){return this}},Xe=8e3;z(`kf-notifications`,class extends B{static properties={notifications:{attribute:!1}};surFermer=()=>void 0;constructor(){super(),this.notifications=[]}render(){return D`<div class="notifications" role="alert" aria-live="assertive" aria-label=${F.notifications.region}>
-      ${R(this.notifications,e=>e.id,e=>D`<div class="notification">
+var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&&`adoptedStyleSheets`in Document.prototype&&`replace`in CSSStyleSheet.prototype,n=Symbol(),r=/* @__PURE__ */ new WeakMap,i=class{constructor(e,t,r){if(this._$cssResult$=!0,r!==n)throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");this.cssText=e,this.t=t}get styleSheet(){let e=this.o,n=this.t;if(t&&e===void 0){let t=n!==void 0&&n.length===1;t&&(e=r.get(n)),e===void 0&&((this.o=e=new CSSStyleSheet).replaceSync(this.cssText),t&&r.set(n,e))}return e}toString(){return this.cssText}},a=e=>new i(typeof e==`string`?e:e+``,void 0,n),o=(e,...t)=>new i(e.length===1?e[0]:t.reduce((t,n,r)=>t+(e=>{if(!0===e._$cssResult$)return e.cssText;if(typeof e==`number`)return e;throw Error(`Value passed to 'css' function must be a 'css' function result: `+e+`. Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.`)})(n)+e[r+1],e[0]),e,n),s=(n,r)=>{if(t)n.adoptedStyleSheets=r.map(e=>e instanceof CSSStyleSheet?e:e.styleSheet);else for(let t of r){let r=document.createElement(`style`),i=e.litNonce;i!==void 0&&r.setAttribute(`nonce`,i),r.textContent=t.cssText,n.appendChild(r)}},c=t?e=>e:e=>e instanceof CSSStyleSheet?(e=>{let t=``;for(let n of e.cssRules)t+=n.cssText;return a(t)})(e):e,{is:l,defineProperty:u,getOwnPropertyDescriptor:d,getOwnPropertyNames:f,getOwnPropertySymbols:p,getPrototypeOf:m}=Object,h=globalThis,g=h.trustedTypes,ee=g?g.emptyScript:``,te=h.reactiveElementPolyfillSupport,_=(e,t)=>e,v={toAttribute(e,t){switch(t){case Boolean:e=e?ee:null;break;case Object:case Array:e=e==null?e:JSON.stringify(e)}return e},fromAttribute(e,t){let n=e;switch(t){case Boolean:n=e!==null;break;case Number:n=e===null?null:Number(e);break;case Object:case Array:try{n=JSON.parse(e)}catch{n=null}}return n}},ne=(e,t)=>!l(e,t),re={attribute:!0,type:String,converter:v,reflect:!1,useDefault:!1,hasChanged:ne};Symbol.metadata??=Symbol(`metadata`),h.litPropertyMetadata??=/* @__PURE__ */ new WeakMap;var y=class extends HTMLElement{static addInitializer(e){this._$Ei(),(this.l??=[]).push(e)}static get observedAttributes(){return this.finalize(),this._$Eh&&[...this._$Eh.keys()]}static createProperty(e,t=re){if(t.state&&(t.attribute=!1),this._$Ei(),this.prototype.hasOwnProperty(e)&&((t=Object.create(t)).wrapped=!0),this.elementProperties.set(e,t),!t.noAccessor){let n=Symbol(),r=this.getPropertyDescriptor(e,n,t);r!==void 0&&u(this.prototype,e,r)}}static getPropertyDescriptor(e,t,n){let{get:r,set:i}=d(this.prototype,e)??{get(){return this[t]},set(e){this[t]=e}};return{get:r,set(t){let a=r?.call(this);i?.call(this,t),this.requestUpdate(e,a,n)},configurable:!0,enumerable:!0}}static getPropertyOptions(e){return this.elementProperties.get(e)??re}static _$Ei(){if(this.hasOwnProperty(_(`elementProperties`)))return;let e=m(this);e.finalize(),e.l!==void 0&&(this.l=[...e.l]),this.elementProperties=new Map(e.elementProperties)}static finalize(){if(this.hasOwnProperty(_(`finalized`)))return;if(this.finalized=!0,this._$Ei(),this.hasOwnProperty(_(`properties`))){let e=this.properties,t=[...f(e),...p(e)];for(let n of t)this.createProperty(n,e[n])}let e=this[Symbol.metadata];if(e!==null){let t=litPropertyMetadata.get(e);if(t!==void 0)for(let[e,n]of t)this.elementProperties.set(e,n)}this._$Eh=/* @__PURE__ */ new Map;for(let[e,t]of this.elementProperties){let n=this._$Eu(e,t);n!==void 0&&this._$Eh.set(n,e)}this.elementStyles=this.finalizeStyles(this.styles)}static finalizeStyles(e){let t=[];if(Array.isArray(e)){let n=new Set(e.flat(1/0).reverse());for(let e of n)t.unshift(c(e))}else e!==void 0&&t.push(c(e));return t}static _$Eu(e,t){let n=t.attribute;return!1===n?void 0:typeof n==`string`?n:typeof e==`string`?e.toLowerCase():void 0}constructor(){super(),this._$Ep=void 0,this.isUpdatePending=!1,this.hasUpdated=!1,this._$Em=null,this._$Ev()}_$Ev(){this._$ES=new Promise(e=>this.enableUpdating=e),this._$AL=/* @__PURE__ */ new Map,this._$E_(),this.requestUpdate(),this.constructor.l?.forEach(e=>e(this))}addController(e){(this._$EO??=/* @__PURE__ */ new Set).add(e),this.renderRoot!==void 0&&this.isConnected&&e.hostConnected?.()}removeController(e){this._$EO?.delete(e)}_$E_(){let e=/* @__PURE__ */ new Map,t=this.constructor.elementProperties;for(let n of t.keys())this.hasOwnProperty(n)&&(e.set(n,this[n]),delete this[n]);e.size>0&&(this._$Ep=e)}createRenderRoot(){let e=this.shadowRoot??this.attachShadow(this.constructor.shadowRootOptions);return s(e,this.constructor.elementStyles),e}connectedCallback(){this.renderRoot??=this.createRenderRoot(),this.enableUpdating(!0),this._$EO?.forEach(e=>e.hostConnected?.())}enableUpdating(e){}disconnectedCallback(){this._$EO?.forEach(e=>e.hostDisconnected?.())}attributeChangedCallback(e,t,n){this._$AK(e,n)}_$ET(e,t){let n=this.constructor.elementProperties.get(e),r=this.constructor._$Eu(e,n);if(r!==void 0&&!0===n.reflect){let i=(n.converter?.toAttribute===void 0?v:n.converter).toAttribute(t,n.type);this._$Em=e,i==null?this.removeAttribute(r):this.setAttribute(r,i),this._$Em=null}}_$AK(e,t){let n=this.constructor,r=n._$Eh.get(e);if(r!==void 0&&this._$Em!==r){let e=n.getPropertyOptions(r),i=typeof e.converter==`function`?{fromAttribute:e.converter}:e.converter?.fromAttribute===void 0?v:e.converter;this._$Em=r;let a=i.fromAttribute(t,e.type);this[r]=a??this._$Ej?.get(r)??a,this._$Em=null}}requestUpdate(e,t,n,r=!1,i){if(e!==void 0){let a=this.constructor;if(!1===r&&(i=this[e]),n??=a.getPropertyOptions(e),!((n.hasChanged??ne)(i,t)||n.useDefault&&n.reflect&&i===this._$Ej?.get(e)&&!this.hasAttribute(a._$Eu(e,n))))return;this.C(e,t,n)}!1===this.isUpdatePending&&(this._$ES=this._$EP())}C(e,t,{useDefault:n,reflect:r,wrapped:i},a){n&&!(this._$Ej??=/* @__PURE__ */ new Map).has(e)&&(this._$Ej.set(e,a??t??this[e]),!0!==i||a!==void 0)||(this._$AL.has(e)||(this.hasUpdated||n||(t=void 0),this._$AL.set(e,t)),!0===r&&this._$Em!==e&&(this._$Eq??=/* @__PURE__ */ new Set).add(e))}async _$EP(){this.isUpdatePending=!0;try{await this._$ES}catch(e){Promise.reject(e)}let e=this.scheduleUpdate();return e!=null&&await e,!this.isUpdatePending}scheduleUpdate(){return this.performUpdate()}performUpdate(){if(!this.isUpdatePending)return;if(!this.hasUpdated){if(this.renderRoot??=this.createRenderRoot(),this._$Ep){for(let[e,t]of this._$Ep)this[e]=t;this._$Ep=void 0}let e=this.constructor.elementProperties;if(e.size>0)for(let[t,n]of e){let{wrapped:e}=n,r=this[t];!0!==e||this._$AL.has(t)||r===void 0||this.C(t,void 0,n,r)}}let e=!1,t=this._$AL;try{e=this.shouldUpdate(t),e?(this.willUpdate(t),this._$EO?.forEach(e=>e.hostUpdate?.()),this.update(t)):this._$EM()}catch(t){throw e=!1,this._$EM(),t}e&&this._$AE(t)}willUpdate(e){}_$AE(e){this._$EO?.forEach(e=>e.hostUpdated?.()),this.hasUpdated||(this.hasUpdated=!0,this.firstUpdated(e)),this.updated(e)}_$EM(){this._$AL=/* @__PURE__ */ new Map,this.isUpdatePending=!1}get updateComplete(){return this.getUpdateComplete()}getUpdateComplete(){return this._$ES}shouldUpdate(e){return!0}update(e){this._$Eq&&=this._$Eq.forEach(e=>this._$ET(e,this[e])),this._$EM()}updated(e){}firstUpdated(e){}};y.elementStyles=[],y.shadowRootOptions={mode:`open`},y[_(`elementProperties`)]=/* @__PURE__ */ new Map,y[_(`finalized`)]=/* @__PURE__ */ new Map,te?.({ReactiveElement:y}),(h.reactiveElementVersions??=[]).push(`2.1.2`);var ie=globalThis,ae=e=>e,oe=ie.trustedTypes,se=oe?oe.createPolicy(`lit-html`,{createHTML:e=>e}):void 0,ce=`$lit$`,b=`lit$${Math.random().toFixed(9).slice(2)}$`,le=`?`+b,ue=`<${le}>`,x=document,S=()=>x.createComment(``),C=e=>e===null||typeof e!=`object`&&typeof e!=`function`,de=Array.isArray,fe=e=>de(e)||typeof e?.[Symbol.iterator]==`function`,pe=`[ 	
+\f\r]`,w=/<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g,me=/-->/g,he=/>/g,T=RegExp(`>|${pe}(?:([^\\s"'>=/]+)(${pe}*=${pe}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`,`g`),ge=/'/g,_e=/"/g,ve=/^(?:script|style|textarea|title)$/i,E=(e=>(t,...n)=>({_$litType$:e,strings:t,values:n}))(1),D=Symbol.for(`lit-noChange`),O=Symbol.for(`lit-nothing`),ye=/* @__PURE__ */ new WeakMap,k=x.createTreeWalker(x,129);function be(e,t){if(!de(e)||!e.hasOwnProperty(`raw`))throw Error(`invalid template strings array`);return se===void 0?t:se.createHTML(t)}var xe=(e,t)=>{let n=e.length-1,r=[],i,a=t===2?`<svg>`:t===3?`<math>`:``,o=w;for(let t=0;t<n;t++){let n=e[t],s,c,l=-1,u=0;for(;u<n.length&&(o.lastIndex=u,c=o.exec(n),c!==null);)u=o.lastIndex,o===w?c[1]===`!--`?o=me:c[1]===void 0?c[2]===void 0?c[3]!==void 0&&(o=T):(ve.test(c[2])&&(i=RegExp(`</`+c[2],`g`)),o=T):o=he:o===T?c[0]===`>`?(o=i??w,l=-1):c[1]===void 0?l=-2:(l=o.lastIndex-c[2].length,s=c[1],o=c[3]===void 0?T:c[3]===`"`?_e:ge):o===_e||o===ge?o=T:o===me||o===he?o=w:(o=T,i=void 0);let d=o===T&&e[t+1].startsWith(`/>`)?` `:``;a+=o===w?n+ue:l>=0?(r.push(s),n.slice(0,l)+ce+n.slice(l)+b+d):n+b+(l===-2?t:d)}return[be(e,a+(e[n]||`<?>`)+(t===2?`</svg>`:t===3?`</math>`:``)),r]},Se=class e{constructor({strings:t,_$litType$:n},r){let i;this.parts=[];let a=0,o=0,s=t.length-1,c=this.parts,[l,u]=xe(t,n);if(this.el=e.createElement(l,r),k.currentNode=this.el.content,n===2||n===3){let e=this.el.content.firstChild;e.replaceWith(...e.childNodes)}for(;(i=k.nextNode())!==null&&c.length<s;){if(i.nodeType===1){if(i.hasAttributes())for(let e of i.getAttributeNames())if(e.endsWith(ce)){let t=u[o++],n=i.getAttribute(e).split(b),r=/([.?@])?(.*)/.exec(t);c.push({type:1,index:a,name:r[2],strings:n,ctor:r[1]===`.`?Te:r[1]===`?`?Ee:r[1]===`@`?De:j}),i.removeAttribute(e)}else e.startsWith(b)&&(c.push({type:6,index:a}),i.removeAttribute(e));if(ve.test(i.tagName)){let e=i.textContent.split(b),t=e.length-1;if(t>0){i.textContent=oe?oe.emptyScript:``;for(let n=0;n<t;n++)i.append(e[n],S()),k.nextNode(),c.push({type:2,index:++a});i.append(e[t],S())}}}else if(i.nodeType===8){if(i.data===le)c.push({type:2,index:a});else{let e=-1;for(;(e=i.data.indexOf(b,e+1))!==-1;)c.push({type:7,index:a}),e+=b.length-1}}a++}}static createElement(e,t){let n=x.createElement(`template`);return n.innerHTML=e,n}};function A(e,t,n=e,r){if(t===D)return t;let i=r===void 0?n._$Cl:n._$Co?.[r],a=C(t)?void 0:t._$litDirective$;return i?.constructor!==a&&(i?._$AO?.(!1),a===void 0?i=void 0:(i=new a(e),i._$AT(e,n,r)),r===void 0?n._$Cl=i:(n._$Co??=[])[r]=i),i!==void 0&&(t=A(e,i._$AS(e,t.values),i,r)),t}var Ce=class{constructor(e,t){this._$AV=[],this._$AN=void 0,this._$AD=e,this._$AM=t}get parentNode(){return this._$AM.parentNode}get _$AU(){return this._$AM._$AU}u(e){let{el:{content:t},parts:n}=this._$AD,r=(e?.creationScope??x).importNode(t,!0);k.currentNode=r;let i=k.nextNode(),a=0,o=0,s=n[0];for(;s!==void 0;){if(a===s.index){let t;s.type===2?t=new we(i,i.nextSibling,this,e):s.type===1?t=new s.ctor(i,s.name,s.strings,this,e):s.type===6&&(t=new Oe(i,this,e)),this._$AV.push(t),s=n[++o]}a!==s?.index&&(i=k.nextNode(),a++)}return k.currentNode=x,r}p(e){let t=0;for(let n of this._$AV)n!==void 0&&(n.strings===void 0?n._$AI(e[t]):(n._$AI(e,n,t),t+=n.strings.length-2)),t++}},we=class e{get _$AU(){return this._$AM?._$AU??this._$Cv}constructor(e,t,n,r){this.type=2,this._$AH=O,this._$AN=void 0,this._$AA=e,this._$AB=t,this._$AM=n,this.options=r,this._$Cv=r?.isConnected??!0}get parentNode(){let e=this._$AA.parentNode,t=this._$AM;return t!==void 0&&e?.nodeType===11&&(e=t.parentNode),e}get startNode(){return this._$AA}get endNode(){return this._$AB}_$AI(e,t=this){e=A(this,e,t),C(e)?e===O||e==null||e===``?(this._$AH!==O&&this._$AR(),this._$AH=O):e!==this._$AH&&e!==D&&this._(e):e._$litType$===void 0?e.nodeType===void 0?fe(e)?this.k(e):this._(e):this.T(e):this.$(e)}O(e){return this._$AA.parentNode.insertBefore(e,this._$AB)}T(e){this._$AH!==e&&(this._$AR(),this._$AH=this.O(e))}_(e){this._$AH!==O&&C(this._$AH)?this._$AA.nextSibling.data=e:this.T(x.createTextNode(e)),this._$AH=e}$(e){let{values:t,_$litType$:n}=e,r=typeof n==`number`?this._$AC(e):(n.el===void 0&&(n.el=Se.createElement(be(n.h,n.h[0]),this.options)),n);if(this._$AH?._$AD===r)this._$AH.p(t);else{let e=new Ce(r,this),n=e.u(this.options);e.p(t),this.T(n),this._$AH=e}}_$AC(e){let t=ye.get(e.strings);return t===void 0&&ye.set(e.strings,t=new Se(e)),t}k(t){de(this._$AH)||(this._$AH=[],this._$AR());let n=this._$AH,r,i=0;for(let a of t)i===n.length?n.push(r=new e(this.O(S()),this.O(S()),this,this.options)):r=n[i],r._$AI(a),i++;i<n.length&&(this._$AR(r&&r._$AB.nextSibling,i),n.length=i)}_$AR(e=this._$AA.nextSibling,t){for(this._$AP?.(!1,!0,t);e!==this._$AB;){let t=ae(e).nextSibling;ae(e).remove(),e=t}}setConnected(e){this._$AM===void 0&&(this._$Cv=e,this._$AP?.(e))}},j=class{get tagName(){return this.element.tagName}get _$AU(){return this._$AM._$AU}constructor(e,t,n,r,i){this.type=1,this._$AH=O,this._$AN=void 0,this.element=e,this.name=t,this._$AM=r,this.options=i,n.length>2||n[0]!==``||n[1]!==``?(this._$AH=Array(n.length-1).fill(/* @__PURE__ */ new String),this.strings=n):this._$AH=O}_$AI(e,t=this,n,r){let i=this.strings,a=!1;if(i===void 0)e=A(this,e,t,0),a=!C(e)||e!==this._$AH&&e!==D,a&&(this._$AH=e);else{let r=e,o,s;for(e=i[0],o=0;o<i.length-1;o++)s=A(this,r[n+o],t,o),s===D&&(s=this._$AH[o]),a||=!C(s)||s!==this._$AH[o],s===O?e=O:e!==O&&(e+=(s??``)+i[o+1]),this._$AH[o]=s}a&&!r&&this.j(e)}j(e){e===O?this.element.removeAttribute(this.name):this.element.setAttribute(this.name,e??``)}},Te=class extends j{constructor(){super(...arguments),this.type=3}j(e){this.element[this.name]=e===O?void 0:e}},Ee=class extends j{constructor(){super(...arguments),this.type=4}j(e){this.element.toggleAttribute(this.name,!!e&&e!==O)}},De=class extends j{constructor(e,t,n,r,i){super(e,t,n,r,i),this.type=5}_$AI(e,t=this){if((e=A(this,e,t,0)??O)===D)return;let n=this._$AH,r=e===O&&n!==O||e.capture!==n.capture||e.once!==n.once||e.passive!==n.passive,i=e!==O&&(n===O||r);r&&this.element.removeEventListener(this.name,this,n),i&&this.element.addEventListener(this.name,this,e),this._$AH=e}handleEvent(e){typeof this._$AH==`function`?this._$AH.call(this.options?.host??this.element,e):this._$AH.handleEvent(e)}},Oe=class{constructor(e,t,n){this.element=e,this.type=6,this._$AN=void 0,this._$AM=t,this.options=n}get _$AU(){return this._$AM._$AU}_$AI(e){A(this,e)}},ke={M:ce,P:b,A:le,C:1,L:xe,R:Ce,D:fe,V:A,I:we,H:j,N:Ee,U:De,B:Te,F:Oe};(0,ie.litHtmlPolyfillSupport)?.(Se,we),(ie.litHtmlVersions??=[]).push(`3.3.3`);var Ae=(e,t,n)=>{let r=n?.renderBefore??t,i=r._$litPart$;if(i===void 0){let e=n?.renderBefore??null;r._$litPart$=i=new we(t.insertBefore(S(),e),e,void 0,n??{})}return i._$AI(e),i},je=globalThis,M=class extends y{constructor(){super(...arguments),this.renderOptions={host:this},this._$Do=void 0}createRenderRoot(){let e=super.createRenderRoot();return this.renderOptions.renderBefore??=e.firstChild,e}update(e){let t=this.render();this.hasUpdated||(this.renderOptions.isConnected=this.isConnected),super.update(e),this._$Do=Ae(t,this.renderRoot,this.renderOptions)}connectedCallback(){super.connectedCallback(),this._$Do?.setConnected(!0)}disconnectedCallback(){super.disconnectedCallback(),this._$Do?.setConnected(!1)}render(){return D}};M._$litElement$=!0,M.finalized=!0,je.litElementHydrateSupport?.({LitElement:M}),(0,je.litElementPolyfillSupport)?.({LitElement:M}),(je.litElementVersions??=[]).push(`4.2.2`);var Me={setTimeout:(e,t)=>setTimeout(e,t),clearTimeout:e=>clearTimeout(e)},N={titre:`Kanban familial`,colonnes:{idee:`Idées`,a_faire:`À faire`,en_cours:`En cours`,en_attente:`En attente`,fait:`Fait`},colonnesCourtes:{idee:`Idées`,a_faire:`À faire`,en_cours:`En cours`,en_attente:`Attente`,fait:`Fait`},indications:{idee:`à valider`},vues:{globale:`Globale`,projet:`Par projet`,personne:`Par personne`,mesTaches:`Mes tâches`,menu:`Vues`,choisir:`Vue affichée`,enregistrer:`Enregistrer la vue actuelle…`,nom:`Nom de la vue`,valider:`Enregistrer`,ouvrir:`Ouvrir`,epingler:`Épingler`,desepingler:`Désépingler`,supprimer:`Supprimer`,aucune:`Aucune vue enregistrée.`,nomVide:`Donnez un nom à la vue.`,nomLong:`40 caractères au plus.`,tropDeVues:`20 vues au plus : supprimez-en une d'abord.`,nonEnregistree:`Vue non enregistrée.`,fermer:`Fermer`},filtres:{groupe:`Filtres`,projets:`Projets`,personnes:`Personnes`,toutLeMonde:`Tout le monde`,regrouper:`Regrouper`,aucun:`Aucun`,projet:`Projet`,personne:`Personne`,rechercher:`Rechercher un ticket`,afficher:`Afficher`,tousLesProjets:`Tous les projets`,couloirs:`Couloirs`,parPersonne:`Par personne`},carte:{prioritaire:`Prioritaire`,enRetard:`En retard`,aPrendre:`à prendre`,proposeePar:e=>`Proposée par ${e}`,ideeProposee:`Idée proposée`,relance:e=>`relance le ${e}`,faitLe:e=>`fait le ${e}`,avec:e=>`avec ${e}`,plus:e=>`+${e}`,projetInconnu:`Projet inconnu`,archive:`archivé`,envoi:`Envoi…`,ouvrir:e=>`${e} : ouvrir l'aperçu`},actions:{prendre:`Je m'en occupe`,prendreEcran:`C'est moi !`,rendre:`Je le rends`,rendreEcran:`Pas moi`,valider:`Valider`,ecarter:`Écarter`,go:`Go`,goLong:`Commencer`,fini:`Fini`,finiLong:`Marquer comme fait`,deplacerVers:`Déplacer vers…`,fermer:`Fermer`,annuler:`Annuler`},confirmation:{titre:`Écarter cette idée ?`,texte:`Elle sera archivée.`},attente:{titre:e=>`Mettre en attente : ${e}`,motif:`Motif`,exemple:`Plombier le 4 déc.`,relance:`Relancer le`,valider:`Mettre en attente`,motifObligatoire:`Le motif est obligatoire.`},apercu:{titre:`Aperçu du ticket`,projet:`Projet`,statut:`Statut`,assignes:`Responsables`,groupe:`Groupe`,priorite:`Priorité`,echeance:`Échéance`,attente:`En attente`,relance:`Relance`,etiquettes:`Étiquettes`,description:`Description`,creePar:e=>`Créé par ${e}`,creeLe:e=>`Créé le ${e}`,majLe:e=>`Modifié le ${e}`,faitLe:e=>`Fait le ${e}`,priorites:{basse:`Basse`,normale:`Normale`,haute:`Haute`},groupeAPrendre:e=>`${e} · à prendre`,personne:`Personne`,disparu:`Ce ticket n'est plus sur le tableau.`},personne:{aPrendre:e=>`À prendre par le groupe ${e}`,aPrendreAide:`Le premier qui clique en devient responsable.`,aValider:`À valider`,rienAValider:`Rien à valider.`,ideeDe:e=>/^[aeiouyàâäéèêëîïôöùûü]/i.test(e)?`Idée d'${e}`:`Idée de ${e}`,enCours:(e,t)=>`${e} en cours sur ${t}`,resume:(e,t,n)=>`${e} en cours · ${t} à faire · ${n} en attente`,aPrendreCouloir:e=>`${e} · à prendre`,sansResponsable:`Sans responsable`},projet:{onglets:`Projet affiché`,resume:(e,t)=>`${e} ticket${e>1?`s`:``} · ${t} idée${t>1?`s`:``} à valider`,avancement:`Avancement`,faits:(e,t)=>`${e} / ${t} faits`,aucun:`Aucun projet.`},mobile:{menu:`Menu de Home Assistant`,colonnes:`Colonnes`,vide:`Rien ici pour l'instant.`},compteur:(e,t)=>`${e} ticket${e>1?`s`:``} · Fait : ${t}`,faitsRecents:e=>`${e} derniers jours`,faitsTous:`tous`,indicationFait:e=>`${e} jours`,etat:{chargement:`Chargement du tableau…`,deconnecte:`Connexion perdue · reconnexion…`,indisponible:`Kanban indisponible`,nonCharge:`Le Kanban familial n'est pas chargé dans Home Assistant.`,sessionExpiree:`Session expirée : rechargez la page.`},bandeaux:{lectureSeule:`Lecture seule : votre compte n'est lié à aucun membre.`,sansMembre:`Vous n'êtes lié à aucun membre : « Mes tâches » n'est pas disponible.`,nouvelleVersion:`Une nouvelle version du Kanban est disponible.`,recharger:`Recharger`,protocole:`Version du serveur incompatible : rechargez la page.`},ecran:{quiEsTu:`Qui es-tu ?`,note:`Écran partagé : ce que tu fais ensuite est noté à ton nom.`,taches:e=>`${e} tâche${e>1?`s`:``}`,aucunEnfant:`Aucun enfant n'est encore enregistré. Un parent peut en ajouter dans les Paramètres.`,tuEs:e=>`Tu es ${e}`,pasMoi:`Ce n'est pas moi`},erreurs:{refusee:`Action refusée`,limite:`Limite atteinte`,conflitVersion:`Ticket modifié ailleurs`,conflitVersionTexte:`Ce ticket vient d'être modifié sur un autre écran. Il a été remis à jour : recommencez si besoin.`,impossible:`Action impossible`,introuvable:`Introuvable`,indisponible:`Kanban indisponible`,connexionPerdue:`Connexion perdue`,deplacementPerdu:`Le déplacement n'a pas été enregistré.`,actionPerdue:`L'action n'a pas été enregistrée.`,erreur:`Erreur`,inattendue:`Erreur inattendue.`,glissementAnnule:`Ce ticket vient d'être modifié sur un autre écran.`,limiteMessage:e=>`Limite atteinte : ${e} ticket${e>1?`s`:``} en cours au maximum.`},notifications:{fermer:`Fermer le message`,region:`Messages`}};function Ne(e,t){if(e&&typeof e==`object`&&t in e)return e[t]}function Pe(e){return e&&typeof e==`object`&&`error`in e?e.error:void 0}function Fe(e){if(typeof e==`number`)return e;for(let t of[e,Pe(e)]){let e=Ne(t,`code`);if(typeof e==`string`||typeof e==`number`)return e}}function Ie(e){for(let t of[e,Pe(e)]){let e=Ne(t,`message`);if(typeof e==`string`&&e.trim())return e}}function Le(e,t=!0){let n=Fe(e),r=Ie(e),i=N.erreurs;switch(n){case`unauthorized`:case`invalid_format`:return{titre:i.refusee,texte:r??i.inattendue};case`limite_en_cours`:return{titre:i.limite,texte:r??i.inattendue};case`version_conflict`:return{titre:i.conflitVersion,texte:i.conflitVersionTexte};case`conflict`:return{titre:i.impossible,texte:r??i.inattendue};case`not_found`:return{titre:i.introuvable,texte:r??i.inattendue};case`not_loaded`:return{titre:i.indisponible,texte:N.etat.nonCharge};case 3:return{titre:i.connexionPerdue,texte:t?i.deplacementPerdu:i.actionPerdue};default:return{titre:i.erreur,texte:r??i.inattendue}}}var Re=`kanban_familial`,ze=[1e3,2e3,5e3,1e4,3e4],Be=class{connexion;observateur;horloge;_etat=`arrete`;_desabonner=null;_generation=0;_essais=0;_minuterie=null;auNomDe=null;_surPret=()=>this._pret();_surDeconnecte=()=>this._deconnecte();_surErreurReconnexion=()=>this._sessionExpiree();constructor(e,t,n=Me){this.connexion=e,this.observateur=t,this.horloge=n}get etat(){return this._etat}demarrer(){this._etat===`arrete`&&(this.connexion.addEventListener(`ready`,this._surPret),this.connexion.addEventListener(`disconnected`,this._surDeconnecte),this.connexion.addEventListener(`reconnect-error`,this._surErreurReconnexion),this._essais=0,this._abonner())}arreter(){if(this._etat===`arrete`)return;this.connexion.removeEventListener(`ready`,this._surPret),this.connexion.removeEventListener(`disconnected`,this._surDeconnecte),this.connexion.removeEventListener(`reconnect-error`,this._surErreurReconnexion),this._annulerMinuterie(),this._generation+=1;let e=this._desabonner;this._desabonner=null,e&&e().catch(()=>void 0),this._changerEtat(`arrete`)}_changerEtat(e){this._etat!==e&&(this._etat=e,this.observateur.surEtat(e))}async _abonner(){this._annulerMinuterie();let e=++this._generation;this._desabonner=null,this._etat!==`deconnecte`&&this._etat!==`indisponible`&&this._changerEtat(`connexion`);try{let t=await this.connexion.subscribeMessage(t=>{e===this._generation&&this._recevoir(t)},{type:`${Re}/subscribe`},{resubscribe:!1});if(e!==this._generation){t().catch(()=>void 0);return}this._desabonner=t}catch(t){if(e!==this._generation)return;let n=Fe(t);if(n===3){this._changerEtat(`deconnecte`);return}n===`not_loaded`&&this._changerEtat(`indisponible`),this._planifier()}}_recevoir(e){switch(e.type){case`instantane`:{let{type:t,...n}=e;this._essais=0,this.observateur.surInstantane(n),this._changerEtat(`abonne`);break}case`changements`:this.observateur.surChangements(e.changements),e.changements.some(e=>e.collection===`membre`)&&this._relireMoi();break;case`fin`:this._generation+=1,this._desabonner?.().catch(()=>void 0),this._desabonner=null,this._changerEtat(`indisponible`),this._planifier()}}async _relireMoi(){try{let e=await this.connexion.sendMessagePromise({type:`${Re}/tableau`});e?.moi&&this._etat!==`arrete`&&this.observateur.surMoi(e.moi)}catch{}}_planifier(){this._annulerMinuterie();let e=ze[Math.min(this._essais,ze.length-1)];this._essais+=1,this._minuterie=this.horloge.setTimeout(()=>{this._minuterie=null,this._abonner()},e)}_annulerMinuterie(){this._minuterie!==null&&(this.horloge.clearTimeout(this._minuterie),this._minuterie=null)}_pret(){this._etat!==`arrete`&&this._etat!==`session_expiree`&&(this._essais=0,this._abonner())}_deconnecte(){this._etat!==`arrete`&&(this._generation+=1,this._desabonner=null,this._annulerMinuterie(),this._changerEtat(`deconnecte`))}_sessionExpiree(){this._etat!==`arrete`&&(this._generation+=1,this._desabonner=null,this._annulerMinuterie(),this._changerEtat(`session_expiree`))}async commande(e,t){let n={type:`${Re}/${e}`,...t};this.auNomDe&&(n.au_nom_de=this.auNomDe);let r=await this.connexion.sendMessagePromise(n);return r?.ticket&&this.observateur.surTicket(r.ticket),r.ticket}deplacer(e,t,n,r){let i={ticket_id:e.id,version:e.version,statut:t};return n!==void 0&&(i.ordre=n),r!==void 0&&(i.attente=r),this.commande(`ticket/deplacer`,i)}prendre(e){return this.commande(`ticket/prendre`,{ticket_id:e.id,version:e.version})}rendre(e){return this.commande(`ticket/rendre`,{ticket_id:e.id,version:e.version})}valider(e){return this.commande(`ticket/valider`,{ticket_id:e.id,version:e.version})}ecarter(e){return this.commande(`ticket/ecarter`,{ticket_id:e.id,version:e.version})}},Ve={ATTRIBUTE:1,CHILD:2,PROPERTY:3,BOOLEAN_ATTRIBUTE:4,EVENT:5,ELEMENT:6},He=e=>(...t)=>({_$litDirective$:e,values:t}),Ue=class{constructor(e){}get _$AU(){return this._$AM._$AU}_$AT(e,t,n){this._$Ct=e,this._$AM=t,this._$Ci=n}_$AS(e,t){return this.update(e,t)}update(e,t){return this.render(...t)}},{I:We}=ke,Ge=e=>e,Ke=()=>document.createComment(``),P=(e,t,n)=>{let r=e._$AA.parentNode,i=t===void 0?e._$AB:t._$AA;if(n===void 0)n=new We(r.insertBefore(Ke(),i),r.insertBefore(Ke(),i),e,e.options);else{let t=n._$AB.nextSibling,a=n._$AM,o=a!==e;if(o){let t;n._$AQ?.(e),n._$AM=e,n._$AP!==void 0&&(t=e._$AU)!==a._$AU&&n._$AP(t)}if(t!==i||o){let e=n._$AA;for(;e!==t;){let t=Ge(e).nextSibling;Ge(r).insertBefore(e,i),e=t}}}return n},F=(e,t,n=e)=>(e._$AI(t,n),e),qe={},Je=(e,t=qe)=>e._$AH=t,Ye=e=>e._$AH,Xe=e=>{e._$AR(),e._$AA.remove()},Ze=(e,t,n)=>{let r=/* @__PURE__ */ new Map;for(let i=t;i<=n;i++)r.set(e[i],i);return r},I=He(class extends Ue{constructor(e){if(super(e),e.type!==Ve.CHILD)throw Error(`repeat() can only be used in text expressions`)}dt(e,t,n){let r;n===void 0?n=t:t!==void 0&&(r=t);let i=[],a=[],o=0;for(let t of e)i[o]=r?r(t,o):o,a[o]=n(t,o),o++;return{values:a,keys:i}}render(e,t,n){return this.dt(e,t,n).values}update(e,[t,n,r]){let i=Ye(e),{values:a,keys:o}=this.dt(t,n,r);if(!Array.isArray(i))return this.ut=o,a;let s=this.ut??=[],c=[],l,u,d=0,f=i.length-1,p=0,m=a.length-1;for(;d<=f&&p<=m;)if(i[d]===null)d++;else if(i[f]===null)f--;else if(s[d]===o[p])c[p]=F(i[d],a[p]),d++,p++;else if(s[f]===o[m])c[m]=F(i[f],a[m]),f--,m--;else if(s[d]===o[m])c[m]=F(i[d],a[m]),P(e,c[m+1],i[d]),d++,m--;else if(s[f]===o[p])c[p]=F(i[f],a[p]),P(e,i[d],i[f]),f--,p++;else if(l===void 0&&(l=Ze(o,p,m),u=Ze(s,d,f)),l.has(s[d])){if(l.has(s[f])){let t=u.get(o[p]),n=t===void 0?null:i[t];if(n===null){let t=P(e,i[d]);F(t,a[p]),c[p]=t}else c[p]=F(n,a[p]),P(e,i[d],n),i[t]=null;p++}else Xe(i[f]),f--}else Xe(i[d]),d++;for(;p<=m;){let t=P(e,c[m+1]);F(t,a[p]),c[p++]=t}for(;d<=f;){let e=i[d++];e!==null&&Xe(e)}return this.ut=o,Je(e,c),D}});function L(e,t){customElements.get(e)||customElements.define(e,t)}var R=class extends M{createRenderRoot(){return this}},Qe=8e3;L(`kf-notifications`,class extends R{static properties={notifications:{attribute:!1}};surFermer=()=>void 0;constructor(){super(),this.notifications=[]}render(){return E`<div class="notifications" role="alert" aria-live="assertive" aria-label=${N.notifications.region}>
+      ${I(this.notifications,e=>e.id,e=>E`<div class="notification">
           <span class="texte"><strong>${e.titre}</strong><span>${e.texte}</span></span>
           <button
             type="button"
             class="bouton-icone"
-            aria-label=${F.notifications.fermer}
+            aria-label=${N.notifications.fermer}
             @click=${()=>this.surFermer(e.id)}
           >
             <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
@@ -13,7 +13,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
             </svg>
           </button>
         </div>`)}
-    </div>`}});var Ze=`important`,Qe=` !`+Ze,V=Be(class extends Ve{constructor(e){if(super(e),e.type!==ze.ATTRIBUTE||e.name!==`style`||e.strings?.length>2)throw Error("The `styleMap` directive must be used in the `style` attribute and must be the only part in the attribute.")}render(e){return Object.keys(e).reduce((t,n)=>{let r=e[n];return r==null?t:t+`${n=n.includes(`-`)?n:n.replace(/(?:^(webkit|moz|ms|o)|)(?=[A-Z])/g,`-$&`).toLowerCase()}:${r};`},``)}update(e,[t]){let{style:n}=e.element;if(this.ft===void 0)return this.ft=new Set(Object.keys(t)),this.render(t);for(let e of this.ft)t[e]??(this.ft.delete(e),e.includes(`-`)?n.removeProperty(e):n[e]=null);for(let e in t){let r=t[e];if(r!=null){this.ft.add(e);let t=typeof r==`string`&&r.endsWith(Qe);e.includes(`-`)||t?n.setProperty(e,t?r.slice(0,-11):r,t?Ze:``):n[e]=r}}return O}}),H=[`idee`,`a_faire`,`en_cours`,`en_attente`,`fait`];function $e(e,t){return e.profil===`ecran`?t?{profil:`enfant`,membreId:t,ecranPartage:!0}:{profil:`ecran`,membreId:null,ecranPartage:!1}:{profil:e.profil,membreId:e.membre_id,ecranPartage:!1}}function et(e){return e.profil===`lecteur`||e.profil===`ecran`}var tt=[`a_faire`,`en_cours`,`en_attente`,`fait`];function U(e,t,n){return e.profil===`parent`?!0:e.profil!==`enfant`||!e.membreId?!1:t.assignes.includes(e.membreId)&&tt.includes(t.statut)&&tt.includes(n)}function nt(e,t){let n=0;for(let r of e.tickets.values())r.statut===`en_cours`&&r.assignes.includes(t)&&(n+=1);return n}function rt(e,t){return e.profil!==`enfant`||!e.membreId||!t.reglages.limite_en_cours_active?!1:nt(t,e.membreId)>=t.reglages.limite_en_cours}function it(e,t,n,r){return n!==`en_cours`||t.statut===`en_cours`?!1:rt(e,r)}var at=[`a_faire`,`en_cours`,`en_attente`];function ot(e,t,n){if(e.profil!==`parent`&&e.profil!==`enfant`||!e.membreId||!t.groupe||t.assignes.length>0||!at.includes(t.statut))return!1;let r=n.groupes.get(t.groupe);return!(!r||!r.membres.includes(e.membreId)||t.statut===`en_cours`&&rt(e,n))}function st(e,t){return e.profil!==`parent`&&e.profil!==`enfant`||!e.membreId?!1:t.groupe!==null&&t.pris_par===e.membreId&&t.assignes.length===1&&t.assignes[0]===e.membreId&&t.statut===`a_faire`}function W(e,t){return e.profil===`parent`&&t.statut===`idee`}var ct=W;function lt(e,t,n,r){return r.filter(r=>r!==t.statut&&U(e,t,r)&&!it(e,t,r,n))}var ut=3e5,dt=864e5,G=e=>String(e).padStart(2,`0`);function ft(e){return`${e.getFullYear()}-${G(e.getMonth()+1)}-${G(e.getDate())}`}function pt(e){return`${G(e.getHours())}:${G(e.getMinutes())}`}function K(e){let[t,n,r]=e.split(`-`).map(Number);return new Date(t,(n??1)-1,r??1)}function mt(e,t){return Math.round((K(t).getTime()-K(e).getTime())/dt)}function ht(e,t){if(e.statut===`fait`||!e.echeance)return!1;let n=ft(t);return e.echeance.date<n?!0:e.echeance.date>n?!1:e.echeance.heure!==null&&e.echeance.heure<pt(t)}var gt=new Intl.DateTimeFormat(`fr-FR`,{weekday:`long`}),_t=new Intl.DateTimeFormat(`fr-FR`,{day:`numeric`,month:`short`}),vt=new Intl.DateTimeFormat(`fr-FR`,{day:`numeric`,month:`long`,year:`numeric`});function yt(e){return _t.format(K(e.slice(0,10)))}function bt(e){return _t.format(new Date(e))}function xt(e){return vt.format(new Date(e))}function St(e,t){let n=mt(ft(t),e);return n===0?`aujourd'hui`:n===1?`demain`:n===-1?`hier`:n>1&&n<=6?gt.format(K(e)):yt(e)}function Ct(e,t){let n=St(e.date,t);return e.heure?`${n} à ${e.heure}`:n}function wt(e,t,n,r){if(!n||e.statut!==`fait`||!e.fait_le)return!1;let i=new Date(e.fait_le).getTime();return!Number.isNaN(i)&&t.getTime()-i>r*dt}var q={idee:`#7650c4`,a_faire:`#56636f`,en_cours:`#b56f00`,en_attente:`#c0375b`,fait:`#21804a`},Tt=/^#[0-9a-fA-F]{6}$/;function J(e){return e&&Tt.test(e)?e:`#8d99a6`}var Et=o`
+    </div>`}});var $e=`important`,et=` !`+$e,z=He(class extends Ue{constructor(e){if(super(e),e.type!==Ve.ATTRIBUTE||e.name!==`style`||e.strings?.length>2)throw Error("The `styleMap` directive must be used in the `style` attribute and must be the only part in the attribute.")}render(e){return Object.keys(e).reduce((t,n)=>{let r=e[n];return r==null?t:t+`${n=n.includes(`-`)?n:n.replace(/(?:^(webkit|moz|ms|o)|)(?=[A-Z])/g,`-$&`).toLowerCase()}:${r};`},``)}update(e,[t]){let{style:n}=e.element;if(this.ft===void 0)return this.ft=new Set(Object.keys(t)),this.render(t);for(let e of this.ft)t[e]??(this.ft.delete(e),e.includes(`-`)?n.removeProperty(e):n[e]=null);for(let e in t){let r=t[e];if(r!=null){this.ft.add(e);let t=typeof r==`string`&&r.endsWith(et);e.includes(`-`)||t?n.setProperty(e,t?r.slice(0,-11):r,t?$e:``):n[e]=r}}return D}}),B=[`idee`,`a_faire`,`en_cours`,`en_attente`,`fait`];function tt(e,t){return e.profil===`ecran`?t?{profil:`enfant`,membreId:t,ecranPartage:!0}:{profil:`ecran`,membreId:null,ecranPartage:!1}:{profil:e.profil,membreId:e.membre_id,ecranPartage:!1}}function nt(e){return e.profil===`lecteur`||e.profil===`ecran`}var rt=[`a_faire`,`en_cours`,`en_attente`,`fait`];function V(e,t,n){return e.profil===`parent`?!0:e.profil!==`enfant`||!e.membreId?!1:t.assignes.includes(e.membreId)&&rt.includes(t.statut)&&rt.includes(n)}function it(e,t){let n=0;for(let r of e.tickets.values())r.statut===`en_cours`&&r.assignes.includes(t)&&(n+=1);return n}function at(e,t){return e.profil!==`enfant`||!e.membreId||!t.reglages.limite_en_cours_active?!1:it(t,e.membreId)>=t.reglages.limite_en_cours}function ot(e,t,n,r){return n!==`en_cours`||t.statut===`en_cours`?!1:at(e,r)}var st=[`a_faire`,`en_cours`,`en_attente`];function ct(e,t,n){if(e.profil!==`parent`&&e.profil!==`enfant`||!e.membreId||!t.groupe||t.assignes.length>0||!st.includes(t.statut))return!1;let r=n.groupes.get(t.groupe);return!(!r||!r.membres.includes(e.membreId)||t.statut===`en_cours`&&at(e,n))}function lt(e,t){return e.profil!==`parent`&&e.profil!==`enfant`||!e.membreId?!1:t.groupe!==null&&t.pris_par===e.membreId&&t.assignes.length===1&&t.assignes[0]===e.membreId&&t.statut===`a_faire`}function H(e,t){return e.profil===`parent`&&t.statut===`idee`}var ut=H;function dt(e,t,n,r){return r.filter(r=>r!==t.statut&&V(e,t,r)&&!ot(e,t,r,n))}var ft=3e5,pt=864e5,U=e=>String(e).padStart(2,`0`);function mt(e){return`${e.getFullYear()}-${U(e.getMonth()+1)}-${U(e.getDate())}`}function ht(e){return`${U(e.getHours())}:${U(e.getMinutes())}`}function W(e){let[t,n,r]=e.split(`-`).map(Number);return new Date(t,(n??1)-1,r??1)}function gt(e,t){return Math.round((W(t).getTime()-W(e).getTime())/pt)}function _t(e,t){if(e.statut===`fait`||!e.echeance)return!1;let n=mt(t);return e.echeance.date<n?!0:e.echeance.date>n?!1:e.echeance.heure!==null&&e.echeance.heure<ht(t)}var vt=new Intl.DateTimeFormat(`fr-FR`,{weekday:`long`}),yt=new Intl.DateTimeFormat(`fr-FR`,{day:`numeric`,month:`short`}),bt=new Intl.DateTimeFormat(`fr-FR`,{day:`numeric`,month:`long`,year:`numeric`});function G(e){return yt.format(W(e.slice(0,10)))}function xt(e){return yt.format(new Date(e))}function St(e){return bt.format(new Date(e))}function Ct(e,t){let n=gt(mt(t),e);return n===0?`aujourd'hui`:n===1?`demain`:n===-1?`hier`:n>1&&n<=6?vt.format(W(e)):G(e)}function wt(e,t){let n=Ct(e.date,t);return e.heure?`${n} à ${e.heure}`:n}function Tt(e,t,n,r){if(!n||e.statut!==`fait`||!e.fait_le)return!1;let i=new Date(e.fait_le).getTime();return!Number.isNaN(i)&&t.getTime()-i>r*pt}var K={idee:`#7650c4`,a_faire:`#56636f`,en_cours:`#b56f00`,en_attente:`#c0375b`,fait:`#21804a`},Et=/^#[0-9a-fA-F]{6}$/;function q(e){return e&&Et.test(e)?e:`#8d99a6`}var Dt=o`
   :host {
     --kf-fond: var(--primary-background-color, #f3f5f8);
     --kf-surface: var(--card-background-color, #ffffff);
@@ -1015,56 +1015,56 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
   .notification strong {
     font-size: 15px;
   }
-`;function Dt(e){if(e&&!e.open){if(typeof e.showModal==`function`)try{e.showModal();return}catch{}e.setAttribute(`open`,``)}}function Ot(e){return e.target instanceof HTMLDialogElement}z(`kf-icone`,class extends B{static properties={icone:{type:String},repli:{type:String}};constructor(){super(),this.icone=``,this.repli=``}render(){return this.icone&&customElements.get(`ha-icon`)?D`<ha-icon .icon=${this.icone}></ha-icon>`:this.repli?D`<span aria-hidden="true">${this.repli}</span>`:k}});var kt=/^(?:https:\/\/|\/local\/|\/api\/image\/)[^\s"'<>\\()]+$/;function At(e){return e.trim().split(/\s+/).filter(Boolean).slice(0,2).map(e=>[...e][0]?.toUpperCase()??``).join(``)}z(`kf-avatar`,class extends B{static properties={membre:{attribute:!1},taille:{type:Number},pointille:{type:Boolean},texte:{type:String}};constructor(){super(),this.membre=null,this.taille=28,this.pointille=!1,this.texte=``}render(){let e=this.membre,t=`${this.taille}px`,n=`${Math.max(10,Math.round(this.taille*.38))}px`;if(!e)return D`<span
+`;function J(e){if(e&&!e.open){if(typeof e.showModal==`function`)try{e.showModal();return}catch{}e.setAttribute(`open`,``)}}function Ot(e){return e.target instanceof HTMLDialogElement}L(`kf-icone`,class extends R{static properties={icone:{type:String},repli:{type:String}};constructor(){super(),this.icone=``,this.repli=``}render(){return this.icone&&customElements.get(`ha-icon`)?E`<ha-icon .icon=${this.icone}></ha-icon>`:this.repli?E`<span aria-hidden="true">${this.repli}</span>`:O}});var kt=/^(?:https:\/\/|\/local\/|\/api\/image\/)[^\s"'<>\\()]+$/;function At(e){return e.trim().split(/\s+/).filter(Boolean).slice(0,2).map(e=>[...e][0]?.toUpperCase()??``).join(``)}L(`kf-avatar`,class extends R{static properties={membre:{attribute:!1},taille:{type:Number},pointille:{type:Boolean},texte:{type:String}};constructor(){super(),this.membre=null,this.taille=28,this.pointille=!1,this.texte=``}render(){let e=this.membre,t=`${this.taille}px`,n=`${Math.max(10,Math.round(this.taille*.38))}px`;if(!e)return E`<span
         class="avatar ${this.pointille?`pointille`:``}"
-        style=${V({width:t,height:t,fontSize:n})}
+        style=${z({width:t,height:t,fontSize:n})}
         aria-hidden="true"
         >${this.texte}</span
-      >`;let r=J(e.couleur),i=V({width:t,height:t,fontSize:n,background:`color-mix(in srgb, ${r} 22%, var(--kf-surface))`,boxShadow:`0 0 0 1.5px ${r}`,color:`var(--kf-texte)`}),a=e.avatar??``,o;return o=kt.test(a)&&!a.split(/[?#]/)[0].split(`/`).includes(`..`)?D`<img src=${a} alt="" loading="lazy" />`:a.startsWith(`mdi:`)?D`<kf-icone .icone=${a} .repli=${At(e.prenom)}></kf-icone>`:At(e.prenom),D`<span class="avatar" style=${i} title=${e.prenom} aria-hidden="true"
+      >`;let r=q(e.couleur),i=z({width:t,height:t,fontSize:n,background:`color-mix(in srgb, ${r} 22%, var(--kf-surface))`,boxShadow:`0 0 0 1.5px ${r}`,color:`var(--kf-texte)`}),a=e.avatar??``,o;return o=kt.test(a)&&!a.split(/[?#]/)[0].split(`/`).includes(`..`)?E`<img src=${a} alt="" loading="lazy" />`:a.startsWith(`mdi:`)?E`<kf-icone .icone=${a} .repli=${At(e.prenom)}></kf-icone>`:At(e.prenom),E`<span class="avatar" style=${i} title=${e.prenom} aria-hidden="true"
       >${o}</span
-    >`}}),z(`kf-apercu`,class extends B{static properties={ctx:{attribute:!1},ticket:{attribute:!1}};surFermer=()=>void 0;firstUpdated(){Dt(this.querySelector(`dialog`)),this.querySelector(`button.fermer`)?.focus()}_fermer=e=>{e?.preventDefault(),this.surFermer()};_actions(){let{etat:e,acteur:t,actif:n,enEnvoi:r}=this.ctx,i=this.ticket;if(!n)return k;let a=r.has(i.id),o=lt(t,i,e,H),s=t.ecranPartage,c=[];return ot(t,i,e)&&c.push(D`<button
+    >`}}),L(`kf-apercu`,class extends R{static properties={ctx:{attribute:!1},ticket:{attribute:!1}};surFermer=()=>void 0;firstUpdated(){J(this.querySelector(`dialog`)),this.querySelector(`button.fermer`)?.focus()}_fermer=e=>{e?.preventDefault(),this.surFermer()};_actions(){let{etat:e,acteur:t,actif:n,enEnvoi:r}=this.ctx,i=this.ticket;if(!n)return O;let a=r.has(i.id),o=dt(t,i,e,B),s=t.ecranPartage,c=[];return ct(t,i,e)&&c.push(E`<button
         type="button"
         class="bouton primaire"
         ?disabled=${a}
         @click=${()=>this.ctx.action({type:`prendre`,ticketId:i.id})}
       >
-        ${s?F.actions.prendreEcran:F.actions.prendre}
-      </button>`),st(t,i)&&c.push(D`<button
+        ${s?N.actions.prendreEcran:N.actions.prendre}
+      </button>`),lt(t,i)&&c.push(E`<button
         type="button"
         class="bouton"
         ?disabled=${a}
         @click=${()=>this.ctx.action({type:`rendre`,ticketId:i.id})}
       >
-        ${s?F.actions.rendreEcran:F.actions.rendre}
-      </button>`),W(t,i)&&c.push(D`<button
+        ${s?N.actions.rendreEcran:N.actions.rendre}
+      </button>`),H(t,i)&&c.push(E`<button
         type="button"
         class="bouton succes"
         ?disabled=${a}
         @click=${()=>this.ctx.action({type:`valider`,ticketId:i.id})}
       >
-        ${F.actions.valider}
-      </button>`),ct(t,i)&&c.push(D`<button
+        ${N.actions.valider}
+      </button>`),ut(t,i)&&c.push(E`<button
         type="button"
         class="bouton"
         ?disabled=${a}
         @click=${()=>this.ctx.action({type:`ecarter`,ticketId:i.id})}
       >
-        ${F.actions.ecarter}
-      </button>`),D`${o.length?D`<div role="group" aria-label=${F.actions.deplacerVers} class="deplacer-vers">
-            <span class="etiquette-filtre">${F.actions.deplacerVers}</span>
+        ${N.actions.ecarter}
+      </button>`),E`${o.length?E`<div role="group" aria-label=${N.actions.deplacerVers} class="deplacer-vers">
+            <span class="etiquette-filtre">${N.actions.deplacerVers}</span>
             <div class="groupe-puces">
-              ${o.map(e=>D`<button
+              ${o.map(e=>E`<button
                   type="button"
                   class="puce"
                   data-statut=${e}
                   ?disabled=${a}
                   @click=${()=>this.ctx.action({type:`deplacer`,ticketId:i.id,statut:e})}
                 >
-                  <span class="pastille" style=${V({background:q[e]})}></span>${F.colonnes[e]}
+                  <span class="pastille" style=${z({background:K[e]})}></span>${N.colonnes[e]}
                 </button>`)}
             </div>
-          </div>`:k}
-      ${c.length?D`<div class="boutons" style="justify-content:flex-start">${c}</div>`:k}`}render(){let{etat:e,maintenant:t}=this.ctx,n=this.ticket,r=e.projets.get(n.projet),i=n.groupe?e.groupes.get(n.groupe):void 0,a=n.cree_par?e.membres.get(n.cree_par):void 0,o=ht(n,t);return D`<dialog
+          </div>`:O}
+      ${c.length?E`<div class="boutons" style="justify-content:flex-start">${c}</div>`:O}`}render(){let{etat:e,maintenant:t}=this.ctx,n=this.ticket,r=e.projets.get(n.projet),i=n.groupe?e.groupes.get(n.groupe):void 0,a=n.cree_par?e.membres.get(n.cree_par):void 0,o=_t(n,t);return E`<dialog
       aria-labelledby="kf-titre-apercu"
       @cancel=${this._fermer}
       @click=${e=>Ot(e)&&this._fermer()}
@@ -1072,68 +1072,68 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       <div class="dialogue">
         <h2 id="kf-titre-apercu">${n.titre}</h2>
         <dl class="champs-apercu">
-          <dt>${F.apercu.projet}</dt>
+          <dt>${N.apercu.projet}</dt>
           <dd>
-            <span class="pastille" style=${V({background:J(r?.couleur)})}></span>
-            ${r?.nom??F.carte.projetInconnu}
+            <span class="pastille" style=${z({background:q(r?.couleur)})}></span>
+            ${r?.nom??N.carte.projetInconnu}
           </dd>
-          <dt>${F.apercu.statut}</dt>
+          <dt>${N.apercu.statut}</dt>
           <dd>
-            <span class="pastille" style=${V({background:q[n.statut]})}></span>
-            ${F.colonnes[n.statut]}
+            <span class="pastille" style=${z({background:K[n.statut]})}></span>
+            ${N.colonnes[n.statut]}
           </dd>
-          <dt>${n.assignes.length||!i?F.apercu.assignes:F.apercu.groupe}</dt>
+          <dt>${n.assignes.length||!i?N.apercu.assignes:N.apercu.groupe}</dt>
           <dd class="assignes">
-            ${n.assignes.length?n.assignes.map(t=>{let n=e.membres.get(t);return D`<span class="qui" style="font-size:14px"
+            ${n.assignes.length?n.assignes.map(t=>{let n=e.membres.get(t);return E`<span class="qui" style="font-size:14px"
                     ><kf-avatar .membre=${n} .taille=${24}></kf-avatar>${n?.prenom??`?`}</span
-                  >`}):n.groupe?F.apercu.groupeAPrendre(i?.nom??n.groupe):F.apercu.personne}
+                  >`}):n.groupe?N.apercu.groupeAPrendre(i?.nom??n.groupe):N.apercu.personne}
           </dd>
-          <dt>${F.apercu.priorite}</dt>
+          <dt>${N.apercu.priorite}</dt>
           <dd>
-            ${F.apercu.priorites[n.priorite]}
-            ${n.priorite===`haute`?D`<span class="prioritaire">${F.carte.prioritaire}</span>`:k}
+            ${N.apercu.priorites[n.priorite]}
+            ${n.priorite===`haute`?E`<span class="prioritaire">${N.carte.prioritaire}</span>`:O}
           </dd>
-          ${n.echeance?D`<dt>${F.apercu.echeance}</dt>
+          ${n.echeance?E`<dt>${N.apercu.echeance}</dt>
                 <dd class=${o?`echeance en-retard`:``}>
-                  ${Ct(n.echeance,t)}
-                  ${o?D`· ${F.carte.enRetard}`:k}
-                </dd>`:k}
-          ${n.attente?D`<dt>${F.apercu.attente}</dt>
+                  ${wt(n.echeance,t)}
+                  ${o?E`· ${N.carte.enRetard}`:O}
+                </dd>`:O}
+          ${n.attente?E`<dt>${N.apercu.attente}</dt>
                 <dd>${n.attente.motif}</dd>
-                ${n.attente.relance_le?D`<dt>${F.apercu.relance}</dt>
-                      <dd>${yt(n.attente.relance_le)}</dd>`:k}`:k}
-          ${n.etiquettes.length?D`<dt>${F.apercu.etiquettes}</dt>
-                <dd>${n.etiquettes.map(e=>D`<span class="groupe-a-prendre">${e}</span>`)}</dd>`:k}
+                ${n.attente.relance_le?E`<dt>${N.apercu.relance}</dt>
+                      <dd>${G(n.attente.relance_le)}</dd>`:O}`:O}
+          ${n.etiquettes.length?E`<dt>${N.apercu.etiquettes}</dt>
+                <dd>${n.etiquettes.map(e=>E`<span class="groupe-a-prendre">${e}</span>`)}</dd>`:O}
         </dl>
-        ${n.description?D`<div>
-              <span class="etiquette-filtre">${F.apercu.description}</span>
+        ${n.description?E`<div>
+              <span class="etiquette-filtre">${N.apercu.description}</span>
               <div class="description">${n.description}</div>
-            </div>`:k}
+            </div>`:O}
         <div class="historique">
-          ${a?n.statut===`idee`?D`${F.carte.proposeePar(a.prenom)} · `:D`${F.apercu.creePar(a.prenom)} · `:k}
-          ${F.apercu.creeLe(xt(n.cree_le))} ·
-          ${F.apercu.majLe(xt(n.maj_le))}
-          ${n.statut===`fait`&&n.fait_le?D` · ${F.apercu.faitLe(xt(n.fait_le))}`:k}
+          ${a?n.statut===`idee`?E`${N.carte.proposeePar(a.prenom)} · `:E`${N.apercu.creePar(a.prenom)} · `:O}
+          ${N.apercu.creeLe(St(n.cree_le))} ·
+          ${N.apercu.majLe(St(n.maj_le))}
+          ${n.statut===`fait`&&n.fait_le?E` · ${N.apercu.faitLe(St(n.fait_le))}`:O}
         </div>
         ${this._actions()}
         <div class="boutons">
-          <button type="button" class="bouton fermer" @click=${this._fermer}>${F.actions.fermer}</button>
+          <button type="button" class="bouton fermer" @click=${this._fermer}>${N.actions.fermer}</button>
         </div>
       </div>
-    </dialog>`}});function jt(e){return new Map(e.map(e=>[e.id,e]))}function Mt(e){return{protocole:e.protocole,moi:e.moi,reglages:e.reglages,membres:jt(e.membres),groupes:jt(e.groupes),projets:jt(e.projets),tickets:jt(e.tickets),pierresTombales:/* @__PURE__ */ new Map}}function Nt(e,t){let n=e.tickets.get(t.id);if(t.archive_le)return n&&n.version>t.version?e:Pt(e,t.id,t.version);if(n&&n.version>=t.version)return e;let r=e.pierresTombales.get(t.id);if(r!==void 0&&r>=t.version)return e;let i=new Map(e.tickets);return i.set(t.id,t),{...e,tickets:i}}function Pt(e,t,n){let r=new Map(e.tickets);r.delete(t);let i=new Map(e.pierresTombales);return i.set(t,Math.max(n,i.get(t)??0)),{...e,tickets:r,pierresTombales:i}}function Ft(e,t,n){let r=new Map(e);return n===null?r.delete(t):r.set(t,n),r}function It(e,t){switch(t.collection){case`ticket`:{if(t.action===`supprime`)return t.id?Pt(e,t.id,1/0):e;let n=t.objet;return n?t.action===`archive`?Pt(e,n.id,n.version):Nt(e,n):e}case`membre`:case`groupe`:case`projet`:{let n=t.id??t.objet?.id;if(!n)return e;let r=t.action===`supprime`?null:t.objet;return t.collection===`membre`?{...e,membres:Ft(e.membres,n,r)}:t.collection===`groupe`?{...e,groupes:Ft(e.groupes,n,r)}:{...e,projets:Ft(e.projets,n,r)}}case`reglages`:return t.objet?{...e,reglages:t.objet}:e;default:return e}}function Lt(e,t){return t.reduce(It,e)}function Rt(e,t){return{...e,moi:t}}function zt(e,t){return e.ordre===t.ordre?e.cree_le===t.cree_le?e.id<t.id?-1:+(e.id>t.id):e.cree_le<t.cree_le?-1:1:e.ordre-t.ordre}function Y(e){return[...e].sort(zt)}function X(){return{type:`globale`,projets:null,membres:null,groupe:null,regroupement:`aucun`,recherche:``}}function Bt(e){return{type:`projet`,projets:e?[e]:null,membres:null,groupe:null,regroupement:`personne`,recherche:``}}function Vt(e){return{type:`personne`,projets:null,membres:[e],groupe:null,regroupement:`personne`,recherche:``}}function Ht(e){return{type:`personne`,projets:null,membres:null,groupe:e,regroupement:`personne`,recherche:``}}function Ut(e,t){return e.type===`personne`&&e.groupe===null&&t.membreId!==null&&e.membres?.length===1&&e.membres[0]===t.membreId}function Wt(e){return e.groupes.get(`enfants`)??[...e.groupes.values()].find(e=>e.regle_auto===`enfant`)??null}function Gt(e,t){return e.profil===`ecran`?{vue:Ht(Wt(t)?.id??null),bandeau:null}:(e.profil===`parent`||e.profil===`enfant`)&&e.membre_id?{vue:Vt(e.membre_id),bandeau:null}:e.profil===`parent`?{vue:X(),bandeau:`sans_membre`}:{vue:X(),bandeau:`lecture`}}function Kt(e,t){let{archiver_fait:n,archiver_fait_apres_jours:r}=e.reglages;return[...e.tickets.values()].filter(e=>!wt(e,t,n,r))}function qt(e){return e.normalize(`NFD`).replace(/[̀-ͯ]/g,``).toLowerCase().trim()}function Jt(e,t,n){return!!(e.assignes.some(e=>t.has(e))||e.assignes.length===0&&(e.groupe&&n.groupes.get(e.groupe)?.membres.some(e=>t.has(e))||e.statut===`idee`&&e.cree_par&&t.has(e.cree_par)))}function Z(e,t){return e.groupe?[...t.groupes.get(e.groupe)?.membres??[]]:e.membres}function Yt(e,t,n){let r=Kt(e,n);if(t.projets){let e=new Set(t.projets);r=r.filter(t=>e.has(t.projet))}let i=Z(t,e);if(i){let n=new Set(i);r=r.filter(r=>Jt(r,n,e)||t.groupe!==null&&r.groupe===t.groupe)}let a=t.type===`globale`?qt(t.recherche):``;return a&&(r=r.filter(e=>qt([e.titre,...e.etiquettes].join(` `)).includes(a))),r}function Xt(e){let t=Object.fromEntries(H.map(e=>[e,[]]));for(let n of Y(e))t[n.statut].push(n);return t}function Zt(e,t){let n=[],r=/* @__PURE__ */ new Set;for(let i of t.projets.values()){let t=e.filter(e=>e.projet===i.id);t.forEach(e=>r.add(e.id)),t.length!==0&&n.push({cle:`projet:${i.id}`,type:`projet`,titre:i.nom,projet:i,archive:i.archive,tickets:Y(t)})}let i=e.filter(e=>!r.has(e.id));return i.length&&n.push({cle:`projet:?`,type:`sans`,titre:F.carte.projetInconnu,tickets:Y(i)}),n}function Qt(e,t){return e.filter(e=>e.assignes.includes(t)||e.statut===`idee`&&e.assignes.length===0&&e.cree_par===t)}function $t(e,t,n){let r=n.membres?new Set(n.membres):null,i=[],a=/* @__PURE__ */ new Set;for(let o of t.membres.values()){if(r&&!r.has(o.id))continue;let t=Qt(e,o.id);t.forEach(e=>a.add(e.id)),(t.length!==0||n.garderVides)&&i.push({cle:`membre:${o.id}`,type:`membre`,titre:o.prenom,membre:o,tickets:Y(t)})}if(!n.complets)return i;let o=/* @__PURE__ */ new Map;for(let t of e)a.has(t.id)||t.assignes.length>0||!t.groupe||t.statut===`idee`||(o.set(t.groupe,[...o.get(t.groupe)??[],t]),a.add(t.id));let s=[...[...t.groupes.keys()].filter(e=>o.has(e)),...[...o.keys()].filter(e=>!t.groupes.has(e))];for(let e of s){let n=t.groupes.get(e),r=n?.nom??e;i.push({cle:`groupe:${e}`,type:`groupe`,titre:F.personne.aPrendreCouloir(r),groupe:n,tickets:Y(o.get(e)??[])})}let c=e.filter(e=>!a.has(e.id));return c.length&&i.push({cle:`sans`,type:`sans`,titre:F.personne.sansResponsable,tickets:Y(c)}),i}function en(e,t){return Y(e.filter(e=>e.groupe===t&&e.assignes.length===0&&e.statut!==`idee`&&e.statut!==`fait`))}function tn(e,t,n){let r=new Set(Z(t,e)??[...e.membres.keys()]),i=[];for(let a of e.groupes.values()){if(!(t.groupe===a.id||a.membres.some(e=>r.has(e))))continue;let e=en(n,a.id);e.length&&i.push({groupe:a,tickets:e})}return i}function nn(e,t){let n=e.membres.get(t);if(!n||n.role!==`enfant`||!e.reglages.limite_en_cours_active)return null;let r=nt(e,t),i=e.reglages.limite_en_cours;return{n:r,limite:i,atteint:r>=i}}function rn(e,t){let n=e.filter(e=>e.assignes.includes(t)),r=e=>n.filter(t=>t.statut===e).length;return F.personne.resume(r(`en_cours`),r(`a_faire`),r(`en_attente`))}function an(e,t){let n=0;for(let r of e.tickets.values())(r.statut===`a_faire`||r.statut===`en_cours`)&&r.assignes.includes(t)&&(n+=1);return n}function on(e){let t=e.filter(e=>e.statut!==`idee`);return{total:t.length,idees:e.length-t.length,faits:t.filter(e=>e.statut===`fait`).length}}function sn(e,t){return e.filter(e=>e.projet===t&&(e.statut===`a_faire`||e.statut===`en_cours`||e.statut===`en_attente`)).length}function cn(e,t){return F.compteur(e,t.archiver_fait?F.faitsRecents(t.archiver_fait_apres_jours):F.faitsTous)}function Q(e){return[...e.projets.values()].filter(e=>!e.archive)}function ln(e){return[...e.groupes.values()].filter(e=>e.id!==`tout_le_monde`&&e.regle_auto!==`tous`)}function un(e,t,n){let r=new Set(e??n);r.has(t)?r.delete(t):r.add(t);let i=n.filter(e=>r.has(e));return i.length===0||i.length===n.length?null:i}z(`kf-barre-filtres`,class extends B{static properties={ctx:{attribute:!1},vue:{attribute:!1},compteur:{type:String}};constructor(){super(),this.compteur=``}_changer(e){this.ctx.action({type:`vue`,vue:{...this.vue,...e}})}render(){let{etat:e}=this.ctx,t=Q(e),n=t.map(e=>e.id),r=new Set(this.vue.projets??n),i=[...e.membres.values()],a=i.map(e=>e.id),o=this.vue.groupe===null?this.vue.membres:null,s=[[`aucun`,F.filtres.aucun],[`projet`,F.filtres.projet],[`personne`,F.filtres.personne]];return D`<div class="filtres" role="group" aria-label=${F.filtres.groupe}>
-      <span class="etiquette-filtre">${F.filtres.projets}</span>
+    </dialog>`}});function jt(e){return new Map(e.map(e=>[e.id,e]))}function Mt(e){return{protocole:e.protocole,moi:e.moi,reglages:e.reglages,membres:jt(e.membres),groupes:jt(e.groupes),projets:jt(e.projets),tickets:jt(e.tickets),pierresTombales:/* @__PURE__ */ new Map}}function Nt(e,t){let n=e.tickets.get(t.id);if(t.archive_le)return n&&n.version>t.version?e:Pt(e,t.id,t.version);if(n&&n.version>=t.version)return e;let r=e.pierresTombales.get(t.id);if(r!==void 0&&r>=t.version)return e;let i=new Map(e.tickets);return i.set(t.id,t),{...e,tickets:i}}function Pt(e,t,n){let r=new Map(e.tickets);r.delete(t);let i=new Map(e.pierresTombales);return i.set(t,Math.max(n,i.get(t)??0)),{...e,tickets:r,pierresTombales:i}}function Ft(e,t,n){let r=new Map(e);return n===null?r.delete(t):r.set(t,n),r}function It(e,t){switch(t.collection){case`ticket`:{if(t.action===`supprime`)return t.id?Pt(e,t.id,1/0):e;let n=t.objet;return n?t.action===`archive`?Pt(e,n.id,n.version):Nt(e,n):e}case`membre`:case`groupe`:case`projet`:{let n=t.id??t.objet?.id;if(!n)return e;let r=t.action===`supprime`?null:t.objet;return t.collection===`membre`?{...e,membres:Ft(e.membres,n,r)}:t.collection===`groupe`?{...e,groupes:Ft(e.groupes,n,r)}:{...e,projets:Ft(e.projets,n,r)}}case`reglages`:return t.objet?{...e,reglages:t.objet}:e;default:return e}}function Lt(e,t){return t.reduce(It,e)}function Rt(e,t){return{...e,moi:t}}function zt(e,t){return e.ordre===t.ordre?e.cree_le===t.cree_le?e.id<t.id?-1:+(e.id>t.id):e.cree_le<t.cree_le?-1:1:e.ordre-t.ordre}function Y(e){return[...e].sort(zt)}function X(){return{type:`globale`,projets:null,membres:null,groupe:null,regroupement:`aucun`,recherche:``}}function Bt(e){return{type:`projet`,projets:e?[e]:null,membres:null,groupe:null,regroupement:`personne`,recherche:``}}function Vt(e){return{type:`personne`,projets:null,membres:[e],groupe:null,regroupement:`personne`,recherche:``}}function Ht(e){return{type:`personne`,projets:null,membres:null,groupe:e,regroupement:`personne`,recherche:``}}function Ut(e,t){return e.type===`personne`&&e.groupe===null&&t.membreId!==null&&e.membres?.length===1&&e.membres[0]===t.membreId}function Wt(e){return e.groupes.get(`enfants`)??[...e.groupes.values()].find(e=>e.regle_auto===`enfant`)??null}function Gt(e,t){return e.profil===`ecran`?{vue:Ht(Wt(t)?.id??null),bandeau:null}:(e.profil===`parent`||e.profil===`enfant`)&&e.membre_id?{vue:Vt(e.membre_id),bandeau:null}:e.profil===`parent`?{vue:X(),bandeau:`sans_membre`}:{vue:X(),bandeau:`lecture`}}function Kt(e,t){let{archiver_fait:n,archiver_fait_apres_jours:r}=e.reglages;return[...e.tickets.values()].filter(e=>!Tt(e,t,n,r))}function qt(e){return e.normalize(`NFD`).replace(/[̀-ͯ]/g,``).toLowerCase().trim()}function Jt(e,t,n){return!!(e.assignes.some(e=>t.has(e))||e.assignes.length===0&&(e.groupe&&n.groupes.get(e.groupe)?.membres.some(e=>t.has(e))||e.statut===`idee`&&e.cree_par&&t.has(e.cree_par)))}function Z(e,t){return e.groupe?[...t.groupes.get(e.groupe)?.membres??[]]:e.membres}function Yt(e,t,n){let r=Kt(e,n);if(t.projets){let e=new Set(t.projets);r=r.filter(t=>e.has(t.projet))}let i=Z(t,e);if(i){let n=new Set(i);r=r.filter(r=>Jt(r,n,e)||t.groupe!==null&&r.groupe===t.groupe)}let a=t.type===`globale`?qt(t.recherche):``;return a&&(r=r.filter(e=>qt([e.titre,...e.etiquettes].join(` `)).includes(a))),r}function Xt(e){let t=Object.fromEntries(B.map(e=>[e,[]]));for(let n of Y(e))t[n.statut].push(n);return t}function Zt(e,t){let n=[],r=/* @__PURE__ */ new Set;for(let i of t.projets.values()){let t=e.filter(e=>e.projet===i.id);t.forEach(e=>r.add(e.id)),t.length!==0&&n.push({cle:`projet:${i.id}`,type:`projet`,titre:i.nom,projet:i,archive:i.archive,tickets:Y(t)})}let i=e.filter(e=>!r.has(e.id));return i.length&&n.push({cle:`projet:?`,type:`sans`,titre:N.carte.projetInconnu,tickets:Y(i)}),n}function Qt(e,t){return e.filter(e=>e.assignes.includes(t)||e.statut===`idee`&&e.assignes.length===0&&e.cree_par===t)}function $t(e,t,n){let r=n.membres?new Set(n.membres):null,i=[],a=/* @__PURE__ */ new Set;for(let o of t.membres.values()){if(r&&!r.has(o.id))continue;let t=Qt(e,o.id);t.forEach(e=>a.add(e.id)),(t.length!==0||n.garderVides)&&i.push({cle:`membre:${o.id}`,type:`membre`,titre:o.prenom,membre:o,tickets:Y(t)})}if(!n.complets)return i;let o=/* @__PURE__ */ new Map;for(let t of e)a.has(t.id)||t.assignes.length>0||!t.groupe||t.statut===`idee`||(o.set(t.groupe,[...o.get(t.groupe)??[],t]),a.add(t.id));let s=[...[...t.groupes.keys()].filter(e=>o.has(e)),...[...o.keys()].filter(e=>!t.groupes.has(e))];for(let e of s){let n=t.groupes.get(e),r=n?.nom??e;i.push({cle:`groupe:${e}`,type:`groupe`,titre:N.personne.aPrendreCouloir(r),groupe:n,tickets:Y(o.get(e)??[])})}let c=e.filter(e=>!a.has(e.id));return c.length&&i.push({cle:`sans`,type:`sans`,titre:N.personne.sansResponsable,tickets:Y(c)}),i}function en(e,t){return Y(e.filter(e=>e.groupe===t&&e.assignes.length===0&&e.statut!==`idee`&&e.statut!==`fait`))}function tn(e,t,n){let r=new Set(Z(t,e)??[...e.membres.keys()]),i=[];for(let a of e.groupes.values()){if(!(t.groupe===a.id||a.membres.some(e=>r.has(e))))continue;let e=en(n,a.id);e.length&&i.push({groupe:a,tickets:e})}return i}function nn(e,t){let n=e.membres.get(t);if(!n||n.role!==`enfant`||!e.reglages.limite_en_cours_active)return null;let r=it(e,t),i=e.reglages.limite_en_cours;return{n:r,limite:i,atteint:r>=i}}function rn(e,t){let n=e.filter(e=>e.assignes.includes(t)),r=e=>n.filter(t=>t.statut===e).length;return N.personne.resume(r(`en_cours`),r(`a_faire`),r(`en_attente`))}function an(e,t){let n=0;for(let r of e.tickets.values())(r.statut===`a_faire`||r.statut===`en_cours`)&&r.assignes.includes(t)&&(n+=1);return n}function on(e){let t=e.filter(e=>e.statut!==`idee`);return{total:t.length,idees:e.length-t.length,faits:t.filter(e=>e.statut===`fait`).length}}function sn(e,t){return e.filter(e=>e.projet===t&&(e.statut===`a_faire`||e.statut===`en_cours`||e.statut===`en_attente`)).length}function cn(e,t){return N.compteur(e,t.archiver_fait?N.faitsRecents(t.archiver_fait_apres_jours):N.faitsTous)}function Q(e){return[...e.projets.values()].filter(e=>!e.archive)}function ln(e){return[...e.groupes.values()].filter(e=>e.id!==`tout_le_monde`&&e.regle_auto!==`tous`)}function un(e,t,n){let r=new Set(e??n);r.has(t)?r.delete(t):r.add(t);let i=n.filter(e=>r.has(e));return i.length===0||i.length===n.length?null:i}L(`kf-barre-filtres`,class extends R{static properties={ctx:{attribute:!1},vue:{attribute:!1},compteur:{type:String}};constructor(){super(),this.compteur=``}_changer(e){this.ctx.action({type:`vue`,vue:{...this.vue,...e}})}render(){let{etat:e}=this.ctx,t=Q(e),n=t.map(e=>e.id),r=new Set(this.vue.projets??n),i=[...e.membres.values()],a=i.map(e=>e.id),o=this.vue.groupe===null?this.vue.membres:null,s=[[`aucun`,N.filtres.aucun],[`projet`,N.filtres.projet],[`personne`,N.filtres.personne]];return E`<div class="filtres" role="group" aria-label=${N.filtres.groupe}>
+      <span class="etiquette-filtre">${N.filtres.projets}</span>
       <div class="groupe-puces">
-        ${t.map(e=>D`<button
+        ${t.map(e=>E`<button
             type="button"
             class="puce"
             aria-pressed=${r.has(e.id)?`true`:`false`}
             @click=${()=>this._changer({projets:un(this.vue.projets,e.id,n)})}
           >
-            <span class="pastille" style=${V({background:J(e.couleur)})}></span>${e.nom}
+            <span class="pastille" style=${z({background:q(e.couleur)})}></span>${e.nom}
           </button>`)}
       </div>
       <span class="separateur"></span>
-      <span class="etiquette-filtre">${F.filtres.personnes}</span>
+      <span class="etiquette-filtre">${N.filtres.personnes}</span>
       <div class="groupe-puces">
         <button
           type="button"
@@ -1141,9 +1141,9 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           aria-pressed=${this.vue.groupe===null&&this.vue.membres===null?`true`:`false`}
           @click=${()=>this._changer({groupe:null,membres:null})}
         >
-          ${F.filtres.toutLeMonde}
+          ${N.filtres.toutLeMonde}
         </button>
-        ${ln(e).map(e=>D`<button
+        ${ln(e).map(e=>E`<button
             type="button"
             class="puce"
             aria-pressed=${this.vue.groupe===e.id?`true`:`false`}
@@ -1151,7 +1151,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           >
             ${e.nom}
           </button>`)}
-        ${i.map(e=>D`<button
+        ${i.map(e=>E`<button
             type="button"
             class="puce avatar-seul"
             aria-label=${e.prenom}
@@ -1163,9 +1163,9 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           </button>`)}
       </div>
       <span class="separateur"></span>
-      <span class="etiquette-filtre">${F.filtres.regrouper}</span>
+      <span class="etiquette-filtre">${N.filtres.regrouper}</span>
       <div class="segment">
-        ${s.map(([e,t])=>D`<button
+        ${s.map(([e,t])=>E`<button
             type="button"
             aria-pressed=${this.vue.regroupement===e?`true`:`false`}
             @click=${()=>this._changer({regroupement:e})}
@@ -1174,46 +1174,46 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           </button>`)}
       </div>
       <span class="compteur">${this.compteur}</span>
-    </div>`}}),z(`kf-confirmation`,class extends B{static properties={titreTicket:{type:String}};surConfirmer=()=>void 0;surAnnuler=()=>void 0;constructor(){super(),this.titreTicket=``}firstUpdated(){Dt(this.querySelector(`dialog`)),this.querySelector(`button.annuler`)?.focus()}_annuler=e=>{e?.preventDefault(),this.surAnnuler()};render(){return D`<dialog
+    </div>`}}),L(`kf-confirmation`,class extends R{static properties={titreTicket:{type:String}};surConfirmer=()=>void 0;surAnnuler=()=>void 0;constructor(){super(),this.titreTicket=``}firstUpdated(){J(this.querySelector(`dialog`)),this.querySelector(`button.annuler`)?.focus()}_annuler=e=>{e?.preventDefault(),this.surAnnuler()};render(){return E`<dialog
       role="alertdialog"
       aria-labelledby="kf-titre-confirmation"
       @cancel=${this._annuler}
       @click=${e=>Ot(e)&&this._annuler()}
     >
       <div class="dialogue">
-        <h2 id="kf-titre-confirmation">${F.confirmation.titre}</h2>
+        <h2 id="kf-titre-confirmation">${N.confirmation.titre}</h2>
         <p>${this.titreTicket}</p>
-        <p>${F.confirmation.texte}</p>
+        <p>${N.confirmation.texte}</p>
         <div class="boutons">
           <button type="button" class="bouton annuler" @click=${this._annuler}>
-            ${F.actions.annuler}
+            ${N.actions.annuler}
           </button>
           <button type="button" class="bouton primaire confirmer" @click=${()=>this.surConfirmer()}>
-            ${F.actions.ecarter}
+            ${N.actions.ecarter}
           </button>
         </div>
       </div>
-    </dialog>`}}),z(`kf-dialogue-attente`,class extends B{static properties={ticket:{attribute:!1},aujourdhui:{type:String},_motif:{state:!0},_relance:{state:!0}};surValider=()=>void 0;surAnnuler=()=>void 0;constructor(){super(),this.aujourdhui=``,this._motif=``,this._relance=``}firstUpdated(){Dt(this.querySelector(`dialog`)),this.querySelector(`input[name=motif]`)?.focus()}_valider(e){e.preventDefault();let t=this._motif.trim();!t||t.length>200||this.surValider({motif:t,relance_le:this._relance||null})}_annuler=e=>{e?.preventDefault(),this.surAnnuler()};render(){let e=this._motif.trim().length===0;return D`<dialog
+    </dialog>`}}),L(`kf-dialogue-attente`,class extends R{static properties={ticket:{attribute:!1},aujourdhui:{type:String},_motif:{state:!0},_relance:{state:!0}};surValider=()=>void 0;surAnnuler=()=>void 0;constructor(){super(),this.aujourdhui=``,this._motif=``,this._relance=``}firstUpdated(){J(this.querySelector(`dialog`)),this.querySelector(`input[name=motif]`)?.focus()}_valider(e){e.preventDefault();let t=this._motif.trim();!t||t.length>200||this.surValider({motif:t,relance_le:this._relance||null})}_annuler=e=>{e?.preventDefault(),this.surAnnuler()};render(){let e=this._motif.trim().length===0;return E`<dialog
       aria-labelledby="kf-titre-attente"
       @cancel=${this._annuler}
       @click=${e=>Ot(e)&&this._annuler()}
     >
       <form class="dialogue" method="dialog" @submit=${this._valider}>
-        <h2 id="kf-titre-attente">${F.attente.titre(this.ticket.titre)}</h2>
+        <h2 id="kf-titre-attente">${N.attente.titre(this.ticket.titre)}</h2>
         <label>
-          ${F.attente.motif}
+          ${N.attente.motif}
           <input
             name="motif"
             type="text"
             required
             maxlength=${200}
-            placeholder=${F.attente.exemple}
+            placeholder=${N.attente.exemple}
             .value=${this._motif}
             @input=${e=>this._motif=e.target.value}
           />
         </label>
         <label>
-          ${F.attente.relance}
+          ${N.attente.relance}
           <input
             name="relance"
             type="date"
@@ -1223,47 +1223,47 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           />
         </label>
         <div class="boutons">
-          <button type="button" class="bouton" @click=${this._annuler}>${F.actions.annuler}</button>
-          <button type="submit" class="bouton primaire" ?disabled=${e}>${F.attente.valider}</button>
+          <button type="button" class="bouton" @click=${this._annuler}>${N.actions.annuler}</button>
+          <button type="submit" class="bouton primaire" ?disabled=${e}>${N.attente.valider}</button>
         </div>
       </form>
-    </dialog>`}});function dn(e){switch(e){case`deconnecte`:return F.etat.deconnecte;case`indisponible`:return F.etat.indisponible;case`session_expiree`:return F.etat.sessionExpiree;default:return``}}var fn=D`<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+    </dialog>`}});function dn(e){switch(e){case`deconnecte`:return N.etat.deconnecte;case`indisponible`:return N.etat.indisponible;case`session_expiree`:return N.etat.sessionExpiree;default:return``}}var fn=E`<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
   <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"></path>
-</svg>`,pn=D`<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+</svg>`,pn=E`<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
   <circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.6" fill="none"></circle>
   <path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>
-</svg>`;z(`kf-entete`,class extends B{static properties={ctx:{attribute:!1},vue:{attribute:!1},epinglees:{attribute:!1},courante:{attribute:!1},etatClient:{type:String},etroit:{type:Boolean},menuVues:{type:Boolean},enfant:{attribute:!1},ecran:{type:Boolean}};surOnglet=()=>void 0;surRecherche=()=>void 0;surMenuVues=()=>void 0;surPasMoi=()=>void 0;constructor(){super(),this.ctx=null,this.vue=null,this.epinglees=[],this.courante=null,this.etatClient=`arrete`,this.etroit=!1,this.menuVues=!1,this.enfant=null,this.ecran=!1}_menuHA(){this.dispatchEvent(new Event(`hass-toggle-menu`,{bubbles:!0,composed:!0}))}_indicateur(){return D`<span class="puce-etat" role="status" aria-live="polite">${dn(this.etatClient)}</span>`}_choixCourant(){return this.vue?this.courante?`enr:${this.courante}`:this.ctx&&Ut(this.vue,this.ctx.acteur)?`mes-taches`:this.vue.type:``}_qui(){return this.enfant?D`<span class="qui"
-        ><kf-avatar .membre=${this.enfant} .taille=${36}></kf-avatar>${F.ecran.tuEs(this.enfant.prenom)}</span
+</svg>`;L(`kf-entete`,class extends R{static properties={ctx:{attribute:!1},vue:{attribute:!1},epinglees:{attribute:!1},courante:{attribute:!1},etatClient:{type:String},etroit:{type:Boolean},menuVues:{type:Boolean},enfant:{attribute:!1},ecran:{type:Boolean}};surOnglet=()=>void 0;surRecherche=()=>void 0;surMenuVues=()=>void 0;surPasMoi=()=>void 0;constructor(){super(),this.ctx=null,this.vue=null,this.epinglees=[],this.courante=null,this.etatClient=`arrete`,this.etroit=!1,this.menuVues=!1,this.enfant=null,this.ecran=!1}_menuHA(){this.dispatchEvent(new Event(`hass-toggle-menu`,{bubbles:!0,composed:!0}))}_indicateur(){return E`<span class="puce-etat" role="status" aria-live="polite">${dn(this.etatClient)}</span>`}_choixCourant(){return this.vue?this.courante?`enr:${this.courante}`:this.ctx&&Ut(this.vue,this.ctx.acteur)?`mes-taches`:this.vue.type:``}_qui(){return this.enfant?E`<span class="qui"
+        ><kf-avatar .membre=${this.enfant} .taille=${36}></kf-avatar>${N.ecran.tuEs(this.enfant.prenom)}</span
       >
-      <button type="button" class="bouton" @click=${()=>this.surPasMoi()}>${F.ecran.pasMoi}</button>`:k}_etroit(){let e=this._choixCourant(),t=this.ctx?.acteur,n=t?.membreId?this.ctx?.etat.membres.get(t.membreId):void 0,r=[...t?.membreId?[[`mes-taches`,F.vues.mesTaches]]:[],[`globale`,F.vues.globale],[`projet`,F.vues.projet],[`personne`,F.vues.personne],...this.epinglees.map(e=>[`enr:${e.id}`,e.nom])];return D`<header class="entete">
-      <button type="button" class="bouton-icone" aria-label=${F.mobile.menu} @click=${this._menuHA}>
+      <button type="button" class="bouton" @click=${()=>this.surPasMoi()}>${N.ecran.pasMoi}</button>`:O}_etroit(){let e=this._choixCourant(),t=this.ctx?.acteur,n=t?.membreId?this.ctx?.etat.membres.get(t.membreId):void 0,r=[...t?.membreId?[[`mes-taches`,N.vues.mesTaches]]:[],[`globale`,N.vues.globale],[`projet`,N.vues.projet],[`personne`,N.vues.personne],...this.epinglees.map(e=>[`enr:${e.id}`,e.nom])];return E`<header class="entete">
+      <button type="button" class="bouton-icone" aria-label=${N.mobile.menu} @click=${this._menuHA}>
         ${fn}
       </button>
-      <h1>${F.titre}</h1>
+      <h1>${N.titre}</h1>
       ${this._indicateur()}
-      ${n&&!this.enfant?D`<kf-avatar .membre=${n} .taille=${36}></kf-avatar>`:k}
-      ${this.vue&&(!this.ecran||this.enfant)?D`<select
+      ${n&&!this.enfant?E`<kf-avatar .membre=${n} .taille=${36}></kf-avatar>`:O}
+      ${this.vue&&(!this.ecran||this.enfant)?E`<select
             class="liste-vues"
-            aria-label=${F.vues.choisir}
+            aria-label=${N.vues.choisir}
             @change=${e=>this.surOnglet(e.target.value)}
           >
-            ${r.map(([t,n])=>D`<option value=${t} ?selected=${t===e}>${n}</option>`)}
-          </select>`:k}
-      ${this.menuVues?D`<button type="button" class="bouton petit" @click=${()=>this.surMenuVues()}>
-            ${F.vues.menu}
-          </button>`:k}
+            ${r.map(([t,n])=>E`<option value=${t} ?selected=${t===e}>${n}</option>`)}
+          </select>`:O}
+      ${this.menuVues?E`<button type="button" class="bouton petit" @click=${()=>this.surMenuVues()}>
+            ${N.vues.menu}
+          </button>`:O}
       ${this._qui()}
-    </header>`}render(){if(this.etroit)return this._etroit();let e=this.vue,t=[[`globale`,F.vues.globale],[`projet`,F.vues.projet],[`personne`,F.vues.personne]],n=e&&!(this.ecran&&!this.enfant);return D`<header class="entete">
-      <h1>${F.titre}</h1>
-      ${n?D`<nav class="onglets-vues" aria-label=${F.vues.menu}>
-            ${t.map(([t,n])=>D`<button
+    </header>`}render(){if(this.etroit)return this._etroit();let e=this.vue,t=[[`globale`,N.vues.globale],[`projet`,N.vues.projet],[`personne`,N.vues.personne]],n=e&&!(this.ecran&&!this.enfant);return E`<header class="entete">
+      <h1>${N.titre}</h1>
+      ${n?E`<nav class="onglets-vues" aria-label=${N.vues.menu}>
+            ${t.map(([t,n])=>E`<button
                 type="button"
                 aria-current=${!this.courante&&e?.type===t?`page`:`false`}
                 @click=${()=>this.surOnglet(t)}
               >
                 ${n}
               </button>`)}
-            ${this.epinglees.map(e=>D`<button
+            ${this.epinglees.map(e=>E`<button
                 type="button"
                 data-vue=${e.id}
                 aria-current=${this.courante===e.id?`page`:`false`}
@@ -1271,80 +1271,80 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
               >
                 ${e.nom}
               </button>`)}
-          </nav>`:k}
+          </nav>`:O}
       ${this._indicateur()}
       <span class="espace"></span>
-      ${e?.type===`globale`?D`<label class="recherche">
+      ${e?.type===`globale`?E`<label class="recherche">
             ${pn}
             <input
               type="search"
-              placeholder=${F.filtres.rechercher}
-              aria-label=${F.filtres.rechercher}
+              placeholder=${N.filtres.rechercher}
+              aria-label=${N.filtres.rechercher}
               .value=${e.recherche}
               @input=${e=>this.surRecherche(e.target.value)}
             />
-          </label>`:k}
-      ${this.menuVues?D`<button type="button" class="bouton" aria-haspopup="dialog" @click=${()=>this.surMenuVues()}>
-            ${F.vues.menu}
-          </button>`:k}
+          </label>`:O}
+      ${this.menuVues?E`<button type="button" class="bouton" aria-haspopup="dialog" @click=${()=>this.surMenuVues()}>
+            ${N.vues.menu}
+          </button>`:O}
       ${this._qui()}
-    </header>`}});var mn=`kanban_familial_vues`,hn=[`globale`,`projet`,`personne`],gn=[`aucun`,`projet`,`personne`],_n=e=>e===null||Array.isArray(e)&&e.every(e=>typeof e==`string`);function vn(e){if(!e||typeof e!=`object`)return null;let t=e;return typeof t.id!=`string`||!t.id||typeof t.nom!=`string`||t.nom.trim().length===0||t.nom.length>40||!hn.includes(t.type)||!gn.includes(t.regroupement)||!_n(t.projets)||!_n(t.membres)||t.groupe!==null&&typeof t.groupe!=`string`||typeof t.epinglee!=`boolean`?null:{id:t.id,nom:t.nom,type:t.type,projets:t.projets,membres:t.membres,groupe:t.groupe,regroupement:t.regroupement,epinglee:t.epinglee}}function yn(e){if(!e||typeof e!=`object`)return[];let t=e;if(t.version!==1||!Array.isArray(t.vues))return[];let n=[];for(let e of t.vues){let t=vn(e);if(t&&!n.some(e=>e.id===t.id)&&n.push(t),n.length>=20)break}return n}function bn(e){return{version:1,vues:[...e]}}function xn(e,t){if(t.length>=20)return F.vues.tropDeVues;let n=e.trim();return n?n.length>40?F.vues.nomLong:null:F.vues.nomVide}function Sn(){try{if(typeof crypto<`u`&&typeof crypto.randomUUID==`function`)return crypto.randomUUID()}catch{}return`vue-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,8)}`}function Cn(e,t){return{id:Sn(),nom:e.trim(),type:t.type,projets:t.projets?[...t.projets]:null,membres:t.membres?[...t.membres]:null,groupe:t.groupe,regroupement:t.regroupement,epinglee:!1}}function wn(e,t){let n=e.projets?.filter(e=>t.projets.has(e))??null,r=e.membres?.filter(e=>t.membres.has(e))??null,i=e.groupe&&t.groupes.has(e.groupe)?e.groupe:null;return{type:e.type,projets:n&&n.length?n:null,membres:r&&r.length?r:null,groupe:i,regroupement:e.regroupement,recherche:``}}var Tn=class{connexion;stockageLocal;_local=!1;constructor(e,t){this.connexion=e,this.stockageLocal=t}get local(){return this._local}async charger(){if(this.connexion)try{let e=await this.connexion.sendMessagePromise({type:`frontend/get_user_data`,key:mn});return this._local=!1,yn(e?.value)}catch(e){console.warn(`Kanban familial : vues lues dans localStorage`,e)}return this._local=!0,this._chargerLocal()}async enregistrer(e){let t=bn(e);if(!this._local&&this.connexion)try{return await this.connexion.sendMessagePromise({type:`frontend/set_user_data`,key:mn,value:t}),!0}catch(e){return console.warn(`Kanban familial : vues non enregistrées`,e),!1}try{return this.stockageLocal?(this.stockageLocal.setItem(mn,JSON.stringify(t)),!0):!1}catch{return!1}}_chargerLocal(){try{let e=this.stockageLocal?.getItem(mn);return e?yn(JSON.parse(e)):[]}catch{return[]}}};z(`kf-menu-vues`,class extends B{static properties={vues:{attribute:!1},_nom:{state:!0},_erreur:{state:!0}};surEnregistrer=async()=>null;surOuvrir=()=>void 0;surEpingler=()=>void 0;surSupprimer=()=>void 0;surFermer=()=>void 0;constructor(){super(),this.vues=[],this._nom=``,this._erreur=``}firstUpdated(){Dt(this.querySelector(`dialog`)),this.querySelector(`input[name=nom]`)?.focus()}_fermer=e=>{e?.preventDefault(),this.surFermer()};async _enregistrer(e){e.preventDefault();let t=await this.surEnregistrer(this._nom);this._erreur=t??``,t||(this._nom=``)}render(){return D`<dialog
+    </header>`}});var mn=`kanban_familial_vues`,hn=[`globale`,`projet`,`personne`],gn=[`aucun`,`projet`,`personne`],_n=e=>e===null||Array.isArray(e)&&e.every(e=>typeof e==`string`);function vn(e){if(!e||typeof e!=`object`)return null;let t=e;return typeof t.id!=`string`||!t.id||typeof t.nom!=`string`||t.nom.trim().length===0||t.nom.length>40||!hn.includes(t.type)||!gn.includes(t.regroupement)||!_n(t.projets)||!_n(t.membres)||t.groupe!==null&&typeof t.groupe!=`string`||typeof t.epinglee!=`boolean`?null:{id:t.id,nom:t.nom,type:t.type,projets:t.projets,membres:t.membres,groupe:t.groupe,regroupement:t.regroupement,epinglee:t.epinglee}}function yn(e){if(!e||typeof e!=`object`)return[];let t=e;if(t.version!==1||!Array.isArray(t.vues))return[];let n=[];for(let e of t.vues){let t=vn(e);if(t&&!n.some(e=>e.id===t.id)&&n.push(t),n.length>=20)break}return n}function bn(e){return{version:1,vues:[...e]}}function xn(e,t){if(t.length>=20)return N.vues.tropDeVues;let n=e.trim();return n?n.length>40?N.vues.nomLong:null:N.vues.nomVide}function Sn(){try{if(typeof crypto<`u`&&typeof crypto.randomUUID==`function`)return crypto.randomUUID()}catch{}return`vue-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,8)}`}function Cn(e,t){return{id:Sn(),nom:e.trim(),type:t.type,projets:t.projets?[...t.projets]:null,membres:t.membres?[...t.membres]:null,groupe:t.groupe,regroupement:t.regroupement,epinglee:!1}}function wn(e,t){let n=e.projets?.filter(e=>t.projets.has(e))??null,r=e.membres?.filter(e=>t.membres.has(e))??null,i=e.groupe&&t.groupes.has(e.groupe)?e.groupe:null;return{type:e.type,projets:n&&n.length?n:null,membres:r&&r.length?r:null,groupe:i,regroupement:e.regroupement,recherche:``}}var Tn=class{connexion;stockageLocal;_local=!1;_charge=!1;constructor(e,t){this.connexion=e,this.stockageLocal=t}get local(){return this._local}get charge(){return this._charge}async charger(){if(this.connexion)try{let e=await this.connexion.sendMessagePromise({type:`frontend/get_user_data`,key:mn});return this._local=!1,this._charge=!0,yn(e?.value)}catch(e){if(Fe(e)!==`unknown_command`)return console.warn(`Kanban familial : vues non lues`,e),null;console.warn(`Kanban familial : vues lues dans localStorage`,e)}return this._local=!0,this._charge=!0,this._chargerLocal()}async enregistrer(e){if(!this._charge)return!1;let t=bn(e);if(!this._local&&this.connexion)try{return await this.connexion.sendMessagePromise({type:`frontend/set_user_data`,key:mn,value:t}),!0}catch(e){return console.warn(`Kanban familial : vues non enregistrées`,e),!1}try{return this.stockageLocal?(this.stockageLocal.setItem(mn,JSON.stringify(t)),!0):!1}catch{return!1}}_chargerLocal(){try{let e=this.stockageLocal?.getItem(mn);return e?yn(JSON.parse(e)):[]}catch{return[]}}};L(`kf-menu-vues`,class extends R{static properties={vues:{attribute:!1},_nom:{state:!0},_erreur:{state:!0}};surEnregistrer=async()=>null;surOuvrir=()=>void 0;surEpingler=()=>void 0;surSupprimer=()=>void 0;surFermer=()=>void 0;constructor(){super(),this.vues=[],this._nom=``,this._erreur=``}firstUpdated(){J(this.querySelector(`dialog`)),this.querySelector(`input[name=nom]`)?.focus()}_fermer=e=>{e?.preventDefault(),this.surFermer()};async _enregistrer(e){e.preventDefault();let t=await this.surEnregistrer(this._nom);this._erreur=t??``,t||(this._nom=``)}render(){return E`<dialog
       aria-labelledby="kf-titre-vues"
       @cancel=${this._fermer}
       @click=${e=>Ot(e)&&this._fermer()}
     >
       <div class="dialogue">
-        <h2 id="kf-titre-vues">${F.vues.menu}</h2>
+        <h2 id="kf-titre-vues">${N.vues.menu}</h2>
         <form @submit=${this._enregistrer} style="display:flex;flex-direction:column;gap:8px">
           <label>
-            ${F.vues.enregistrer}
+            ${N.vues.enregistrer}
             <input
               name="nom"
               type="text"
               maxlength=${50}
-              placeholder=${F.vues.nom}
-              aria-label=${F.vues.nom}
+              placeholder=${N.vues.nom}
+              aria-label=${N.vues.nom}
               .value=${this._nom}
               @input=${e=>this._nom=e.target.value}
             />
           </label>
-          ${this._erreur?D`<span class="erreur" role="alert">${this._erreur}</span>`:k}
+          ${this._erreur?E`<span class="erreur" role="alert">${this._erreur}</span>`:O}
           <div class="boutons">
-            <button type="submit" class="bouton primaire">${F.vues.valider}</button>
+            <button type="submit" class="bouton primaire">${N.vues.valider}</button>
           </div>
         </form>
-        ${this.vues.length===0?D`<p class="mention">${F.vues.aucune}</p>`:D`<ul class="liste-vues-enregistrees">
-              ${this.vues.map(e=>D`<li data-vue=${e.id}>
+        ${this.vues.length===0?E`<p class="mention">${N.vues.aucune}</p>`:E`<ul class="liste-vues-enregistrees">
+              ${this.vues.map(e=>E`<li data-vue=${e.id}>
                   <span class="nom">${e.nom}</span>
                   <button type="button" class="bouton petit ouvrir" @click=${()=>this.surOuvrir(e.id)}>
-                    ${F.vues.ouvrir}
+                    ${N.vues.ouvrir}
                   </button>
                   <button type="button" class="bouton petit epingler" @click=${()=>this.surEpingler(e.id)}>
-                    ${e.epinglee?F.vues.desepingler:F.vues.epingler}
+                    ${e.epinglee?N.vues.desepingler:N.vues.epingler}
                   </button>
                   <button type="button" class="bouton petit supprimer" @click=${()=>this.surSupprimer(e.id)}>
-                    ${F.vues.supprimer}
+                    ${N.vues.supprimer}
                   </button>
                 </li>`)}
             </ul>`}
         <div class="boutons">
-          <button type="button" class="bouton fermer" @click=${this._fermer}>${F.vues.fermer}</button>
+          <button type="button" class="bouton fermer" @click=${this._fermer}>${N.vues.fermer}</button>
         </div>
       </div>
-    </dialog>`}});var En=D`<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+    </dialog>`}});var En=E`<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
   <rect x="2" y="1" width="3" height="10" rx="1" fill="currentColor"></rect>
   <rect x="7" y="1" width="3" height="10" rx="1" fill="currentColor"></rect>
-</svg>`,Dn=D`<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+</svg>`,Dn=E`<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
   <rect x="1.5" y="2.5" width="9" height="8" rx="1.5" stroke="currentColor" stroke-width="1.3" fill="none"></rect>
   <path d="M1.5 5h9M4 1v3M8 1v3" stroke="currentColor" stroke-width="1.3"></path>
-</svg>`,On=D`<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+</svg>`,On=E`<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
   <path d="M6 1l5 9H1z" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linejoin="round"></path>
   <path d="M6 5v2.2M6 8.6v.1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"></path>
-</svg>`;z(`kf-carte`,class extends B{static properties={ctx:{attribute:!1},ticket:{attribute:!1},couloir:{type:String},membreCouloir:{attribute:!1},perso:{type:Boolean},prendre:{type:Boolean},fixe:{type:Boolean}};constructor(){super(),this.couloir=``,this.membreCouloir=null,this.perso=!1,this.prendre=!1,this.fixe=!1}_action(e,t){t.stopPropagation(),this.ctx.action({type:e,ticketId:this.ticket.id})}_ouvrir(){this.ctx.action({type:`apercu`,ticketId:this.ticket.id})}_surClic(e){e.target.closest(`button`)||this.querySelector(`[data-glisser]`)||this._ouvrir()}_surTouche(e){e.target===e.currentTarget&&(e.key===`Enter`||e.key===` `)&&(e.preventDefault(),this._ouvrir())}_avatars(){let{etat:e}=this.ctx,t=this.ticket;if(t.assignes.length===0)return t.groupe?D`<span class="groupe-a-prendre">${e.groupes.get(t.groupe)?.nom??t.groupe} · ${F.carte.aPrendre}</span>`:k;let n=t.assignes.slice(0,3),r=t.assignes.length-n.length,i=t.assignes.map(t=>e.membres.get(t)?.prenom??`?`).join(`, `);return D`<span class="avatars" title=${i}>
-      ${n.map(t=>{let n=e.membres.get(t);return n?D`<kf-avatar .membre=${n} .taille=${28}></kf-avatar>`:k})}
-      ${r>0?D`<span class="plus">${F.carte.plus(r)}</span>`:k}
+</svg>`;L(`kf-carte`,class extends R{static properties={ctx:{attribute:!1},ticket:{attribute:!1},couloir:{type:String},membreCouloir:{attribute:!1},perso:{type:Boolean},prendre:{type:Boolean},fixe:{type:Boolean}};constructor(){super(),this.couloir=``,this.membreCouloir=null,this.perso=!1,this.prendre=!1,this.fixe=!1}_action(e,t){t.stopPropagation(),this.ctx.action({type:e,ticketId:this.ticket.id})}_ouvrir(){this.ctx.action({type:`apercu`,ticketId:this.ticket.id})}_surClic(e){e.target.closest(`button`)||this.querySelector(`[data-glisser]`)||this._ouvrir()}_surTouche(e){e.target===e.currentTarget&&(e.key===`Enter`||e.key===` `)&&(e.preventDefault(),this._ouvrir())}_avatars(){let{etat:e}=this.ctx,t=this.ticket;if(t.assignes.length===0)return t.groupe?E`<span class="groupe-a-prendre">${e.groupes.get(t.groupe)?.nom??t.groupe} · ${N.carte.aPrendre}</span>`:O;let n=t.assignes.slice(0,3),r=t.assignes.length-n.length,i=t.assignes.map(t=>e.membres.get(t)?.prenom??`?`).join(`, `);return E`<span class="avatars" title=${i}>
+      ${n.map(t=>{let n=e.membres.get(t);return n?E`<kf-avatar .membre=${n} .taille=${28}></kf-avatar>`:O})}
+      ${r>0?E`<span class="plus">${N.carte.plus(r)}</span>`:O}
       <span class="visuellement-cache">${i}</span>
-    </span>`}_echeance(){let e=this.ticket,{maintenant:t}=this.ctx;if(e.statut===`fait`)return e.fait_le?D`<span class="echeance">${F.carte.faitLe(bt(e.fait_le))}</span>`:k;if(!e.echeance)return k;if(ht(e,t)){let t=`${yt(e.echeance.date)}${e.echeance.heure?` à ${e.echeance.heure}`:``}`;return D`<span class="echeance en-retard">${On}${F.carte.enRetard} · ${t}</span>`}return D`<span class="echeance">${Dn}${Ct(e.echeance,t)}</span>`}render(){let{etat:e,acteur:t,actif:n,enEnvoi:r,glisse:i}=this.ctx,a=this.ticket,o=e.projets.get(a.projet),s=r.has(a.id),c=!this.fixe&&n&&!s&&!i&&U(t,a,a.statut),l=a.statut===`idee`,u=[`carte`,l?`idee`:``,a.statut===`fait`?`faite`:``,s?`envoi`:``,i?.ticketId===a.id?`source`:``].filter(Boolean).join(` `),d=a.cree_par?e.membres.get(a.cree_par):void 0,f=this.membreCouloir===null?[]:a.assignes.filter(e=>e!==this.membreCouloir).map(t=>e.membres.get(t)?.prenom).filter(e=>!!e),p=!n||s,m=t.ecranPartage,h=l&&W(t,a),g=this.perso&&st(t,a),ee=this.prendre&&ot(t,a,e),te=l&&a.assignes.length===0?k:this._avatars(),_=this._echeance(),v=te===k&&_===k?null:D`${te} ${_}`;return D`<article
+    </span>`}_echeance(){let e=this.ticket,{maintenant:t}=this.ctx;if(e.statut===`fait`)return e.fait_le?E`<span class="echeance">${N.carte.faitLe(xt(e.fait_le))}</span>`:O;if(!e.echeance)return O;if(_t(e,t)){let t=`${G(e.echeance.date)}${e.echeance.heure?` à ${e.echeance.heure}`:``}`;return E`<span class="echeance en-retard">${On}${N.carte.enRetard} · ${t}</span>`}return E`<span class="echeance">${Dn}${wt(e.echeance,t)}</span>`}render(){let{etat:e,acteur:t,actif:n,enEnvoi:r,glisse:i}=this.ctx,a=this.ticket,o=e.projets.get(a.projet),s=r.has(a.id),c=!this.fixe&&n&&!s&&!i&&V(t,a,a.statut),l=a.statut===`idee`,u=[`carte`,l?`idee`:``,a.statut===`fait`?`faite`:``,s?`envoi`:``,i?.ticketId===a.id?`source`:``].filter(Boolean).join(` `),d=a.cree_par?e.membres.get(a.cree_par):void 0,f=this.membreCouloir===null?[]:a.assignes.filter(e=>e!==this.membreCouloir).map(t=>e.membres.get(t)?.prenom).filter(e=>!!e),p=!n||s,m=t.ecranPartage,h=l&&H(t,a),g=this.perso&&lt(t,a),ee=this.prendre&&ct(t,a,e),te=l&&a.assignes.length===0?O:this._avatars(),_=this._echeance(),v=te===O&&_===O?null:E`${te} ${_}`;return E`<article
       class=${u}
       tabindex="0"
       data-carte
@@ -1356,30 +1356,30 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       @keydown=${this._surTouche}
     >
       <span class="ligne-projet">
-        <span class="pastille" style=${V({background:J(o?.couleur)})}></span>
-        ${o?.nom??F.carte.projetInconnu}
-        ${a.priorite===`haute`?D`<span class="prioritaire">${F.carte.prioritaire}</span>`:k}
+        <span class="pastille" style=${z({background:q(o?.couleur)})}></span>
+        ${o?.nom??N.carte.projetInconnu}
+        ${a.priorite===`haute`?E`<span class="prioritaire">${N.carte.prioritaire}</span>`:O}
       </span>
       <span class="titre">${a.titre}</span>
-      ${a.statut===`en_attente`&&a.attente?D`<span class="attente"
+      ${a.statut===`en_attente`&&a.attente?E`<span class="attente"
             >${En}<span
-              >${a.attente.motif}${a.attente.relance_le?` · ${F.carte.relance(yt(a.attente.relance_le))}`:``}</span
+              >${a.attente.motif}${a.attente.relance_le?` · ${N.carte.relance(G(a.attente.relance_le))}`:``}</span
             ></span
-          >`:k}
-      ${l?D`<span class="mention">
-            ${d?D`<kf-avatar .membre=${d} .taille=${24}></kf-avatar>
-                  ${F.carte.proposeePar(d.prenom)}`:F.carte.ideeProposee}
-          </span>`:k}
-      ${v?D`<span class="pied">${v}</span>`:k}
-      ${f.length?D`<span class="mention">${F.carte.avec(f.join(`, `))}</span>`:k}
-      ${h||g||ee?D`<span class="actions-carte">
-            ${h?D`<button
+          >`:O}
+      ${l?E`<span class="mention">
+            ${d?E`<kf-avatar .membre=${d} .taille=${24}></kf-avatar>
+                  ${N.carte.proposeePar(d.prenom)}`:N.carte.ideeProposee}
+          </span>`:O}
+      ${v?E`<span class="pied">${v}</span>`:O}
+      ${f.length?E`<span class="mention">${N.carte.avec(f.join(`, `))}</span>`:O}
+      ${h||g||ee?E`<span class="actions-carte">
+            ${h?E`<button
                     type="button"
                     class="bouton succes petit"
                     ?disabled=${p}
                     @click=${e=>this._action(`valider`,e)}
                   >
-                    ${F.actions.valider}
+                    ${N.actions.valider}
                   </button>
                   <button
                     type="button"
@@ -1387,32 +1387,32 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
                     ?disabled=${p}
                     @click=${e=>this._action(`ecarter`,e)}
                   >
-                    ${F.actions.ecarter}
-                  </button>`:k}
-            ${g?D`<button
+                    ${N.actions.ecarter}
+                  </button>`:O}
+            ${g?E`<button
                   type="button"
                   class="bouton petit"
                   ?disabled=${p}
                   @click=${e=>this._action(`rendre`,e)}
                 >
-                  ${m?F.actions.rendreEcran:F.actions.rendre}
-                </button>`:k}
-            ${ee?D`<button
+                  ${m?N.actions.rendreEcran:N.actions.rendre}
+                </button>`:O}
+            ${ee?E`<button
                   type="button"
                   class="bouton primaire petit"
                   ?disabled=${p}
                   @click=${e=>this._action(`prendre`,e)}
                 >
-                  ${m?F.actions.prendreEcran:F.actions.prendre}
-                </button>`:k}
-          </span>`:k}
-    </article>`}}),z(`kf-a-prendre`,class extends B{static properties={ctx:{attribute:!1},groupe:{attribute:!1},tickets:{attribute:!1}};constructor(){super(),this.tickets=[]}render(){let e=F.personne.aPrendre(this.groupe.nom);return D`<section class="bloc" aria-label=${e}>
+                  ${m?N.actions.prendreEcran:N.actions.prendre}
+                </button>`:O}
+          </span>`:O}
+    </article>`}}),L(`kf-a-prendre`,class extends R{static properties={ctx:{attribute:!1},groupe:{attribute:!1},tickets:{attribute:!1}};constructor(){super(),this.tickets=[]}render(){let e=N.personne.aPrendre(this.groupe.nom);return E`<section class="bloc" aria-label=${e}>
       <div>
         <h2>${e}</h2>
-        <span class="aide">${F.personne.aPrendreAide}</span>
+        <span class="aide">${N.personne.aPrendreAide}</span>
       </div>
       <div class="liste">
-        ${R(this.tickets,e=>e.id,e=>D`<kf-carte
+        ${I(this.tickets,e=>e.id,e=>E`<kf-carte
             .ctx=${this.ctx}
             .ticket=${e}
             .couloir=${`prendre:${this.groupe.id}`}
@@ -1420,13 +1420,13 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
             .fixe=${!0}
           ></kf-carte>`)}
       </div>
-    </section>`}}),z(`kf-a-valider`,class extends B{static properties={ctx:{attribute:!1},idees:{attribute:!1}};constructor(){super(),this.idees=[]}render(){let{etat:e,acteur:t,actif:n,enEnvoi:r}=this.ctx,i=Y(this.idees);return D`<section class="bloc a-valider" aria-labelledby="kf-titre-a-valider">
+    </section>`}}),L(`kf-a-valider`,class extends R{static properties={ctx:{attribute:!1},idees:{attribute:!1}};constructor(){super(),this.idees=[]}render(){let{etat:e,acteur:t,actif:n,enEnvoi:r}=this.ctx,i=Y(this.idees);return E`<section class="bloc a-valider" aria-labelledby="kf-titre-a-valider">
       <div class="tete-colonne">
-        <h2 id="kf-titre-a-valider">${F.personne.aValider}</h2>
+        <h2 id="kf-titre-a-valider">${N.personne.aValider}</h2>
         <span class="nombre">${i.length}</span>
       </div>
-      ${i.length===0?D`<span class="aide">${F.personne.rienAValider}</span>`:k}
-      ${R(i,e=>e.id,i=>{let a=i.cree_par?e.membres.get(i.cree_par):void 0,o=!n||r.has(i.id)||!W(t,i);return D`<div class="ligne-valider" data-ticket=${i.id}>
+      ${i.length===0?E`<span class="aide">${N.personne.rienAValider}</span>`:O}
+      ${I(i,e=>e.id,i=>{let a=i.cree_par?e.membres.get(i.cree_par):void 0,o=!n||r.has(i.id)||!H(t,i);return E`<div class="ligne-valider" data-ticket=${i.id}>
             <kf-avatar .membre=${a} .taille=${36}></kf-avatar>
             <button
               type="button"
@@ -1435,7 +1435,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
               @click=${()=>this.ctx.action({type:`apercu`,ticketId:i.id})}
             >
               <span class="genre"
-                >${a?F.personne.ideeDe(a.prenom):F.carte.ideeProposee}</span
+                >${a?N.personne.ideeDe(a.prenom):N.carte.ideeProposee}</span
               >
               <span>${i.titre}</span>
             </button>
@@ -1446,7 +1446,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
               ?disabled=${o}
               @click=${()=>this.ctx.action({type:`valider`,ticketId:i.id})}
             >
-              ${F.actions.valider}
+              ${N.actions.valider}
             </button>
             <button
               type="button"
@@ -1454,11 +1454,11 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
               ?disabled=${o}
               @click=${()=>this.ctx.action({type:`ecarter`,ticketId:i.id})}
             >
-              ${F.actions.ecarter}
+              ${N.actions.ecarter}
             </button>
             </span>
           </div>`})}
-    </section>`}}),z(`kf-colonne`,class extends B{static properties={ctx:{attribute:!1},statut:{type:String},tickets:{attribute:!1},zone:{type:String},couloir:{type:String},cellule:{type:Boolean},indication:{type:String},membreCouloir:{attribute:!1},perso:{type:Boolean}};constructor(){super(),this.tickets=[],this.zone=``,this.couloir=``,this.cellule=!1,this.indication=``,this.membreCouloir=null,this.perso=!1}render(){let{ctx:e,statut:t,tickets:n}=this,r=e.glisse,i=!!r?.zonesInterdites.has(this.zone),a=r?.cible?.zoneId===this.zone,o=null,s=!1;if(a&&r?.cible){let e=n.filter(e=>e.id!==r.ticketId);r.cible.index>=e.length?s=!0:o=e[r.cible.index].id}let c=F.colonnes[t],l=t===`en_cours`&&e.actif&&rt(e.acteur,e.etat);return D`<section
+    </section>`}}),L(`kf-colonne`,class extends R{static properties={ctx:{attribute:!1},statut:{type:String},tickets:{attribute:!1},zone:{type:String},couloir:{type:String},cellule:{type:Boolean},indication:{type:String},membreCouloir:{attribute:!1},perso:{type:Boolean}};constructor(){super(),this.tickets=[],this.zone=``,this.couloir=``,this.cellule=!1,this.indication=``,this.membreCouloir=null,this.perso=!1}render(){let{ctx:e,statut:t,tickets:n}=this,r=e.glisse,i=!!r?.zonesInterdites.has(this.zone),a=r?.cible?.zoneId===this.zone,o=null,s=!1;if(a&&r?.cible){let e=n.filter(e=>e.id!==r.ticketId);r.cible.index>=e.length?s=!0:o=e[r.cible.index].id}let c=N.colonnes[t],l=t===`en_cours`&&e.actif&&at(e.acteur,e.etat);return E`<section
       class=${[`colonne`,this.cellule?`cellule`:``,i?`interdite`:``,a?`survolee`:``].filter(Boolean).join(` `)}
       aria-label=${c}
       data-zone=${this.zone}
@@ -1466,19 +1466,19 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       data-couloir=${this.couloir}
       data-defile
     >
-      ${this.cellule?k:D`<div class="tete-colonne">
+      ${this.cellule?O:E`<div class="tete-colonne">
             <span
               class="pastille grande"
-              style=${V({background:q[t]})}
+              style=${z({background:K[t]})}
             ></span>
             <h2>${c}</h2>
             <span class="nombre">${n.length}</span>
-            ${this.indication?D`<span class="indication">${this.indication}</span>`:k}
+            ${this.indication?E`<span class="indication">${this.indication}</span>`:O}
           </div>`}
-      ${l?D`<span class="message-limite" role="note"
-            >${F.erreurs.limiteMessage(e.etat.reglages.limite_en_cours)}</span
-          >`:k}
-      ${R(n,e=>`${this.couloir}:${e.id}`,t=>D`${o===t.id?D`<div class="emplacement" aria-hidden="true"></div>`:k}
+      ${l?E`<span class="message-limite" role="note"
+            >${N.erreurs.limiteMessage(e.etat.reglages.limite_en_cours)}</span
+          >`:O}
+      ${I(n,e=>`${this.couloir}:${e.id}`,t=>E`${o===t.id?E`<div class="emplacement" aria-hidden="true"></div>`:O}
           <kf-carte
             .ctx=${e}
             .ticket=${t}
@@ -1486,26 +1486,26 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
             .membreCouloir=${this.membreCouloir}
             .perso=${this.perso}
           ></kf-carte>`)}
-      ${s?D`<div class="emplacement" aria-hidden="true"></div>`:k}
-    </section>`}});function kn(e,t){return t===`idee`?F.indications.idee:t===`fait`&&e.etat.reglages.archiver_fait?F.indicationFait(e.etat.reglages.archiver_fait_apres_jours):``}z(`kf-tableau`,class extends B{static properties={ctx:{attribute:!1},tickets:{attribute:!1},couloirs:{attribute:!1},statuts:{attribute:!1}};constructor(){super(),this.tickets=[],this.couloirs=null,this.statuts=H}_teteCouloir(e){if(e.type===`membre`&&e.membre){let t=e.membre?nn(this.ctx.etat,e.membre.id):null;return D`<div class="tete-couloir">
+      ${s?E`<div class="emplacement" aria-hidden="true"></div>`:O}
+    </section>`}});function kn(e,t){return t===`idee`?N.indications.idee:t===`fait`&&e.etat.reglages.archiver_fait?N.indicationFait(e.etat.reglages.archiver_fait_apres_jours):``}L(`kf-tableau`,class extends R{static properties={ctx:{attribute:!1},tickets:{attribute:!1},couloirs:{attribute:!1},statuts:{attribute:!1}};constructor(){super(),this.tickets=[],this.couloirs=null,this.statuts=B}_teteCouloir(e){if(e.type===`membre`&&e.membre){let t=e.membre?nn(this.ctx.etat,e.membre.id):null;return E`<div class="tete-couloir">
         <span class="nom"><kf-avatar .membre=${e.membre} .taille=${32}></kf-avatar>${e.titre}</span>
-        ${t?D`<span class="badge-en-cours ${t.atteint?`atteint`:``}"
-              >${F.personne.enCours(t.n,t.limite)}</span
-            >`:k}
-      </div>`}return e.type===`groupe`?D`<div class="tete-couloir">
+        ${t?E`<span class="badge-en-cours ${t.atteint?`atteint`:``}"
+              >${N.personne.enCours(t.n,t.limite)}</span
+            >`:O}
+      </div>`}return e.type===`groupe`?E`<div class="tete-couloir">
         <span class="nom"
           ><kf-avatar .pointille=${!0} .texte=${At(e.groupe?.nom??`?`)} .taille=${32}></kf-avatar
           >${e.titre}</span
         >
-      </div>`:e.type===`projet`&&e.projet?D`<div class="tete-couloir">
+      </div>`:e.type===`projet`&&e.projet?E`<div class="tete-couloir">
         <span class="nom"
-          ><span class="pastille grande" style=${V({background:J(e.projet.couleur)})}></span
+          ><span class="pastille grande" style=${z({background:q(e.projet.couleur)})}></span
           >${e.titre}</span
         >
-        ${e.archive?D`<span class="mention">${F.carte.archive}</span>`:k}
-      </div>`:D`<div class="tete-couloir"><span class="nom">${e.titre}</span></div>`}_colonnes(){let e=Xt(this.tickets);return D`<div class="defile-horizontal" data-defile>
-      <div class="grille" style=${V({gridTemplateColumns:`repeat(${this.statuts.length}, minmax(180px, 1fr))`})}>
-        ${this.statuts.map(t=>D`<kf-colonne
+        ${e.archive?E`<span class="mention">${N.carte.archive}</span>`:O}
+      </div>`:E`<div class="tete-couloir"><span class="nom">${e.titre}</span></div>`}_colonnes(){let e=Xt(this.tickets);return E`<div class="defile-horizontal" data-defile>
+      <div class="grille" style=${z({gridTemplateColumns:`repeat(${this.statuts.length}, minmax(180px, 1fr))`})}>
+        ${this.statuts.map(t=>E`<kf-colonne
             .ctx=${this.ctx}
             .statut=${t}
             .tickets=${e[t]}
@@ -1514,23 +1514,23 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
             .indication=${kn(this.ctx,t)}
           ></kf-colonne>`)}
       </div>
-    </div>`}render(){if(!this.couloirs)return this._colonnes();let e=Xt([...new Map(this.couloirs.flatMap(e=>e.tickets.map(e=>[e.id,e]))).values()]),t=this.ctx.acteur;return D`<div class="defile-horizontal" data-defile>
+    </div>`}render(){if(!this.couloirs)return this._colonnes();let e=Xt([...new Map(this.couloirs.flatMap(e=>e.tickets.map(e=>[e.id,e]))).values()]),t=this.ctx.acteur;return E`<div class="defile-horizontal" data-defile>
       <div
         class="couloirs"
         role="table"
-        aria-label=${F.filtres.couloirs}
-        style=${V({gridTemplateColumns:`130px repeat(${this.statuts.length}, minmax(150px, 1fr))`})}
+        aria-label=${N.filtres.couloirs}
+        style=${z({gridTemplateColumns:`130px repeat(${this.statuts.length}, minmax(150px, 1fr))`})}
       >
         <div class="tete-colonnes" role="row">
           <span role="columnheader"></span>
-          ${this.statuts.map(t=>D`<span role="columnheader"
-              ><span class="pastille grande" style=${V({background:q[t]})}></span
-              >${F.colonnes[t]}<span class="nombre">${e[t].length}</span></span
+          ${this.statuts.map(t=>E`<span role="columnheader"
+              ><span class="pastille grande" style=${z({background:K[t]})}></span
+              >${N.colonnes[t]}<span class="nombre">${e[t].length}</span></span
             >`)}
         </div>
-        ${R(this.couloirs,e=>e.cle,e=>{let n=Xt(e.tickets),r=e.type===`membre`?e.membre?.id??null:null;return D`<div class="couloir" role="row" aria-label=${e.titre}>
+        ${I(this.couloirs,e=>e.cle,e=>{let n=Xt(e.tickets),r=e.type===`membre`?e.membre?.id??null:null;return E`<div class="couloir" role="row" aria-label=${e.titre}>
               ${this._teteCouloir(e)}
-              ${this.statuts.map(i=>D`<kf-colonne
+              ${this.statuts.map(i=>E`<kf-colonne
                   .ctx=${this.ctx}
                   .statut=${i}
                   .tickets=${n[i]}
@@ -1542,18 +1542,18 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
                 ></kf-colonne>`)}
             </div>`})}
       </div>
-    </div>`}});function An(e,t){let{etat:n,acteur:r}=e,i=[...n.membres.values()],a=i.map(e=>e.id),o=Ut(t,r),s=t.groupe===null?t.membres:null,c=t=>e.action({type:`vue`,vue:t});return D`<div class="filtres" role="group" aria-label=${F.filtres.afficher}>
-    <span class="etiquette-filtre">${F.filtres.afficher}</span>
+    </div>`}});function An(e,t){let{etat:n,acteur:r}=e,i=[...n.membres.values()],a=i.map(e=>e.id),o=Ut(t,r),s=t.groupe===null?t.membres:null,c=t=>e.action({type:`vue`,vue:t});return E`<div class="filtres" role="group" aria-label=${N.filtres.afficher}>
+    <span class="etiquette-filtre">${N.filtres.afficher}</span>
     <div class="groupe-puces">
-      ${r.membreId?D`<button
+      ${r.membreId?E`<button
             type="button"
             class="puce"
             aria-pressed=${o?`true`:`false`}
             @click=${()=>c(Vt(r.membreId))}
           >
-            ${F.vues.mesTaches}
-          </button>`:k}
-      ${ln(n).map(e=>D`<button
+            ${N.vues.mesTaches}
+          </button>`:O}
+      ${ln(n).map(e=>E`<button
           type="button"
           class="puce"
           aria-pressed=${t.groupe===e.id?`true`:`false`}
@@ -1562,7 +1562,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           ${e.nom}
         </button>`)}
       <span class="separateur"></span>
-      ${i.map(e=>D`<button
+      ${i.map(e=>E`<button
           type="button"
           class="puce"
           aria-pressed=${!o&&s?.includes(e.id)?`true`:`false`}
@@ -1571,54 +1571,54 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           <kf-avatar .membre=${e} .taille=${28}></kf-avatar>${e.prenom}
         </button>`)}
     </div>
-    <span class="compteur">${F.filtres.tousLesProjets}</span>
-  </div>`}z(`kf-vue-personne`,class extends B{static properties={ctx:{attribute:!1},vue:{attribute:!1},visibles:{attribute:!1},tickets:{attribute:!1}};constructor(){super(),this.visibles=[],this.tickets=[]}render(){let{ctx:e,vue:t}=this,{etat:n,acteur:r}=e,i=Ut(t,r),a=Z(t,n)??[...n.membres.keys()],o=$t(this.tickets,n,{membres:a,garderVides:!0,complets:!1}),s=this.visibles.filter(e=>e.statut===`idee`);return D`${An(e,t)}
-      ${i&&r.membreId?D`<div class="titre-mes-taches">
-            <h2>${F.vues.mesTaches}</h2>
+    <span class="compteur">${N.filtres.tousLesProjets}</span>
+  </div>`}L(`kf-vue-personne`,class extends R{static properties={ctx:{attribute:!1},vue:{attribute:!1},visibles:{attribute:!1},tickets:{attribute:!1}};constructor(){super(),this.visibles=[],this.tickets=[]}render(){let{ctx:e,vue:t}=this,{etat:n,acteur:r}=e,i=Ut(t,r),a=Z(t,n)??[...n.membres.keys()],o=$t(this.tickets,n,{membres:a,garderVides:!0,complets:!1}),s=this.visibles.filter(e=>e.statut===`idee`);return E`${An(e,t)}
+      ${i&&r.membreId?E`<div class="titre-mes-taches">
+            <h2>${N.vues.mesTaches}</h2>
             <span class="mention">${rn(this.visibles,r.membreId)}</span>
-          </div>`:k}
-      ${i&&r.profil===`parent`?D`<kf-a-valider .ctx=${e} .idees=${s}></kf-a-valider>`:k}
-      ${tn(n,t,this.visibles).map(t=>D`<kf-a-prendre .ctx=${e} .groupe=${t.groupe} .tickets=${t.tickets}></kf-a-prendre>`)}
-      <kf-tableau .ctx=${e} .tickets=${this.tickets} .couloirs=${o}></kf-tableau>`}});var jn=D`<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+          </div>`:O}
+      ${i&&r.profil===`parent`?E`<kf-a-valider .ctx=${e} .idees=${s}></kf-a-valider>`:O}
+      ${tn(n,t,this.visibles).map(t=>E`<kf-a-prendre .ctx=${e} .groupe=${t.groupe} .tickets=${t.tickets}></kf-a-prendre>`)}
+      <kf-tableau .ctx=${e} .tickets=${this.tickets} .couloirs=${o}></kf-tableau>`}});var jn=E`<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
   <path d="M4 3l9 5-9 5z" fill="currentColor"></path>
-</svg>`,Mn=D`<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+</svg>`,Mn=E`<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
   <path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"></path>
-</svg>`;function Nn(e){return e?H.filter(e=>e!==`idee`):[...H]}z(`kf-mobile`,class extends B{static properties={ctx:{attribute:!1},vue:{attribute:!1},visibles:{attribute:!1},tickets:{attribute:!1},onglet:{type:String}};constructor(){super(),this.visibles=[],this.tickets=[],this.onglet=`en_cours`}_boutonRapide(e){let{acteur:t,etat:n,actif:r,enEnvoi:i}=this.ctx;if(!t.membreId||!e.assignes.includes(t.membreId))return k;let a=!r||i.has(e.id);return e.statut===`a_faire`&&U(t,e,`en_cours`)&&!it(t,e,`en_cours`,n)?D`<button
+</svg>`;function Nn(e){return e?B.filter(e=>e!==`idee`):[...B]}L(`kf-mobile`,class extends R{static properties={ctx:{attribute:!1},vue:{attribute:!1},visibles:{attribute:!1},tickets:{attribute:!1},onglet:{type:String}};constructor(){super(),this.visibles=[],this.tickets=[],this.onglet=`en_cours`}_boutonRapide(e){let{acteur:t,etat:n,actif:r,enEnvoi:i}=this.ctx;if(!t.membreId||!e.assignes.includes(t.membreId))return O;let a=!r||i.has(e.id);return e.statut===`a_faire`&&V(t,e,`en_cours`)&&!ot(t,e,`en_cours`,n)?E`<button
         type="button"
         class="bouton-rapide go"
-        aria-label=${`${F.actions.goLong} : ${e.titre}`}
+        aria-label=${`${N.actions.goLong} : ${e.titre}`}
         ?disabled=${a}
         @click=${()=>this.ctx.action({type:`deplacer`,ticketId:e.id,statut:`en_cours`})}
       >
-        ${jn}${F.actions.go}
-      </button>`:e.statut===`en_cours`&&U(t,e,`fait`)?D`<button
+        ${jn}${N.actions.go}
+      </button>`:e.statut===`en_cours`&&V(t,e,`fait`)?E`<button
         type="button"
         class="bouton-rapide fini"
-        aria-label=${`${F.actions.finiLong} : ${e.titre}`}
+        aria-label=${`${N.actions.finiLong} : ${e.titre}`}
         ?disabled=${a}
         @click=${()=>this.ctx.action({type:`deplacer`,ticketId:e.id,statut:`fait`})}
       >
-        ${Mn}${F.actions.fini}
-      </button>`:k}render(){let{ctx:e,vue:t}=this,{etat:n,acteur:r,glisse:i}=e,a=Ut(t,r),o=Nn(a),s=o.includes(this.onglet)?this.onglet:o[0],c=Xt(this.tickets),l=c[s],u=`mobile:${s}`,d=null,f=!1;if(i?.cible?.zoneId===u){let e=l.filter(e=>e.id!==i.ticketId);i.cible.index>=e.length?f=!0:d=e[i.cible.index].id}let p=this.visibles.filter(e=>e.statut===`idee`),m=t.projets?.[0]??null;return D`${t.type===`personne`&&!a?An(e,t):k}
-      ${t.type===`projet`?D`<div class="onglets-projets" role="tablist" aria-label=${F.projet.onglets}>
-            ${Q(n).map(n=>D`<button
+        ${Mn}${N.actions.fini}
+      </button>`:O}render(){let{ctx:e,vue:t}=this,{etat:n,acteur:r,glisse:i}=e,a=Ut(t,r),o=Nn(a),s=o.includes(this.onglet)?this.onglet:o[0],c=Xt(this.tickets),l=c[s],u=`mobile:${s}`,d=null,f=!1;if(i?.cible?.zoneId===u){let e=l.filter(e=>e.id!==i.ticketId);i.cible.index>=e.length?f=!0:d=e[i.cible.index].id}let p=this.visibles.filter(e=>e.statut===`idee`),m=t.projets?.[0]??null;return E`${t.type===`personne`&&!a?An(e,t):O}
+      ${t.type===`projet`?E`<div class="onglets-projets" role="tablist" aria-label=${N.projet.onglets}>
+            ${Q(n).map(n=>E`<button
                 type="button"
                 role="tab"
                 aria-selected=${n.id===m?`true`:`false`}
                 @click=${()=>e.action({type:`vue`,vue:{...t,projets:[n.id]}})}
               >
-                <span class="pastille" style=${V({background:J(n.couleur)})}></span>${n.nom}
+                <span class="pastille" style=${z({background:q(n.couleur)})}></span>${n.nom}
                 <span class="nombre-ouverts">${sn(this.visibles,n.id)}</span>
               </button>`)}
-          </div>`:k}
-      ${a&&r.profil===`parent`?D`<kf-a-valider .ctx=${e} .idees=${p}></kf-a-valider>`:k}
-      ${t.type===`personne`?tn(n,t,this.visibles).map(t=>D`<kf-a-prendre .ctx=${e} .groupe=${t.groupe} .tickets=${t.tickets}></kf-a-prendre>`):k}
-      ${a&&r.membreId?D`<div class="titre-mes-taches">
-            <h2>${F.vues.mesTaches}</h2>
+          </div>`:O}
+      ${a&&r.profil===`parent`?E`<kf-a-valider .ctx=${e} .idees=${p}></kf-a-valider>`:O}
+      ${t.type===`personne`?tn(n,t,this.visibles).map(t=>E`<kf-a-prendre .ctx=${e} .groupe=${t.groupe} .tickets=${t.tickets}></kf-a-prendre>`):O}
+      ${a&&r.membreId?E`<div class="titre-mes-taches">
+            <h2>${N.vues.mesTaches}</h2>
             <span class="mention">${rn(this.visibles,r.membreId)}</span>
-          </div>`:k}
-      <div class="onglets-colonnes" role="tablist" aria-label=${F.mobile.colonnes}>
-        ${o.map(t=>{let n=`onglet:${t}`;return D`<button
+          </div>`:O}
+      <div class="onglets-colonnes" role="tablist" aria-label=${N.mobile.colonnes}>
+        ${o.map(t=>{let n=`onglet:${t}`;return E`<button
             type="button"
             role="tab"
             class=${[i?.cible?.zoneId===n?`survolee`:``,i?.zonesInterdites.has(n)?`interdite`:``].join(` `)}
@@ -1630,8 +1630,8 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
             @click=${()=>e.action({type:`onglet-mobile`,statut:t})}
           >
             <span
-              ><span class="pastille" style=${V({background:q[t]})}></span>
-              ${F.colonnesCourtes[t]}</span
+              ><span class="pastille" style=${z({background:K[t]})}></span>
+              ${N.colonnesCourtes[t]}</span
             >
             <span class="nombre">${c[t].length}</span>
           </button>`})}
@@ -1639,129 +1639,129 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       <div
         class="liste-mobile"
         role="tabpanel"
-        aria-label=${F.colonnes[s]}
+        aria-label=${N.colonnes[s]}
         data-zone=${u}
         data-statut=${s}
         data-couloir=""
       >
-        ${R(l,e=>e.id,t=>D`${d===t.id?D`<div class="emplacement" aria-hidden="true"></div>`:k}
+        ${I(l,e=>e.id,t=>E`${d===t.id?E`<div class="emplacement" aria-hidden="true"></div>`:O}
             <div class="ligne-mobile">
               <kf-carte .ctx=${e} .ticket=${t} .perso=${!0}></kf-carte>
               ${this._boutonRapide(t)}
             </div>`)}
-        ${f?D`<div class="emplacement" aria-hidden="true"></div>`:k}
-        ${l.length===0?D`<div class="vide">${F.mobile.vide}</div>`:k}
-      </div>`}}),z(`kf-qui-es-tu`,class extends B{static properties={etat:{attribute:!1}};surChoisir=()=>void 0;render(){let e=[...this.etat.membres.values()].filter(e=>e.role===`enfant`);return e.length===0?D`<div class="bandeau alerte" role="status">${F.ecran.aucunEnfant}</div>`:D`<section class="qui-es-tu" aria-labelledby="kf-titre-qui">
-      <h1 id="kf-titre-qui">${F.ecran.quiEsTu}</h1>
+        ${f?E`<div class="emplacement" aria-hidden="true"></div>`:O}
+        ${l.length===0?E`<div class="vide">${N.mobile.vide}</div>`:O}
+      </div>`}}),L(`kf-qui-es-tu`,class extends R{static properties={etat:{attribute:!1}};surChoisir=()=>void 0;render(){let e=[...this.etat.membres.values()].filter(e=>e.role===`enfant`);return e.length===0?E`<div class="bandeau alerte" role="status">${N.ecran.aucunEnfant}</div>`:E`<section class="qui-es-tu" aria-labelledby="kf-titre-qui">
+      <h1 id="kf-titre-qui">${N.ecran.quiEsTu}</h1>
       <div class="enfants">
-        ${e.map(e=>D`<button type="button" class="bouton-enfant" data-membre=${e.id} @click=${()=>this.surChoisir(e.id)}>
+        ${e.map(e=>E`<button type="button" class="bouton-enfant" data-membre=${e.id} @click=${()=>this.surChoisir(e.id)}>
             <kf-avatar .membre=${e} .taille=${128}></kf-avatar>
             <span class="prenom">${e.prenom}</span>
-            <span class="taches">${F.ecran.taches(an(this.etat,e.id))}</span>
+            <span class="taches">${N.ecran.taches(an(this.etat,e.id))}</span>
           </button>`)}
       </div>
-      <span class="note-ecran">${F.ecran.note}</span>
-    </section>`}}),z(`kf-vue-projet`,class extends B{static properties={ctx:{attribute:!1},vue:{attribute:!1},visibles:{attribute:!1},tickets:{attribute:!1}};constructor(){super(),this.visibles=[],this.tickets=[]}_changer(e){this.ctx.action({type:`vue`,vue:{...this.vue,...e}})}render(){let{etat:e}=this.ctx,t=Q(e),n=this.vue.projets?.[0]??null,r=n?e.projets.get(n):void 0;if(!r)return D`<p class="message-central">${F.projet.aucun}</p>`;let i=on(this.tickets),a=i.total?Math.round(i.faits/i.total*100):0,o=J(r.couleur),s=this.vue.regroupement===`personne`?$t(this.tickets,e,{membres:Z(this.vue,e),garderVides:!1,complets:!0}):null;return D`<div class="onglets-projets" role="tablist" aria-label=${F.projet.onglets}>
-        ${t.map(e=>D`<button
+      <span class="note-ecran">${N.ecran.note}</span>
+    </section>`}}),L(`kf-vue-projet`,class extends R{static properties={ctx:{attribute:!1},vue:{attribute:!1},visibles:{attribute:!1},tickets:{attribute:!1}};constructor(){super(),this.visibles=[],this.tickets=[]}_changer(e){this.ctx.action({type:`vue`,vue:{...this.vue,...e}})}render(){let{etat:e}=this.ctx,t=Q(e),n=this.vue.projets?.[0]??null,r=n?e.projets.get(n):void 0;if(!r)return E`<p class="message-central">${N.projet.aucun}</p>`;let i=on(this.tickets),a=i.total?Math.round(i.faits/i.total*100):0,o=q(r.couleur),s=this.vue.regroupement===`personne`?$t(this.tickets,e,{membres:Z(this.vue,e),garderVides:!1,complets:!0}):null;return E`<div class="onglets-projets" role="tablist" aria-label=${N.projet.onglets}>
+        ${t.map(e=>E`<button
             type="button"
             role="tab"
             aria-selected=${e.id===n?`true`:`false`}
             @click=${()=>this._changer({projets:[e.id]})}
           >
-            <span class="pastille" style=${V({background:J(e.couleur)})}></span>${e.nom}
+            <span class="pastille" style=${z({background:q(e.couleur)})}></span>${e.nom}
             <span class="nombre-ouverts">${sn(this.visibles,e.id)}</span>
           </button>`)}
       </div>
       <div class="entete-projet">
-        <span class="icone-projet" style=${V({background:o})}
+        <span class="icone-projet" style=${z({background:o})}
           ><kf-icone .icone=${r.icone} .repli=${[...r.nom][0]??``}></kf-icone
         ></span>
         <div>
-          <h2>${r.nom}${r.archive?D` <span class="mention">${F.carte.archive}</span>`:k}</h2>
-          <span class="mention">${F.projet.resume(i.total,i.idees)}</span>
+          <h2>${r.nom}${r.archive?E` <span class="mention">${N.carte.archive}</span>`:O}</h2>
+          <span class="mention">${N.projet.resume(i.total,i.idees)}</span>
         </div>
         <div class="avancement">
-          <span class="mention">${F.projet.avancement} · ${F.projet.faits(i.faits,i.total)}</span>
+          <span class="mention">${N.projet.avancement} · ${N.projet.faits(i.faits,i.total)}</span>
           <span
             class="barre"
             role="progressbar"
-            aria-label=${F.projet.avancement}
+            aria-label=${N.projet.avancement}
             aria-valuemin="0"
             aria-valuemax=${i.total}
             aria-valuenow=${i.faits}
-            ><span style=${V({width:`${a}%`})}></span
+            ><span style=${z({width:`${a}%`})}></span
           ></span>
         </div>
         <span class="espace"></span>
-        <span class="etiquette-filtre">${F.filtres.couloirs}</span>
+        <span class="etiquette-filtre">${N.filtres.couloirs}</span>
         <div class="segment">
           <button
             type="button"
             aria-pressed=${this.vue.regroupement===`personne`?`false`:`true`}
             @click=${()=>this._changer({regroupement:`aucun`})}
           >
-            ${F.filtres.aucun}
+            ${N.filtres.aucun}
           </button>
           <button
             type="button"
             aria-pressed=${this.vue.regroupement===`personne`?`true`:`false`}
             @click=${()=>this._changer({regroupement:`personne`})}
           >
-            ${F.filtres.parPersonne}
+            ${N.filtres.parPersonne}
           </button>
         </div>
       </div>
-      <kf-tableau .ctx=${this.ctx} .tickets=${this.tickets} .couloirs=${s}></kf-tableau>`}});var Pn=class{envoyer;notifier;changement;_surcouches=/* @__PURE__ */ new Map;_enEnvoi=/* @__PURE__ */ new Set;constructor(e,t,n){this.envoyer=e,this.notifier=t,this.changement=n}get surcouches(){return this._surcouches}get enEnvoi(){return this._enEnvoi}async deplacer(e){let t=e.ticket.id;return!this._enEnvoi.has(t)&&(this._surcouches.set(t,{statut:e.statut,ordre:e.ordre??2**53-1}),this._executer(t,()=>this.envoyer(e),!0))}action(e,t){return this._enEnvoi.has(e)?Promise.resolve(!1):this._executer(e,t,!1)}annulerSurcouches(){this._surcouches.size!==0&&(this._surcouches.clear(),this.changement())}async _executer(e,t,n){this._enEnvoi.add(e),this.changement();let r=!1,i=null;try{await t(),r=!0}catch(e){i=e}return this._surcouches.delete(e),this._enEnvoi.delete(e),this.changement(),r||this.notifier(Fe(i,n)),r}};function Fn(e,t){if(t.size===0)return e;let n=new Map(e);for(let[e,r]of t){let t=n.get(e);t&&n.set(e,{...t,statut:r.statut,ordre:r.ordre})}return n}var In=12e4,Ln=class{surRetour;horloge;delai;_enfant=null;_minuterie=null;constructor(e,t=Ae,n=In){this.surRetour=e,this.horloge=t,this.delai=n}get enfantChoisi(){return this._enfant}choisir(e){this._enfant=e,this.activite()}oublier(){this._arreterMinuterie(),this._enfant!==null&&(this._enfant=null,this.surRetour())}activite(){this._enfant!==null&&(this._arreterMinuterie(),this._minuterie=this.horloge.setTimeout(()=>{this._minuterie=null,this.oublier()},this.delai))}verifier(e){if(this._enfant===null)return;let t=e.membres.get(this._enfant);t&&t.role===`enfant`||this.oublier()}arreter(){this._arreterMinuterie()}_arreterMinuterie(){this._minuterie!==null&&(this.horloge.clearTimeout(this._minuterie),this._minuterie=null)}};function Rn(e,t){if(e.length===0)return;let n=Math.max(0,Math.min(t,e.length));return n===0?e[0]-1:n===e.length?e[e.length-1]+1:(e[n-1]+e[n])/2}var zn=(e,t,n)=>t>=e.left&&t<=e.right&&n>=e.top&&n<=e.bottom;function Bn(e,t){if(e.onglet)return e.cartes.length;let n=e.cartes.findIndex(e=>t<(e.rect.top+e.rect.bottom)/2);return n===-1?e.cartes.length:n}function Vn(e,t,n,r){let i=[...e].sort((e,t)=>Number(!!t.onglet)-Number(!!e.onglet)).find(e=>zn(e.rect,t,n));return!i||!i.autorisee||!i.onglet&&i.couloir!==r?null:{zone:i,index:Bn(i,n)}}var $={nom:`repos`},Hn=(e,t,n,r)=>Math.hypot(n-e,r-t);function Un(e,t){switch(e.nom){case`repos`:return t.type===`bas`?t.pointeur===`doigt`?{etat:{nom:`arme_doigt`,x0:t.x,y0:t.y},effet:`armer_minuterie`}:{etat:{nom:`arme_souris`,x0:t.x,y0:t.y},effet:`aucun`}:{etat:e,effet:`aucun`};case`arme_souris`:return t.type===`deplace`?Hn(e.x0,e.y0,t.x,t.y)>4?{etat:{nom:`glisse`,x:t.x,y:t.y},effet:`demarrer`}:{etat:e,effet:`aucun`}:t.type===`haut`?{etat:$,effet:`clic`}:t.type===`annule`||t.type===`echap`?{etat:$,effet:`abandon`}:{etat:e,effet:`aucun`};case`arme_doigt`:return t.type===`minuterie`?{etat:{nom:`glisse`,x:e.x0,y:e.y0},effet:`demarrer`}:t.type===`deplace`?Hn(e.x0,e.y0,t.x,t.y)>8?{etat:$,effet:`abandon`}:{etat:e,effet:`aucun`}:t.type===`haut`?{etat:$,effet:`clic`}:t.type===`annule`||t.type===`echap`?{etat:$,effet:`abandon`}:{etat:e,effet:`aucun`};case`glisse`:return t.type===`deplace`?{etat:{nom:`glisse`,x:t.x,y:t.y},effet:`suivre`}:t.type===`haut`?{etat:$,effet:`deposer`}:t.type===`echap`||t.type===`annule`?{etat:$,effet:`retour`}:{etat:e,effet:`aucun`}}}var Wn=12,Gn=e=>({left:e.left,top:e.top,right:e.right,bottom:e.bottom}),Kn=class{hote;options;_etat=$;_ticket=null;_couloir=``;_carte=null;_pointeurId=null;_minuterie=null;_zones=[];_fantome=null;_decalage={x:0,y:0};_dernier={x:0,y:0};_defilement=null;_animation=null;_clicIgnore=null;_ticketClicIgnore=null;constructor(e,t){this.hote=e,this.options=t,e.addController(this)}get ticketGlisse(){return this._etat.nom===`glisse`?this._ticket:null}hostConnected(){this.hote.addEventListener(`pointerdown`,this._surBas),this.hote.addEventListener(`touchstart`,this._surToucher,{passive:!1}),this.hote.addEventListener(`touchmove`,this._surToucher,{passive:!1})}hostDisconnected(){this.hote.removeEventListener(`pointerdown`,this._surBas),this.hote.removeEventListener(`touchstart`,this._surToucher),this.hote.removeEventListener(`touchmove`,this._surToucher),this.annuler(),this._finIgnorerClic()}annuler(){this._etat.nom!==`repos`&&this._appliquer({type:`annule`})}_surBas=e=>{if(this._etat.nom!==`repos`||e.pointerType===`mouse`&&e.button!==0)return;let t=e.composedPath(),n=null;for(let e of t)if(e instanceof HTMLElement){if(e.matches(`button, a, input, select, textarea, [data-sans-glisser]`))return;if(e.dataset.carte!==void 0){n=e;break}}if(!n||!n.hasAttribute(`data-glisser`)||!n.dataset.ticket)return;this._ticket=n.dataset.ticket,this._couloir=n.dataset.couloir??``,this._carte=n,this._pointeurId=e.pointerId;let r=e.pointerType===`touch`?`doigt`:e.pointerType===`pen`?`stylet`:`souris`;this._dernier={x:e.clientX,y:e.clientY},this._ecouter(!0),this._appliquer({type:`bas`,x:e.clientX,y:e.clientY,pointeur:r})};_surDeplace=e=>{(this._pointeurId===null||e.pointerId===this._pointeurId)&&(this._dernier={x:e.clientX,y:e.clientY},this._appliquer({type:`deplace`,x:e.clientX,y:e.clientY}))};_surHaut=e=>{(this._pointeurId===null||e.pointerId===this._pointeurId)&&(this._dernier={x:e.clientX,y:e.clientY},this._appliquer({type:`haut`,x:e.clientX,y:e.clientY}))};_surAnnule=e=>{(this._pointeurId===null||e.pointerId===this._pointeurId)&&this._appliquer({type:`annule`})};_surTouche=e=>{e.key===`Escape`&&this._appliquer({type:`echap`})};_surToucher=e=>{this._etat.nom===`glisse`&&e.cancelable&&e.preventDefault()};_avalerClic=e=>{let t=this._ticketClicIgnore;e.composedPath().some(e=>e instanceof HTMLElement&&e.dataset.carte!==void 0&&e.dataset.ticket===t)&&(e.stopPropagation(),e.preventDefault(),this._finIgnorerClic())};_ignorerProchainClic(e){this._finIgnorerClic(),this._ticketClicIgnore=e,window.addEventListener(`click`,this._avalerClic,{capture:!0}),this._clicIgnore=setTimeout(()=>this._finIgnorerClic(),400)}_finIgnorerClic(){window.removeEventListener(`click`,this._avalerClic,{capture:!0}),this._ticketClicIgnore=null,this._clicIgnore!==null&&(clearTimeout(this._clicIgnore),this._clicIgnore=null)}_surMenu=e=>{this._etat.nom!==`repos`&&e.preventDefault()};_ecouter(e){let t=e?`addEventListener`:`removeEventListener`;window[t](`pointermove`,this._surDeplace),window[t](`pointerup`,this._surHaut),window[t](`pointercancel`,this._surAnnule),window[t](`keydown`,this._surTouche),window[t](`contextmenu`,this._surMenu)}_appliquer(e){let{etat:t,effet:n}=Un(this._etat,e);this._etat=t;let r=this._ticket;switch(n){case`armer_minuterie`:this._minuterie=setTimeout(()=>{this._minuterie=null,this._appliquer({type:`minuterie`})},300);break;case`demarrer`:this._demarrer();break;case`suivre`:this._suivre();break;case`clic`:this._terminer(),r&&this.options.surClic(r);break;case`deposer`:{let e=Vn(this._zones,this._dernier.x,this._dernier.y,this._couloir);this._terminer(),r&&this.options.surDepot(r,e);break}case`retour`:case`abandon`:this._terminer()}}_relever(){let e=this.options.racine(),t=this._ticket;this._zones=!e||!t?[]:[...e.querySelectorAll(`[data-zone]`)].map(e=>{let n={statut:e.dataset.statut,couloir:e.dataset.couloir??``,onglet:e.hasAttribute(`data-onglet`)};return{id:e.dataset.zone??``,...n,autorisee:this.options.autorisee(t,n),rect:Gn(e.getBoundingClientRect()),cartes:[...e.querySelectorAll(`[data-carte]`)].filter(e=>e.dataset.ticket!==t).map(e=>({id:e.dataset.ticket??``,rect:Gn(e.getBoundingClientRect())}))}})}_demarrer(){let e=this._carte;if(!e||!this._ticket)return;this._relever();let t=e.getBoundingClientRect();this._decalage={x:this._dernier.x-t.left,y:this._dernier.y-t.top};try{this._pointeurId!==null&&e.setPointerCapture(this._pointeurId)}catch{}let n=e.cloneNode(!0);if(n.removeAttribute(`data-carte`),n.removeAttribute(`data-glisser`),n.removeAttribute(`tabindex`),n.removeAttribute(`id`),n.classList.add(`fantome`),n.setAttribute(`aria-hidden`,`true`),Object.assign(n.style,{position:`fixed`,left:`0px`,top:`0px`,width:`${t.width}px`,pointerEvents:`none`,zIndex:`1000`}),(this.options.racine()?.querySelector(`[data-fantome]`)??null??e.parentElement)?.appendChild(n),this._fantome=n,this._placerFantome(),typeof navigator<`u`&&typeof navigator.vibrate==`function`)try{navigator.vibrate(15)}catch{}this.options.surDebut(this._ticket,this._couloir,this._zones.filter(e=>!e.autorisee||!e.onglet&&e.couloir!==this._couloir).map(e=>e.id)),this._suivre()}_placerFantome(){if(!this._fantome)return;let e=this._dernier.x-this._decalage.x,t=this._dernier.y-this._decalage.y;this._fantome.style.transform=`translate(${e}px, ${t}px) rotate(1.5deg)`}_suivre(){this._placerFantome();let e=Vn(this._zones,this._dernier.x,this._dernier.y,this._couloir);this.options.surSurvol(e?{zoneId:e.zone.id,index:e.index}:null),this._preparerDefilement()}_preparerDefilement(){let e=this.options.racine(),{x:t,y:n}=this._dernier;if(this._defilement=null,e){for(let r of e.querySelectorAll(`[data-defile]`)){let e=r.getBoundingClientRect();if(t<e.left||t>e.right||n<e.top||n>e.bottom)continue;let i=0,a=0;if(r.scrollWidth>r.clientWidth&&(t<e.left+48?i=-12:t>e.right-48&&(i=Wn)),r.scrollHeight>r.clientHeight&&(n<e.top+48?a=-12:n>e.bottom-48&&(a=Wn)),i||a){this._defilement={el:r,dx:i,dy:a};break}}this._defilement&&this._animation===null&&typeof requestAnimationFrame==`function`&&(this._animation=requestAnimationFrame(this._defiler))}}_defiler=()=>{this._animation=null;let e=this._defilement;e&&this._etat.nom===`glisse`&&(e.el.scrollBy(e.dx,e.dy),this._relever(),this._suivre())};_terminer(){let e=this._fantome!==null;if(this._minuterie!==null&&(clearTimeout(this._minuterie),this._minuterie=null),this._animation!==null&&typeof cancelAnimationFrame==`function`&&cancelAnimationFrame(this._animation),this._animation=null,this._defilement=null,this._ecouter(!1),this._fantome?.remove(),this._fantome=null,this._carte&&this._pointeurId!==null)try{this._carte.releasePointerCapture(this._pointeurId)}catch{}this._carte=null,this._pointeurId=null,this._zones=[],this._etat=$,e&&(this._ticket&&this._ignorerProchainClic(this._ticket),this.options.surFin()),this._ticket=null}},qn=1,Jn=700;function Yn(e){try{return new URL(e).searchParams.get(`v`)}catch{return null}}var Xn=Yn(import.meta.url);function Zn(){try{return typeof localStorage>`u`?null:localStorage}catch{return null}}var Qn=class extends P{static styles=Et;static properties={narrow:{type:Boolean},panel:{attribute:!1},route:{attribute:!1},_etat:{state:!0},_etatClient:{state:!0},_vue:{state:!0},_bandeau:{state:!0},_courante:{state:!0},_notifications:{state:!0},_apercu:{state:!0},_attente:{state:!0},_confirmation:{state:!0},_menuVues:{state:!0},_vuesEnregistrees:{state:!0},_enfant:{state:!0},_maintenant:{state:!0},_onglet:{state:!0},_glisse:{state:!0},_largeurEtroite:{state:!0}};versionModule=Xn;horloge=Ae;_hass;_connexion=null;_client=null;_stockage=null;_intervalle=null;_observateurTaille=null;_numeroNotification=0;_minuteriesNotifications=/* @__PURE__ */ new Map;_ecran;_deplacements;_glisser;constructor(){if(super(),Object.prototype.hasOwnProperty.call(this,`hass`)){let e=this.hass;delete this.hass,this._hass=e}this.narrow=!1,this.panel=void 0,this.route=void 0,this._etat=null,this._etatClient=`arrete`,this._vue=null,this._bandeau=null,this._courante=null,this._notifications=[],this._apercu=null,this._attente=null,this._confirmation=null,this._menuVues=!1,this._vuesEnregistrees=[],this._enfant=null,this._maintenant=/* @__PURE__ */ new Date,this._onglet=`en_cours`,this._glisse=null,this._largeurEtroite=!1,this._ecran=new Ln(()=>this._retourSelecteur(),{setTimeout:(e,t)=>this.horloge.setTimeout(e,t),clearTimeout:e=>this.horloge.clearTimeout(e)}),this._deplacements=new Pn(e=>this._exigerClient().deplacer(e.ticket,e.statut,e.ordre,e.attente),e=>this.notifier(e),()=>this.requestUpdate()),this._glisser=new Kn(this,{racine:()=>this.renderRoot,autorisee:(e,t)=>this._zoneAutorisee(e,t),surDebut:(e,t,n)=>{this._glisse={ticketId:e,couloir:t,zonesInterdites:new Set(n),cible:null}},surSurvol:e=>{let t=this._glisse;!t||t.cible?.zoneId===e?.zoneId&&t.cible?.index===e?.index||(this._glisse={...t,cible:e})},surDepot:(e,t)=>this._deposer(e,t),surFin:()=>{this._glisse=null},surClic:e=>{this._apercu=e}})}get hass(){return this._hass}set hass(e){this._hass=e,(e?.connection??null)!==this._connexion&&this.isConnected&&this._demarrerClient()}connectedCallback(){super.connectedCallback(),this._demarrerClient(),this._intervalle=setInterval(()=>{this._maintenant=/* @__PURE__ */ new Date},ut);for(let e of[`pointerdown`,`keydown`,`wheel`,`touchstart`])this.addEventListener(e,this._surActivite,{passive:!0,capture:!0});typeof ResizeObserver<`u`&&(this._observateurTaille=new ResizeObserver(e=>{let t=e[0]?.contentRect.width??0;t>0&&(this._largeurEtroite=t<700)}),this._observateurTaille.observe(this))}disconnectedCallback(){super.disconnectedCallback(),this._arreterClient(),this._ecran.oublier(),this._ecran.arreter(),this._fermerNotifications(),this._intervalle!==null&&clearInterval(this._intervalle),this._intervalle=null;for(let e of[`pointerdown`,`keydown`,`wheel`,`touchstart`])this.removeEventListener(e,this._surActivite,{capture:!0});this._observateurTaille?.disconnect(),this._observateurTaille=null}_surActivite=()=>{this._ecran.activite()};_exigerClient(){if(!this._client)throw{code:3,message:F.erreurs.connexionPerdue};return this._client}_arreterClient(){this._client?.arreter(),this._client=null,this._connexion=null}_demarrerClient(){let e=this._hass?.connection??null;if(e===this._connexion&&this._client||(this._arreterClient(),!e))return;this._connexion=e;let t={surEtat:e=>this._surEtatClient(e),surInstantane:e=>this._surInstantane(e),surChangements:e=>this._surChangements(e),surMoi:e=>this._surMoi(e),surTicket:e=>this._majEtat(Nt(this._exigerEtat(),e))};this._client=new Re(e,t,this.horloge),this._client.auNomDe=this._enfant,this._client.demarrer(),this._stockage=new Tn(e,Zn());let n=this._stockage;n.charger().then(e=>{this._stockage===n&&(this._vuesEnregistrees=e)})}_exigerEtat(){if(!this._etat)throw Error(`état absent`);return this._etat}_surEtatClient(e){this._etatClient=e,(e===`deconnecte`||e===`indisponible`||e===`session_expiree`)&&(this._deplacements.annulerSurcouches(),this._glisser.annuler(),this._attente=null,this._confirmation=null)}_surInstantane(e){let t=this._etat===null,n=Mt(e);if(t||this._vue===null){let e=Gt(n.moi,n);this._vue=e.vue,this._bandeau=e.bandeau}this._majEtat(n)}_surChangements(e){this._etat&&this._majEtat(Lt(this._etat,e))}_surMoi(e){this._etat&&this._majEtat(Rt(this._etat,e))}_majEtat(e){let t=this._etat;this._etat=e,e.moi.profil===`ecran`?this._ecran.verifier(e):this._enfant&&this._ecran.oublier();let n=this._glisse;if(n&&t){let r=t.tickets.get(n.ticketId),i=e.tickets.get(n.ticketId);(!i||r&&i.version!==r.version)&&(this._glisser.annuler(),this._glisse=null,this.notifier({titre:F.erreurs.conflitVersion,texte:F.erreurs.glissementAnnule}))}this._apercu&&!e.tickets.has(this._apercu)&&(this._apercu=null,this.notifier({titre:F.erreurs.introuvable,texte:F.apercu.disparu})),this._attente&&!e.tickets.has(this._attente.ticket.id)&&(this._attente=null),this._confirmation&&!e.tickets.has(this._confirmation.id)&&(this._confirmation=null)}notifier(e){let t=++this._numeroNotification;this._notifications=[...this._notifications,{id:t,...e}],this._minuteriesNotifications.set(t,this.horloge.setTimeout(()=>this._fermerNotification(t),Xe))}_fermerNotification(e){let t=this._minuteriesNotifications.get(e);t!==void 0&&this.horloge.clearTimeout(t),this._minuteriesNotifications.delete(e),this._notifications=this._notifications.filter(t=>t.id!==e)}_fermerNotifications(){for(let e of this._minuteriesNotifications.values())this.horloge.clearTimeout(e);this._minuteriesNotifications.clear(),this._notifications.length&&(this._notifications=[])}_choisirEnfant(e){this._ecran.choisir(e),this._enfant=e,this._client&&(this._client.auNomDe=e);let t=this._etat;this._vue=Ht(t?Wt(t)?.id??null:null),this._courante=null}_retourSelecteur(){this._enfant=null,this._client&&(this._client.auNomDe=null),this._glisser.annuler(),this._glisse=null,this._apercu=null,this._attente=null,this._confirmation=null,this._menuVues=!1,this._fermerNotifications()}_etroit(){return this.narrow||this._largeurEtroite}_acteur(e){return $e(e.moi,this._enfant)}_actif(e,t){return this._etatClient===`abonne`&&e.protocole===1&&!et(t)}_contexte(e){let t=this._acteur(e);return{etat:{...e,tickets:Fn(e.tickets,this._deplacements.surcouches)},acteur:t,actif:this._actif(e,t),maintenant:this._maintenant,enEnvoi:this._deplacements.enEnvoi,glisse:this._glisse,etroit:this._etroit(),action:e=>this._agir(e)}}_ticketServeur(e){return this._etat?.tickets.get(e)}_agir(e){switch(e.type){case`apercu`:this._apercu=e.ticketId;return;case`vue`:this._vue=e.vue,this._courante=null;return;case`onglet-mobile`:this._onglet=e.statut;return}let t=this._ticketServeur(e.ticketId);if(!t||!this._client)return;let n=this._client;switch(e.type){case`prendre`:this._deplacements.action(t.id,()=>n.prendre(t));return;case`rendre`:this._deplacements.action(t.id,()=>n.rendre(t));return;case`valider`:this._deplacements.action(t.id,()=>n.valider(t));return;case`ecarter`:this._confirmation=t;return;case`deplacer`:this._demanderDeplacement(t,e.statut,void 0);return}}_demanderDeplacement(e,t,n){t===`en_attente`&&e.statut!==`en_attente`?this._attente={ticket:e,statut:t,ordre:n}:this._deplacements.deplacer({ticket:e,statut:t,ordre:n})}_validerAttente(e){let t=this._attente;this._attente=null,t&&this._deplacements.deplacer({...t,attente:e})}_confirmerEcart(){let e=this._confirmation;this._confirmation=null;let t=this._client;e&&t&&this._deplacements.action(e.id,()=>t.ecarter(e))}_zoneAutorisee(e,t){let n=this._etat,r=this._ticketServeur(e);if(!n||!r)return!1;let i=this._acteur(n);return this._actif(n,i)?t.statut===r.statut?U(i,r,r.statut):U(i,r,t.statut)&&!it(i,r,t.statut,n):!1}_deposer(e,t){let n=this._etat,r=this._ticketServeur(e);if(!t||!n||!r)return;let i=Fn(n.tickets,this._deplacements.surcouches),a=t.zone.statut,o,s=t.index;if(t.zone.onglet){if(a!==r.statut){this._demanderDeplacement(r,a,void 0);return}o=this._ticketsColonneAffichee(a).filter(e=>e.id!==r.id),s=o.length}else o=t.zone.cartes.map(e=>i.get(e.id)).filter(e=>e!==void 0&&e.id!==r.id);if(a===r.statut&&o.filter(e=>zt(e,r)<0).length===s)return;let c=Rn(o.map(e=>e.ordre),s);this._demanderDeplacement(r,a,c)}_ticketsColonneAffichee(e){let t=this._etat,n=this._vue;return!t||!n?[]:Yt({...t,tickets:Fn(t.tickets,this._deplacements.surcouches)},n,this._maintenant).filter(t=>t.statut===e).sort(zt)}_choisirOnglet(e){let t=this._etat;if(!t)return;let n=this._acteur(t);if(e.startsWith(`enr:`)){this._ouvrirVueEnregistree(e.slice(4));return}let r;r=e===`globale`?X():e===`projet`?Bt(Q(t)[0]?.id??null):e===`mes-taches`&&n.membreId||n.membreId&&!n.ecranPartage?Vt(n.membreId):Ht(Wt(t)?.id??ln(t)[0]?.id??null),this._vue=r,this._courante=null}_ouvrirVueEnregistree(e){let t=this._etat,n=this._vuesEnregistrees.find(t=>t.id===e);t&&n&&(this._vue=wn(n,t),this._vue.type===`projet`&&!this._vue.projets&&(this._vue={...this._vue,projets:Q(t)[0]?[Q(t)[0].id]:null}),this._courante=e,this._menuVues=!1)}async _sauverVues(e){this._vuesEnregistrees=e,(await this._stockage?.enregistrer(e)??!1)||this.notifier({titre:F.erreurs.erreur,texte:F.vues.nonEnregistree})}async _enregistrerVue(e){if(!this._vue)return null;let t=xn(e,this._vuesEnregistrees);if(t)return t;let n=Cn(e,this._vue);return await this._sauverVues([...this._vuesEnregistrees,n]),this._courante=n.id,null}_epinglerVue(e){this._sauverVues(this._vuesEnregistrees.map(t=>t.id===e?{...t,epinglee:!t.epinglee}:t))}_supprimerVue(e){this._courante===e&&(this._courante=null),this._sauverVues(this._vuesEnregistrees.filter(t=>t.id!==e))}_bandeaux(e,t){let n=this.panel?.config?.version;return D`${n&&this.versionModule&&n!==this.versionModule?D`<div class="bandeau alerte" role="status">
-          ${F.bandeaux.nouvelleVersion}
+      <kf-tableau .ctx=${this.ctx} .tickets=${this.tickets} .couloirs=${s}></kf-tableau>`}});var Pn=class{envoyer;notifier;changement;_surcouches=/* @__PURE__ */ new Map;_enEnvoi=/* @__PURE__ */ new Set;constructor(e,t,n){this.envoyer=e,this.notifier=t,this.changement=n}get surcouches(){return this._surcouches}get enEnvoi(){return this._enEnvoi}async deplacer(e){let t=e.ticket.id;return!this._enEnvoi.has(t)&&(this._surcouches.set(t,{statut:e.statut,ordre:e.ordre??2**53-1}),this._executer(t,()=>this.envoyer(e),!0))}action(e,t){return this._enEnvoi.has(e)?Promise.resolve(!1):this._executer(e,t,!1)}annulerSurcouches(){this._surcouches.size!==0&&(this._surcouches.clear(),this.changement())}async _executer(e,t,n){this._enEnvoi.add(e),this.changement();let r=!1,i=null;try{await t(),r=!0}catch(e){i=e}return this._surcouches.delete(e),this._enEnvoi.delete(e),this.changement(),r||this.notifier(Le(i,n)),r}};function Fn(e,t){if(t.size===0)return e;let n=new Map(e);for(let[e,r]of t){let t=n.get(e);t&&n.set(e,{...t,statut:r.statut,ordre:r.ordre})}return n}var In=12e4,Ln=class{surRetour;horloge;delai;_enfant=null;_minuterie=null;constructor(e,t=Me,n=In){this.surRetour=e,this.horloge=t,this.delai=n}get enfantChoisi(){return this._enfant}choisir(e){this._enfant=e,this.activite()}oublier(){this._arreterMinuterie(),this._enfant!==null&&(this._enfant=null,this.surRetour())}activite(){this._enfant!==null&&(this._arreterMinuterie(),this._minuterie=this.horloge.setTimeout(()=>{this._minuterie=null,this.oublier()},this.delai))}verifier(e){if(this._enfant===null)return;let t=e.membres.get(this._enfant);t&&t.role===`enfant`||this.oublier()}arreter(){this._arreterMinuterie()}_arreterMinuterie(){this._minuterie!==null&&(this.horloge.clearTimeout(this._minuterie),this._minuterie=null)}};function Rn(e,t){if(e.length===0)return;let n=Math.max(0,Math.min(t,e.length));return n===0?e[0]-1:n===e.length?e[e.length-1]+1:(e[n-1]+e[n])/2}var zn=(e,t,n)=>t>=e.left&&t<=e.right&&n>=e.top&&n<=e.bottom;function Bn(e,t){if(e.onglet)return e.cartes.length;let n=e.cartes.findIndex(e=>t<(e.rect.top+e.rect.bottom)/2);return n===-1?e.cartes.length:n}function Vn(e,t,n,r){let i=[...e].sort((e,t)=>Number(!!t.onglet)-Number(!!e.onglet)).find(e=>zn(e.rect,t,n));return!i||!i.autorisee||!i.onglet&&i.couloir!==r?null:{zone:i,index:Bn(i,n)}}var $={nom:`repos`},Hn=(e,t,n,r)=>Math.hypot(n-e,r-t);function Un(e,t){switch(e.nom){case`repos`:return t.type===`bas`?t.pointeur===`doigt`?{etat:{nom:`arme_doigt`,x0:t.x,y0:t.y},effet:`armer_minuterie`}:{etat:{nom:`arme_souris`,x0:t.x,y0:t.y},effet:`aucun`}:{etat:e,effet:`aucun`};case`arme_souris`:return t.type===`deplace`?Hn(e.x0,e.y0,t.x,t.y)>4?{etat:{nom:`glisse`,x:t.x,y:t.y},effet:`demarrer`}:{etat:e,effet:`aucun`}:t.type===`haut`?{etat:$,effet:`clic`}:t.type===`annule`||t.type===`echap`?{etat:$,effet:`abandon`}:{etat:e,effet:`aucun`};case`arme_doigt`:return t.type===`minuterie`?{etat:{nom:`glisse`,x:e.x0,y:e.y0},effet:`demarrer`}:t.type===`deplace`?Hn(e.x0,e.y0,t.x,t.y)>8?{etat:$,effet:`abandon`}:{etat:e,effet:`aucun`}:t.type===`haut`?{etat:$,effet:`clic`}:t.type===`annule`||t.type===`echap`?{etat:$,effet:`abandon`}:{etat:e,effet:`aucun`};case`glisse`:return t.type===`deplace`?{etat:{nom:`glisse`,x:t.x,y:t.y},effet:`suivre`}:t.type===`haut`?{etat:$,effet:`deposer`}:t.type===`echap`||t.type===`annule`?{etat:$,effet:`retour`}:{etat:e,effet:`aucun`}}}var Wn=12,Gn=e=>({left:e.left,top:e.top,right:e.right,bottom:e.bottom}),Kn=class{hote;options;_etat=$;_ticket=null;_couloir=``;_carte=null;_pointeurId=null;_minuterie=null;_zones=[];_fantome=null;_decalage={x:0,y:0};_dernier={x:0,y:0};_defilement=null;_animation=null;_clicIgnore=null;_ticketClicIgnore=null;constructor(e,t){this.hote=e,this.options=t,e.addController(this)}get ticketGlisse(){return this._etat.nom===`glisse`?this._ticket:null}hostConnected(){this.hote.addEventListener(`pointerdown`,this._surBas),this.hote.addEventListener(`touchstart`,this._surToucher,{passive:!1}),this.hote.addEventListener(`touchmove`,this._surToucher,{passive:!1})}hostDisconnected(){this.hote.removeEventListener(`pointerdown`,this._surBas),this.hote.removeEventListener(`touchstart`,this._surToucher),this.hote.removeEventListener(`touchmove`,this._surToucher),this.annuler(),this._finIgnorerClic()}annuler(){this._etat.nom!==`repos`&&this._appliquer({type:`annule`})}_surBas=e=>{if(this._etat.nom!==`repos`||e.pointerType===`mouse`&&e.button!==0)return;let t=e.composedPath(),n=null;for(let e of t)if(e instanceof HTMLElement){if(e.matches(`button, a, input, select, textarea, [data-sans-glisser]`))return;if(e.dataset.carte!==void 0){n=e;break}}if(!n||!n.hasAttribute(`data-glisser`)||!n.dataset.ticket)return;this._ticket=n.dataset.ticket,this._couloir=n.dataset.couloir??``,this._carte=n,this._pointeurId=e.pointerId;let r=e.pointerType===`touch`?`doigt`:e.pointerType===`pen`?`stylet`:`souris`;this._dernier={x:e.clientX,y:e.clientY},this._ecouter(!0),this._appliquer({type:`bas`,x:e.clientX,y:e.clientY,pointeur:r})};_surDeplace=e=>{(this._pointeurId===null||e.pointerId===this._pointeurId)&&(this._dernier={x:e.clientX,y:e.clientY},this._appliquer({type:`deplace`,x:e.clientX,y:e.clientY}))};_surHaut=e=>{(this._pointeurId===null||e.pointerId===this._pointeurId)&&(this._dernier={x:e.clientX,y:e.clientY},this._appliquer({type:`haut`,x:e.clientX,y:e.clientY}))};_surAnnule=e=>{(this._pointeurId===null||e.pointerId===this._pointeurId)&&this._appliquer({type:`annule`})};_surTouche=e=>{e.key===`Escape`&&this._appliquer({type:`echap`})};_surToucher=e=>{this._etat.nom===`glisse`&&e.cancelable&&e.preventDefault()};_avalerClic=e=>{let t=this._ticketClicIgnore;e.composedPath().some(e=>e instanceof HTMLElement&&e.dataset.carte!==void 0&&e.dataset.ticket===t)&&(e.stopPropagation(),e.preventDefault(),this._finIgnorerClic())};_ignorerProchainClic(e){this._finIgnorerClic(),this._ticketClicIgnore=e,window.addEventListener(`click`,this._avalerClic,{capture:!0}),this._clicIgnore=setTimeout(()=>this._finIgnorerClic(),400)}_finIgnorerClic(){window.removeEventListener(`click`,this._avalerClic,{capture:!0}),this._ticketClicIgnore=null,this._clicIgnore!==null&&(clearTimeout(this._clicIgnore),this._clicIgnore=null)}_surMenu=e=>{this._etat.nom!==`repos`&&e.preventDefault()};_ecouter(e){let t=e?`addEventListener`:`removeEventListener`;window[t](`pointermove`,this._surDeplace),window[t](`pointerup`,this._surHaut),window[t](`pointercancel`,this._surAnnule),window[t](`keydown`,this._surTouche),window[t](`contextmenu`,this._surMenu)}_appliquer(e){let{etat:t,effet:n}=Un(this._etat,e);this._etat=t;let r=this._ticket;switch(n){case`armer_minuterie`:this._minuterie=setTimeout(()=>{this._minuterie=null,this._appliquer({type:`minuterie`})},300);break;case`demarrer`:this._demarrer();break;case`suivre`:this._suivre();break;case`clic`:this._terminer(),r&&this.options.surClic(r);break;case`deposer`:{let e=Vn(this._zones,this._dernier.x,this._dernier.y,this._couloir);this._terminer(),r&&this.options.surDepot(r,e);break}case`retour`:case`abandon`:this._terminer()}}_relever(){let e=this.options.racine(),t=this._ticket;this._zones=!e||!t?[]:[...e.querySelectorAll(`[data-zone]`)].map(e=>{let n={statut:e.dataset.statut,couloir:e.dataset.couloir??``,onglet:e.hasAttribute(`data-onglet`)};return{id:e.dataset.zone??``,...n,autorisee:this.options.autorisee(t,n),rect:Gn(e.getBoundingClientRect()),cartes:[...e.querySelectorAll(`[data-carte]`)].filter(e=>e.dataset.ticket!==t).map(e=>({id:e.dataset.ticket??``,rect:Gn(e.getBoundingClientRect())}))}})}_demarrer(){let e=this._carte;if(!e||!this._ticket)return;this._relever();let t=e.getBoundingClientRect();this._decalage={x:this._dernier.x-t.left,y:this._dernier.y-t.top};try{this._pointeurId!==null&&e.setPointerCapture(this._pointeurId)}catch{}let n=e.cloneNode(!0);if(n.removeAttribute(`data-carte`),n.removeAttribute(`data-glisser`),n.removeAttribute(`tabindex`),n.removeAttribute(`id`),n.classList.add(`fantome`),n.setAttribute(`aria-hidden`,`true`),Object.assign(n.style,{position:`fixed`,left:`0px`,top:`0px`,width:`${t.width}px`,pointerEvents:`none`,zIndex:`1000`}),(this.options.racine()?.querySelector(`[data-fantome]`)??null??e.parentElement)?.appendChild(n),this._fantome=n,this._placerFantome(),typeof navigator<`u`&&typeof navigator.vibrate==`function`)try{navigator.vibrate(15)}catch{}this.options.surDebut(this._ticket,this._couloir,this._zones.filter(e=>!e.autorisee||!e.onglet&&e.couloir!==this._couloir).map(e=>e.id)),this._suivre()}_placerFantome(){if(!this._fantome)return;let e=this._dernier.x-this._decalage.x,t=this._dernier.y-this._decalage.y;this._fantome.style.transform=`translate(${e}px, ${t}px) rotate(1.5deg)`}_suivre(){this._placerFantome();let e=Vn(this._zones,this._dernier.x,this._dernier.y,this._couloir);this.options.surSurvol(e?{zoneId:e.zone.id,index:e.index}:null),this._preparerDefilement()}_preparerDefilement(){let e=this.options.racine(),{x:t,y:n}=this._dernier;if(this._defilement=null,e){for(let r of e.querySelectorAll(`[data-defile]`)){let e=r.getBoundingClientRect();if(t<e.left||t>e.right||n<e.top||n>e.bottom)continue;let i=0,a=0;if(r.scrollWidth>r.clientWidth&&(t<e.left+48?i=-12:t>e.right-48&&(i=Wn)),r.scrollHeight>r.clientHeight&&(n<e.top+48?a=-12:n>e.bottom-48&&(a=Wn)),i||a){this._defilement={el:r,dx:i,dy:a};break}}this._defilement&&this._animation===null&&typeof requestAnimationFrame==`function`&&(this._animation=requestAnimationFrame(this._defiler))}}_defiler=()=>{this._animation=null;let e=this._defilement;e&&this._etat.nom===`glisse`&&(e.el.scrollBy(e.dx,e.dy),this._relever(),this._suivre())};_terminer(){let e=this._fantome!==null;if(this._minuterie!==null&&(clearTimeout(this._minuterie),this._minuterie=null),this._animation!==null&&typeof cancelAnimationFrame==`function`&&cancelAnimationFrame(this._animation),this._animation=null,this._defilement=null,this._ecouter(!1),this._fantome?.remove(),this._fantome=null,this._carte&&this._pointeurId!==null)try{this._carte.releasePointerCapture(this._pointeurId)}catch{}this._carte=null,this._pointeurId=null,this._zones=[],this._etat=$,e&&(this._ticket&&this._ignorerProchainClic(this._ticket),this.options.surFin()),this._ticket=null}},qn=1,Jn=700;function Yn(e){try{return new URL(e).searchParams.get(`v`)}catch{return null}}var Xn=Yn(import.meta.url);function Zn(){try{return typeof localStorage>`u`?null:localStorage}catch{return null}}var Qn=class extends M{static styles=Dt;static properties={narrow:{type:Boolean},panel:{attribute:!1},route:{attribute:!1},_etat:{state:!0},_etatClient:{state:!0},_vue:{state:!0},_bandeau:{state:!0},_courante:{state:!0},_notifications:{state:!0},_apercu:{state:!0},_attente:{state:!0},_confirmation:{state:!0},_menuVues:{state:!0},_vuesEnregistrees:{state:!0},_enfant:{state:!0},_maintenant:{state:!0},_onglet:{state:!0},_glisse:{state:!0},_largeurEtroite:{state:!0}};versionModule=Xn;horloge=Me;_hass;_connexion=null;_client=null;_stockage=null;_chargementVues=Promise.resolve();_intervalle=null;_observateurTaille=null;_numeroNotification=0;_minuteriesNotifications=/* @__PURE__ */ new Map;_ecran;_deplacements;_glisser;constructor(){if(super(),Object.prototype.hasOwnProperty.call(this,`hass`)){let e=this.hass;delete this.hass,this._hass=e}this.narrow=!1,this.panel=void 0,this.route=void 0,this._etat=null,this._etatClient=`arrete`,this._vue=null,this._bandeau=null,this._courante=null,this._notifications=[],this._apercu=null,this._attente=null,this._confirmation=null,this._menuVues=!1,this._vuesEnregistrees=[],this._enfant=null,this._maintenant=/* @__PURE__ */ new Date,this._onglet=`en_cours`,this._glisse=null,this._largeurEtroite=!1,this._ecran=new Ln(()=>this._retourSelecteur(),{setTimeout:(e,t)=>this.horloge.setTimeout(e,t),clearTimeout:e=>this.horloge.clearTimeout(e)}),this._deplacements=new Pn(e=>this._exigerClient().deplacer(e.ticket,e.statut,e.ordre,e.attente),e=>this.notifier(e),()=>this.requestUpdate()),this._glisser=new Kn(this,{racine:()=>this.renderRoot,autorisee:(e,t)=>this._zoneAutorisee(e,t),surDebut:(e,t,n)=>{this._glisse={ticketId:e,couloir:t,zonesInterdites:new Set(n),cible:null}},surSurvol:e=>{let t=this._glisse;!t||t.cible?.zoneId===e?.zoneId&&t.cible?.index===e?.index||(this._glisse={...t,cible:e})},surDepot:(e,t)=>this._deposer(e,t),surFin:()=>{this._glisse=null},surClic:e=>{this._apercu=e}})}get hass(){return this._hass}set hass(e){this._hass=e,(e?.connection??null)!==this._connexion&&this.isConnected&&this._demarrerClient()}connectedCallback(){super.connectedCallback(),this._demarrerClient(),this._intervalle=setInterval(()=>{this._maintenant=/* @__PURE__ */ new Date},ft);for(let e of[`pointerdown`,`keydown`,`wheel`,`touchstart`])this.addEventListener(e,this._surActivite,{passive:!0,capture:!0});typeof ResizeObserver<`u`&&(this._observateurTaille=new ResizeObserver(e=>{let t=e[0]?.contentRect.width??0;t>0&&(this._largeurEtroite=t<700)}),this._observateurTaille.observe(this))}disconnectedCallback(){super.disconnectedCallback(),this._arreterClient(),this._ecran.oublier(),this._ecran.arreter(),this._fermerNotifications(),this._intervalle!==null&&clearInterval(this._intervalle),this._intervalle=null;for(let e of[`pointerdown`,`keydown`,`wheel`,`touchstart`])this.removeEventListener(e,this._surActivite,{capture:!0});this._observateurTaille?.disconnect(),this._observateurTaille=null}_surActivite=()=>{this._ecran.activite()};_exigerClient(){if(!this._client)throw{code:3,message:N.erreurs.connexionPerdue};return this._client}_arreterClient(){this._connexion?.removeEventListener(`ready`,this._surPret),this._client?.arreter(),this._client=null,this._connexion=null}_demarrerClient(){let e=this._hass?.connection??null;if(e===this._connexion&&this._client||(this._arreterClient(),!e))return;this._connexion=e;let t={surEtat:e=>this._surEtatClient(e),surInstantane:e=>this._surInstantane(e),surChangements:e=>this._surChangements(e),surMoi:e=>this._surMoi(e),surTicket:e=>this._majEtat(Nt(this._exigerEtat(),e))};this._client=new Be(e,t,this.horloge),this._client.auNomDe=this._enfant,this._client.demarrer(),this._stockage=new Tn(e,Zn()),e.addEventListener(`ready`,this._surPret),this._chargerVues()}_surPret=()=>{this._chargerVues()};_chargerVues(){let e=this._stockage;e&&(this._chargementVues=this._chargementVues.then(async()=>{let t=await e.charger();this._stockage===e&&t&&(this._vuesEnregistrees=t)}))}async _vuesPretes(){return await this._chargementVues,this._stockage&&!this._stockage.charge&&(this._chargerVues(),await this._chargementVues),this._stockage?.charge??!1}_exigerEtat(){if(!this._etat)throw Error(`état absent`);return this._etat}_surEtatClient(e){this._etatClient=e,(e===`deconnecte`||e===`indisponible`||e===`session_expiree`)&&(this._deplacements.annulerSurcouches(),this._glisser.annuler(),this._attente=null,this._confirmation=null)}_surInstantane(e){let t=this._etat===null,n=Mt(e);if(t||this._vue===null){let e=Gt(n.moi,n);this._vue=e.vue,this._bandeau=e.bandeau}this._majEtat(n)}_surChangements(e){this._etat&&this._majEtat(Lt(this._etat,e))}_surMoi(e){this._etat&&this._majEtat(Rt(this._etat,e))}_majEtat(e){let t=this._etat;this._etat=e,e.moi.profil===`ecran`?this._ecran.verifier(e):this._enfant&&this._ecran.oublier();let n=this._glisse;if(n&&t){let r=t.tickets.get(n.ticketId),i=e.tickets.get(n.ticketId);(!i||r&&i.version!==r.version)&&(this._glisser.annuler(),this._glisse=null,this.notifier({titre:N.erreurs.conflitVersion,texte:N.erreurs.glissementAnnule}))}this._apercu&&!e.tickets.has(this._apercu)&&(this._apercu=null,this.notifier({titre:N.erreurs.introuvable,texte:N.apercu.disparu})),this._attente&&!e.tickets.has(this._attente.ticket.id)&&(this._attente=null),this._confirmation&&!e.tickets.has(this._confirmation.id)&&(this._confirmation=null)}notifier(e){let t=++this._numeroNotification;this._notifications=[...this._notifications,{id:t,...e}],this._minuteriesNotifications.set(t,this.horloge.setTimeout(()=>this._fermerNotification(t),Qe))}_fermerNotification(e){let t=this._minuteriesNotifications.get(e);t!==void 0&&this.horloge.clearTimeout(t),this._minuteriesNotifications.delete(e),this._notifications=this._notifications.filter(t=>t.id!==e)}_fermerNotifications(){for(let e of this._minuteriesNotifications.values())this.horloge.clearTimeout(e);this._minuteriesNotifications.clear(),this._notifications.length&&(this._notifications=[])}_choisirEnfant(e){this._ecran.choisir(e),this._enfant=e,this._client&&(this._client.auNomDe=e);let t=this._etat;this._vue=Ht(t?Wt(t)?.id??null:null),this._courante=null}_retourSelecteur(){this._enfant=null,this._client&&(this._client.auNomDe=null),this._glisser.annuler(),this._glisse=null,this._apercu=null,this._attente=null,this._confirmation=null,this._menuVues=!1,this._fermerNotifications()}_etroit(){return this.narrow||this._largeurEtroite}_acteur(e){return tt(e.moi,this._enfant)}_actif(e,t){return this._etatClient===`abonne`&&e.protocole===1&&!nt(t)}_contexte(e){let t=this._acteur(e);return{etat:{...e,tickets:Fn(e.tickets,this._deplacements.surcouches)},acteur:t,actif:this._actif(e,t),maintenant:this._maintenant,enEnvoi:this._deplacements.enEnvoi,glisse:this._glisse,etroit:this._etroit(),action:e=>this._agir(e)}}_ticketServeur(e){return this._etat?.tickets.get(e)}_agir(e){switch(e.type){case`apercu`:this._apercu=e.ticketId;return;case`vue`:this._vue=e.vue,this._courante=null;return;case`onglet-mobile`:this._onglet=e.statut;return}let t=this._ticketServeur(e.ticketId);if(!t||!this._client)return;let n=this._client;switch(e.type){case`prendre`:this._deplacements.action(t.id,()=>n.prendre(t));return;case`rendre`:this._deplacements.action(t.id,()=>n.rendre(t));return;case`valider`:this._deplacements.action(t.id,()=>n.valider(t));return;case`ecarter`:this._confirmation=t;return;case`deplacer`:this._demanderDeplacement(t,e.statut,void 0);return}}_demanderDeplacement(e,t,n){t===`en_attente`&&e.statut!==`en_attente`?this._attente={ticket:e,statut:t,ordre:n}:this._deplacements.deplacer({ticket:e,statut:t,ordre:n})}_validerAttente(e){let t=this._attente;this._attente=null,t&&this._deplacements.deplacer({...t,attente:e})}_confirmerEcart(){let e=this._confirmation;this._confirmation=null;let t=this._client;e&&t&&this._deplacements.action(e.id,()=>t.ecarter(e))}_zoneAutorisee(e,t){let n=this._etat,r=this._ticketServeur(e);if(!n||!r)return!1;let i=this._acteur(n);return this._actif(n,i)?t.statut===r.statut?V(i,r,r.statut):V(i,r,t.statut)&&!ot(i,r,t.statut,n):!1}_deposer(e,t){let n=this._etat,r=this._ticketServeur(e);if(!t||!n||!r)return;let i=Fn(n.tickets,this._deplacements.surcouches),a=t.zone.statut,o,s=t.index;if(t.zone.onglet){if(a!==r.statut){this._demanderDeplacement(r,a,void 0);return}o=this._ticketsColonneAffichee(a).filter(e=>e.id!==r.id),s=o.length}else o=t.zone.cartes.map(e=>i.get(e.id)).filter(e=>e!==void 0&&e.id!==r.id);if(a===r.statut&&o.filter(e=>zt(e,r)<0).length===s)return;let c=Rn(o.map(e=>e.ordre),s);this._demanderDeplacement(r,a,c)}_ticketsColonneAffichee(e){let t=this._etat,n=this._vue;return!t||!n?[]:Yt({...t,tickets:Fn(t.tickets,this._deplacements.surcouches)},n,this._maintenant).filter(t=>t.statut===e).sort(zt)}_choisirOnglet(e){let t=this._etat;if(!t)return;let n=this._acteur(t);if(e.startsWith(`enr:`)){this._ouvrirVueEnregistree(e.slice(4));return}let r;r=e===`globale`?X():e===`projet`?Bt(Q(t)[0]?.id??null):e===`mes-taches`&&n.membreId||n.membreId&&!n.ecranPartage?Vt(n.membreId):Ht(Wt(t)?.id??ln(t)[0]?.id??null),this._vue=r,this._courante=null}_ouvrirVueEnregistree(e){let t=this._etat,n=this._vuesEnregistrees.find(t=>t.id===e);t&&n&&(this._vue=wn(n,t),this._vue.type===`projet`&&!this._vue.projets&&(this._vue={...this._vue,projets:Q(t)[0]?[Q(t)[0].id]:null}),this._courante=e,this._menuVues=!1)}async _sauverVues(e){let t=this._stockage,n=!1;if(await this._vuesPretes()&&t&&this._stockage===t){let r=e(this._vuesEnregistrees);this._vuesEnregistrees=r,n=await t.enregistrer(r)}return n||this.notifier({titre:N.erreurs.erreur,texte:N.vues.nonEnregistree}),n}async _enregistrerVue(e){let t=this._vue;if(!t)return null;if(!await this._vuesPretes())return N.vues.nonEnregistree;let n=xn(e,this._vuesEnregistrees);if(n)return n;let r=Cn(e,t);return await this._sauverVues(e=>[...e,r]),this._courante=r.id,null}_epinglerVue(e){this._sauverVues(t=>t.map(t=>t.id===e?{...t,epinglee:!t.epinglee}:t))}_supprimerVue(e){this._courante===e&&(this._courante=null),this._sauverVues(t=>t.filter(t=>t.id!==e))}_bandeaux(e,t){let n=this.panel?.config?.version;return E`${n&&this.versionModule&&n!==this.versionModule?E`<div class="bandeau alerte" role="status">
+          ${N.bandeaux.nouvelleVersion}
           <button type="button" class="bouton primaire" @click=${()=>location.reload()}>
-            ${F.bandeaux.recharger}
+            ${N.bandeaux.recharger}
           </button>
-        </div>`:k}
-    ${e.protocole===1?k:D`<div class="bandeau erreur" role="status">${F.bandeaux.protocole}</div>`}
-    ${t.profil===`lecteur`?D`<div class="bandeau" role="status">${F.bandeaux.lectureSeule}</div>`:k}
-    ${this._bandeau===`sans_membre`&&t.profil===`parent`&&!t.membreId?D`<div class="bandeau" role="status">${F.bandeaux.sansMembre}</div>`:k}`}_vueGlobale(e,t,n){let{etat:r}=e,i=t.regroupement===`projet`?Zt(n,r):t.regroupement===`personne`?$t(n,r,{membres:Z(t,r),garderVides:!1,complets:!0}):null;return D`<kf-barre-filtres
+        </div>`:O}
+    ${e.protocole===1?O:E`<div class="bandeau erreur" role="status">${N.bandeaux.protocole}</div>`}
+    ${t.profil===`lecteur`?E`<div class="bandeau" role="status">${N.bandeaux.lectureSeule}</div>`:O}
+    ${this._bandeau===`sans_membre`&&t.profil===`parent`&&!t.membreId?E`<div class="bandeau" role="status">${N.bandeaux.sansMembre}</div>`:O}`}_vueGlobale(e,t,n){let{etat:r}=e,i=t.regroupement===`projet`?Zt(n,r):t.regroupement===`personne`?$t(n,r,{membres:Z(t,r),garderVides:!1,complets:!0}):null;return E`<kf-barre-filtres
         .ctx=${e}
         .vue=${t}
         .compteur=${cn(n.length,r.reglages)}
       ></kf-barre-filtres>
-      <kf-tableau .ctx=${e} .tickets=${n} .couloirs=${i}></kf-tableau>`}_contenu(e,t){let n=Kt(e.etat,e.maintenant),r=Yt(e.etat,t,e.maintenant);return e.etroit?D`<kf-mobile
+      <kf-tableau .ctx=${e} .tickets=${n} .couloirs=${i}></kf-tableau>`}_contenu(e,t){let n=Kt(e.etat,e.maintenant),r=Yt(e.etat,t,e.maintenant);return e.etroit?E`<kf-mobile
         .ctx=${e}
         .vue=${t}
         .visibles=${n}
         .tickets=${r}
         .onglet=${this._onglet}
-      ></kf-mobile>`:t.type===`projet`?D`<kf-vue-projet .ctx=${e} .vue=${t} .visibles=${n} .tickets=${r}></kf-vue-projet>`:t.type===`personne`?D`<kf-vue-personne
+      ></kf-mobile>`:t.type===`projet`?E`<kf-vue-projet .ctx=${e} .vue=${t} .visibles=${n} .tickets=${r}></kf-vue-projet>`:t.type===`personne`?E`<kf-vue-personne
         .ctx=${e}
         .vue=${t}
         .visibles=${n}
         .tickets=${r}
-      ></kf-vue-personne>`:this._vueGlobale(e,t,r)}_dialogues(e){let t=this._apercu?e.etat.tickets.get(this._apercu):void 0;return D`${t?D`<kf-apercu .ctx=${e} .ticket=${t} .surFermer=${()=>this._apercu=null}></kf-apercu>`:k}
-    ${this._attente?D`<kf-dialogue-attente
+      ></kf-vue-personne>`:this._vueGlobale(e,t,r)}_dialogues(e){let t=this._apercu?e.etat.tickets.get(this._apercu):void 0;return E`${t?E`<kf-apercu .ctx=${e} .ticket=${t} .surFermer=${()=>this._apercu=null}></kf-apercu>`:O}
+    ${this._attente?E`<kf-dialogue-attente
           .ticket=${this._attente.ticket}
-          .aujourdhui=${ft(this._maintenant)}
+          .aujourdhui=${mt(this._maintenant)}
           .surValider=${e=>this._validerAttente(e)}
           .surAnnuler=${()=>this._attente=null}
-        ></kf-dialogue-attente>`:k}
-    ${this._confirmation?D`<kf-confirmation
+        ></kf-dialogue-attente>`:O}
+    ${this._confirmation?E`<kf-confirmation
           .titreTicket=${this._confirmation.titre}
           .surConfirmer=${()=>this._confirmerEcart()}
           .surAnnuler=${()=>this._confirmation=null}
-        ></kf-confirmation>`:k}
-    ${this._menuVues?D`<kf-menu-vues
+        ></kf-confirmation>`:O}
+    ${this._menuVues?E`<kf-menu-vues
           .vues=${this._vuesEnregistrees}
           .surEnregistrer=${e=>this._enregistrerVue(e)}
           .surOuvrir=${e=>this._ouvrirVueEnregistree(e)}
           .surEpingler=${e=>this._epinglerVue(e)}
           .surSupprimer=${e=>this._supprimerVue(e)}
           .surFermer=${()=>this._menuVues=!1}
-        ></kf-menu-vues>`:k}`}_notificationsHtml(){return D`<kf-notifications
+        ></kf-menu-vues>`:O}`}_notificationsHtml(){return E`<kf-notifications
       .notifications=${this._notifications}
       .surFermer=${e=>this._fermerNotification(e)}
-    ></kf-notifications>`}render(){let e=this._etroit(),t=this._etat,n=`panneau ${e?`etroit`:``} ${this._etatClient===`abonne`?``:`hors-ligne`}`;if(!t){let t=this._etatClient===`indisponible`?F.etat.nonCharge:this._etatClient===`session_expiree`?F.etat.sessionExpiree:F.etat.chargement;return D`<div class=${n}>
+    ></kf-notifications>`}render(){let e=this._etroit(),t=this._etat,n=`panneau ${e?`etroit`:``} ${this._etatClient===`abonne`?``:`hors-ligne`}`;if(!t){let t=this._etatClient===`indisponible`?N.etat.nonCharge:this._etatClient===`session_expiree`?N.etat.sessionExpiree:N.etat.chargement;return E`<div class=${n}>
         <kf-entete .etroit=${e} .etatClient=${this._etatClient}></kf-entete>
         <p class="message-central" role="status">${t}</p>
         ${this._notificationsHtml()}
-      </div>`}let r=this._contexte(t),i=r.acteur,a=t.moi.profil===`ecran`,o=this._enfant?t.membres.get(this._enfant)??null:null,s=a&&![...t.membres.values()].some(e=>e.role===`enfant`),c=a&&!this._enfant&&!s,l=s&&!this._enfant?X():this._vue??X();return D`<div class=${n}>
+      </div>`}let r=this._contexte(t),i=r.acteur,a=t.moi.profil===`ecran`,o=this._enfant?t.membres.get(this._enfant)??null:null,s=a&&![...t.membres.values()].some(e=>e.role===`enfant`),c=a&&!this._enfant&&!s,l=s&&!this._enfant?X():this._vue??X();return E`<div class=${n}>
       <kf-entete
         .ctx=${r}
         .vue=${c?null:l}
@@ -1779,10 +1779,10 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       ></kf-entete>
       ${this._bandeaux(t,i)}
       <div class="contenu">
-        ${c?D`<kf-qui-es-tu .etat=${t} .surChoisir=${e=>this._choisirEnfant(e)}></kf-qui-es-tu>`:D`${s?D`<div class="bandeau alerte" role="status">${F.ecran.aucunEnfant}</div>`:k}
+        ${c?E`<kf-qui-es-tu .etat=${t} .surChoisir=${e=>this._choisirEnfant(e)}></kf-qui-es-tu>`:E`${s?E`<div class="bandeau alerte" role="status">${N.ecran.aucunEnfant}</div>`:O}
             ${this._contenu(r,l)}`}
       </div>
-      ${c?k:this._dialogues(r)}
+      ${c?O:this._dialogues(r)}
       ${this._notificationsHtml()}
       <div data-fantome></div>
-    </div>`}};z(`kanban-familial-panel`,Qn);export{Qn as KanbanFamilialPanel,Jn as LARGEUR_ETROITE_PX,qn as PROTOCOLE,Yn as lireVersionModule};
+    </div>`}};L(`kanban-familial-panel`,Qn);export{Qn as KanbanFamilialPanel,Jn as LARGEUR_ETROITE_PX,qn as PROTOCOLE,Yn as lireVersionModule};
