@@ -486,6 +486,29 @@ async def test_creer_regle_sans_generer(
     assert ticket.occurrence == 1
 
 
+async def test_regle_stockee_sous_forme_canonique(
+    manager: KanbanManager, hass_storage: dict[str, Any]
+) -> None:
+    """La RRULE est stockée sans espaces, à la création comme à la modification."""
+    regle = await manager.async_creer_recurrence(
+        "FREQ = DAILY ; INTERVAL = 2",
+        "2026-12-01",
+        {"mode": "ensemble"},
+        {"titre": "Arroser", "projet": "maison"},
+    )
+    assert regle.regle == "FREQ=DAILY;INTERVAL=2"
+    stockee = hass_storage[STORAGE_KEY]["data"]["recurrences"][regle.id]
+    assert stockee["regle"] == "FREQ=DAILY;INTERVAL=2"
+
+    regle = await manager.async_modifier_recurrence(
+        regle.id, regle="freq=weekly;byday=th, mo"
+    )
+    assert regle.regle == "FREQ=WEEKLY;BYDAY=MO,TH"
+    assert manager.recurrence(regle.id).regle == "FREQ=WEEKLY;BYDAY=MO,TH"
+    stockee = hass_storage[STORAGE_KEY]["data"]["recurrences"][regle.id]
+    assert stockee["regle"] == "FREQ=WEEKLY;BYDAY=MO,TH"
+
+
 @pytest.mark.parametrize(
     ("arguments", "options"),
     [

@@ -41,6 +41,7 @@ from .models import (
     Reglages,
     RegleRecurrence,
     Ticket,
+    valider_rrule,
 )
 from .storage import KanbanStore
 
@@ -601,11 +602,13 @@ class KanbanManager:
     # Règles de récurrence (aucune occurrence n'est générée en P1-a)
     # ------------------------------------------------------------------
 
-    def _verifier_recurrence(self, regle: RegleRecurrence) -> None:
+    def _verifier_recurrence(self, regle: RegleRecurrence) -> RegleRecurrence:
+        """Valide une règle et la renvoie avec sa RRULE sous forme canonique."""
         regle.valider()
         self._verifier_membres_existent(regle.qui.membres, "qui.membres")
         self._verifier_reference(self._projets, regle.modele.projet, "modele.projet")
         self._verifier_reference(self._groupes, regle.modele.groupe, "modele.groupe")
+        return dataclasses.replace(regle, regle=valider_rrule(regle.regle, regle.base))
 
     async def async_creer_recurrence(
         self,
@@ -637,7 +640,7 @@ class KanbanManager:
                 "maj_le": maintenant,
             }
         )
-        self._verifier_recurrence(recurrence)
+        recurrence = self._verifier_recurrence(recurrence)
         if cree_par is not None and cree_par not in self._membres:
             raise ErreurValidation(f"cree_par : membre inconnu {cree_par}", "cree_par")
         self._recurrences[recurrence.id] = recurrence
@@ -657,8 +660,7 @@ class KanbanManager:
         }
         if donnees.get("fin") is None:
             donnees["fin"] = {"type": TypeFin.JAMAIS}
-        recurrence = RegleRecurrence.from_dict(donnees)
-        self._verifier_recurrence(recurrence)
+        recurrence = self._verifier_recurrence(RegleRecurrence.from_dict(donnees))
         self._recurrences[recurrence_id] = recurrence
         await self._async_sauver()
         return recurrence

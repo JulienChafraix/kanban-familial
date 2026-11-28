@@ -158,12 +158,47 @@ def test_rrule_acceptee(regle: str) -> None:
         "",
         "   ",
         None,
+        # Chiffres non ASCII : isdigit()/\d les acceptaient, int() échouait.
+        "FREQ=DAILY;INTERVAL=²",
+        "FREQ=DAILY;INTERVAL=٣",
+        "FREQ=MONTHLY;BYMONTHDAY=٥",
+        "FREQ=MONTHLY;BYMONTHDAY=5,05",
     ],
 )
 def test_rrule_refusee(regle: Any) -> None:
-    """CA15 : RRULE hors du sous-ensemble refusée."""
+    """CA15 : RRULE hors du sous-ensemble refusée (toujours ErreurValidation)."""
     with pytest.raises(ErreurValidation):
         valider_rrule(regle)
+
+
+@pytest.mark.parametrize(
+    ("regle", "canonique"),
+    [
+        ("FREQ = DAILY ; INTERVAL = 2", "FREQ=DAILY;INTERVAL=2"),
+        ("FREQ=WEEKLY;BYDAY=MO, TH", "FREQ=WEEKLY;BYDAY=MO,TH"),
+        ("byday=th,mo;freq=weekly", "FREQ=WEEKLY;BYDAY=MO,TH"),
+        ("FREQ=DAILY;INTERVAL=02", "FREQ=DAILY;INTERVAL=2"),
+        ("FREQ=MONTHLY;BYMONTHDAY=-1, 15,01", "FREQ=MONTHLY;BYMONTHDAY=1,15,-1"),
+    ],
+)
+def test_rrule_forme_canonique(regle: str, canonique: str) -> None:
+    """La RRULE renvoyée (et stockée) est canonique, sans espaces."""
+    assert valider_rrule(regle) == canonique
+    assert valider_rrule(canonique) == canonique
+
+
+@pytest.mark.parametrize(
+    ("valider", "valeur"),
+    [
+        (valider_couleur, "#aabbcc\n"),
+        (valider_icone, "mdi:account\n"),
+        (valider_person, "person.parent_a\n"),
+    ],
+)
+def test_saut_de_ligne_final_refuse(valider: Any, valeur: str) -> None:
+    """Les motifs portent sur toute la valeur : pas de saut de ligne final."""
+    with pytest.raises(ErreurValidation):
+        valider(valeur)
 
 
 @pytest.mark.parametrize("regle", ["FREQ=WEEKLY;BYDAY=MO", "FREQ=MONTHLY;BYMONTHDAY=5"])
@@ -204,6 +239,41 @@ def test_membre_aller_retour() -> None:
     )
     assert Membre.from_dict(membre.as_dict()) == membre
     assert Membre.from_dict(_membre(person="", avatar="")).person is None
+
+
+@pytest.mark.parametrize(
+    "avatar",
+    [
+        "mdi:account-child",
+        "https://exemple.test/avatar.png",
+        "/local/avatars/enfant_1.png",
+        "/api/image/serve/0123abcd/512x512",
+    ],
+)
+def test_avatar_accepte(avatar: str) -> None:
+    """Avatar : icône mdi, URL https, image du dossier www ou téléversée."""
+    assert Membre.from_dict(_membre(avatar=avatar)).avatar == avatar
+
+
+@pytest.mark.parametrize(
+    "avatar",
+    [
+        "javascript:alert(1)",
+        "data:image/png;base64,AAAA",
+        "http://exemple.test/avatar.png",
+        "//exemple.test/avatar.png",
+        "/config/secrets.yaml",
+        "mdi:Pas Une Icone",
+        'https://exemple.test/a.png" onerror="alert(1)',
+        "https://exemple.test/a b.png",
+        "https://",
+        42,
+    ],
+)
+def test_avatar_refuse(avatar: Any) -> None:
+    """Avatar : tout autre schéma ou chemin est refusé."""
+    with pytest.raises(ErreurValidation):
+        Membre.from_dict(_membre(avatar=avatar))
 
 
 def test_groupe_par_defaut_sans_liste_de_membres() -> None:

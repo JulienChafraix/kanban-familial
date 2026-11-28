@@ -38,12 +38,17 @@ from .const import (
 )
 from .exceptions import ErreurValidation
 
-_RE_COULEUR = re.compile(r"^#[0-9a-fA-F]{6}$")
-_RE_ICONE = re.compile(r"^mdi:[a-z0-9-]+$")
-_RE_PERSON = re.compile(r"^person\.[a-z0-9_]+$")
-_RE_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-_RE_HEURE = re.compile(r"^\d{2}:\d{2}$")
-_RE_ENTIER = re.compile(r"^-?\d+$")
+# Motifs appliqués avec ``fullmatch`` (``$`` accepterait un saut de ligne
+# final) et chiffres ASCII seulement (``\d`` accepte tous les chiffres Unicode).
+_RE_COULEUR = re.compile(r"#[0-9a-fA-F]{6}")
+_RE_ICONE = re.compile(r"mdi:[a-z0-9-]+")
+_RE_PERSON = re.compile(r"person\.[a-z0-9_]+")
+_RE_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+_RE_HEURE = re.compile(r"[0-9]{2}:[0-9]{2}")
+_RE_ENTIER = re.compile(r"-?[0-9]+")
+_RE_NATUREL = re.compile(r"[0-9]+")
+# Ni espace, ni guillemet, ni chevron, ni barre oblique inverse.
+_RE_AVATAR_URL = re.compile(r"""(?:https://|/local/|/api/image/)[^\s"'<>\\]+""")
 
 _JOURS_RRULE = ("MO", "TU", "WE", "TH", "FR", "SA", "SU")
 _FREQUENCES_RRULE = ("DAILY", "WEEKLY", "MONTHLY")
@@ -55,7 +60,7 @@ _FREQUENCES_RRULE = ("DAILY", "WEEKLY", "MONTHLY")
 
 def valider_couleur(valeur: Any, champ: str = "couleur") -> str:
     """Vérifie une couleur au format #rrggbb."""
-    if not isinstance(valeur, str) or not _RE_COULEUR.match(valeur):
+    if not isinstance(valeur, str) or not _RE_COULEUR.fullmatch(valeur):
         raise ErreurValidation(
             f"{champ} : couleur attendue au format #rrggbb, reçu {valeur!r}", champ
         )
@@ -64,7 +69,7 @@ def valider_couleur(valeur: Any, champ: str = "couleur") -> str:
 
 def valider_icone(valeur: Any, champ: str = "icone") -> str:
     """Vérifie une icône Material Design (mdi:nom-de-l-icone)."""
-    if not isinstance(valeur, str) or not _RE_ICONE.match(valeur):
+    if not isinstance(valeur, str) or not _RE_ICONE.fullmatch(valeur):
         raise ErreurValidation(
             f"{champ} : icône attendue au format mdi:nom, reçu {valeur!r}", champ
         )
@@ -73,9 +78,27 @@ def valider_icone(valeur: Any, champ: str = "icone") -> str:
 
 def valider_person(valeur: Any, champ: str = "person") -> str:
     """Vérifie un identifiant d'entité person.<slug>."""
-    if not isinstance(valeur, str) or not _RE_PERSON.match(valeur):
+    if not isinstance(valeur, str) or not _RE_PERSON.fullmatch(valeur):
         raise ErreurValidation(
             f"{champ} : entité attendue au format person.<nom>, reçu {valeur!r}",
+            champ,
+        )
+    return valeur
+
+
+def valider_avatar(valeur: Any, champ: str = "avatar") -> str:
+    """Vérifie un avatar : icône mdi:..., URL https://... ou image servie par HA.
+
+    Chemins acceptés côté HA : ``/local/...`` (dossier www) et ``/api/image/...``
+    (images téléversées). Tout autre schéma (``javascript:``, ``data:``,
+    ``http:``...) est refusé, l'avatar finissant dans un attribut ``src``.
+    """
+    if isinstance(valeur, str) and valeur.startswith("mdi:"):
+        return valider_icone(valeur, champ)
+    if not isinstance(valeur, str) or not _RE_AVATAR_URL.fullmatch(valeur):
+        raise ErreurValidation(
+            f"{champ} : icône mdi:..., URL https://..., /local/... ou "
+            f"/api/image/... attendue, reçu {valeur!r}",
             champ,
         )
     return valeur
@@ -93,7 +116,10 @@ def valider_rrule(
     COUNT et UNTIL sont refusés : la fin passe par le champ ``fin``.
     Avec la base ``apres_fin``, BYDAY et BYMONTHDAY sont refusés.
 
-    Renvoie la règle normalisée (majuscules, sans espaces autour).
+    Les espaces autour des clés, des valeurs et des éléments de liste sont
+    tolérés. Renvoie la forme canonique, celle qui est stockée : majuscules,
+    sans espaces, clés dans l'ordre FREQ, INTERVAL, BYDAY, BYMONTHDAY, entiers
+    sans zéro de tête, jours dans l'ordre de la semaine ou du mois.
     """
 
     def erreur(message: str) -> ErreurValidation:
@@ -101,9 +127,8 @@ def valider_rrule(
 
     if not isinstance(regle, str) or not regle.strip():
         raise erreur("règle de récurrence vide")
-    texte = regle.strip().upper()
     parties: dict[str, str] = {}
-    for morceau in texte.split(";"):
+    for morceau in regle.strip().upper().split(";"):
         cle, egal, valeur = morceau.partition("=")
         cle, valeur = cle.strip(), valeur.strip()
         if not egal or not cle or not valeur:
@@ -121,32 +146,41 @@ def valider_rrule(
         raise erreur("FREQ est obligatoire")
     if freq not in _FREQUENCES_RRULE:
         raise erreur(f"FREQ={freq} non pris en charge (DAILY, WEEKLY ou MONTHLY)")
+    canonique = [f"FREQ={freq}"]
 
     if "INTERVAL" in parties:
         intervalle = parties["INTERVAL"]
-        if not intervalle.isdigit() or int(intervalle) < 1:
+        if not _RE_NATUREL.fullmatch(intervalle) or int(intervalle) < 1:
             raise erreur(f"INTERVAL doit être un entier >= 1, reçu {intervalle!r}")
+        canonique.append(f"INTERVAL={int(intervalle)}")
 
     if "BYDAY" in parties:
         if freq != "WEEKLY":
             raise erreur("BYDAY n'est permis qu'avec FREQ=WEEKLY")
-        jours = parties["BYDAY"].split(",")
+        jours = [jour.strip() for jour in parties["BYDAY"].split(",")]
         if any(jour not in _JOURS_RRULE for jour in jours):
             raise erreur(f"BYDAY invalide {parties['BYDAY']!r} (MO à SU)")
         if len(set(jours)) != len(jours):
             raise erreur("BYDAY contient un jour en double")
+        jours.sort(key=_JOURS_RRULE.index)
+        canonique.append(f"BYDAY={','.join(jours)}")
 
     if "BYMONTHDAY" in parties:
         if freq != "MONTHLY":
             raise erreur("BYMONTHDAY n'est permis qu'avec FREQ=MONTHLY")
-        jours_mois = parties["BYMONTHDAY"].split(",")
-        for jour in jours_mois:
-            if not _RE_ENTIER.match(jour) or not (
+        jours_mois: list[int] = []
+        for texte_jour in parties["BYMONTHDAY"].split(","):
+            jour = texte_jour.strip()
+            if not _RE_ENTIER.fullmatch(jour) or not (
                 1 <= int(jour) <= 31 or int(jour) == -1
             ):
                 raise erreur(f"BYMONTHDAY invalide {jour!r} (1 à 31 ou -1)")
+            jours_mois.append(int(jour))
         if len(set(jours_mois)) != len(jours_mois):
             raise erreur("BYMONTHDAY contient un jour en double")
+        # -1 (dernier jour du mois) après les jours numérotés.
+        jours_mois.sort(key=lambda jour: (jour < 0, jour))
+        canonique.append(f"BYMONTHDAY={','.join(map(str, jours_mois))}")
 
     if base == BaseRecurrence.APRES_FIN and (
         "BYDAY" in parties or "BYMONTHDAY" in parties
@@ -154,7 +188,7 @@ def valider_rrule(
         raise erreur(
             "BYDAY et BYMONTHDAY sont refusés avec la base apres_fin",
         )
-    return texte
+    return ";".join(canonique)
 
 
 def nettoyer_etiquettes(valeur: Any, champ: str = "etiquettes") -> list[str]:
@@ -250,7 +284,7 @@ def _date(valeur: Any, champ: str) -> date:
         raise ErreurValidation(f"{champ} : date sans heure attendue", champ)
     if isinstance(valeur, date):
         return valeur
-    if isinstance(valeur, str) and _RE_DATE.match(valeur):
+    if isinstance(valeur, str) and _RE_DATE.fullmatch(valeur):
         try:
             return date.fromisoformat(valeur)
         except ValueError:
@@ -267,7 +301,7 @@ def _date_facultative(valeur: Any, champ: str) -> date | None:
 def _heure(valeur: Any, champ: str) -> time:
     if isinstance(valeur, time):
         return time(valeur.hour, valeur.minute)
-    if isinstance(valeur, str) and _RE_HEURE.match(valeur):
+    if isinstance(valeur, str) and _RE_HEURE.fullmatch(valeur):
         try:
             return time.fromisoformat(valeur)
         except ValueError:
@@ -365,12 +399,13 @@ class Membre:
         """Lit un membre."""
         d = _dict(d, "membre")
         person = _texte_facultatif(d.get("person"), "person")
+        avatar = _texte_facultatif(d.get("avatar"), "avatar")
         return cls(
             id=_identifiant(d.get("id")),
             prenom=_texte(d.get("prenom"), "prenom"),
             role=_enum(Role, d.get("role"), "role"),
             couleur=valider_couleur(d.get("couleur")),
-            avatar=_texte_facultatif(d.get("avatar"), "avatar"),
+            avatar=None if avatar is None else valider_avatar(avatar),
             person=None if person is None else valider_person(person),
             utilisateur_id=_texte_facultatif(d.get("utilisateur_id"), "utilisateur_id"),
         )
