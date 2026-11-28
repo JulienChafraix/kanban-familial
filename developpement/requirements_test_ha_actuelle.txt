@@ -1,3 +1,7 @@
 # Job informatif (non bloquant) : Python 3.14 et HA actuelle.
 # Ne jamais installer ce fichier dans le même environnement que requirements_test.txt.
+# pytest-homeassistant 2026.11.3 épingle homeassistant==2026.11.3, exige
+# Python >= 3.14.2 et tire freezegun et pytest-freezer.
+# Sous Python 3.13, « pip index versions pytest-homeassistant » masque ces
+# versions (il ne montre que 0.1.x) : ajouter « --python-version 3.14.2 ».
 pytest-homeassistant==2026.11.3
