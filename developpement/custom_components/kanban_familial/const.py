@@ -12,7 +12,7 @@ TITRE_ENTREE: Final = "Kanban familial"
 # migration enregistrée dans storage.MIGRATIONS.
 STORAGE_KEY: Final = DOMAIN
 STORAGE_VERSION = 1
-# 1.2 (lot P1-b) : champs version et archive_le des tickets.
+# 1.2 (lot P1-b) : champs version, archive_le et pris_par des tickets.
 STORAGE_MINOR_VERSION = 2
 
 # Options de l'entrée (flux d'options, réservé aux administrateurs HA) :

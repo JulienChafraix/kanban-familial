@@ -287,7 +287,7 @@ async def test_migration_appliquee(
 
 
 def _ticket_1_1(ident: str) -> dict[str, Any]:
-    """Ticket au format 1.1 (sans version ni archive_le)."""
+    """Ticket au format 1.1 (sans version, archive_le ni pris_par)."""
     return {
         "id": ident,
         "titre": f"Ticket {ident}",
@@ -313,7 +313,7 @@ def _ticket_1_1(ident: str) -> dict[str, Any]:
 async def test_migration_1_1_vers_1_2(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """CA20 (P1-b) : chaque ticket reçoit version 1 et archive_le null."""
+    """CA20 (P1-b) : chaque ticket reçoit version 1, archive_le et pris_par null."""
     donnees = _donnees_minimales()
     donnees["tickets"] = {"t1": _ticket_1_1("t1"), "t2": _ticket_1_1("t2")}
     hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 1)
@@ -323,7 +323,12 @@ async def test_migration_1_1_vers_1_2(
     fichier = hass_storage[STORAGE_KEY]
     assert (fichier["version"], fichier["minor_version"]) == (1, 2)
     for ident in ("t1", "t2"):
-        attendu = {**donnees["tickets"][ident], "version": 1, "archive_le": None}
+        attendu = {
+            **donnees["tickets"][ident],
+            "version": 1,
+            "archive_le": None,
+            "pris_par": None,
+        }
         assert fichier["data"]["tickets"][ident] == attendu
     # Les autres données sont inchangées.
     for cle in ("membres", "groupes", "projets", "recurrences", "reglages"):
@@ -331,6 +336,7 @@ async def test_migration_1_1_vers_1_2(
     manager: KanbanManager = entree.runtime_data
     assert manager.ticket("t1").version == 1
     assert manager.ticket("t1").archive_le is None
+    assert manager.ticket("t1").pris_par is None
 
 
 def test_migration_1_2_idempotente() -> None:
@@ -342,6 +348,7 @@ def test_migration_1_2_idempotente() -> None:
             **_ticket_1_1("t1"),
             "version": 4,
             "archive_le": "2026-11-28T10:00:00+00:00",
+            "pris_par": None,
         }
     }
     attendu = copy.deepcopy(donnees)

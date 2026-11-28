@@ -25,6 +25,7 @@ from custom_components.kanban_familial.droits import (
     verifier_membre_cible,
     verifier_parent,
     verifier_prise,
+    verifier_rendu,
 )
 from custom_components.kanban_familial.exceptions import (
     ConflitEtat,
@@ -474,6 +475,71 @@ def test_prise_refusee(
     """CA8, CL14, CL15 : hors du groupe, déjà pris, sans groupe, idée, fait."""
     with pytest.raises(erreur):
         verifier_prise(acteur, ticket, membres)
+
+
+# ---------------------------------------------------------------------------
+# verifier_rendu (Q2)
+# ---------------------------------------------------------------------------
+
+PRIS_E1 = {"groupe": "enfants", "assignes": ("enfant_1",), "pris_par": "enfant_1"}
+
+
+def test_rendu_autorise() -> None:
+    """Q2 : l'enfant rend le ticket qu'il a pris, encore à faire ; le parent aussi."""
+    verifier_rendu(ENFANT, _ticket(**PRIS_E1))
+    verifier_rendu(_acteur(Profil.ENFANT, ENFANT_1), _ticket(**PRIS_E1))  # enfant lié
+    verifier_rendu(
+        PARENT,
+        _ticket(groupe="parents", assignes=("parent_a",), pris_par="parent_a"),
+    )
+
+
+@pytest.mark.parametrize(
+    ("acteur", "ticket", "erreur", "message"),
+    [
+        (LECTEUR, _ticket(**PRIS_E1), NonAutorise, "Lecture seule"),
+        (ECRAN, _ticket(**PRIS_E1), NonAutorise, "choisissez d'abord"),
+        (ADMIN_NON_LIE, _ticket(**PRIS_E1), NonAutorise, "aucun membre lié"),
+        # Pris par un autre enfant.
+        (
+            ENFANT,
+            _ticket(groupe="enfants", assignes=("enfant_2",), pris_par="enfant_2"),
+            NonAutorise,
+            "pris vous-même",
+        ),
+        # Assigné par un parent (pas de prise), avec ou sans groupe.
+        (
+            ENFANT,
+            _ticket(groupe="enfants", assignes=("enfant_1",)),
+            NonAutorise,
+            "pris vous-même",
+        ),
+        (ENFANT, _ticket(assignes=("enfant_1",)), ConflitEtat, "ticket de groupe"),
+        (ENFANT, _ticket(groupe="enfants"), ConflitEtat, "pris par personne"),
+        (
+            ENFANT,
+            _ticket(
+                groupe="enfants", assignes=("enfant_1", "enfant_2"), pris_par="enfant_1"
+            ),
+            ConflitEtat,
+            "D'autres membres",
+        ),
+        (
+            ENFANT,
+            _ticket(**PRIS_E1, statut=Statut.EN_COURS),
+            ConflitEtat,
+            "encore à faire",
+        ),
+        (ENFANT, _ticket(**PRIS_E1, statut=Statut.FAIT), ConflitEtat, "encore à faire"),
+        (ENFANT, _ticket(**PRIS_E1, archive_le=INSTANT), ConflitEtat, "archivé"),
+    ],
+)
+def test_rendu_refuse(
+    acteur: Acteur, ticket: Ticket, erreur: type[Exception], message: str
+) -> None:
+    """Q2 : rien d'autre que son propre ticket pris, seul et pas commencé."""
+    with pytest.raises(erreur, match=message):
+        verifier_rendu(acteur, ticket)
 
 
 # ---------------------------------------------------------------------------

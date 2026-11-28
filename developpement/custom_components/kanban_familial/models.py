@@ -615,6 +615,10 @@ class Ticket:
     version: int = 1
     # Date d'archivage ; un ticket archivé n'apparaît plus sur le tableau.
     archive_le: datetime | None = None
+    # Membre qui a pris ce ticket de groupe (« C'est moi ») et peut le rendre.
+    # Géré par le gestionnaire : posé par la prise, effacé dès que les
+    # assignés ou le groupe changent autrement (décision Q2 du 28/11/2026).
+    pris_par: str | None = None
 
     def __post_init__(self) -> None:
         """Fige les listes en tuples."""
@@ -650,6 +654,7 @@ class Ticket:
             fait_le=_horodatage_facultatif(d.get("fait_le"), "fait_le"),
             version=_entier(d.get("version", 1), "version", minimum=1),
             archive_le=_horodatage_facultatif(d.get("archive_le"), "archive_le"),
+            pris_par=_identifiant_facultatif(d.get("pris_par"), "pris_par"),
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -675,10 +680,11 @@ class Ticket:
             "fait_le": _iso(self.fait_le),
             "version": self.version,
             "archive_le": _iso(self.archive_le),
+            "pris_par": self.pris_par,
         }
 
     def valider(self) -> None:
-        """Règles croisées : motif en attente, occurrence liée à une règle."""
+        """Règles croisées : motif en attente, occurrence, prise d'un ticket."""
         if self.statut == Statut.EN_ATTENTE and self.attente is None:
             raise ErreurValidation(
                 "attente : un motif est obligatoire pour le statut en_attente",
@@ -692,6 +698,14 @@ class Ticket:
             raise ErreurValidation(
                 "occurrence : un numéro d'occurrence demande une règle de récurrence",
                 "occurrence",
+            )
+        if self.pris_par is not None and (
+            self.groupe is None or self.assignes != (self.pris_par,)
+        ):
+            raise ErreurValidation(
+                "pris_par : un ticket pris est un ticket de groupe dont le "
+                "membre qui l'a pris est le seul assigné",
+                "pris_par",
             )
 
 

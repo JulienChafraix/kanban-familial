@@ -181,12 +181,17 @@ async def _preparer(manager: KanbanManager) -> dict[str, str]:
         {"titre": "Arroser", "projet": projet.id},
     )
     ticket = await manager.async_creer_ticket("Ranger", "maison")
+    ticket_groupe = await manager.async_creer_ticket("Pain", "maison", groupe=groupe.id)
+    ticket_pris = await manager.async_creer_ticket("Lait", "maison", groupe=groupe.id)
+    await manager.async_prendre_ticket(ticket_pris.id, parent.id)
     return {
         "membre": parent.id,
         "groupe": groupe.id,
         "projet": projet.id,
         "regle": regle.id,
         "ticket": ticket.id,
+        "ticket_groupe": ticket_groupe.id,
+        "ticket_pris": ticket_pris.id,
     }
 
 
@@ -221,6 +226,12 @@ ECRITURES: dict[str, Any] = {
     ),
     "async_modifier_ticket": lambda m, o: m.async_modifier_ticket(
         o["ticket"], statut="fait", origine=ORIGINE
+    ),
+    "async_prendre_ticket": lambda m, o: m.async_prendre_ticket(
+        o["ticket_groupe"], o["membre"], origine=ORIGINE
+    ),
+    "async_rendre_ticket": lambda m, o: m.async_rendre_ticket(
+        o["ticket_pris"], o["membre"], origine=ORIGINE
     ),
     "async_archiver_ticket": lambda m, o: m.async_archiver_ticket(
         o["ticket"], origine=ORIGINE
@@ -405,3 +416,88 @@ async def test_instantane(manager: KanbanManager, famille: dict[str, Membre]) ->
     assert len(groupes["tout_le_monde"]["membres"]) == 4
     assert groupes[libre.id]["membres"] == ["enfant_1"]
     assert {p["id"]: p["archive"] for p in instantane["projets"]}["vacances"] is True
+
+
+# ---------------------------------------------------------------------------
+# Q2 : prise et rendu d'un ticket de groupe (pris_par)
+# ---------------------------------------------------------------------------
+
+
+async def test_prise_et_rendu(
+    manager: KanbanManager, famille: dict[str, Membre], hass_storage: dict[str, Any]
+) -> None:
+    """Q2 : la prise pose pris_par, le rendu vide les assignés et le garde au groupe."""
+    ticket = await manager.async_creer_ticket("Pain", "maison", groupe="enfants")
+    pris = await manager.async_prendre_ticket(ticket.id, "enfant_1", version_attendue=1)
+    assert (pris.assignes, pris.groupe, pris.pris_par, pris.version) == (
+        ("enfant_1",),
+        "enfants",
+        "enfant_1",
+        2,
+    )
+    with pytest.raises(ConflitEtat):
+        await manager.async_rendre_ticket(ticket.id, "enfant_2")
+    with pytest.raises(ConflitVersion):
+        await manager.async_rendre_ticket(ticket.id, "enfant_1", version_attendue=1)
+    rendu = await manager.async_rendre_ticket(ticket.id, "enfant_1", version_attendue=2)
+    assert (rendu.assignes, rendu.groupe, rendu.pris_par, rendu.statut) == (
+        (),
+        "enfants",
+        None,
+        Statut.A_FAIRE,
+    )
+    await manager.async_attendre_sauvegardes()
+    assert hass_storage[STORAGE_KEY]["data"]["tickets"][ticket.id]["pris_par"] is None
+    with pytest.raises(ConflitEtat):
+        await manager.async_rendre_ticket(ticket.id, "enfant_1")
+    # Le modèle refuse une prise sur un ticket sans groupe.
+    seul = await manager.async_creer_ticket("Seul", "maison")
+    with pytest.raises(ErreurValidation):
+        await manager.async_prendre_ticket(seul.id, "enfant_1")
+
+
+@pytest.mark.parametrize(
+    "changements",
+    [
+        {"assignes": ["enfant_1"]},  # même valeur : réassigné par un parent
+        {"assignes": ["enfant_1", "enfant_2"]},
+        {"groupe": "tout_le_monde"},
+        {"groupe": None},
+    ],
+)
+async def test_pris_par_efface_quand_les_assignes_changent(
+    manager: KanbanManager, famille: dict[str, Membre], changements: dict[str, Any]
+) -> None:
+    """Q2 : toute autre écriture des assignés ou du groupe efface pris_par."""
+    ticket = await manager.async_creer_ticket("Pain", "maison", groupe="enfants")
+    await manager.async_prendre_ticket(ticket.id, "enfant_1")
+    nouveau = await manager.async_modifier_ticket(ticket.id, **changements)
+    assert nouveau.pris_par is None
+
+
+async def test_pris_par_garde_et_nettoyages(
+    manager: KanbanManager, famille: dict[str, Membre]
+) -> None:
+    """Q2 : statut et titre gardent pris_par ; les nettoyages l'effacent."""
+    groupe = await manager.async_creer_groupe("Vaisselle", ["enfant_1", "enfant_2"])
+    t1 = await manager.async_creer_ticket("Pain", "maison", groupe=groupe.id)
+    t2 = await manager.async_creer_ticket("Lait", "maison", groupe=groupe.id)
+    await manager.async_prendre_ticket(t1.id, "enfant_1")
+    await manager.async_prendre_ticket(t2.id, "enfant_2")
+    garde = await manager.async_modifier_ticket(t1.id, statut="en_cours", titre="Pains")
+    assert garde.pris_par == "enfant_1"
+    await manager.async_supprimer_membre("enfant_2")
+    assert manager.ticket(t2.id).pris_par is None
+    assert manager.ticket(t2.id).assignes == ()
+    await manager.async_supprimer_groupe(groupe.id)
+    assert manager.ticket(t1.id).pris_par is None
+    assert manager.ticket(t1.id).groupe is None
+
+
+async def test_pris_par_refuse_en_entree(manager: KanbanManager) -> None:
+    """CL21, Q2 : pris_par est géré par le gestionnaire, jamais fourni."""
+    with pytest.raises(ErreurValidation):
+        await manager.async_creer_ticket("Pain", "maison", pris_par="enfant_1")
+    ticket = await manager.async_creer_ticket("Pain", "maison", groupe="enfants")
+    with pytest.raises(ErreurValidation):
+        await manager.async_modifier_ticket(ticket.id, pris_par="enfant_1")

@@ -297,6 +297,42 @@ def verifier_prise(
         )
 
 
+def verifier_rendu(acteur: Acteur, ticket: Ticket) -> None:
+    """Contrôle « Je le rends » : rendre au groupe un ticket pris soi-même.
+
+    Décision Q2 du 28/11/2026. Le membre de l'acteur (enfant, ou parent par
+    symétrie avec la prise) doit avoir pris ce ticket de groupe lui-même par
+    ``ticket/prendre``, en être le seul assigné, et le ticket doit être
+    encore à faire. Codes : ``unauthorized`` quand il s'agit de qui agit,
+    ``conflict`` quand il s'agit de l'état du ticket (comme pour la prise).
+    """
+    if acteur.profil is Profil.LECTEUR:
+        raise NonAutorise(MSG_LECTURE_SEULE)
+    if acteur.profil is Profil.ECRAN:
+        raise NonAutorise(MSG_CHOISIR_ENFANT)
+    if acteur.membre is None:
+        raise NonAutorise(
+            "Rendre un ticket demande un compte lié à un membre : aucun membre lié."
+        )
+    if ticket.archive_le is not None:
+        raise ConflitEtat("Ce ticket est archivé.")
+    if ticket.groupe is None:
+        raise ConflitEtat("Ce ticket n'est pas un ticket de groupe.")
+    if not ticket.assignes:
+        raise ConflitEtat("Ce ticket n'a été pris par personne.")
+    if ticket.pris_par != acteur.membre.id:
+        raise NonAutorise(
+            "Vous ne pouvez rendre qu'un ticket que vous avez pris vous-même "
+            "(« C'est moi ») ; un parent peut le réassigner."
+        )
+    if ticket.assignes != (acteur.membre.id,):
+        raise ConflitEtat("D'autres membres sont assignés à ce ticket.")
+    if ticket.statut != Statut.A_FAIRE:
+        raise ConflitEtat(
+            "Seul un ticket encore à faire peut être rendu : il est déjà commencé."
+        )
+
+
 _MESSAGES_PARENT = {
     "modifier": "Seul un parent peut modifier un ticket.",
     "assigner": "Seul un parent peut assigner un ticket.",

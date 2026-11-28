@@ -1,6 +1,6 @@
 """API WebSocket du Kanban familial (lot P1-b, carte d03).
 
-21 commandes ``kanban_familial/...`` : la lecture du tableau, l'abonnement en
+22 commandes ``kanban_familial/...`` : la lecture du tableau, l'abonnement en
 temps réel et les écritures, avec les droits appliqués côté serveur
 (``droits.py``). Le désabonnement passe par la commande standard
 ``unsubscribe_events``.
@@ -52,6 +52,7 @@ from .droits import (
     verifier_membre_cible,
     verifier_parent,
     verifier_prise,
+    verifier_rendu,
 )
 from .exceptions import (
     ConflitEtat,
@@ -559,7 +560,29 @@ async def _ticket_prendre(requete: _Requete) -> None:
     )
     verifier_prise(acteur, ticket, membres)
     assert acteur.membre is not None  # garanti par verifier_prise
-    await _modifier_ticket(requete, acteur, ticket, assignes=[acteur.membre.id])
+    nouveau = await manager.async_prendre_ticket(
+        ticket.id,
+        acteur.membre.id,
+        version_attendue=ticket.version,
+        origine=requete.origine(acteur),
+    )
+    requete.repondre({"ticket": nouveau.as_dict()})
+
+
+@_commande("ticket/rendre", _CIBLE)
+async def _ticket_rendre(requete: _Requete) -> None:
+    """Rend au groupe un ticket pris soi-même et pas encore commencé (Q2)."""
+    acteur = requete.acteur()
+    ticket = _cible(requete)
+    verifier_rendu(acteur, ticket)
+    assert acteur.membre is not None  # garanti par verifier_rendu
+    nouveau = await requete.manager.async_rendre_ticket(
+        ticket.id,
+        acteur.membre.id,
+        version_attendue=ticket.version,
+        origine=requete.origine(acteur),
+    )
+    requete.repondre({"ticket": nouveau.as_dict()})
 
 
 @_commande("ticket/valider", _CIBLE)

@@ -92,8 +92,8 @@ _IDS_GROUPES_PAR_DEFAUT_ORDONNES = tuple(ident for ident, _, _ in GROUPES_PAR_DE
 _IDS_GROUPES_PAR_DEFAUT = frozenset(_IDS_GROUPES_PAR_DEFAUT_ORDONNES)
 
 # Champs modifiables de l'extérieur. Les champs gérés par l'intégration (id,
-# cree_par, cree_le, maj_le, fait_le, version, archive_le, derniere_occurrence)
-# n'y figurent pas.
+# cree_par, cree_le, maj_le, fait_le, version, archive_le, pris_par,
+# derniere_occurrence) n'y figurent pas.
 _CHAMPS_MEMBRE = frozenset(
     {"prenom", "role", "couleur", "avatar", "person", "utilisateur_id"}
 )
@@ -117,6 +117,9 @@ _CHAMPS_TICKET = frozenset(
     }
 )
 _CHAMPS_CREATION_TICKET = (_CHAMPS_TICKET - {"titre", "projet"}) | {"cree_par"}
+# Champs dont le changement efface pris_par : le ticket n'est plus celui que
+# le membre a pris lui-même (décision Q2 du 28/11/2026).
+_CHAMPS_EFFACANT_PRISE = frozenset({"assignes", "groupe"})
 _CHAMPS_RECURRENCE = frozenset(
     {"regle", "debut", "base", "qui", "fin", "modele", "active"}
 )
@@ -446,7 +449,12 @@ class KanbanManager:
             raise ErreurValidation(f"{champ} : référence inconnue {ident}", champ)
 
     def _remplacer_ticket(self, ancien: Ticket, **changements: Any) -> Ticket:
-        """Nouvelle version d'un ticket : ``version + 1`` et ``maj_le`` à jour."""
+        """Nouvelle version d'un ticket : ``version + 1`` et ``maj_le`` à jour.
+
+        Un changement des assignés ou du groupe efface ``pris_par`` (Q2).
+        """
+        if _CHAMPS_EFFACANT_PRISE & changements.keys():
+            changements.setdefault("pris_par", None)
         return dataclasses.replace(
             ancien,
             **{"maj_le": self._maintenant(), **changements},
@@ -1005,9 +1013,72 @@ class KanbanManager:
         - le passage en ``fait`` remplit ``fait_le``, la sortie le vide ;
         - la sortie de ``en_attente`` vide ``attente`` ;
         - un changement de statut sans ``ordre`` place le ticket en fin de
-          sa nouvelle colonne.
+          sa nouvelle colonne ;
+        - un changement des assignés ou du groupe efface ``pris_par``.
         """
         _verifier_champs(changements, _CHAMPS_TICKET)
+        return await self._async_ecrire_ticket(
+            ticket_id, version_attendue, origine, changements
+        )
+
+    async def async_prendre_ticket(
+        self,
+        ticket_id: str,
+        membre_id: str,
+        *,
+        version_attendue: int | None = None,
+        origine: Origine | None = None,
+    ) -> Ticket:
+        """« C'est moi » : le membre devient le seul assigné et ``pris_par``.
+
+        Les droits (groupe, ticket non pris, statut) sont contrôlés par
+        l'appelant (``droits.verifier_prise``). Le modèle refuse un ticket
+        sans groupe. Le groupe et le statut sont conservés.
+        """
+        return await self._async_ecrire_ticket(
+            ticket_id,
+            version_attendue,
+            origine,
+            {"assignes": [membre_id], "pris_par": membre_id},
+        )
+
+    async def async_rendre_ticket(
+        self,
+        ticket_id: str,
+        membre_id: str,
+        *,
+        version_attendue: int | None = None,
+        origine: Origine | None = None,
+    ) -> Ticket:
+        """Rend au groupe un ticket que le membre a pris lui-même.
+
+        Le ticket revient sans assigné, ``groupe`` et statut conservés. Les
+        autres conditions (statut ``a_faire``...) sont contrôlées par
+        l'appelant (``droits.verifier_rendu``). Un ticket que ce membre n'a
+        pas pris lui-même lève ``ConflitEtat``.
+        """
+        actuel = self._ticket_modifiable(ticket_id, version_attendue)
+        if actuel.pris_par is None or actuel.pris_par != membre_id:
+            raise ConflitEtat("Ce ticket n'a pas été pris par ce membre.")
+        return await self._async_ecrire_ticket(
+            ticket_id,
+            version_attendue,
+            origine,
+            {"assignes": [], "pris_par": None},
+        )
+
+    async def _async_ecrire_ticket(
+        self,
+        ticket_id: str,
+        version_attendue: int | None,
+        origine: Origine | None,
+        changements: Mapping[str, Any],
+    ) -> Ticket:
+        """Écriture commune des modifications de ticket (invariants de statut).
+
+        ``changements`` peut contenir ``pris_par``, que seules la prise et le
+        rendu fixent ; sinon, un changement des assignés ou du groupe l'efface.
+        """
         actuel = self._ticket_modifiable(ticket_id, version_attendue)
         maintenant = self._maintenant()
         donnees = {
@@ -1016,6 +1087,10 @@ class KanbanManager:
             "maj_le": maintenant,
             "version": actuel.version + 1,
         }
+        if "pris_par" not in changements and (
+            _CHAMPS_EFFACANT_PRISE & changements.keys()
+        ):
+            donnees["pris_par"] = None
         if "statut" in changements and "attente" not in changements:
             nouveau_statut = changements["statut"]
             if nouveau_statut != Statut.EN_ATTENTE:

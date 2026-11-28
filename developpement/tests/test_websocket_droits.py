@@ -346,6 +346,119 @@ async def test_lecteur_ne_prend_ni_ne_valide(
 
 
 # ---------------------------------------------------------------------------
+# Rendre un ticket de groupe pris soi-même (Q2)
+# ---------------------------------------------------------------------------
+
+
+async def test_rendre_autorise(kanban: Kanban) -> None:
+    """Q2 : l'enfant rend le ticket qu'il a pris ; il revient au groupe, sans assigné."""
+    tablette = await kanban.client("tablette")
+    pris = (
+        await tablette.ok("ticket/prendre", **kanban.cible("groupe_enfants"), **E1)
+    )["ticket"]
+    assert pris["pris_par"] == "enfant_1"
+    rendu = (
+        await tablette.ok("ticket/rendre", **kanban.cible("groupe_enfants"), **E1)
+    )["ticket"]
+    assert (rendu["assignes"], rendu["groupe"], rendu["pris_par"]) == (
+        [],
+        "enfants",
+        None,
+    )
+    assert (rendu["statut"], rendu["version"]) == ("a_faire", 3)
+    # Un autre enfant (compte lié) peut alors le prendre, puis le rendre.
+    enfant = await kanban.client("enfant_lie")
+    await enfant.ok("ticket/prendre", **kanban.cible("groupe_enfants"))
+    rendu = (await enfant.ok("ticket/rendre", **kanban.cible("groupe_enfants")))[
+        "ticket"
+    ]
+    assert rendu["assignes"] == []
+    # Un parent rend aussi un ticket qu'il a pris lui-même.
+    parent = await kanban.client("parent_admin")
+    await parent.ok("ticket/prendre", **kanban.cible("groupe_parents"))
+    rendu = (await parent.ok("ticket/rendre", **kanban.cible("groupe_parents")))[
+        "ticket"
+    ]
+    assert (rendu["assignes"], rendu["groupe"]) == ([], "parents")
+
+
+async def test_rendre_refuse(kanban: Kanban) -> None:
+    """Q2 : écran, lecteur, admin non lié, autre enfant, ticket assigné, commencé."""
+    tablette = await kanban.client("tablette")
+    enfant = await kanban.client("enfant_lie")
+    parent = await kanban.client("parent")
+    await tablette.ok("ticket/prendre", **kanban.cible("groupe_enfants"), **E1)
+    version = kanban.version("groupe_enfants")
+
+    refus: list[tuple[str, dict[str, Any], str, str]] = [
+        ("tablette", {}, "unauthorized", "choisissez d'abord l'enfant"),
+        ("invite", {}, "unauthorized", "Lecture seule"),
+        ("supervisor", {}, "unauthorized", "Lecture seule"),
+        ("admin", {}, "unauthorized", "aucun membre lié"),
+        ("enfant_lie", {}, "unauthorized", "pris vous-même"),  # pris par Enfant 1
+        ("parent", {}, "unauthorized", "pris vous-même"),  # pris par Enfant 1
+    ]
+    for nom, extra, code, message in refus:
+        client = await kanban.client(nom)
+        erreur = await client.erreur(
+            "ticket/rendre", **kanban.cible("groupe_enfants"), **extra
+        )
+        _code(erreur, code)
+        assert message in erreur["message"], (nom, erreur)
+    assert kanban.version("groupe_enfants") == version
+
+    # Ticket assigné par un parent, sans groupe : conflict.
+    _code(
+        await tablette.erreur("ticket/rendre", **kanban.cible("e1"), **E1), "conflict"
+    )
+    # Ticket de groupe assigné par un parent (pas pris) : unauthorized.
+    await parent.ok(
+        "ticket/assigner",
+        **kanban.cible("fait_groupe"),
+        assignes=["enfant_2"],
+        groupe="enfants",
+    )
+    await parent.ok("ticket/deplacer", **kanban.cible("fait_groupe"), statut="a_faire")
+    erreur = await enfant.erreur("ticket/rendre", **kanban.cible("fait_groupe"))
+    _code(erreur, "unauthorized")
+    # Ticket de groupe non pris : conflict.
+    _code(
+        await tablette.erreur("ticket/rendre", **kanban.cible("idee"), **E1),
+        "conflict",
+    )
+    # Ticket pris puis commencé : conflict.
+    await tablette.ok(
+        "ticket/deplacer", **kanban.cible("groupe_enfants"), statut="en_cours", **E1
+    )
+    erreur = await tablette.erreur(
+        "ticket/rendre", **kanban.cible("groupe_enfants"), **E1
+    )
+    _code(erreur, "conflict")
+    assert "encore à faire" in erreur["message"]
+    # Revenu à faire, il peut de nouveau être rendu (statut a_faire au moment du rendu).
+    await tablette.ok(
+        "ticket/deplacer", **kanban.cible("groupe_enfants"), statut="a_faire", **E1
+    )
+    # Un parent ajoute Enfant 2 : la prise est effacée, plus de rendu possible.
+    await parent.ok(
+        "ticket/assigner",
+        **kanban.cible("groupe_enfants"),
+        assignes=["enfant_1", "enfant_2"],
+    )
+    assert kanban.manager.ticket(kanban.tickets["groupe_enfants"]).pris_par is None
+    erreur = await tablette.erreur(
+        "ticket/rendre", **kanban.cible("groupe_enfants"), **E1
+    )
+    _code(erreur, "unauthorized")
+    # Ticket archivé : conflict.
+    await parent.ok("ticket/archiver", **kanban.cible("groupe_enfants"))
+    _code(
+        await tablette.erreur("ticket/rendre", **kanban.cible("groupe_enfants"), **E1),
+        "conflict",
+    )
+
+
+# ---------------------------------------------------------------------------
 # Modifier, assigner, archiver, supprimer (CA9)
 # ---------------------------------------------------------------------------
 
@@ -785,6 +898,7 @@ async def test_utilisateur_id_controle(kanban: Kanban) -> None:
         {"cree_le": "2026-11-28T09:00:00+00:00"},
         {"recurrence_id": None},
         {"occurrence": 1},
+        {"pris_par": "enfant_1"},
     ],
 )
 async def test_champs_geres_par_l_integration(

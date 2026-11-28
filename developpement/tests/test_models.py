@@ -470,3 +470,23 @@ def test_reglages() -> None:
     ):
         with pytest.raises(ErreurValidation):
             Reglages.from_dict(invalide)
+
+
+def test_ticket_pris_par() -> None:
+    """Q2 : pris_par relu et écrit ; seul assigné d'un ticket de groupe."""
+    ticket = Ticket.from_dict(_ticket(assignes=["a"], groupe="enfants", pris_par="a"))
+    ticket.valider()
+    assert ticket.as_dict()["pris_par"] == "a"
+    assert Ticket.from_dict(ticket.as_dict()) == ticket
+    assert Ticket.from_dict(_ticket()).pris_par is None
+    for incoherent in (
+        {"assignes": ["a"], "pris_par": "a"},  # sans groupe
+        {"groupe": "enfants", "pris_par": "a"},  # pas assigné
+        {"assignes": ["a", "b"], "groupe": "enfants", "pris_par": "a"},
+        {"assignes": ["b"], "groupe": "enfants", "pris_par": "a"},
+    ):
+        with pytest.raises(ErreurValidation) as err:
+            Ticket.from_dict(_ticket(**incoherent)).valider()
+        assert err.value.champ == "pris_par"
+    with pytest.raises(ErreurValidation):
+        Ticket.from_dict(_ticket(pris_par=3))

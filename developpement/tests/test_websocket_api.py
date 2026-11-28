@@ -42,6 +42,7 @@ COMMANDES: dict[str, tuple[Champs, tuple[str, ...]]] = {
         ("ticket_id", "version", "assignes"),
     ),
     "ticket/prendre": (lambda k: k.cible("groupe_parents"), ("ticket_id", "version")),
+    "ticket/rendre": (lambda k: k.cible("pris_parent_a"), ("ticket_id", "version")),
     "ticket/valider": (lambda k: k.cible("idee"), ("ticket_id", "version")),
     "ticket/ecarter": (lambda k: k.cible("idee_e1"), ("ticket_id", "version")),
     "ticket/archiver": (lambda k: k.cible("e2"), ("ticket_id", "version")),
@@ -84,16 +85,24 @@ AU_MOINS_UN = {
 
 @pytest.fixture
 async def kanban_libre(kanban: Kanban) -> Kanban:
-    """Le tableau de test, avec un groupe libre supprimable."""
-    await kanban.manager.async_creer_groupe("Libre")
+    """Le tableau de test, avec un groupe libre supprimable.
+
+    S'y ajoute un ticket du groupe des parents pris par Parent A, qu'il peut
+    rendre (``ticket/rendre``).
+    """
+    manager = kanban.manager
+    await manager.async_creer_groupe("Libre")
+    pris = await manager.async_creer_ticket("Courrier", "maison", groupe="parents")
+    await manager.async_prendre_ticket(pris.id, "parent_a")
+    kanban.tickets["pris_parent_a"] = pris.id
     return kanban
 
 
-def test_21_commandes_enregistrees(hass: HomeAssistant) -> None:
-    """CA12 : 21 commandes sous le préfixe kanban_familial/."""
+def test_22_commandes_enregistrees(hass: HomeAssistant) -> None:
+    """CA12 : 22 commandes sous le préfixe kanban_familial/ (ticket/rendre : Q2)."""
     noms = {g._ws_command for g in websocket._COMMANDES}
     assert noms == {f"kanban_familial/{c}" for c in COMMANDES}
-    assert len(noms) == 21
+    assert len(noms) == 22
 
 
 async def test_commandes_dans_hass(hass: HomeAssistant, kanban: Kanban) -> None:
@@ -112,10 +121,10 @@ async def test_message_minimal_valide(kanban_libre: Kanban, commande: str) -> No
 
 
 @pytest.mark.parametrize("commande", sorted(COMMANDES))
-async def test_cle_en_trop(kanban: Kanban, commande: str) -> None:
+async def test_cle_en_trop(kanban_libre: Kanban, commande: str) -> None:
     """CA12 : une clé en trop donne invalid_format, en français."""
-    client = await kanban.client("parent_admin")
-    champs = COMMANDES[commande][0](kanban)
+    client = await kanban_libre.client("parent_admin")
+    champs = COMMANDES[commande][0](kanban_libre)
     erreur = await client.erreur(commande, **champs, inattendu=1)
     assert erreur["code"] == "invalid_format"
     assert erreur["message"] == "Message mal formé : inattendu (champ non autorisé)."
@@ -130,11 +139,11 @@ async def test_cle_en_trop(kanban: Kanban, commande: str) -> None:
     ],
 )
 async def test_champ_obligatoire_manquant(
-    kanban: Kanban, commande: str, champ: str
+    kanban_libre: Kanban, commande: str, champ: str
 ) -> None:
     """CA12 : un champ obligatoire absent est nommé, en français."""
-    client = await kanban.client("parent_admin")
-    champs = COMMANDES[commande][0](kanban)
+    client = await kanban_libre.client("parent_admin")
+    champs = COMMANDES[commande][0](kanban_libre)
     del champs[champ]
     erreur = await client.erreur(commande, **champs)
     assert erreur["code"] == "invalid_format"

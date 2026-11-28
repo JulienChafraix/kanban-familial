@@ -18,11 +18,11 @@ Le code de l'intégration Home Assistant `kanban_familial` et ses tests.
 | Fichier | Rôle |
 |---|---|
 | `droits.py` | Résolution de l'acteur de chaque commande (parent, enfant, écran partagé, lecteur) et vérification des droits, commande par commande |
-| `websocket.py` | 21 commandes `kanban_familial/...` : `tableau`, `subscribe`, `ticket/*`, `membre/*`, `groupe/*`, `projet/*`, `reglages/modifier`. Messages d'erreur en français ; désabonnement par `unsubscribe_events` |
+| `websocket.py` | 22 commandes `kanban_familial/...` : `tableau`, `subscribe`, `ticket/*` (dont `ticket/rendre`), `membre/*`, `groupe/*`, `projet/*`, `reglages/modifier`. Messages d'erreur en français ; désabonnement par `unsubscribe_events` |
 | `changements.py` | Changements publiés par le gestionnaire (`KanbanManager.ecouter`), point unique sur lequel P2 se branchera |
 | `config_flow.py` | Flux d'options « Écrans partagés » (Configurer), réservé aux administrateurs HA, sans rechargement |
 
-Ce qui change pour les données : chaque ticket porte un numéro de `version` (concurrence entre la tablette et les téléphones) et une date `archive_le` (archivage manuel). Le stockage passe en 1.2, avec une migration automatique depuis 1.1.
+Ce qui change pour les données : chaque ticket porte un numéro de `version` (concurrence entre la tablette et les téléphones), une date `archive_le` (archivage manuel) et `pris_par`, le membre qui a pris un ticket de groupe (« C'est moi ») et peut le rendre tant qu'il n'est pas commencé. Le stockage passe en 1.2, avec une migration automatique depuis 1.1.
 
 Le panneau, les entités, les actions et la génération des tâches récurrentes viendront dans les lots suivants. La limite d'en-cours est stockée mais pas encore appliquée.
 

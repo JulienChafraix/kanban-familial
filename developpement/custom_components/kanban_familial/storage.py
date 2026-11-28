@@ -41,13 +41,19 @@ type EtapeMigration = Callable[[dict[str, Any]], dict[str, Any]]
 
 
 def _migrer_1_2(donnees: dict[str, Any]) -> dict[str, Any]:
-    """1.1 -> 1.2 : ``version`` et ``archive_le`` de chaque ticket (idempotente)."""
-    tickets = donnees.get("tickets") if isinstance(donnees, dict) else None
+    """1.1 -> 1.2 (idempotente).
+
+    Tickets : ``version`` (1), ``archive_le`` et ``pris_par`` (null).
+    """
+    if not isinstance(donnees, dict):
+        return donnees
+    tickets = donnees.get("tickets")
     if isinstance(tickets, dict):
         for ticket in tickets.values():
             if isinstance(ticket, dict):
                 ticket.setdefault("version", 1)
                 ticket.setdefault("archive_le", None)
+                ticket.setdefault("pris_par", None)
     return donnees
 
 
