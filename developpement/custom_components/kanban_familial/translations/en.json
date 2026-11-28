@@ -22,6 +22,9 @@
           "ecrans_partages": "Only active, non-administrator accounts that are not linked to a family member are listed. An account already declared that no longer meets these conditions stays selected and marked \"non-compliant\": clear it to remove it."
         }
       }
+    },
+    "error": {
+      "compte_non_conforme": "These accounts no longer meet the conditions for a shared screen (active, not an administrator, not linked to a member): {comptes}. They were not added."
     }
   }
 }

@@ -22,6 +22,9 @@
           "ecrans_partages": "Seuls les comptes actifs, non administrateurs et non liés à un membre de la famille sont proposés. Un compte déjà déclaré qui ne remplit plus ces conditions reste coché, marqué « non conforme » : décochez-le pour le retirer."
         }
       }
+    },
+    "error": {
+      "compte_non_conforme": "Ces comptes ne remplissent plus les conditions d'un écran partagé (actif, non administrateur, non lié à un membre) : {comptes}. Ils ne sont pas ajoutés."
     }
   }
 }

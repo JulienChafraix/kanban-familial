@@ -193,3 +193,73 @@ async def test_ecran_devenu_non_conforme_reste_declare(
     assert kanban.entree.options[OPTION_ECRANS_PARTAGES] == [invite.id]
     resultat = await hass.config_entries.options.async_init(kanban.entree.entry_id)
     assert _choix(resultat)[0] == [invite.id]
+
+
+async def _lier_a_un_membre(
+    hass: HomeAssistant, kanban: Kanban, compte: MockUser
+) -> None:
+    await kanban.manager.async_modifier_membre("enfant_1", utilisateur_id=compte.id)
+
+
+async def _passer_admin(hass: HomeAssistant, kanban: Kanban, compte: MockUser) -> None:
+    await hass.auth.async_update_user(compte, group_ids=[GROUP_ID_ADMIN])
+
+
+async def _desactiver(hass: HomeAssistant, kanban: Kanban, compte: MockUser) -> None:
+    await hass.auth.async_update_user(compte, is_active=False)
+
+
+async def _supprimer(hass: HomeAssistant, kanban: Kanban, compte: MockUser) -> None:
+    await hass.auth.async_remove_user(compte)
+
+
+@pytest.mark.parametrize(
+    "changement", [_lier_a_un_membre, _passer_admin, _desactiver, _supprimer]
+)
+async def test_ajout_devenu_non_conforme_refuse_a_la_soumission(
+    hass: HomeAssistant, kanban: Kanban, changement: Any
+) -> None:
+    """Un compte conforme à l'affichage, plus conforme à la soumission, est refusé.
+
+    Le formulaire revient avec une erreur qui nomme le compte, sans lui ; les
+    options ne changent pas. Un écran déjà déclaré reste accepté (M1).
+    """
+    u = kanban.utilisateurs
+    tablette, invite = u["tablette"], u["invite"]
+    resultat = await hass.config_entries.options.async_init(kanban.entree.entry_id)
+    assert invite.id in _choix(resultat)[0]
+
+    await changement(hass, kanban, invite)
+    resultat = await hass.config_entries.options.async_configure(
+        resultat["flow_id"], {OPTION_ECRANS_PARTAGES: [tablette.id, invite.id]}
+    )
+    assert resultat["type"] is FlowResultType.FORM
+    assert resultat["errors"] == {OPTION_ECRANS_PARTAGES: "compte_non_conforme"}
+    assert resultat["description_placeholders"] == {
+        "comptes": invite.name if changement is not _supprimer else invite.id
+    }
+    valeurs, suggestion = _choix(resultat)
+    assert invite.id not in valeurs
+    assert suggestion == [tablette.id]
+    assert kanban.entree.options[OPTION_ECRANS_PARTAGES] == [tablette.id]
+
+    # Le même formulaire, soumis sans le compte refusé, est enregistré.
+    resultat = await hass.config_entries.options.async_configure(
+        resultat["flow_id"], {OPTION_ECRANS_PARTAGES: suggestion}
+    )
+    assert resultat["type"] is FlowResultType.CREATE_ENTRY
+    assert kanban.entree.options[OPTION_ECRANS_PARTAGES] == [tablette.id]
+
+
+async def test_ecran_declare_devenu_non_conforme_accepte_a_la_soumission(
+    hass: HomeAssistant, kanban: Kanban
+) -> None:
+    """M1 : la revalidation ne refuse pas un écran déjà déclaré."""
+    tablette = kanban.utilisateurs["tablette"]
+    resultat = await hass.config_entries.options.async_init(kanban.entree.entry_id)
+    await hass.auth.async_update_user(tablette, group_ids=[GROUP_ID_ADMIN])
+    resultat = await hass.config_entries.options.async_configure(
+        resultat["flow_id"], {OPTION_ECRANS_PARTAGES: [tablette.id]}
+    )
+    assert resultat["type"] is FlowResultType.CREATE_ENTRY
+    assert kanban.entree.options[OPTION_ECRANS_PARTAGES] == [tablette.id]

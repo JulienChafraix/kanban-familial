@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from homeassistant.auth.models import User
 from homeassistant.config_entries import (
     ConfigEntry,
     ConfigEntryState,
@@ -91,19 +90,13 @@ class KanbanOptionsFlow(OptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Choix des comptes en sélection multiple."""
-        if user_input is not None:
-            return self.async_create_entry(
-                data={
-                    OPTION_ECRANS_PARTAGES: list(
-                        user_input.get(OPTION_ECRANS_PARTAGES, [])
-                    )
-                }
-            )
+        entree = self.config_entry
+        actuels = list(dict.fromkeys(entree.options.get(OPTION_ECRANS_PARTAGES, [])))
+        utilisateurs = {u.id: u for u in await self.hass.auth.async_get_users()}
 
-        # Comptes proposés : actifs, ni système, ni administrateurs (la
+        # Comptes conformes : actifs, ni système, ni administrateurs (la
         # tablette est un compte non administrateur), ni liés à un membre.
         lies: set[str] = set()
-        entree = self.config_entry
         if entree.state is ConfigEntryState.LOADED:
             lies = {
                 m.utilisateur_id
@@ -111,8 +104,9 @@ class KanbanOptionsFlow(OptionsFlow):
                 if m.utilisateur_id is not None
             }
 
-        def raisons(utilisateur: User | None) -> list[str]:
+        def raisons(ident: str) -> list[str]:
             """Ce qui rend un compte non conforme (liste vide s'il l'est)."""
+            utilisateur = utilisateurs.get(ident)
             if utilisateur is None:
                 return ["inexistant"]
             return [
@@ -121,16 +115,36 @@ class KanbanOptionsFlow(OptionsFlow):
                     ("desactive", not utilisateur.is_active),
                     ("systeme", utilisateur.system_generated),
                     ("admin", utilisateur.is_admin),
-                    ("lie", utilisateur.id in lies),
+                    ("lie", ident in lies),
                 )
                 if vrai
             ]
 
-        utilisateurs = {u.id: u for u in await self.hass.auth.async_get_users()}
+        def nom(ident: str) -> str:
+            utilisateur = utilisateurs.get(ident)
+            return (utilisateur.name if utilisateur else None) or ident
+
+        erreurs: dict[str, str] = {}
+        indications: dict[str, str] | None = None
+        suggestion = actuels
+        if user_input is not None:
+            choisis = list(user_input.get(OPTION_ECRANS_PARTAGES, []))
+            # Revalidation à la soumission : un compte conforme à l'affichage
+            # a pu être lié à un membre, passer administrateur, être désactivé
+            # ou supprimé depuis. Seuls les comptes nouvellement ajoutés sont
+            # refusés : un écran déjà déclaré reste accepté, même devenu non
+            # conforme (il est signalé dans la liste, voir plus bas).
+            refuses = [i for i in choisis if i not in actuels and raisons(i)]
+            if not refuses:
+                return self.async_create_entry(data={OPTION_ECRANS_PARTAGES: choisis})
+            erreurs[OPTION_ECRANS_PARTAGES] = "compte_non_conforme"
+            indications = {"comptes": ", ".join(nom(i) for i in refuses)}
+            suggestion = [i for i in choisis if i not in refuses]
+
         choix = [
             SelectOptionDict(value=u.id, label=u.name or u.id)
             for u in utilisateurs.values()
-            if not raisons(u)
+            if not raisons(u.id)
         ]
         # Un compte déjà déclaré qui n'est plus conforme (devenu administrateur,
         # lié à un membre, désactivé ou supprimé) reste proposé et coché, avec
@@ -138,7 +152,6 @@ class KanbanOptionsFlow(OptionsFlow):
         # retire pas en silence (la tablette deviendrait un parent avec
         # gestion, ou prendrait les droits du membre lié). Un administrateur le
         # décoche lui-même.
-        actuels = list(dict.fromkeys(entree.options.get(OPTION_ECRANS_PARTAGES, [])))
         valeurs = {c["value"] for c in choix}
         mot, libelles = _NON_CONFORME[
             "fr" if self.hass.config.language.startswith("fr") else "en"
@@ -146,10 +159,10 @@ class KanbanOptionsFlow(OptionsFlow):
         for ident in actuels:
             if ident in valeurs:
                 continue
-            utilisateur = utilisateurs.get(ident)
-            nom = (utilisateur.name if utilisateur else None) or ident
-            detail = ", ".join(libelles[r] for r in raisons(utilisateur))
-            choix.append(SelectOptionDict(value=ident, label=f"{nom} ({mot} {detail})"))
+            detail = ", ".join(libelles[r] for r in raisons(ident))
+            choix.append(
+                SelectOptionDict(value=ident, label=f"{nom(ident)} ({mot} {detail})")
+            )
         schema = vol.Schema(
             {
                 vol.Optional(OPTION_ECRANS_PARTAGES): SelectSelector(
@@ -164,6 +177,8 @@ class KanbanOptionsFlow(OptionsFlow):
         return self.async_show_form(
             step_id="init",
             data_schema=self.add_suggested_values_to_schema(
-                schema, {OPTION_ECRANS_PARTAGES: actuels}
+                schema, {OPTION_ECRANS_PARTAGES: suggestion}
             ),
+            errors=erreurs or None,
+            description_placeholders=indications,
         )
