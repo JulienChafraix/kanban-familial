@@ -380,22 +380,21 @@ class KanbanManager:
             tache.add_done_callback(self._sauvegardes.discard)
         await asyncio.shield(tache)
 
-    async def async_attendre_sauvegardes(self) -> None:
+    async def async_attendre_sauvegardes(self) -> int:
         """Attend les sauvegardes en cours, au plus ``DELAI_SAUVEGARDES``.
 
         Appelée au déchargement : sans elle, un rechargement pourrait relire
         le fichier avant la fin d'une écriture et perdre le dernier changement.
+        Renvoie le nombre de sauvegardes encore en cours après le délai (0 si
+        toutes sont finies). Elles ne sont pas annulées : elles iront à leur
+        terme.
         """
         if not self._sauvegardes:
-            return
+            return 0
         _, restantes = await asyncio.wait(
             set(self._sauvegardes), timeout=DELAI_SAUVEGARDES
         )
-        if restantes:
-            _LOGGER.warning(
-                "Kanban familial : %d sauvegarde(s) toujours en cours au déchargement",
-                len(restantes),
-            )
+        return len(restantes)
 
     # ------------------------------------------------------------------
     # Outils internes

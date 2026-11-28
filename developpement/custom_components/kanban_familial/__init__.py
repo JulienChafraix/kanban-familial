@@ -8,6 +8,8 @@ Le panneau, les entités et les actions viendront dans les lots suivants.
 
 from __future__ import annotations
 
+import logging
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryError
@@ -19,6 +21,8 @@ from .const import DOMAIN
 from .exceptions import KanbanError
 from .manager import KanbanManager
 from .storage import creer_store
+
+_LOGGER = logging.getLogger(__name__)
 
 type KanbanConfigEntry = ConfigEntry[KanbanManager]
 
@@ -60,7 +64,23 @@ async def async_unload_entry(hass: HomeAssistant, entry: KanbanConfigEntry) -> b
     le déchargement répondent ``not_loaded``. Les données restent dans
     .storage, même si l'intégration est supprimée. Les options (écrans
     partagés) se changent sans rechargement.
+
+    Si une écriture dure plus que le délai, le déchargement échoue (``False``,
+    état ``failed_unload``) : un rechargement relirait sinon un fichier
+    antérieur, puis l'écriture tardive le remplacerait, et la mémoire et le
+    disque divergeraient. HA ne recharge pas une entrée dans cet état ; il
+    faut redémarrer Home Assistant. Les abonnés ont déjà reçu ``fin`` et les
+    écouteurs sont retirés (``fermer`` passe avant l'attente).
     """
     entry.runtime_data.fermer()
-    await entry.runtime_data.async_attendre_sauvegardes()
+    restantes = await entry.runtime_data.async_attendre_sauvegardes()
+    if restantes:
+        _LOGGER.error(
+            "Kanban familial : %d sauvegarde(s) toujours en cours à la fin du "
+            "délai d'attente. Le déchargement échoue pour ne pas recharger un "
+            "état périmé : l'intégration reste arrêtée jusqu'au redémarrage de "
+            "Home Assistant. L'écriture en cours ira à son terme",
+            restantes,
+        )
+        return False
     return True

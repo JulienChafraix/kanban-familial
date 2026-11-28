@@ -8,8 +8,9 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.config_entries import ConfigEntryState, OperationNotAllowed
 from homeassistant.core import HomeAssistant
+import pytest
 
 from custom_components.kanban_familial import manager as manager_module
 from custom_components.kanban_familial.const import DOMAIN, STORAGE_KEY
@@ -145,12 +146,23 @@ async def test_dechargement_attend_la_sauvegarde_en_cours(
 
 
 async def test_dechargement_ne_bloque_pas_indefiniment(
-    hass: HomeAssistant, entree_chargee: MockConfigEntry
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    entree_chargee: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Une sauvegarde qui ne finit pas ne bloque le déchargement que le délai prévu."""
+    """Une sauvegarde qui dépasse le délai fait échouer le déchargement.
+
+    Le déchargement ne dure que le délai prévu, puis échoue (failed_unload)
+    au lieu de laisser un rechargement relire un état antérieur à l'écriture
+    tardive. Les écouteurs sont tout de même prévenus et retirés, HA refuse
+    de recharger l'entrée, et l'écriture en cours va à son terme.
+    """
     manager: KanbanManager = entree_chargee.runtime_data
     liberer = asyncio.Event()
     originale = KanbanStore.async_save
+    fins: list[bool] = []
+    manager.ecouter(lambda _publication: None, lambda: fins.append(True))
 
     async def bloquee(self: KanbanStore, data: dict[str, Any]) -> None:
         await liberer.wait()
@@ -164,8 +176,16 @@ async def test_dechargement_ne_bloque_pas_indefiniment(
             manager.async_creer_membre("Enfant 1", "enfant", "#112233")
         )
         await asyncio.sleep(0)
-        assert await hass.config_entries.async_unload(entree_chargee.entry_id)
-        assert entree_chargee.state is ConfigEntryState.NOT_LOADED
+        assert not await hass.config_entries.async_unload(entree_chargee.entry_id)
+        assert entree_chargee.state is ConfigEntryState.FAILED_UNLOAD
+        assert "redémarrage de Home Assistant" in caplog.text
+        assert fins == [True]
+        assert manager.nb_ecouteurs == 0
+        assert not hass.config_entries.async_loaded_entries(DOMAIN)
+        with pytest.raises(OperationNotAllowed):
+            await hass.config_entries.async_reload(entree_chargee.entry_id)
         assert not creation.done()
         liberer.set()
         await creation
+
+    assert "enfant_1" in hass_storage[STORAGE_KEY]["data"]["membres"]
