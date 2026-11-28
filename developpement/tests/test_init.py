@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 
+from custom_components.kanban_familial import manager as manager_module
 from custom_components.kanban_familial.const import DOMAIN, STORAGE_KEY
 from custom_components.kanban_familial.manager import KanbanManager
+from custom_components.kanban_familial.storage import KanbanStore
 
 from .common import MockConfigEntry
 from .conftest import recharger
@@ -101,3 +105,67 @@ async def test_recharger_deux_fois(
     manager = await recharger(hass, entree_chargee)
     manager = await recharger(hass, entree_chargee)
     assert [g.id for g in manager.groupes()] == ["parents", "enfants", "tout_le_monde"]
+
+
+async def test_dechargement_attend_la_sauvegarde_en_cours(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    entree_chargee: MockConfigEntry,
+) -> None:
+    """Une sauvegarde ralentie pendant un rechargement ne perd pas le changement."""
+    manager: KanbanManager = entree_chargee.runtime_data
+    liberer = asyncio.Event()
+    originale = KanbanStore.async_save
+
+    async def lente(self: KanbanStore, data: dict[str, Any]) -> None:
+        await liberer.wait()
+        await originale(self, data)
+
+    with patch.object(KanbanStore, "async_save", lente):
+        creation = hass.async_create_task(
+            manager.async_creer_membre("Enfant 1", "enfant", "#112233")
+        )
+        dechargement = hass.async_create_task(
+            hass.config_entries.async_unload(entree_chargee.entry_id)
+        )
+        # Sans attente des sauvegardes, le déchargement finirait ici, avant
+        # l'écriture du membre.
+        for _ in range(100):
+            if dechargement.done():
+                break
+            await asyncio.sleep(0)
+        liberer.set()
+        assert await dechargement
+        assert "enfant_1" in hass_storage[STORAGE_KEY]["data"]["membres"]
+        await creation
+
+    assert await hass.config_entries.async_setup(entree_chargee.entry_id)
+    await hass.async_block_till_done()
+    assert entree_chargee.runtime_data.membre("enfant_1").prenom == "Enfant 1"
+
+
+async def test_dechargement_ne_bloque_pas_indefiniment(
+    hass: HomeAssistant, entree_chargee: MockConfigEntry
+) -> None:
+    """Une sauvegarde qui ne finit pas ne bloque le déchargement que le délai prévu."""
+    manager: KanbanManager = entree_chargee.runtime_data
+    liberer = asyncio.Event()
+    originale = KanbanStore.async_save
+
+    async def bloquee(self: KanbanStore, data: dict[str, Any]) -> None:
+        await liberer.wait()
+        await originale(self, data)
+
+    with (
+        patch.object(KanbanStore, "async_save", bloquee),
+        patch.object(manager_module, "DELAI_SAUVEGARDES", 0.05),
+    ):
+        creation = hass.async_create_task(
+            manager.async_creer_membre("Enfant 1", "enfant", "#112233")
+        )
+        await asyncio.sleep(0)
+        assert await hass.config_entries.async_unload(entree_chargee.entry_id)
+        assert entree_chargee.state is ConfigEntryState.NOT_LOADED
+        assert not creation.done()
+        liberer.set()
+        await creation

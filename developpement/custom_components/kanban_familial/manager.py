@@ -22,6 +22,7 @@ passant par les méthodes ``async_modifier_*``.
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Callable, Iterable, Mapping
 import contextlib
 import dataclasses
@@ -65,6 +66,10 @@ from .models import (
 from .storage import KanbanStore
 
 _LOGGER = logging.getLogger(__name__)
+
+# Attente maximale des sauvegardes en cours au déchargement (secondes), comme
+# HA pour les tâches d'une entrée.
+DELAI_SAUVEGARDES = 10.0
 
 type SurPublication = Callable[[Publication], None]
 type SurFin = Callable[[], None]
@@ -148,6 +153,7 @@ class KanbanManager:
         self._recurrences: dict[str, RegleRecurrence] = {}
         self._reglages = Reglages()
         self._ecouteurs: list[_Ecouteur] = []
+        self._sauvegardes: set[asyncio.Task[None]] = set()
 
     # ------------------------------------------------------------------
     # Publication des changements (point unique, pour d03 et P2)
@@ -351,7 +357,38 @@ class KanbanManager:
         }
 
     async def _async_sauver(self) -> None:
-        await self._store.async_save(self._serialiser())
+        """Écrit l'état courant, dans une tâche gardée jusqu'à sa fin.
+
+        Les données sont lues tout de suite (dans le même tour de boucle que
+        l'écriture en mémoire). La tâche est protégée (``shield``) : si la
+        commande qui l'attend est annulée, l'écriture va quand même au bout.
+        ``async_attendre_sauvegardes`` l'attend au déchargement.
+        """
+        tache = self.hass.async_create_task(
+            self._store.async_save(self._serialiser()),
+            "kanban_familial : sauvegarde",
+        )
+        if not tache.done():
+            self._sauvegardes.add(tache)
+            tache.add_done_callback(self._sauvegardes.discard)
+        await asyncio.shield(tache)
+
+    async def async_attendre_sauvegardes(self) -> None:
+        """Attend les sauvegardes en cours, au plus ``DELAI_SAUVEGARDES``.
+
+        Appelée au déchargement : sans elle, un rechargement pourrait relire
+        le fichier avant la fin d'une écriture et perdre le dernier changement.
+        """
+        if not self._sauvegardes:
+            return
+        _, restantes = await asyncio.wait(
+            set(self._sauvegardes), timeout=DELAI_SAUVEGARDES
+        )
+        if restantes:
+            _LOGGER.warning(
+                "Kanban familial : %d sauvegarde(s) toujours en cours au déchargement",
+                len(restantes),
+            )
 
     # ------------------------------------------------------------------
     # Outils internes

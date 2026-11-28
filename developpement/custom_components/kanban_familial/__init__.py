@@ -54,9 +54,13 @@ async def async_unload_entry(hass: HomeAssistant, entry: KanbanConfigEntry) -> b
     """Décharge l'intégration.
 
     Chaque abonné reçoit un événement ``fin`` et tous les écouteurs sont
-    retirés. Chaque modification est écrite tout de suite : rien n'est en
-    attente. Les données restent dans .storage, même si l'intégration est
-    supprimée. Les options (écrans partagés) se changent sans rechargement.
+    retirés. Chaque modification est écrite tout de suite ; une écriture
+    encore en cours est attendue (au plus ``DELAI_SAUVEGARDES``), pour qu'un
+    rechargement relise bien le dernier état. Les commandes arrivées pendant
+    le déchargement répondent ``not_loaded``. Les données restent dans
+    .storage, même si l'intégration est supprimée. Les options (écrans
+    partagés) se changent sans rechargement.
     """
     entry.runtime_data.fermer()
+    await entry.runtime_data.async_attendre_sauvegardes()
     return True
