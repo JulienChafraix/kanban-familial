@@ -81,15 +81,14 @@ export class ControleurGlisser implements ReactiveController {
 
   hostConnected(): void {
     this.hote.addEventListener("pointerdown", this._surBas);
-    // Chromium décide au touchstart si le geste peut bloquer le défilement :
-    // les écouteurs non passifs sont donc posés avant tout geste.
-    this.hote.addEventListener("touchstart", this._surToucher, { passive: false });
+    // Un touchmove non passif, posé avant tout geste, suffit pour bloquer le
+    // défilement pendant un glissement (pas besoin d'écouter touchstart).
+    // À confirmer sur appareil (l06).
     this.hote.addEventListener("touchmove", this._surToucher, { passive: false });
   }
 
   hostDisconnected(): void {
     this.hote.removeEventListener("pointerdown", this._surBas);
-    this.hote.removeEventListener("touchstart", this._surToucher);
     this.hote.removeEventListener("touchmove", this._surToucher);
     this.annuler();
     this._finIgnorerClic();

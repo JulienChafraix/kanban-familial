@@ -333,7 +333,7 @@ describe("gestion des déplacements (unité)", () => {
 });
 
 describe("glisser-déposer (relecture, tour 1)", () => {
-  it("touchstart et touchmove non passifs posés sur l'hôte dès le montage, retirés au détachement", async () => {
+  it("touchmove non passif posé sur l'hôte dès le montage, retiré au détachement ; touchstart reste passif", async () => {
     const ajouts = vi.spyOn(HTMLElement.prototype, "addEventListener");
     const retraits = vi.spyOn(HTMLElement.prototype, "removeEventListener");
     const { panneau } = await monterPanneau({ instantane: instantane() });
@@ -341,19 +341,15 @@ describe("glisser-déposer (relecture, tour 1)", () => {
       espion.mock.calls.filter(
         (appel, i) => espion.mock.contexts[i] === panneau && appel[0] === type,
       );
-    for (const type of ["touchstart", "touchmove"]) {
-      const appels = surHote(ajouts, type).filter(
-        (appel) => typeof appel[2] === "object" && appel[2]?.passive === false,
-      );
-      expect(appels, type).toHaveLength(1);
-    }
+    const nonPassifs = (type: string) =>
+      surHote(ajouts, type).filter((appel) => typeof appel[2] === "object" && appel[2]?.passive === false);
+    expect(nonPassifs("touchmove")).toHaveLength(1);
+    // Relecture, tour 2 : aucun touchstart non passif (inutile, et il
+    // retarderait le défilement).
+    expect(nonPassifs("touchstart")).toHaveLength(0);
     panneau.remove();
-    for (const type of ["touchstart", "touchmove"]) {
-      const ecouteur = surHote(ajouts, type).find(
-        (appel) => typeof appel[2] === "object" && appel[2]?.passive === false,
-      )?.[1];
-      expect(surHote(retraits, type).some((appel) => appel[1] === ecouteur), type).toBe(true);
-    }
+    const ecouteur = nonPassifs("touchmove")[0]?.[1];
+    expect(surHote(retraits, "touchmove").some((appel) => appel[1] === ecouteur)).toBe(true);
     ajouts.mockRestore();
     retraits.mockRestore();
   });
