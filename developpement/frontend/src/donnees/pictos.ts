@@ -1,7 +1,8 @@
 /**
  * Grille d'émojis de la fiche (P1-d, 3.7) : la vie de famille, Unicode 13 au
- * plus (police des tablettes Android). Une copie de cette liste est testée
- * côté serveur (tests/test_models_p1d.py).
+ * plus (police des tablettes Android). Source unique : tests/test_models_p1d.py
+ * en extrait les émojis pour vérifier que le serveur accepte chacun d'eux, et
+ * frontend/test/picto.test.ts l'importe.
  */
 export interface PictoGrille {
   emoji: string;

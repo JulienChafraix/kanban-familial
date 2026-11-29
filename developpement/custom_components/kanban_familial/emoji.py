@@ -1,13 +1,21 @@
 r"""Plages de la propriété Unicode ``Extended_Pictographic`` (lot P1-d).
 
 Python n'expose pas cette propriété (``unicodedata`` ne la connaît pas) et
-l'intégration n'ajoute aucune dépendance. La table est donc recopiée ici : elle
-est celle de Node 26 (Unicode 17.0), la version du moteur du panneau, dont
-l'expression ``\p{Extended_Pictographic}`` sert à ``etat/picto.ts``. Serveur et
-panneau reconnaissent ainsi les mêmes éléments pictographiques.
+l'intégration n'ajoute aucune dépendance. La table est donc recopiée ici.
 
-Pour la régénérer, énumérer les points de code qui passent
-``/\p{Extended_Pictographic}/u`` dans Node et les regrouper en plages.
+Provenance : Unicode Character Database, ``emoji-data.txt`` (propriété
+``Extended_Pictographic``), Unicode 17.0, © Unicode, Inc., licence Unicode v3
+(https://www.unicode.org/license.txt).
+
+Le panneau tourne dans le navigateur : ``etat/picto.ts`` y utilise
+l'expression ``\p{Extended_Pictographic}`` du moteur JavaScript. Node ne sert
+qu'à générer cette table (Node 26 embarque Unicode 17.0) : énumérer les points
+de code qui passent ``/\p{Extended_Pictographic}/u`` et les regrouper en
+plages. Serveur et panneau reconnaissent ainsi les mêmes éléments
+pictographiques, à la version Unicode du navigateur près.
+
+Pour la régénérer (nouvelle version d'Unicode), vérifier qu'aucune plage n'est
+retirée (la table sert aussi au chargement) ; sinon prévoir une migration.
 
 Les plages comprennent des points de code réservés (U+1FC00 à U+1FFFD) : ils
 sont pictographiques par définition, comme dans la norme.

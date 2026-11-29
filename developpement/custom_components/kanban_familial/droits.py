@@ -46,7 +46,8 @@ COLONNES_ENFANT = frozenset(
 STATUTS_PRISE = frozenset({Statut.A_FAIRE, Statut.EN_COURS, Statut.EN_ATTENTE})
 # Champs qu'un enfant peut renseigner à la création. Le picto est permis dès
 # la création (décision du 28/11/2026) ; la nature jamais (décision du
-# 29/11/2026) : elle est forcée à obligatoire.
+# 29/11/2026) : elle est forcée à obligatoire (repli Q2 de l'analyse P1-d, à
+# confirmer).
 CHAMPS_CREATION_ENFANT = frozenset(
     {"titre", "projet", "description", "statut", "assignes", "picto"}
 )

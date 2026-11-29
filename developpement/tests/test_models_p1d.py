@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 import json
 from pathlib import Path
+import re
 from typing import Any
 
 import pytest
@@ -21,38 +22,20 @@ from custom_components.kanban_familial.models import (
 
 MAINTENANT = datetime(2026, 11, 29, 9, 30, tzinfo=UTC)
 
-# Copie de la grille du panneau (frontend/src/donnees/pictos.ts) : chaque
-# émoji proposé doit passer la validation du serveur.
-GRILLE_DU_PANNEAU = (
-    "🧸",
-    "🪥",
-    "🛏️",
-    "🍽️",
-    "🧺",
-    "🐱",
-    "🐶",
-    "📚",
-    "🎒",
-    "🎹",
-    "🛒",
-    "🧹",
-    "🧽",
-    "🗑️",
-    "🚿",
-    "🛁",
-    "👕",
-    "🌱",
-    "🍳",
-    "🚗",
-    "⚽",
-    "🎨",
-    "🔧",
-    "📞",
-    "🎁",
-    "🏖️",
-    "💊",
-    "🦷",
-)
+# Grille du panneau, lue dans sa source unique (frontend/src/donnees/pictos.ts,
+# aussi lue par frontend/test/picto.test.ts) : chaque émoji proposé doit
+# passer la validation du serveur.
+_PICTOS_TS = (
+    Path(__file__).parents[1] / "frontend" / "src" / "donnees" / "pictos.ts"
+).read_text("utf-8")
+GRILLE_DU_PANNEAU = tuple(re.findall(r'emoji: "([^"]+)"', _PICTOS_TS))
+
+
+def test_grille_du_panneau_lue() -> None:
+    """La lecture de pictos.ts trouve toute la grille (28 émojis)."""
+    assert len(GRILLE_DU_PANNEAU) == _PICTOS_TS.count('emoji: "') == 28
+    assert "🛏️" in GRILLE_DU_PANNEAU
+
 
 # Cas communs avec le panneau (frontend/test/picto.test.ts) : mêmes entrées,
 # même verdict des deux côtés (M4 de la relecture).
