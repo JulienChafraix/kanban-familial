@@ -12,6 +12,7 @@
   --s-idee-soft:#efe9fb; --s-a_faire-soft:#eceff3; --s-en_cours-soft:#fcf0db; --s-en_attente-soft:#fbe5eb; --s-fait-soft:#e0f2e7;
   --yes-bg:#dff1e6; --yes-fg:#1b6b3d; --part-bg:#fbefd8; --part-fg:#865300; --no-bg:#f8e3e7; --no-fg:#9c2c48;
   --code-bg:#eef1f5;
+  --star:#a86f00; --star-soft:#fdf1d2;
   --f-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
   --f-body:"Figtree","Segoe UI",system-ui,sans-serif;
   --f-mono:"JetBrains Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
@@ -22,7 +23,7 @@
   --s-idee:#ac8fe8; --s-a_faire:#9aa7b5; --s-en_cours:#f0b23f; --s-en_attente:#f27f9c; --s-fait:#5fca8c;
   --s-idee-soft:#261d3b; --s-a_faire-soft:#1d2530; --s-en_cours-soft:#33260e; --s-en_attente-soft:#3a1824; --s-fait-soft:#132e1f;
   --yes-bg:#143322; --yes-fg:#7fd6a2; --part-bg:#36290f; --part-fg:#f2c26b; --no-bg:#3a1822; --no-fg:#f49ab0;
-  --code-bg:#121a23; color-scheme:dark;
+  --code-bg:#121a23; --star:#f2c14e; --star-soft:#3a2d0c; color-scheme:dark;
 }}
 :root[data-theme="dark"]{
   --bg:#0e141b; --surface:#161e28; --sunk:#111821; --ink:#e3e9f0; --muted:#9aa7b5; --line:#293544;
@@ -30,7 +31,7 @@
   --s-idee:#ac8fe8; --s-a_faire:#9aa7b5; --s-en_cours:#f0b23f; --s-en_attente:#f27f9c; --s-fait:#5fca8c;
   --s-idee-soft:#261d3b; --s-a_faire-soft:#1d2530; --s-en_cours-soft:#33260e; --s-en_attente-soft:#3a1824; --s-fait-soft:#132e1f;
   --yes-bg:#143322; --yes-fg:#7fd6a2; --part-bg:#36290f; --part-fg:#f2c26b; --no-bg:#3a1822; --no-fg:#f49ab0;
-  --code-bg:#121a23; color-scheme:dark;
+  --code-bg:#121a23; --star:#f2c14e; --star-soft:#3a2d0c; color-scheme:dark;
 }
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.6}
@@ -94,6 +95,12 @@ figcaption{font-size:14px;color:var(--muted);margin-top:8px;max-width:72ch}
 .b-en_cours{fill:var(--s-en_cours-soft);stroke:var(--s-en_cours)}
 .b-en_attente{fill:var(--s-en_attente-soft);stroke:var(--s-en_attente)}
 .b-fait{fill:var(--s-fait-soft);stroke:var(--s-fait)}
+.b-star{fill:var(--star-soft);stroke:var(--star)}
+.b-n{fill:var(--surface);stroke:var(--line)}
+.b-ours{fill:var(--accent-soft);stroke:var(--accent)}
+.b-yes{fill:var(--yes-bg);stroke:var(--yes-fg)}
+.b-no{fill:var(--no-bg);stroke:var(--no-fg)}
+.dec{fill:var(--sunk);stroke:var(--muted)}
 .wire{stroke:currentColor;stroke-width:1.4;fill:none}
 .wire.dash{stroke-dasharray:4 4}
 .arch .ours{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
@@ -188,14 +195,14 @@ footer .inner{padding-block:40px 40px;color:var(--muted);font-size:13px;border-t
 
 <header class="top wrap">
   <div class="inner">
-    <p class="eyebrow">Conception · v3 · 29 novembre 2026</p>
+    <p class="eyebrow">Conception · v4 · 29 novembre 2026</p>
     <h1>Conception du Kanban familial</h1>
     <p class="lede">Un tableau Kanban pour toute la famille, intégré à Home Assistant : plusieurs projets, des tickets confiés à une personne ou à un groupe, et trois façons de regarder le même tableau.</p>
     <div class="brief">
       <div><b>Constat</b><p>Aucune solution existante ne couvre à la fois les colonnes, les personnes, les projets et les vues filtrées.</p></div>
       <div><b>Décision</b><p>Une intégration Home Assistant maison, <code>kanban_familial</code>, avec son panneau et sa carte. Validée le 27/11/2026.</p></div>
       <div><b>Process</b><p>Idées, À faire, En cours, En attente (avec motif), Fait.</p></div>
-      <div><b>Prochaine étape</b><p>Développement par lots dans le <a href="https://github.com/JulienChafraix/kanban-familial" target="_blank" rel="noopener">dépôt GitHub</a> : P1-a (squelette, stockage) et P1-b (droits, API temps réel) livrés le 28/11/2026, P1-c (panneau, vues) en cours.</p></div>
+      <div><b>Prochaine étape</b><p>Développement par lots dans le <a href="https://github.com/JulienChafraix/kanban-familial" target="_blank" rel="noopener">dépôt GitHub</a> : P1-a, P1-b et P1-c livrés (stockage, droits, API temps réel, panneau et vues) ; P1-d (fiche ticket, Paramètres) en cours.</p></div>
     </div>
     <nav class="toc" aria-label="Sommaire">
       <a href="#besoin">Besoin</a><a href="#process">Process</a><a href="#existant">Existant</a><a href="#options">Options</a><a href="#architecture">Architecture</a><a href="#donnees">Données</a><a href="#vues">Vues</a><a href="#droits">Droits</a><a href="#automatisations">Automatisations</a><a href="#feuille-de-route">Feuille de route</a><a href="#questions">Questions ouvertes</a><a href="#sources">Sources</a>
@@ -221,6 +228,7 @@ footer .inner{padding-block:40px 40px;color:var(--muted);font-size:13px;border-t
     <section id="process">
       <p class="sec-kicker">2 · Process</p>
       <h2>Cinq colonnes, des règles courtes</h2>
+      <p class="prose">Le cycle d’un ticket, puis les règles, puis un schéma pour chaque mécanisme : les idées et les envies, les étoiles, les tickets de groupe et les tâches récurrentes. Qui a le droit de faire quoi est dans la section <a href="#droits">Droits</a>.</p>
       <figure>
         <div class="fig-scroll">
           <svg class="flow" viewBox="0 0 960 230" role="img" aria-label="Cycle de vie d'un ticket : une idée validée passe en À faire, puis En cours, puis Fait ; un ticket en cours peut être mis En attente avec un motif puis débloqué ; une idée peut être écartée et un ticket fait est archivé après 14 jours.">
@@ -258,13 +266,161 @@ footer .inner{padding-block:40px 40px;color:var(--muted);font-size:13px;border-t
         <figcaption>Un ticket avance de gauche à droite. « En attente » ne sert qu’à ce qui est bloqué par quelqu’un ou quelque chose d’extérieur, et dit toujours pourquoi.</figcaption>
       </figure>
       <div class="rules">
-        <div><h3>Idées, la boîte à suggestions</h3><p>Tout le monde peut proposer, enfants compris. Un parent valide (le ticket passe en À faire) ou écarte. C’est notre réponse au « suggestions possibles ».</p></div>
+        <div><h3>Idées, la boîte à suggestions</h3><p>Tout le monde peut proposer, enfants compris, et c’est gratuit. Un parent valide (le ticket passe en À faire) ou écarte. Une « envie » est une idée qu’un enfant paie en étoiles (schéma ci-dessous).</p></div>
         <div><h3>En attente exige un motif</h3><p>« Plombier le 4 décembre », « pièce commandée ». Une date de relance facultative remet le ticket en avant le jour venu.</p></div>
-        <div><h3>Assigné à un groupe : qui veut le prend</h3><p>Un ticket confié aux « Enfants » apparaît chez chacun ; le premier qui clique « Je m’en occupe » en devient responsable.</p></div>
+        <div><h3>Assigné à un groupe : qui veut le prend</h3><p>Un ticket confié aux « Enfants » apparaît chez chacun ; le premier qui fait « C’est moi » en devient responsable. Il peut le rendre au groupe tant qu’il ne l’a pas commencé.</p></div>
         <div><h3>Fait se vide tout seul</h3><p>Les tickets faits restent visibles 14 jours (réglable), puis passent dans l’historique. Le tableau reste lisible.</p></div>
-        <div><h3>Limite d’en-cours pour les enfants</h3><p>Trois tickets En cours au plus par enfant, pour finir avant de commencer. Active par défaut, réglable ou désactivable ; les parents n’ont pas de limite.</p></div>
-        <div><h3>Tickets récurrents : une carte à la fois</h3><p>Poubelles, draps, devoirs. Une seule carte ouverte par tâche : quand elle passe en Fait, la suivante arrive en À faire, à sa date fixe ou N jours après. En retard, elle le reste, sans doublon. Rotation possible entre les enfants (phase 3).</p></div>
+        <div><h3>Limite d’en-cours pour les enfants</h3><p>Trois tickets En cours au plus par enfant, pour finir avant de commencer. Active par défaut, réglable ou désactivable ; les parents n’ont pas de limite et peuvent la dépasser pour un enfant.</p></div>
+        <div><h3>Obligatoire ou coup de main</h3><p>Chaque tâche est soit obligatoire (devoirs, instrument), soit un coup de main choisi pour aider la maison. Seuls les coups de main finis par un enfant rapportent une étoile. Un parent choisit ; chaque projet propose une valeur par défaut.</p></div>
+        <div><h3>Tickets récurrents : une carte à la fois</h3><p>Poubelles, draps, devoirs. Une seule carte ouverte par tâche : quand elle passe en Fait, la suivante arrive en À faire, à sa date fixe ou N jours après. En retard, elle le reste, sans doublon.</p></div>
+        <div><h3>Le serveur fait foi</h3><p>Chaque règle de cette section est vérifiée par l’intégration, pas seulement par l’écran : un enfant ne peut pas la contourner, même depuis la tablette ou l’API.</p></div>
       </div>
+
+      <h3 id="process-idees" style="margin-top:34px">Les idées et les envies</h3>
+      <figure>
+        <div class="fig-scroll">
+          <svg class="flow" viewBox="0 0 960 250" role="img" aria-label="Une idée, gratuite, ou une envie, qui réserve 5 étoiles de la tirelire de l'enfant, arrive dans la colonne Idées. Un parent valide : le ticket passe en À faire et, pour une envie, les 5 étoiles sont débitées. Un parent écarte : pour une envie, les étoiles sont rendues.">
+            <defs><marker id="ah-id" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+            <rect class="b-star" x="10" y="170" width="140" height="52" rx="10" stroke-width="1.6"/>
+            <text class="name" x="80" y="193" text-anchor="middle">Tirelire</text>
+            <text class="lbl" x="80" y="211" text-anchor="middle">étoiles de l’enfant</text>
+            <rect class="b-n" x="250" y="40" width="150" height="52" rx="10" stroke-width="1.4"/>
+            <text class="name" x="325" y="63" text-anchor="middle">Une idée</text>
+            <text class="lbl" x="325" y="81" text-anchor="middle">enfant ou parent</text>
+            <rect class="b-star" x="250" y="170" width="150" height="52" rx="10" stroke-width="1.6"/>
+            <text class="name" x="325" y="193" text-anchor="middle">Une envie</text>
+            <text class="lbl" x="325" y="211" text-anchor="middle">film, parc… (enfant)</text>
+            <rect class="b-idee" x="480" y="40" width="150" height="182" rx="10" stroke-width="1.6"/>
+            <text class="name" x="555" y="127" text-anchor="middle">Idées</text>
+            <text class="lbl" x="555" y="145" text-anchor="middle">attend un parent</text>
+            <rect class="b-a_faire" x="760" y="40" width="190" height="52" rx="10" stroke-width="1.6"/>
+            <text class="name" x="855" y="63" text-anchor="middle">À faire</text>
+            <text class="lbl" x="855" y="81" text-anchor="middle">envie : 5 étoiles débitées</text>
+            <rect class="b-n" x="760" y="170" width="190" height="52" rx="10" stroke-width="1.4"/>
+            <text class="name" x="855" y="193" text-anchor="middle">Écartée</text>
+            <text class="lbl" x="855" y="211" text-anchor="middle">envie : étoiles rendues</text>
+
+            <line class="wire" x1="152" y1="196" x2="246" y2="196" marker-end="url(#ah-id)"/>
+            <text class="lbl" x="199" y="180" text-anchor="middle">réserve</text>
+            <text class="lbl" x="199" y="214" text-anchor="middle">5 étoiles</text>
+            <line class="wire" x1="402" y1="66" x2="476" y2="66" marker-end="url(#ah-id)"/>
+            <text class="lbl" x="439" y="58" text-anchor="middle">gratuite</text>
+            <line class="wire" x1="402" y1="196" x2="476" y2="196" marker-end="url(#ah-id)"/>
+            <text class="lbl" x="439" y="188" text-anchor="middle">« envie »</text>
+            <line class="wire" x1="632" y1="66" x2="756" y2="66" marker-end="url(#ah-id)"/>
+            <text class="lbl" x="694" y="58" text-anchor="middle">un parent valide</text>
+            <line class="wire dash" x1="632" y1="196" x2="756" y2="196" marker-end="url(#ah-id)"/>
+            <text class="lbl" x="694" y="188" text-anchor="middle">un parent écarte</text>
+          </svg>
+        </div>
+        <figcaption>Une idée est gratuite. Une envie coûte 5 étoiles (réglable) : elles sont mises de côté dès la proposition, prises quand un parent dit oui, rendues s’il dit non. Sans assez d’étoiles, le bouton montre ce qui manque, sans texte à lire. Les parents valident depuis leur téléphone.</figcaption>
+      </figure>
+
+      <h3 id="process-etoiles" style="margin-top:34px">Gagner une étoile</h3>
+      <figure>
+        <div class="fig-scroll">
+          <svg class="flow" viewBox="0 0 960 250" role="img" aria-label="Quand un ticket passe en Fait : s'il est obligatoire, pas d'étoile ; si c'est un coup de main confié à un enfant, chaque enfant assigné gagne une étoile dans sa tirelire ; un coup de main d'adulte ne rapporte rien. Si le ticket ressort de Fait, l'étoile est retirée.">
+            <defs><marker id="ah-et" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+            <rect class="b-fait" x="10" y="40" width="160" height="52" rx="10" stroke-width="1.6"/>
+            <text class="name" x="90" y="63" text-anchor="middle">Passé en Fait</text>
+            <text class="lbl" x="90" y="81" text-anchor="middle">« Bravo, fini ! »</text>
+            <polygon class="dec" points="220,66 290,32 360,66 290,100" stroke-width="1.4"/>
+            <text class="name" x="290" y="71" text-anchor="middle">Nature ?</text>
+            <polygon class="dec" points="470,66 560,30 650,66 560,102" stroke-width="1.4"/>
+            <text class="name" x="560" y="63" text-anchor="middle">Confié à</text>
+            <text class="name" x="560" y="80" text-anchor="middle">un enfant ?</text>
+            <rect class="b-star" x="730" y="40" width="220" height="52" rx="10" stroke-width="1.6"/>
+            <text class="name" x="840" y="63" text-anchor="middle">+1 étoile par enfant</text>
+            <text class="lbl" x="840" y="81" text-anchor="middle">dans sa tirelire</text>
+            <rect class="b-n" x="210" y="170" width="160" height="52" rx="10" stroke-width="1.4"/>
+            <text class="name" x="290" y="193" text-anchor="middle">Pas d’étoile</text>
+            <text class="lbl" x="290" y="211" text-anchor="middle">« à faire quand même »</text>
+            <rect class="b-n" x="480" y="170" width="160" height="52" rx="10" stroke-width="1.4"/>
+            <text class="name" x="560" y="193" text-anchor="middle">Pas d’étoile</text>
+            <text class="lbl" x="560" y="211" text-anchor="middle">tâche d’adulte</text>
+            <rect class="b-n" x="730" y="170" width="220" height="52" rx="10" stroke-width="1.4"/>
+            <text class="name" x="840" y="193" text-anchor="middle">Ressorti de Fait</text>
+            <text class="lbl" x="840" y="211" text-anchor="middle">jamais sous zéro</text>
+
+            <line class="wire" x1="172" y1="66" x2="216" y2="66" marker-end="url(#ah-et)"/>
+            <line class="wire" x1="362" y1="66" x2="466" y2="66" marker-end="url(#ah-et)"/>
+            <text class="lbl" x="414" y="58" text-anchor="middle">coup de main</text>
+            <line class="wire" x1="652" y1="66" x2="726" y2="66" marker-end="url(#ah-et)"/>
+            <text class="lbl" x="689" y="58" text-anchor="middle">oui</text>
+            <line class="wire" x1="290" y1="102" x2="290" y2="166" marker-end="url(#ah-et)"/>
+            <text class="lbl" x="298" y="138">obligatoire</text>
+            <line class="wire" x1="560" y1="104" x2="560" y2="166" marker-end="url(#ah-et)"/>
+            <text class="lbl" x="568" y="138">non</text>
+            <line class="wire dash" x1="840" y1="168" x2="840" y2="96" marker-end="url(#ah-et)"/>
+            <text class="lbl" x="848" y="138">retire l’étoile</text>
+          </svg>
+        </div>
+        <figcaption>Seuls les coups de main finis par un enfant rapportent : une étoile chacun pour une tâche faite à plusieurs. Les étoiles se cumulent (avec le total de la semaine en appui) et chaque enfant ne voit que les siennes. Si un parent change la nature d’une tâche déjà faite, l’étoile est ajoutée ou retirée ; chaque mouvement reste dans l’historique, et un parent peut corriger un solde.</figcaption>
+      </figure>
+
+      <h3 id="process-groupe" style="margin-top:34px">Un ticket pour le groupe</h3>
+      <figure>
+        <div class="fig-scroll">
+          <svg class="flow" viewBox="0 0 960 250" role="img" aria-label="Un ticket confié au groupe est visible chez chaque enfant. Le premier qui fait C'est moi le prend à son nom. Il peut le rendre au groupe tant qu'il ne l'a pas commencé. Pour le passer En cours, il doit avoir moins de 3 tickets en cours, sinon c'est refusé.">
+            <defs><marker id="ah-gr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+            <rect class="b-a_faire" x="10" y="40" width="170" height="52" rx="10" stroke-width="1.6"/>
+            <text class="name" x="95" y="63" text-anchor="middle">À prendre</text>
+            <text class="lbl" x="95" y="81" text-anchor="middle">visible chez chacun</text>
+            <rect class="b-a_faire" x="270" y="40" width="170" height="52" rx="10" stroke-width="1.6"/>
+            <text class="name" x="355" y="63" text-anchor="middle">À faire</text>
+            <text class="lbl" x="355" y="81" text-anchor="middle">à son nom</text>
+            <polygon class="dec" points="520,66 600,30 680,66 600,102" stroke-width="1.4"/>
+            <text class="name" x="600" y="63" text-anchor="middle">Moins de 3</text>
+            <text class="name" x="600" y="80" text-anchor="middle">en cours ?</text>
+            <rect class="b-en_cours" x="760" y="40" width="190" height="52" rx="10" stroke-width="1.6"/>
+            <text class="name" x="855" y="71" text-anchor="middle">En cours</text>
+            <rect class="b-n" x="520" y="170" width="160" height="52" rx="10" stroke-width="1.4"/>
+            <text class="name" x="600" y="193" text-anchor="middle">Refusé</text>
+            <text class="lbl" x="600" y="211" text-anchor="middle">finir avant de commencer</text>
+
+            <line class="wire" x1="182" y1="66" x2="266" y2="66" marker-end="url(#ah-gr)"/>
+            <text class="lbl" x="224" y="58" text-anchor="middle">« C’est moi »</text>
+            <text class="lbl" x="224" y="84" text-anchor="middle">le premier</text>
+            <line class="wire" x1="442" y1="66" x2="516" y2="66" marker-end="url(#ah-gr)"/>
+            <text class="lbl" x="479" y="58" text-anchor="middle">je m’y mets</text>
+            <line class="wire" x1="682" y1="66" x2="756" y2="66" marker-end="url(#ah-gr)"/>
+            <text class="lbl" x="719" y="58" text-anchor="middle">oui</text>
+            <line class="wire" x1="600" y1="104" x2="600" y2="166" marker-end="url(#ah-gr)"/>
+            <text class="lbl" x="608" y="138">non</text>
+            <path class="wire dash" d="M355,94 V150 H95 V96" marker-end="url(#ah-gr)"/>
+            <text class="lbl" x="225" y="168" text-anchor="middle">rendre au groupe</text>
+            <text class="lbl" x="225" y="184" text-anchor="middle">tant que pas commencé</text>
+          </svg>
+        </div>
+        <figcaption>Le premier qui fait « C’est moi » devient responsable ; sur la tablette, c’est l’enfant choisi dans « Qui es-tu ? ». La limite ne vaut que pour les enfants : un ticket à plusieurs compte pour chacun, et un parent peut la dépasser pour un enfant.</figcaption>
+      </figure>
+
+      <h3 id="process-recurrence" style="margin-top:34px">Les tâches récurrentes</h3>
+      <figure>
+        <div class="fig-scroll">
+          <svg class="flow" viewBox="0 0 960 220" role="img" aria-label="Quand la carte d'une tâche récurrente passe en Fait, l'intégration crée la carte suivante : sa date (date fixe suivante ou N jours après), qui la fait (le suivant, tous, ou le groupe) et une copie du titre, du projet, de la nature et du picto. Elle arrive en À faire ; il n'y a jamais qu'une carte ouverte.">
+            <defs><marker id="ah-re" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+            <rect class="b-a_faire" x="10" y="44" width="160" height="52" rx="10" stroke-width="1.6"/>
+            <text class="name" x="90" y="67" text-anchor="middle">Carte n</text>
+            <text class="lbl" x="90" y="85" text-anchor="middle">la seule ouverte</text>
+            <rect class="b-fait" x="250" y="44" width="150" height="52" rx="10" stroke-width="1.6"/>
+            <text class="name" x="325" y="75" text-anchor="middle">Fait</text>
+            <rect class="b-ours" x="530" y="20" width="420" height="100" rx="10" stroke-width="1.6"/>
+            <text class="name" x="550" y="44">Carte n + 1, créée par l’intégration</text>
+            <text class="lbl" x="550" y="66">quand : la date fixe suivante, ou N jours après « Fait »</text>
+            <text class="lbl" x="550" y="86">qui : le suivant (tour de rôle), tous (ensemble) ou le groupe</text>
+            <text class="lbl" x="550" y="106">copie : titre, projet, nature, picto, description</text>
+
+            <line class="wire" x1="172" y1="70" x2="246" y2="70" marker-end="url(#ah-re)"/>
+            <text class="lbl" x="209" y="62" text-anchor="middle">finie</text>
+            <line class="wire" x1="402" y1="70" x2="526" y2="70" marker-end="url(#ah-re)"/>
+            <text class="lbl" x="464" y="62" text-anchor="middle">déclenche</text>
+            <path class="wire" d="M740,122 V176 H90 V100" marker-end="url(#ah-re)"/>
+            <text class="lbl" x="415" y="196" text-anchor="middle">arrive en À faire et devient la carte ouverte</text>
+          </svg>
+        </div>
+        <figcaption>Une carte en retard le reste : la suivante n’est créée qu’une fois celle-ci finie, donc jamais de doublon. Quand la fin est atteinte (une date, ou un nombre de fois), plus aucune carte n’est créée et la règle reste visible comme terminée.</figcaption>
+      </figure>
     </section>
 
     <section id="existant">
@@ -491,6 +647,46 @@ footer .inner{padding-block:40px 40px;color:var(--muted);font-size:13px;border-t
           </tbody>
         </table>
       </div>
+      <figure>
+        <div class="fig-scroll">
+          <svg class="flow" viewBox="0 0 960 280" role="img" aria-label="Qui agit ? Un compte lié à un membre parent, ou un admin HA non lié, a les droits de parent. Le compte de la tablette passe par Qui es-tu ? puis agit avec les droits d'enfant, au nom de l'enfant choisi, et revient à personne après inactivité. Tout autre compte non lié ne peut que lire.">
+            <defs><marker id="ah-dr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+            <rect class="b-n" x="10" y="114" width="170" height="52" rx="10" stroke-width="1.4"/>
+            <text class="name" x="95" y="137" text-anchor="middle">Compte HA</text>
+            <text class="lbl" x="95" y="155" text-anchor="middle">connecté</text>
+            <line class="wire" x1="182" y1="140" x2="210" y2="140"/>
+            <line class="wire" x1="210" y1="36" x2="210" y2="246"/>
+            <line class="wire" x1="210" y1="36" x2="426" y2="36" marker-end="url(#ah-dr)"/>
+            <text class="lbl" x="222" y="28">lié à un membre parent</text>
+            <line class="wire" x1="210" y1="106" x2="426" y2="106" marker-end="url(#ah-dr)"/>
+            <text class="lbl" x="222" y="98">admin HA, non lié</text>
+            <line class="wire" x1="210" y1="176" x2="426" y2="176" marker-end="url(#ah-dr)"/>
+            <text class="lbl" x="222" y="168">compte de la tablette</text>
+            <line class="wire" x1="210" y1="246" x2="426" y2="246" marker-end="url(#ah-dr)"/>
+            <text class="lbl" x="222" y="238">autre compte, non lié</text>
+
+            <rect class="b-yes" x="430" y="14" width="180" height="44" rx="10" stroke-width="1.4"/>
+            <text class="name" x="520" y="41" text-anchor="middle">Parent</text>
+            <rect class="b-yes" x="430" y="84" width="180" height="44" rx="10" stroke-width="1.4"/>
+            <text class="name" x="520" y="111" text-anchor="middle">Parent</text>
+            <rect class="b-star" x="430" y="154" width="180" height="44" rx="10" stroke-width="1.6"/>
+            <text class="name" x="520" y="181" text-anchor="middle">« Qui es-tu ? »</text>
+            <rect class="b-no" x="430" y="224" width="180" height="44" rx="10" stroke-width="1.4"/>
+            <text class="name" x="520" y="251" text-anchor="middle">Lecture seule</text>
+            <rect class="b-a_faire" x="700" y="154" width="250" height="44" rx="10" stroke-width="1.6"/>
+            <text class="name" x="825" y="174" text-anchor="middle">Enfant choisi</text>
+            <text class="lbl" x="825" y="190" text-anchor="middle">droits d’enfant, en son nom</text>
+
+            <line class="wire" x1="612" y1="176" x2="696" y2="176" marker-end="url(#ah-dr)"/>
+            <text class="lbl" x="654" y="168" text-anchor="middle">un avatar</text>
+            <path class="wire dash" d="M825,200 V214 H560 V202" marker-end="url(#ah-dr)"/>
+            <text class="lbl" x="700" y="232" text-anchor="middle">inactivité : retour à personne</text>
+            <text class="lbl" x="620" y="41">tous les droits</text>
+            <text class="lbl" x="620" y="111">tous les droits</text>
+          </svg>
+        </div>
+        <figcaption>Qui agit ? Le rôle se déduit du compte Home Assistant connecté. Les enfants n’ont pas de compte : sur la tablette, l’enfant choisi est celui qui apparaît dans l’historique. Le Supervisor de Home Assistant ne peut que lire.</figcaption>
+      </figure>
       <p class="prose" style="margin-top:14px"><b>Comptes et tablette (tranché le 28/11/2026).</b> Seuls les parents ont un compte Home Assistant ; les enfants sont des membres sans compte, représentés par leur avatar. La tablette murale est un <em>écran partagé</em> : un compte dédié, non administrateur, déclaré dans les options de l’intégration, ou dans les Paramètres du panneau par tout parent (même réglage, mêmes règles ; repli, à confirmer : Q3 de l’analyse P1-d), qui a les droits d’un enfant. On y agit au nom de l’enfant choisi (« C’est moi ») : c’est lui qui apparaît dans l’historique. Les parents valident et modifient depuis leur téléphone. Un administrateur HA non lié à un membre est traité comme un parent ; tout autre compte non lié ne peut que lire. Tout parent gère les membres, groupes, projets et réglages, qu’il soit admin de Home Assistant ou non. La limite d’en-cours ne s’applique qu’aux enfants (3 chacun par défaut ; un ticket à deux compte pour chacun) ; un parent peut la dépasser pour un enfant.</p>
     </section>
 
@@ -528,7 +724,7 @@ automation:
       <p class="prose">Le détail, ticket par ticket, est dans le <a href="https://claude.ai/artifact/9MYj57GVxeUFBJScfjGQ4h" target="_blank" rel="noopener">suivi du projet</a>.</p>
       <ol class="roadmap">
         <li><span class="ph">P0</span><div><h3>Cadrage <small style="font-weight:500;color:var(--muted)">· presque terminé</small></h3><p>Conception, maquettes, choix de l’intégration maison, dépôt GitHub, validation en famille, environnement de test, essai des solutions existantes.</p></div></li>
-        <li><span class="ph">P1</span><div><h3>MVP <small style="font-weight:500;color:var(--muted)">· en cours</small></h3><p>Intégration, stockage, membres, groupes et projets, tickets, panneau avec les trois vues, temps réel, droits. Quatre lots : P1-a squelette et stockage (livré le 28/11/2026), P1-b droits et API temps réel (en cours), P1-c panneau et vues, P1-d fiche ticket et Paramètres.</p></div></li>
+        <li><span class="ph">P1</span><div><h3>MVP <small style="font-weight:500;color:var(--muted)">· en cours</small></h3><p>Intégration, stockage, membres, groupes et projets, tickets, panneau avec les trois vues, temps réel, droits. Quatre lots : P1-a squelette et stockage, P1-b droits et API temps réel (livrés le 28/11/2026), P1-c panneau et vues (livré le 29/11/2026), P1-d fiche ticket, Paramètres, picto et nature des tâches (en cours).</p></div></li>
         <li><span class="ph">P2</span><div><h3>Intégration Home Assistant</h3><p>Lot P2-a : entités <code>todo</code>, capteurs et calendrier. Lot P2-b : actions et événements, archivage et relances automatiques, notifications aux parents.</p></div></li>
         <li><span class="ph">P3</span><div><h3>Confort famille</h3><p>Lot P3-a : tickets récurrents avec rotation. Lot P3-b : mode enfants, boîte à idées, étoiles et envies, avatars kawaii. Lot P3-c : carte pour la tablette murale.</p></div></li>
         <li><span class="ph">P4</span><div><h3>Mise en service</h3><p>Tests, intégration continue, paquet HACS, licence MIT et passage du dépôt en public, installation sur le Home Assistant de la maison.</p></div></li>

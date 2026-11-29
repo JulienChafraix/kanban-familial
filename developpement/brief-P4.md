@@ -5,7 +5,8 @@ Lis d'abord `developpement/brief-commun.md`.
 - **Cartes du suivi :**
   - d15 : tests et intégration continue ;
   - d16 : paquet HACS et README en français ;
-  - d17 : mise en service sur le Home Assistant de la maison. C'est une carte **de l'utilisateur**, que ce lot prépare.
+  - d17 : mise en service sur le Home Assistant de la maison. C'est une carte **de l'utilisateur**, que ce lot prépare ;
+  - d20 : guide utilisateur en français et en anglais, pour toute personne qui installe l'intégration.
 - **Dépend de :** P3-c fusionné dans `main`.
 - **Branche suggérée :** `p4-mise-en-service`.
 
@@ -47,6 +48,26 @@ Lis d'abord `developpement/brief-commun.md`.
   - La partie développeur actuelle passe dans `developpement/README.md`.
 - **La licence :** ajoute un fichier `LICENSE` (MIT, décidé le 28/11/2026). L'analyste vérifie que les dépendances embarquées et les avatars sont compatibles et que leurs crédits sont repris.
 
+### Guide utilisateur en français et en anglais (d20, demandé le 29/11/2026)
+
+Le guide n'est pas pour la famille : il est pour **toute personne qui veut installer et utiliser l'intégration chez elle**. Il ne parle donc pas de notre maison et ne donne aucun vrai prénom.
+
+- **Deux versions de même contenu :** `docs/guide/guide-utilisateur.md` en français et `docs/guide/user-guide.md` en anglais, avec un lien de l'une à l'autre. Le README à la racine renvoie vers les deux.
+- **Les captures :** pars de celles prises pendant les vérifications des lots (`developpement/frontend/captures/<lot>/`). Reprends celles que l'interface finale a rendues obsolètes, sur le jeu de démonstration avec les prénoms d'exemple. Range les images dans `docs/guide/images/`, en taille raisonnable (PNG compressé ou WebP).
+  - Vérifie chaque image : aucun vrai prénom, aucun nom d'hôte ni adresse.
+  - Si l'interface n'existe qu'en français, le guide anglais garde les captures françaises et traduit les libellés à l'écran entre parenthèses. Signale-le dans ton compte rendu.
+- **Le parcours :**
+  1. Ce que fait l'intégration, en une page.
+  2. L'installation (HACS ou manuelle).
+  3. La première configuration : membres, groupes, projets, lien vers les comptes et les `person`, écran partagé.
+  4. Le quotidien : les vues, la fiche ticket, le glisser-déposer, « C'est moi », En attente.
+  5. Les enfants : le mode enfants, la tablette et « Qui es-tu ? », les idées, les tâches obligatoires et les coups de main, les étoiles et les envies.
+  6. Les tâches récurrentes.
+  7. La carte murale.
+  8. Home Assistant : les entités, les actions, les événements et les notifications, avec l'exemple du linge.
+  9. Les droits en un tableau, puis une FAQ et le dépannage.
+- **Le ton :** simple, phrases courtes, une capture par étape importante. Les schémas de la conception (`conception/conception.html`) peuvent être repris.
+
 ### Préparer le passage en public
 
 - **Auditer l'historique git complet** (toutes les branches poussées, tous les fichiers, y compris les captures d'écran) : pas de vrai prénom, d'adresse, de jeton, d'e-mail personnel ni de nom d'hôte interne.
@@ -79,4 +100,5 @@ Lis d'abord `developpement/brief-commun.md`.
 ## Ce que tu rends en plus
 
 - le rapport d'audit de l'historique, avec une demande claire à l'utilisateur pour le passage en public ;
+- le guide utilisateur en français et en anglais, avec la liste des captures reprises ;
 - la liste de ce que l'utilisateur doit faire lui-même, dans l'ordre : nom du titulaire de la licence, dépôt à passer en public, première release à autoriser, guide de mise en service à suivre.
