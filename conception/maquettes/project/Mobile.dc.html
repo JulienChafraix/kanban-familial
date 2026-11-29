@@ -38,7 +38,7 @@ a{color:#1f62c4}a:hover{color:#174a94}
             <span style="width: 36px; height: 36px; flex: none; box-sizing: border-box; border-radius: 50%; background: {{p.tint}}; border: 2px solid {{p.color}}; overflow: hidden"><img src="{{p.av}}" alt="" style="width: 100%; height: 100%; display: block"></span>
             <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
               <span style="font-size: 12px; font-weight: 700; color: {{p.kindFg}}">{{p.kind}}</span>
-              <span style="font-size: 15px; font-weight: 600; line-height: 1.3">{{p.pt}}{{p.title}}</span>
+              <span style="font-size: 15px; font-weight: 600; line-height: 1.3">{{p.pt}}{{p.title}}<sc-if value="{{p.help}}" hint-placeholder-val="{{false}}"><svg role="img" aria-label="coup de main : rapporte une étoile" width="13" height="13" viewBox="0 0 24 24" style="margin-left: 5px; vertical-align: -1px"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" stroke="#b07a00" stroke-width="2" stroke-linejoin="round" fill="#f7c234"></path></svg></sc-if></span>
             </span>
           </span>
           <span style="display: flex; gap: 8px">
@@ -64,7 +64,7 @@ a{color:#1f62c4}a:hover{color:#174a94}
       <div style="display: flex; align-items: center; gap: 12px; padding: 14px; background: #ffffff; border: 1px solid #dde3ea; border-radius: 14px; box-shadow: 0 1px 2px rgba(20, 32, 48, 0.06)">
         <a href="FicheTicket.dc.html" style="display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 0; text-decoration: none; color: #17212c">
           <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #4b5866"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{it.projColor}}"></span>{{it.proj}}</span>
-          <span style="font-size: 16px; font-weight: 600; line-height: 1.3">{{it.pt}}{{it.title}}</span>
+          <span style="font-size: 16px; font-weight: 600; line-height: 1.3">{{it.pt}}{{it.title}}<sc-if value="{{it.help}}" hint-placeholder-val="{{false}}"><svg role="img" aria-label="coup de main : rapporte une étoile" width="13" height="13" viewBox="0 0 24 24" style="margin-left: 5px; vertical-align: -1px"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" stroke="#b07a00" stroke-width="2" stroke-linejoin="round" fill="#f7c234"></path></svg></sc-if></span>
           <sc-if value="{{it.hasMeta}}" hint-placeholder-val="{{true}}"><span style="font-size: 13px; font-weight: 600; color: {{it.metaColor}}">{{it.meta}}</span></sc-if>
         </a>
         <sc-if value="{{it.canAdvance}}" hint-placeholder-val="{{true}}">
@@ -94,6 +94,9 @@ class Component extends DCLogic {
   renderVals() {
     const PIC = { 'Ranger la chambre': '🛏️', 'Liste des fournitures pour janvier': '✏️', 'Trier les jouets pour le vide-grenier': '🧸', 'Exposé sur les volcans': '🌋', 'Mettre la table': '🍽️', 'Nourrir le chat': '🐱', 'Rendre le livre à la médiathèque': '📚', 'Arroser les plantes': '🌱', 'Préparer les jeux pour la route': '🎲', 'Construire une cabane au fond du jardin': '🔨', 'Soirée jeux de société le vendredi': '🎲', 'Choisir son seau et sa pelle': '🏖️', 'Faire des châteaux de sable': '🏰', 'Faire du kayak de mer': '🛶', 'Choisir le film du vendredi': '🎬', 'Commander les chaussures de foot': '⚽', 'Réparer la fuite du lavabo': '🔧', 'Passeport de Léa': '🛂', 'Prendre rendez-vous chez le dentiste pour Inès': '🦷' };
     const pt = (t) => (PIC[t] ? PIC[t] + ' ' : ''); // picto facultatif, affiché devant le titre
+    // coups de main confiés aux enfants : petite étoile discrète après le titre
+    const HELP = {"Ranger la chambre":1,"Trier les jouets pour le vide-grenier":1,"Mettre la table":1,"Nourrir le chat":1,"Arroser les plantes":1,"Ranger les couverts":1,"Préparer les jeux pour la route":1,"Sortir les poubelles":1};
+    const hp = (t) => !!HELP[t];
     const PR = { q: ['Quotidien', '#4f46e5'], m: ['Maison', '#b45309'], v: ['Vacances', '#0891b2'], e: ['École', '#65a30d'] };
     const K = {
       L: { color: '#7e22ce', tint: '#f3e8ff', av: '/_blob/6ec911bfea1bc5cec77d078f90e59b3b' },
@@ -102,7 +105,7 @@ class Component extends DCLogic {
     const it = (title, pr, meta, o) => {
       o = o || {};
       return {
-        title: title, pt: pt(title), proj: PR[pr][0], projColor: PR[pr][1], meta: meta || '', hasMeta: !!meta,
+        title: title, pt: pt(title), help: hp(title), proj: PR[pr][0], projColor: PR[pr][1], meta: meta || '', hasMeta: !!meta,
         metaColor: o.late ? '#b0304f' : '#4b5866', canAdvance: !!o.action,
         actionShort: o.action === 'start' ? 'Go' : 'Fini', actionLabel: o.action === 'start' ? 'Commencer' : 'Marquer comme fait',
         actionColor: o.action === 'start' ? '#b56f00' : '#21804a'
@@ -115,9 +118,9 @@ class Component extends DCLogic {
       fait: [it('Poser les congés d’été', 'v', 'fait le 20 nov.')]
     };
     const PENDING = [
-      Object.assign({ id: 'cabane', kind: 'Idée de Léa', kindFg: '#5b34a3', pt: pt('Construire une cabane au fond du jardin'), title: 'Construire une cabane au fond du jardin', yesLabel: 'Valider', noLabel: 'Écarter' }, K.L),
-      Object.assign({ id: 'jeux', kind: 'Idée d’Inès', kindFg: '#5b34a3', pt: pt('Soirée jeux de société le vendredi'), title: 'Soirée jeux de société le vendredi', yesLabel: 'Valider', noLabel: 'Écarter' }, K.I),
-      Object.assign({ id: 'film', kind: 'Envie de Léa · 5 étoiles', kindFg: '#7a5600', pt: pt('Choisir le film du vendredi'), title: 'Choisir le film du vendredi', yesLabel: 'Oui', noLabel: 'Pas maintenant' }, K.L)
+      Object.assign({ id: 'cabane', kind: 'Idée de Léa', kindFg: '#5b34a3', pt: pt('Construire une cabane au fond du jardin'), help: hp('Construire une cabane au fond du jardin'), title: 'Construire une cabane au fond du jardin', yesLabel: 'Valider', noLabel: 'Écarter' }, K.L),
+      Object.assign({ id: 'jeux', kind: 'Idée d’Inès', kindFg: '#5b34a3', pt: pt('Soirée jeux de société le vendredi'), help: hp('Soirée jeux de société le vendredi'), title: 'Soirée jeux de société le vendredi', yesLabel: 'Valider', noLabel: 'Écarter' }, K.I),
+      Object.assign({ id: 'film', kind: 'Envie de Léa · 5 étoiles', kindFg: '#7a5600', pt: pt('Choisir le film du vendredi'), help: hp('Choisir le film du vendredi'), title: 'Choisir le film du vendredi', yesLabel: 'Oui', noLabel: 'Pas maintenant' }, K.L)
     ];
     const s = this.state;
     const close = (id) => { const d = Object.assign({}, this.state.done); d[id] = true; this.setState({ done: d }); };

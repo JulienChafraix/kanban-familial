@@ -15,7 +15,7 @@ a{color:#1f62c4}a:hover{color:#174a94}
 .filled::placeholder{color:#17212c;opacity:1}
 </style>
 </helmet>
-<div style="width: 760px; height: 1240px; box-sizing: border-box; padding: 32px; background: #5d6875; font-family: Figtree, 'Segoe UI', system-ui, sans-serif; color: #17212c; display: flex; align-items: flex-start; justify-content: center">
+<div style="width: 760px; height: 1340px; box-sizing: border-box; padding: 32px; background: #5d6875; font-family: Figtree, 'Segoe UI', system-ui, sans-serif; color: #17212c; display: flex; align-items: flex-start; justify-content: center">
   <form aria-labelledby="fr-titre" style="width: 100%; background: #ffffff; border-radius: 18px; box-shadow: 0 24px 60px rgba(10, 20, 35, 0.35); display: flex; flex-direction: column">
     <div style="display: flex; align-items: center; gap: 12px; padding: 20px 24px 8px">
       <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #4b5866"><span style="width: 9px; height: 9px; border-radius: 50%; background: #4f46e5"></span>Quotidien</span>
@@ -56,6 +56,19 @@ a{color:#1f62c4}a:hover{color:#174a94}
           <label for="fr-heure" style="font-size: 13px; font-weight: 600; color: #4b5866">À faire avant</label>
           <input id="fr-heure" class="filled" placeholder="20 h" style="font: inherit; font-size: 15px; border: 1px solid #d7dde5; border-radius: 9px; padding: 9px 11px">
         </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <span id="fr-lbl-nature" style="font-size: 13px; font-weight: 600; color: #4b5866">Nature</span>
+        <div role="radiogroup" aria-labelledby="fr-lbl-nature" style="display: inline-flex; align-self: flex-start; gap: 4px; padding: 3px; background: #eef1f5; border-radius: 10px">
+            <sc-for list="{{natures}}" as="nt" hint-placeholder-count="2">
+              <button type="button" role="radio" aria-checked="{{nt.checked}}" onClick="{{nt.pick}}" style="display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 12px; border: 0; border-radius: 8px; background: {{nt.bg}}; font: inherit; font-size: 14px; font-weight: {{nt.weight}}; color: {{nt.fg}}; box-shadow: {{nt.shadow}}; cursor: pointer">
+                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="{{nt.icon}}" stroke="{{nt.stroke}}" stroke-width="{{nt.sw}}" stroke-linecap="round" stroke-linejoin="round" fill="{{nt.fill}}"></path></svg>
+                {{nt.label}}
+              </button>
+            </sc-for>
+          </div>
+        <span style="font-size: 12px; color: #566373">Comme le picto, la nature du modèle est transmise à chaque carte : ici, chaque fois que les poubelles sont sorties, l’enfant gagne une étoile.</span>
       </div>
 
       <section aria-labelledby="fr-lbl-rep" style="display: flex; flex-direction: column; gap: 16px; padding: 16px; border-radius: 14px; background: #f1f5fb; border: 1px solid #d5e0ee">
@@ -159,11 +172,11 @@ a{color:#1f62c4}a:hover{color:#174a94}
   </form>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":760,"height":1240}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":760,"height":1340}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { freq: 'semaine', interval: 1, days: { 0: true, 3: true }, base: 'prevu', who: 'tour' };
+    this.state = { freq: 'semaine', interval: 1, days: { 0: true, 3: true }, base: 'prevu', who: 'tour', nature: 'coup_de_main' };
   }
   renderVals() {
     const s = this.state;
@@ -254,7 +267,17 @@ class Component extends DCLogic {
       rule = 'Exemple : finie le lun. 30 nov., elle revient le ' + fmt(back) + '.';
     }
 
+    const natures = (cur, pick) => [
+      { id: 'obligatoire', label: 'Obligatoire', icon: 'M8 3h8M9 3v6l-3 4h12l-3-4V3M12 13v8', fill: 'none', stroke: 'currentColor', sw: '2' },
+      { id: 'coup_de_main', label: 'Coup de main', icon: 'M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z', fill: '#f7c234', stroke: '#b07a00', sw: '1.6' }
+    ].map((n) => Object.assign(n, {
+      checked: n.id === cur ? 'true' : 'false', bg: n.id === cur ? '#ffffff' : 'transparent',
+      fg: n.id === cur ? '#17212c' : '#4b5866', weight: n.id === cur ? '700' : '600',
+      shadow: n.id === cur ? '0 1px 2px rgba(20, 32, 48, 0.12)' : 'none',
+      pick: () => pick(n.id)
+    }));
     return {
+      natures: natures(s.nature, (id) => this.setState({ nature: id })),
       people: people, freqs: freqs, bases: bases, days: days, whos: whos,
       repeats: repeats,
       showDays: s.freq === 'semaine' && fixed,

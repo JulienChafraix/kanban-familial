@@ -15,7 +15,7 @@ a{color:#1f62c4}a:hover{color:#174a94}
 .filled::placeholder{color:#17212c;opacity:1}
 </style>
 </helmet>
-<div style="width: 760px; height: 1100px; box-sizing: border-box; padding: 32px; background: #5d6875; font-family: Figtree, 'Segoe UI', system-ui, sans-serif; color: #17212c; display: flex; align-items: flex-start; justify-content: center">
+<div style="width: 760px; height: 1220px; box-sizing: border-box; padding: 32px; background: #5d6875; font-family: Figtree, 'Segoe UI', system-ui, sans-serif; color: #17212c; display: flex; align-items: flex-start; justify-content: center">
   <form aria-labelledby="fiche-titre" style="width: 100%; background: #ffffff; border-radius: 18px; box-shadow: 0 24px 60px rgba(10, 20, 35, 0.35); display: flex; flex-direction: column">
     <div style="display: flex; align-items: center; gap: 12px; padding: 20px 24px 8px">
       <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #4b5866"><span style="width: 9px; height: 9px; border-radius: 50%; background: #b45309"></span>Maison</span>
@@ -87,6 +87,31 @@ a{color:#1f62c4}a:hover{color:#174a94}
       </div>
 
       <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <span id="lbl-nature" style="font-size: 13px; font-weight: 600; color: #4b5866">Nature <span style="font-weight: 500; color: #566373">· seul un coup de main rapporte une étoile à l’enfant qui le finit</span></span>
+          <button type="button" aria-pressed="{{asKid}}" onClick="{{toggleKid}}" style="margin-left: auto; min-height: 30px; padding: 0 10px; border-radius: 99px; border: 1px solid #d7dde5; background: #ffffff; font: inherit; font-size: 12px; font-weight: 600; color: #3d4955; cursor: pointer">{{kidBtn}}</button>
+        </div>
+        <sc-if value="{{natureEdit}}" hint-placeholder-val="{{true}}">
+          <div role="radiogroup" aria-labelledby="lbl-nature" style="display: inline-flex; align-self: flex-start; gap: 4px; padding: 3px; background: #eef1f5; border-radius: 10px">
+            <sc-for list="{{natures}}" as="nt" hint-placeholder-count="2">
+              <button type="button" role="radio" aria-checked="{{nt.checked}}" onClick="{{nt.pick}}" style="display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 12px; border: 0; border-radius: 8px; background: {{nt.bg}}; font: inherit; font-size: 14px; font-weight: {{nt.weight}}; color: {{nt.fg}}; box-shadow: {{nt.shadow}}; cursor: pointer">
+                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="{{nt.icon}}" stroke="{{nt.stroke}}" stroke-width="{{nt.sw}}" stroke-linecap="round" stroke-linejoin="round" fill="{{nt.fill}}"></path></svg>
+                {{nt.label}}
+              </button>
+            </sc-for>
+          </div>
+          <span style="font-size: 12px; color: #566373">Prérempli avec celle du projet (Maison : coup de main). Réservé aux parents.</span>
+        </sc-if>
+        <sc-if value="{{natureRead}}" hint-placeholder-val="{{false}}">
+          <span style="align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 12px; border-radius: 10px; background: #f3f5f8; font-size: 14px; font-weight: 700; color: #17212c">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="{{natureNow.icon}}" stroke="{{natureNow.stroke}}" stroke-width="{{natureNow.sw}}" stroke-linecap="round" stroke-linejoin="round" fill="{{natureNow.fill}}"></path></svg>
+            {{natureNow.label}}
+            <span style="font-size: 12px; font-weight: 600; color: #566373">· choisi par un parent</span>
+          </span>
+        </sc-if>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px">
         <span id="lbl-picto" style="font-size: 13px; font-weight: 600; color: #4b5866">Picto <span style="font-weight: 500; color: #566373">· facultatif : à côté du titre sur les cartes, en grand en mode enfants</span></span>
         <div role="radiogroup" aria-labelledby="lbl-picto" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
           <sc-for list="{{pictos}}" as="pc" hint-placeholder-count="8">
@@ -133,11 +158,11 @@ a{color:#1f62c4}a:hover{color:#174a94}
   </form>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":760,"height":1100}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":760,"height":1220}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { status: 'en_attente', assigned: { M: true }, picto: '🔧' };
+    this.state = { status: 'en_attente', assigned: { M: true }, picto: '🔧', nature: 'coup_de_main', asKid: false };
   }
   renderVals() {
     const st = this.state.status;
@@ -160,6 +185,17 @@ class Component extends DCLogic {
       pressed: a[p.k] ? 'true' : 'false', bd: a[p.k] ? '#1f62c4' : '#d7dde5', bg: a[p.k] ? '#e1ebfa' : '#ffffff',
       toggle: () => { const n = Object.assign({}, this.state.assigned); n[p.k] = !n[p.k]; this.setState({ assigned: n }); }
     }));
+    const natures = (cur, pick) => [
+      { id: 'obligatoire', label: 'Obligatoire', icon: 'M8 3h8M9 3v6l-3 4h12l-3-4V3M12 13v8', fill: 'none', stroke: 'currentColor', sw: '2' },
+      { id: 'coup_de_main', label: 'Coup de main', icon: 'M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z', fill: '#f7c234', stroke: '#b07a00', sw: '1.6' }
+    ].map((n) => Object.assign(n, {
+      checked: n.id === cur ? 'true' : 'false', bg: n.id === cur ? '#ffffff' : 'transparent',
+      fg: n.id === cur ? '#17212c' : '#4b5866', weight: n.id === cur ? '700' : '600',
+      shadow: n.id === cur ? '0 1px 2px rgba(20, 32, 48, 0.12)' : 'none',
+      pick: () => pick(n.id)
+    }));
+    const nats = natures(this.state.nature, (id) => this.setState({ nature: id }));
+    const kid = this.state.asKid;
     const PICTOS = [
       { e: '🔧', label: 'Bricolage' }, { e: '🧸', label: 'Jouets' }, { e: '🪥', label: 'Dents' }, { e: '🛏️', label: 'Chambre' },
       { e: '🍽️', label: 'Repas' }, { e: '🧺', label: 'Linge' }, { e: '📚', label: 'Livres' }, { e: '🛒', label: 'Courses' }
@@ -173,7 +209,10 @@ class Component extends DCLogic {
       });
     });
     const none = { checked: cur ? 'false' : 'true', bd: cur ? '#d7dde5' : '#1f62c4', bg: cur ? '#ffffff' : '#e1ebfa', pick: () => this.setState({ picto: '' }) };
-    return { statuses: statuses, people: people, pictos: pictos, none: none, hasPicto: !!cur, pictoNow: cur, waiting: st === 'en_attente' };
+    return { natures: nats, natureNow: nats.filter((n) => n.checked === 'true')[0], natureEdit: !kid, natureRead: kid,
+      asKid: kid ? 'true' : 'false', kidBtn: kid ? 'Vue d’un enfant · revenir' : 'Voir comme un enfant',
+      toggleKid: () => this.setState({ asKid: !this.state.asKid }),
+      statuses: statuses, people: people, pictos: pictos, none: none, hasPicto: !!cur, pictoNow: cur, waiting: st === 'en_attente' };
   }
 }
 </script>

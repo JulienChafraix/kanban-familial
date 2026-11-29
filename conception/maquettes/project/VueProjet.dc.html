@@ -97,7 +97,7 @@ a{color:#1f62c4}a:hover{color:#174a94}
               <div style="display: flex; flex-direction: column; gap: 6px; min-height: 44px">
                 <sc-for list="{{cell.items}}" as="it" hint-placeholder-count="1">
                   <a href="FicheTicket.dc.html" style="display: flex; flex-direction: column; gap: 6px; padding: 10px; background: #ffffff; border: 1px {{it.borderStyle}} {{it.borderColor}}; border-radius: 10px; text-decoration: none; color: #17212c; box-shadow: 0 1px 2px rgba(20, 32, 48, 0.06)">
-                    <span style="font-size: 14px; font-weight: 600; line-height: 1.35">{{it.pt}}{{it.title}}</span>
+                    <span style="font-size: 14px; font-weight: 600; line-height: 1.35">{{it.pt}}{{it.title}}<sc-if value="{{it.help}}" hint-placeholder-val="{{false}}"><svg role="img" aria-label="coup de main : rapporte une étoile" width="13" height="13" viewBox="0 0 24 24" style="margin-left: 5px; vertical-align: -1px"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" stroke="#b07a00" stroke-width="2" stroke-linejoin="round" fill="#f7c234"></path></svg></sc-if></span>
                     <sc-if value="{{it.hasMeta}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px; font-weight: 600; color: {{it.metaColor}}">{{it.meta}}</span></sc-if>
                   </a>
                 </sc-for>
@@ -115,8 +115,11 @@ class Component extends DCLogic {
   renderVals() {
     const PIC = { 'Ranger la chambre': '🛏️', 'Liste des fournitures pour janvier': '✏️', 'Trier les jouets pour le vide-grenier': '🧸', 'Exposé sur les volcans': '🌋', 'Mettre la table': '🍽️', 'Nourrir le chat': '🐱', 'Rendre le livre à la médiathèque': '📚', 'Arroser les plantes': '🌱', 'Préparer les jeux pour la route': '🎲', 'Construire une cabane au fond du jardin': '🔨', 'Soirée jeux de société le vendredi': '🎲', 'Choisir son seau et sa pelle': '🏖️', 'Faire des châteaux de sable': '🏰', 'Faire du kayak de mer': '🛶', 'Choisir le film du vendredi': '🎬', 'Commander les chaussures de foot': '⚽', 'Réparer la fuite du lavabo': '🔧', 'Passeport de Léa': '🛂', 'Prendre rendez-vous chez le dentiste pour Inès': '🦷' };
     const pt = (t) => (PIC[t] ? PIC[t] + ' ' : ''); // picto facultatif, affiché devant le titre
+    // coups de main confiés aux enfants : petite étoile discrète après le titre
+    const HELP = {"Ranger la chambre":1,"Trier les jouets pour le vide-grenier":1,"Mettre la table":1,"Nourrir le chat":1,"Arroser les plantes":1,"Ranger les couverts":1,"Préparer les jeux pour la route":1,"Sortir les poubelles":1};
+    const hp = (t) => !!HELP[t];
     const it = (title, meta, kind) => ({
-      title: title, pt: pt(title), meta: meta || '', hasMeta: !!meta,
+      title: title, pt: pt(title), help: hp(title), meta: meta || '', hasMeta: !!meta,
       metaColor: kind === 'wait' ? '#b0304f' : (kind === 'late' ? '#b0304f' : '#4b5866'),
       borderStyle: kind === 'idea' || kind === 'group' ? 'dashed' : 'solid',
       borderColor: kind === 'idea' ? '#a993d9' : (kind === 'group' ? '#8d99a6' : '#dde3ea')

@@ -44,7 +44,7 @@ a{color:#1f62c4}a:hover{color:#174a94}
         {{stars}}
       </a>
       <sc-if value="{{cheer}}" hint-placeholder-val="{{false}}">
-        <span style="padding: 8px 14px; border-radius: 16px; background: #1f7a45; color: #ffffff; font-size: 17px; font-weight: 800">Bravo ! +1 étoile</span>
+        <span style="padding: 8px 14px; border-radius: 16px; background: #1f7a45; color: #ffffff; font-size: 17px; font-weight: 800">{{cheerText}}</span>
       </sc-if>
       <span style="flex: 1"></span>
       <a href="IdeeEnfant.dc.html" style="display: inline-flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 22px; border-radius: 99px; background: #6d3fc0; color: #ffffff; font-weight: 800; font-size: 18px; text-decoration: none; box-shadow: 0 4px 0 #4a2a86">
@@ -73,13 +73,14 @@ a{color:#1f62c4}a:hover{color:#174a94}
         </sc-if>
         <sc-for list="{{tiles}}" as="it" hint-placeholder-count="3">
           <div style="display: flex; align-items: center; gap: 14px; padding: 12px 12px 12px 14px; background: #ffffff; border: 2px solid {{it.border}}; border-radius: 22px; box-shadow: 0 3px 0 rgba(27, 36, 51, 0.10)">
-            <span aria-hidden="true" style="width: 68px; height: 68px; flex: none; border-radius: 18px; background: {{it.tint}}; display: grid; place-items: center; font-size: 42px; line-height: 1">{{it.pic}}</span>
+            <span style="position: relative; flex: none; display: flex"><span aria-hidden="true" style="width: 68px; height: 68px; flex: none; border-radius: 18px; background: {{it.tint}}; display: grid; place-items: center; font-size: 42px; line-height: 1">{{it.pic}}</span><sc-if value="{{it.isHelp}}" hint-placeholder-val="{{true}}"><span role="img" aria-label="Coup de main : rapporte une étoile" style="position: absolute; top: -9px; right: -9px; width: 32px; height: 32px; box-sizing: border-box; border-radius: 50%; background: #ffffff; border: 2px solid #f1d36b; display: grid; place-items: center; box-shadow: 0 2px 0 rgba(27, 36, 51, 0.12)"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" stroke="#b07a00" stroke-width="1.6" stroke-linejoin="round" fill="#f7c234"></path></svg></span></sc-if></span>
             <span style="display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 0">
               <span style="font-size: 19px; font-weight: 800; line-height: 1.2">{{it.title}}</span>
               <span style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 99px; background: {{it.metaBg}}; color: {{it.metaFg}}; font-size: 14px; font-weight: 800">
                 <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="{{it.stateIcon}}" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="{{it.stateFill}}"></path></svg>
                 {{it.meta}}
               </span>
+              <sc-if value="{{it.isMust}}" hint-placeholder-val="{{false}}"><span style="align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 99px; background: #e3edf9; color: #24476e; font-size: 14px; font-weight: 800"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8M9 3v6l-3 4h12l-3-4V3M12 13v8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>à faire quand même</span></sc-if>
             </span>
             <sc-if value="{{it.canGive}}" hint-placeholder-val="{{false}}">
               <button type="button" onClick="{{it.give}}" aria-label="Pas moi : rendre la tâche au groupe" style="flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 60px; padding: 0 14px; border-radius: 18px; border: 2px solid #c9b46a; background: #fffaf0; color: #6b5310; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer">
@@ -96,7 +97,7 @@ a{color:#1f62c4}a:hover{color:#174a94}
         <div style="margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 18px; background: rgba(255, 255, 255, 0.7)">
           <span style="font-size: 15px; font-weight: 800; color: #1a6b3c">Fini :</span>
           <sc-for list="{{done}}" as="d" hint-placeholder-count="2">
-            <span title="{{d.title}}" role="img" aria-label="Fini : {{d.title}}" style="width: 44px; height: 44px; border-radius: 12px; background: #d8f1e0; display: grid; place-items: center; font-size: 26px; line-height: 1">{{d.pic}}</span>
+            <span style="position: relative; flex: none; display: flex"><span title="{{d.title}}" role="img" aria-label="Fini : {{d.title}}" style="width: 44px; height: 44px; border-radius: 12px; background: #d8f1e0; display: grid; place-items: center; font-size: 26px; line-height: 1">{{d.pic}}</span><sc-if value="{{d.isHelp}}" hint-placeholder-val="{{true}}"><span role="img" aria-label="Coup de main : rapporte une étoile" style="position: absolute; top: -7px; right: -7px; width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; background: #ffffff; border: 2px solid #f1d36b; display: grid; place-items: center; box-shadow: 0 2px 0 rgba(27, 36, 51, 0.12)"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" stroke="#b07a00" stroke-width="1.6" stroke-linejoin="round" fill="#f7c234"></path></svg></span></sc-if></span>
           </sc-for>
           <span style="flex: 1"></span>
           <sc-if value="{{hasIdeas}}" hint-placeholder-val="{{true}}">
@@ -116,10 +117,12 @@ a{color:#1f62c4}a:hover{color:#174a94}
         <sc-for list="{{pool}}" as="g" hint-placeholder-count="2">
           <div style="display: flex; flex-direction: column; gap: 10px; padding: 12px; background: #ffffff; border: 2px solid #ead68a; border-radius: 20px; box-shadow: 0 3px 0 #ead68a">
             <span style="display: flex; align-items: center; gap: 12px">
-              <span aria-hidden="true" style="width: 60px; height: 60px; flex: none; border-radius: 16px; background: {{g.tint}}; display: grid; place-items: center; font-size: 36px; line-height: 1">{{g.pic}}</span>
+              <span style="position: relative; flex: none; display: flex"><span aria-hidden="true" style="width: 60px; height: 60px; flex: none; border-radius: 16px; background: {{g.tint}}; display: grid; place-items: center; font-size: 36px; line-height: 1">{{g.pic}}</span><sc-if value="{{g.isHelp}}" hint-placeholder-val="{{true}}"><span role="img" aria-label="Coup de main : rapporte une étoile" style="position: absolute; top: -9px; right: -9px; width: 34px; height: 34px; box-sizing: border-box; border-radius: 50%; background: #ffffff; border: 2px solid #f1d36b; display: grid; place-items: center; box-shadow: 0 2px 0 rgba(27, 36, 51, 0.12)"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" stroke="#b07a00" stroke-width="1.6" stroke-linejoin="round" fill="#f7c234"></path></svg></span></sc-if></span>
               <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
                 <span style="font-size: 18px; font-weight: 800; line-height: 1.2">{{g.title}}</span>
                 <span style="font-size: 14px; font-weight: 800; color: #5b6b7d">{{g.due}}</span>
+                <sc-if value="{{g.isHelp}}" hint-placeholder-val="{{true}}"><span style="align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 99px; background: #fff3c4; color: #5c4400; font-size: 14px; font-weight: 800"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" stroke="#b07a00" stroke-width="1.6" stroke-linejoin="round" fill="#f7c234"></path></svg>+1 étoile</span></sc-if>
+                <sc-if value="{{g.isMust}}" hint-placeholder-val="{{false}}"><span style="align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 99px; background: #e3edf9; color: #24476e; font-size: 14px; font-weight: 800"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8M9 3v6l-3 4h12l-3-4V3M12 13v8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>à faire quand même</span></sc-if>
               </span>
             </span>
             <button type="button" onClick="{{g.take}}" style="display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; border-radius: 16px; border: 3px solid {{who.color}}; background: {{who.tint}}; font: inherit; font-size: 18px; font-weight: 800; color: #1b2433; cursor: pointer">
@@ -130,7 +133,7 @@ a{color:#1f62c4}a:hover{color:#174a94}
         </sc-for>
       </section>
     </div>
-    <span style="font-size: 14px; font-weight: 700; color: #4b5d70">Sans toucher l’écran un moment, la tablette revient à « Qui es-tu ? ». « Pas moi » rend au groupe une tâche prise par erreur, tant qu’elle n’est pas commencée.</span>
+    <span style="font-size: 14px; font-weight: 700; color: #4b5d70">Sans toucher l’écran un moment, la tablette revient à « Qui es-tu ? ». « Pas moi » rend au groupe une tâche prise par erreur, tant qu’elle n’est pas commencée. L’étoile sur une carte : un coup de main, qui rapporte une étoile.</span>
   </sc-if>
 </div>
 </x-dc>
@@ -142,12 +145,12 @@ class Component extends DCLogic {
       who: '',
       t: {
         cabane: { kid: 'L', col: 'idee' }, volcans: { kid: 'L', col: 'encours' }, jouetsL: { kid: 'L', col: 'encours' },
-        fournitures: { kid: 'L', col: 'afaire' }, chat: { kid: 'L', col: 'fait' },
+        fournitures: { kid: 'L', col: 'afaire' }, piano: { kid: 'L', col: 'afaire' }, chat: { kid: 'L', col: 'fait' },
         jeux: { kid: 'I', col: 'idee' }, jouetsI: { kid: 'I', col: 'encours' }, plante: { kid: 'I', col: 'afaire' }, table: { kid: 'I', col: 'fait' },
         chambre: { kid: '', col: 'pool' }, couverts: { kid: '', col: 'pool' }, route: { kid: '', col: 'pool' }
       },
       stars: { L: 9, I: 4 },
-      cheer: false
+      cheer: false, cheerStar: false
     };
   }
   renderVals() {
@@ -168,6 +171,7 @@ class Component extends DCLogic {
       volcans: ['Exposé sur les volcans', '🌋', 'e', 'pour demain !', true],
       jouetsL: ['Trier les jouets', '🧸', 'm', 'avec Inès'],
       fournitures: ['Liste des fournitures', '✏️', 'e', 'avant le 5 janvier'],
+      piano: ['Jouer du piano 10 minutes', '🎹', 'q', 'chaque jour'],
       chat: ['Nourrir le chat', '🐱', 'q', ''],
       jeux: ['Soirée jeux de société', '🎲', 'q', ''],
       jouetsI: ['Trier les jouets', '🧸', 'm', 'avec Léa'],
@@ -177,14 +181,18 @@ class Component extends DCLogic {
       couverts: ['Ranger les couverts', '🍴', 'q', 'ce soir', false, true],
       route: ['Préparer les jeux pour la route', '🎲', 'v', 'en juillet', false, true]
     };
+    // nature : coup de main (rapporte une étoile) ou obligatoire
+    const HELP = { jouetsL: 1, jouetsI: 1, chat: 1, plante: 1, table: 1, chambre: 1, couverts: 1, route: 1 };
+    const MUST = { volcans: 1, fournitures: 1, piano: 1 };
     const LIMIT = 3;
     const s = this.state;
     const move = (id, to, kid) => {
       const t = Object.assign({}, this.state.t);
       t[id] = { kid: kid === undefined ? t[id].kid : kid, col: to };
       const stars = Object.assign({}, this.state.stars);
-      if (to === 'fait') stars[t[id].kid] = stars[t[id].kid] + 1;
-      this.setState({ t: t, stars: stars, cheer: to === 'fait' });
+      const help = !!HELP[id];
+      if (to === 'fait' && help) stars[t[id].kid] = stars[t[id].kid] + 1;
+      this.setState({ t: t, stars: stars, cheer: to === 'fait', cheerStar: help });
     };
     const ids = (kid, col) => Object.keys(s.t).filter((id) => s.t[id].kid === kid && s.t[id].col === col);
     const kids = [K.L, K.I].map((k) => {
@@ -195,7 +203,7 @@ class Component extends DCLogic {
       });
     });
     const base = { nobody: !s.who, somebody: !!s.who, kids: kids, leave: () => this.setState({ who: '', cheer: false }) };
-    if (!s.who) return Object.assign(base, { who: K.L, tiles: [], done: [], pool: [], slots: [], stars: '', starLabel: '', cheer: false, noTiles: false, wipLabel: '', wipText: '', hasIdeas: false, ideas: '', poolEmpty: false });
+    if (!s.who) return Object.assign(base, { who: K.L, tiles: [], done: [], pool: [], slots: [], stars: '', starLabel: '', cheer: false, cheerText: '', noTiles: false, wipLabel: '', wipText: '', hasIdeas: false, ideas: '', poolEmpty: false });
 
     const who = K[s.who];
     const wip = ids(s.who, 'encours').length;
@@ -206,6 +214,7 @@ class Component extends DCLogic {
       const blocked = !doing && wip >= LIMIT;
       return {
         title: d[0], pic: d[1], tint: PR[d[2]].tint,
+        isHelp: !!HELP[id], isMust: !!MUST[id],
         meta: doing ? (d[3] ? 'Je m’y mets · ' + d[3] : 'Je m’y mets') : (d[3] ? 'À faire · ' + d[3] : 'À faire'),
         stateIcon: doing ? PLAY : CLOCK, stateFill: doing ? 'currentColor' : 'none',
         metaBg: late ? '#ffe6cc' : (doing ? '#fbecd2' : '#eef3f8'), metaFg: late ? '#8a3d00' : (doing ? '#7a4800' : '#33475e'),
@@ -224,14 +233,15 @@ class Component extends DCLogic {
     return Object.assign(base, {
       who: who,
       stars: String(s.stars[s.who]), starLabel: s.stars[s.who] + ' étoiles : voir mes étoiles',
-      cheer: s.cheer,
+      cheer: s.cheer, cheerText: s.cheerStar ? 'Bravo ! +1 étoile' : 'Bravo, c’est fait !',
       tiles: tiles, noTiles: tiles.length === 0,
-      done: ids(s.who, 'fait').map((id) => ({ title: T[id][0], pic: T[id][1] })),
+      done: ids(s.who, 'fait').map((id) => ({ title: T[id][0], pic: T[id][1], isHelp: !!HELP[id] })),
       slots: [0, 1, 2].map((i) => ({ bg: i < wip ? who.color : '#ffffff' })),
       wipLabel: wip + ' en cours sur ' + LIMIT, wipText: wip + '/' + LIMIT,
       hasIdeas: nIdeas > 0, ideas: nIdeas + (nIdeas > 1 ? ' idées attendent le oui' : ' idée attend le oui'),
       pool: poolIds.map((id) => ({
         title: T[id][0], due: T[id][3], pic: T[id][1], tint: PR[T[id][2]].tint,
+        isHelp: !!HELP[id], isMust: !!MUST[id],
         take: () => move(id, 'afaire', s.who)
       })),
       poolEmpty: poolIds.length === 0
