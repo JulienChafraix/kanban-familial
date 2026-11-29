@@ -994,7 +994,7 @@ export class KanbanFamilialPanel extends LitElement {
         .courante=${this._courante}
         .etatClient=${this._etatClient}
         .etroit=${etroit}
-        .menuVues=${!ecran}
+        .menuVues=${!ecran && !parametres}
         .enfant=${enfant}
         .ecran=${ecran}
         .surOnglet=${(c: ChoixVue) => this._choisirOnglet(c)}

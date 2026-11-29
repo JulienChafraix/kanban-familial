@@ -1609,6 +1609,9 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     padding: 8px 0;
     border-top: 1px solid var(--kf-bordure);
   }
+  .ligne-param > button:last-child {
+    margin-left: auto;
+  }
   .nom-param {
     flex: 1;
     min-width: 120px;
@@ -3549,7 +3552,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         .courante=${this._courante}
         .etatClient=${this._etatClient}
         .etroit=${e}
-        .menuVues=${!a}
+        .menuVues=${!a&&!u}
         .enfant=${o}
         .ecran=${a}
         .surOnglet=${e=>this._choisirOnglet(e)}

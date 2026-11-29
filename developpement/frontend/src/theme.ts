@@ -1621,6 +1621,9 @@ export const styles = css`
     padding: 8px 0;
     border-top: 1px solid var(--kf-bordure);
   }
+  .ligne-param > button:last-child {
+    margin-left: auto;
+  }
   .nom-param {
     flex: 1;
     min-width: 120px;
