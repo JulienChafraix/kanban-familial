@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from datetime import date, datetime, time, timedelta, tzinfo
+from datetime import UTC, date, datetime, time, timedelta, tzinfo
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.calendar import CalendarEvent
@@ -332,7 +332,9 @@ def evenements(manager: KanbanManager, fuseau: tzinfo) -> list[CalendarEvent]:
         debut = echeance_locale(ticket.echeance, fuseau)
         fin: date | datetime
         if isinstance(debut, datetime):
-            fin = debut + DUREE_ECHEANCE
+            # Durée réelle (en UTC) : le jour du changement d'heure, l'heure
+            # murale ajoutée à une heure inexistante finirait avant le début.
+            fin = (debut.astimezone(UTC) + DUREE_ECHEANCE).astimezone(fuseau)
         else:
             fin = debut + timedelta(days=1)
         projet = manager.projet(ticket.projet)

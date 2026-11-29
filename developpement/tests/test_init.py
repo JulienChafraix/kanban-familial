@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 from homeassistant.config_entries import ConfigEntryState, OperationNotAllowed
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 import pytest
 
 from custom_components.kanban_familial import manager as manager_module
@@ -237,3 +238,61 @@ async def test_dechargement_ne_bloque_pas_indefiniment(
         await creation
 
     assert "enfant_1" in hass_storage[STORAGE_KEY]["data"]["membres"]
+
+
+# ---------------------------------------------------------------------------
+# P2-a : plateformes des entités (CA17)
+# ---------------------------------------------------------------------------
+
+
+async def test_plateformes_chargees(
+    hass: HomeAssistant, entree_chargee: MockConfigEntry
+) -> None:
+    """CA17 : todo, sensor et calendar sont chargés pour l'entrée."""
+    entites = er.async_entries_for_config_entry(
+        er.async_get(hass), entree_chargee.entry_id
+    )
+    assert {e.domain for e in entites} == {"todo", "calendar"}  # aucun membre
+    assert {"todo", "sensor", "calendar"} <= hass.config.components
+    assert hass.states.get("calendar.kanban_echeances") is not None
+    assert hass.states.get("todo.kanban_maison") is not None
+
+
+async def test_plateformes_dechargees_d_abord(
+    hass: HomeAssistant, entree_chargee: MockConfigEntry
+) -> None:
+    """CA17 : les plateformes sont déchargées avant la fermeture du gestionnaire."""
+    manager: KanbanManager = entree_chargee.runtime_data
+    ordre: list[str] = []
+    originale = hass.config_entries.async_unload_platforms
+
+    async def decharger(entree: Any, plateformes: Any) -> bool:
+        ordre.append(f"plateformes:{manager.nb_ecouteurs}")
+        return await originale(entree, plateformes)
+
+    with patch.object(hass.config_entries, "async_unload_platforms", decharger):
+        assert await hass.config_entries.async_unload(entree_chargee.entry_id)
+    # Le relais écoutait encore au moment du déchargement des plateformes.
+    assert ordre == ["plateformes:1"]
+    assert manager.nb_ecouteurs == 0
+
+
+async def test_echec_du_dechargement_des_plateformes(
+    hass: HomeAssistant, entree_chargee: MockConfigEntry
+) -> None:
+    """CA17 : si les plateformes refusent, False sans fermer le gestionnaire."""
+    manager: KanbanManager = entree_chargee.runtime_data
+    fins: list[bool] = []
+    manager.ecouter(lambda _p: None, lambda: fins.append(True))
+
+    async def refuser(_entree: Any, _plateformes: Any) -> bool:
+        return False
+
+    with patch.object(hass.config_entries, "async_unload_platforms", refuser):
+        assert not await hass.config_entries.async_unload(entree_chargee.entry_id)
+    assert fins == []
+    assert manager.nb_ecouteurs == 2
+    assert entree_chargee.state is ConfigEntryState.FAILED_UNLOAD
+    # Le relais n'est pas arrêté : il faudra redémarrer HA (comme P1-b).
+    relais = hass.data[f"{DOMAIN}_relais"]
+    relais.arreter()

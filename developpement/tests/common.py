@@ -6,7 +6,8 @@ from collections import defaultdict
 from typing import Any
 
 from homeassistant.auth.models import User
-from homeassistant.core import HomeAssistant
+from homeassistant.components.todo.const import DATA_COMPONENT as TODO_COMPONENT
+from homeassistant.core import Context, HomeAssistant
 from pytest_homeassistant.common import CLIENT_ID, MockConfigEntry, MockUser
 from pytest_homeassistant.typing import MockHAClientWebSocket
 
@@ -21,6 +22,8 @@ __all__ = [
     "ClientWS",
     "MockConfigEntry",
     "MockUser",
+    "appeler_todo",
+    "entite_todo",
     "fichier_stockage",
     "jeton",
 ]
@@ -140,3 +143,36 @@ class ClientWS:
     async def fermer(self) -> None:
         """Ferme la connexion."""
         await self.ws.close()
+
+
+# ---------------------------------------------------------------------------
+# P2-a : listes todo
+# ---------------------------------------------------------------------------
+
+
+async def appeler_todo(
+    hass: HomeAssistant,
+    service: str,
+    entity_id: str,
+    utilisateur: User | None = None,
+    *,
+    reponse: bool = False,
+    **donnees: Any,
+) -> Any:
+    """Appelle une action ``todo.*`` ; sans utilisateur : contexte système."""
+    return await hass.services.async_call(
+        "todo",
+        service,
+        donnees,
+        target={"entity_id": entity_id},
+        blocking=True,
+        context=Context(user_id=None if utilisateur is None else utilisateur.id),
+        return_response=reponse,
+    )
+
+
+def entite_todo(hass: HomeAssistant, entity_id: str) -> Any:
+    """L'objet entité d'une liste todo (pour appeler ses méthodes en direct)."""
+    entite = hass.data[TODO_COMPONENT].get_entity(entity_id)
+    assert entite is not None
+    return entite

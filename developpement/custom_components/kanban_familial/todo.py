@@ -10,17 +10,31 @@ commande ``todo/item/move`` ne porte pas de contexte, les droits ne
 pourraient pas s'appliquer.
 
 **Qui appelle ?** Une action (``todo.add_item``...) pose le contexte de
-l'appel sur l'entité juste avant la méthode, dans la même tâche
-(``helpers/service.py``). Une intention d'Assist appelle la méthode
-directement, sans contexte, et le contexte d'un appel précédent reste posé
-sur l'entité. On ne l'accepte donc que s'il vient d'être posé pour cet appel :
-même tâche, et pas encore effacé par la boucle (``call_soon``). Sinon
-l'acteur est « inconnu » et ne peut qu'ajouter une idée (repli de Q1).
+l'appel sur l'entité (``async_set_context``) juste avant de lancer la
+méthode, sans rendre la main à la boucle entre les deux
+(``helpers/service.py`` : ``_with_context`` puis ``async_run_hass_job``, qui
+démarre la méthode tout de suite dans une tâche « eager »). Une intention
+d'Assist appelle la méthode directement, sans contexte, alors que le contexte
+d'un appel précédent reste posé sur l'entité (``Entity._context``) : le
+lire tel quel donnerait à Assist l'identité de l'appel précédent.
+
+On ne prend donc le contexte que s'il a été posé **pour cet appel** :
+- il est transmis par une variable de contexte (``contextvars``), copiée dans
+  la tâche de la méthode, et invisible des autres tâches (Assist,
+  ``todo/item/move``) ;
+- il expire dès que la boucle reprend la main (``call_soon``) ;
+- il est consommé par la première méthode qui le lit.
+Sinon l'acteur est « inconnu » et ne peut qu'ajouter une idée (repli de Q1).
+
+L'analyse prévoyait de comparer la tâche courante ; sous HA 2026.11.3, la
+méthode tourne dans une tâche fille créée par ``async_run_hass_job`` : la
+variable de contexte, copiée à la création de la tâche, la remplace.
 """
 
 from __future__ import annotations
 
-import asyncio
+from contextvars import ContextVar
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.todo import (
@@ -58,6 +72,25 @@ if TYPE_CHECKING:
 
 # Aucun sémaphore entre la pose du contexte et la méthode (section 3.2).
 PARALLEL_UPDATES = 0
+
+
+@dataclass(eq=False, slots=True)
+class _Appel:
+    """Contexte posé par une action pour l'appel qui suit, sur une entité."""
+
+    entite: ListeKanban
+    contexte: Context
+    frais: bool = True
+
+    @callback
+    def expirer(self) -> None:
+        """La boucle a repris la main : l'appel est passé."""
+        self.frais = False
+
+
+_APPEL: ContextVar[_Appel | None] = ContextVar(
+    "kanban_familial_appel_todo", default=None
+)
 
 # Limites de longueur, les mêmes que l'API WebSocket.
 TITRE_MAX = 200
@@ -97,9 +130,6 @@ class ListeKanban(EntiteKanban, TodoListEntity):
     # Nom : celui du projet (_attr_name) ; la clé sert aux attributs traduits.
     _attr_translation_key = "liste"
 
-    # Contexte posé pour l'appel en cours, avec la tâche qui l'a posé.
-    _appel: tuple[Context, asyncio.Task[Any] | None] | None = None
-
     def __init__(self, relais: RelaisEntites, projet: Projet) -> None:
         """``entity_id`` suggéré à partir du nom ; ``unique_id`` stable (id)."""
         super().__init__(relais)
@@ -138,29 +168,25 @@ class ListeKanban(EntiteKanban, TodoListEntity):
 
     @callback
     def async_set_context(self, context: Context) -> None:
-        """Posé par HA juste avant la méthode, dans la même tâche (action).
+        """Posé par HA juste avant de lancer la méthode (chemin d'une action).
 
-        Le contexte n'est valable que pour le pas de boucle en cours : il est
-        effacé dès que la boucle reprend la main (``call_soon``), et la
+        Le contexte n'est valable que pour le pas de boucle en cours : il
+        expire dès que la boucle reprend la main (``call_soon``), et la
         méthode le lit en première instruction, avant toute attente.
         """
         super().async_set_context(context)
-        appel = (context, asyncio.current_task())
-        self._appel = appel
+        appel = _Appel(self, context)
+        _APPEL.set(appel)
         if self.hass is not None:
-            self.hass.loop.call_soon(self._expirer_appel, appel)
-
-    @callback
-    def _expirer_appel(self, appel: tuple[Context, asyncio.Task[Any] | None]) -> None:
-        if self._appel is appel:
-            self._appel = None
+            self.hass.loop.call_soon(appel.expirer)
 
     def _contexte_de_l_appel(self) -> Context | None:
         """Consomme le contexte ; None s'il n'a pas été posé pour cet appel."""
-        appel, self._appel = self._appel, None
-        if appel is None or appel[1] is not asyncio.current_task():
+        appel = _APPEL.get()
+        if appel is None or appel.entite is not self or not appel.frais:
             return None
-        return appel[0]
+        appel.frais = False
+        return appel.contexte
 
     async def _acteur(self, contexte: Context | None) -> Acteur:
         """Acteur de l'appel ; ``async_get_user`` est la seule attente.
