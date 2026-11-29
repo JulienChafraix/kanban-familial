@@ -1595,6 +1595,40 @@ export const styles = css`
   .carte-param.options {
     order: 5;
   }
+  kf-param-archives {
+    order: 6;
+  }
+  /* P2-a : archivage des membres et des groupes, entités des projets */
+  .refus-param {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .liste-ouverts {
+    font-weight: 500;
+  }
+  .liste-ouverts ul {
+    margin: 4px 0 0;
+    padding-left: 20px;
+  }
+  .archive-grise kf-avatar {
+    opacity: 0.55;
+    filter: grayscale(1);
+  }
+  .archive-grise .nom-param {
+    color: var(--kf-texte-2);
+  }
+  .sous-titre-param {
+    margin: 6px 0 0;
+    font-size: 14px;
+    color: var(--kf-texte-2);
+  }
+  .entite-todo {
+    flex-basis: 100%;
+    color: var(--kf-texte-2);
+    font-size: 12px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
   .carte-param {
     display: flex;
     flex-direction: column;

@@ -3,8 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EtatClient, ObservateurClient } from "../src/api/client.ts";
 import { ClientKanban } from "../src/api/client.ts";
 import { champsErreur } from "../src/api/erreurs.ts";
+import { appliquerChangements, depuisInstantane } from "../src/etat/tableau.ts";
 import { vueGlobale } from "../src/etat/vues.ts";
-import { ENFANT_1, instantane, MOI_ENFANT, MOI_PARENT, ticket } from "./outils/donnees.ts";
+import { ENFANT_1, groupes, instantane, membres, MOI_ENFANT, MOI_PARENT, ticket } from "./outils/donnees.ts";
 import { FausseConnexion, PERTE_CONNEXION } from "./outils/fausse-connexion.ts";
 import { carte, monterPanneau, nettoyer, stabiliser, texte } from "./outils/monter.ts";
 
@@ -288,6 +289,38 @@ describe("client : P1-d", () => {
     c.resoudre({ ticket: { ...t, version: 4 } }, 0);
     await tick();
     expect(obs.surTicket).toHaveBeenCalledWith({ ...t, version: 4 });
+  });
+
+  it("P2-a : archiverMembre et archiverGroupe, résultat non appliqué", async () => {
+    const c = new FausseConnexion();
+    const { obs } = observateur();
+    const client = new ClientKanban(c, obs);
+    const p1 = client.archiverMembre(ENFANT_1);
+    const p2 = client.archiverGroupe("grands", false);
+    expect(c.envoyes).toEqual([
+      { type: "kanban_familial/membre/archiver", membre_id: ENFANT_1, archive: true },
+      { type: "kanban_familial/groupe/archiver", groupe_id: "grands", archive: false },
+    ]);
+    c.resoudre({ groupe: { id: "grands" } }, 1);
+    c.resoudre({ membre: { id: ENFANT_1 } }, 0);
+    await Promise.all([p1, p2]);
+    expect(obs.surChangements).not.toHaveBeenCalled();
+    expect(obs.surTicket).not.toHaveBeenCalled();
+  });
+
+  it("P2-a : événements archive et desarchive appliqués par le réducteur", () => {
+    const etat = depuisInstantane(instantane());
+    const membre = { ...membres()[2], archive: true };
+    const archive = appliquerChangements(etat, [
+      { collection: "membre", action: "archive", id: ENFANT_1, objet: membre },
+      { collection: "groupe", action: "archive", id: "enfants", objet: { ...groupes()[1], archive: true } },
+    ]);
+    expect(archive.membres.get(ENFANT_1)?.archive).toBe(true);
+    expect(archive.groupes.get("enfants")?.archive).toBe(true);
+    const retour = appliquerChangements(archive, [
+      { collection: "membre", action: "desarchive", id: ENFANT_1, objet: { ...membre, archive: false } },
+    ]);
+    expect(retour.membres.get(ENFANT_1)?.archive).toBe(false);
   });
 
   it("changement « ecrans » : relecture de moi", async () => {

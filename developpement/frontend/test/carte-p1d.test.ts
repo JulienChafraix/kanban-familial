@@ -10,7 +10,7 @@ import { depuisInstantane } from "../src/etat/tableau.ts";
 import { ENFANT_1, groupes, instantane, membres, MOI_PARENT, PARENT_A, PARENT_B, ticket } from "./outils/donnees.ts";
 import { stabiliser, texte } from "./outils/monter.ts";
 
-const LIBRE_PARENTS: Groupe = { id: "courses", nom: "Courses", regle_auto: null, membres: [PARENT_A, PARENT_B] };
+const LIBRE_PARENTS: Groupe = { id: "courses", nom: "Courses", regle_auto: null, membres: [PARENT_A, PARENT_B], archive: false };
 
 function contexte(tickets: Ticket[]): Contexte {
   const etat = depuisInstantane(instantane({ tickets, groupes: [...groupes(membres()), LIBRE_PARENTS] }));

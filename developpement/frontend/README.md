@@ -1,6 +1,6 @@
 # frontend/ : le panneau « Kanban »
 
-Le panneau de la barre latérale de Home Assistant, en TypeScript et Lit 3 (lot P1-c, voir `../analyses/P1-c.md`). Le lot P1-d y ajoute la fiche ticket, le picto et la nature des tickets, et l'écran Paramètres (voir `../analyses/P1-d.md`).
+Le panneau de la barre latérale de Home Assistant, en TypeScript et Lit 3 (lot P1-c, voir `../analyses/P1-c.md`). Le lot P1-d y ajoute la fiche ticket, le picto et la nature des tickets, et l'écran Paramètres (voir `../analyses/P1-d.md`). Le lot P2-a y ajoute l'archivage des membres et des groupes (bouton « Archiver », carte « Archivés », archivés retirés de tous les choix) et l'entité `todo.kanban_…` de chaque projet dans les Paramètres (voir `../analyses/P2-a.md`).
 
 Le bundle construit, un module ES unique, est **commité** dans `../custom_components/kanban_familial/frontend/kanban-familial-panel.js` : l'intégration s'installe telle quelle. La CI vérifie qu'il est identique à celui qu'elle construit (job `frontend`).
 
@@ -40,7 +40,7 @@ Si `package-lock.json` doit être régénéré, le faire depuis un dossier propr
 
 ## Page de démonstration
 
-`npm run demo` sert la page sur **http://localhost:5173/demo/** (port fixe, local seulement). Elle monte le panneau avec un faux `hass` (personnes `person.*` comprises) et un faux serveur (`demo/faux-serveur.ts`) qui applique l'essentiel des règles de P1-b et P1-d : versions, droits d'un enfant, limite d'en-cours, motif obligatoire, natures, refus des suppressions, comptes HA et écrans partagés. Les onglets ouverts se synchronisent (BroadcastChannel), comme plusieurs écrans. Les données d'exemple (`demo/donnees-demo.ts`) reprennent la famille fictive des maquettes ; ce sont les seuls endroits du code où figurent ces prénoms.
+`npm run demo` sert la page sur **http://localhost:5173/demo/** (port fixe, local seulement). Elle monte le panneau avec un faux `hass` (personnes `person.*` comprises) et un faux serveur (`demo/faux-serveur.ts`) qui applique l'essentiel des règles de P1-b, P1-d et P2-a : versions, droits d'un enfant, limite d'en-cours, motif obligatoire, natures, refus des suppressions, comptes HA et écrans partagés, archivage des membres et des groupes. Le faux `hass` contient aussi les listes `todo.kanban_*` (attribut `projet_id`), et les données comptent un membre et un groupe libre archivés. Les onglets ouverts se synchronisent (BroadcastChannel), comme plusieurs écrans. Les données d'exemple (`demo/donnees-demo.ts`) reprennent la famille fictive des maquettes ; ce sont les seuls endroits du code où figurent ces prénoms.
 
 Paramètres d'URL :
 
@@ -52,7 +52,7 @@ Paramètres d'URL :
 | `vue` | `globale`, `projet`, `personne` (groupe Enfants), `mes-taches` ; avec `projet=<id>` (défaut `vacances`) et `regrouper=aucun\|projet\|personne` |
 | `enfant` | identifiant d'un enfant de `demo/donnees-demo.ts` : sur l'écran partagé, enfant déjà choisi |
 | `onglet` | colonne affichée sur téléphone : `a_faire`, `en_cours`, `en_attente`, `fait`, `idee` |
-| `ouvrir` | `attente` (dialogue du motif), `apercu`, `refus` (déplacement refusé au bout de 0,5 s), `menu` (menu Vues). P1-d : `erreur-fiche` (l'enregistrement de la fiche est refusé au champ motif), `conflit-fiche` (le ticket ouvert est modifié sur un autre écran), `confirmer-supprimer`, `confirmer-ecarter`, `icones` (recherche d'icônes ouverte), `membre:<id>`, `projet:<id>`, `refus-membre` (suppression d'un membre refusée), `confirmer-ecran` |
+| `ouvrir` | `attente` (dialogue du motif), `apercu`, `refus` (déplacement refusé au bout de 0,5 s), `menu` (menu Vues). P1-d : `erreur-fiche` (l'enregistrement de la fiche est refusé au champ motif), `conflit-fiche` (le ticket ouvert est modifié sur un autre écran), `confirmer-supprimer`, `confirmer-ecarter`, `icones` (recherche d'icônes ouverte), `membre:<id>`, `projet:<id>`, `refus-membre` (suppression d'un membre refusée), `confirmer-ecran`. P2-a : `archiver-membre:<id>` et `archiver-groupe:<id>` (confirmation « Archiver »), `refus-archivage:<id>` (archivage refusé, tickets ouverts listés), `archives` (carte « Archivés » dépliée) |
 | `fiche` | P1-d : `nouveau`, ou l'identifiant d'un ticket de `demo/donnees-demo.ts` (`lavabo` : en attente, comme la maquette) |
 | `statut` | P1-d : colonne préremplie de `fiche=nouveau` (`idee`, `a_faire`…) |
 | `ecran` | P1-d : `parametres` |
@@ -95,6 +95,18 @@ Captures du lot P1-d (analyse, section 11), dans `captures/P1-d/` ; `<enfant>` e
 | 15 | Paramètres, thème sombre | 1280 × 800 | `/demo/?profil=parent&ecran=parametres&theme=sombre` |
 | 16 | Téléphone : fiche en plein écran | 390 × 844 | `/demo/?profil=parent&fiche=nouveau&narrow=1` |
 | 17 | Téléphone : Paramètres | 390 × 844 | `/demo/?profil=parent&ecran=parametres&narrow=1` |
+
+Captures du lot P2-a (analyse, section 11), dans `captures/P2-a/` :
+
+| # | Écran | Taille | URL |
+|---|---|---|---|
+| 1 | Paramètres : entités `todo.kanban_…` des projets, carte « Archivés » ouverte | 1280 × 800 | `/demo/?profil=parent&ecran=parametres&ouvrir=archives` |
+| 2 | Paramètres : confirmation « Archiver » d'un membre | 1280 × 800 | `/demo/?profil=parent&ecran=parametres&ouvrir=archiver-membre:<enfant>` |
+| 3 | Paramètres : suppression refusée, « Archiver » proposé | 1280 × 800 | `/demo/?profil=parent&ecran=parametres&ouvrir=refus-membre` |
+| 4 | Paramètres : archivage refusé, tickets ouverts listés | 1280 × 800 | `/demo/?profil=parent&ecran=parametres&ouvrir=refus-archivage:<enfant>` |
+| 5 | Téléphone : carte « Archivés » | 390 × 844 | `/demo/?profil=parent&ecran=parametres&ouvrir=archives&narrow=1` |
+
+Les entités elles-mêmes (listes, capteurs, calendrier) demandent une vraie instance de Home Assistant : leurs captures viendront avec l'instance de test.
 
 Sans `<ha-icon>`, les icônes mdi s'affichent par leur nom en petit texte (ou pas du tout pour l'icône de projet d'une carte) ; les émojis dépendent de la police du navigateur.
 

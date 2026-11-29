@@ -1,13 +1,15 @@
 import { html, nothing } from "lit";
 import { live } from "lit/directives/live.js";
+import { codeErreur } from "../api/erreurs.ts";
 import type { Groupe } from "../api/types.ts";
 import { definir } from "../definir.ts";
-import { historiqueGroupe } from "../etat/parametres.ts";
+import { historiqueGroupe, ticketsOuvertsGroupe } from "../etat/parametres.ts";
+import { groupesActifs, membresActifs } from "../etat/vues.ts";
 import { textes } from "../textes.ts";
 import type { Contexte } from "./contexte.ts";
 import { ElementLeger } from "./element-leger.ts";
 import type { Appel } from "./parametres-commun.ts";
-import { erreurChamp, erreursFormulaire } from "./parametres-commun.ts";
+import { erreurChamp, erreursFormulaire, listeTicketsOuverts } from "./parametres-commun.ts";
 import "./kf-avatar.ts";
 import "./kf-confirmation-inline.ts";
 
@@ -25,6 +27,9 @@ export class KfParamGroupes extends ElementLeger {
     _erreurs: { state: true },
     _global: { state: true },
     _confirmation: { state: true },
+    _archivage: { state: true },
+    _refus: { state: true },
+    _ouverts: { state: true },
     _envoi: { state: true },
   };
 
@@ -34,6 +39,10 @@ export class KfParamGroupes extends ElementLeger {
   declare _erreurs: Record<string, string>;
   declare _global: string | null;
   declare _confirmation: boolean;
+  /** P2-a : confirmation « Archiver » d'un groupe libre. */
+  declare _archivage: boolean;
+  declare _refus: "supprimer" | "archiver" | null;
+  declare _ouverts: string[] | null;
   declare _envoi: boolean;
   appel: Appel = () => Promise.resolve();
 
@@ -44,6 +53,9 @@ export class KfParamGroupes extends ElementLeger {
     this._erreurs = {};
     this._global = null;
     this._confirmation = false;
+    this._archivage = false;
+    this._refus = null;
+    this._ouverts = null;
     this._envoi = false;
   }
 
@@ -51,6 +63,9 @@ export class KfParamGroupes extends ElementLeger {
     this._erreurs = {};
     this._global = null;
     this._confirmation = false;
+    this._archivage = false;
+    this._refus = null;
+    this._ouverts = null;
     if (id === null || this._edition === id) {
       this._edition = null;
       this._form = null;
@@ -61,9 +76,14 @@ export class KfParamGroupes extends ElementLeger {
     this._form = g ? { nom: g.nom, membres: [...g.membres] } : { nom: "", membres: [] };
   }
 
-  private async _executer(action: () => Promise<unknown>): Promise<boolean> {
+  private async _executer(
+    action: () => Promise<unknown>,
+    refus: "supprimer" | "archiver" | null = null,
+  ): Promise<boolean> {
     this._envoi = true;
     this._global = null;
+    this._refus = null;
+    this._ouverts = null;
     try {
       await action();
       return true;
@@ -71,9 +91,34 @@ export class KfParamGroupes extends ElementLeger {
       const e = erreursFormulaire(erreur, ["nom", "membres"]);
       this._erreurs = e.champs;
       this._global = e.global;
+      if (refus && codeErreur(erreur) === "conflict") this._refus = refus;
       return false;
     } finally {
       this._envoi = false;
+    }
+  }
+
+  /** P2-a, démonstration : ouvre la fiche d'un groupe et sa confirmation. */
+  demanderArchivage(id: string): void {
+    this.ouvrir(id);
+    this._archivage = true;
+  }
+
+  /** P2-a : archive le groupe libre ouvert ; un refus liste ses tickets ouverts. */
+  private async _archiver(): Promise<void> {
+    const id = this._edition;
+    if (!id || id === "nouveau") return;
+    this._archivage = false;
+    const ok = await this._executer(
+      () => this.appel("groupe/archiver", { groupe_id: id, archive: true }),
+      "archiver",
+    );
+    if (ok) {
+      this.ouvrir(null);
+      return;
+    }
+    if (this._refus === "archiver") {
+      this._ouverts = ticketsOuvertsGroupe(this.ctx.etat, id).map((t) => t.titre);
     }
   }
 
@@ -111,7 +156,9 @@ export class KfParamGroupes extends ElementLeger {
     const id = this._edition;
     if (!id) return;
     this._confirmation = false;
-    if (await this._executer(() => this.appel("groupe/supprimer", { groupe_id: id }))) this.ouvrir(null);
+    if (await this._executer(() => this.appel("groupe/supprimer", { groupe_id: id }), "supprimer")) {
+      this.ouvrir(null);
+    }
   }
 
   private _regle(g: Groupe): string {
@@ -128,7 +175,16 @@ export class KfParamGroupes extends ElementLeger {
     const parDefaut = g?.regle_auto != null;
     return html`<form class="formulaire-param" @submit=${(e: Event) => void this._enregistrer(e)}>
       ${this._global
-        ? html`<div class="bandeau erreur" role="alert">${this._global}<br />${t.refusAide}</div>`
+        ? html`<div class="bandeau erreur refus-param" role="alert">
+            <span>${this._global}</span>
+            ${listeTicketsOuverts(this._ouverts)}
+            ${this._refus === "supprimer" && g && !parDefaut
+              ? html`<span class="aide">${t.refusAide}</span>
+                  <button type="button" class="bouton petit proposer-archiver" @click=${() => (this._archivage = true)}>
+                    ${textes.parametres.archiver}
+                  </button>`
+              : nothing}
+          </div>`
         : nothing}
       ${parDefaut ? html`<p class="aide">${t.parDefaut}</p>` : nothing}
       <div class="champ-fiche">
@@ -147,7 +203,7 @@ export class KfParamGroupes extends ElementLeger {
         ? nothing
         : html`<fieldset class="champ-fiche cases">
             <legend class="etiquette-champ">${t.membres}</legend>
-            ${[...this.ctx.etat.membres.values()].map(
+            ${membresActifs(this.ctx.etat).map(
               (m) => html`<label class="case-membre">
                 <input
                   type="checkbox"
@@ -169,7 +225,16 @@ export class KfParamGroupes extends ElementLeger {
       ${g && !parDefaut && historiqueGroupe(this.ctx.etat, g.id)
         ? html`<p class="aide">${t.refusAide}</p>`
         : nothing}
-      ${this._confirmation
+      ${this._archivage
+        ? html`<kf-confirmation-inline
+            class="confirmer-archiver"
+            .texte=${t.confirmerArchivage(g?.nom ?? "")}
+            .libelle=${textes.parametres.archiver}
+            .occupe=${this._envoi}
+            .surConfirmer=${() => void this._archiver()}
+            .surAnnuler=${() => (this._archivage = false)}
+          ></kf-confirmation-inline>`
+        : this._confirmation
         ? html`<kf-confirmation-inline
             .texte=${t.confirmerSuppression(g?.nom ?? "")}
             .libelle=${textes.parametres.supprimer}
@@ -182,6 +247,9 @@ export class KfParamGroupes extends ElementLeger {
             ${g && !parDefaut
               ? html`<button type="button" class="bouton texte-erreur" ?disabled=${this._envoi || !this.ctx.actif} @click=${() => (this._confirmation = true)}>
                   ${textes.parametres.supprimer}
+                </button>
+                <button type="button" class="bouton archiver" ?disabled=${this._envoi || !this.ctx.actif} @click=${() => (this._archivage = true)}>
+                  ${textes.parametres.archiver}
                 </button>`
               : nothing}
             <span class="espace"></span>
@@ -201,7 +269,7 @@ export class KfParamGroupes extends ElementLeger {
         <button type="button" class="bouton petit" ?disabled=${!this.ctx.actif} @click=${() => this.ouvrir("nouveau")}>${t.creer}</button>
       </div>
       ${this._edition === "nouveau" ? this._formulaire() : nothing}
-      ${[...etat.groupes.values()].map(
+      ${groupesActifs(etat).map(
         (g) => html`<div class="ligne-param" data-groupe=${g.id}>
             <span class="nom-param">${g.nom}</span>
             <span class="avatars">

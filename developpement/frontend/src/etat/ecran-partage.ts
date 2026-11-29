@@ -46,11 +46,14 @@ export class EcranPartage {
     }, this.delai);
   }
 
-  /** L'enfant choisi a disparu ou n'est plus un enfant : retour au sélecteur. */
+  /**
+   * L'enfant choisi a disparu, n'est plus un enfant ou a été archivé (P2-a) :
+   * retour au sélecteur.
+   */
   verifier(etat: EtatTableau): void {
     if (this._enfant === null) return;
     const membre = etat.membres.get(this._enfant);
-    if (!membre || membre.role !== "enfant") this.oublier();
+    if (!membre || membre.role !== "enfant" || membre.archive) this.oublier();
   }
 
   arreter(): void {

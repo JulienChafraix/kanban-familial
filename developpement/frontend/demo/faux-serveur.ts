@@ -1,8 +1,9 @@
 /**
  * Faux serveur de la page de démonstration : il remplace hass.connection et
- * applique en mémoire l'essentiel des règles de P1-b et P1-d (versions,
+ * applique en mémoire l'essentiel des règles de P1-b, P1-d et P2-a (versions,
  * droits d'un enfant, limite d'en-cours, motif obligatoire, natures, refus
- * des suppressions, écrans partagés), avec des refus que l'on peut provoquer.
+ * des suppressions, écrans partagés, archivage des membres et des groupes),
+ * avec des refus que l'on peut provoquer.
  * Les onglets ouverts se synchronisent par BroadcastChannel, pour simuler
  * plusieurs écrans (tickets seulement).
  */
@@ -36,6 +37,7 @@ import {
   CLAIRE,
   COMPTE_TABLETTE,
   comptesDemo,
+  groupesLibresDemo,
   groupesDemo,
   LEA,
   membresDemo,
@@ -99,7 +101,7 @@ function slug(texte: string, pris: Iterable<string>): string {
 export class FauxServeur implements Connexion {
   private tickets: Map<string, Ticket>;
   private membres: Membre[] = membresDemo();
-  private groupesLibres: Groupe[] = [];
+  private groupesLibres: Groupe[] = groupesLibresDemo();
   private projets: Projet[] = projetsDemo();
   private reglages: Reglages = { ...REGLAGES_DEMO };
   private ecrans: string[] = [COMPTE_TABLETTE];
@@ -210,11 +212,13 @@ export class FauxServeur implements Connexion {
   // ------------------------------------------------------------------
   // Données
 
+  /** Membres calculés : sans les archivés (P2-a), comme le serveur. */
   private groupes(): Groupe[] {
-    const parDefaut = groupesDemo(this.membres).map((g) => ({ ...g, nom: this.nomsGroupes[g.id] ?? g.nom }));
+    const actifs = this.membres.filter((m) => !m.archive);
+    const parDefaut = groupesDemo(actifs).map((g) => ({ ...g, nom: this.nomsGroupes[g.id] ?? g.nom }));
     const libres = this.groupesLibres.map((g) => ({
       ...g,
-      membres: g.membres.filter((id) => this.membres.some((m) => m.id === id)),
+      membres: g.membres.filter((id) => actifs.some((m) => m.id === id)),
     }));
     return [...parDefaut, ...libres];
   }
@@ -299,6 +303,7 @@ export class FauxServeur implements Connexion {
       }
       const membre = this.membres.find((x) => x.id === auNomDe);
       if (!membre) throw erreur("not_found", `membre introuvable : ${auNomDe}`);
+      if (membre.archive) throw erreur("unauthorized", "Ce membre est archivé.");
       if (membre.role !== "enfant") throw erreur("unauthorized", "On n'agit qu'au nom d'un enfant.");
     }
     return acteurEffectif(moi, auNomDe);
@@ -399,6 +404,26 @@ export class FauxServeur implements Connexion {
     return this.ecrire(t, champs);
   }
 
+  /** P2-a : une référence nouvelle à un membre ou un groupe archivé est refusée. */
+  private verifierReferences(champs: Record<string, unknown>, actuel?: Ticket): void {
+    const anciens = new Set(actuel?.assignes ?? []);
+    for (const id of (champs.assignes as string[] | undefined) ?? []) {
+      const membre = this.membres.find((x) => x.id === id);
+      if (membre?.archive && !anciens.has(id)) {
+        throw erreur("invalid_format", `assignes : ${membre.prenom} est archivé ; réactivez-le d'abord.`, ["assignes"]);
+      }
+    }
+    const groupe = this.groupesLibres.find((g) => g.id === champs.groupe);
+    if (groupe?.archive && groupe.id !== actuel?.groupe) {
+      throw erreur("invalid_format", `groupe : ${groupe.nom} est archivé ; réactivez-le d'abord.`, ["groupe"]);
+    }
+  }
+
+  /** P2-a : tickets ouverts (non faits, sur le tableau) qui bloquent l'archivage. */
+  private ouverts(condition: (t: Ticket) => boolean): Ticket[] {
+    return [...this.tickets.values()].filter((t) => !t.archive_le && t.statut !== "fait" && condition(t));
+  }
+
   private historiqueMembre(id: string): number {
     return [...this.tickets.values()].filter(
       (t) => t.assignes.includes(id) || t.pris_par === id || t.cree_par === id,
@@ -497,6 +522,7 @@ export class FauxServeur implements Connexion {
       case "ticket/modifier": {
         this.exigerParent(acteur);
         this.verifierTicket(m);
+        this.verifierReferences(m, t);
         const nouveau = this.appliquerModification(t, m);
         this.publier([nouveau]);
         return { ticket: nouveau };
@@ -535,6 +561,7 @@ export class FauxServeur implements Connexion {
   private creer(m: Record<string, unknown>, acteur: Acteur): unknown {
     if (acteur.profil === "lecteur") throw erreur("unauthorized", "Lecture seule : votre compte n'est lié à aucun membre.");
     this.verifierTicket(m);
+    this.verifierReferences(m);
     const parent = acteur.profil === "parent";
     if (!parent && "nature" in m) throw erreur("unauthorized", "Un enfant ne peut pas renseigner le champ nature.");
     const projet = String(m.projet);
@@ -604,6 +631,7 @@ export class FauxServeur implements Connexion {
           avatar: (m.avatar as string | null) ?? null,
           person: (m.person as string | null) ?? null,
           utilisateur_id: (m.utilisateur_id as string | null) ?? null,
+          archive: false,
         };
         this.membres = [...this.membres, membre];
         this.publierObjet("membre", "cree", membre.id, membre);
@@ -628,12 +656,69 @@ export class FauxServeur implements Connexion {
         if (n) {
           throw erreur(
             "conflict",
-            `Impossible de supprimer ${actuel.prenom} : il apparaît dans ${n} ticket(s), dont 0 archivé(s), et 0 règle(s) de récurrence. Son historique serait perdu.`,
+            `Impossible de supprimer ${actuel.prenom} : il apparaît dans ${n} ticket(s), dont 0 archivé(s), et 0 règle(s) de récurrence. Son historique serait perdu. Archivez-le plutôt.`,
           );
         }
         this.membres = this.membres.filter((x) => x.id !== actuel.id);
         this.publierObjet("membre", "supprime", actuel.id, null);
         return null;
+      }
+      case "membre/archiver": {
+        const actuel = this.membres.find((x) => x.id === m.membre_id);
+        if (!actuel) throw erreur("not_found", `membre introuvable : ${String(m.membre_id)}`);
+        const archive = m.archive !== false;
+        if (archive && actuel.id === this.moi().membre_id) {
+          throw erreur("unauthorized", "Vous ne pouvez pas archiver votre propre membre.");
+        }
+        if (archive === actuel.archive) {
+          throw erreur("conflict", archive ? "Ce membre est déjà archivé." : "Ce membre n'est pas archivé.");
+        }
+        if (archive) {
+          const ouverts = this.ouverts((t) => t.assignes.includes(actuel.id));
+          if (ouverts.length) {
+            const titres = ouverts.slice(0, 3).map((t) => t.titre).join(", ");
+            throw erreur(
+              "conflict",
+              `Impossible d'archiver ${actuel.prenom} : il a encore ${ouverts.length} ticket(s) ouvert(s) (${titres}) et 0 règle(s) active(s). Réassignez-les ou finissez-les d'abord.`,
+            );
+          }
+        }
+        const membre = { ...actuel, archive };
+        this.membres = this.membres.map((x) => (x.id === membre.id ? membre : x));
+        const changements: Changement[] = [
+          { collection: "membre", action: archive ? "archive" : "desarchive", id: membre.id, objet: membre },
+          ...this.groupes()
+            .filter((g) => g.regle_auto || this.groupesLibres.find((x) => x.id === g.id)?.membres.includes(membre.id))
+            .map((g) => ({ collection: "groupe" as const, action: "modifie" as const, id: g.id, objet: g })),
+        ];
+        this.publierChangements(changements);
+        return { membre };
+      }
+      case "groupe/archiver": {
+        const actuel = this.groupesLibres.find((g) => g.id === m.groupe_id);
+        if (!actuel) {
+          const parDefaut = this.groupes().find((g) => g.id === m.groupe_id);
+          if (parDefaut) throw erreur("conflict", `Le groupe par défaut ${parDefaut.nom} ne peut pas être archivé.`);
+          throw erreur("not_found", `groupe introuvable : ${String(m.groupe_id)}`);
+        }
+        const archive = m.archive !== false;
+        if (archive === actuel.archive) {
+          throw erreur("conflict", archive ? "Ce groupe est déjà archivé." : "Ce groupe n'est pas archivé.");
+        }
+        if (archive) {
+          const ouverts = this.ouverts((t) => t.groupe === actuel.id);
+          if (ouverts.length) {
+            const titres = ouverts.slice(0, 3).map((t) => t.titre).join(", ");
+            throw erreur(
+              "conflict",
+              `Impossible d'archiver le groupe ${actuel.nom} : ${ouverts.length} ticket(s) ouvert(s) (${titres}) et 0 règle(s) active(s) l'utilisent. Réassignez-les d'abord.`,
+            );
+          }
+        }
+        this.groupesLibres = this.groupesLibres.map((g) => (g.id === actuel.id ? { ...g, archive } : g));
+        const groupe = this.groupes().find((g) => g.id === actuel.id) as Groupe;
+        this.publierObjet("groupe", archive ? "archive" : "desarchive", groupe.id, groupe);
+        return { groupe };
       }
       case "groupe/creer": {
         const groupe: Groupe = {
@@ -641,6 +726,7 @@ export class FauxServeur implements Connexion {
           nom: String(m.nom).trim(),
           regle_auto: null,
           membres: (m.membres as string[]) ?? [],
+          archive: false,
         };
         this.groupesLibres = [...this.groupesLibres, groupe];
         this.publierObjet("groupe", "cree", groupe.id, groupe);
@@ -673,7 +759,7 @@ export class FauxServeur implements Connexion {
         if (n) {
           throw erreur(
             "conflict",
-            `Impossible de supprimer le groupe ${actuel.nom} : ${n} ticket(s), dont 0 archivé(s), et 0 règle(s) l'utilisent. Réassignez ses tickets d'abord, ou renommez-le.`,
+            `Impossible de supprimer le groupe ${actuel.nom} : ${n} ticket(s), dont 0 archivé(s), et 0 règle(s) l'utilisent. Son historique serait perdu. Archivez-le plutôt.`,
           );
         }
         this.groupesLibres = this.groupesLibres.filter((g) => g.id !== actuel.id);

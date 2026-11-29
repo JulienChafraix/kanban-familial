@@ -282,4 +282,17 @@ export class ClientKanban {
   ecarter(t: Ticket): Promise<Ticket> {
     return this.commande("ticket/ecarter", { ticket_id: t.id, version: t.version });
   }
+
+  /**
+   * P2-a : archive (ou réactive) un membre. Comme les autres commandes de
+   * gestion, le résultat n'est pas appliqué : l'événement fait foi.
+   */
+  async archiverMembre(id: string, archive = true): Promise<void> {
+    await this.appel("membre/archiver", { membre_id: id, archive });
+  }
+
+  /** P2-a : archive (ou réactive) un groupe libre. */
+  async archiverGroupe(id: string, archive = true): Promise<void> {
+    await this.appel("groupe/archiver", { groupe_id: id, archive });
+  }
 }

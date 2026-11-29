@@ -570,7 +570,10 @@ export class KfFiche extends ElementLeger {
         aria-invalid=${a.invalide}
         aria-describedby=${a.decrit ?? nothing}
       >
-        ${[...etat.membres.values()].map((m, i) => {
+        ${[...etat.membres.values()]
+          // P2-a : un archivé n'est proposé que s'il est déjà assigné (retirable).
+          .filter((m) => !m.archive || b.assignes.includes(m.id))
+          .map((m, i) => {
           const choisi = b.assignes.includes(m.id);
           return html`<button
             type="button"
@@ -585,11 +588,13 @@ export class KfFiche extends ElementLeger {
                   : [...this._b.assignes, m.id],
               })}
           >
-            <kf-avatar .membre=${m} .taille=${24}></kf-avatar>${m.prenom}
+            <kf-avatar .membre=${m} .taille=${24}></kf-avatar>${m.archive ? textes.archives.mention(m.prenom) : m.prenom}
           </button>`;
         })}
         <span class="mention ou-groupe">${textes.fiche.ouGroupe}</span>
-        ${[...etat.groupes.values()].map((g) => {
+        ${[...etat.groupes.values()]
+          .filter((g) => !g.archive || b.groupe === g.id)
+          .map((g) => {
           const choisi = b.groupe === g.id;
           return html`<button
             type="button"
@@ -598,7 +603,7 @@ export class KfFiche extends ElementLeger {
             aria-pressed=${choisi ? "true" : "false"}
             @click=${() => this._maj({ groupe: this._b.groupe === g.id ? null : g.id })}
           >
-            ${g.nom}
+            ${g.archive ? textes.archives.mention(g.nom) : g.nom}
           </button>`;
         })}
       </div>

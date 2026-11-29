@@ -16,7 +16,9 @@
  *   refusé au champ motif), conflit-fiche (le ticket ouvert est modifié sur
  *   un autre écran), confirmer-supprimer, confirmer-ecarter, icones
  *   (recherche d'icônes ouverte), membre:<id>, projet:<id>, refus-membre,
- *   confirmer-ecran ;
+ *   confirmer-ecran ; P2-a : archiver-membre:<id>, archiver-groupe:<id>
+ *   (confirmation « Archiver »), refus-archivage:<id> (archivage refusé,
+ *   tickets ouverts listés), archives (carte « Archivés » dépliée) ;
  * - fiche (P1-d) : nouveau, ou l'id d'un ticket (lavabo, gite, cabane…) ;
  *   statut : colonne préremplie de fiche=nouveau (idee, a_faire…) ;
  * - ecran (P1-d) : parametres ;
@@ -31,7 +33,7 @@ import { vueGlobale, vueGroupe, vueMesTaches, vueProjet } from "../src/etat/vues
 import type { KanbanFamilialPanel } from "../src/kanban-familial-panel.ts";
 import type { ProfilDemo, ScenarioDemo } from "./faux-serveur.ts";
 import { FauxServeur, moiDemo } from "./faux-serveur.ts";
-import { personnesDemo } from "./donnees-demo.ts";
+import { entitesDemo, personnesDemo } from "./donnees-demo.ts";
 
 const parametres = new URLSearchParams(location.search);
 const profil = (parametres.get("profil") ?? "parent") as ProfilDemo;
@@ -77,10 +79,14 @@ panneau.hass = {
   connection: serveur,
   user: { id: "demo", name: "Démonstration", is_admin: profil === "admin" },
   language: "fr",
-  states: personnesDemo(),
+  states: { ...personnesDemo(), ...entitesDemo() },
 };
 panneau.ouvrirIcones = ouvrir === "icones";
-if (ouvrir.startsWith("membre:") || ouvrir.startsWith("projet:") || ouvrir === "refus-membre" || ouvrir === "confirmer-ecran") {
+const OUVERTURES_PARAMETRES = ["membre:", "projet:", "archiver-membre:", "archiver-groupe:", "refus-archivage:"];
+if (
+  OUVERTURES_PARAMETRES.some((prefixe) => ouvrir.startsWith(prefixe)) ||
+  ["refus-membre", "confirmer-ecran", "archives"].includes(ouvrir)
+) {
   panneau.ouvrirParametres = ouvrir;
 }
 document.getElementById("app")?.appendChild(panneau);

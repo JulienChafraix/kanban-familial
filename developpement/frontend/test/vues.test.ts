@@ -60,7 +60,7 @@ describe("filtres", () => {
     const vide = depuisInstantane(
       instantane({
         tickets: [ticket({ id: "x", groupe: "vide" })],
-        groupes: [{ id: "vide", nom: "Vide", regle_auto: null, membres: [] }],
+        groupes: [{ id: "vide", nom: "Vide", regle_auto: null, membres: [], archive: false }],
       }),
     );
     expect(ids(filtrer(vide, { ...vueGlobale(), groupe: "vide" }, MAINTENANT))).toEqual(["x"]);

@@ -5,6 +5,7 @@
 import type { Membre, Ticket, UtilisateurHA } from "../api/types.ts";
 import { textes } from "../textes.ts";
 import type { EtatTableau } from "./tableau.ts";
+import { trierTickets } from "./tableau.ts";
 
 /** État d'une entité vu dans hass.states. */
 export interface EtatEntite {
@@ -105,6 +106,41 @@ export function historiqueMembre(etat: EtatTableau, id: string): boolean {
 export function historiqueGroupe(etat: EtatTableau, id: string): boolean {
   for (const t of etat.tickets.values()) if (t.groupe === id) return true;
   return false;
+}
+
+/**
+ * P2-a : tickets ouverts (idée, à faire, en cours, en attente) dont le membre
+ * est assigné, dans l'ordre du tableau. C'est ce qui empêche son archivage ;
+ * le serveur reste juge (règles de récurrence comprises).
+ */
+export function ticketsOuvertsMembre(etat: EtatTableau, id: string): Ticket[] {
+  return trierTickets(
+    [...etat.tickets.values()].filter((t) => t.statut !== "fait" && t.assignes.includes(id)),
+  );
+}
+
+/** P2-a : tickets ouverts d'un groupe libre (même règle). */
+export function ticketsOuvertsGroupe(etat: EtatTableau, id: string): Ticket[] {
+  return trierTickets(
+    [...etat.tickets.values()].filter((t) => t.statut !== "fait" && t.groupe === id),
+  );
+}
+
+/**
+ * P2-a : entity_id de la liste todo d'un projet, trouvée dans hass.states par
+ * son attribut projet_id (l'entity_id vient du nom à la création et ne suit
+ * pas les renommages). Null si elle n'existe pas (projet archivé, page de
+ * démonstration sans états).
+ */
+export function entiteTodoDuProjet(
+  states: Readonly<Record<string, EtatEntite>> | undefined | null,
+  projetId: string,
+): string | null {
+  if (!states) return null;
+  for (const [id, etat] of Object.entries(states)) {
+    if (id.startsWith("todo.") && etat?.attributes?.projet_id === projetId) return id;
+  }
+  return null;
 }
 
 /** Tickets ouverts (non faits) d'un projet, sur le tableau. */

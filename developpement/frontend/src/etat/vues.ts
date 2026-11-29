@@ -256,11 +256,12 @@ export function couloirsParPersonne(
     if (affiches && !affiches.has(membre.id)) continue;
     const siens = ticketsDuMembre(tickets, membre.id);
     siens.forEach((t) => places.add(t.id));
-    if (siens.length === 0 && !options.garderVides) continue;
+    // P2-a : un membre archivé n'a de couloir que s'il a des tickets visibles.
+    if (siens.length === 0 && (!options.garderVides || membre.archive)) continue;
     couloirs.push({
       cle: `membre:${membre.id}`,
       type: "membre",
-      titre: membre.prenom,
+      titre: membre.archive ? textes.archives.mention(membre.prenom) : membre.prenom,
       membre,
       tickets: trierTickets(siens),
     });
@@ -322,7 +323,7 @@ export function blocsAPrendre(
 ): { groupe: Groupe; tickets: Ticket[] }[] {
   const S = new Set(selection(vue, etat) ?? [...etat.membres.keys()]);
   const blocs: { groupe: Groupe; tickets: Ticket[] }[] = [];
-  for (const groupe of etat.groupes.values()) {
+  for (const groupe of groupesActifs(etat)) {
     const choisi = vue.groupe === groupe.id || groupe.membres.some((m) => S.has(m));
     if (!choisi) continue;
     const tickets = aPrendre(visibles, groupe.id);
@@ -406,9 +407,19 @@ export function projetsActifs(etat: EtatTableau): Projet[] {
   return [...etat.projets.values()].filter((p) => !p.archive);
 }
 
-/** Groupes proposés comme filtres : tous sauf « Tout le monde ». */
+/** Membres proposés dans les choix (P2-a) : non archivés. */
+export function membresActifs(etat: EtatTableau): Membre[] {
+  return [...etat.membres.values()].filter((m) => !m.archive);
+}
+
+/** Groupes proposés dans les choix (P2-a) : non archivés. */
+export function groupesActifs(etat: EtatTableau): Groupe[] {
+  return [...etat.groupes.values()].filter((g) => !g.archive);
+}
+
+/** Groupes proposés comme filtres : actifs, sauf « Tout le monde ». */
 export function groupesFiltres(etat: EtatTableau): Groupe[] {
-  return [...etat.groupes.values()].filter(
+  return groupesActifs(etat).filter(
     (g) => g.id !== GROUPE_TOUT_LE_MONDE && g.regle_auto !== "tous",
   );
 }

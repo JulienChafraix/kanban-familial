@@ -2,6 +2,7 @@ import { html, nothing } from "lit";
 import { live } from "lit/directives/live.js";
 import type { Membre, Role, UtilisateurHA } from "../api/types.ts";
 import { definir } from "../definir.ts";
+import { codeErreur } from "../api/erreurs.ts";
 import type { PersonneHA } from "../etat/parametres.ts";
 import {
   compteProposePourPersonne,
@@ -9,13 +10,20 @@ import {
   estPersonValide,
   historiqueMembre,
   PALETTE,
+  ticketsOuvertsMembre,
   utilisateursLiables,
 } from "../etat/parametres.ts";
+import { membresActifs } from "../etat/vues.ts";
 import { textes } from "../textes.ts";
 import type { Contexte } from "./contexte.ts";
 import { ElementLeger } from "./element-leger.ts";
 import type { Appel } from "./parametres-commun.ts";
-import { choixCouleur, erreurChamp, erreursFormulaire } from "./parametres-commun.ts";
+import {
+  choixCouleur,
+  erreurChamp,
+  erreursFormulaire,
+  listeTicketsOuverts,
+} from "./parametres-commun.ts";
 import "./kf-avatar.ts";
 import "./kf-confirmation-inline.ts";
 
@@ -34,6 +42,9 @@ export class KfParamMembres extends ElementLeger {
     _erreurs: { state: true },
     _global: { state: true },
     _confirmation: { state: true },
+    _archivage: { state: true },
+    _refus: { state: true },
+    _ouverts: { state: true },
     _envoi: { state: true },
   };
 
@@ -46,6 +57,12 @@ export class KfParamMembres extends ElementLeger {
   declare _erreurs: Record<string, string>;
   declare _global: string | null;
   declare _confirmation: boolean;
+  /** P2-a : confirmation « Archiver » affichée. */
+  declare _archivage: boolean;
+  /** P2-a : dernier refus du serveur (suppression ou archivage), pour l'aide. */
+  declare _refus: "supprimer" | "archiver" | null;
+  /** P2-a : titres des tickets ouverts, après un refus d'archivage. */
+  declare _ouverts: string[] | null;
   declare _envoi: boolean;
   appel: Appel = () => Promise.resolve();
 
@@ -58,6 +75,9 @@ export class KfParamMembres extends ElementLeger {
     this._erreurs = {};
     this._global = null;
     this._confirmation = false;
+    this._archivage = false;
+    this._refus = null;
+    this._ouverts = null;
     this._envoi = false;
   }
 
@@ -66,6 +86,9 @@ export class KfParamMembres extends ElementLeger {
     this._erreurs = {};
     this._global = null;
     this._confirmation = false;
+    this._archivage = false;
+    this._refus = null;
+    this._ouverts = null;
     if (id === null || this._edition === id) {
       this._edition = null;
       this._form = null;
@@ -84,14 +107,31 @@ export class KfParamMembres extends ElementLeger {
     await this._supprimer();
   }
 
+  /** P2-a, démonstration : ouvre la fiche et la confirmation « Archiver ». */
+  demanderArchivage(id: string): void {
+    this.ouvrir(id);
+    this._archivage = true;
+  }
+
+  /** P2-a, démonstration : tente l'archivage (refus attendu s'il a des tickets). */
+  async archiverDirectement(id: string): Promise<void> {
+    this.ouvrir(id);
+    await this._archiver();
+  }
+
   private _maj(changements: Partial<FormMembre>): void {
     if (!this._form) return;
     this._form = { ...this._form, ...changements };
   }
 
-  private async _executer(action: () => Promise<unknown>): Promise<boolean> {
+  private async _executer(
+    action: () => Promise<unknown>,
+    refus: "supprimer" | "archiver" | null = null,
+  ): Promise<boolean> {
     this._envoi = true;
     this._global = null;
+    this._refus = null;
+    this._ouverts = null;
     try {
       await action();
       return true;
@@ -99,6 +139,7 @@ export class KfParamMembres extends ElementLeger {
       const e = erreursFormulaire(erreur, CHAMPS);
       this._erreurs = e.champs;
       this._global = e.global;
+      if (refus && codeErreur(erreur) === "conflict") this._refus = refus;
       return false;
     } finally {
       this._envoi = false;
@@ -141,7 +182,27 @@ export class KfParamMembres extends ElementLeger {
     const id = this._edition;
     if (!id || id === "nouveau") return;
     this._confirmation = false;
-    if (await this._executer(() => this.appel("membre/supprimer", { membre_id: id }))) this.ouvrir(null);
+    if (await this._executer(() => this.appel("membre/supprimer", { membre_id: id }), "supprimer")) {
+      this.ouvrir(null);
+    }
+  }
+
+  /** P2-a : archive le membre ouvert ; un refus liste ses tickets ouverts. */
+  private async _archiver(): Promise<void> {
+    const id = this._edition;
+    if (!id || id === "nouveau") return;
+    this._archivage = false;
+    const ok = await this._executer(
+      () => this.appel("membre/archiver", { membre_id: id, archive: true }),
+      "archiver",
+    );
+    if (ok) {
+      this.ouvrir(null);
+      return;
+    }
+    if (this._refus === "archiver") {
+      this._ouverts = ticketsOuvertsMembre(this.ctx.etat, id).map((t) => t.titre);
+    }
   }
 
   private _champCompte(soi: boolean, m: Membre | null) {
@@ -235,9 +296,21 @@ export class KfParamMembres extends ElementLeger {
     const m = id === "nouveau" ? null : (this.ctx.etat.membres.get(id) ?? null);
     const soi = m !== null && m.id === this.ctx.acteur.membreId;
     const historique = m ? historiqueMembre(this.ctx.etat, m.id) : false;
-    const apercu = { id: "apercu", prenom: f.prenom || "?", role: f.role, couleur: f.couleur, avatar: null, person: null, utilisateur_id: null };
+    const apercu = { id: "apercu", prenom: f.prenom || "?", role: f.role, couleur: f.couleur, avatar: null, person: null, utilisateur_id: null, archive: false };
+    const proposerArchivage = this._refus === "supprimer" && m !== null && !soi;
     return html`<form class="formulaire-param" @submit=${(e: Event) => void this._enregistrer(e)}>
-      ${this._global ? html`<div class="bandeau erreur" role="alert">${this._global}${historique ? html`<br />${t.historiqueAide}` : nothing}</div>` : nothing}
+      ${this._global
+        ? html`<div class="bandeau erreur refus-param" role="alert">
+            <span>${this._global}</span>
+            ${listeTicketsOuverts(this._ouverts)}
+            ${proposerArchivage
+              ? html`<span class="aide">${t.historiqueAide}</span>
+                  <button type="button" class="bouton petit proposer-archiver" @click=${() => (this._archivage = true)}>
+                    ${textes.parametres.archiver}
+                  </button>`
+              : nothing}
+          </div>`
+        : nothing}
       ${soi ? html`<p class="aide">${t.soiMeme}</p>` : nothing}
       <div class="champ-fiche">
         <label for="kf-membre-prenom">${t.prenom}</label>
@@ -291,7 +364,16 @@ export class KfParamMembres extends ElementLeger {
       </div>
       ${this._champPersonne(soi, m)} ${this._champCompte(soi, m)}
       ${historique ? html`<p class="aide">${t.historique}</p>` : nothing}
-      ${this._confirmation
+      ${this._archivage
+        ? html`<kf-confirmation-inline
+            class="confirmer-archiver"
+            .texte=${t.confirmerArchivage(m?.prenom ?? "")}
+            .libelle=${textes.parametres.archiver}
+            .occupe=${this._envoi}
+            .surConfirmer=${() => void this._archiver()}
+            .surAnnuler=${() => (this._archivage = false)}
+          ></kf-confirmation-inline>`
+        : this._confirmation
         ? html`<kf-confirmation-inline
             .texte=${t.confirmerSuppression(m?.prenom ?? "")}
             .libelle=${textes.parametres.supprimer}
@@ -304,6 +386,15 @@ export class KfParamMembres extends ElementLeger {
             ${m
               ? html`<button type="button" class="bouton texte-erreur" ?disabled=${soi || this._envoi || !this.ctx.actif} title=${soi ? t.soiMeme : ""} @click=${() => (this._confirmation = true)}>
                   ${textes.parametres.supprimer}
+                </button>
+                <button
+                  type="button"
+                  class="bouton archiver"
+                  ?disabled=${soi || this._envoi || !this.ctx.actif}
+                  title=${soi ? t.soiArchiver : ""}
+                  @click=${() => (this._archivage = true)}
+                >
+                  ${textes.parametres.archiver}
                 </button>`
               : nothing}
             <span class="espace"></span>
@@ -315,7 +406,8 @@ export class KfParamMembres extends ElementLeger {
 
   override render() {
     const t = textes.parametres.membres;
-    const membres = [...this.ctx.etat.membres.values()];
+    // P2-a : les archivés sont dans la carte « Archivés ».
+    const membres = membresActifs(this.ctx.etat);
     return html`<section class="carte-param" aria-labelledby="kf-param-membres">
       <div class="tete-param">
         <h2 id="kf-param-membres">${t.titre}</h2>

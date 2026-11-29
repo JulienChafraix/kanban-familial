@@ -26,6 +26,7 @@ export function membres(): Membre[] {
     avatar: null,
     person: null,
     utilisateur_id: role === "parent" ? `utilisateur_${id}` : null,
+    archive: false,
   });
   return [
     m(PARENT_A, "Parent A", "parent", "#4f46e5"),
@@ -38,9 +39,9 @@ export function membres(): Membre[] {
 export function groupes(liste: Membre[] = membres()): Groupe[] {
   const ids = (role?: string) => liste.filter((m) => !role || m.role === role).map((m) => m.id);
   return [
-    { id: "parents", nom: "Parents", regle_auto: "parent", membres: ids("parent") },
-    { id: "enfants", nom: "Enfants", regle_auto: "enfant", membres: ids("enfant") },
-    { id: "tout_le_monde", nom: "Tout le monde", regle_auto: "tous", membres: ids() },
+    { id: "parents", nom: "Parents", regle_auto: "parent", membres: ids("parent"), archive: false },
+    { id: "enfants", nom: "Enfants", regle_auto: "enfant", membres: ids("enfant"), archive: false },
+    { id: "tout_le_monde", nom: "Tout le monde", regle_auto: "tous", membres: ids(), archive: false },
   ];
 }
 

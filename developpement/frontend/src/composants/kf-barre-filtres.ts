@@ -2,7 +2,7 @@ import { html } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import { definir } from "../definir.ts";
 import type { Regroupement, Vue } from "../etat/vues.ts";
-import { groupesFiltres, projetsActifs } from "../etat/vues.ts";
+import { groupesFiltres, membresActifs, projetsActifs } from "../etat/vues.ts";
 import { textes } from "../textes.ts";
 import { couleurSure } from "../theme.ts";
 import type { Contexte } from "./contexte.ts";
@@ -49,7 +49,7 @@ export class KfBarreFiltres extends ElementLeger {
     const projets = projetsActifs(etat);
     const idsProjets = projets.map((p) => p.id);
     const projetsChoisis = new Set(this.vue.projets ?? idsProjets);
-    const membres = [...etat.membres.values()];
+    const membres = membresActifs(etat);
     const idsMembres = membres.map((m) => m.id);
     const personnes = this.vue.groupe === null ? this.vue.membres : null;
     const regroupements: [Regroupement, string][] = [
