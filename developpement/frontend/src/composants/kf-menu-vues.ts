@@ -20,8 +20,9 @@ export class KfMenuVues extends ElementLeger {
   /** Renvoie un message d'erreur, ou null si la vue est enregistrée. */
   surEnregistrer: (nom: string) => Promise<string | null> = async () => null;
   surOuvrir: (id: string) => void = () => undefined;
-  surEpingler: (id: string) => void = () => undefined;
-  surSupprimer: (id: string) => void = () => undefined;
+  /** Épingler et supprimer renvoient aussi un message d'erreur, ou null. */
+  surEpingler: (id: string) => Promise<string | null> = async () => null;
+  surSupprimer: (id: string) => Promise<string | null> = async () => null;
   surFermer: () => void = () => undefined;
 
   constructor() {
@@ -46,6 +47,12 @@ export class KfMenuVues extends ElementLeger {
     const erreur = await this.surEnregistrer(this._nom);
     this._erreur = erreur ?? "";
     if (!erreur) this._nom = "";
+  }
+
+  /** Épingler ou supprimer : l'erreur éventuelle s'affiche dans le menu. */
+  private async _agir(action: (id: string) => Promise<string | null>, id: string): Promise<void> {
+    const erreur = await action(id);
+    this._erreur = erreur ?? "";
   }
 
   override render() {
@@ -83,10 +90,10 @@ export class KfMenuVues extends ElementLeger {
                   <button type="button" class="bouton petit ouvrir" @click=${() => this.surOuvrir(v.id)}>
                     ${textes.vues.ouvrir}
                   </button>
-                  <button type="button" class="bouton petit epingler" @click=${() => this.surEpingler(v.id)}>
+                  <button type="button" class="bouton petit epingler" @click=${() => this._agir(this.surEpingler, v.id)}>
                     ${v.epinglee ? textes.vues.desepingler : textes.vues.epingler}
                   </button>
-                  <button type="button" class="bouton petit supprimer" @click=${() => this.surSupprimer(v.id)}>
+                  <button type="button" class="bouton petit supprimer" @click=${() => this._agir(this.surSupprimer, v.id)}>
                     ${textes.vues.supprimer}
                   </button>
                 </li>`,

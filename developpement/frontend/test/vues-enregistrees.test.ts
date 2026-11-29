@@ -303,6 +303,54 @@ describe("menu Vues du panneau", () => {
     expect(connexion.envoyes.filter((m) => m.type === "frontend/set_user_data")).toHaveLength(0);
   });
 
+  it("écriture refusée : erreur dans le menu, liste inchangée (enregistrer, épingler, supprimer)", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const connexion = new FausseConnexion();
+    connexion.reponses["frontend/get_user_data"] = () => ({
+      value: { version: 1, vues: [vue({ nom: "Existante" })] },
+    });
+    connexion.reponses["frontend/set_user_data"] = () => {
+      throw { code: "home_assistant_error", message: "x" };
+    };
+    const { panneau, racine } = await monterPanneau({ connexion, instantane: instantane() });
+    bouton(racine.querySelector("kf-entete") as Element, "Vues")?.click();
+    await stabiliser(panneau);
+    const menu = racine.querySelector("kf-menu-vues") as HTMLElement;
+    const noms = () => tous(menu, ".liste-vues-enregistrees .nom").map(texte);
+    const ecritures = () => connexion.envoyes.filter((m) => m.type === "frontend/set_user_data").length;
+    // Enregistrer.
+    const champ = menu.querySelector("input[name=nom]") as HTMLInputElement;
+    champ.value = "Nouvelle";
+    champ.dispatchEvent(new Event("input"));
+    menu.querySelector("form")?.dispatchEvent(new Event("submit", { cancelable: true }));
+    await stabiliser(panneau);
+    expect(ecritures()).toBe(1);
+    expect(texte(menu.querySelector(".erreur"))).toBe("Vue non enregistrée.");
+    expect(noms()).toEqual(["Existante"]);
+    expect(champ.value).toBe("Nouvelle");
+    // Épingler.
+    (menu.querySelector("button.epingler") as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    expect(ecritures()).toBe(2);
+    expect(texte(menu.querySelector(".erreur"))).toBe("Vue non enregistrée.");
+    expect(texte(menu.querySelector("button.epingler"))).toBe("Épingler");
+    expect(tous(racine, ".onglets-vues button").map(texte)).not.toContain("Existante");
+    // Supprimer.
+    (menu.querySelector("button.supprimer") as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    expect(ecritures()).toBe(3);
+    expect(texte(menu.querySelector(".erreur"))).toBe("Vue non enregistrée.");
+    expect(noms()).toEqual(["Existante"]);
+    // Le message est dans le menu, pas derrière le dialogue.
+    expect(tous(racine, "kf-notifications .notification")).toHaveLength(0);
+    // L'écriture repasse : l'erreur disparaît.
+    connexion.reponses["frontend/set_user_data"] = () => null;
+    (menu.querySelector("button.epingler") as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    expect(menu.querySelector(".erreur")).toBeNull();
+    expect(texte(menu.querySelector("button.epingler"))).toBe("Désépingler");
+  });
+
   it("lecture sans réponse : l'enregistrement n'attend pas sans fin et n'écrit rien", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: false });
     try {

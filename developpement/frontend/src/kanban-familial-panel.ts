@@ -672,16 +672,27 @@ export class KanbanFamilialPanel extends LitElement {
    * Modifie la liste une fois lue : le calcul part de la liste du serveur,
    * jamais d'une liste vide parce que la lecture n'est pas finie.
    */
-  private async _sauverVues(calcul: (vues: VueEnregistree[]) => VueEnregistree[]): Promise<boolean> {
+  /**
+   * Écrit la liste modifiée. En cas d'échec, la liste d'avant revient (si
+   * rien ne l'a changée entre-temps) et le message est renvoyé au menu, qui
+   * l'affiche : un message du panneau resterait caché derrière le dialogue
+   * modal. Il n'est notifié que si le menu a été fermé entre-temps.
+   */
+  private async _sauverVues(
+    calcul: (vues: VueEnregistree[]) => VueEnregistree[],
+  ): Promise<string | null> {
     const stockage = this._stockage;
     let ok = false;
     if ((await this._vuesPretes()) && stockage && this._stockage === stockage) {
-      const vues = calcul(this._vuesEnregistrees);
+      const precedente = this._vuesEnregistrees;
+      const vues = calcul(precedente);
       this._vuesEnregistrees = vues;
       ok = await stockage.enregistrer(vues);
+      if (!ok && this._vuesEnregistrees === vues) this._vuesEnregistrees = precedente;
     }
-    if (!ok) this.notifier({ titre: textes.erreurs.erreur, texte: textes.vues.nonEnregistree });
-    return ok;
+    if (ok) return null;
+    if (!this._menuVues) this.notifier({ titre: textes.erreurs.erreur, texte: textes.vues.nonEnregistree });
+    return textes.vues.nonEnregistree;
   }
 
   private async _enregistrerVue(nom: string): Promise<string | null> {
@@ -691,20 +702,21 @@ export class KanbanFamilialPanel extends LitElement {
     const erreur = verifierNouvelleVue(nom, this._vuesEnregistrees);
     if (erreur) return erreur;
     const vue = creerVue(nom, actuelle);
-    await this._sauverVues((vues) => [...vues, vue]);
-    this._courante = vue.id;
-    return null;
+    const echec = await this._sauverVues((vues) => [...vues, vue]);
+    if (!echec) this._courante = vue.id;
+    return echec;
   }
 
-  private _epinglerVue(id: string): void {
-    void this._sauverVues((vues) =>
+  private _epinglerVue(id: string): Promise<string | null> {
+    return this._sauverVues((vues) =>
       vues.map((v) => (v.id === id ? { ...v, epinglee: !v.epinglee } : v)),
     );
   }
 
-  private _supprimerVue(id: string): void {
-    if (this._courante === id) this._courante = null;
-    void this._sauverVues((vues) => vues.filter((v) => v.id !== id));
+  private async _supprimerVue(id: string): Promise<string | null> {
+    const echec = await this._sauverVues((vues) => vues.filter((v) => v.id !== id));
+    if (!echec && this._courante === id) this._courante = null;
+    return echec;
   }
 
   // ------------------------------------------------------------------
