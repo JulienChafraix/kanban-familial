@@ -183,14 +183,20 @@ async def test_fichiers_statiques_sans_traversee(
     client = await hass_client_no_auth()
     manifeste = (BUNDLE.parent.parent / "manifest.json").read_bytes()
 
-    # encoded=True : l'URL part telle quelle, sans normalisation par le client.
+    # URL construite d'un seul tenant avec encoded=True : ni yarl ni le client
+    # ne la normalisent. (URL.join résoudrait « .. » avant l'envoi, et la
+    # requête n'atteindrait jamais la route statique : relecture P1-c, tour 2.)
     def brute(suite: str) -> URL:
-        return client.make_url("/").join(URL(f"{URL_STATIQUE}/{suite}", encoded=True))
+        return URL(f"{client.make_url('')}{URL_STATIQUE}/{suite}", encoded=True)
 
     # Témoin : la même construction d'URL atteint bien le dossier statique.
     temoin = await client.session.get(brute(FICHIER_PANNEAU))
     assert temoin.status == 200
-    reponse = await client.session.get(brute(chemin))
+    url = brute(chemin)
+    # La séquence visée part bien telle quelle, sous la route statique.
+    assert url.raw_path == f"{URL_STATIQUE}/{chemin}"
+    reponse = await client.session.get(url)
+    assert reponse.request_info.url.raw_path == f"{URL_STATIQUE}/{chemin}"
     assert reponse.status in (400, 403, 404), (chemin, reponse.status)
     assert await reponse.read() != manifeste
 
