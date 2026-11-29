@@ -39,6 +39,7 @@ from .const import (
     Statut,
     TypeFin,
 )
+from .emoji import classe_extended_pictographic
 from .exceptions import ErreurValidation
 
 # Motifs appliqués avec ``fullmatch`` (``$`` accepterait un saut de ligne
@@ -60,19 +61,25 @@ _RE_AVATAR_URL = re.compile(
     r"""(?:https://|/local/|/api/image/)[^\s\x00-\x1f\x7f"'<>\\()]+"""
 )
 
-# Picto d'un ticket (lot P1-d) : un seul émoji, sans dépendance. Un élément
-# pictographique est pris dans des blocs de symboles retenus (aucune lettre,
-# aucun espace), sans les indicateurs régionaux ni les modificateurs de teinte
-# seuls ; il peut être suivi d'un sélecteur de variante, d'une teinte de peau
-# et d'une suite d'étiquettes (drapeaux de régions).
-_PICTO_BASE = (
-    "[©®‼⁉™ℹ↔-⇿⌀-⏿Ⓜ"
-    "■-➿⤀-⥿⬀-⯿〰〽㊗㊙"
-    "\U0001f000-\U0001f1e5\U0001f200-\U0001f3fa\U0001f400-\U0001faff]"
+# Picto d'un ticket (lot P1-d) : un seul émoji, sans dépendance, même règle
+# que le panneau (etat/picto.ts). Un élément est un caractère
+# Extended_Pictographic (table de emoji.py : ni lettre, ni espace, ni
+# indicateur régional, ni teinte seule), suivi au plus d'un sélecteur de
+# variante (U+FE0E, U+FE0F), d'une teinte de peau (U+1F3FB à U+1F3FF) et d'une
+# suite d'étiquettes terminée par U+E007F (drapeaux de régions). Les éléments
+# reliés par U+200D (ZWJ) forment un seul graphème (règle GB11 d'Unicode).
+# S'y ajoutent les drapeaux (deux indicateurs régionaux) et les keycaps
+# (U+20E3). Caractères invisibles écrits en échappements.
+_PICTO_ELEMENT = (
+    f"{classe_extended_pictographic()}"
+    "[\ufe0e\ufe0f]?"
+    "[\U0001f3fb-\U0001f3ff]?"
+    "(?:[\U000e0020-\U000e007e]+\U000e007f)?"
 )
-_PICTO_ELEMENT = f"{_PICTO_BASE}[︎️]?[\U0001f3fb-\U0001f3ff]?[\U000e0020-\U000e007f]*"
 _RE_PICTO = re.compile(
-    f"(?:{_PICTO_ELEMENT}(?:‍{_PICTO_ELEMENT})*|[\U0001f1e6-\U0001f1ff]{{2}}|[0-9#*]️?⃣)"
+    f"(?:{_PICTO_ELEMENT}(?:\u200d{_PICTO_ELEMENT})*"
+    "|[\U0001f1e6-\U0001f1ff]{2}"
+    "|[0-9#*]\ufe0f?\u20e3)"
 )
 
 _JOURS_RRULE = ("MO", "TU", "WE", "TH", "FR", "SA", "SU")
@@ -104,10 +111,11 @@ def valider_icone(valeur: Any, champ: str = "icone") -> str:
 def valider_picto(valeur: Any, champ: str = "picto") -> str:
     """Vérifie un picto : un seul émoji, ou une icône mdi:nom.
 
-    Émojis acceptés : un élément pictographique (avec sélecteur de variante,
-    teinte de peau ou suite d'étiquettes facultatifs), une suite d'éléments
-    reliés par U+200D, un drapeau (deux indicateurs régionaux) ou un keycap.
-    Au plus ``PICTO_LONGUEUR_MAX`` points de code, sans espace ni texte.
+    Émojis acceptés (un seul graphème) : un élément Extended_Pictographic
+    (avec sélecteur de variante, teinte de peau ou suite d'étiquettes terminée
+    facultatifs), une suite d'éléments reliés par U+200D, un drapeau (deux
+    indicateurs régionaux) ou un keycap. Au plus ``PICTO_LONGUEUR_MAX`` points
+    de code, sans espace ni texte.
     """
     if isinstance(valeur, str) and (
         _RE_ICONE.fullmatch(valeur)

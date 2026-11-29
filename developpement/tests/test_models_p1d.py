@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+import json
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -52,44 +54,13 @@ GRILLE_DU_PANNEAU = (
     "🦷",
 )
 
-ACCEPTES = (
-    *GRILLE_DU_PANNEAU,
-    "\U0001f6cf️",  # 🛏️ avec U+FE0F
-    "\U0001f37d️",  # 🍽️ avec U+FE0F
-    "👨‍👩‍👧",  # suite ZWJ (famille)
-    "🏃‍♀️",  # suite ZWJ avec sélecteur de variante
-    "🇫🇷",  # drapeau
-    "1️⃣",  # keycap
-    "#⃣",  # keycap sans sélecteur
-    "👍🏽",  # teinte de peau
-    "❤️",
-    "⭐",
-    "mdi:broom",
-    "mdi:toothbrush-electric",
-)
+# Cas communs avec le panneau (frontend/test/picto.test.ts) : mêmes entrées,
+# même verdict des deux côtés (M4 de la relecture).
+_CAS = json.loads((Path(__file__).parent / "cas_pictos.json").read_text("ascii"))
 
-REFUSES = (
-    "",
-    "balai",
-    "a",
-    "🧸🧸",  # deux émojis
-    " 🧸",
-    "🧸 ",
-    "‍",  # ZWJ seul
-    "️",  # sélecteur seul
-    "🧸‍",  # ZWJ final
-    "🇫",  # un seul indicateur régional
-    "🏽",  # teinte seule
-    "mdi:",
-    "mdi:Broom",
-    "MDI:broom",
-    "<b>🧸</b>",
-    "<img src=x>",
-    "🧸a",
-    "👨" + "‍👩" * 20,  # plus de 32 points de code
-    "1",
-    "　",  # espace idéographique
-)
+ACCEPTES = (*GRILLE_DU_PANNEAU, *(valeur for valeur, _ in _CAS["acceptes"]))
+
+REFUSES = tuple(valeur for valeur, _ in _CAS["refuses"])
 
 
 @pytest.mark.parametrize("picto", ACCEPTES)
