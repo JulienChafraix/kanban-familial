@@ -438,6 +438,11 @@ describe("Paramètres : options (CA34)", () => {
     await stabiliser(panneau);
     expect(connexion.commandes().filter((m) => m.type === "kanban_familial/ecrans/modifier")).toHaveLength(1);
     expect(texte(s)).toContain("Impossible de lire les comptes Home Assistant.");
+    // Un seul bandeau, pas deux identiques (relecture tour 2, constat 3).
+    const bandeaux = [...s.querySelectorAll(".bandeau.erreur")].filter((b) =>
+      texte(b).includes("Impossible de lire les comptes Home Assistant."),
+    );
+    expect(bandeaux).toHaveLength(1);
   });
 });
 

@@ -57,6 +57,31 @@ describe("formulaire simplifié d'idée", () => {
     expect(racine.querySelector("kf-fiche")).toBeNull();
   });
 
+  it("idée fermée pendant l'envoi : ni minuterie de succès, ni fermeture de la fiche suivante (relecture tour 2, constat 2)", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { panneau, racine, connexion } = await tableauGlobal(instantane({ moi: MOI_ENFANT }));
+    (racine.querySelector("kf-colonne [data-creer=idee]") as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    const a = fiche(racine);
+    saisir(a.querySelector("input[name=titre]"), "Cabane");
+    enregistrer(racine);
+    await stabiliser(panneau);
+    (a.querySelector("button.fermer") as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    expect(racine.querySelector("kf-fiche")).toBeNull();
+    (racine.querySelector("kf-colonne [data-creer=idee]") as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    const b = fiche(racine);
+    const minuteries = vi.getTimerCount();
+    connexion.resoudre({ ticket: ticket({ statut: "idee", titre: "Cabane", cree_par: ENFANT_1 }) });
+    await stabiliser(panneau);
+    expect(vi.getTimerCount()).toBe(minuteries);
+    expect(a.querySelector(".succes-idee")).toBeNull();
+    vi.advanceTimersByTime(DUREE_SUCCES_MS);
+    await stabiliser(panneau);
+    expect(racine.querySelector("kf-fiche")).toBe(b);
+  });
+
   it("option activée : « Je m'en occupe » envoie a_faire et assignes: [moi]", async () => {
     const { panneau, racine, connexion } = await tableauGlobal(
       instantane({ moi: MOI_ENFANT, reglages: { enfants_creent_directement: true } }),

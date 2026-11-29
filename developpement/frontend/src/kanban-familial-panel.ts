@@ -609,10 +609,14 @@ export class KanbanFamilialPanel extends LitElement {
     };
   }
 
-  private _fermerFiche(): void {
-    const fiche = this._fiche;
+  /**
+   * Ferme la fiche demandée, si c'est toujours la fiche courante : la réponse
+   * tardive d'une fiche déjà fermée ne ferme pas celle ouverte depuis.
+   */
+  private _fermerFiche(fiche: DemandeFiche): void {
+    if (this._fiche !== fiche) return;
     this._fiche = null;
-    if (fiche?.mode !== "edition") return;
+    if (fiche.mode !== "edition") return;
     // Le focus revient à la carte du ticket.
     void this.updateComplete.then(() => {
       this.renderRoot
@@ -941,7 +945,7 @@ export class KanbanFamilialPanel extends LitElement {
           .aujourdhui=${dateLocaleISO(this._maintenant)}
           .ouvrirIcones=${this.ouvrirIcones}
           .api=${this._apiFiche()}
-          .surFermer=${() => this._fermerFiche()}
+          .surFermer=${() => this._fermerFiche(fiche)}
         ></kf-fiche>`
       : nothing}
     ${apercu

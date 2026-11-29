@@ -150,6 +150,15 @@ export class KfFiche extends ElementLeger {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     if (this._minuterieSucces !== null) clearTimeout(this._minuterieSucces);
+    this._minuterieSucces = null;
+  }
+
+  /**
+   * Fermeture à la réponse d'un envoi : rien si la fiche a déjà été fermée
+   * (détachée) entre-temps, pour ne pas fermer la fiche ouverte depuis.
+   */
+  private _fermerApresEnvoi(): void {
+    if (this.isConnected) this.surFermer();
   }
 
   protected override willUpdate(): void {
@@ -302,13 +311,19 @@ export class KfFiche extends ElementLeger {
       if (direct && moi) champs.assignes = [moi];
       if (b.picto) champs.picto = b.picto;
       if (await this._executer(() => api.creer(champs))) {
+        // Fiche fermée pendant l'envoi : ni message ni minuterie (rien ne
+        // l'annulerait plus au détachement).
+        if (!this.isConnected) return;
         this._succes = direct ? textes.fiche.ticketCree : textes.fiche.ideePartie;
-        this._minuterieSucces = setTimeout(() => this.surFermer(), DUREE_SUCCES_MS);
+        this._minuterieSucces = setTimeout(() => {
+          this._minuterieSucces = null;
+          this._fermerApresEnvoi();
+        }, DUREE_SUCCES_MS);
       }
       return;
     }
     if (this.demande.mode === "creation") {
-      if (await this._executer(() => api.creer(champsCreation(b)))) this.surFermer();
+      if (await this._executer(() => api.creer(champsCreation(b)))) this._fermerApresEnvoi();
       return;
     }
     const origine = this._origine as Ticket;
@@ -318,7 +333,7 @@ export class KfFiche extends ElementLeger {
       return;
     }
     if (await this._executer(() => api.modifier(origine.id, origine.version, diff))) {
-      this.surFermer();
+      this._fermerApresEnvoi();
     }
   }
 
@@ -347,7 +362,7 @@ export class KfFiche extends ElementLeger {
       }
       await api.valider(courant, b.natureTouchee ? b.nature : undefined);
     });
-    if (ok) this.surFermer();
+    if (ok) this._fermerApresEnvoi();
   }
 
   private async _confirmer(): Promise<void> {
@@ -363,7 +378,7 @@ export class KfFiche extends ElementLeger {
           : api.supprimer(origine),
     );
     this._confirmation = null;
-    if (ok) this.surFermer();
+    if (ok) this._fermerApresEnvoi();
   }
 
   /** Reprend l'état actuel du ticket, sans rien envoyer. */
@@ -907,6 +922,7 @@ export class KfFiche extends ElementLeger {
     <div class="champ-fiche bloc-nature">${this._champNature()}</div>
     <kf-selecteur-picto
       .valeur=${b.picto}
+      .origine=${this._origine?.picto ?? null}
       .ouvert=${this.ouvrirIcones}
       .erreur=${this._erreurs.picto ?? ""}
       .surChoisir=${(p: string | null) => this._maj({ picto: p })}

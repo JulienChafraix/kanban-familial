@@ -317,4 +317,58 @@ describe("fiche : relecture, tour 1", () => {
     expect(actuel.getAttribute("aria-label")).toBe("Picto actuel : 🦄");
     expect(f.querySelectorAll('.grille-pictos [role=radio][aria-checked="true"]')).toHaveLength(1);
   });
+
+  it("picto hors grille : après un autre choix, la case « actuel » reste et y ramène (relecture tour 2, S2)", async () => {
+    const { panneau, racine, connexion, f } = await ouvrirFiche({ ...lavabo(), picto: "🦄" });
+    (f.querySelector('.picto-choix[aria-label="Cadeau"]') as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    const actuel = () => f.querySelector(".grille-pictos .picto-choix.actuel") as HTMLButtonElement;
+    expect(actuel().getAttribute("aria-checked")).toBe("false");
+    expect(f.querySelector('.picto-choix[aria-label="Cadeau"]')?.getAttribute("aria-checked")).toBe("true");
+    actuel().click();
+    await stabiliser(panneau);
+    expect(actuel().getAttribute("aria-checked")).toBe("true");
+    expect(f.querySelectorAll('.grille-pictos [role=radio][aria-checked="true"]')).toHaveLength(1);
+    // Revenu au picto d'origine : rien à envoyer.
+    enregistrer(racine);
+    await stabiliser(panneau);
+    expect(connexion.commandes()).toEqual([]);
+    expect(racine.querySelector("kf-fiche")).toBeNull();
+  });
+
+  it("fiche fermée pendant l'envoi : sa réponse ne ferme pas la fiche ouverte depuis (relecture tour 2, constat 2)", async () => {
+    const velo = ticket({ id: "velo", titre: "Gonfler les pneus", projet: "maison", statut: "a_faire", version: 1 });
+    const { panneau, racine, connexion } = await tableauGlobal(instantane({ tickets: [lavabo(), velo] }));
+    const ouvrir = async (id: string) => {
+      (carte(racine, id) as HTMLElement).dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      await stabiliser(panneau);
+      return fiche(racine);
+    };
+    // Fiche A : enregistrement lent, puis fermée avant la réponse.
+    const a = await ouvrir("lavabo");
+    saisir(a.querySelector("input[name=titre]"), "Lavabo réparé");
+    enregistrer(racine);
+    await stabiliser(panneau);
+    (a.querySelector("button.fermer") as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    expect(racine.querySelector("kf-fiche")).toBeNull();
+    // Fiche B ouverte, puis la réponse de A arrive : B reste ouverte.
+    const b = await ouvrir("velo");
+    expect((b.querySelector("input[name=titre]") as HTMLInputElement).value).toBe("Gonfler les pneus");
+    // Les deux gardes sont vérifiées : la fiche détachée n'appelle pas
+    // surFermer, et la racine ignore une fermeture qui ne vise plus la fiche
+    // courante.
+    const ficheA = a as unknown as { surFermer: () => void };
+    const fermerA = ficheA.surFermer;
+    const espion = vi.fn(fermerA);
+    ficheA.surFermer = espion;
+    const index = connexion.enAttente.findIndex((c) => c.message.type === "kanban_familial/ticket/modifier");
+    connexion.resoudre({ ticket: { ...lavabo(), titre: "Lavabo réparé", version: 5 } }, index);
+    await stabiliser(panneau);
+    expect(espion).not.toHaveBeenCalled();
+    expect(racine.querySelector("kf-fiche")).toBe(b);
+    fermerA();
+    await stabiliser(panneau);
+    expect(racine.querySelector("kf-fiche")).toBe(b);
+  });
 });

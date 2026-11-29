@@ -183,10 +183,14 @@ export class KfParamOptions extends ElementLeger {
     const compteDemande = demande ? this.utilisateurs?.find((u) => u.id === demande.id) : undefined;
     const nomDemande = demande ? (compteDemande?.nom ?? demande.id) : "";
     const retrait = this._texteRetrait(compteDemande, nomDemande);
+    // Relecture des comptes en échec à la confirmation : la racine lève aussi
+    // erreurComptes. Un seul bandeau pour le même message.
+    const erreurEcrans =
+      this.erreurComptes && this._erreurEcrans === textes.parametres.erreurComptes ? null : this._erreurEcrans;
     return html`<section class="carte-param ecrans" aria-labelledby="kf-param-ecrans">
       <div class="tete-param"><h2 id="kf-param-ecrans">${t.ecrans}</h2></div>
       ${this.erreurComptes ? html`<div class="bandeau erreur" role="alert">${textes.parametres.erreurComptes}</div>` : nothing}
-      ${this._erreurEcrans ? html`<div class="bandeau erreur" role="alert">${this._erreurEcrans}</div>` : nothing}
+      ${erreurEcrans ? html`<div class="bandeau erreur" role="alert">${erreurEcrans}</div>` : nothing}
       <span id="kf-lbl-ecrans" class="etiquette-champ">${t.comptesDeclares}</span>
       <div class="liste-ecrans" role="group" aria-labelledby="kf-lbl-ecrans">
         ${this.utilisateurs === null && !this.erreurComptes

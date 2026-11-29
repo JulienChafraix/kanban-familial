@@ -16,12 +16,15 @@ let numero = 0;
 export class KfSelecteurPicto extends ElementLeger {
   static override properties = {
     valeur: { attribute: false },
+    origine: { attribute: false },
     desactive: { type: Boolean },
     ouvert: { type: Boolean },
     erreur: { type: String },
   };
 
   declare valeur: string | null;
+  /** Picto du ticket à l'ouverture de la fiche (null en création). */
+  declare origine: string | null;
   declare desactive: boolean;
   /** Recherche d'icônes ouverte. */
   declare ouvert: boolean;
@@ -32,6 +35,7 @@ export class KfSelecteurPicto extends ElementLeger {
   constructor() {
     super();
     this.valeur = null;
+    this.origine = null;
     this.desactive = false;
     this.ouvert = false;
     this.erreur = "";
@@ -45,8 +49,12 @@ export class KfSelecteurPicto extends ElementLeger {
     const v = this.valeur;
     const mdi = v?.startsWith("mdi:") ? v : null;
     // Émoji hors grille (choisi ailleurs, ou par une automatisation) : une
-    // case « actuel » cochée le montre, pour qu'aucune case ne mente.
-    const horsGrille = v && !mdi && !PICTOS.some((p) => p.emoji === v) ? v : null;
+    // case « actuel » le montre, cochée tant qu'il est choisi, pour qu'aucune
+    // case ne mente. Elle reste là, cliquable, après un autre choix : on peut
+    // revenir au picto d'origine.
+    const estHorsGrille = (p: string | null): p is string =>
+      !!p && !p.startsWith("mdi:") && !PICTOS.some((g) => g.emoji === p);
+    const horsGrille = estHorsGrille(v) ? v : estHorsGrille(this.origine) ? this.origine : null;
     return html`<div class="selecteur-picto">
       <span id=${this._id} class="etiquette-champ"
         >${textes.fiche.picto} <span class="aide">· ${textes.fiche.pictoAide}</span></span
@@ -77,10 +85,11 @@ export class KfSelecteurPicto extends ElementLeger {
               type="button"
               role="radio"
               class="picto-choix actuel"
-              aria-checked="true"
+              aria-checked=${v === horsGrille ? "true" : "false"}
               aria-label=${textes.fiche.pictoActuel(horsGrille)}
               title=${textes.fiche.pictoActuel(horsGrille)}
               ?disabled=${this.desactive}
+              @click=${() => this._choisir(horsGrille)}
             >
               ${horsGrille}
             </button>`
