@@ -116,33 +116,54 @@ L'utilisateur veut que le Kanban parle **le langage standard de Home Assistant**
 
 C'est le point délicat du lot. Il a été vérifié dans le code de HA 2026.11.3.
 
-- **Par une action** (`todo.add_item`, `update_item`, `remove_item`, `remove_completed_items`), lancée depuis la carte « Liste de tâches », le panneau To-do, une automatisation ou un script, `helpers/service.py` (`_handle_entity_call`, fonction `_with_context`) appelle `entity.async_set_context(call.context)` **juste avant** la méthode de l'entité, dans la même tâche asyncio. `call.context.user_id` est l'utilisateur HA, ou `None` pour une automatisation.
+- **Par une action** (`todo.add_item`, `update_item`, `remove_item`, `remove_completed_items`), lancée depuis la carte « Liste de tâches », le panneau To-do, une automatisation ou un script, `helpers/service.py` (`_handle_entity_call`, fonction `_with_context`) appelle `entity.async_set_context(call.context)` **juste avant** la méthode de l'entité, sans rendre la main à la boucle. La méthode, elle, tourne dans une **tâche fille** « eager » créée par `async_run_hass_job` (`_handle_single_entity_call`), qui démarre tout de suite. `call.context.user_id` est l'utilisateur HA, ou `None` pour une automatisation.
 - **Par Assist** (intentions `HassListAddItem`, `HassListCompleteItem` et `HassListRemoveItem`, et les outils LLM qui les enveloppent), `components/todo/intent.py` appelle **directement** `target_list.async_create_todo_item(...)`, `async_update_todo_item(...)` et `async_delete_todo_items(...)`, sans passer par une action et **sans poser de contexte** sur l'entité. `intent_obj.context` existe, mais il n'est pas transmis à l'entité.
 - **Par la commande WebSocket `todo/item/move`** (glisser-déposer du panneau To-do), `components/todo/__init__.py` appelle `entity.async_move_todo_item(...)` sans contexte non plus.
 - Le `self._context` d'une entité **reste posé** après l'appel. Il n'est effacé qu'à une écriture d'état plus de 5 s après (`helpers/entity.py`, `CONTEXT_RECENT_TIME_SECONDS`). Le lire tel quel donnerait à un appel d'Assist l'identité de l'appel précédent, par exemple celle d'un parent. C'est une **élévation de droits** à éviter.
 
-**Choix : capturer le contexte de l'appel, et ne l'accepter que s'il vient d'être posé pour cet appel.**
+**Choix : capturer le contexte de l'appel, et ne l'accepter que s'il vient d'être posé pour cet appel.** (Mécanisme rectifié à la revue : la méthode tourne dans une tâche fille de celle qui pose le contexte, et non dans la même.)
 
 ```python
-class ListeKanban(EntiteKanban, TodoListEntity):
-    _appel: tuple[Context, asyncio.Task[Any] | None] | None = None
+@dataclass(eq=False, slots=True)
+class _Appel:
+    entite: ListeKanban
+    contexte: Context
+    tache: asyncio.Task[Any] | None   # tâche qui a posé le contexte
+    frais: bool = True
 
+_APPEL: ContextVar[_Appel | None] = ContextVar("kanban_familial_appel_todo", default=None)
+
+class ListeKanban(EntiteKanban, TodoListEntity):
     @callback
     def async_set_context(self, context: Context) -> None:
-        """Posé par HA juste avant la méthode, dans la même tâche (action)."""
+        """Posé par HA juste avant de lancer la méthode (chemin d'une action)."""
         super().async_set_context(context)
-        self._appel = (context, asyncio.current_task())
+        appel = _Appel(self, context, asyncio.current_task())
+        _APPEL.set(appel)
+        self.hass.loop.call_soon(appel.expirer)   # frais = False
 
     def _contexte_de_l_appel(self) -> Context | None:
         """Première instruction de chaque méthode ; consomme le contexte."""
-        appel, self._appel = self._appel, None
-        if appel is None or appel[1] is not asyncio.current_task():
+        appel = _APPEL.get()
+        if (
+            appel is None
+            or appel.entite is not self
+            or not appel.frais
+            or asyncio.current_task() is appel.tache
+        ):
             return None
-        return appel[0]
+        appel.frais = False
+        return appel.contexte
 ```
 
+Quatre conditions, toutes nécessaires :
+- **variable de contexte** (`contextvars`) : copiée dans la tâche fille à sa création, elle est invisible des autres tâches (Assist, `todo/item/move`) ;
+- **tâche fille seulement** : dans la tâche qui a posé le contexte, il est refusé. Une action qui n'appelle aucune méthode d'écriture (`todo.get_items`) ou qui échoue avant (`item_not_found`) y laisse un contexte frais ; une intention lancée ensuite dans la même tâche, sans rendre la main, le reprendrait sinon ;
+- **expiration** dès que la boucle reprend la main (`call_soon`) ;
+- **même entité**, et **consommé** à la première lecture.
+
 - Chaque méthode (`async_create_todo_item`, `async_update_todo_item`, `async_delete_todo_items`) lit le contexte **en première instruction**, avant toute attente. Dans le chemin d'une action, `_with_context` pose le contexte puis `await coro` : la méthode démarre dans le même pas de boucle. On fixe `PARALLEL_UPDATES = 0` dans chaque plateforme, donc aucun sémaphore ne s'intercale.
-- **Pourquoi la tâche.** Une action peut poser le contexte puis échouer avant d'appeler la méthode (par exemple `item_not_found` dans `_async_update_todo_item`). Le contexte resterait en attente. Un appel d'Assist venu plus tard tourne dans une **autre** tâche : la comparaison par identité (`is`) l'écarte. On garde une référence à la tâche, pas son `id()`, qui pourrait être réutilisé.
+- **Pourquoi la tâche.** Une action peut poser le contexte puis ne rien consommer : `get_items` n'appelle aucune méthode d'écriture, et `_async_update_todo_item` peut échouer avant (`item_not_found`). Le contexte resterait frais dans la tâche de l'action jusqu'au prochain tour de boucle. Un appel d'Assist venu d'une **autre** tâche ne le voit pas (variable de contexte) ; un appel d'Assist lancé dans la **même** tâche est écarté par la comparaison (`is`) avec la tâche qui l'a posé. On garde une référence à la tâche, pas son `id()`, qui pourrait être réutilisé. Une action sur plusieurs listes passe par `asyncio.gather` : chaque liste pose le contexte dans sa propre tâche, et sa méthode tourne dans une tâche fille de celle-ci.
 - Le rafraîchissement des entités (section 3.11) pose le contexte de la publication par `Entity.async_set_context(self, ctx)` (méthode de base), pour que le journal attribue le changement d'état. Il ne passe pas par la surcharge, et ne remplit donc pas `_appel`.
 
 **Résolution de l'acteur d'une action `todo`** (`droits.resoudre_acteur_action`) :
@@ -290,8 +311,8 @@ DeviceInfo(
 
 **Pourquoi retirer l'entrée du registre, et pas seulement l'entité**, même pour un archivage :
 - une entrée sans entité reste affichée « indisponible », et une liste `todo` indisponible resterait proposée à Assist ;
-- à la réactivation, l'entité revient au même `unique_id`, et donc au même `entity_id` si le nom n'a pas changé (l'ancien identifiant est libre) ;
-- la contrepartie : les réglages de l'utilisateur sur cette entité (alias, pièce, nom personnalisé) sont perdus à l'archivage. C'est rare, et c'est le risque R6. On aurait pu désactiver l'entrée (`disabled_by=integration`), mais réactiver une entrée désactivée provoque le rechargement de toute l'entrée de configuration par HA, qui coupe les abonnements du panneau.
+- à la réactivation, l'entité revient au même `unique_id`. Le registre a gardé l'entrée supprimée (`deleted_entities`, `helpers/entity_registry.py`) : il lui rend son **ancien `entity_id`** (s'il est libre), même si le nom a changé entre-temps, et les réglages de l'utilisateur (nom personnalisé, pièce, alias, icône, étiquettes, masquage). Rectifié à la revue : le premier jet les disait perdus ;
+- la contrepartie est mince : entre l'archivage et la réactivation, l'entité n'existe plus (automatisations et tableaux de bord la voient absente), c'est le risque R6. On aurait pu désactiver l'entrée (`disabled_by=integration`), mais réactiver une entrée désactivée provoque le rechargement de toute l'entrée de configuration par HA, qui coupe les abonnements du panneau.
 
 **Nettoyage au démarrage.** Chaque plateforme retire les entrées du registre de cette entrée et de ce domaine (`er.async_entries_for_config_entry`) dont le `unique_id` n'est plus attendu, par exemple un projet supprimé pendant que HA était arrêté. C'est la règle des « appareils et entités périmés » de la grille de qualité.
 
@@ -301,7 +322,9 @@ DeviceInfo(
 
 Une seule minuterie (`async_track_point_in_time`) vise le plus proche de ces instants. Elle est reprogrammée après chaque publication et après chaque déclenchement, et annulée au déchargement (`entry.async_on_unload`). Un changement de configuration de HA (`EVENT_CORE_CONFIG_UPDATE`, fuseau compris) rafraîchit tout et reprogramme. Le calendrier n'en a pas besoin : sa classe de base programme ses propres passages.
 
-**Déchargement.** `async_unload_entry` décharge d'abord les plateformes (`async_unload_platforms`) ; en cas d'échec, il renvoie `False` sans rien fermer. Puis viennent, comme avant, le retrait du panneau, `fermer()` et l'attente des sauvegardes.
+**Déchargement.** `async_unload_entry` décharge d'abord les plateformes (`async_unload_platforms`) ; en cas d'échec, il renvoie `False` sans rien fermer. Puis viennent, comme avant, le retrait du panneau, `fermer()` et l'attente des sauvegardes. Dès que l'entrée n'est plus `LOADED` (déchargement en cours), le relais ignore les publications, et une réconciliation déjà programmée n'ajoute ni ne retire plus rien (revue : sinon une entité pouvait être ajoutée pendant ou après le déchargement des plateformes).
+
+**Robustesse.** Une entité dont le rafraîchissement lève est journalisée (`_LOGGER.exception`) et n'empêche ni les autres entités, ni la réconciliation, ni l'horloge.
 
 ### 3.12 Archiver un membre : la règle sûre pour ses tickets ouverts
 
@@ -322,9 +345,9 @@ Une seule minuterie (`async_track_point_in_time`) vise le plus proche de ces ins
 | Groupes par défaut (calculés) | il n'en fait plus partie (`_membres_de` ignore les archivés) ; les changements des groupes sont publiés |
 | Groupes libres | il reste dans la liste **stockée** (pour la réactivation), mais pas dans les membres **calculés** envoyés aux clients |
 | Capteurs | retirés, entrées de registre comprises ; recréés à la réactivation |
-| Compte HA lié | le lien est **gardé** (réactivation), mais il n'est plus résolu : `resoudre_acteur` ignore un membre archivé, et le compte tombe dans le cas 4 (admin non lié : parent) ou 5 (lecteur). Le compte reste « lié » pour les autres règles : il ne peut pas devenir écran partagé ni être lié à un autre membre sans délier d'abord |
+| Compte HA lié | le lien est **gardé** (réactivation), et le compte est **lecteur** tant que le membre est archivé, quel que soit son rôle, même administrateur HA ou écran partagé (CL15, décision de l'orchestrateur à la revue : la solution la plus prudente). Il retrouve son rôle à la réactivation. Le compte reste « lié » pour les autres règles : il ne peut pas devenir écran partagé ni être lié à un autre membre sans délier d'abord |
 | Tablette | `au_nom_de` d'un membre archivé : `unauthorized` (« Ce membre est archivé. ») |
-| Nouvelles références | refusées : assigner un membre archivé (`ticket/creer`, `ticket/modifier`, `ticket/assigner`) ou l'ajouter à un groupe libre donne `invalid_format` (« assignes : Enfant 1 est archivé ; réactivez-le d'abord. »). Les références existantes ne bloquent pas les autres modifications |
+| Nouvelles références | refusées : assigner un membre archivé (`ticket/creer`, `ticket/modifier`, `ticket/assigner`) ou l'ajouter à un groupe libre donne `invalid_format` (« assignes : Enfant 1 est archivé ; réactivez-le d'abord. »). De même pour une règle de récurrence **active** (créée, modifiée ou réactivée) dont la rotation (`qui.membres`) ou le modèle (`modele.groupe`) vise un membre ou un groupe archivé (revue) ; une règle inactive reste libre, et le contrôle a lieu à sa réactivation. Les références existantes ne bloquent pas les autres modifications |
 | Suppression | même règle qu'en P1-d (refusée s'il a un historique) ; le message propose désormais « Archivez-le plutôt. » |
 | Étoiles (P3-b) | gardées ; il ne pourra plus en gagner tant qu'il est archivé (il ne peut plus agir) |
 
@@ -358,7 +381,7 @@ Une seule minuterie (`async_track_point_in_time`) vise le plus proche de ces ins
 | `groupe/creer`, `groupe/modifier` | membre archivé ajouté : `invalid_format` (`membres`). `groupe/modifier` garde les membres archivés déjà présents dans la liste stockée | inchangés |
 | `membre/supprimer`, `groupe/supprimer` | message de refus terminé par « Archivez-le plutôt. » | inchangés |
 | `membre/modifier`, `groupe/modifier` | `archive` n'y est **pas** accepté (schéma fermé : clé en trop) ; on modifie toujours un membre archivé (prénom, lien) | inchangés |
-| `tableau`, `subscribe` | membres et groupes portent `archive` ; `moi` d'un compte lié à un membre archivé : profil du cas 4 ou 5 | lecture |
+| `tableau`, `subscribe` | membres et groupes portent `archive` ; `moi` d'un compte lié à un membre archivé : `lecteur` (CL15) | lecture |
 | toute écriture avec `au_nom_de` d'un membre archivé | `unauthorized` | — |
 
 Pourquoi des commandes dédiées plutôt qu'`archive` dans `membre/modifier` : l'archivage a des conditions propres (tickets ouverts, son propre membre). C'est le même choix que `ticket/archiver`, et cela évite qu'un changement de prénom échoue à cause d'un ticket ouvert envoyé dans la même commande.
@@ -449,7 +472,7 @@ L'invariant de concurrence est inchangé : aucune attente entre le premier contr
 | `Profil.INCONNU` | appel d'action sans contexte frais (Assist) ; jamais rendu par le WebSocket |
 | `Acteur.utilisateur_id: str \| None` ; champ `systeme: bool = False` | acteur système : `Profil.PARENT`, sans membre, `utilisateur_id=None` |
 | `acteur_systeme()`, `acteur_inconnu()` | constructeurs |
-| `resoudre_acteur` | cas 2 : `au_nom_de` d'un membre archivé → `NonAutorise` ; cas 3 : un membre lié archivé est ignoré |
+| `resoudre_acteur` | nouveau cas, juste après l'utilisateur système et avant l'écran partagé : compte lié à un membre archivé → lecteur (`au_nom_de` → `NonAutorise`) ; écran : `au_nom_de` d'un membre archivé → `NonAutorise` |
 | `resoudre_acteur_action(manager, ecrans, contexte, user)` | table de 3.2 (contexte `None` → inconnu ; `user_id` nul → système ; `user` nul → lecteur ; sinon `resoudre_acteur`, dont le cas 1 donne lecteur au Supervisor) |
 | `verifier_creation` | `Profil.INCONNU` suit la branche de l'écran (idée, `cree_par` nul, nature obligatoire) |
 | `_refuser_non_parent`, `verifier_administration` | message propre à `INCONNU` (`MSG_ASSIST`) |
@@ -633,9 +656,9 @@ Chaque liste de choix passe par `membresActifs` et `groupesActifs` :
 - **CA6 : retirer archive.** `todo.remove_item` (un ou plusieurs éléments) et `todo.remove_completed_items` archivent les tickets en une publication, sans les supprimer. Parents seulement. Un seul refus et rien n'est archivé.
 - **CA7 : éléments hors liste.** Une mise à jour ou un retrait qui vise une idée, un ticket archivé ou un ticket d'un autre projet donne `ServiceValidationError` (`element_introuvable`), et rien ne change.
 - **CA8 : identité de l'appelant.**
-  - Le contexte n'est pris que s'il a été posé pour cet appel, dans la même tâche.
+  - Le contexte n'est pris que s'il a été posé pour cet appel, sur la même entité, et lu dans une tâche fille de celle qui l'a posé (3.2).
   - Un appel d'Assist (intention `HassListAddItem`, `HassListCompleteItem` ou `HassListRemoveItem`) est traité en acteur inconnu : il ajoute une idée (`cree_par` nul) ; cocher et retirer sont refusés (`IntentHandleError`).
-  - C'est vrai même juste après une action d'un parent sur la même entité, réussie ou échouée avant la méthode.
+  - C'est vrai même juste après une action d'un parent sur la même entité, réussie, échouée avant la méthode ou sans écriture (`get_items`), et même dans la même tâche, sans rendre la main.
 - **CA9 : temps réel.** Toute écriture (WebSocket, `todo`, gestionnaire) met à jour les éléments et l'état des listes concernées dans le même tour de boucle. Un ticket qui change de projet quitte une liste et entre dans l'autre. Une écriture qui ne change pas une liste ne réécrit pas son état.
 
 **Capteurs**
@@ -682,7 +705,7 @@ Chaque liste de choix passe par `membresActifs` et `groupesActifs` :
   - Refus `conflict` s'il a un ticket ouvert (`idee`, `a_faire`, `en_cours`, `en_attente`) ou une place dans une règle active, avec les nombres et des titres. Les tickets faits et archivés ne bloquent pas.
   - Refus `unauthorized` sur son propre membre et pour un non-parent (enfant, tablette avec ou sans `au_nom_de`, lecteur).
 - **CA21 : effets d'un membre archivé.**
-  - Son compte HA lié n'est plus résolu (admin : parent sans membre ; sinon lecteur).
+  - Son compte HA lié est **lecteur**, quel que soit le rôle du membre, même administrateur HA ou écran partagé (CL15).
   - `au_nom_de` vers lui est refusé.
   - L'assigner à un ticket ou l'ajouter à un groupe libre donne `invalid_format` avec `champs`.
   - `groupe/modifier` garde sa place dans la liste stockée.
@@ -800,8 +823,8 @@ Les entités elles-mêmes (liste dans le panneau To-do, carte « Liste de tâche
 
 | # | Cas | Décision |
 |---|---|---|
-| CL1 | Appel d'Assist juste après une action d'un parent sur la même liste | acteur inconnu : le contexte n'est accepté que dans la tâche qui l'a posé (3.2) |
-| CL2 | Action qui pose le contexte puis échoue avant la méthode (`item_not_found`) | contexte resté en attente, mais attaché à une tâche finie : jamais repris par un autre appel |
+| CL1 | Appel d'Assist juste après une action d'un parent sur la même liste | acteur inconnu : le contexte n'est accepté que dans une tâche fille de celle qui l'a posé, avant le prochain tour de boucle (3.2) |
+| CL2 | Action qui pose le contexte puis échoue avant la méthode (`item_not_found`), ou n'écrit rien (`get_items`) | contexte resté frais dans la tâche de l'action, mais refusé dans cette tâche, invisible des autres et expiré au tour de boucle suivant : jamais repris par un autre appel |
 | CL3 | `todo/item/move` envoyé quand même (client ancien, API) | HA répond `not_supported` : la fonction n'est pas déclarée |
 | CL4 | Écran partagé qui coche depuis une carte « Liste de tâches » | refusé : `todo` ne porte pas d'enfant choisi ; message « passez par le panneau et choisissez l'enfant » |
 | CL5 | Enfant lié qui coche un ticket de groupe non pris | refusé (pas son ticket) ; il le prend d'abord dans le panneau |
@@ -811,10 +834,10 @@ Les entités elles-mêmes (liste dans le panneau To-do, carte « Liste de tâche
 | CL9 | Heure locale inexistante (passage à l'heure d'été) | `zoneinfo`, `fold=0` ; testé |
 | CL10 | Ticket d'un projet archivé avec échéance | dans le calendrier et les capteurs (il est sur le tableau) ; pas de liste `todo` pour ce projet |
 | CL11 | Deux membres dont les prénoms donnent le même slug | le registre suffixe le second `entity_id` (`_2`) |
-| CL12 | Projet renommé puis archivé et désarchivé | l'entité revient avec l'`entity_id` du **nouveau** nom (l'entrée a été retirée) ; documenté (R6) |
+| CL12 | Projet renommé puis archivé et désarchivé | l'entité revient avec son **ancien** `entity_id` et les réglages de l'utilisateur : le registre les a gardés (`deleted_entities`) ; rectifié à la revue (R6) |
 | CL13 | Membre archivé assigné à un ticket fait encore visible | la carte garde son prénom, marqué « archivé » ; pas de capteur |
 | CL14 | Ticket désarchivé dont l'assigné ou le groupe est archivé | permis (restauration de l'historique) ; le ticket est ouvert, l'archivé reste affiché ; « C'est moi » refusé sur un groupe archivé ; le parent réassigne |
-| CL15 | Compte HA lié à un membre archivé, administrateur | parent sans membre (cas 4), comme un admin non lié ; non administrateur : lecteur |
+| CL15 | Compte HA lié à un membre archivé, administrateur ou non | **lecteur**, quel que soit le rôle du membre, même administrateur HA ou écran partagé ; il retrouve son rôle à la réactivation (décision de l'orchestrateur à la revue, la plus prudente : un admin lié à un enfant archivé ne redevient pas parent) |
 | CL16 | Parent qui archive tous les autres parents | permis (il reste lui-même, CL19) ; un admin non lié reste parent dans tous les cas |
 | CL17 | Groupe libre archivé qui contient un membre réactivé | rien ne change pour le groupe : chacun garde son état |
 | CL18 | Fichier modifié à la main avec un groupe par défaut archivé | ramené à `archive: false` au chargement, et réécrit |
@@ -827,16 +850,16 @@ Les entités elles-mêmes (liste dans le panneau To-do, carte « Liste de tâche
 
 | # | Risque | Hypothèse et parade |
 |---|---|---|
-| R1 | La surcharge de `async_set_context` s'appuie sur un fonctionnement interne de HA (le contexte posé juste avant la méthode, dans la même tâche). Une version future pourrait le changer | tests de bout en bout par de vraies actions et de vraies intentions (CA8) : une régression les fait échouer à la montée de version ; repli possible : traiter tout appel en inconnu |
+| R1 | La surcharge de `async_set_context` s'appuie sur un fonctionnement interne de HA (le contexte posé juste avant la méthode, lancée dans une tâche fille sans rendre la main). Une version future pourrait le changer | tests de bout en bout par de vraies actions et de vraies intentions (CA8) : une régression les fait échouer à la montée de version ; repli possible : traiter tout appel en inconnu |
 | R2 | HA finit par transmettre le contexte aux intentions | le test « Assist = inconnu » échouera alors, signalant qu'on peut appliquer la matrice à Assist ; à revoir à chaque montée de version |
 | R3 | Une idée ajoutée depuis `todo` « disparaît » de la liste | documenté (guide P4) ; seuls les non-parents sont concernés ; l'idée est dans le panneau |
 | R4 | Assist ne trouve pas « liste Maison » face à « Kanban Maison » | alias à ajouter par l'utilisateur ; guide P4 ; Q4. **Non vérifié** sans instance |
 | R5 | Retour arrière en 0.4.0 : les membres et groupes archivés redeviennent actifs | acceptable (rien n'est perdu) ; documenté dans `developpement/README.md` |
-| R6 | Archiver un projet ou un membre retire l'entrée du registre : alias, pièce et nom personnalisé de l'entité sont perdus | rare ; documenté ; l'alternative (désactiver l'entrée) recharge toute l'entrée à la réactivation |
+| R6 | Archiver un projet ou un membre retire l'entrée du registre : l'entité n'existe plus jusqu'à la réactivation | le registre garde l'entrée supprimée (`deleted_entities`) et rend à la réactivation l'ancien `entity_id`, le nom personnalisé, la pièce et les alias (rectifié à la revue, testé) ; l'alternative (désactiver l'entrée) recharge toute l'entrée à la réactivation |
 | R7 | Seize capteurs et une liste par projet : du bruit dans le journal | écriture seulement si l'empreinte change ; `titres` non enregistré |
 | R8 | La minuterie de l'horloge, mal annulée, fuit au déchargement | `entry.async_on_unload` ; test de déchargement (CA17) |
 | R9 | Réconciliation concurrente (archivage et réactivation rapides) | verrou par plateforme ; retrait attendu avant l'ajout ; test dédié |
-| R10 | L'acteur « système » (automatisation) agit comme un parent : un lecteur qui déclenche une automatisation (bouton) agit à travers elle | c'est la décision du brief ; les automatisations sont écrites par un administrateur ; noté dans le guide |
+| R10 | L'acteur « système » (action sans utilisateur) agit comme un parent : un lecteur qui déclenche une automatisation (bouton) agit à travers elle. D'autres intégrations appellent aussi les actions sans utilisateur, et agissent donc en système : par exemple ESPHome, quand un appareil demande une action à HA (`components/esphome/manager.py`, contexte sans `user_id`) | c'est la décision du brief ; les automatisations sont écrites par un administrateur, et permettre à un appareil ESPHome d'appeler des actions est un réglage de l'administrateur ; on ne sait pas distinguer ces appels d'une automatisation. Repli, à confirmer avec Q2 (même question : qui, hors des comptes, peut écrire ?) ; noté dans le guide |
 | R11 | Les titres des tickets sont visibles de tout compte HA, par les attributs et les éléments `todo` | comme le panneau, que tout compte lit déjà (lecteur) ; aucun prénom réel dans le dépôt |
 | R12 | `hassfest` refuse une traduction avec paramètre ou `icons.json` | vérifié par la CI ; repli : noms sans paramètre (« à faire » seul) avec le prénom dans l'`entity_id` |
 | R13 | Les tests existants qui comptent les écouteurs ou lisent la version du Store cassent | adaptation listée (9.2 et 10.1) ; aucune assertion de fond retirée |
@@ -883,7 +906,7 @@ L'orchestrateur avance avec les replis indiqués. Aucune n'est bloquante.
 - **Q1 : que peut faire Assist ?** Quand on parle à Assist, Home Assistant ne dit pas à l'intégration **qui** parle (téléphone d'un parent, tablette, satellite vocal). Faut-il traiter Assist comme un parent (tout permis : ajouter en À faire, cocher, retirer), ou rester prudent ?
   *Repli :* prudent. Assist peut seulement **ajouter une idée**, qu'un parent valide dans le panneau. Cocher ou retirer à la voix est refusé, avec un message. Le changement est réversible en une ligne si vous préférez « Assist = parent », en sachant qu'un compte invité ou la tablette, s'ils ont Assist, auraient alors les droits d'un parent à la voix.
 - **Q2 : les modules complémentaires (Node-RED…) peuvent-ils écrire ?** Ils passent par le compte système du Supervisor, que la conception laisse en lecture seule. Faut-il les traiter comme une automatisation (droits d'un parent) ?
-  *Repli :* lecture seule, comme le dit la conception. Les automatisations de Home Assistant, elles, agissent avec les droits d'un parent.
+  *Repli :* lecture seule, comme le dit la conception. Les automatisations de Home Assistant, elles, agissent avec les droits d'un parent, comme toute intégration qui appelle une action sans utilisateur (ESPHome, par exemple : R10).
 - **Q3 : archiver un membre qui a encore des tickets ouverts.** Faut-il, en plus du refus, un bouton « Le retirer de ses N tickets ouverts, puis l'archiver » (les tickets restent, sans lui ; un ticket qu'il avait pris revient au groupe) ?
   *Repli :* refus tant qu'il a des tickets ouverts ou une tâche récurrente active. Le panneau montre la liste des tickets à réassigner. Le bouton pourra venir plus tard sans migration.
 - **Q4 : nom des listes pour la voix.** Les listes s'appellent « Kanban Maison », « Kanban École »… Pour dire « ajoute … à la liste Maison », il faut ajouter l'alias « Maison » dans les réglages d'Assist. Cela vous convient-il, ou préférez-vous que les listes s'appellent simplement « Maison » (au risque d'un doublon avec une autre liste du même nom) ?
