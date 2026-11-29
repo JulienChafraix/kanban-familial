@@ -332,7 +332,7 @@ export class KanbanFamilialPanel extends LitElement {
     this._client = new ClientKanban(connexion, observateur, this.horloge);
     this._client.auNomDe = this._enfant;
     this._client.demarrer();
-    this._stockage = new StockageVues(connexion, stockageLocal());
+    this._stockage = new StockageVues(connexion, stockageLocal(), this.horloge);
     connexion.addEventListener("ready", this._surPret);
     this._chargerVues();
   }

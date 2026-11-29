@@ -2,7 +2,8 @@
  * Vues enregistrées (analyse, 3.4 et 5.6) : stockées par compte HA avec
  * frontend/get_user_data et frontend/set_user_data, repli sur localStorage.
  */
-import type { Connexion } from "../api/connexion.ts";
+import type { Connexion, Horloge } from "../api/connexion.ts";
+import { HORLOGE_REELLE } from "../api/connexion.ts";
 import { codeErreur } from "../api/erreurs.ts";
 import { textes } from "../textes.ts";
 import type { EtatTableau } from "./tableau.ts";
@@ -12,6 +13,11 @@ export const CLE_VUES = "kanban_familial_vues";
 export const VERSION_VUES = 1;
 export const MAX_VUES = 20;
 export const NOM_MAX = 40;
+/** Délai de lecture des vues : au-delà, la liste reste « non lue ». */
+export const DELAI_LECTURE_VUES = 10_000;
+
+/** Lecture des vues restée sans réponse dans le délai. */
+const EXPIRATION = Symbol("expiration");
 
 export interface VueEnregistree {
   id: string;
@@ -135,7 +141,9 @@ export function ouvrirVue(v: VueEnregistree, etat: EtatTableau): Vue {
  * quand HA ne connaît pas la commande (unknown_command). Une erreur
  * passagère (coupure, erreur du serveur) ne bascule pas en local : la liste
  * reste « non lue » et aucune écriture ne part, pour ne pas écraser les vues
- * du serveur avec une liste incomplète.
+ * du serveur avec une liste incomplète. Une lecture restée sans réponse au
+ * bout de DELAI_LECTURE_VUES est traitée de même : les écritures n'attendent
+ * pas sans fin, et la réponse tardive est ignorée.
  */
 export class StockageVues {
   private _local = false;
@@ -144,6 +152,8 @@ export class StockageVues {
   constructor(
     private readonly connexion: Connexion | null,
     private readonly stockageLocal: Pick<Storage, "getItem" | "setItem"> | null,
+    private readonly horloge: Horloge = HORLOGE_REELLE,
+    private readonly delai: number = DELAI_LECTURE_VUES,
   ) {}
 
   /** Vrai si les vues passent par localStorage (user_data indisponible). */
@@ -159,11 +169,22 @@ export class StockageVues {
   /** Liste lue, ou null si la lecture a échoué de façon passagère. */
   async charger(): Promise<VueEnregistree[] | null> {
     if (this.connexion) {
+      let poignee: unknown = null;
       try {
-        const r = await this.connexion.sendMessagePromise<{ value?: unknown }>({
-          type: "frontend/get_user_data",
-          key: CLE_VUES,
+        const expiration = new Promise<typeof EXPIRATION>((resoudre) => {
+          poignee = this.horloge.setTimeout(() => resoudre(EXPIRATION), this.delai);
         });
+        const r = await Promise.race([
+          this.connexion.sendMessagePromise<{ value?: unknown }>({
+            type: "frontend/get_user_data",
+            key: CLE_VUES,
+          }),
+          expiration,
+        ]);
+        if (r === EXPIRATION) {
+          console.warn("Kanban familial : vues non lues (délai dépassé)");
+          return null;
+        }
         this._local = false;
         this._charge = true;
         return lireDonnees(r?.value);
@@ -173,6 +194,8 @@ export class StockageVues {
           return null;
         }
         console.warn("Kanban familial : vues lues dans localStorage", erreur);
+      } finally {
+        if (poignee !== null) this.horloge.clearTimeout(poignee);
       }
     }
     this._local = true;

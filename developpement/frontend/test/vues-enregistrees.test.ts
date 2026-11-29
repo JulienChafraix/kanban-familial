@@ -5,6 +5,7 @@ import type { VueEnregistree } from "../src/etat/vues-enregistrees.ts";
 import {
   CLE_VUES,
   creerVue,
+  DELAI_LECTURE_VUES,
   lireDonnees,
   MAX_VUES,
   ouvrirVue,
@@ -14,7 +15,7 @@ import {
 import { vueGlobale } from "../src/etat/vues.ts";
 import { ENFANT_1, instantane, MOI_ECRAN, PARENT_A } from "./outils/donnees.ts";
 import { FausseConnexion } from "./outils/fausse-connexion.ts";
-import { bouton, monterPanneau, nettoyer, stabiliser, texte, tous } from "./outils/monter.ts";
+import { bouton, monterPanneau, nettoyer, stabiliser, stabiliserFaux, texte, tous } from "./outils/monter.ts";
 
 afterEach(nettoyer);
 
@@ -149,6 +150,37 @@ describe("stockage", () => {
     await s.charger();
     expect(await s.enregistrer([vue()])).toBe(false);
   });
+
+  it("lecture sans réponse au bout de 10 s : liste non lue, réponse tardive ignorée", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: false });
+    try {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      const c = new FausseConnexion();
+      delete c.reponses["frontend/get_user_data"];
+      const s = new StockageVues(c, memoire());
+      let resultat: VueEnregistree[] | null | undefined;
+      void s.charger().then((r) => (resultat = r));
+      await vi.advanceTimersByTimeAsync(DELAI_LECTURE_VUES - 1);
+      expect(resultat).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(resultat).toBeNull();
+      expect(s.charge).toBe(false);
+      expect(s.local).toBe(false);
+      expect(warn).toHaveBeenCalledWith("Kanban familial : vues non lues (délai dépassé)");
+      // La réponse tardive ne rend pas la liste « lue » : aucune écriture.
+      c.resoudre({ value: { version: 1, vues: [vue()] } });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(s.charge).toBe(false);
+      expect(await s.enregistrer([])).toBe(false);
+      expect(c.envoyes.filter((m) => m.type === "frontend/set_user_data")).toHaveLength(0);
+      // Lecture suivante qui répond : la minuterie est annulée.
+      c.reponses["frontend/get_user_data"] = () => ({ value: { version: 1, vues: [vue()] } });
+      expect(await s.charger()).toHaveLength(1);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe("menu Vues du panneau", () => {
@@ -269,6 +301,32 @@ describe("menu Vues du panneau", () => {
     await stabiliser(panneau);
     expect(texte(menu.querySelector(".erreur"))).toBe("Vue non enregistrée.");
     expect(connexion.envoyes.filter((m) => m.type === "frontend/set_user_data")).toHaveLength(0);
+  });
+
+  it("lecture sans réponse : l'enregistrement n'attend pas sans fin et n'écrit rien", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: false });
+    try {
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      const connexion = new FausseConnexion();
+      delete connexion.reponses["frontend/get_user_data"];
+      const { panneau, racine } = await monterPanneau({ connexion, instantane: instantane(), fauxTemps: true });
+      bouton(racine.querySelector("kf-entete") as Element, "Vues")?.click();
+      await stabiliserFaux(panneau);
+      const menu = racine.querySelector("kf-menu-vues") as HTMLElement;
+      const champ = menu.querySelector("input[name=nom]") as HTMLInputElement;
+      champ.value = "Nouvelle";
+      champ.dispatchEvent(new Event("input"));
+      menu.querySelector("form")?.dispatchEvent(new Event("submit", { cancelable: true }));
+      await stabiliserFaux(panneau);
+      expect(menu.querySelector(".erreur")).toBeNull();
+      // Première lecture expirée, puis la relecture lancée par l'écriture.
+      await vi.advanceTimersByTimeAsync(2 * DELAI_LECTURE_VUES);
+      await stabiliserFaux(panneau);
+      expect(texte(menu.querySelector(".erreur"))).toBe("Vue non enregistrée.");
+      expect(connexion.envoyes.filter((m) => m.type === "frontend/set_user_data")).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("le menu est absent sur l'écran partagé", async () => {
