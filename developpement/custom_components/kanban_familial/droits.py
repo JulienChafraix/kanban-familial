@@ -6,6 +6,11 @@ vérification qui la concerne, dans le même tour de boucle que l'écriture.
 
 Module pur : il n'utilise pas ``hass``. De l'utilisateur HA, on ne lit que
 ``id``, ``is_admin`` et ``system_generated``.
+
+Lot P2-a : les listes ``todo`` appliquent la même matrice
+(``resoudre_acteur_action``). Une automatisation agit en système (profil
+parent, sans membre). Un appel sans contexte frais (Assist) est « inconnu » :
+il ne peut qu'ajouter une idée (repli de Q1 de l'analyse P2-a, à confirmer).
 """
 
 from __future__ import annotations
@@ -35,6 +40,10 @@ class Profil(StrEnum):
     # Écran partagé (tablette) sans enfant choisi.
     ECRAN = "ecran"
     LECTEUR = "lecteur"
+    # Lot P2-a : appel d'une entité sans contexte frais (Assist,
+    # ``todo/item/move``). Il ne fait qu'ajouter une idée, comme un écran sans
+    # enfant choisi (repli de Q1, à confirmer). Jamais rendu par le WebSocket.
+    INCONNU = "inconnu"
 
 
 # Colonnes dans lesquelles un enfant déplace ses tickets : il ne sort pas un
@@ -61,6 +70,15 @@ MSG_AU_NOM_DE = (
     "au_nom_de n'est permis que depuis un écran partagé : personne n'agit au "
     "nom d'un autre en dehors de la tablette."
 )
+MSG_ASSIST = (
+    "Depuis Assist, on ne peut qu'ajouter une idée. Cochez ou retirez depuis "
+    "le panneau."
+)
+MSG_ECRAN_TODO = (
+    "Depuis un écran partagé, passez par le panneau et choisissez l'enfant."
+)
+MSG_MEMBRE_ARCHIVE = "Ce membre est archivé."
+MSG_ENFANT_TODO = "Un enfant ne peut que cocher ou décocher ses tickets."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -69,12 +87,16 @@ class Acteur:
 
     profil: Profil
     membre: Membre | None
-    utilisateur_id: str
+    # None pour l'acteur système (automatisation) et l'acteur inconnu (P2-a).
+    utilisateur_id: str | None
     ecran_partage: bool
     # user.is_admin, sauf pour un écran partagé ou un utilisateur système.
     # Information seulement : depuis la décision Q1 du 28/11/2026, il ne
     # donne aucun droit (un admin non lié est un parent par son profil).
     admin_ha: bool
+    # Lot P2-a : action lancée sans utilisateur (automatisation, script) ;
+    # profil parent, sans membre, comme le demande le brief.
+    systeme: bool = False
 
     @property
     def administration(self) -> bool:
@@ -106,6 +128,59 @@ class Acteur:
             "ecran_partage": self.ecran_partage,
             "administration": self.administration,
         }
+
+
+def acteur_systeme() -> Acteur:
+    """Acteur d'une action sans utilisateur (automatisation) : un parent."""
+    return Acteur(
+        profil=Profil.PARENT,
+        membre=None,
+        utilisateur_id=None,
+        ecran_partage=False,
+        admin_ha=False,
+        systeme=True,
+    )
+
+
+def acteur_inconnu() -> Acteur:
+    """Acteur d'un appel sans contexte frais (Assist) : idées seulement."""
+    return Acteur(
+        profil=Profil.INCONNU,
+        membre=None,
+        utilisateur_id=None,
+        ecran_partage=False,
+        admin_ha=False,
+    )
+
+
+def resoudre_acteur_action(
+    manager: KanbanManager,
+    ecrans_partages: Ensemble[str],
+    contexte: Context | None,
+    user: User | None,
+) -> Acteur:
+    """Acteur d'une action ``todo`` (tableau 3.2 de l'analyse P2-a).
+
+    - aucun contexte frais (Assist, ``todo/item/move``) : inconnu ;
+    - contexte sans utilisateur (automatisation, script) : système ;
+    - utilisateur introuvable (compte supprimé entre-temps) : lecteur ;
+    - sinon ``resoudre_acteur`` sans ``au_nom_de`` : le Supervisor (et donc les
+      modules complémentaires) ne fait que lire (repli de Q2, à confirmer),
+      un écran partagé n'a pas d'enfant choisi.
+    """
+    if contexte is None:
+        return acteur_inconnu()
+    if contexte.user_id is None:
+        return acteur_systeme()
+    if user is None:
+        return Acteur(
+            profil=Profil.LECTEUR,
+            membre=None,
+            utilisateur_id=contexte.user_id,
+            ecran_partage=False,
+            admin_ha=False,
+        )
+    return resoudre_acteur(manager, ecrans_partages, user, None)
 
 
 def resoudre_acteur(
@@ -148,6 +223,8 @@ def resoudre_acteur(
         if au_nom_de is None:
             return acteur(Profil.ECRAN, ecran=True)
         membre = manager.membre(au_nom_de)
+        if membre.archive:
+            raise NonAutorise(MSG_MEMBRE_ARCHIVE)
         if membre.role != Role.ENFANT:
             raise NonAutorise(
                 "Depuis un écran partagé, on n'agit qu'au nom d'un enfant."
@@ -158,8 +235,10 @@ def resoudre_acteur(
         raise NonAutorise(MSG_AU_NOM_DE)
 
     # 3. Compte lié à un membre : le rôle vient du membre, même pour un admin.
+    #    Un membre archivé n'est plus résolu (P2-a) : son compte tombe dans le
+    #    cas 4 (admin) ou 5 (lecteur), et retrouve son rôle à la réactivation.
     membre = manager.membre_par_utilisateur(user.id)
-    if membre is not None:
+    if membre is not None and not membre.archive:
         profil = Profil.PARENT if membre.role == Role.PARENT else Profil.ENFANT
         return acteur(profil, membre, admin=user.is_admin)
 
@@ -206,9 +285,15 @@ def verifier_creation(
         return resultat
 
     statut = champs.get("statut")
-    if acteur.profil is Profil.ECRAN:
+    if acteur.profil in (Profil.ECRAN, Profil.INCONNU):
+        # P2-a : l'acteur inconnu (Assist) suit la branche de l'écran.
         for champ in champs:
             if champ not in CHAMPS_CREATION_ECRAN:
+                if acteur.profil is Profil.INCONNU:
+                    raise NonAutorise(
+                        f"Depuis Assist, le champ {champ} n'est pas permis : "
+                        "on ne propose que des idées."
+                    )
                 raise NonAutorise(
                     f"Depuis un écran partagé sans enfant choisi, le champ {champ} "
                     "n'est pas permis : choisissez d'abord l'enfant (au_nom_de)."
@@ -247,6 +332,8 @@ def _refuser_non_parent(acteur: Acteur, message_enfant: str) -> None:
         return
     if acteur.profil is Profil.LECTEUR:
         raise NonAutorise(MSG_LECTURE_SEULE)
+    if acteur.profil is Profil.INCONNU:
+        raise NonAutorise(MSG_ASSIST)
     if acteur.profil is Profil.ECRAN:
         raise NonAutorise(MSG_CHOISIR_ENFANT)
     raise NonAutorise(message_enfant)
@@ -285,6 +372,8 @@ def verifier_prise(
     """Contrôle « Je m'en occupe » sur un ticket de groupe."""
     if acteur.profil is Profil.LECTEUR:
         raise NonAutorise(MSG_LECTURE_SEULE)
+    if acteur.profil is Profil.INCONNU:
+        raise NonAutorise(MSG_ASSIST)
     if acteur.profil is Profil.ECRAN:
         raise NonAutorise(MSG_CHOISIR_ENFANT)
     if acteur.membre is None:
@@ -316,6 +405,8 @@ def verifier_rendu(acteur: Acteur, ticket: Ticket) -> None:
     """
     if acteur.profil is Profil.LECTEUR:
         raise NonAutorise(MSG_LECTURE_SEULE)
+    if acteur.profil is Profil.INCONNU:
+        raise NonAutorise(MSG_ASSIST)
     if acteur.profil is Profil.ECRAN:
         raise NonAutorise(MSG_CHOISIR_ENFANT)
     if acteur.membre is None:
@@ -415,6 +506,8 @@ def verifier_administration(acteur: Acteur) -> None:
     """
     if acteur.profil is Profil.LECTEUR:
         raise NonAutorise(MSG_LECTURE_SEULE)
+    if acteur.profil is Profil.INCONNU:
+        raise NonAutorise(MSG_ASSIST)
     if acteur.profil is Profil.ECRAN:
         raise NonAutorise(MSG_CHOISIR_ENFANT)
     if not acteur.administration:
@@ -455,7 +548,52 @@ def verifier_liaison(
     ou la modification. Sans cette règle, un administrateur non lié (parent,
     avec gestion) perdrait ses droits en se liant à un enfant (CL4).
     """
-    if utilisateur_id == acteur.utilisateur_id and role == Role.ENFANT:
+    # L'acteur système (P2-a) n'a pas de compte : rien à comparer.
+    if (
+        acteur.utilisateur_id is not None
+        and utilisateur_id == acteur.utilisateur_id
+        and role == Role.ENFANT
+    ):
         raise NonAutorise(
             "Vous ne pouvez pas lier votre propre compte à un membre enfant."
         )
+
+
+def verifier_archivage_membre(acteur: Acteur, membre_id: str) -> None:
+    """Lot P2-a : on n'archive pas son propre membre (miroir de CL19).
+
+    Celui qui agit deviendrait lecteur s'il n'est pas administrateur.
+    """
+    if acteur.membre_id == membre_id:
+        raise NonAutorise("Vous ne pouvez pas archiver votre propre membre.")
+
+
+def verifier_maj_todo(
+    acteur: Acteur, ticket: Ticket, champs_changes: Ensemble[str], statut: Statut
+) -> None:
+    """Mise à jour d'un élément ``todo`` (lot P2-a, 3.3).
+
+    ``champs_changes`` : les champs du ticket que la mise à jour change ;
+    ``statut`` : le statut après la mise à jour. Un parent (lié, admin non lié
+    ou système) change tout. Un enfant lié ne fait que cocher ou décocher son
+    propre ticket ; une mise à jour qui mêle le statut et un autre champ est
+    refusée en entier. L'écran partagé (pas d'enfant choisi), l'acteur
+    inconnu et le lecteur sont refusés.
+    """
+    if acteur.profil is Profil.PARENT:
+        return
+    if acteur.profil is Profil.ENFANT:
+        if set(champs_changes) - {"statut"}:
+            raise NonAutorise(MSG_ENFANT_TODO)
+        verifier_deplacement(acteur, ticket, statut, False)
+        return
+    if acteur.profil is Profil.ECRAN:
+        raise NonAutorise(MSG_ECRAN_TODO)
+    _refuser_non_parent(acteur, MSG_ENFANT_TODO)
+
+
+def verifier_retrait_todo(acteur: Acteur) -> None:
+    """Retirer un élément ``todo`` archive le ticket : parents seulement."""
+    if acteur.profil is Profil.ECRAN:
+        raise NonAutorise(MSG_ECRAN_TODO)
+    verifier_parent(acteur, "archiver")

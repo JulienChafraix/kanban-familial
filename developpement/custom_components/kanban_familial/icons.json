@@ -1,0 +1,23 @@
+{
+  "entity": {
+    "calendar": {
+      "echeances": {
+        "default": "mdi:calendar-clock"
+      }
+    },
+    "sensor": {
+      "a_faire": {
+        "default": "mdi:format-list-checks"
+      },
+      "en_cours": {
+        "default": "mdi:progress-clock"
+      },
+      "en_retard": {
+        "default": "mdi:clock-alert-outline"
+      },
+      "fait_semaine": {
+        "default": "mdi:check-all"
+      }
+    }
+  }
+}

@@ -57,6 +57,8 @@ async def test_membre_champs(manager: KanbanManager) -> None:
         "avatar": None,
         "person": None,
         "utilisateur_id": None,
+        # P2-a : un membre est actif à sa création.
+        "archive": False,
     }
 
 

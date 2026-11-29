@@ -113,11 +113,30 @@ def _migrer_1_3(donnees: dict[str, Any]) -> dict[str, Any]:
     return donnees
 
 
+def _migrer_1_4(donnees: dict[str, Any]) -> dict[str, Any]:
+    """1.3 -> 1.4 (idempotente) : ``archive`` à false pour les membres et les groupes.
+
+    Retour arrière en 1.3 : les membres et groupes archivés redeviennent
+    actifs, puis perdent le champ à la prochaine écriture (risque R5 de
+    l'analyse P2-a) ; au retour en 1.4, ils sont actifs.
+    """
+    if not isinstance(donnees, dict):
+        return donnees
+    for cle in ("membres", "groupes"):
+        collection = donnees.get(cle)
+        if isinstance(collection, dict):
+            for objet in collection.values():
+                if isinstance(objet, dict):
+                    objet.setdefault("archive", False)
+    return donnees
+
+
 # Version cible (majeure, mineure) -> étape qui y mène depuis la version
 # précédente.
 MIGRATIONS: dict[tuple[int, int], EtapeMigration] = {
     (1, 2): _migrer_1_2,
     (1, 3): _migrer_1_3,
+    (1, 4): _migrer_1_4,
 }
 
 

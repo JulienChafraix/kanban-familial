@@ -17,12 +17,18 @@ __all__ = [
     "CLIENT_ID",
     "DOMAIN",
     "MEMBRES_NEUTRES",
+    "NB_ECOUTEURS_INTERNES",
     "ClientWS",
     "MockConfigEntry",
     "MockUser",
     "fichier_stockage",
     "jeton",
 ]
+
+# P2-a : écouteurs du gestionnaire enregistrés par l'intégration elle-même
+# quand l'entrée est chargée (le relais des entités). Les tests de fuite
+# comparent à cette base.
+NB_ECOUTEURS_INTERNES = 1
 
 # Jeu de membres neutres : aucun vrai prénom dans les tests.
 MEMBRES_NEUTRES: tuple[dict[str, Any], ...] = (

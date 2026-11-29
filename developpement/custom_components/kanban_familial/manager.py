@@ -343,13 +343,14 @@ class KanbanManager:
 
         # Un groupe par défaut manquant est recréé avec son identifiant fixe ;
         # un groupe par défaut qui a perdu sa règle la retrouve (son nom, que
-        # l'on peut changer, est gardé).
+        # l'on peut changer, est gardé). Un groupe par défaut n'est jamais
+        # archivé (P2-a, CL18) : un fichier modifié à la main est normalisé.
         for ident, nom, regle in GROUPES_PAR_DEFAUT:
             groupe = groupes.get(ident)
             if groupe is None:
                 groupes[ident] = Groupe(id=ident, nom=nom, regle_auto=regle)
                 modifie = True
-            elif groupe.regle_auto != regle or groupe.membres:
+            elif groupe.regle_auto != regle or groupe.membres or groupe.archive:
                 groupes[ident] = Groupe(id=ident, nom=groupe.nom, regle_auto=regle)
                 modifie = True
 
@@ -441,6 +442,46 @@ class KanbanManager:
             if ident not in self._membres:
                 raise ErreurValidation(f"{champ} : membre inconnu {ident}", champ)
 
+    def _verifier_membres_actifs(
+        self, idents: Iterable[str], champ: str, *, deja: Iterable[str] = ()
+    ) -> None:
+        """Lot P2-a : une référence **nouvelle** à un membre archivé est refusée.
+
+        Les membres de ``deja`` (références existantes) ne sont pas contrôlés :
+        un ticket ou un groupe qui pointe déjà vers un archivé reste modifiable.
+        """
+        anciens = set(deja)
+        for ident in idents:
+            membre = self._membres.get(ident)
+            if membre is not None and membre.archive and ident not in anciens:
+                raise ErreurValidation(
+                    f"{champ} : {membre.prenom} est archivé ; réactivez-le d'abord.",
+                    champ,
+                )
+
+    def _verifier_groupe_actif(
+        self, groupe_id: str | None, *, ancien: str | None = None
+    ) -> None:
+        """Lot P2-a : un nouveau ticket ne vise pas un groupe archivé."""
+        if groupe_id is None or groupe_id == ancien:
+            return
+        groupe = self._groupes.get(groupe_id)
+        if groupe is not None and groupe.archive:
+            raise ErreurValidation(
+                f"groupe : {groupe.nom} est archivé ; réactivez-le d'abord.", "groupe"
+            )
+
+    def _verifier_references_actives(
+        self, ticket: Ticket, actuel: Ticket | None = None
+    ) -> None:
+        """Assignés ajoutés et groupe changé doivent être actifs (P2-a, 3.12)."""
+        self._verifier_membres_actifs(
+            ticket.assignes, "assignes", deja=actuel.assignes if actuel else ()
+        )
+        self._verifier_groupe_actif(
+            ticket.groupe, ancien=actuel.groupe if actuel else None
+        )
+
     def _ids_membres_pris(self) -> set[str]:
         """Ids de membre à ne pas attribuer : membres actuels et ``cree_par``.
 
@@ -520,12 +561,30 @@ class KanbanManager:
         return {**groupe.as_dict(), "membres": [m.id for m in self._membres_de(groupe)]}
 
     def _membres_de(self, groupe: Groupe) -> list[Membre]:
+        """Membres calculés d'un groupe, sans les membres archivés (P2-a).
+
+        Un groupe libre garde un membre archivé dans sa liste stockée (pour
+        la réactivation), mais il n'en fait plus partie tant qu'il l'est.
+        """
         if groupe.regle_auto is None:
-            return [self._membres[i] for i in groupe.membres if i in self._membres]
+            return [
+                self._membres[i]
+                for i in groupe.membres
+                if i in self._membres and not self._membres[i].archive
+            ]
+        actifs = self.membres_actifs()
         if groupe.regle_auto == RegleAuto.TOUS:
-            return self.membres()
+            return actifs
         role = Role.PARENT if groupe.regle_auto == RegleAuto.PARENT else Role.ENFANT
-        return [m for m in self._membres.values() if m.role == role]
+        return [m for m in actifs if m.role == role]
+
+    def membres_actifs(self) -> list[Membre]:
+        """Membres non archivés, dans l'ordre d'insertion (entités, choix)."""
+        return [m for m in self._membres.values() if not m.archive]
+
+    def groupes_actifs(self) -> list[Groupe]:
+        """Groupes non archivés, dans l'ordre d'insertion."""
+        return [g for g in self._groupes.values() if not g.archive]
 
     def projets(self) -> list[Projet]:
         """Projets dans l'ordre d'insertion."""
@@ -691,7 +750,8 @@ class KanbanManager:
             raise ConflitReference(
                 f"Impossible de supprimer {actuel.prenom} : il apparaît dans "
                 f"{nb_tickets} ticket(s), dont {nb_archives} archivé(s), et "
-                f"{nb_regles} règle(s) de récurrence. Son historique serait perdu."
+                f"{nb_regles} règle(s) de récurrence. Son historique serait perdu. "
+                "Archivez-le plutôt."
             )
         lot: list[Changement] = [
             Changement(
@@ -721,6 +781,93 @@ class KanbanManager:
         self._publier(lot, origine)
         await self._async_sauver()
 
+    def _tickets_ouverts(self, condition: Callable[[Ticket], bool]) -> list[Ticket]:
+        """Tickets non archivés, pas encore faits, qui vérifient ``condition``.
+
+        Ordre du tableau (colonne puis ordre), pour citer les titres.
+        """
+        rang = {s: i for i, s in enumerate(Statut)}
+        return sorted(
+            (
+                t
+                for t in self._tickets.values()
+                if t.archive_le is None and t.statut != Statut.FAIT and condition(t)
+            ),
+            key=lambda t: (rang[t.statut], t.ordre, t.cree_le, t.id),
+        )
+
+    @staticmethod
+    def _titres_cites(tickets: list[Ticket]) -> str:
+        """Au plus trois titres entre parenthèses, pour un message de refus."""
+        if not tickets:
+            return ""
+        titres = ", ".join(t.titre for t in tickets[:3])
+        suite = ", …" if len(tickets) > 3 else ""
+        return f" ({titres}{suite})"
+
+    async def async_archiver_membre(
+        self, membre_id: str, archive: bool = True, *, origine: Origine | None = None
+    ) -> Membre:
+        """Archive ou réactive un membre (lot P2-a, 3.12).
+
+        L'archivage est refusé (``ConflitReference``) tant que le membre est
+        assigné à un ticket ouvert (idée, à faire, en cours, en attente, non
+        archivé) ou fait partie de la rotation d'une règle active : on ne
+        change pas des tickets en silence. Les tickets faits ou archivés, les
+        règles inactives et ``cree_par`` ne bloquent pas. La réactivation est
+        toujours permise. Archiver un membre archivé, ou réactiver un membre
+        actif, lève ``ConflitEtat``.
+
+        Publie le membre, les groupes par défaut (membres calculés) et chaque
+        groupe libre qui le contient (membres calculés changés, objet stocké
+        inchangé : ``avant`` vaut None, comme pour les groupes par défaut).
+        """
+        actuel = self.membre(membre_id)
+        if archive and actuel.archive:
+            raise ConflitEtat("Ce membre est déjà archivé.")
+        if not archive and not actuel.archive:
+            raise ConflitEtat("Ce membre n'est pas archivé.")
+        if archive:
+            ouverts = self._tickets_ouverts(lambda t: membre_id in t.assignes)
+            regles = sum(
+                1
+                for r in self._recurrences.values()
+                if r.active and membre_id in r.qui.membres
+            )
+            if ouverts or regles:
+                raise ConflitReference(
+                    f"Impossible d'archiver {actuel.prenom} : il a encore "
+                    f"{len(ouverts)} ticket(s) ouvert(s){self._titres_cites(ouverts)} "
+                    f"et {regles} règle(s) active(s). Réassignez-les ou finissez-les "
+                    "d'abord."
+                )
+        membre = dataclasses.replace(actuel, archive=archive)
+        self._membres[membre_id] = membre
+        lot = [
+            Changement(
+                collection=Collection.MEMBRE,
+                action=Action.ARCHIVE if archive else Action.DESARCHIVE,
+                id=membre_id,
+                objet=membre,
+                avant=actuel,
+            ),
+            *self._changements_groupes_par_defaut(),
+            *(
+                Changement(
+                    collection=Collection.GROUPE,
+                    action=Action.MODIFIE,
+                    id=groupe.id,
+                    objet=groupe,
+                    avant=None,
+                )
+                for groupe in self._groupes.values()
+                if groupe.regle_auto is None and membre_id in groupe.membres
+            ),
+        ]
+        self._publier(lot, origine)
+        await self._async_sauver()
+        return membre
+
     # ------------------------------------------------------------------
     # Groupes
     # ------------------------------------------------------------------
@@ -738,6 +885,7 @@ class KanbanManager:
             brouillon, id=self._slug_unique(brouillon.nom, self._groupes)
         )
         self._verifier_membres_existent(groupe.membres, "membres")
+        self._verifier_membres_actifs(groupe.membres, "membres")
         self._groupes[groupe.id] = groupe
         self._publier(
             [
@@ -756,7 +904,13 @@ class KanbanManager:
     async def async_modifier_groupe(
         self, groupe_id: str, *, origine: Origine | None = None, **changements: Any
     ) -> Groupe:
-        """Renomme un groupe ou change les membres d'un groupe libre."""
+        """Renomme un groupe ou change les membres d'un groupe libre.
+
+        Lot P2-a : un membre archivé ne peut pas être ajouté, mais ceux qui
+        sont déjà dans la liste stockée y restent (ajoutés à la fin s'ils
+        manquent à la nouvelle liste) : le panneau ne les montre pas, et ils
+        retrouvent leur place à la réactivation.
+        """
         actuel = self.groupe(groupe_id)
         if actuel.regle_auto is not None and (
             "membres" in changements or "regle_auto" in changements
@@ -768,6 +922,19 @@ class KanbanManager:
         _verifier_champs(changements, _CHAMPS_GROUPE)
         groupe = Groupe.from_dict({**actuel.as_dict(), **changements})
         self._verifier_membres_existent(groupe.membres, "membres")
+        if "membres" in changements:
+            self._verifier_membres_actifs(
+                groupe.membres, "membres", deja=actuel.membres
+            )
+            gardes = tuple(
+                i
+                for i in actuel.membres
+                if i not in groupe.membres
+                and i in self._membres
+                and self._membres[i].archive
+            )
+            if gardes:
+                groupe = dataclasses.replace(groupe, membres=groupe.membres + gardes)
         self._groupes[groupe_id] = groupe
         self._publier(
             [
@@ -807,8 +974,8 @@ class KanbanManager:
             raise ConflitReference(
                 f"Impossible de supprimer le groupe {groupe.nom} : "
                 f"{len(tickets)} ticket(s), dont {nb_archives} archivé(s), et "
-                f"{nb_regles} règle(s) l'utilisent. Réassignez ses tickets "
-                "d'abord, ou renommez-le."
+                f"{nb_regles} règle(s) l'utilisent. Son historique serait perdu. "
+                "Archivez-le plutôt."
             )
         del self._groupes[groupe_id]
         self._publier(
@@ -823,6 +990,56 @@ class KanbanManager:
             origine,
         )
         await self._async_sauver()
+
+    async def async_archiver_groupe(
+        self, groupe_id: str, archive: bool = True, *, origine: Origine | None = None
+    ) -> Groupe:
+        """Archive ou réactive un groupe libre (lot P2-a, 3.13).
+
+        Les groupes par défaut ne sont jamais archivés (``ConflitReference``).
+        Un groupe libre utilisé par un ticket ouvert ou par le modèle d'une
+        règle active est refusé (``ConflitReference``). Ses membres ne
+        changent pas. La réactivation est toujours permise.
+        """
+        actuel = self.groupe(groupe_id)
+        if actuel.regle_auto is not None or groupe_id in _IDS_GROUPES_PAR_DEFAUT:
+            raise ConflitReference(
+                f"Le groupe par défaut {actuel.nom} ne peut pas être archivé."
+            )
+        if archive and actuel.archive:
+            raise ConflitEtat("Ce groupe est déjà archivé.")
+        if not archive and not actuel.archive:
+            raise ConflitEtat("Ce groupe n'est pas archivé.")
+        if archive:
+            ouverts = self._tickets_ouverts(lambda t: t.groupe == groupe_id)
+            regles = sum(
+                1
+                for r in self._recurrences.values()
+                if r.active and r.modele.groupe == groupe_id
+            )
+            if ouverts or regles:
+                raise ConflitReference(
+                    f"Impossible d'archiver le groupe {actuel.nom} : "
+                    f"{len(ouverts)} ticket(s) ouvert(s){self._titres_cites(ouverts)} "
+                    f"et {regles} règle(s) active(s) l'utilisent. Réassignez-les "
+                    "d'abord."
+                )
+        groupe = dataclasses.replace(actuel, archive=archive)
+        self._groupes[groupe_id] = groupe
+        self._publier(
+            [
+                Changement(
+                    collection=Collection.GROUPE,
+                    action=Action.ARCHIVE if archive else Action.DESARCHIVE,
+                    id=groupe_id,
+                    objet=groupe,
+                    avant=actuel,
+                )
+            ],
+            origine,
+        )
+        await self._async_sauver()
+        return groupe
 
     # ------------------------------------------------------------------
     # Projets
@@ -996,6 +1213,7 @@ class KanbanManager:
         ticket = Ticket.from_dict(donnees)
         self._verifier_ticket(ticket)
         self._verifier_projet_actif(ticket.projet)
+        self._verifier_references_actives(ticket)
         if ticket.cree_par is not None and ticket.cree_par not in self._membres:
             raise ErreurValidation(
                 f"cree_par : membre inconnu {ticket.cree_par}", "cree_par"
@@ -1121,6 +1339,7 @@ class KanbanManager:
         self._verifier_ticket(ticket)
         if ticket.projet != actuel.projet:
             self._verifier_projet_actif(ticket.projet)
+        self._verifier_references_actives(ticket, actuel)
         # Sortie de « Idées » (validation, déplacement ou modification par un
         # parent) : la nature d'une idée n'a été choisie par personne (une idée
         # d'enfant est obligatoire) ; elle prend celle du projet final, sauf si
@@ -1180,6 +1399,38 @@ class KanbanManager:
         self._publier([self._changement_ticket(action, ticket, actuel)], origine)
         await self._async_sauver()
         return ticket
+
+    async def async_archiver_tickets(
+        self, ticket_ids: Iterable[str], *, origine: Origine | None = None
+    ) -> list[Ticket]:
+        """Archive plusieurs tickets en une seule écriture (lot P2-a, 3.6).
+
+        Tous les tickets sont contrôlés d'abord (existants, non archivés) : un
+        seul refus et rien n'est archivé. Une publication (une action
+        ``archive`` par ticket) et une sauvegarde. Les doublons sont ignorés.
+        Servira aussi à l'action ``archive_done`` (P2-b).
+        """
+        actuels: list[Ticket] = []
+        for ident in dict.fromkeys(ticket_ids):
+            actuel = self.ticket(ident)
+            if actuel.archive_le is not None:
+                raise ConflitEtat(f"Le ticket {actuel.titre} est déjà archivé.")
+            actuels.append(actuel)
+        if not actuels:
+            return []
+        maintenant = self._maintenant()
+        nouveaux: list[Ticket] = []
+        lot: list[Changement] = []
+        for actuel in actuels:
+            ticket = self._remplacer_ticket(
+                actuel, archive_le=maintenant, maj_le=maintenant
+            )
+            self._tickets[ticket.id] = ticket
+            nouveaux.append(ticket)
+            lot.append(self._changement_ticket(Action.ARCHIVE, ticket, actuel))
+        self._publier(lot, origine)
+        await self._async_sauver()
+        return nouveaux
 
     async def async_supprimer_ticket(
         self,
