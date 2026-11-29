@@ -52,6 +52,25 @@ Les écrans partagés se règlent maintenant **aussi dans les Paramètres du pan
 
 **Retour arrière en 0.3.0** : le stockage 1.2 relit un fichier 1.3 mais perd, à sa prochaine écriture, les pictos et les natures. Au retour en 0.4.0, la migration recalcule les natures à partir des projets ; les natures choisies à la main sont perdues (risque R4 de l'analyse).
 
+**Lot P2-a** (version 0.5.0, stockage 1.4) : les entités Home Assistant et l'archivage des membres et des groupes. Voir `analyses/P2-a.md`.
+
+| Fichier | Rôle |
+|---|---|
+| `entites.py` | Base des entités, appareil unique « Kanban » (type service, lien vers le panneau) et relais unique sur `KanbanManager.ecouter` : rafraîchissement dans le même tour de boucle (état écrit seulement s'il change), création et retrait dynamiques (entrées du registre comprises), nettoyage du registre au démarrage, horloge du retard et de la semaine, recalcul au changement de fuseau |
+| `projections.py` | Calculs purs (sans `hass`) : statuts Kanban ↔ `todo`, compteurs, retard (règle du panneau), semaine ISO, événements du calendrier |
+| `todo.py` | `todo.kanban_<projet>` par projet non archivé : ajouter (À faire, ou Idées selon les droits), cocher, décocher, renommer, description, échéance ; retirer **archive**. Pas de `MOVE_TODO_ITEM`. Identité de l'appelant : le contexte posé par l'action, transmis par une variable de contexte et valable pour cet appel seulement ; sans lui (Assist), l'acteur ne fait qu'ajouter une idée |
+| `sensor.py` | `sensor.kanban_<membre>_a_faire`, `_en_cours`, `_en_retard`, `_fait_semaine` par membre actif ; attributs `titres` (non enregistré), `a_prendre`, `limite`, `membre_id` |
+| `calendar.py` | `calendar.kanban_echeances`, lecture seule : journée sans heure, 30 minutes avec une heure, fuseau de HA |
+| `erreurs_actions.py` | Erreurs des entités traduites (`exceptions.*` de `translations/`), réutilisées par P2-b |
+| `droits.py` | Acteur système (automatisation : parent sans membre) et inconnu (Assist : idées seulement) ; membre archivé non résolu ; matrice `todo` |
+| `manager.py`, `websocket.py` | `membre/archiver` et `groupe/archiver` (26 commandes) : refus tant qu'un ticket ouvert ou une règle active les utilise ; un archivé sort des groupes calculés et des choix ; références nouvelles refusées |
+
+Les `entity_id` sont posés à la création (slug du nom, sans pièce ni langue) ; le `unique_id` vient de l'identifiant, donc renommer ne casse pas les automatisations. Quand on archive puis réactive un projet ou un membre, HA rend à l'entité son ancien `entity_id`, son nom personnalisé, sa pièce et ses alias (entrée supprimée gardée par le registre).
+
+**Retour arrière en 0.4.0** : le stockage 1.3 relit un fichier 1.4 et ignore `archive` ; les membres et groupes archivés redeviennent actifs (rien n'est perdu ; il suffit de les archiver de nouveau après le retour en 0.5.0).
+
+**Non vérifié sans instance de HA** (carte l06) : les listes dans le panneau To-do et la carte « Liste de tâches », Assist à la voix, le calendrier dans le panneau Calendrier, les capteurs dans un tableau de bord, l'appareil et son lien.
+
 **Ne pas réserver le panneau aux administrateurs.** Depuis peu, un administrateur peut changer « réservé aux administrateurs » d'un panneau dans l'interface de HA. Pour le Kanban, cela le ferait disparaître de la tablette et des parents non administrateurs.
 
 ## Lancer les tests

@@ -57,7 +57,7 @@ Tu es l'**orchestrateur de développement** du Kanban familial. Tu développes u
 **Le projet.** Un Kanban familial dans Home Assistant.
 
 - **Colonnes :** Idées, À faire, En cours, En attente (avec un motif obligatoire et une date de relance facultative), Fait. Les tickets faits restent visibles 14 jours (réglable), puis passent dans l'historique.
-- **Membres :** paramétrables, avec un prénom, un rôle parent ou enfant, une couleur, un avatar et un lien facultatif vers `person.*` et un utilisateur HA. Un membre ou un groupe qui a un historique (ticket, même archivé, ou règle) ne se supprime pas (repli, à confirmer : Q1 de l'analyse P1-d).
+- **Membres :** paramétrables, avec un prénom, un rôle parent ou enfant, une couleur, un avatar et un lien facultatif vers `person.*` et un utilisateur HA. Un membre ou un groupe qui a un historique (ticket, même archivé, ou règle) ne se supprime pas (repli, à confirmer : Q1 de l'analyse P1-d). Membres et groupes libres sont **archivables** (champ `archive`, P2-a) : un membre archivé disparaît des choix et n'a plus d'entités, son historique reste ; archivage refusé tant qu'il a des tickets ouverts (repli, à confirmer : Q3 de l'analyse P2-a).
 - **Groupes :** Parents, Enfants et Tout le monde par défaut. Un ticket confié à un groupe apparaît chez chacun, et le premier qui clique « Je m'en occupe » (« C'est moi ») en devient responsable.
 - **Projets :** Quotidien, Maison, Vacances, École, chacun avec un nom, une icône mdi, une couleur et un archivage.
 - **Vues :** globale, par projet, par personne ou par groupe, enregistrables. À l'ouverture, chacun arrive sur « Mes tâches ».
@@ -81,7 +81,7 @@ Tu es l'**orchestrateur de développement** du Kanban familial. Tu développes u
 
 - On fait une intégration maison `kanban_familial` (option D). Vikunja en add-on reste le plan B.
 - Données dans `.storage`, API WebSocket, panneau et carte Lovelace en Lit, avec les variables de thème de HA.
-- Entités `todo.kanban_<projet>`, `sensor.kanban_<membre>_*` et `calendar.kanban_echeances`.
+- Entités `todo.kanban_<projet>`, `sensor.kanban_<membre>_*` et `calendar.kanban_echeances`. Les capteurs, par membre actif : `sensor.kanban_<membre>_a_faire`, `_en_cours`, `_en_retard` et `_fait_semaine` (lot P2-a).
 - Actions `kanban_familial.create_ticket`, `move_ticket`, `assign_ticket` et `archive_done` ; événements `kanban_familial_ticket_*`.
 - **Tâches récurrentes**, validées sur les maquettes :
   - une seule carte ouverte à la fois par tâche : quand elle passe en Fait, la suivante est créée en À faire ;
@@ -107,7 +107,8 @@ Tu es l'**orchestrateur de développement** du Kanban familial. Tu développes u
   - **seuls les parents ont un compte HA**. Les enfants sont des avatars ;
   - **la tablette est un écran partagé** : un compte HA dédié, non admin, déjà créé, déclaré dans les options, et réglable aussi dans les Paramètres du panneau par tout parent (même réglage ; repli, à confirmer : Q3 de l'analyse P1-d). Il a les droits d'un enfant et agit au nom de l'enfant choisi, qui est enregistré dans l'historique ;
   - un admin HA non lié est traité comme un parent. Tout autre compte non lié ne peut que lire ;
-  - les droits sont vérifiés côté serveur : le panneau masque, l'intégration refuse.
+  - les droits sont vérifiés côté serveur : le panneau masque, l'intégration refuse ;
+  - les listes `todo` (P2-a) appliquent les mêmes droits. Une automatisation agit en système, avec les droits d'un parent. Assist ne transmet pas son auteur : il ne peut qu'ajouter une idée (repli, à confirmer : Q1 de l'analyse P2-a). Le Supervisor, donc les modules complémentaires, ne fait que lire (repli, à confirmer : Q2).
 - **Étoiles en mode enfants** (carte c11), le principe « gagner puis dépenser » :
   - une étoile par **coup de main** fini (décidé le 29/11/2026) : on distingue les tâches **obligatoires** (devoirs, pratique d'un instrument), qui ne rapportent rien, des **coups de main** choisis pour aider la maison. Le champ `nature` du ticket (`obligatoire` ou `coup_de_main`) est réglé par un parent, avec une valeur par défaut par projet (`nature_par_defaut`) ; une tâche récurrente le transmet à chaque carte. En mode enfants, un coup de main montre son étoile avant d'être pris. Un ticket créé par un enfant (idée, ou création directe si l'option est activée) reste obligatoire tant qu'un parent ne l'a pas validé ou changé ; une idée validée prend la valeur du projet (repli, à confirmer : Q2 de l'analyse P1-d) ;
   - les étoiles **se cumulent** dans une tirelire, avec le total de la semaine en appui ;

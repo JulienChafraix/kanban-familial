@@ -554,7 +554,7 @@ footer .inner{padding-block:40px 40px;color:var(--muted);font-size:13px;border-t
           <tr><td>assignes</td><td>→ Membres (0 à n)</td></tr>
           <tr><td>groupe</td><td>→ Groupe (facultatif) : « qui veut le prend »</td></tr>
           <tr><td>priorite</td><td>basse · normale · haute</td></tr>
-          <tr><td>echeance</td><td>date, heure facultative ; alimente le calendrier</td></tr>
+          <tr><td>echeance</td><td>date, heure facultative, à l’heure locale de Home Assistant ; alimente le calendrier</td></tr>
           <tr><td>picto</td><td>émoji ou icône mdi (facultatif) ; affiché en grand en mode enfants, sinon celui du projet</td></tr>
           <tr><td>etiquettes</td><td>liste libre</td></tr>
           <tr><td>attente</td><td>motif (obligatoire en En attente), relance_le</td></tr>
@@ -572,13 +572,13 @@ footer .inner{padding-block:40px 40px;color:var(--muted);font-size:13px;border-t
             <tr><td>role</td><td>parent · enfant</td></tr>
             <tr><td>utilisateur</td><td>compte HA, parents seulement ; les enfants n’en ont pas</td></tr>
             <tr><td>person</td><td><code>person.*</code> facultative (présence, téléphone pour les notifications)</td></tr>
-            <tr><td>archive</td><td>oui / non (décidé le 29/11/2026, lot P2-a) : un membre archivé disparaît des choix (assignation, « Qui es-tu ? », capteurs) mais reste dans l’historique, avec ses étoiles ; on peut le réactiver</td></tr>
+            <tr><td>archive</td><td>oui / non (décidé le 29/11/2026, lot P2-a) : un membre archivé disparaît des choix (assignation, « Qui es-tu ? », capteurs) mais reste dans l’historique, avec ses étoiles ; on peut le réactiver. Archivage refusé tant qu’il a des tickets ouverts ou une place dans une règle active (repli, à confirmer : Q3 de l’analyse P2-a) ; son compte HA n’est plus reconnu tant qu’il est archivé</td></tr>
             <tr><td>suppression</td><td>refusée tant que le membre a un historique (ticket, archivé compris, ou règle de récurrence) : on l’archive alors. Un membre jamais utilisé se supprime</td></tr>
           </tbody></table></div>
           <div class="table-scroll"><h3>Groupe <small>Parents, Enfants, Tout le monde par défaut</small></h3><table><tbody>
             <tr><td>nom</td><td>texte</td></tr>
             <tr><td>membres</td><td>→ Membres ; les groupes par défaut suivent le rôle</td></tr>
-            <tr><td>suppression</td><td>groupes par défaut : jamais (on les renomme) ; groupe libre : refusée tant qu’un ticket (archivé compris) ou une règle l’utilise ; on l’archive alors, comme un membre (décidé le 29/11/2026, lot P2-a)</td></tr>
+            <tr><td>suppression</td><td>groupes par défaut : jamais (on les renomme) ; groupe libre : refusée tant qu’un ticket (archivé compris) ou une règle l’utilise ; on l’archive alors, comme un membre (décidé le 29/11/2026, lot P2-a). Groupes par défaut : jamais archivés ; groupe libre : archivage refusé tant qu’un ticket ouvert ou une règle active l’utilise</td></tr>
           </tbody></table></div>
           <div class="table-scroll"><h3>Projet</h3><table><tbody>
             <tr><td>nom, icone, couleur</td><td>ex. Vacances, <code>mdi:beach</code>, sarcelle</td></tr>
@@ -689,6 +689,7 @@ footer .inner{padding-block:40px 40px;color:var(--muted);font-size:13px;border-t
         <figcaption>Qui agit ? Le rôle se déduit du compte Home Assistant connecté. Les enfants n’ont pas de compte : sur la tablette, l’enfant choisi est celui qui apparaît dans l’historique. Le Supervisor de Home Assistant ne peut que lire.</figcaption>
       </figure>
       <p class="prose" style="margin-top:14px"><b>Comptes et tablette (tranché le 28/11/2026).</b> Seuls les parents ont un compte Home Assistant ; les enfants sont des membres sans compte, représentés par leur avatar. La tablette murale est un <em>écran partagé</em> : un compte dédié, non administrateur, déclaré dans les options de l’intégration, ou dans les Paramètres du panneau par tout parent (même réglage, mêmes règles), qui a les droits d’un enfant. On y agit au nom de l’enfant choisi (« C’est moi ») : c’est lui qui apparaît dans l’historique. Les parents valident et modifient depuis leur téléphone. Un administrateur HA non lié à un membre est traité comme un parent ; tout autre compte non lié ne peut que lire. Tout parent gère les membres, groupes, projets et réglages, qu’il soit admin de Home Assistant ou non. La limite d’en-cours ne s’applique qu’aux enfants (3 chacun par défaut ; un ticket à deux compte pour chacun) ; un parent peut la dépasser pour un enfant.</p>
+      <p class="prose" style="margin-top:8px"><b>Listes <code>todo</code> et automatisations (lot P2-a).</b> Les listes <code>todo</code> appliquent les mêmes droits. Une action lancée par une automatisation agit en système, avec les droits d’un parent. Une demande à Assist ne transmet pas son auteur : elle ne peut qu’ajouter une idée (repli, à confirmer : Q1 de l’analyse P2-a). Le Supervisor, et donc les modules complémentaires comme Node-RED, ne fait que lire (repli, à confirmer : Q2).</p>
     </section>
 
     <section id="automatisations">
@@ -698,7 +699,7 @@ footer .inner{padding-block:40px 40px;color:var(--muted);font-size:13px;border-t
         <ul>
           <li><b>Actions</b> : <code>kanban_familial.create_ticket</code>, <code>move_ticket</code>, <code>assign_ticket</code>, <code>archive_done</code>.</li>
           <li><b>Événements</b> : <code>kanban_familial_ticket_created</code>, <code>_moved</code>, <code>_assigned</code>, avec le ticket, l’ancien et le nouveau statut.</li>
-          <li><b>Entités</b> : une liste <code>todo</code> par projet (ajouter = créer en À faire, cocher = passer en Fait), des compteurs par membre, un calendrier des échéances.</li>
+          <li><b>Entités</b> (lot P2-a) : une liste <code>todo.kanban_&lt;projet&gt;</code> par projet non archivé (ajouter = créer en À faire, ou en Idées selon les droits ; cocher = Fait, décocher = À faire ; retirer = archiver ; pas de réordonnancement depuis la liste) ; des capteurs <code>a_faire</code>, <code>en_cours</code>, <code>en_retard</code> et <code>fait_semaine</code> par membre actif ; un calendrier <code>calendar.kanban_echeances</code> des échéances avec ou sans heure, à l’heure de HA, avec des événements de 30 minutes quand l’heure est donnée. Un seul appareil « Kanban » les regroupe, d’où des noms courts comme « Kanban Maison » ; pour dire « la liste Maison » à Assist, on ajoute l’alias dans ses réglages (repli, à confirmer : Q4 de l’analyse P2-a).</li>
         </ul>
       </div>
 <pre><code><span class="c"># Les poubelles sont une tâche récurrente, sans automatisation.</span>
@@ -736,7 +737,14 @@ automation:
     <section id="questions">
       <p class="sec-kicker">11 · Questions ouvertes</p>
       <h2>À trancher ensemble</h2>
-      <p class="prose">Aucune question ouverte au 29 novembre 2026. Les décisions sont listées ci-dessous.</p>
+      <p class="prose">Quatre questions du lot P2-a attendent votre avis. Le lot applique un repli prudent, réversible sans migration, marqué « repli, à confirmer » dans ce document.</p>
+      <ul class="prose">
+        <li><b>Q1 : que peut faire Assist ?</b> Home Assistant ne dit pas à l’intégration qui parle à Assist. Repli : Assist ne fait qu’ajouter une idée ; cocher ou retirer à la voix est refusé.</li>
+        <li><b>Q2 : les modules complémentaires (Node-RED…) peuvent-ils écrire ?</b> Repli : lecture seule, comme le Supervisor ; les automatisations de Home Assistant, elles, ont les droits d’un parent.</li>
+        <li><b>Q3 : archiver un membre qui a encore des tickets ouverts.</b> Repli : refus, avec la liste des tickets à réassigner. Un bouton « le retirer de ses tickets, puis l’archiver » pourra venir plus tard.</li>
+        <li><b>Q4 : nom des listes pour la voix.</b> Repli : « Kanban Maison », sans alias écrit par l’intégration ; le guide expliquera comment en ajouter un.</li>
+      </ul>
+      <p class="prose" style="margin-top:8px">Les décisions déjà prises sont listées ci-dessous.</p>
       <p class="prose" style="margin-top:14px"><b>Tranché le 27/11/2026 :</b> on part sur l’intégration maison (option D), avec un dépôt GitHub. Vikunja reste le plan B.</p>
       <p class="prose" style="margin-top:8px"><b>Tranché le 28/11/2026 :</b> le tableau s’affichera sur une tablette murale de 10 pouces et sur les téléphones (app Companion). La carte murale et l’affichage mobile du panneau comptent autant l’un que l’autre, et l’API temps réel doit supporter plusieurs écrans abonnés et des reconnexions fréquentes. Le même jour : la création directe de tickets par un enfant est réglable et désactivée par défaut, un enfant ne fait que déplacer ses tickets, seuls les parents ont un compte HA et la tablette est un écran partagé avec les droits d’un enfant (voir la section Droits). L’installation de la maison est Home Assistant OS 18.5 : add-ons disponibles (le plan B Vikunja reste possible) et HACS utilisable. La famille compte quatre membres : deux parents et deux filles de 7 ans et de 3 ans ½. La plus jeune ne lit pas encore et l’aînée commence : en mode enfants, avatars et pictos passent avant le texte. Les membres auront des avatars kawaii. Les prénoms réels ne sont saisis que dans l’écran Paramètres, à l’installation, et restent hors du dépôt. Le dépôt passera en public pour l’installation par HACS, sous licence MIT. Le cœur de Home Assistant de la maison est en 2026.11 : c’est la version minimale de l’intégration et la référence des tests. Chaque ticket peut porter un picto (émoji ou icône) pour les non-lectrices. Les étoiles se gagnent avec les tâches finies, se cumulent et se dépensent (5 par envie, réglable).</p>
       <p class="prose" style="margin-top:8px"><b>Tranché le 29/11/2026 :</b> pour les enfants, on distingue les tâches <em>obligatoires</em> (devoirs, pratique d’un instrument) des <em>coups de main</em>, choisis pour aider la maison. Seuls les coups de main rapportent des étoiles. La nature se règle par ticket, réservée aux parents, avec une valeur par défaut par projet ; une tâche récurrente la transmet à chaque carte. En mode enfants, un coup de main porte une étoile visible avant d’être pris, pour qu’un enfant qui ne lit pas sache ce qui en rapporte ; une tâche obligatoire porte une épingle « à faire quand même ». Seuls les enfants gagnent des étoiles : l’étoile n’apparaît que sur les tickets confiés à un enfant ou à un groupe qui compte un enfant, pas sur les tâches d’adultes.</p>
