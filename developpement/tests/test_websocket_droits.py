@@ -630,11 +630,16 @@ async def test_au_nom_de(kanban: Kanban) -> None:
 
 
 async def test_membre_supprime_pendant_la_tablette(kanban: Kanban) -> None:
-    """CL27 : au_nom_de d'un membre supprimé : not_found à la commande suivante."""
+    """CL27 : au_nom_de d'un membre supprimé : not_found à la commande suivante.
+
+    P1-d : seul un enfant sans historique se supprime (Enfant 3).
+    """
+    await kanban.manager.async_creer_membre("Enfant 3", "enfant", "#0891b2")
     tablette = await kanban.client("tablette")
-    await tablette.ok("ticket/creer", **NOUVEAU, **E1)
-    await kanban.manager.async_supprimer_membre("enfant_1")
-    _code(await tablette.erreur("ticket/creer", **NOUVEAU, **E1), "not_found")
+    await tablette.ok("tableau", **{})
+    await kanban.manager.async_supprimer_membre("enfant_3")
+    E3 = {"au_nom_de": "enfant_3"}
+    _code(await tablette.erreur("ticket/creer", **NOUVEAU, **E3), "not_found")
 
 
 async def test_ecran_lie_a_un_membre(kanban: Kanban) -> None:

@@ -1,25 +1,37 @@
 // CA30 : clavier, aria-label des boutons d'icône, régions aria-live, texte doublant la couleur.
 import { afterEach, describe, expect, it } from "vitest";
 import { vueGlobale } from "../src/etat/vues.ts";
-import { instantane, PARENT_A, ticket } from "./outils/donnees.ts";
+import { ENFANT_1, instantane, MOI_ENFANT, PARENT_A, ticket } from "./outils/donnees.ts";
 import { carte, monterPanneau, nettoyer, stabiliser, texte, tous } from "./outils/monter.ts";
 
 afterEach(nettoyer);
 
 describe("accessibilité", () => {
   it("les cartes sont atteignables au clavier et s'ouvrent par Entrée", async () => {
-    const t = ticket({ id: "a", titre: "Clavier" });
-    const { panneau, racine } = await monterPanneau({ instantane: instantane({ tickets: [t] }) });
-    panneau["_vue"] = vueGlobale();
-    await stabiliser(panneau);
-    const c = carte(racine, "a") as HTMLElement;
+    const t = ticket({ id: "a", titre: "Clavier", assignes: [ENFANT_1] });
+    // Parent (P1-d) : la fiche en édition, focus sur le titre.
+    const parent = await monterPanneau({ instantane: instantane({ tickets: [t] }) });
+    parent.panneau["_vue"] = vueGlobale();
+    await stabiliser(parent.panneau);
+    const c = carte(parent.racine, "a") as HTMLElement;
     expect(c.getAttribute("tabindex")).toBe("0");
     c.focus();
     c.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-    await stabiliser(panneau);
-    expect(texte(racine.querySelector("kf-apercu h2"))).toBe("Clavier");
-    // « Déplacer vers… » remplace le glisser-déposer.
-    expect(racine.querySelector("kf-apercu .deplacer-vers")).not.toBeNull();
+    await stabiliser(parent.panneau);
+    const titre = parent.racine.querySelector("kf-fiche input[name=titre]") as HTMLInputElement;
+    expect(titre.value).toBe("Clavier");
+    expect(parent.racine.activeElement).toBe(titre);
+    nettoyer();
+    // Enfant : l'aperçu, où « Déplacer vers… » remplace le glisser-déposer.
+    const enfant = await monterPanneau({ instantane: instantane({ moi: MOI_ENFANT, tickets: [t] }) });
+    enfant.panneau["_vue"] = vueGlobale();
+    await stabiliser(enfant.panneau);
+    (carte(enfant.racine, "a") as HTMLElement).dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    );
+    await stabiliser(enfant.panneau);
+    expect(texte(enfant.racine.querySelector("kf-apercu h2"))).toBe("Clavier");
+    expect(enfant.racine.querySelector("kf-apercu .deplacer-vers")).not.toBeNull();
   });
 
   it("les boutons sans texte ont un aria-label", async () => {
@@ -50,5 +62,31 @@ describe("accessibilité", () => {
     const c = carte(racine, "a") as HTMLElement;
     expect(texte(c)).toContain("En retard");
     expect(texte(c)).toContain("Prioritaire");
+  });
+});
+
+describe("accessibilité de la fiche (P1-d)", () => {
+  it("libellés, groupes radio, aria-pressed, aria-invalid, cibles de 44 px", async () => {
+    const { panneau, racine } = await monterPanneau({ instantane: instantane() });
+    panneau._ouvrirCreation("a_faire");
+    await stabiliser(panneau);
+    const f = racine.querySelector("kf-fiche") as HTMLElement;
+    for (const id of ["kf-fiche-titre", "kf-fiche-projet", "kf-fiche-echeance", "kf-fiche-description", "kf-fiche-etiquette"]) {
+      expect(f.querySelector(`label[for="${id}"]`), id).not.toBeNull();
+    }
+    for (const groupe of ["kf-fiche-lbl-colonne", "kf-fiche-lbl-priorite", "kf-fiche-lbl-nature"]) {
+      const g = f.querySelector(`[aria-labelledby="${groupe}"]`) as HTMLElement;
+      expect(g.getAttribute("role"), groupe).toBe("radiogroup");
+      expect(tous(g, "[role=radio]").filter((b) => b.getAttribute("aria-checked") === "true")).toHaveLength(1);
+    }
+    expect(f.querySelector("[aria-labelledby=kf-fiche-lbl-qui]")?.getAttribute("role")).toBe("group");
+    expect(tous(f, ".puce.membre").every((b) => b.getAttribute("aria-pressed") === "false")).toBe(true);
+    const grille = f.querySelector(".grille-pictos") as HTMLElement;
+    expect(grille.getAttribute("role")).toBe("radiogroup");
+    expect(tous(grille, ".picto-choix").every((b) => Boolean(b.getAttribute("aria-label")))).toBe(true);
+    (f.querySelector("button.enregistrer") as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    expect(f.querySelector("input[name=titre]")?.getAttribute("aria-invalid")).toBe("true");
+    expect(texte(f.querySelector("#kf-fiche-erreur-titre"))).toBe("Le titre est obligatoire.");
   });
 });

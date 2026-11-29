@@ -16,12 +16,15 @@ import {
   formaterEcheance,
   formaterHorodatageLong,
 } from "../etat/temps.ts";
+import { typePicto } from "../etat/picto.ts";
 import { textes } from "../textes.ts";
 import { COULEURS_COLONNES, couleurSure } from "../theme.ts";
 import type { Contexte } from "./contexte.ts";
 import { clicHorsDialogue, ouvrirDialogue } from "./dialogue.ts";
 import { ElementLeger } from "./element-leger.ts";
 import "./kf-avatar.ts";
+import "./kf-icone.ts";
+import "./kf-markdown.ts";
 
 /** Aperçu en lecture d'un ticket (analyse, 4.10) : rien n'y est modifiable. */
 export class KfApercu extends ElementLeger {
@@ -120,13 +123,22 @@ export class KfApercu extends ElementLeger {
     const groupe = t.groupe ? etat.groupes.get(t.groupe) : undefined;
     const auteur = t.cree_par ? etat.membres.get(t.cree_par) : undefined;
     const enRetard = estEnRetard(t, maintenant);
+    const type = typePicto(t.picto);
+    const parent = this.ctx.acteur.profil === "parent";
     return html`<dialog
+      class=${this.ctx.etroit ? "plein-ecran" : ""}
       aria-labelledby="kf-titre-apercu"
       @cancel=${this._fermer}
       @click=${(e: MouseEvent) => clicHorsDialogue(e) && this._fermer()}
     >
       <div class="dialogue">
-        <h2 id="kf-titre-apercu">${t.titre}</h2>
+        <h2 id="kf-titre-apercu">
+          ${type === "emoji"
+            ? html`<span class="picto" aria-hidden="true">${t.picto}</span>`
+            : type === "mdi" && t.picto
+              ? html`<kf-icone class="picto" .icone=${t.picto} .repli=${t.picto.slice(4)}></kf-icone>`
+              : nothing}${t.titre}
+        </h2>
         <dl class="champs-apercu">
           <dt>${textes.apercu.projet}</dt>
           <dd>
@@ -150,6 +162,11 @@ export class KfApercu extends ElementLeger {
               : t.groupe
                 ? textes.apercu.groupeAPrendre(groupe?.nom ?? t.groupe)
                 : textes.apercu.personne}
+          </dd>
+          <dt>${textes.fiche.nature}</dt>
+          <dd class="nature-apercu">
+            ${t.nature === "coup_de_main" ? textes.natures.coupDeMainEtoile : textes.natures.obligatoire}
+            ${parent ? nothing : html`<span class="mention">· ${textes.natures.choisiParUnParent}</span>`}
           </dd>
           <dt>${textes.apercu.priorite}</dt>
           <dd>
@@ -179,7 +196,7 @@ export class KfApercu extends ElementLeger {
         ${t.description
           ? html`<div>
               <span class="etiquette-filtre">${textes.apercu.description}</span>
-              <div class="description">${t.description}</div>
+              <div class="description"><kf-markdown .texte=${t.description}></kf-markdown></div>
             </div>`
           : nothing}
         <div class="historique">

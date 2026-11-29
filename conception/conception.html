@@ -560,7 +560,7 @@ footer .inner{padding-block:40px 40px;color:var(--muted);font-size:13px;border-t
           <tr><td>attente</td><td>motif (obligatoire en En attente), relance_le</td></tr>
           <tr><td>ordre</td><td>position dans la colonne</td></tr>
           <tr><td>recurrence</td><td>→ Règle de récurrence (facultative), numéro d’occurrence</td></tr>
-          <tr><td>nature</td><td>obligatoire · coup_de_main ; seul un coup de main rapporte une étoile à l’enfant qui le finit. Choisie par un parent, avec par défaut celle du projet. L’étoile ne s’affiche que sur un ticket confié à un enfant ou à un groupe qui en compte : une tâche d’adulte du projet Maison n’en montre pas</td></tr>
+          <tr><td>nature</td><td>obligatoire · coup_de_main ; seul un coup de main rapporte une étoile à l’enfant qui le finit. Choisie par un parent, avec par défaut celle du projet. L’étoile ne s’affiche que sur un ticket confié à un enfant ou à un groupe qui en compte : une tâche d’adulte du projet Maison n’en montre pas. Un ticket créé par un enfant (idée, ou création directe si l’option est activée) reste obligatoire tant qu’un parent ne l’a pas validé ou changé ; une idée validée prend la valeur du projet (repli, à confirmer : Q2 de l’analyse P1-d)</td></tr>
           <tr><td>envie</td><td>oui / non : idée payée en étoiles par un enfant (phase 3)</td></tr>
           <tr><td>version</td><td>numéro incrémenté à chaque écriture, pour les écrans concurrents</td></tr>
           <tr><td>historique</td><td>cree_par (le membre, même depuis la tablette), cree_le, maj_le, fait_le</td></tr>
@@ -572,10 +572,12 @@ footer .inner{padding-block:40px 40px;color:var(--muted);font-size:13px;border-t
             <tr><td>role</td><td>parent · enfant</td></tr>
             <tr><td>utilisateur</td><td>compte HA, parents seulement ; les enfants n’en ont pas</td></tr>
             <tr><td>person</td><td><code>person.*</code> facultative (présence, téléphone pour les notifications)</td></tr>
+            <tr><td>suppression</td><td>refusée tant que le membre a un historique (ticket, archivé compris, ou règle de récurrence) : l’historique et les étoiles resteraient faux. Un membre jamais utilisé se supprime (repli, à confirmer : Q1 de l’analyse P1-d)</td></tr>
           </tbody></table></div>
           <div class="table-scroll"><h3>Groupe <small>Parents, Enfants, Tout le monde par défaut</small></h3><table><tbody>
             <tr><td>nom</td><td>texte</td></tr>
             <tr><td>membres</td><td>→ Membres ; les groupes par défaut suivent le rôle</td></tr>
+            <tr><td>suppression</td><td>groupes par défaut : jamais (on les renomme) ; groupe libre : refusée tant qu’un ticket (archivé compris) ou une règle l’utilise (repli, à confirmer avec Q1 de l’analyse P1-d)</td></tr>
           </tbody></table></div>
           <div class="table-scroll"><h3>Projet</h3><table><tbody>
             <tr><td>nom, icone, couleur</td><td>ex. Vacances, <code>mdi:beach</code>, sarcelle</td></tr>
@@ -595,10 +597,10 @@ footer .inner{padding-block:40px 40px;color:var(--muted);font-size:13px;border-t
             <tr><td>mouvements</td><td>gain (coup de main fini), retrait, réservation et débit d’une envie, remboursement, correction par un parent</td></tr>
           </tbody></table></div>
           <div class="table-scroll"><h3>Réglages</h3><table><tbody>
-            <tr><td>ecrans_partages</td><td>comptes HA de la tablette, droits d’un enfant</td></tr>
+            <tr><td>ecrans_partages</td><td>comptes HA de la tablette, droits d’un enfant ; réglés dans les options de l’intégration ou dans les Paramètres du panneau par tout parent (même réglage, mêmes règles ; repli, à confirmer : Q3 de l’analyse P1-d)</td></tr>
             <tr><td>enfants_creent_tickets</td><td>non par défaut : leurs tickets arrivent en Idées</td></tr>
-            <tr><td>fait_visible_jours</td><td>14 par défaut</td></tr>
-            <tr><td>limite_en_cours</td><td>enfants seulement, active par défaut à 3 ; les parents n’ont pas de limite</td></tr>
+            <tr><td>fait_visible_jours</td><td>14 par défaut (de 1 à 365)</td></tr>
+            <tr><td>limite_en_cours</td><td>enfants seulement, active par défaut à 3 (de 1 à 20) ; les parents n’ont pas de limite</td></tr>
             <tr><td>prix_envie</td><td>5 étoiles</td></tr>
             <tr><td>notifications</td><td>assignation, tâche finie par un enfant, idée ou envie à valider, relance</td></tr>
           </tbody></table></div>
@@ -685,7 +687,7 @@ footer .inner{padding-block:40px 40px;color:var(--muted);font-size:13px;border-t
         </div>
         <figcaption>Qui agit ? Le rôle se déduit du compte Home Assistant connecté. Les enfants n’ont pas de compte : sur la tablette, l’enfant choisi est celui qui apparaît dans l’historique. Le Supervisor de Home Assistant ne peut que lire.</figcaption>
       </figure>
-      <p class="prose" style="margin-top:14px"><b>Comptes et tablette (tranché le 28/11/2026).</b> Seuls les parents ont un compte Home Assistant ; les enfants sont des membres sans compte, représentés par leur avatar. La tablette murale est un <em>écran partagé</em> : un compte dédié, non administrateur, déclaré dans les options de l’intégration, qui a les droits d’un enfant. On y agit au nom de l’enfant choisi (« C’est moi ») : c’est lui qui apparaît dans l’historique. Les parents valident et modifient depuis leur téléphone. Un administrateur HA non lié à un membre est traité comme un parent ; tout autre compte non lié ne peut que lire. Tout parent gère les membres, groupes, projets et réglages, qu’il soit admin de Home Assistant ou non. La limite d’en-cours ne s’applique qu’aux enfants (3 chacun par défaut ; un ticket à deux compte pour chacun) ; un parent peut la dépasser pour un enfant.</p>
+      <p class="prose" style="margin-top:14px"><b>Comptes et tablette (tranché le 28/11/2026).</b> Seuls les parents ont un compte Home Assistant ; les enfants sont des membres sans compte, représentés par leur avatar. La tablette murale est un <em>écran partagé</em> : un compte dédié, non administrateur, déclaré dans les options de l’intégration, ou dans les Paramètres du panneau par tout parent (même réglage, mêmes règles ; repli, à confirmer : Q3 de l’analyse P1-d), qui a les droits d’un enfant. On y agit au nom de l’enfant choisi (« C’est moi ») : c’est lui qui apparaît dans l’historique. Les parents valident et modifient depuis leur téléphone. Un administrateur HA non lié à un membre est traité comme un parent ; tout autre compte non lié ne peut que lire. Tout parent gère les membres, groupes, projets et réglages, qu’il soit admin de Home Assistant ou non. La limite d’en-cours ne s’applique qu’aux enfants (3 chacun par défaut ; un ticket à deux compte pour chacun) ; un parent peut la dépasser pour un enfant.</p>
     </section>
 
     <section id="automatisations">

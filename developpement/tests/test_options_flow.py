@@ -78,7 +78,11 @@ async def test_enregistrement_sans_rechargement(
         )
     )["ticket"]
     assert ticket["cree_par"] == "enfant_1"
-    (evenement,) = await client.evenements_en_attente(abonnement)
+    # P1-d : l'écouteur de mise à jour publie d'abord « ecrans » (relire moi).
+    ecrans, evenement = await client.evenements_en_attente(abonnement)
+    assert ecrans["changements"] == [
+        {"collection": "ecrans", "action": "modifie", "id": None, "objet": None}
+    ]
     assert evenement["origine"] == {"membre_id": "enfant_1", "ecran_partage": True}
 
     # Liste vide : la tablette et l'invité redeviennent lecteurs.

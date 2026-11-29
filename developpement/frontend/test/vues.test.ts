@@ -135,7 +135,7 @@ describe("couloirs", () => {
       tickets: [deux, groupe, ideeA, sans, inconnu, archive],
       projets: [
         ...instantane().projets,
-        { id: "ancien", nom: "Ancien", icone: "mdi:archive", couleur: "#888888", archive: true },
+        { id: "ancien", nom: "Ancien", icone: "mdi:archive", couleur: "#888888", archive: true, nature_par_defaut: "coup_de_main" },
       ],
     }),
   );

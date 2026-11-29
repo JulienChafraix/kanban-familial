@@ -12,7 +12,7 @@ import type { Contexte } from "./contexte.ts";
 import { ElementLeger } from "./element-leger.ts";
 import { initiales } from "./kf-avatar.ts";
 import "./kf-avatar.ts";
-import "./kf-colonne.ts";
+import { boutonCreer } from "./kf-colonne.ts";
 
 /** Indication de la colonne : « à valider » pour Idées, « 14 jours » pour Fait. */
 export function indicationColonne(ctx: Contexte, statut: Statut): string {
@@ -112,7 +112,7 @@ export class KfTableau extends ElementLeger {
           ${this.statuts.map(
             (s) => html`<span role="columnheader"
               ><span class="pastille grande" style=${styleMap({ background: COULEURS_COLONNES[s] })}></span
-              >${textes.colonnes[s]}<span class="nombre">${comptes[s].length}</span></span
+              >${textes.colonnes[s]}<span class="nombre">${comptes[s].length}</span>${boutonCreer(this.ctx, s)}</span
             >`,
           )}
         </div>

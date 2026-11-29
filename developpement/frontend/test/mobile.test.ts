@@ -157,3 +157,31 @@ describe("liste des vues du téléphone (relecture, tour 1)", () => {
     expect(liste(racine).value).toBe("projet");
   });
 });
+
+describe("téléphone (P1-d)", () => {
+  it("« + » flottant pour l'onglet courant ; la fiche passe en plein écran", async () => {
+    const { panneau, racine, connexion } = await monterPanneau({ narrow: true, instantane: instantane() });
+    const plus = racine.querySelector(".bouton-flottant") as HTMLButtonElement;
+    expect(plus.dataset.creer).toBe("en_cours");
+    expect(plus.getAttribute("aria-label")).toBe("Nouveau ticket");
+    plus.click();
+    await stabiliser(panneau);
+    const dialogue = racine.querySelector("kf-fiche dialog") as HTMLElement;
+    expect(dialogue.classList.contains("plein-ecran")).toBe(true);
+    expect(dialogue.querySelector(".fiche-tete button.fermer")?.getAttribute("aria-label")).toBe("Fermer la fiche");
+    expect(dialogue.querySelector(".fiche-pied button.enregistrer")).not.toBeNull();
+    expect(connexion.commandes()).toEqual([]);
+  });
+
+  it("enfant : le « + » flottant propose une idée, en plein écran aussi", async () => {
+    const { panneau, racine } = await monterPanneau({ narrow: true, instantane: instantane({ moi: MOI_ENFANT }) });
+    const plus = racine.querySelector(".bouton-flottant") as HTMLButtonElement;
+    expect(plus.dataset.creer).toBe("idee");
+    expect(plus.getAttribute("aria-label")).toBe("J'ai une idée");
+    plus.click();
+    await stabiliser(panneau);
+    const dialogue = racine.querySelector("kf-fiche dialog") as HTMLElement;
+    expect(dialogue.classList.contains("plein-ecran")).toBe(true);
+    expect(dialogue.classList.contains("simplifiee")).toBe(true);
+  });
+});

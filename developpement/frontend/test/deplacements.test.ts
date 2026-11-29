@@ -171,14 +171,14 @@ describe("glisser-déposer au doigt", () => {
     expect(monte.connexion.commandes()).toEqual([]);
   });
 
-  it("un tap ouvre l'aperçu", async () => {
+  it("un tap ouvre la fiche (parent, P1-d)", async () => {
     const a = ticket({ id: "a", statut: "a_faire", titre: "Tap" });
     const { panneau, racine } = await tableau([a]);
     const el = carte(racine, "a") as HTMLElement;
     el.dispatchEvent(pointeur("pointerdown", 290, 80, { pointerType: "touch" }));
     window.dispatchEvent(pointeur("pointerup", 291, 81, { pointerType: "touch" }));
     await stabiliser(panneau);
-    expect(texte(racine.querySelector("kf-apercu h2"))).toBe("Tap");
+    expect((racine.querySelector("kf-fiche input[name=titre]") as HTMLInputElement).value).toBe("Tap");
   });
 });
 
@@ -397,7 +397,7 @@ describe("glisser-déposer (relecture, tour 1)", () => {
     expect(racine.querySelector("kf-apercu")).toBeNull();
   });
 
-  it("un clic simple, sans glissement, ouvre toujours l'aperçu (y compris juste après un dépôt)", async () => {
+  it("un clic simple, sans glissement, ouvre toujours la fiche (y compris juste après un dépôt)", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const a = ticket({ id: "a", statut: "a_faire", ordre: 1, titre: "Premier" });
     const b = ticket({ id: "b", statut: "a_faire", ordre: 2, titre: "Second" });
@@ -411,7 +411,8 @@ describe("glisser-déposer (relecture, tour 1)", () => {
     window.dispatchEvent(pointeur("pointerup", 290, 140));
     el.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, cancelable: true }));
     await stabiliser(panneau);
-    expect(texte(racine.querySelector("kf-apercu h2"))).toBe("Second");
+    // P1-d : un parent ouvre la fiche en édition.
+    expect((racine.querySelector("kf-fiche input[name=titre]") as HTMLInputElement).value).toBe("Second");
   });
 
   it("survol : l'état du glissement ne change que si la cible change", async () => {

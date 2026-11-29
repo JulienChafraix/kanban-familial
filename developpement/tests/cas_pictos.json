@@ -1,0 +1,175 @@
+{
+ "_note": "Cas communs aux tests du picto : tests/test_models_p1d.py et frontend/test/picto.test.ts (P1-d, M4).",
+ "acceptes": [
+  [
+   "\ud83d\udecf\ufe0f",
+   "lit avec U+FE0F"
+  ],
+  [
+   "\ud83d\udecf",
+   "lit sans s\u00e9lecteur"
+  ],
+  [
+   "\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67",
+   "suite ZWJ (famille)"
+  ],
+  [
+   "\ud83c\udfc3\u200d\u2640\ufe0f",
+   "suite ZWJ avec s\u00e9lecteur de variante"
+  ],
+  [
+   "\ud83c\udff3\ufe0f\u200d\ud83c\udf08",
+   "drapeau arc-en-ciel (ZWJ)"
+  ],
+  [
+   "\ud83e\uddd1\ud83c\udffd\u200d\ud83e\uddb0",
+   "ZWJ avec teinte de peau"
+  ],
+  [
+   "\ud83c\uddeb\ud83c\uddf7",
+   "drapeau (deux indicateurs r\u00e9gionaux)"
+  ],
+  [
+   "\ud83c\udff4\udb40\udc67\udb40\udc62\udb40\udc73\udb40\udc63\udb40\udc74\udb40\udc7f",
+   "drapeau de r\u00e9gion (\u00e9tiquettes termin\u00e9es)"
+  ],
+  [
+   "1\ufe0f\u20e3",
+   "keycap"
+  ],
+  [
+   "#\u20e3",
+   "keycap sans s\u00e9lecteur"
+  ],
+  [
+   "\ud83d\udc4d\ud83c\udffd",
+   "teinte de peau"
+  ],
+  [
+   "\u2764\ufe0f",
+   "c\u0153ur"
+  ],
+  [
+   "\u2b50",
+   "\u00e9toile"
+  ],
+  [
+   "\u00a9\ufe0f",
+   "copyright \u00e9moji"
+  ],
+  [
+   "mdi:broom",
+   "ic\u00f4ne mdi"
+  ],
+  [
+   "mdi:toothbrush-electric",
+   "ic\u00f4ne mdi \u00e0 tirets"
+  ]
+ ],
+ "refuses": [
+  [
+   "",
+   "vide"
+  ],
+  [
+   "balai",
+   "texte"
+  ],
+  [
+   "a",
+   "lettre"
+  ],
+  [
+   "1",
+   "chiffre seul"
+  ],
+  [
+   "\ud83e\uddf8\ud83e\uddf8",
+   "deux \u00e9mojis"
+  ],
+  [
+   " \ud83e\uddf8",
+   "espace avant"
+  ],
+  [
+   "\ud83e\uddf8 ",
+   "espace apr\u00e8s"
+  ],
+  [
+   "\u200d",
+   "ZWJ seul"
+  ],
+  [
+   "\ufe0f",
+   "s\u00e9lecteur seul"
+  ],
+  [
+   "\ud83e\uddf8\u200d",
+   "ZWJ final"
+  ],
+  [
+   "\ud83c\uddeb",
+   "un seul indicateur r\u00e9gional"
+  ],
+  [
+   "\ud83c\udffd",
+   "teinte seule"
+  ],
+  [
+   "\u25a0",
+   "carr\u00e9 noir U+25A0, non pictographique"
+  ],
+  [
+   "\u25a0\u200d\u25a0",
+   "ZWJ entre deux non-pictographiques (deux graph\u00e8mes)"
+  ],
+  [
+   "\ud83e\uddf8\u200d\u25a0",
+   "ZWJ vers un non-pictographique (deux graph\u00e8mes)"
+  ],
+  [
+   "\ud83c\udd30",
+   "lettre encadr\u00e9e U+1F130"
+  ],
+  [
+   "\ud83c\udff4\udb40\udc67\udb40\udc62\udb40\udc73\udb40\udc63\udb40\udc74",
+   "suite d'\u00e9tiquettes sans terminateur"
+  ],
+  [
+   "\ud83c\udff4\udb40\udc7f",
+   "terminateur sans \u00e9tiquette"
+  ],
+  [
+   "mdi:",
+   "mdi sans nom"
+  ],
+  [
+   "mdi:Broom",
+   "mdi en majuscules"
+  ],
+  [
+   "MDI:broom",
+   "pr\u00e9fixe en majuscules"
+  ],
+  [
+   "<b>\ud83e\uddf8</b>",
+   "HTML"
+  ],
+  [
+   "<img src=x>",
+   "balise"
+  ],
+  [
+   "\ud83e\uddf8a",
+   "\u00e9moji et lettre"
+  ],
+  [
+   "\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc69\u200d\ud83d\udc69\u200d\ud83d\udc69\u200d\ud83d\udc69\u200d\ud83d\udc69\u200d\ud83d\udc69\u200d\ud83d\udc69\u200d\ud83d\udc69\u200d\ud83d\udc69\u200d\ud83d\udc69\u200d\ud83d\udc69\u200d\ud83d\udc69\u200d\ud83d\udc69\u200d\ud83d\udc69\u200d\ud83d\udc69\u200d\ud83d\udc69\u200d\ud83d\udc69\u200d\ud83d\udc69\u200d\ud83d\udc69",
+   "plus de 32 points de code"
+  ],
+  [
+   "\u3000",
+   "espace id\u00e9ographique"
+  ]
+ ]
+}

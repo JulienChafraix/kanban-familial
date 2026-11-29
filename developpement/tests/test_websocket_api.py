@@ -55,7 +55,8 @@ COMMANDES: dict[str, tuple[Champs, tuple[str, ...]]] = {
         lambda k: {"membre_id": "enfant_1", "couleur": "#123456"},
         ("membre_id",),
     ),
-    "membre/supprimer": (lambda k: {"membre_id": "enfant_1"}, ("membre_id",)),
+    # P1-d : seul un membre sans historique se supprime (Enfant 4).
+    "membre/supprimer": (lambda k: {"membre_id": "enfant_4"}, ("membre_id",)),
     "groupe/creer": (lambda k: {"nom": "Vaisselle"}, ("nom",)),
     "groupe/modifier": (
         lambda k: {"groupe_id": "enfants", "nom": "Les enfants"},
@@ -72,6 +73,12 @@ COMMANDES: dict[str, tuple[Champs, tuple[str, ...]]] = {
     ),
     "projet/supprimer": (lambda k: {"projet_id": "ecole"}, ("projet_id",)),
     "reglages/modifier": (lambda k: {"archiver_fait": False}, ()),
+    # P1-d : comptes HA et écrans partagés.
+    "utilisateurs": (lambda k: {}, ()),
+    "ecrans/modifier": (
+        lambda k: {"ecrans_partages": [k.utilisateurs["tablette"].id]},
+        ("ecrans_partages",),
+    ),
 }
 
 AU_MOINS_UN = {
@@ -92,17 +99,19 @@ async def kanban_libre(kanban: Kanban) -> Kanban:
     """
     manager = kanban.manager
     await manager.async_creer_groupe("Libre")
+    await manager.async_creer_membre("Enfant 4", "enfant", "#445566")
     pris = await manager.async_creer_ticket("Courrier", "maison", groupe="parents")
     await manager.async_prendre_ticket(pris.id, "parent_a")
     kanban.tickets["pris_parent_a"] = pris.id
     return kanban
 
 
-def test_22_commandes_enregistrees(hass: HomeAssistant) -> None:
-    """CA12 : 22 commandes sous le préfixe kanban_familial/ (ticket/rendre : Q2)."""
+def test_24_commandes_enregistrees(hass: HomeAssistant) -> None:
+    """CA12 : 24 commandes sous le préfixe kanban_familial/ (P1-d : utilisateurs
+    et ecrans/modifier)."""
     noms = {g._ws_command for g in websocket._COMMANDES}
     assert noms == {f"kanban_familial/{c}" for c in COMMANDES}
-    assert len(noms) == 22
+    assert len(noms) == 24
 
 
 async def test_commandes_dans_hass(hass: HomeAssistant, kanban: Kanban) -> None:
@@ -282,7 +291,7 @@ async def test_conflict_et_version_conflict(kanban: Kanban) -> None:
     client = await kanban.client("parent_admin")
     erreur = await client.erreur("projet/supprimer", projet_id="maison")
     assert erreur["code"] == "conflict"
-    assert "archivez-le plutôt" in erreur["message"]
+    assert "Archivez-le plutôt" in erreur["message"]
     erreur = await client.erreur("groupe/supprimer", groupe_id="enfants")
     assert erreur["code"] == "conflict"
     erreur = await client.erreur(

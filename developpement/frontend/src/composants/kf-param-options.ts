@@ -1,0 +1,266 @@
+import { html, nothing } from "lit";
+import type { Reglages, UtilisateurHA } from "../api/types.ts";
+import { definir } from "../definir.ts";
+import { textes } from "../textes.ts";
+import type { Contexte } from "./contexte.ts";
+import { ElementLeger } from "./element-leger.ts";
+import type { Appel } from "./parametres-commun.ts";
+import { erreursFormulaire } from "./parametres-commun.ts";
+import "./kf-confirmation-inline.ts";
+
+/** Bornes acceptées par le serveur (const.py, P1-d). */
+export const BORNES = {
+  limite_en_cours: [1, 20],
+  archiver_fait_apres_jours: [1, 365],
+} as const;
+
+type ReglageEntier = keyof typeof BORNES;
+type ReglageBooleen = "enfants_creent_directement" | "archiver_fait" | "limite_en_cours_active";
+
+/**
+ * Écrans partagés et options (P1-d, 8.5). Un interrupteur envoie sa commande
+ * au changement ; un nombre à la validation (Entrée ou perte du focus),
+ * après le contrôle des bornes. La valeur affichée vient toujours de l'état
+ * (événement reglages), jamais de la réponse.
+ */
+export class KfParamOptions extends ElementLeger {
+  static override properties = {
+    ctx: { attribute: false },
+    utilisateurs: { attribute: false },
+    erreurComptes: { type: Boolean },
+    _ecranDemande: { state: true },
+    _erreurEcrans: { state: true },
+    _erreurs: { state: true },
+    _envoi: { state: true },
+  };
+
+  declare ctx: Contexte;
+  declare utilisateurs: UtilisateurHA[] | null;
+  declare erreurComptes: boolean;
+  /** Compte dont on confirme l'ajout ou le retrait. */
+  declare _ecranDemande: { id: string; ajout: boolean } | null;
+  declare _erreurEcrans: string | null;
+  declare _erreurs: Partial<Record<ReglageBooleen | ReglageEntier, string>>;
+  declare _envoi: boolean;
+  appel: Appel = () => Promise.resolve();
+  /** Relit les comptes HA juste avant d'écrire la liste des écrans (M5). */
+  lireComptes: () => Promise<UtilisateurHA[] | null> = () => Promise.resolve(this.utilisateurs);
+
+  constructor() {
+    super();
+    this.utilisateurs = null;
+    this.erreurComptes = false;
+    this._ecranDemande = null;
+    this._erreurEcrans = null;
+    this._erreurs = {};
+    this._envoi = false;
+  }
+
+  /** Démonstration : ouvre la confirmation pour le premier compte éligible. */
+  demanderEcran(id: string, ajout: boolean): void {
+    this._ecranDemande = { id, ajout };
+  }
+
+  private async _reglage(champs: Partial<Reglages>, cle: ReglageBooleen | ReglageEntier): Promise<void> {
+    this._erreurs = { ...this._erreurs, [cle]: undefined };
+    try {
+      await this.appel("reglages/modifier", champs as Record<string, unknown>);
+    } catch (erreur) {
+      this._erreurs = { ...this._erreurs, [cle]: erreursFormulaire(erreur, []).global ?? "" };
+      // La valeur revient à celle du serveur.
+      this.requestUpdate();
+    }
+  }
+
+  private _nombre(cle: ReglageEntier, e: Event): void {
+    const champ = e.target as HTMLInputElement;
+    const valeur = Number(champ.value);
+    const [min, max] = BORNES[cle];
+    const actuelle = this.ctx.etat.reglages[cle];
+    if (!Number.isInteger(valeur) || valeur < min || valeur > max) {
+      this._erreurs = { ...this._erreurs, [cle]: textes.parametres.options.borne(min, max) };
+      champ.value = String(actuelle);
+      return;
+    }
+    if (valeur === actuelle) return;
+    void this._reglage({ [cle]: valeur }, cle);
+  }
+
+  /**
+   * ecrans/modifier remplace toute la liste. Elle est donc calculée sur les
+   * comptes relus juste avant l'envoi, et non sur ceux affichés, qui peuvent
+   * dater (un autre parent, ou le flux d'options, a pu changer la liste entre
+   * l'affichage et la confirmation). Sans relecture, rien n'est envoyé.
+   */
+  private async _confirmerEcran(): Promise<void> {
+    const demande = this._ecranDemande;
+    if (!demande || this._envoi) return;
+    this._envoi = true;
+    this._erreurEcrans = null;
+    try {
+      const comptes = await this.lireComptes();
+      if (!comptes) {
+        this._erreurEcrans = textes.parametres.erreurComptes;
+        return;
+      }
+      const actuels = comptes.filter((u) => u.ecran).map((u) => u.id);
+      if (actuels.includes(demande.id) === demande.ajout) {
+        // Déjà dans l'état demandé (changé ailleurs entre-temps) : rien à envoyer.
+        this._ecranDemande = null;
+        return;
+      }
+      const liste = demande.ajout
+        ? [...actuels, demande.id]
+        : actuels.filter((id) => id !== demande.id);
+      await this.appel("ecrans/modifier", { ecrans_partages: liste });
+      this._ecranDemande = null;
+    } catch (erreur) {
+      this._erreurEcrans = erreursFormulaire(erreur, []).global;
+    } finally {
+      this._envoi = false;
+    }
+  }
+
+  /**
+   * Texte de confirmation d'un retrait (I1) : un écran devenu non conforme ne
+   * redevient pas lecteur, il retrouve les droits que le serveur donne à son
+   * compte (ceux du membre lié, ou d'un parent pour un administrateur non lié).
+   */
+  private _texteRetrait(compte: UtilisateurHA | undefined, nom: string): { texte: string; danger: boolean } {
+    const t = textes.parametres.options;
+    if (compte?.membre_id) {
+      const membre = this.ctx.etat.membres.get(compte.membre_id)?.prenom ?? compte.membre_id;
+      return { texte: t.confirmerRetraitLie(nom, membre), danger: true };
+    }
+    if (compte?.admin) return { texte: t.confirmerRetraitAdmin(nom), danger: true };
+    return { texte: t.confirmerRetrait(nom), danger: false };
+  }
+
+  private _interrupteur(cle: ReglageBooleen, libelle: string, aide: string, suite: unknown = nothing) {
+    const valeur = this.ctx.etat.reglages[cle];
+    return html`<div class="ligne-option" data-reglage=${cle}>
+      <span class="texte-option"><strong>${libelle}</strong><span class="aide">${aide}</span>${suite}</span>
+      <button
+        type="button"
+        role="switch"
+        class="interrupteur"
+        aria-checked=${valeur ? "true" : "false"}
+        aria-label=${libelle}
+        ?disabled=${!this.ctx.actif}
+        @click=${() => void this._reglage({ [cle]: !valeur }, cle)}
+      >
+        <span></span>
+      </button>
+      ${this._erreurs[cle] ? html`<span class="erreur-champ">${this._erreurs[cle]}</span>` : nothing}
+    </div>`;
+  }
+
+  private _champNombre(cle: ReglageEntier, libelle: string, unite: string, actif: boolean) {
+    const [min, max] = BORNES[cle];
+    return html`<span class="ligne-nombre"
+        ><input
+          type="number"
+          class="champ nombre-option"
+          data-reglage=${cle}
+          min=${min}
+          max=${max}
+          step="1"
+          aria-label=${libelle}
+          aria-invalid=${this._erreurs[cle] ? "true" : "false"}
+          ?disabled=${!actif || !this.ctx.actif}
+          .value=${String(this.ctx.etat.reglages[cle])}
+          @change=${(e: Event) => this._nombre(cle, e)}
+          @keydown=${(e: KeyboardEvent) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+        />
+        ${unite}</span
+      >${this._erreurs[cle] ? html`<span class="erreur-champ">${this._erreurs[cle]}</span>` : nothing}`;
+  }
+
+  private _ecrans() {
+    const t = textes.parametres.options;
+    const comptes = (this.utilisateurs ?? []).filter((u) => u.eligible_ecran || u.ecran);
+    const demande = this._ecranDemande;
+    const compteDemande = demande ? this.utilisateurs?.find((u) => u.id === demande.id) : undefined;
+    const nomDemande = demande ? (compteDemande?.nom ?? demande.id) : "";
+    const retrait = this._texteRetrait(compteDemande, nomDemande);
+    // Relecture des comptes en échec à la confirmation : la racine lève aussi
+    // erreurComptes. Un seul bandeau pour le même message.
+    const erreurEcrans =
+      this.erreurComptes && this._erreurEcrans === textes.parametres.erreurComptes ? null : this._erreurEcrans;
+    return html`<section class="carte-param ecrans" aria-labelledby="kf-param-ecrans">
+      <div class="tete-param"><h2 id="kf-param-ecrans">${t.ecrans}</h2></div>
+      ${this.erreurComptes ? html`<div class="bandeau erreur" role="alert">${textes.parametres.erreurComptes}</div>` : nothing}
+      ${erreurEcrans ? html`<div class="bandeau erreur" role="alert">${erreurEcrans}</div>` : nothing}
+      <span id="kf-lbl-ecrans" class="etiquette-champ">${t.comptesDeclares}</span>
+      <div class="liste-ecrans" role="group" aria-labelledby="kf-lbl-ecrans">
+        ${this.utilisateurs === null && !this.erreurComptes
+          ? html`<span class="aide">${textes.parametres.chargement}</span>`
+          : comptes.length
+            ? comptes.map((u) => {
+                const nonConforme = u.ecran && !u.eligible_ecran;
+                return html`<button
+                  type="button"
+                  role="checkbox"
+                  class="case-ecran ${nonConforme ? "non-conforme" : ""}"
+                  data-compte=${u.id}
+                  aria-checked=${u.ecran ? "true" : "false"}
+                  ?disabled=${!this.ctx.actif || this._envoi}
+                  @click=${() => (this._ecranDemande = { id: u.id, ajout: !u.ecran })}
+                >
+                  <span class="boite" aria-hidden="true"></span>
+                  <span class="nom-param">${u.nom}</span>
+                  <span class="aide"
+                    >${nonConforme
+                      ? t.nonConforme(u.raisons.map((r) => t.raisons[r] ?? r).join(", "))
+                      : u.ecran
+                        ? t.compteEcran
+                        : t.compteLecteur}</span
+                  >
+                </button>`;
+              })
+            : html`<span class="aide">${t.aucunCompte}</span>`}
+      </div>
+      ${demande
+        ? html`<kf-confirmation-inline
+            .texte=${demande.ajout ? t.confirmerAjout(nomDemande) : retrait.texte}
+            .libelle=${t.confirmer}
+            .danger=${!demande.ajout && retrait.danger}
+            .occupe=${this._envoi}
+            .surConfirmer=${() => void this._confirmerEcran()}
+            .surAnnuler=${() => (this._ecranDemande = null)}
+          ></kf-confirmation-inline>`
+        : nothing}
+      <dl class="explication-ecran">
+        <dt>${t.droits}</dt>
+        <dd>${t.droitsTexte}</dd>
+        <dt>${t.quiAgit}</dt>
+        <dd>${t.quiAgitTexte}</dd>
+      </dl>
+      <p class="aide">${t.rappel}</p>
+    </section>`;
+  }
+
+  override render() {
+    const t = textes.parametres.options;
+    const r = this.ctx.etat.reglages;
+    return html`${this._ecrans()}
+      <section class="carte-param options" aria-labelledby="kf-param-options">
+        <div class="tete-param"><h2 id="kf-param-options">${t.titre}</h2></div>
+        ${this._interrupteur("enfants_creent_directement", t.enfantsCreent, t.enfantsCreentAide)}
+        ${this._interrupteur(
+          "archiver_fait",
+          t.faitsVisibles,
+          r.archiver_fait ? t.faitsVisiblesAide : t.faitsTousVisibles,
+          this._champNombre("archiver_fait_apres_jours", t.faitsVisibles, t.jours, r.archiver_fait),
+        )}
+        ${this._interrupteur(
+          "limite_en_cours_active",
+          t.limite,
+          t.limiteAide,
+          this._champNombre("limite_en_cours", t.limite, t.parEnfant, r.limite_en_cours_active),
+        )}
+      </section>`;
+  }
+}
+
+definir("kf-param-options", KfParamOptions);

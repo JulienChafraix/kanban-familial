@@ -71,27 +71,34 @@ async def test_deux_clients(kanban: Kanban) -> None:
 
 
 async def test_lot_d_une_suppression(kanban: Kanban) -> None:
-    """CA15, CA19 : supprimer un membre donne un seul événement avec tout le lot."""
-    await kanban.manager.async_creer_groupe("Vaisselle", ["enfant_2", "enfant_1"])
+    """CA15, CA19 : supprimer un membre donne un seul événement avec tout le lot.
+
+    P1-d : seul un membre sans historique se supprime ; il est retiré des
+    groupes libres (configuration, pas historique).
+    """
+    await kanban.manager.async_creer_membre("Enfant 3", "enfant", "#0891b2")
+    await kanban.manager.async_creer_groupe("Vaisselle", ["enfant_3", "enfant_1"])
     parent = await kanban.client("parent_admin")
     abonnement, _ = await parent.abonner()
-    await parent.ok("membre/supprimer", membre_id="enfant_2")
+    await parent.ok("membre/supprimer", membre_id="enfant_3")
     (evenement,) = await parent.evenements_en_attente(abonnement)
     resume = [(c["collection"], c["action"], c["id"]) for c in evenement["changements"]]
     assert resume == [
-        ("membre", "supprime", "enfant_2"),
-        ("ticket", "modifie", kanban.tickets["e2"]),
+        ("membre", "supprime", "enfant_3"),
         ("groupe", "modifie", "vaisselle"),
         ("groupe", "modifie", "parents"),
         ("groupe", "modifie", "enfants"),
         ("groupe", "modifie", "tout_le_monde"),
     ]
     objets = {c["id"]: c["objet"] for c in evenement["changements"]}
-    assert objets["enfant_2"] is None
-    assert objets[kanban.tickets["e2"]]["version"] == 2
-    assert objets[kanban.tickets["e2"]]["assignes"] == []
+    assert objets["enfant_3"] is None
     assert objets["vaisselle"]["membres"] == ["enfant_1"]
-    assert objets["enfants"]["membres"] == ["enfant_1"]
+    assert objets["enfants"]["membres"] == ["enfant_1", "enfant_2"]
+
+    # Un membre avec historique : refus, aucun événement.
+    erreur = await parent.erreur("membre/supprimer", membre_id="enfant_2")
+    assert erreur["code"] == "conflict"
+    assert await parent.evenements_en_attente(abonnement) == []
 
 
 async def test_reglages_et_recurrences(kanban: Kanban) -> None:

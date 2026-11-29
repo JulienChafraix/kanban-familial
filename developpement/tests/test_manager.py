@@ -620,44 +620,38 @@ async def test_occurrence_sans_regle_refusee(manager: KanbanManager) -> None:
 # ---------------------------------------------------------------------------
 
 
-async def test_supprimer_membre_nettoie(
+async def test_supprimer_membre_refuse_si_historique(
     manager: KanbanManager, hass_storage: dict[str, Any], famille: dict[str, Any]
 ) -> None:
-    """CA16 : le membre disparaît des assignés, groupes libres et rotations."""
+    """CA11 (P1-d) : un membre qui a un historique ne se supprime pas.
+
+    Assigné, pris_par ou cree_par d'un ticket (archivé compris), membre d'une
+    rotation ou auteur d'une règle : refus, et rien ne change.
+    """
     groupe = await manager.async_creer_groupe("Vaisselle", ["enfant_1", "enfant_2"])
-    regle = await manager.async_creer_recurrence(
-        "FREQ=DAILY",
-        "2026-12-01",
-        {"mode": "tour_de_role", "membres": ["enfant_1", "enfant_2"]},
-        {"titre": "Vaisselle", "projet": "quotidien", "groupe": groupe.id},
-    )
-    seul = await manager.async_creer_recurrence(
-        "FREQ=DAILY",
-        "2026-12-01",
-        {"mode": "tour_de_role", "membres": ["enfant_1"]},
-        {"titre": "Nourrir le poisson", "projet": "quotidien"},
-    )
     ticket = await manager.async_creer_ticket(
-        "Vaisselle", "quotidien", assignes=["enfant_1", "parent_a"], cree_par="enfant_1"
+        "Vaisselle", "quotidien", assignes=["enfant_1", "parent_a"]
     )
+    avant = manager._serialiser()
+    with pytest.raises(ConflitReference, match="Enfant 1 : il apparaît dans 1 ticket"):
+        await manager.async_supprimer_membre("enfant_1")
+    assert manager._serialiser() == avant
+    assert manager.ticket(ticket.id).assignes == ("enfant_1", "parent_a")
+    assert manager.groupe(groupe.id).membres == ("enfant_1", "enfant_2")
+    assert "enfant_1" in hass_storage[STORAGE_KEY]["data"]["membres"]
 
+
+async def test_supprimer_membre_sans_historique(
+    manager: KanbanManager, hass_storage: dict[str, Any], famille: dict[str, Any]
+) -> None:
+    """CA11 (P1-d) : sans référence, le membre est supprimé et retiré des groupes libres."""
+    groupe = await manager.async_creer_groupe("Vaisselle", ["enfant_1", "enfant_2"])
     await manager.async_supprimer_membre("enfant_1")
-
     with pytest.raises(ElementIntrouvable):
         manager.membre("enfant_1")
-    assert manager.ticket(ticket.id).assignes == ("parent_a",)
-    assert manager.ticket(ticket.id).cree_par == "enfant_1"
     assert manager.groupe(groupe.id).membres == ("enfant_2",)
-    assert manager.recurrence(regle.id).qui.membres == ("enfant_2",)
-    assert manager.recurrence(regle.id).active is True
-    # Une rotation vidée désactive la règle, qui reste lisible au rechargement.
-    assert manager.recurrence(seul.id).qui.membres == ()
-    assert manager.recurrence(seul.id).active is False
     assert "enfant_1" not in hass_storage[STORAGE_KEY]["data"]["membres"]
     assert _ids(manager.membres_du_groupe("enfants")) == ["enfant_2"]
-
-    # Le ticket reste modifiable malgré un cree_par qui n'existe plus.
-    await manager.async_modifier_ticket(ticket.id, titre="Vaisselle du soir")
 
 
 @pytest.mark.parametrize("auteur_de", ["ticket", "recurrence"])
@@ -677,7 +671,9 @@ async def test_id_de_membre_supprime_non_reattribue(
             cree_par="enfant_1",
         )
         auteur = lambda: manager.recurrence(cree.id).cree_par  # noqa: E731
-    await manager.async_supprimer_membre("enfant_1")
+    # Depuis P1-d, un membre avec historique ne se supprime plus : on simule
+    # des données d'avant P1-d, où il l'avait été (cree_par gardé en trace).
+    del manager._membres["enfant_1"]
 
     nouveau = await manager.async_creer_membre("Enfant 1", "enfant", "#123456")
 
@@ -724,23 +720,38 @@ async def test_objets_renvoyes_non_modifiables(
     await manager.async_modifier_ticket(ticket.id, titre="Vaisselle du soir")
 
 
-async def test_supprimer_groupe_libre_nettoie(
+@pytest.mark.parametrize("reference", ["ticket", "archive", "regle"])
+async def test_supprimer_groupe_libre_refuse_si_utilise(
+    manager: KanbanManager, famille: dict[str, Any], reference: str
+) -> None:
+    """CA11 (P1-d) : un groupe libre utilisé (ticket, archivé compris, ou modèle) reste."""
+    groupe = await manager.async_creer_groupe("Jardin", ["parent_a"])
+    if reference == "regle":
+        await manager.async_creer_recurrence(
+            "FREQ=WEEKLY;BYDAY=SA",
+            "2026-12-05",
+            {"mode": "premier"},
+            {"titre": "Tondre", "projet": "maison", "groupe": groupe.id},
+        )
+    else:
+        ticket = await manager.async_creer_ticket("Tondre", "maison", groupe=groupe.id)
+        if reference == "archive":
+            await manager.async_archiver_ticket(ticket.id)
+    avant = manager._serialiser()
+    with pytest.raises(
+        ConflitReference, match="Impossible de supprimer le groupe Jardin"
+    ):
+        await manager.async_supprimer_groupe(groupe.id)
+    assert manager._serialiser() == avant
+
+
+async def test_supprimer_groupe_libre_inutilise(
     manager: KanbanManager, famille: dict[str, Any]
 ) -> None:
-    """CA16 : supprimer un groupe libre vide le champ groupe des tickets et modèles."""
+    """CA11 (P1-d) : un groupe libre jamais utilisé se supprime."""
     groupe = await manager.async_creer_groupe("Jardin", ["parent_a"])
-    ticket = await manager.async_creer_ticket("Tondre", "maison", groupe=groupe.id)
-    autre = await manager.async_creer_ticket("Balayer", "maison", groupe="parents")
-    regle = await manager.async_creer_recurrence(
-        "FREQ=WEEKLY;BYDAY=SA",
-        "2026-12-05",
-        {"mode": "premier"},
-        {"titre": "Tondre", "projet": "maison", "groupe": groupe.id},
-    )
+    await manager.async_creer_ticket("Balayer", "maison", groupe="parents")
     await manager.async_supprimer_groupe(groupe.id)
-    assert manager.ticket(ticket.id).groupe is None
-    assert manager.ticket(autre.id).groupe == "parents"
-    assert manager.recurrence(regle.id).modele.groupe is None
     with pytest.raises(ElementIntrouvable):
         manager.groupe(groupe.id)
 

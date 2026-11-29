@@ -42,7 +42,7 @@ def test_manifeste() -> None:
         "iot_class": "local_push",
         "requirements": [],
         "single_config_entry": True,
-        "version": "0.3.0",
+        "version": "0.4.0",
     }
     for cle, valeur in attendu.items():
         assert manifeste[cle] == valeur, cle
@@ -60,6 +60,16 @@ async def test_setup_charge_le_manager(
     assert entree_chargee.state is ConfigEntryState.LOADED
     assert isinstance(entree_chargee.runtime_data, KanbanManager)
     assert hass.config_entries.async_entries(DOMAIN) == [entree_chargee]
+
+
+async def test_ecouteur_des_options(
+    hass: HomeAssistant, entree_chargee: MockConfigEntry
+) -> None:
+    """CA15 (P1-d) : écouteur de mise à jour posé au chargement, retiré au déchargement."""
+    assert len(entree_chargee.update_listeners) == 1
+    assert await hass.config_entries.async_unload(entree_chargee.entry_id)
+    await hass.async_block_till_done()
+    assert entree_chargee.update_listeners == []
 
 
 async def test_unload_puis_reload_conserve_les_donnees(

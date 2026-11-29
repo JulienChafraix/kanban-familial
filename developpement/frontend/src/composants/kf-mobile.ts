@@ -4,7 +4,7 @@ import { styleMap } from "lit/directives/style-map.js";
 import type { Statut, Ticket } from "../api/types.ts";
 import { STATUTS } from "../api/types.ts";
 import { definir } from "../definir.ts";
-import { limiteAtteinte, peutDeplacer } from "../etat/droits.ts";
+import { limiteAtteinte, peutDeplacer, statutsCreation } from "../etat/droits.ts";
 import type { Vue } from "../etat/vues.ts";
 import {
   blocsAPrendre,
@@ -89,6 +89,26 @@ export class KfMobile extends ElementLeger {
       </button>`;
     }
     return nothing;
+  }
+
+  /** « + » flottant (P1-d) : un ticket dans l'onglet courant, ou une idée. */
+  private _flottant(onglet: Statut) {
+    const { ctx } = this;
+    const permis = statutsCreation(ctx.acteur, ctx.etat, STATUTS);
+    if (!permis.length) return nothing;
+    const statut = permis.includes(onglet) ? onglet : permis[0];
+    const libelle =
+      ctx.acteur.profil === "parent" ? textes.creation.nouveauTicket : textes.creation.jaiUneIdee;
+    return html`<button
+      type="button"
+      class="bouton-flottant"
+      data-creer=${statut}
+      aria-label=${libelle}
+      ?disabled=${!ctx.actif}
+      @click=${() => ctx.action({ type: "creer", statut })}
+    >
+      +
+    </button>`;
   }
 
   override render() {
@@ -184,7 +204,8 @@ export class KfMobile extends ElementLeger {
         )}
         ${aLaFin ? html`<div class="emplacement" aria-hidden="true"></div>` : nothing}
         ${liste.length === 0 ? html`<div class="vide">${textes.mobile.vide}</div>` : nothing}
-      </div>`;
+      </div>
+      ${this._flottant(onglet)}`;
   }
 }
 

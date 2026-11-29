@@ -134,14 +134,30 @@ async def test_version_obligatoire(kanban: Kanban) -> None:
 
 
 async def test_version_perimee_apres_nettoyage(kanban: Kanban) -> None:
-    """CA18 : un nettoyage de références change la version du ticket."""
+    """CA18 : un nettoyage de références change la version du ticket.
+
+    P1-d : la suppression d'un membre ne nettoie plus rien (refusée s'il a un
+    historique) ; le nettoyage encore présent est celui de la suppression
+    d'une règle, qui détache ses tickets.
+    """
+    manager = kanban.manager
+    regle = await manager.async_creer_recurrence(
+        "FREQ=DAILY",
+        "2026-12-01",
+        {"mode": "ensemble"},
+        {"titre": "Arroser", "projet": "maison"},
+    )
+    ticket = await manager.async_creer_ticket(
+        "Arroser", "maison", recurrence_id=regle.id, occurrence=1
+    )
     parent = await kanban.client("parent_admin")
-    ancienne = kanban.cible("e2")
-    await parent.ok("membre/supprimer", membre_id="enfant_2")
-    assert kanban.version("e2") == 2
+    ancienne = {"ticket_id": ticket.id, "version": 1}
+    await manager.async_supprimer_recurrence(regle.id)
+    assert manager.ticket(ticket.id).version == 2
+    assert manager.ticket(ticket.id).recurrence_id is None
     erreur = await parent.erreur("ticket/deplacer", **ancienne, statut="fait")
     assert erreur["code"] == "version_conflict"
-    await parent.ok("ticket/deplacer", **kanban.cible("e2"), statut="fait")
+    await parent.ok("ticket/deplacer", ticket_id=ticket.id, version=2, statut="fait")
 
 
 @pytest.mark.parametrize("commande", ["ticket/archiver", "ticket/supprimer"])

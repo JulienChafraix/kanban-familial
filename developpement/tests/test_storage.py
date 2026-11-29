@@ -59,6 +59,14 @@ def _donnees_minimales() -> dict[str, Any]:
     }
 
 
+def _donnees_1_3() -> dict[str, Any]:
+    """Données minimales au format 1.3 (nature par défaut des projets)."""
+    donnees = _donnees_minimales()
+    for projet in donnees["projets"].values():
+        projet["nature_par_defaut"] = "coup_de_main"
+    return donnees
+
+
 async def _setup(hass: HomeAssistant) -> MockConfigEntry:
     entree = MockConfigEntry(domain=const.DOMAIN, data={})
     entree.add_to_hass(hass)
@@ -82,7 +90,7 @@ async def test_premier_demarrage(
 
     fichier = hass_storage[STORAGE_KEY]
     assert fichier["version"] == 1
-    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 2
+    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 3
     donnees = fichier["data"]
     assert donnees["groupes"] == {
         "parents": {"id": "parents", "nom": "Parents", "regle_auto": "parent"},
@@ -100,6 +108,14 @@ async def test_premier_demarrage(
         "icone": "mdi:school",
         "couleur": "#65a30d",
         "archive": False,
+        # CA4 (P1-d) : École en obligatoire, les autres en coup de main.
+        "nature_par_defaut": "obligatoire",
+    }
+    assert {i: p["nature_par_defaut"] for i, p in donnees["projets"].items()} == {
+        "quotidien": "coup_de_main",
+        "maison": "coup_de_main",
+        "vacances": "coup_de_main",
+        "ecole": "obligatoire",
     }
     assert donnees["reglages"] == REGLAGES_PAR_DEFAUT
     # Q3 : la limite d'en-cours des enfants est active par défaut, à 3.
@@ -269,22 +285,22 @@ async def test_migration_appliquee(
 ) -> None:
     """CA8a : une étape enregistrée est appliquée et le fichier réécrit.
 
-    P1-b : l'étape fictive vise 1.3, après l'étape réelle 1.1 -> 1.2.
+    P1-d : l'étape fictive vise 1.4, après les étapes réelles 1.2 et 1.3.
     """
 
-    def etape_1_3(donnees: dict[str, Any]) -> dict[str, Any]:
+    def etape_1_4(donnees: dict[str, Any]) -> dict[str, Any]:
         donnees["vues"] = {}
         return donnees
 
-    monkeypatch.setattr(const, "STORAGE_MINOR_VERSION", 3)
+    monkeypatch.setattr(const, "STORAGE_MINOR_VERSION", 4)
     monkeypatch.setattr(
-        storage, "MIGRATIONS", {**storage.MIGRATIONS, (1, 3): etape_1_3}
+        storage, "MIGRATIONS", {**storage.MIGRATIONS, (1, 4): etape_1_4}
     )
     hass_storage[STORAGE_KEY] = fichier_stockage(_donnees_minimales(), 1, 1)
 
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
-    assert hass_storage[STORAGE_KEY]["minor_version"] == 3
+    assert hass_storage[STORAGE_KEY]["minor_version"] == 4
     assert hass_storage[STORAGE_KEY]["data"]["vues"] == {}
     assert entree.runtime_data.membre("parent_a").prenom == "Parent A"
 
@@ -316,7 +332,10 @@ def _ticket_1_1(ident: str) -> dict[str, Any]:
 async def test_migration_1_1_vers_1_2(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """CA20 (P1-b) : version 1, archive_le et pris_par null ; limite active (Q3)."""
+    """CA20 (P1-b) : version 1, archive_le et pris_par null ; limite active (Q3).
+
+    P1-d : le fichier va jusqu'à 1.3 (picto, nature, nature par défaut).
+    """
     donnees = _donnees_minimales()
     donnees["tickets"] = {"t1": _ticket_1_1("t1"), "t2": _ticket_1_1("t2")}
     # Réglages tels que 1.1 les écrivait : limite inactive par défaut.
@@ -326,13 +345,15 @@ async def test_migration_1_1_vers_1_2(
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     fichier = hass_storage[STORAGE_KEY]
-    assert (fichier["version"], fichier["minor_version"]) == (1, 2)
+    assert (fichier["version"], fichier["minor_version"]) == (1, 3)
     for ident in ("t1", "t2"):
         attendu = {
             **donnees["tickets"][ident],
             "version": 1,
             "archive_le": None,
             "pris_par": None,
+            "picto": None,
+            "nature": "coup_de_main",
         }
         assert fichier["data"]["tickets"][ident] == attendu
     # Q3 : la limite devient active, avec la même valeur (3).
@@ -341,9 +362,13 @@ async def test_migration_1_1_vers_1_2(
         "limite_en_cours_active": True,
     }
     assert fichier["data"]["reglages"]["limite_en_cours"] == 3
-    # Les autres données sont inchangées.
-    for cle in ("membres", "groupes", "projets", "recurrences"):
+    # Les autres données sont inchangées (sauf la nature par défaut, 1.3).
+    for cle in ("membres", "groupes", "recurrences"):
         assert fichier["data"][cle] == donnees[cle]
+    assert fichier["data"]["projets"]["maison"] == {
+        **donnees["projets"]["maison"],
+        "nature_par_defaut": "coup_de_main",
+    }
     manager: KanbanManager = entree.runtime_data
     assert manager.ticket("t1").version == 1
     assert manager.ticket("t1").archive_le is None
@@ -406,7 +431,7 @@ async def test_mineure_plus_recente_acceptee(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
     """CA8b : des données 1.5 sont chargées telles quelles."""
-    donnees = _donnees_minimales()
+    donnees = _donnees_1_3()
     hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 5)
 
     entree = await _setup(hass)
@@ -497,7 +522,11 @@ async def test_normalisation(hass: HomeAssistant, hass_storage: dict[str, Any]) 
     del donnees["groupes"]["enfants"]
     del donnees["reglages"]["archiver_fait_apres_jours"]
     membre_avant = copy.deepcopy(donnees["membres"]["parent_a"])
-    projets_avant = copy.deepcopy(donnees["projets"])
+    # La migration 1.3 ajoute la nature par défaut (coup de main pour Maison).
+    projets_avant = {
+        i: {**p, "nature_par_defaut": "coup_de_main"}
+        for i, p in copy.deepcopy(donnees["projets"]).items()
+    }
     hass_storage[STORAGE_KEY] = fichier_stockage(donnees, 1, 1)
 
     entree = await _setup(hass)

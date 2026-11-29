@@ -25,6 +25,7 @@ from homeassistant.helpers.selector import (
 import voluptuous as vol
 
 from .const import DOMAIN, OPTION_ECRANS_PARTAGES, TITRE_ENTREE
+from .ecrans import comptes_lies, comptes_refuses, nom_compte, raisons_non_conforme
 
 # Libellés des comptes déjà déclarés écrans mais devenus non conformes. Ils
 # sont construits ici (les valeurs, des ids de comptes, ne se prêtent pas aux
@@ -84,6 +85,12 @@ class KanbanOptionsFlow(OptionsFlow):
     Un écran partagé a les droits d'un enfant et agit au nom de l'enfant
     choisi. Les options sont relues à chaque commande : pas de rechargement,
     donc pas de coupure des abonnements.
+
+    Depuis P1-d, la même clé s'écrit aussi depuis les Paramètres du panneau
+    (``ecrans/modifier``), avec les mêmes règles (``ecrans.py``). Un écouteur
+    de mise à jour de l'entrée (``__init__.py``) publie le changement. Ce flux
+    doit rester un ``OptionsFlow`` simple : HA refuse de combiner un écouteur
+    de mise à jour et ``OptionsFlowWithReload``.
     """
 
     async def async_step_init(
@@ -98,31 +105,14 @@ class KanbanOptionsFlow(OptionsFlow):
         # tablette est un compte non administrateur), ni liés à un membre.
         lies: set[str] = set()
         if entree.state is ConfigEntryState.LOADED:
-            lies = {
-                m.utilisateur_id
-                for m in entree.runtime_data.membres()
-                if m.utilisateur_id is not None
-            }
+            lies = comptes_lies(entree.runtime_data.membres())
 
         def raisons(ident: str) -> list[str]:
             """Ce qui rend un compte non conforme (liste vide s'il l'est)."""
-            utilisateur = utilisateurs.get(ident)
-            if utilisateur is None:
-                return ["inexistant"]
-            return [
-                cle
-                for cle, vrai in (
-                    ("desactive", not utilisateur.is_active),
-                    ("systeme", utilisateur.system_generated),
-                    ("admin", utilisateur.is_admin),
-                    ("lie", ident in lies),
-                )
-                if vrai
-            ]
+            return raisons_non_conforme(ident, utilisateurs.get(ident), lies)
 
         def nom(ident: str) -> str:
-            utilisateur = utilisateurs.get(ident)
-            return (utilisateur.name if utilisateur else None) or ident
+            return nom_compte(ident, utilisateurs)
 
         erreurs: dict[str, str] = {}
         indications: dict[str, str] | None = None
@@ -134,7 +124,7 @@ class KanbanOptionsFlow(OptionsFlow):
             # ou supprimé depuis. Seuls les comptes nouvellement ajoutés sont
             # refusés : un écran déjà déclaré reste accepté, même devenu non
             # conforme (il est signalé dans la liste, voir plus bas).
-            refuses = [i for i in choisis if i not in actuels and raisons(i)]
+            refuses = comptes_refuses(choisis, actuels, utilisateurs, lies)
             if not refuses:
                 return self.async_create_entry(data={OPTION_ECRANS_PARTAGES: choisis})
             erreurs[OPTION_ECRANS_PARTAGES] = "compte_non_conforme"

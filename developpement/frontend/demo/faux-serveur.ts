@@ -1,19 +1,25 @@
 /**
  * Faux serveur de la page de démonstration : il remplace hass.connection et
- * applique en mémoire l'essentiel des règles de P1-b (versions, droits d'un
- * enfant, limite d'en-cours, motif obligatoire), avec des refus que l'on peut
- * provoquer. Les onglets ouverts se synchronisent par BroadcastChannel, pour
- * simuler plusieurs écrans.
+ * applique en mémoire l'essentiel des règles de P1-b et P1-d (versions,
+ * droits d'un enfant, limite d'en-cours, motif obligatoire, natures, refus
+ * des suppressions, écrans partagés), avec des refus que l'on peut provoquer.
+ * Les onglets ouverts se synchronisent par BroadcastChannel, pour simuler
+ * plusieurs écrans (tickets seulement).
  */
 import type { Connexion, EvenementConnexion } from "../src/api/connexion.ts";
 import type {
   Changement,
+  Collection,
+  Groupe,
   Instantane,
   Membre,
   Moi,
+  Nature,
+  Projet,
   Reglages,
   Statut,
   Ticket,
+  UtilisateurHA,
 } from "../src/api/types.ts";
 import type { Acteur } from "../src/etat/droits.ts";
 import {
@@ -24,9 +30,12 @@ import {
   peutRendre,
   peutValider,
 } from "../src/etat/droits.ts";
+import { estPictoValide } from "../src/etat/picto.ts";
 import { depuisInstantane } from "../src/etat/tableau.ts";
 import {
   CLAIRE,
+  COMPTE_TABLETTE,
+  comptesDemo,
   groupesDemo,
   LEA,
   membresDemo,
@@ -43,7 +52,8 @@ export type ScenarioDemo =
   | "limite"
   | "deconnexion"
   | "hors-ligne"
-  | "lent";
+  | "lent"
+  | "erreur-fiche";
 
 export function moiDemo(profil: ProfilDemo): Moi {
   switch (profil) {
@@ -63,16 +73,38 @@ export function moiDemo(profil: ProfilDemo): Moi {
 interface ErreurDemo {
   code: string | number;
   message: string;
+  champs?: string[];
 }
 
-const erreur = (code: string | number, message: string): ErreurDemo => ({ code, message });
+const erreur = (code: string | number, message: string, champs?: string[]): ErreurDemo =>
+  champs ? { code, message, champs } : { code, message };
 
 const CANAL = "kanban-familial-demo";
+const MSG_PARENT = "Gestion réservée aux parents.";
+
+function slug(texte: string, pris: Iterable<string>): string {
+  const base =
+    texte
+      .normalize("NFD")
+      .replace(/\p{M}/gu, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_|_$/g, "") || "element";
+  const deja = new Set(pris);
+  let candidat = base;
+  for (let n = 2; deja.has(candidat); n += 1) candidat = `${base}_${n}`;
+  return candidat;
+}
 
 export class FauxServeur implements Connexion {
   private tickets: Map<string, Ticket>;
-  private readonly membres: Membre[] = membresDemo();
-  private readonly reglages: Reglages = { ...REGLAGES_DEMO };
+  private membres: Membre[] = membresDemo();
+  private groupesLibres: Groupe[] = [];
+  private projets: Projet[] = projetsDemo();
+  private reglages: Reglages = { ...REGLAGES_DEMO };
+  private ecrans: string[] = [COMPTE_TABLETTE];
+  /** Noms changés des groupes par défaut (seul champ modifiable). */
+  private nomsGroupes: Record<string, string> = {};
   private abonnes = new Set<(m: unknown) => void>();
   private ecouteurs = new Map<EvenementConnexion, Set<() => void>>();
   private connecte = true;
@@ -80,6 +112,9 @@ export class FauxServeur implements Connexion {
   private canal: BroadcastChannel | null = null;
   /** Refus à renvoyer au prochain déplacement (scénarios refus, conflit, limite). */
   private refusSuivant: ErreurDemo | null = null;
+  /** Refus à renvoyer au prochain enregistrement de fiche (scénario erreur-fiche). */
+  private refusFiche: ErreurDemo | null = null;
+  private numero = 0;
 
   constructor(
     private readonly profil: ProfilDemo,
@@ -95,6 +130,8 @@ export class FauxServeur implements Connexion {
       );
     } else if (scenario === "limite") {
       this.refusSuivant = erreur("limite_en_cours", "Limite atteinte : 3 tickets en cours au maximum.");
+    } else if (scenario === "erreur-fiche") {
+      this.refusFiche = erreur("invalid_format", "attente.motif : texte obligatoire", ["attente.motif"]);
     }
     try {
       this.canal = new BroadcastChannel(CANAL);
@@ -173,29 +210,57 @@ export class FauxServeur implements Connexion {
   // ------------------------------------------------------------------
   // Données
 
+  private groupes(): Groupe[] {
+    const parDefaut = groupesDemo(this.membres).map((g) => ({ ...g, nom: this.nomsGroupes[g.id] ?? g.nom }));
+    const libres = this.groupesLibres.map((g) => ({
+      ...g,
+      membres: g.membres.filter((id) => this.membres.some((m) => m.id === id)),
+    }));
+    return [...parDefaut, ...libres];
+  }
+
+  private moi(): Moi {
+    const moi = moiDemo(this.profil);
+    // La tablette retirée des écrans redevient lectrice.
+    if (moi.profil === "ecran" && !this.ecrans.includes(COMPTE_TABLETTE)) {
+      return moiDemo("lecteur");
+    }
+    return moi;
+  }
+
   private instantane(): Instantane {
     return {
       protocole: 1,
-      moi: moiDemo(this.profil),
+      moi: this.moi(),
       reglages: this.reglages,
       membres: this.membres,
-      groupes: groupesDemo(this.membres),
-      projets: projetsDemo(),
+      groupes: this.groupes(),
+      projets: this.projets,
       tickets: [...this.tickets.values()].filter((t) => !t.archive_le),
     };
   }
 
-  private publier(tickets: Ticket[], action: "modifie" | "archive" = "modifie"): void {
-    const changements: Changement[] = tickets.map((t) => ({
-      collection: "ticket",
-      action,
-      id: t.id,
-      objet: t,
-    }));
+  private publierChangements(changements: Changement[]): void {
     for (const abonne of this.abonnes) {
       abonne({ type: "changements", origine: null, changements });
     }
+  }
+
+  private publier(tickets: Ticket[], action: "modifie" | "archive" | "cree" = "modifie"): void {
+    this.publierChangements(
+      tickets.map((t) => ({ collection: "ticket", action, id: t.id, objet: t })),
+    );
     this.canal?.postMessage({ tickets, supprimes: [] });
+  }
+
+  private publierObjet(collection: Collection, action: Changement["action"], id: string | null, objet: unknown): void {
+    const changements: Changement[] = [{ collection, action, id, objet }];
+    if (collection === "membre") {
+      for (const g of this.groupes().filter((x) => x.regle_auto)) {
+        changements.push({ collection: "groupe", action: "modifie", id: g.id, objet: g });
+      }
+    }
+    this.publierChangements(changements);
   }
 
   private recevoirAutreEcran(donnees: { tickets: Ticket[] }): void {
@@ -208,22 +273,25 @@ export class FauxServeur implements Connexion {
       }
     }
     if (!appliques.length) return;
-    for (const abonne of this.abonnes) {
-      abonne({
-        type: "changements",
-        origine: null,
-        changements: appliques.map((t) => ({
-          collection: "ticket",
-          action: t.archive_le ? "archive" : "modifie",
-          id: t.id,
-          objet: t,
-        })),
-      });
-    }
+    this.publierChangements(
+      appliques.map((t) => ({
+        collection: "ticket",
+        action: t.archive_le ? "archive" : "modifie",
+        id: t.id,
+        objet: t,
+      })),
+    );
+  }
+
+  /** Page de démonstration : un autre écran modifie ce ticket (conflit). */
+  modifierAilleurs(id: string): void {
+    const t = this.tickets.get(id);
+    if (!t) return;
+    this.publier([this.ecrire(t, { titre: `${t.titre} (modifié sur la tablette)` })]);
   }
 
   private acteur(m: Record<string, unknown>): Acteur {
-    const moi = moiDemo(this.profil);
+    const moi = this.moi();
     const auNomDe = typeof m.au_nom_de === "string" ? m.au_nom_de : null;
     if (auNomDe) {
       if (moi.profil !== "ecran") {
@@ -232,15 +300,21 @@ export class FauxServeur implements Connexion {
       const membre = this.membres.find((x) => x.id === auNomDe);
       if (!membre) throw erreur("not_found", `membre introuvable : ${auNomDe}`);
       if (membre.role !== "enfant") throw erreur("unauthorized", "On n'agit qu'au nom d'un enfant.");
-    } else if (moi.profil === "ecran") {
-      throw erreur("unauthorized", "Écran partagé : choisissez d'abord l'enfant.");
     }
     return acteurEffectif(moi, auNomDe);
   }
 
-  private cible(m: Record<string, unknown>): Ticket {
+  private exigerParent(a: Acteur): void {
+    if (a.profil === "lecteur") throw erreur("unauthorized", "Lecture seule : votre compte n'est lié à aucun membre.");
+    if (a.profil === "ecran") throw erreur("unauthorized", "Depuis un écran partagé, choisissez d'abord l'enfant (au_nom_de).");
+    if (a.profil !== "parent") throw erreur("unauthorized", MSG_PARENT);
+  }
+
+  private cible(m: Record<string, unknown>, archivePermis = false): Ticket {
     const t = this.tickets.get(String(m.ticket_id));
-    if (!t || t.archive_le) throw erreur("not_found", `ticket introuvable : ${String(m.ticket_id)}`);
+    if (!t || (t.archive_le && !archivePermis)) {
+      throw erreur("not_found", `ticket introuvable : ${String(m.ticket_id)}`);
+    }
     if (m.version !== t.version) {
       throw erreur(
         "version_conflict",
@@ -268,6 +342,89 @@ export class FauxServeur implements Connexion {
     return apres;
   }
 
+  private natureProjet(projet: string): Nature {
+    return this.projets.find((p) => p.id === projet)?.nature_par_defaut ?? "coup_de_main";
+  }
+
+  private verifierTicket(champs: Record<string, unknown>): void {
+    if (this.refusFiche) {
+      const e = this.refusFiche;
+      this.refusFiche = null;
+      throw e;
+    }
+    if ("titre" in champs && !String(champs.titre ?? "").trim()) {
+      throw erreur("invalid_format", "titre : texte obligatoire", ["titre"]);
+    }
+    if (champs.picto !== undefined && champs.picto !== null && !estPictoValide(champs.picto)) {
+      throw erreur(
+        "invalid_format",
+        `picto : un seul émoji ou une icône mdi:nom attendu, reçu '${String(champs.picto)}'`,
+        ["picto"],
+      );
+    }
+  }
+
+  /** Changements de ticket/modifier, avec les invariants du gestionnaire. */
+  private appliquerModification(t: Ticket, c: Record<string, unknown>): Ticket {
+    const champs: Partial<Ticket> = {};
+    for (const cle of [
+      "titre",
+      "description",
+      "projet",
+      "priorite",
+      "echeance",
+      "etiquettes",
+      "picto",
+      "nature",
+      "assignes",
+      "groupe",
+      "statut",
+      "attente",
+    ] as const) {
+      if (cle in c) (champs as Record<string, unknown>)[cle] = c[cle];
+    }
+    const statut = (champs.statut ?? t.statut) as Statut;
+    if (statut !== "en_attente") champs.attente = null;
+    else if (!(champs.attente ?? t.attente)) {
+      throw erreur("invalid_format", "attente : un motif est obligatoire pour le statut en_attente", ["attente"]);
+    }
+    if ("assignes" in c || "groupe" in c) champs.pris_par = null;
+    if (statut !== t.statut) {
+      champs.ordre = this.finDeColonne(statut, t.id);
+      champs.fait_le = statut === "fait" ? new Date().toISOString() : null;
+      if (t.statut === "idee" && !("nature" in c)) {
+        champs.nature = this.natureProjet((champs.projet ?? t.projet) as string);
+      }
+    }
+    return this.ecrire(t, champs);
+  }
+
+  private historiqueMembre(id: string): number {
+    return [...this.tickets.values()].filter(
+      (t) => t.assignes.includes(id) || t.pris_par === id || t.cree_par === id,
+    ).length;
+  }
+
+  private utilisateurs(): UtilisateurHA[] {
+    return comptesDemo().map((c) => {
+      const membre = this.membres.find((m) => m.utilisateur_id === c.id);
+      const raisons: UtilisateurHA["raisons"] = [];
+      if (!c.actif) raisons.push("desactive");
+      if (c.admin) raisons.push("admin");
+      if (membre) raisons.push("lie");
+      return {
+        id: c.id,
+        nom: c.nom,
+        admin: c.admin,
+        actif: c.actif,
+        ecran: this.ecrans.includes(c.id),
+        membre_id: membre?.id ?? null,
+        eligible_ecran: raisons.length === 0,
+        raisons,
+      };
+    });
+  }
+
   private traiter(m: Record<string, unknown>): unknown {
     const type = String(m.type);
     if (type === "frontend/get_user_data") {
@@ -279,11 +436,20 @@ export class FauxServeur implements Connexion {
       return null;
     }
     if (type === "kanban_familial/tableau") return this.instantane();
-    const etat = depuisInstantane(this.instantane());
     const acteur = this.acteur(m);
-    const t = this.cible(m);
-    switch (type) {
-      case "kanban_familial/ticket/deplacer": {
+    const nom = type.replace("kanban_familial/", "");
+    if (nom.startsWith("ticket/")) return this.traiterTicket(nom, m, acteur);
+    this.exigerParent(acteur);
+    return this.traiterGestion(nom, m);
+  }
+
+  private traiterTicket(nom: string, m: Record<string, unknown>, acteur: Acteur): unknown {
+    if (nom === "ticket/creer") return this.creer(m, acteur);
+    const etat = depuisInstantane(this.instantane());
+    const archivePermis = nom === "ticket/archiver" || nom === "ticket/supprimer";
+    const t = this.cible(m, archivePermis);
+    switch (nom) {
+      case "ticket/deplacer": {
         if (this.refusSuivant) {
           const e = this.refusSuivant;
           this.refusSuivant = null;
@@ -301,7 +467,7 @@ export class FauxServeur implements Connexion {
         }
         const attente = (m.attente as Ticket["attente"]) ?? null;
         if (statut === "en_attente" && t.statut !== "en_attente" && !attente?.motif) {
-          throw erreur("invalid_format", "attente : un motif est obligatoire pour le statut en_attente");
+          throw erreur("invalid_format", "attente : un motif est obligatoire pour le statut en_attente", ["attente"]);
         }
         const changement = statut !== t.statut;
         const nouveau = this.ecrire(t, {
@@ -309,17 +475,18 @@ export class FauxServeur implements Connexion {
           ordre: typeof m.ordre === "number" ? m.ordre : changement ? this.finDeColonne(statut, t.id) : t.ordre,
           attente: statut === "en_attente" ? (changement ? attente : t.attente) : null,
           fait_le: statut === "fait" ? (changement ? new Date().toISOString() : t.fait_le) : null,
+          nature: t.statut === "idee" && changement ? this.natureProjet(t.projet) : t.nature,
         });
         this.publier([nouveau]);
         return { ticket: nouveau };
       }
-      case "kanban_familial/ticket/prendre": {
+      case "ticket/prendre": {
         if (!peutPrendre(acteur, t, etat)) throw erreur("conflict", "Ce ticket a déjà été pris.");
         const nouveau = this.ecrire(t, { assignes: [acteur.membreId as string], pris_par: acteur.membreId });
         this.publier([nouveau]);
         return { ticket: nouveau };
       }
-      case "kanban_familial/ticket/rendre": {
+      case "ticket/rendre": {
         if (!peutRendre(acteur, t)) {
           throw erreur("conflict", "Seul un ticket encore à faire peut être rendu : il est déjà commencé.");
         }
@@ -327,20 +494,245 @@ export class FauxServeur implements Connexion {
         this.publier([nouveau]);
         return { ticket: nouveau };
       }
-      case "kanban_familial/ticket/valider": {
-        if (!peutValider(acteur, t)) throw erreur("unauthorized", "Seul un parent valide une idée.");
-        const nouveau = this.ecrire(t, { statut: "a_faire", ordre: this.finDeColonne("a_faire", t.id) });
+      case "ticket/modifier": {
+        this.exigerParent(acteur);
+        this.verifierTicket(m);
+        const nouveau = this.appliquerModification(t, m);
         this.publier([nouveau]);
         return { ticket: nouveau };
       }
-      case "kanban_familial/ticket/ecarter": {
-        if (!peutValider(acteur, t)) throw erreur("unauthorized", "Seul un parent écarte une idée.");
+      case "ticket/valider": {
+        if (!peutValider(acteur, t)) throw erreur("unauthorized", "Seul un parent valide une idée.");
+        const nouveau = this.ecrire(t, {
+          statut: "a_faire",
+          ordre: this.finDeColonne("a_faire", t.id),
+          nature: (m.nature as Nature | undefined) ?? this.natureProjet(t.projet),
+        });
+        this.publier([nouveau]);
+        return { ticket: nouveau };
+      }
+      case "ticket/ecarter":
+      case "ticket/archiver": {
+        if (nom === "ticket/ecarter" && !peutValider(acteur, t)) {
+          throw erreur("unauthorized", "Seul un parent écarte une idée.");
+        }
+        this.exigerParent(acteur);
         const nouveau = this.ecrire(t, { archive_le: new Date().toISOString() });
         this.publier([nouveau], "archive");
         return { ticket: nouveau };
       }
+      case "ticket/supprimer": {
+        this.exigerParent(acteur);
+        this.tickets.delete(t.id);
+        this.publierChangements([{ collection: "ticket", action: "supprime", id: t.id, objet: null }]);
+        return null;
+      }
       default:
-        throw erreur("unknown_command", `Commande inconnue : ${type}`);
+        throw erreur("unknown_command", `Commande inconnue : ${nom}`);
+    }
+  }
+
+  private creer(m: Record<string, unknown>, acteur: Acteur): unknown {
+    if (acteur.profil === "lecteur") throw erreur("unauthorized", "Lecture seule : votre compte n'est lié à aucun membre.");
+    this.verifierTicket(m);
+    const parent = acteur.profil === "parent";
+    if (!parent && "nature" in m) throw erreur("unauthorized", "Un enfant ne peut pas renseigner le champ nature.");
+    const projet = String(m.projet);
+    let statut = (m.statut as Statut | undefined) ?? "a_faire";
+    if (!parent) {
+      const direct = this.reglages.enfants_creent_directement && acteur.profil === "enfant" && statut === "a_faire";
+      statut = direct ? "a_faire" : "idee";
+    }
+    if (statut === "en_attente" && !(m.attente as Ticket["attente"])?.motif) {
+      throw erreur("invalid_format", "attente : un motif est obligatoire pour le statut en_attente", ["attente"]);
+    }
+    const maintenant = new Date().toISOString();
+    this.numero += 1;
+    const ticket: Ticket = {
+      id: `demo-${Date.now()}-${this.numero}`,
+      titre: String(m.titre).trim(),
+      description: String(m.description ?? ""),
+      projet,
+      statut,
+      assignes: (m.assignes as string[]) ?? [],
+      groupe: (m.groupe as string | null) ?? null,
+      priorite: (m.priorite as Ticket["priorite"]) ?? "normale",
+      echeance: (m.echeance as Ticket["echeance"]) ?? null,
+      etiquettes: (m.etiquettes as string[]) ?? [],
+      attente: statut === "en_attente" ? ((m.attente as Ticket["attente"]) ?? null) : null,
+      ordre: this.finDeColonne(statut, ""),
+      recurrence_id: null,
+      occurrence: null,
+      cree_par: acteur.membreId,
+      cree_le: maintenant,
+      maj_le: maintenant,
+      fait_le: statut === "fait" ? maintenant : null,
+      version: 1,
+      archive_le: null,
+      pris_par: null,
+      picto: (m.picto as string | null) ?? null,
+      nature: parent ? ((m.nature as Nature | undefined) ?? this.natureProjet(projet)) : "obligatoire",
+    };
+    this.tickets.set(ticket.id, ticket);
+    this.publier([ticket], "cree");
+    return { ticket };
+  }
+
+  private traiterGestion(nom: string, m: Record<string, unknown>): unknown {
+    switch (nom) {
+      case "utilisateurs":
+        return { utilisateurs: this.utilisateurs() };
+      case "ecrans/modifier": {
+        const choisis = [...new Set(m.ecrans_partages as string[])];
+        const comptes = this.utilisateurs();
+        const refuses = choisis.filter(
+          (id) => !this.ecrans.includes(id) && !comptes.find((u) => u.id === id)?.eligible_ecran,
+        );
+        if (refuses.length) {
+          throw erreur("invalid_format", `ecrans_partages : compte non conforme : ${refuses.join(", ")}`, ["ecrans_partages"]);
+        }
+        this.ecrans = choisis;
+        this.publierObjet("ecrans", "modifie", null, null);
+        return { ecrans_partages: choisis };
+      }
+      case "membre/creer": {
+        const membre: Membre = {
+          id: slug(String(m.prenom), this.membres.map((x) => x.id)),
+          prenom: String(m.prenom).trim(),
+          role: m.role as Membre["role"],
+          couleur: String(m.couleur),
+          avatar: (m.avatar as string | null) ?? null,
+          person: (m.person as string | null) ?? null,
+          utilisateur_id: (m.utilisateur_id as string | null) ?? null,
+        };
+        this.membres = [...this.membres, membre];
+        this.publierObjet("membre", "cree", membre.id, membre);
+        return { membre };
+      }
+      case "membre/modifier": {
+        const actuel = this.membres.find((x) => x.id === m.membre_id);
+        if (!actuel) throw erreur("not_found", `membre introuvable : ${String(m.membre_id)}`);
+        const { membre_id: _id, au_nom_de: _a, type: _t, ...champs } = m;
+        if (champs.person && !String(champs.person).startsWith("person.")) {
+          throw erreur("invalid_format", `person : entité inconnue ${String(champs.person)}`, ["person"]);
+        }
+        const membre = { ...actuel, ...champs } as Membre;
+        this.membres = this.membres.map((x) => (x.id === membre.id ? membre : x));
+        this.publierObjet("membre", "modifie", membre.id, membre);
+        return { membre };
+      }
+      case "membre/supprimer": {
+        const actuel = this.membres.find((x) => x.id === m.membre_id);
+        if (!actuel) throw erreur("not_found", `membre introuvable : ${String(m.membre_id)}`);
+        const n = this.historiqueMembre(actuel.id);
+        if (n) {
+          throw erreur(
+            "conflict",
+            `Impossible de supprimer ${actuel.prenom} : il apparaît dans ${n} ticket(s), dont 0 archivé(s), et 0 règle(s) de récurrence. Son historique serait perdu.`,
+          );
+        }
+        this.membres = this.membres.filter((x) => x.id !== actuel.id);
+        this.publierObjet("membre", "supprime", actuel.id, null);
+        return null;
+      }
+      case "groupe/creer": {
+        const groupe: Groupe = {
+          id: slug(String(m.nom), this.groupes().map((g) => g.id)),
+          nom: String(m.nom).trim(),
+          regle_auto: null,
+          membres: (m.membres as string[]) ?? [],
+        };
+        this.groupesLibres = [...this.groupesLibres, groupe];
+        this.publierObjet("groupe", "cree", groupe.id, groupe);
+        return { groupe };
+      }
+      case "groupe/modifier": {
+        const parDefaut = groupesDemo(this.membres).find((g) => g.id === m.groupe_id);
+        if (parDefaut) {
+          if ("membres" in m) throw erreur("conflict", "Seul le nom d'un groupe par défaut peut changer.");
+          this.nomsGroupes[parDefaut.id] = String(m.nom);
+          const groupe = { ...parDefaut, nom: String(m.nom) };
+          this.publierObjet("groupe", "modifie", groupe.id, groupe);
+          return { groupe };
+        }
+        const actuel = this.groupesLibres.find((g) => g.id === m.groupe_id);
+        if (!actuel) throw erreur("not_found", `groupe introuvable : ${String(m.groupe_id)}`);
+        const groupe = {
+          ...actuel,
+          ...(m.nom !== undefined ? { nom: String(m.nom) } : {}),
+          ...(m.membres !== undefined ? { membres: m.membres as string[] } : {}),
+        };
+        this.groupesLibres = this.groupesLibres.map((g) => (g.id === groupe.id ? groupe : g));
+        this.publierObjet("groupe", "modifie", groupe.id, groupe);
+        return { groupe };
+      }
+      case "groupe/supprimer": {
+        const actuel = this.groupesLibres.find((g) => g.id === m.groupe_id);
+        if (!actuel) throw erreur("conflict", "Un groupe par défaut ne peut pas être supprimé.");
+        const n = [...this.tickets.values()].filter((t) => t.groupe === actuel.id).length;
+        if (n) {
+          throw erreur(
+            "conflict",
+            `Impossible de supprimer le groupe ${actuel.nom} : ${n} ticket(s), dont 0 archivé(s), et 0 règle(s) l'utilisent. Réassignez ses tickets d'abord, ou renommez-le.`,
+          );
+        }
+        this.groupesLibres = this.groupesLibres.filter((g) => g.id !== actuel.id);
+        this.publierObjet("groupe", "supprime", actuel.id, null);
+        return null;
+      }
+      case "projet/creer": {
+        const projet: Projet = {
+          id: slug(String(m.nom), this.projets.map((p) => p.id)),
+          nom: String(m.nom).trim(),
+          icone: String(m.icone),
+          couleur: String(m.couleur),
+          archive: false,
+          nature_par_defaut: (m.nature_par_defaut as Nature | undefined) ?? "coup_de_main",
+        };
+        this.projets = [...this.projets, projet];
+        this.publierObjet("projet", "cree", projet.id, projet);
+        return { projet };
+      }
+      case "projet/modifier": {
+        const actuel = this.projets.find((p) => p.id === m.projet_id);
+        if (!actuel) throw erreur("not_found", `projet introuvable : ${String(m.projet_id)}`);
+        const { projet_id: _id, au_nom_de: _a, type: _t, ...champs } = m;
+        const projet = { ...actuel, ...champs } as Projet;
+        this.projets = this.projets.map((p) => (p.id === projet.id ? projet : p));
+        this.publierObjet("projet", "modifie", projet.id, projet);
+        return { projet };
+      }
+      case "projet/supprimer": {
+        const actuel = this.projets.find((p) => p.id === m.projet_id);
+        if (!actuel) throw erreur("not_found", `projet introuvable : ${String(m.projet_id)}`);
+        const n = [...this.tickets.values()].filter((t) => t.projet === actuel.id).length;
+        if (n) {
+          throw erreur(
+            "conflict",
+            `Impossible de supprimer le projet ${actuel.nom} : ${n} ticket(s) et 0 règle(s) l'utilisent. Archivez-le plutôt.`,
+          );
+        }
+        this.projets = this.projets.filter((p) => p.id !== actuel.id);
+        this.publierObjet("projet", "supprime", actuel.id, null);
+        return null;
+      }
+      case "reglages/modifier": {
+        const { au_nom_de: _a, type: _t, ...champs } = m;
+        for (const [cle, max] of [
+          ["limite_en_cours", 20],
+          ["archiver_fait_apres_jours", 365],
+        ] as const) {
+          const v = champs[cle];
+          if (v !== undefined && (typeof v !== "number" || v < 1 || v > max)) {
+            throw erreur("invalid_format", `Message mal formé : ${cle} (valeur hors limites).`, [cle]);
+          }
+        }
+        this.reglages = { ...this.reglages, ...(champs as Partial<Reglages>) };
+        this.publierObjet("reglages", "modifie", null, this.reglages);
+        return { reglages: this.reglages };
+      }
+      default:
+        throw erreur("unknown_command", `Commande inconnue : ${nom}`);
     }
   }
 }

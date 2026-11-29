@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EtatClient, ObservateurClient } from "../src/api/client.ts";
 import { ClientKanban } from "../src/api/client.ts";
+import { champsErreur } from "../src/api/erreurs.ts";
 import { vueGlobale } from "../src/etat/vues.ts";
 import { ENFANT_1, instantane, MOI_ENFANT, MOI_PARENT, ticket } from "./outils/donnees.ts";
 import { FausseConnexion, PERTE_CONNEXION } from "./outils/fausse-connexion.ts";
@@ -245,5 +246,67 @@ describe("reconnexion dans le panneau", () => {
       "Le Kanban familial n'est pas chargé dans Home Assistant.",
     );
     expect(texte(racine.querySelector(".puce-etat"))).toBe("Kanban indisponible");
+  });
+});
+
+describe("client : P1-d", () => {
+  it("appel : au_nom_de ajouté ; lecture : jamais ; résultats de gestion non appliqués", async () => {
+    const c = new FausseConnexion();
+    const { obs } = observateur();
+    const client = new ClientKanban(c, obs);
+    client.auNomDe = ENFANT_1;
+    void client.appel("ticket/creer", { titre: "x", projet: "maison" });
+    expect(c.envoyes[0]).toEqual({ type: "kanban_familial/ticket/creer", titre: "x", projet: "maison", au_nom_de: ENFANT_1 });
+    void client.lecture("utilisateurs");
+    expect(c.envoyes[1]).toEqual({ type: "kanban_familial/utilisateurs" });
+    client.auNomDe = null;
+    const p = client.appel("membre/modifier", { membre_id: ENFANT_1, couleur: "#123456" });
+    c.resoudre({ membre: { id: ENFANT_1 } });
+    await p;
+    expect(obs.surChangements).not.toHaveBeenCalled();
+    expect(obs.surTicket).not.toHaveBeenCalled();
+  });
+
+  it("modifier, archiver, supprimer, valider avec nature", async () => {
+    const c = new FausseConnexion();
+    const { obs } = observateur();
+    const client = new ClientKanban(c, obs);
+    const t = ticket({ id: "t", version: 3 });
+    void client.modifier("t", 3, { titre: "y" });
+    void client.archiver(t);
+    void client.supprimer(t);
+    void client.valider(t, "coup_de_main");
+    void client.valider(t);
+    expect(c.envoyes).toEqual([
+      { type: "kanban_familial/ticket/modifier", ticket_id: "t", version: 3, titre: "y" },
+      { type: "kanban_familial/ticket/archiver", ticket_id: "t", version: 3 },
+      { type: "kanban_familial/ticket/supprimer", ticket_id: "t", version: 3 },
+      { type: "kanban_familial/ticket/valider", ticket_id: "t", version: 3, nature: "coup_de_main" },
+      { type: "kanban_familial/ticket/valider", ticket_id: "t", version: 3 },
+    ]);
+    c.resoudre(null, 2);
+    c.resoudre({ ticket: { ...t, version: 4 } }, 0);
+    await tick();
+    expect(obs.surTicket).toHaveBeenCalledWith({ ...t, version: 4 });
+  });
+
+  it("changement « ecrans » : relecture de moi", async () => {
+    const c = new FausseConnexion();
+    c.reponses["kanban_familial/tableau"] = () => ({ ...instantane({ moi: MOI_ENFANT }) });
+    const { obs } = observateur();
+    const client = new ClientKanban(c, obs);
+    client.demarrer();
+    await tick();
+    c.emettreInstantane(instantane());
+    c.emettreChangements([{ collection: "ecrans", action: "modifie", id: null, objet: null }]);
+    await tick();
+    expect(obs.surMoi).toHaveBeenCalledWith(MOI_ENFANT);
+  });
+
+  it("champsErreur : niveau haut et forme imbriquée", () => {
+    expect(champsErreur({ code: "invalid_format", champs: ["picto"] })).toEqual(["picto"]);
+    expect(champsErreur({ type: "result", success: false, error: { code: "invalid_format", champs: ["a", 3] } })).toEqual(["a"]);
+    expect(champsErreur({ code: "unauthorized" })).toEqual([]);
+    expect(champsErreur(3)).toEqual([]);
   });
 });
