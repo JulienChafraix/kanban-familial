@@ -55,9 +55,9 @@ async def test_refus_avec_un_ticket_ouvert(manager: KanbanManager, statut: str) 
     with pytest.raises(ConflitReference) as erreur:
         await manager.async_archiver_membre("enfant_1")
     assert str(erreur.value) == (
-        "Impossible d'archiver Enfant 1 : il a encore 1 ticket(s) ouvert(s) "
-        "(Ranger la chambre) et 0 règle(s) active(s). Réassignez-les ou "
-        "finissez-les d'abord."
+        "Impossible d'archiver Enfant 1 : 1 ticket(s) ouvert(s) "
+        "(Ranger la chambre) et 0 règle(s) active(s) le concernent encore. "
+        "Réassignez-les ou finissez-les d'abord."
     )
     assert not manager.membre("enfant_1").archive
 
@@ -240,7 +240,7 @@ async def test_membre_archiver_par_websocket(kanban: Kanban) -> None:
     erreur = await parent.erreur("membre/archiver", membre_id="enfant_1")
     _code(erreur, "conflict")
     assert erreur["message"].startswith(
-        "Impossible d'archiver Enfant 1 : il a encore 3 ticket(s) ouvert(s) ("
+        "Impossible d'archiver Enfant 1 : 3 ticket(s) ouvert(s) ("
     )
     await _liberer_enfant_1(kanban)
     abonnement, _ = await parent.abonner()

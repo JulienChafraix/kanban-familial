@@ -289,9 +289,9 @@ export class KfParamProjets extends ElementLeger {
             <span class="icone-projet-param" style=${styleMap({ color: couleurSure(p.couleur) })}><kf-icone .icone=${p.icone}></kf-icone></span>
             <span class="nom-param"
               >${p.nom}<span class="detail-param">${t.ouverts(ouvertsDuProjet(etat, p.id))}</span>
-              ${p.archive ? html`<span class="mention">${t.archive}</span>` : nothing}
-              ${this._entite(p.id)}</span
+              ${p.archive ? html`<span class="mention">${t.archive}</span>` : nothing}</span
             >
+            ${this._entite(p.id)}
             <span class="nature-ligne"><span class="etiquette-filtre">${t.natureParDefaut}</span>${this._natures(p)}</span>
             <button
               type="button"

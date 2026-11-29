@@ -51,7 +51,7 @@ describe("Paramètres : archiver un membre (CA26)", () => {
     bouton(formulaire(s), "Archiver")?.click();
     await stabiliser(panneau);
     expect(texte(s.querySelector("[role=alertdialog]"))).toContain(
-      "Archiver Enfant 2 ? Il disparaît des choix et ses capteurs sont retirés.",
+      "Archiver Enfant 2 ? Ce membre disparaît des choix et ses capteurs sont retirés.",
     );
     (s.querySelector("[role=alertdialog] button.confirmer") as HTMLButtonElement).click();
     await stabiliser(panneau);
@@ -97,7 +97,7 @@ describe("Paramètres : archiver un membre (CA26)", () => {
     await stabiliser(panneau);
     connexion.rejeter({
       code: "conflict",
-      message: "Impossible d'archiver Enfant 1 : il a encore 6 ticket(s) ouvert(s).",
+      message: "Impossible d'archiver Enfant 1 : 6 ticket(s) ouvert(s) le concernent encore.",
     });
     await stabiliser(panneau);
     const bandeau = s.querySelector(".bandeau.erreur") as HTMLElement;

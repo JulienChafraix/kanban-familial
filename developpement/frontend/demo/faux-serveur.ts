@@ -679,7 +679,7 @@ export class FauxServeur implements Connexion {
             const titres = ouverts.slice(0, 3).map((t) => t.titre).join(", ");
             throw erreur(
               "conflict",
-              `Impossible d'archiver ${actuel.prenom} : il a encore ${ouverts.length} ticket(s) ouvert(s) (${titres}) et 0 règle(s) active(s). Réassignez-les ou finissez-les d'abord.`,
+              `Impossible d'archiver ${actuel.prenom} : ${ouverts.length} ticket(s) ouvert(s) (${titres}) et 0 règle(s) active(s) le concernent encore. Réassignez-les ou finissez-les d'abord.`,
             );
           }
         }

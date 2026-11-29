@@ -1622,8 +1622,14 @@ export const styles = css`
     font-size: 14px;
     color: var(--kf-texte-2);
   }
+  .ligne-projet-param > button {
+    margin-left: auto;
+  }
+  /* Sous la ligne du projet (dernière ligne du flex, sous le nom). */
   .entite-todo {
+    order: 10;
     flex-basis: 100%;
+    padding-left: 34px;
     color: var(--kf-texte-2);
     font-size: 12px;
     font-weight: 500;

@@ -362,7 +362,7 @@ export const textes = {
       historiqueAide:
         "Archivez-le plutôt : il disparaît des choix, son historique reste et vous pourrez le réactiver.",
       confirmerArchivage: (prenom: string) =>
-        `Archiver ${prenom} ? Il disparaît des choix et ses capteurs sont retirés. Son historique reste ; vous pourrez le réactiver.`,
+        `Archiver ${prenom} ? Ce membre disparaît des choix et ses capteurs sont retirés. Son historique reste ; vous pourrez le réactiver.`,
       soiArchiver: "C'est votre membre : vous ne pouvez pas l'archiver.",
       confirmerSuppression: (prenom: string) => `Supprimer ${prenom} ?`,
       modifierNom: (prenom: string) => `Modifier ${prenom}`,

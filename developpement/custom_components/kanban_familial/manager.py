@@ -836,10 +836,10 @@ class KanbanManager:
             )
             if ouverts or regles:
                 raise ConflitReference(
-                    f"Impossible d'archiver {actuel.prenom} : il a encore "
+                    f"Impossible d'archiver {actuel.prenom} : "
                     f"{len(ouverts)} ticket(s) ouvert(s){self._titres_cites(ouverts)} "
-                    f"et {regles} règle(s) active(s). Réassignez-les ou finissez-les "
-                    "d'abord."
+                    f"et {regles} règle(s) active(s) le concernent encore. "
+                    "Réassignez-les ou finissez-les d'abord."
                 )
         membre = dataclasses.replace(actuel, archive=archive)
         self._membres[membre_id] = membre
