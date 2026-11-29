@@ -52,7 +52,7 @@ Maquette `VueEnfants.dc.html`.
 
 ### Les étoiles (c11, décidé le 28/11/2026 : « gagner puis dépenser »)
 
-- **Gagner :** une étoile par tâche finie par l'enfant. Pour une tâche faite à plusieurs (`ensemble`), chacun en gagne une. Repasser la tâche de Fait à un autre statut retire l'étoile, sans descendre sous zéro.
+- **Gagner :** une étoile par **coup de main** fini par l'enfant (champ `nature` posé en P1-d, décidé le 29/11/2026). Les tâches **obligatoires** (devoirs, pratique d'un instrument) n'en rapportent pas. En mode enfants, un coup de main porte une étoile bien visible avant d'être pris, et une tâche obligatoire un repère différent, compréhensible sans lire. Si un parent change la nature d'une tâche déjà faite, l'étoile est ajoutée ou retirée en conséquence, avec une trace. Pour une tâche faite à plusieurs (`ensemble`), chacun en gagne une. Repasser la tâche de Fait à un autre statut retire l'étoile, sans descendre sous zéro.
 - **Cumuler :** les étoiles s'accumulent dans une **tirelire** qui ne se vide qu'en dépensant. Le total « cette semaine » (du lundi au dimanche, fuseau HA) s'affiche en appui.
 - **Dépenser :** depuis la tablette, l'enfant propose une **« envie »** (choisir le film, aller au parc), avec un picto et un titre facultatif.
   - Une envie coûte **5 étoiles**, prix réglable dans les Paramètres.
@@ -69,7 +69,7 @@ Maquette `VueEnfants.dc.html`.
 - « C'est moi », la limite d'en-cours (côté serveur et côté interface), la félicitation sans animation quand `prefers-reduced-motion` est actif.
 - Les avatars : le choix, l'affichage, le repli.
 - La boîte à idées : la proposition depuis l'écran partagé, la validation et le refus par un parent.
-- Les étoiles : le gain, le retrait, le cumul, le total de la semaine, la réservation, le débit et le remboursement d'une envie, le solde insuffisant, la visibilité par enfant, la correction par un parent, et les droits côté serveur.
+- Les étoiles : le gain sur un coup de main et l'absence de gain sur une tâche obligatoire, le changement de nature après coup, le retrait, le cumul, le total de la semaine, la réservation, le débit et le remboursement d'une envie, le solde insuffisant, la visibilité par enfant, la correction par un parent, et les droits côté serveur.
 - Le picto de ticket en grand, avec le repli sur le picto du projet.
 - Des captures d'écran du mode enfants sur la tablette (1280 × 800), à joindre à la PR.
 

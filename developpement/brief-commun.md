@@ -108,7 +108,7 @@ Tu es l'**orchestrateur de développement** du Kanban familial. Tu développes u
   - un admin HA non lié est traité comme un parent. Tout autre compte non lié ne peut que lire ;
   - les droits sont vérifiés côté serveur : le panneau masque, l'intégration refuse.
 - **Étoiles en mode enfants** (carte c11), le principe « gagner puis dépenser » :
-  - une étoile par tâche finie ;
+  - une étoile par **coup de main** fini (décidé le 29/11/2026) : on distingue les tâches **obligatoires** (devoirs, pratique d'un instrument), qui ne rapportent rien, des **coups de main** choisis pour aider la maison. Le champ `nature` du ticket (`obligatoire` ou `coup_de_main`) est réglé par un parent, avec une valeur par défaut par projet (`nature_par_defaut`) ; une tâche récurrente le transmet à chaque carte. En mode enfants, un coup de main montre son étoile avant d'être pris ;
   - les étoiles **se cumulent** dans une tirelire, avec le total de la semaine en appui ;
   - on les **dépense pour proposer une « envie »** (choisir le film, aller au parc), qu'un parent valide. Une envie coûte **5 étoiles**, et ce prix se règle dans les Paramètres ;
   - les idées ordinaires restent gratuites ;

@@ -24,7 +24,7 @@ Voir aussi le résumé des échanges.
   - `ensemble` : tous les membres choisis sont assignés ;
   - `premier` : la carte est confiée au groupe, et le premier qui fait « C'est moi » la prend.
 - **La fin :** `jamais`, `le` (une date) ou `apres` (N occurrences). À la fin, plus aucune carte n'est créée, et la règle reste visible comme « terminée ».
-- **Le modèle de ticket :** le titre, le projet, la description, le picto s'il existe et l'heure d'échéance sont copiés à chaque carte. Chaque carte porte son numéro d'occurrence.
+- **Le modèle de ticket :** le titre, le projet, la nature (obligatoire ou coup de main, posée en P1-d), la description, le picto s'il existe et l'heure d'échéance sont copiés à chaque carte. Chaque carte porte son numéro d'occurrence.
 - **« Prochaine » :** la date et le membre de la prochaine carte sont calculés et affichés, par exemple « Prochaine : jeudi, Tom ».
 
 ### Les cas à traiter

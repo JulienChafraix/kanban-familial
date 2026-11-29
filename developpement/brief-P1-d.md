@@ -62,6 +62,17 @@ Maquette `Parametres.dc.html`. Il est réservé aux parents : le serveur refuse,
 - **La carte du tableau :** le picto s'affiche à côté du titre, à défaut le picto du projet. Il passe en grand dans le mode enfants (P3-b).
 - **L'API WebSocket** et les droits suivent : seul un parent modifie le picto. Une idée d'enfant peut en porter un dès sa création.
 
+### La nature du ticket : obligatoire ou coup de main (décidé le 29/11/2026)
+
+Pour les enfants, on distingue les tâches **obligatoires** (devoirs, pratique d'un instrument) des **coups de main** choisis pour aider la maison. Seuls les coups de main rapporteront des étoiles (calcul en P3-b). Ce lot pose le champ, pour que P3-a et P3-b n'aient plus qu'à s'en servir.
+
+- **Le modèle :** un champ `nature` sur le ticket, `obligatoire` ou `coup_de_main`, et un champ `nature_par_defaut` sur le projet, avec une migration du Store. L'analyste choisit la valeur des données existantes et des projets par défaut (proposition : École en `obligatoire`, les autres en `coup_de_main`) et la justifie.
+- **La fiche :** un choix à deux options, prérempli avec la valeur du projet et recalculé quand on change de projet tant que le parent n'y a pas touché. Une idée validée par un parent prend la valeur du projet, qu'il peut changer.
+- **Les Paramètres :** la nature par défaut se règle dans la fiche du projet.
+- **La carte du tableau :** une petite étoile signale un coup de main. L'affichage en grand pour les enfants est en P3-b.
+- **Les droits :** seul un parent fixe ou change la nature. Un enfant ne peut pas transformer une tâche obligatoire en coup de main, y compris par l'API WebSocket ou au nom d'un enfant depuis la tablette.
+- **Tests :** la migration, la valeur par défaut du projet, le refus pour un enfant côté serveur.
+
 ## Questions bloquantes
 
 Aucune.
