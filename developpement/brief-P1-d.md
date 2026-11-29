@@ -69,7 +69,7 @@ Pour les enfants, on distingue les tâches **obligatoires** (devoirs, pratique d
 - **Le modèle :** un champ `nature` sur le ticket, `obligatoire` ou `coup_de_main`, et un champ `nature_par_defaut` sur le projet, avec une migration du Store. L'analyste choisit la valeur des données existantes et des projets par défaut (proposition : École en `obligatoire`, les autres en `coup_de_main`) et la justifie.
 - **La fiche :** un choix à deux options, prérempli avec la valeur du projet et recalculé quand on change de projet tant que le parent n'y a pas touché. Une idée validée par un parent prend la valeur du projet, qu'il peut changer.
 - **Les Paramètres :** la nature par défaut se règle dans la fiche du projet.
-- **La carte du tableau :** une petite étoile signale un coup de main. L'affichage en grand pour les enfants est en P3-b.
+- **La carte du tableau :** une petite étoile signale un coup de main, **seulement si le ticket est confié à un enfant ou à un groupe qui compte un enfant** (seuls les enfants gagnent des étoiles ; une tâche d'adulte du projet Maison n'en montre pas). L'affichage en grand pour les enfants est en P3-b. Maquettes à jour : canevas v18 (commit 1acf4d9).
 - **Les droits :** seul un parent fixe ou change la nature. Un enfant ne peut pas transformer une tâche obligatoire en coup de main, y compris par l'API WebSocket ou au nom d'un enfant depuis la tablette.
 - **Tests :** la migration, la valeur par défaut du projet, le refus pour un enfant côté serveur.
 
