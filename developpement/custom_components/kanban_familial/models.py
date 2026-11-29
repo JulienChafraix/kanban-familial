@@ -28,9 +28,11 @@ from typing import Any, Self
 from urllib.parse import unquote
 
 from .const import (
+    PICTO_LONGUEUR_MAX,
     REGLAGES_PAR_DEFAUT,
     BaseRecurrence,
     ModeQui,
+    Nature,
     Priorite,
     RegleAuto,
     Role,
@@ -58,6 +60,21 @@ _RE_AVATAR_URL = re.compile(
     r"""(?:https://|/local/|/api/image/)[^\s\x00-\x1f\x7f"'<>\\()]+"""
 )
 
+# Picto d'un ticket (lot P1-d) : un seul émoji, sans dépendance. Un élément
+# pictographique est pris dans des blocs de symboles retenus (aucune lettre,
+# aucun espace), sans les indicateurs régionaux ni les modificateurs de teinte
+# seuls ; il peut être suivi d'un sélecteur de variante, d'une teinte de peau
+# et d'une suite d'étiquettes (drapeaux de régions).
+_PICTO_BASE = (
+    "[©®‼⁉™ℹ↔-⇿⌀-⏿Ⓜ"
+    "■-➿⤀-⥿⬀-⯿〰〽㊗㊙"
+    "\U0001f000-\U0001f1e5\U0001f200-\U0001f3fa\U0001f400-\U0001faff]"
+)
+_PICTO_ELEMENT = f"{_PICTO_BASE}[︎️]?[\U0001f3fb-\U0001f3ff]?[\U000e0020-\U000e007f]*"
+_RE_PICTO = re.compile(
+    f"(?:{_PICTO_ELEMENT}(?:‍{_PICTO_ELEMENT})*|[\U0001f1e6-\U0001f1ff]{{2}}|[0-9#*]️?⃣)"
+)
+
 _JOURS_RRULE = ("MO", "TU", "WE", "TH", "FR", "SA", "SU")
 _FREQUENCES_RRULE = ("DAILY", "WEEKLY", "MONTHLY")
 
@@ -82,6 +99,25 @@ def valider_icone(valeur: Any, champ: str = "icone") -> str:
             f"{champ} : icône attendue au format mdi:nom, reçu {valeur!r}", champ
         )
     return valeur
+
+
+def valider_picto(valeur: Any, champ: str = "picto") -> str:
+    """Vérifie un picto : un seul émoji, ou une icône mdi:nom.
+
+    Émojis acceptés : un élément pictographique (avec sélecteur de variante,
+    teinte de peau ou suite d'étiquettes facultatifs), une suite d'éléments
+    reliés par U+200D, un drapeau (deux indicateurs régionaux) ou un keycap.
+    Au plus ``PICTO_LONGUEUR_MAX`` points de code, sans espace ni texte.
+    """
+    if isinstance(valeur, str) and (
+        _RE_ICONE.fullmatch(valeur)
+        or (len(valeur) <= PICTO_LONGUEUR_MAX and _RE_PICTO.fullmatch(valeur))
+    ):
+        return valeur
+    raise ErreurValidation(
+        f"{champ} : un seul émoji ou une icône mdi:nom attendu, reçu {valeur!r}",
+        champ,
+    )
 
 
 def valider_person(valeur: Any, champ: str = "person") -> str:
@@ -253,6 +289,13 @@ def _texte_facultatif(valeur: Any, champ: str) -> str | None:
     if valeur is None or valeur == "":
         return None
     return _texte(valeur, champ)
+
+
+def _picto_facultatif(valeur: Any, champ: str) -> str | None:
+    """Picto facultatif : None ou une chaîne vide valent « aucun »."""
+    if valeur is None or valeur == "":
+        return None
+    return valider_picto(valeur, champ)
 
 
 def _identifiant(valeur: Any, champ: str = "id") -> str:
@@ -511,6 +554,8 @@ class Projet:
     icone: str
     couleur: str
     archive: bool = False
+    # Nature préremplie des nouveaux tickets du projet (lot P1-d).
+    nature_par_defaut: Nature = Nature.COUP_DE_MAIN
 
     @classmethod
     def from_dict(cls, d: Mapping[str, Any]) -> Self:
@@ -522,6 +567,11 @@ class Projet:
             icone=valider_icone(d.get("icone")),
             couleur=valider_couleur(d.get("couleur")),
             archive=_booleen(d.get("archive", False), "archive"),
+            nature_par_defaut=_enum(
+                Nature,
+                d.get("nature_par_defaut", Nature.COUP_DE_MAIN),
+                "nature_par_defaut",
+            ),
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -532,6 +582,7 @@ class Projet:
             "icone": self.icone,
             "couleur": self.couleur,
             "archive": self.archive,
+            "nature_par_defaut": self.nature_par_defaut.value,
         }
 
     def valider(self) -> None:
@@ -619,6 +670,11 @@ class Ticket:
     # Géré par le gestionnaire : posé par la prise, effacé dès que les
     # assignés ou le groupe changent autrement (décision Q2 du 28/11/2026).
     pris_par: str | None = None
+    # Émoji ou icône mdi affiché à côté du titre (lot P1-d) ; None : aucun.
+    picto: str | None = None
+    # Obligatoire ou coup de main (lot P1-d). Défaut de lecture prudent : une
+    # tâche obligatoire ne rapporte jamais d'étoile par erreur.
+    nature: Nature = Nature.OBLIGATOIRE
 
     def __post_init__(self) -> None:
         """Fige les listes en tuples."""
@@ -655,6 +711,8 @@ class Ticket:
             version=_entier(d.get("version", 1), "version", minimum=1),
             archive_le=_horodatage_facultatif(d.get("archive_le"), "archive_le"),
             pris_par=_identifiant_facultatif(d.get("pris_par"), "pris_par"),
+            picto=_picto_facultatif(d.get("picto"), "picto"),
+            nature=_enum(Nature, d.get("nature", Nature.OBLIGATOIRE), "nature"),
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -681,6 +739,8 @@ class Ticket:
             "version": self.version,
             "archive_le": _iso(self.archive_le),
             "pris_par": self.pris_par,
+            "picto": self.picto,
+            "nature": self.nature.value,
         }
 
     def valider(self) -> None:
@@ -782,6 +842,10 @@ class ModeleTicket:
     etiquettes: tuple[str, ...] = ()
     groupe: str | None = None
     heure: time | None = None
+    # Posés en P1-d pour P3-a (transmis à chaque carte générée). Nature None :
+    # celle du projet à la génération.
+    picto: str | None = None
+    nature: Nature | None = None
 
     def __post_init__(self) -> None:
         """Fige les listes en tuples."""
@@ -793,7 +857,10 @@ class ModeleTicket:
         if isinstance(valeur, cls):
             return valeur
         d = _dict(valeur, champ)
+        nature = d.get("nature")
         return cls(
+            picto=_picto_facultatif(d.get("picto"), f"{champ}.picto"),
+            nature=None if nature is None else _enum(Nature, nature, f"{champ}.nature"),
             titre=_texte(d.get("titre"), f"{champ}.titre"),
             projet=_identifiant(d.get("projet"), f"{champ}.projet"),
             description=_texte_libre(d.get("description"), f"{champ}.description"),
@@ -815,6 +882,8 @@ class ModeleTicket:
             "etiquettes": list(self.etiquettes),
             "groupe": self.groupe,
             "heure": _hhmm(self.heure),
+            "picto": self.picto,
+            "nature": None if self.nature is None else self.nature.value,
         }
 
 

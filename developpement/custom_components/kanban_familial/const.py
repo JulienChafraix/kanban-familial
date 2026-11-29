@@ -14,7 +14,9 @@ STORAGE_KEY: Final = DOMAIN
 STORAGE_VERSION = 1
 # 1.2 (lot P1-b) : champs version, archive_le et pris_par des tickets ; limite
 # d'en-cours active par défaut.
-STORAGE_MINOR_VERSION = 2
+# 1.3 (lot P1-d) : picto et nature des tickets, nature par défaut des projets,
+# picto et nature du modèle des règles de récurrence.
+STORAGE_MINOR_VERSION = 3
 
 # Options de l'entrée (flux d'options, réservé aux administrateurs HA) :
 # identifiants des comptes HA des écrans partagés (tablette murale).
@@ -49,6 +51,13 @@ class Priorite(StrEnum):
     BASSE = "basse"
     NORMALE = "normale"
     HAUTE = "haute"
+
+
+class Nature(StrEnum):
+    """Nature d'une tâche : seul un coup de main rapporte une étoile (P3-b)."""
+
+    OBLIGATOIRE = "obligatoire"
+    COUP_DE_MAIN = "coup_de_main"
 
 
 class Role(StrEnum):
@@ -108,6 +117,11 @@ PROJETS_PAR_DEFAUT: Final[tuple[tuple[str, str, str, str], ...]] = (
     ("ecole", "École", "mdi:school", "#65a30d"),
 )
 
+# Projets créés au premier démarrage dont la nature par défaut n'est pas
+# coup_de_main (décision du 29/11/2026, maquette Parametres v18). Le projet est
+# reconnu par son identifiant, qui ne change pas quand on le renomme.
+NATURES_PROJETS_PAR_DEFAUT: Final[dict[str, Nature]] = {"ecole": Nature.OBLIGATOIRE}
+
 REGLAGES_PAR_DEFAUT: Final[dict[str, Any]] = {
     "boite_a_idees": True,
     "enfants_creent_directement": False,
@@ -117,6 +131,14 @@ REGLAGES_PAR_DEFAUT: Final[dict[str, Any]] = {
     "archiver_fait": True,
     "archiver_fait_apres_jours": 14,
 }
+
+# Bornes des réglages acceptées par l'API (lot P1-d). Le modèle ne borne que
+# le minimum : une valeur déjà stockée au-delà reste lisible.
+LIMITE_EN_COURS_MAX: Final = 20
+JOURS_FAIT_VISIBLES_MAX: Final = 365
+
+# Longueur maximale d'un picto, en points de code (suites ZWJ comprises).
+PICTO_LONGUEUR_MAX: Final = 32
 
 # Panneau « Kanban » de la barre latérale (lot P1-c).
 URL_PANNEAU: Final = "kanban-familial"

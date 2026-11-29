@@ -22,6 +22,7 @@ from custom_components.kanban_familial.changements import (
 from custom_components.kanban_familial.const import STORAGE_KEY, Statut
 from custom_components.kanban_familial.exceptions import (
     ConflitEtat,
+    ConflitReference,
     ConflitVersion,
     ElementIntrouvable,
     ErreurValidation,
@@ -41,7 +42,11 @@ ORIGINE = Origine(utilisateur_id="u-test", membre_id="parent_a")
 async def test_version_augmente_a_chaque_changement(
     manager: KanbanManager, famille: dict[str, Membre], hass_storage: dict[str, Any]
 ) -> None:
-    """CA18 : 1 à la création, + 1 à chaque changement, nettoyages compris."""
+    """CA18 : 1 à la création, + 1 à chaque changement, nettoyages compris.
+
+    P1-d : supprimer un membre ou un groupe utilisé est refusé ; seul le
+    détachement d'une règle supprimée reste un nettoyage.
+    """
     enfant = famille["Enfant 2"]
     groupe = await manager.async_creer_groupe("Vaisselle", [enfant.id])
     regle = await manager.async_creer_recurrence(
@@ -68,12 +73,15 @@ async def test_version_augmente_a_chaque_changement(
     versions.append((await manager.async_archiver_ticket(ticket.id, False)).version)
     await manager.async_supprimer_recurrence(regle.id)
     versions.append(manager.ticket(ticket.id).version)
-    await manager.async_supprimer_groupe(groupe.id)
-    versions.append(manager.ticket(ticket.id).version)
-    await manager.async_supprimer_membre(enfant.id)
-    versions.append(manager.ticket(ticket.id).version)
+    versions.append(
+        (await manager.async_modifier_ticket(ticket.id, groupe=None)).version
+    )
+    versions.append(
+        (await manager.async_modifier_ticket(ticket.id, assignes=[])).version
+    )
     assert versions == [1, 2, 3, 4, 5, 6, 7]
     assert hass_storage[STORAGE_KEY]["data"]["tickets"][ticket.id]["version"] == 7
+    assert enfant.id in {m.id for m in manager.membres()}
 
 
 async def test_version_perimee_ne_change_rien(
@@ -184,9 +192,14 @@ async def _preparer(manager: KanbanManager) -> dict[str, str]:
     ticket_groupe = await manager.async_creer_ticket("Pain", "maison", groupe=groupe.id)
     ticket_pris = await manager.async_creer_ticket("Lait", "maison", groupe=groupe.id)
     await manager.async_prendre_ticket(ticket_pris.id, parent.id)
+    # P1-d : seuls un membre et un groupe sans historique se suppriment.
+    membre_libre = await manager.async_creer_membre("Enfant 3", "enfant", "#334455")
+    groupe_libre = await manager.async_creer_groupe("Lessive du dimanche")
     return {
         "membre": parent.id,
+        "membre_libre": membre_libre.id,
         "groupe": groupe.id,
+        "groupe_libre": groupe_libre.id,
         "projet": projet.id,
         "regle": regle.id,
         "ticket": ticket.id,
@@ -203,14 +216,14 @@ ECRITURES: dict[str, Any] = {
         o["membre"], couleur="#445566", origine=ORIGINE
     ),
     "async_supprimer_membre": lambda m, o: m.async_supprimer_membre(
-        o["membre"], origine=ORIGINE
+        o["membre_libre"], origine=ORIGINE
     ),
     "async_creer_groupe": lambda m, o: m.async_creer_groupe("Lessive", origine=ORIGINE),
     "async_modifier_groupe": lambda m, o: m.async_modifier_groupe(
         o["groupe"], nom="Grandes courses", origine=ORIGINE
     ),
     "async_supprimer_groupe": lambda m, o: m.async_supprimer_groupe(
-        o["groupe"], origine=ORIGINE
+        o["groupe_libre"], origine=ORIGINE
     ),
     "async_creer_projet": lambda m, o: m.async_creer_projet(
         "Bricolage", "mdi:hammer", "#123456", origine=ORIGINE
@@ -304,7 +317,10 @@ async def test_contenu_des_publications(
     enfant = famille["Enfant 2"]
     ticket = await manager.async_creer_ticket("Ranger", "maison", assignes=[enfant.id])
     deplace = await manager.async_modifier_ticket(ticket.id, statut="en_cours")
-    await manager.async_supprimer_membre(enfant.id)
+    # P1-d : membre sans historique (Enfant 1), retiré d'un groupe libre.
+    groupe = await manager.async_creer_groupe("Vaisselle", ["enfant_1"])
+    recues.pop()
+    await manager.async_supprimer_membre("enfant_1")
 
     (cree,), (modifie,), lot = (p.changements for p in recues)
     assert (cree.collection, cree.action, cree.id) == (
@@ -317,14 +333,14 @@ async def test_contenu_des_publications(
     assert modifie.objet == deplace
     assert modifie.avant == ticket
     assert [(c.collection, c.action, c.id) for c in lot] == [
-        (Collection.MEMBRE, Action.SUPPRIME, enfant.id),
-        (Collection.TICKET, Action.MODIFIE, ticket.id),
+        (Collection.MEMBRE, Action.SUPPRIME, "enfant_1"),
+        (Collection.GROUPE, Action.MODIFIE, groupe.id),
         (Collection.GROUPE, Action.MODIFIE, "parents"),
         (Collection.GROUPE, Action.MODIFIE, "enfants"),
         (Collection.GROUPE, Action.MODIFIE, "tout_le_monde"),
     ]
-    assert lot[1].objet.version == 3
-    assert lot[1].objet.assignes == ()
+    assert lot[1].objet.membres == ()
+    assert lot[1].avant.membres == ("enfant_1",)
 
 
 async def test_membres_calcules_publies(manager: KanbanManager) -> None:
@@ -478,7 +494,11 @@ async def test_pris_par_efface_quand_les_assignes_changent(
 async def test_pris_par_garde_et_nettoyages(
     manager: KanbanManager, famille: dict[str, Membre]
 ) -> None:
-    """Q2 : statut et titre gardent pris_par ; les nettoyages l'effacent."""
+    """Q2 : statut et titre gardent pris_par ; assignes et groupe l'effacent.
+
+    P1-d : la suppression d'un membre ou d'un groupe utilisé est refusée ; le
+    ticket pris garde son membre, et pris_par compte dans l'historique.
+    """
     groupe = await manager.async_creer_groupe("Vaisselle", ["enfant_1", "enfant_2"])
     t1 = await manager.async_creer_ticket("Pain", "maison", groupe=groupe.id)
     t2 = await manager.async_creer_ticket("Lait", "maison", groupe=groupe.id)
@@ -486,12 +506,14 @@ async def test_pris_par_garde_et_nettoyages(
     await manager.async_prendre_ticket(t2.id, "enfant_2")
     garde = await manager.async_modifier_ticket(t1.id, statut="en_cours", titre="Pains")
     assert garde.pris_par == "enfant_1"
-    await manager.async_supprimer_membre("enfant_2")
-    assert manager.ticket(t2.id).pris_par is None
-    assert manager.ticket(t2.id).assignes == ()
-    await manager.async_supprimer_groupe(groupe.id)
-    assert manager.ticket(t1.id).pris_par is None
-    assert manager.ticket(t1.id).groupe is None
+    with pytest.raises(ConflitReference):
+        await manager.async_supprimer_membre("enfant_2")
+    assert manager.ticket(t2.id).pris_par == "enfant_2"
+    with pytest.raises(ConflitReference):
+        await manager.async_supprimer_groupe(groupe.id)
+    assert manager.ticket(t1.id).groupe == groupe.id
+    retire = await manager.async_modifier_ticket(t1.id, groupe=None)
+    assert retire.pris_par is None
 
 
 async def test_pris_par_refuse_en_entree(manager: KanbanManager) -> None:

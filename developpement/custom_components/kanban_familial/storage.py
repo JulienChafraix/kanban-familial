@@ -64,9 +64,61 @@ def _migrer_1_2(donnees: dict[str, Any]) -> dict[str, Any]:
     return donnees
 
 
+def _migrer_1_3(donnees: dict[str, Any]) -> dict[str, Any]:
+    """1.2 -> 1.3 (idempotente).
+
+    - Projets : ``nature_par_defaut``, obligatoire pour « ecole », coup de main
+      pour les autres (décision du 29/11/2026).
+    - Tickets : ``picto`` null ; ``nature`` = nature par défaut de leur
+      projet, ou obligatoire si le projet est inconnu (valeur sans étoile).
+    - Règles de récurrence : ``modele.picto`` et ``modele.nature`` à null
+      (P3-a).
+
+    Retour arrière en 1.2 puis retour en 1.3 : les natures choisies à la main
+    sont recalculées à partir des projets (risque R4 de l'analyse P1-d).
+    """
+    if not isinstance(donnees, dict):
+        return donnees
+    natures: dict[str, Any] = {}
+    projets = donnees.get("projets")
+    if isinstance(projets, dict):
+        for ident, projet in projets.items():
+            if isinstance(projet, dict):
+                projet.setdefault(
+                    "nature_par_defaut",
+                    const.NATURES_PROJETS_PAR_DEFAUT.get(
+                        ident, const.Nature.COUP_DE_MAIN
+                    ).value,
+                )
+                natures[ident] = projet["nature_par_defaut"]
+    tickets = donnees.get("tickets")
+    if isinstance(tickets, dict):
+        for ticket in tickets.values():
+            if isinstance(ticket, dict):
+                ticket.setdefault("picto", None)
+                projet_id = ticket.get("projet")
+                ticket.setdefault(
+                    "nature",
+                    natures.get(projet_id, const.Nature.OBLIGATOIRE.value)
+                    if isinstance(projet_id, str)
+                    else const.Nature.OBLIGATOIRE.value,
+                )
+    regles = donnees.get("recurrences")
+    if isinstance(regles, dict):
+        for regle in regles.values():
+            modele = regle.get("modele") if isinstance(regle, dict) else None
+            if isinstance(modele, dict):
+                modele.setdefault("picto", None)
+                modele.setdefault("nature", None)
+    return donnees
+
+
 # Version cible (majeure, mineure) -> étape qui y mène depuis la version
 # précédente.
-MIGRATIONS: dict[tuple[int, int], EtapeMigration] = {(1, 2): _migrer_1_2}
+MIGRATIONS: dict[tuple[int, int], EtapeMigration] = {
+    (1, 2): _migrer_1_2,
+    (1, 3): _migrer_1_3,
+}
 
 
 def migrer(

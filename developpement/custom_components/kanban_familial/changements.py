@@ -30,6 +30,10 @@ class Collection(StrEnum):
     # Règles de récurrence : publiées pour P2/P3, mais pas transmises aux
     # clients WebSocket, dont l'instantané ne les contient pas (P1-b).
     RECURRENCE = "recurrence"
+    # Écrans partagés (options de l'entrée, lot P1-d) : changement publié sans
+    # contenu ni identifiant (id et objet nuls), pour que les clients relisent
+    # moi. P2 l'ignorera.
+    ECRANS = "ecrans"
 
 
 class Action(StrEnum):

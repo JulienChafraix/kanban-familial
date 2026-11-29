@@ -37,10 +37,11 @@ from homeassistant.util import dt as dt_util, slugify
 from .changements import Action, Changement, Collection, Origine, Publication
 from .const import (
     GROUPES_PAR_DEFAUT,
+    NATURES_PROJETS_PAR_DEFAUT,
     PROJETS_PAR_DEFAUT,
     PROTOCOLE_WS,
     REGLAGES_PAR_DEFAUT,
-    ModeQui,
+    Nature,
     RegleAuto,
     Role,
     Statut,
@@ -98,7 +99,7 @@ _CHAMPS_MEMBRE = frozenset(
     {"prenom", "role", "couleur", "avatar", "person", "utilisateur_id"}
 )
 _CHAMPS_GROUPE = frozenset({"nom", "membres"})
-_CHAMPS_PROJET = frozenset({"nom", "icone", "couleur", "archive"})
+_CHAMPS_PROJET = frozenset({"nom", "icone", "couleur", "archive", "nature_par_defaut"})
 _CHAMPS_TICKET = frozenset(
     {
         "titre",
@@ -114,6 +115,8 @@ _CHAMPS_TICKET = frozenset(
         "ordre",
         "recurrence_id",
         "occurrence",
+        "picto",
+        "nature",
     }
 )
 _CHAMPS_CREATION_TICKET = (_CHAMPS_TICKET - {"titre", "projet"}) | {"cree_par"}
@@ -266,7 +269,15 @@ class KanbanManager:
             for ident, nom, regle in GROUPES_PAR_DEFAUT
         }
         self._projets = {
-            ident: Projet(id=ident, nom=nom, icone=icone, couleur=couleur)
+            ident: Projet(
+                id=ident,
+                nom=nom,
+                icone=icone,
+                couleur=couleur,
+                nature_par_defaut=NATURES_PROJETS_PAR_DEFAUT.get(
+                    ident, Nature.COUP_DE_MAIN
+                ),
+            )
             for ident, nom, icone, couleur in PROJETS_PAR_DEFAUT
         }
         self._tickets = {}
@@ -645,17 +656,43 @@ class KanbanManager:
         await self._async_sauver()
         return membre
 
+    def _references_membre(self, membre_id: str) -> tuple[int, int, int]:
+        """Tickets (dont archivés) et règles où le membre apparaît.
+
+        Assigné, ``pris_par`` ou ``cree_par`` d'un ticket, archivé compris ;
+        membre de la rotation ou ``cree_par`` d'une règle.
+        """
+        tickets = [
+            t
+            for t in self._tickets.values()
+            if membre_id in t.assignes or membre_id in (t.pris_par, t.cree_par)
+        ]
+        regles = sum(
+            1
+            for r in self._recurrences.values()
+            if membre_id in r.qui.membres or r.cree_par == membre_id
+        )
+        archives = sum(1 for t in tickets if t.archive_le is not None)
+        return len(tickets), archives, regles
+
     async def async_supprimer_membre(
         self, membre_id: str, *, origine: Origine | None = None
     ) -> None:
-        """Supprime un membre et le retire des tickets, groupes libres et rotations.
+        """Supprime un membre sans historique et le retire des groupes libres.
 
-        ``cree_par`` est conservé comme trace. Une règle en tour de rôle dont
-        la rotation devient vide est désactivée : elle devra être corrigée
-        avant d'être réactivée. Chaque ticket modifié change de version.
+        Refus (``ConflitReference``) si le membre apparaît dans un ticket,
+        archivé compris, ou dans une règle de récurrence : son historique
+        serait faux (lot P1-d, section 7). Son id reste réservé
+        (``_ids_membres_pris``).
         """
         actuel = self.membre(membre_id)
-        maintenant = self._maintenant()
+        nb_tickets, nb_archives, nb_regles = self._references_membre(membre_id)
+        if nb_tickets or nb_regles:
+            raise ConflitReference(
+                f"Impossible de supprimer {actuel.prenom} : il apparaît dans "
+                f"{nb_tickets} ticket(s), dont {nb_archives} archivé(s), et "
+                f"{nb_regles} règle(s) de récurrence. Son historique serait perdu."
+            )
         lot: list[Changement] = [
             Changement(
                 collection=Collection.MEMBRE,
@@ -664,15 +701,6 @@ class KanbanManager:
                 avant=actuel,
             )
         ]
-        for ticket in list(self._tickets.values()):
-            if membre_id in ticket.assignes:
-                nouveau = self._remplacer_ticket(
-                    ticket,
-                    assignes=tuple(i for i in ticket.assignes if i != membre_id),
-                    maj_le=maintenant,
-                )
-                self._tickets[ticket.id] = nouveau
-                lot.append(self._changement_ticket(Action.MODIFIE, nouveau, ticket))
         for groupe in list(self._groupes.values()):
             if membre_id in groupe.membres:
                 nouveau_groupe = dataclasses.replace(
@@ -686,29 +714,6 @@ class KanbanManager:
                         id=groupe.id,
                         objet=nouveau_groupe,
                         avant=groupe,
-                    )
-                )
-        for regle in list(self._recurrences.values()):
-            if membre_id in regle.qui.membres:
-                qui = dataclasses.replace(
-                    regle.qui,
-                    membres=tuple(i for i in regle.qui.membres if i != membre_id),
-                )
-                nouvelle = dataclasses.replace(
-                    regle,
-                    qui=qui,
-                    active=regle.active
-                    and (bool(qui.membres) or qui.mode != ModeQui.TOUR_DE_ROLE),
-                    maj_le=maintenant,
-                )
-                self._recurrences[regle.id] = nouvelle
-                lot.append(
-                    Changement(
-                        collection=Collection.RECURRENCE,
-                        action=Action.MODIFIE,
-                        id=regle.id,
-                        objet=nouvelle,
-                        avant=regle,
                     )
                 )
         del self._membres[membre_id]
@@ -782,45 +787,41 @@ class KanbanManager:
     async def async_supprimer_groupe(
         self, groupe_id: str, *, origine: Origine | None = None
     ) -> None:
-        """Supprime un groupe libre et le retire des tickets et des modèles."""
+        """Supprime un groupe libre qu'aucun ticket ni aucun modèle n'utilise.
+
+        Les groupes par défaut ne se suppriment jamais. Un groupe libre
+        référencé par un ticket (archivé compris) ou par le modèle d'une règle
+        est refusé (``ConflitReference``) : on peut le renommer.
+        """
         groupe = self.groupe(groupe_id)
         if groupe.regle_auto is not None or groupe_id in _IDS_GROUPES_PAR_DEFAUT:
             raise ConflitReference(
                 f"Le groupe par défaut {groupe_id} ne peut pas être supprimé"
             )
-        maintenant = self._maintenant()
-        lot: list[Changement] = [
-            Changement(
-                collection=Collection.GROUPE,
-                action=Action.SUPPRIME,
-                id=groupe_id,
-                avant=groupe,
+        tickets = [t for t in self._tickets.values() if t.groupe == groupe_id]
+        nb_regles = sum(
+            1 for r in self._recurrences.values() if r.modele.groupe == groupe_id
+        )
+        if tickets or nb_regles:
+            nb_archives = sum(1 for t in tickets if t.archive_le is not None)
+            raise ConflitReference(
+                f"Impossible de supprimer le groupe {groupe.nom} : "
+                f"{len(tickets)} ticket(s), dont {nb_archives} archivé(s), et "
+                f"{nb_regles} règle(s) l'utilisent. Réassignez ses tickets "
+                "d'abord, ou renommez-le."
             )
-        ]
-        for ticket in list(self._tickets.values()):
-            if ticket.groupe == groupe_id:
-                nouveau = self._remplacer_ticket(ticket, groupe=None, maj_le=maintenant)
-                self._tickets[ticket.id] = nouveau
-                lot.append(self._changement_ticket(Action.MODIFIE, nouveau, ticket))
-        for regle in list(self._recurrences.values()):
-            if regle.modele.groupe == groupe_id:
-                nouvelle = dataclasses.replace(
-                    regle,
-                    modele=dataclasses.replace(regle.modele, groupe=None),
-                    maj_le=maintenant,
-                )
-                self._recurrences[regle.id] = nouvelle
-                lot.append(
-                    Changement(
-                        collection=Collection.RECURRENCE,
-                        action=Action.MODIFIE,
-                        id=regle.id,
-                        objet=nouvelle,
-                        avant=regle,
-                    )
-                )
         del self._groupes[groupe_id]
-        self._publier(lot, origine)
+        self._publier(
+            [
+                Changement(
+                    collection=Collection.GROUPE,
+                    action=Action.SUPPRIME,
+                    id=groupe_id,
+                    avant=groupe,
+                )
+            ],
+            origine,
+        )
         await self._async_sauver()
 
     # ------------------------------------------------------------------
@@ -828,11 +829,23 @@ class KanbanManager:
     # ------------------------------------------------------------------
 
     async def async_creer_projet(
-        self, nom: str, icone: str, couleur: str, *, origine: Origine | None = None
+        self,
+        nom: str,
+        icone: str,
+        couleur: str,
+        nature_par_defaut: Nature | str = Nature.COUP_DE_MAIN,
+        *,
+        origine: Origine | None = None,
     ) -> Projet:
         """Crée un projet ; son id est le slug du nom."""
         brouillon = Projet.from_dict(
-            {"id": "_", "nom": nom, "icone": icone, "couleur": couleur}
+            {
+                "id": "_",
+                "nom": nom,
+                "icone": icone,
+                "couleur": couleur,
+                "nature_par_defaut": nature_par_defaut,
+            }
         )
         projet = dataclasses.replace(
             brouillon, id=self._slug_unique(brouillon.nom, self._projets)
@@ -855,7 +868,10 @@ class KanbanManager:
     async def async_modifier_projet(
         self, projet_id: str, *, origine: Origine | None = None, **changements: Any
     ) -> Projet:
-        """Modifie un projet, y compris son archivage ; son id ne change pas."""
+        """Modifie un projet, y compris son archivage ; son id ne change pas.
+
+        Changer ``nature_par_defaut`` ne touche aucun ticket existant.
+        """
         _verifier_champs(changements, _CHAMPS_PROJET)
         actuel = self.projet(projet_id)
         projet = Projet.from_dict({**actuel.as_dict(), **changements})
@@ -886,8 +902,8 @@ class KanbanManager:
         )
         if nb_tickets or nb_regles:
             raise ConflitReference(
-                f"Le projet {projet_id} est utilisé par {nb_tickets} ticket(s) et "
-                f"{nb_regles} règle(s) de récurrence : archivez-le plutôt"
+                f"Impossible de supprimer le projet {actuel.nom} : {nb_tickets} "
+                f"ticket(s) et {nb_regles} règle(s) l'utilisent. Archivez-le plutôt."
             )
         del self._projets[projet_id]
         self._publier(
@@ -960,7 +976,8 @@ class KanbanManager:
     ) -> Ticket:
         """Crée un ticket (version 1) ; sans ``ordre``, il va en fin de colonne.
 
-        Un projet archivé est refusé.
+        Un projet archivé est refusé. Sans ``nature``, le ticket prend la
+        nature par défaut de son projet.
         """
         _verifier_champs(champs, _CHAMPS_CREATION_TICKET)
         maintenant = self._maintenant()
@@ -989,6 +1006,9 @@ class KanbanManager:
             if "ordre" in champs
             else self._fin_de_colonne(ticket.statut),
             fait_le=maintenant if ticket.statut == Statut.FAIT else None,
+            nature=ticket.nature
+            if "nature" in champs
+            else self._projets[ticket.projet].nature_par_defaut,
         )
         self._tickets[ticket.id] = ticket
         self._publier([self._changement_ticket(Action.CREE, ticket, None)], origine)
@@ -1014,7 +1034,9 @@ class KanbanManager:
         - la sortie de ``en_attente`` vide ``attente`` ;
         - un changement de statut sans ``ordre`` place le ticket en fin de
           sa nouvelle colonne ;
-        - un changement des assignés ou du groupe efface ``pris_par``.
+        - un changement des assignés ou du groupe efface ``pris_par`` ;
+        - la sortie de ``idee`` sans ``nature`` applique la nature par défaut
+          du projet final.
         """
         _verifier_champs(changements, _CHAMPS_TICKET)
         return await self._async_ecrire_ticket(
@@ -1099,6 +1121,18 @@ class KanbanManager:
         self._verifier_ticket(ticket)
         if ticket.projet != actuel.projet:
             self._verifier_projet_actif(ticket.projet)
+        # Sortie de « Idées » (validation, déplacement ou modification par un
+        # parent) : la nature d'une idée n'a été choisie par personne (une idée
+        # d'enfant est obligatoire) ; elle prend celle du projet final, sauf si
+        # la même écriture la fixe.
+        if (
+            actuel.statut == Statut.IDEE
+            and ticket.statut != Statut.IDEE
+            and "nature" not in changements
+        ):
+            ticket = dataclasses.replace(
+                ticket, nature=self._projets[ticket.projet].nature_par_defaut
+            )
 
         if ticket.statut != actuel.statut:
             if "ordre" not in changements:
@@ -1281,6 +1315,22 @@ class KanbanManager:
         del self._recurrences[recurrence_id]
         self._publier(lot, origine)
         await self._async_sauver()
+
+    # ------------------------------------------------------------------
+    # Écrans partagés (options de l'entrée)
+    # ------------------------------------------------------------------
+
+    @callback
+    def signaler_ecrans(self, origine: Origine | None = None) -> None:
+        """Les écrans partagés ont changé : les clients relisent ``moi``.
+
+        Aucune donnée du Store ne change : rien n'est sauvegardé. Le
+        changement n'a ni identifiant ni contenu (pas d'id de compte HA).
+        """
+        self._publier(
+            [Changement(collection=Collection.ECRANS, action=Action.MODIFIE, id=None)],
+            origine,
+        )
 
     # ------------------------------------------------------------------
     # Réglages

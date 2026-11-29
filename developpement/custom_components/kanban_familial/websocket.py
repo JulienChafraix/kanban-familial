@@ -1,8 +1,11 @@
 """API WebSocket du Kanban familial (lot P1-b, carte d03).
 
-22 commandes ``kanban_familial/...`` : la lecture du tableau, l'abonnement en
+24 commandes ``kanban_familial/...`` : la lecture du tableau, l'abonnement en
 temps réel et les écritures, avec les droits appliqués côté serveur
-(``droits.py``). Le désabonnement passe par la commande standard
+(``droits.py``). P1-d ajoute ``utilisateurs`` (comptes HA, pour les
+Paramètres) et ``ecrans/modifier`` (écrans partagés), étend les commandes de
+ticket (picto, nature, fiche complète) et donne le champ fautif des erreurs
+(clé ``champs``). Le désabonnement passe par la commande standard
 ``unsubscribe_events``.
 
 Le module s'appelle ``websocket.py`` (et non ``websocket_api.py``) pour éviter
@@ -38,7 +41,10 @@ from .const import (
     ERR_LIMITE_EN_COURS,
     ERR_NOT_LOADED,
     ERR_VERSION_CONFLICT,
+    JOURS_FAIT_VISIBLES_MAX,
+    LIMITE_EN_COURS_MAX,
     OPTION_ECRANS_PARTAGES,
+    Nature,
     Priorite,
     Role,
     Statut,
@@ -56,6 +62,7 @@ from .droits import (
     verifier_prise,
     verifier_rendu,
 )
+from .ecrans import comptes_lies, raisons_non_conforme, valider_ecrans
 from .exceptions import (
     ConflitEtat,
     ConflitReference,
@@ -66,7 +73,7 @@ from .exceptions import (
     LimiteEnCours,
     NonAutorise,
 )
-from .models import Ticket
+from .models import Ticket, valider_person
 
 if TYPE_CHECKING:
     from homeassistant.auth.models import User
@@ -100,6 +107,19 @@ def _nombre(valeur: Any) -> int | float:
     return valeur
 
 
+def borne(minimum: int, maximum: int) -> Callable[[Any], int]:
+    """Entier natif (pas un booléen) de ``minimum`` à ``maximum`` (code range)."""
+
+    def valider(valeur: Any) -> int:
+        if isinstance(valeur, bool) or not isinstance(valeur, int):
+            raise vol.Invalid("entier attendu", code="type")
+        if not minimum <= valeur <= maximum:
+            raise vol.Invalid("entier hors limites", code="range")
+        return valeur
+
+    return valider
+
+
 _ID = vol.All(str, vol.Length(min=1, max=64))
 _TEXTE = vol.All(str, vol.Length(max=200))
 _DESCRIPTION = vol.All(str, vol.Length(max=10_000))
@@ -116,6 +136,10 @@ _ATTENTE = vol.Any(
     None,
     {vol.Required("motif"): _TEXTE, vol.Optional("relance_le"): vol.Any(None, str)},
 )
+# Format contrôlé par models.valider_picto (un seul émoji ou mdi:nom).
+_PICTO = vol.Any(None, vol.All(str, vol.Length(min=1, max=64)))
+_NATURE = vol.In([n.value for n in Nature])
+_GROUPE = vol.Any(None, _ID)
 _AU_NOM_DE = {vol.Optional("au_nom_de"): _ID}
 _CIBLE = {vol.Required("ticket_id"): _ID, vol.Required("version"): _entier_pos}
 
@@ -274,11 +298,31 @@ def _preparer(
     return requete
 
 
+def champs_fautifs(err: Exception) -> list[str] | None:
+    """Champs fautifs d'une erreur de validation, pour le panneau (P1-d, 5.7).
+
+    Chemin de chaque erreur de schéma, ou champ d'une ``ErreurValidation`` ;
+    None pour les autres erreurs (pas de clé ``champs``).
+    """
+    if isinstance(err, vol.Invalid):
+        erreurs = err.errors if isinstance(err, vol.MultipleInvalid) else [err]
+        return list(dict.fromkeys(_chemin(list(e.path)) for e in erreurs))
+    if isinstance(err, ErreurValidation) and err.champ:
+        return [err.champ]
+    return None
+
+
 def _envoyer_erreur(connection: ActiveConnection, msg_id: int, err: Exception) -> None:
     traduction = _traduire(err)
     if traduction is None:  # pragma: no cover - filtré par _ERREURS_TRADUITES
         raise err
-    connection.send_error(msg_id, *traduction)
+    message = websocket_api.error_message(msg_id, *traduction)
+    champs = champs_fautifs(err)
+    if champs:
+        # send_error n'accepte pas de clé de plus ; home-assistant-js-websocket
+        # rejette la promesse avec tout l'objet error.
+        message["error"]["champs"] = champs
+    connection.send_message(message)
 
 
 def _commande(
@@ -493,15 +537,18 @@ def _extraire(donnees: Mapping[str, Any], cles: tuple[str, ...]) -> dict[str, An
         vol.Optional("description"): _DESCRIPTION,
         vol.Optional("statut"): _STATUT,
         vol.Optional("assignes"): _IDS,
-        vol.Optional("groupe"): vol.Any(None, _ID),
+        vol.Optional("groupe"): _GROUPE,
         vol.Optional("priorite"): _PRIORITE,
         vol.Optional("echeance"): _ECHEANCE,
         vol.Optional("etiquettes"): _ETIQUETTES,
         vol.Optional("attente"): _ATTENTE,
         vol.Optional("ordre"): _nombre,
+        vol.Optional("picto"): _PICTO,
+        vol.Optional("nature"): _NATURE,
     },
 )
 async def _ticket_creer(requete: _Requete) -> None:
+    """Création ; un enfant ou un écran ne donne pas la nature (forcée)."""
     acteur = requete.acteur()
     manager = requete.manager
     champs = verifier_creation(acteur, manager.reglages(), requete.donnees)
@@ -537,6 +584,12 @@ _CHAMPS_MODIFIER_TICKET = (
     "priorite",
     "echeance",
     "etiquettes",
+    "picto",
+    "nature",
+    "assignes",
+    "groupe",
+    "statut",
+    "attente",
 )
 
 
@@ -550,10 +603,21 @@ _CHAMPS_MODIFIER_TICKET = (
         vol.Optional("priorite"): _PRIORITE,
         vol.Optional("echeance"): _ECHEANCE,
         vol.Optional("etiquettes"): _ETIQUETTES,
+        vol.Optional("picto"): _PICTO,
+        vol.Optional("nature"): _NATURE,
+        vol.Optional("assignes"): _IDS,
+        vol.Optional("groupe"): _GROUPE,
+        vol.Optional("statut"): _STATUT,
+        vol.Optional("attente"): _ATTENTE,
     },
     au_moins_un=frozenset(_CHAMPS_MODIFIER_TICKET),
 )
 async def _ticket_modifier(requete: _Requete) -> None:
+    """Enregistrement de la fiche : une écriture atomique, parents seulement.
+
+    Les invariants du gestionnaire s'appliquent (fin de colonne, fait_le,
+    attente vidée, pris_par effacé, nature à la sortie de « Idées »).
+    """
     acteur = requete.acteur()
     ticket = _cible(requete)
     verifier_parent(acteur, "modifier")
@@ -567,7 +631,7 @@ async def _ticket_modifier(requete: _Requete) -> None:
     {
         **_CIBLE,
         vol.Required("assignes"): _IDS,
-        vol.Optional("groupe"): vol.Any(None, _ID),
+        vol.Optional("groupe"): _GROUPE,
     },
 )
 async def _ticket_assigner(requete: _Requete) -> None:
@@ -618,14 +682,21 @@ async def _ticket_rendre(requete: _Requete) -> None:
     requete.repondre({"ticket": nouveau.as_dict()})
 
 
-@_commande("ticket/valider", _CIBLE)
+@_commande("ticket/valider", {**_CIBLE, vol.Optional("nature"): _NATURE})
 async def _ticket_valider(requete: _Requete) -> None:
+    """Sans ``nature``, l'idée prend la nature par défaut de son projet."""
     acteur = requete.acteur()
     ticket = _cible(requete)
     verifier_parent(acteur, "valider")
     if ticket.statut != Statut.IDEE:
         raise ConflitEtat("Seule une idée peut être validée.")
-    await _modifier_ticket(requete, acteur, ticket, statut=Statut.A_FAIRE.value)
+    await _modifier_ticket(
+        requete,
+        acteur,
+        ticket,
+        statut=Statut.A_FAIRE.value,
+        **_extraire(requete.donnees, ("nature",)),
+    )
 
 
 async def _archiver(
@@ -696,6 +767,20 @@ async def _utilisateur_lie(requete: _Requete) -> tuple[str, User | None] | None:
     return utilisateur_id, await requete.hass.auth.async_get_user(utilisateur_id)
 
 
+def _verifier_person(requete: _Requete) -> None:
+    """``person``, s'il est fourni et non nul, doit exister dans hass.states.
+
+    Le modèle ne contrôle que le format : une personne supprimée plus tard
+    n'empêche pas le chargement.
+    """
+    person = requete.donnees.get("person")
+    if person is None or person == "":
+        return
+    valider_person(person)
+    if requete.hass.states.get(person) is None:
+        raise ErreurValidation(f"person : entité inconnue {person}", "person")
+
+
 def _verifier_utilisateur(
     requete: _Requete, lien: tuple[str, User | None] | None
 ) -> None:
@@ -754,6 +839,7 @@ async def _membre_creer(requete: _Requete) -> None:
     donnees = requete.donnees
     verifier_liaison(acteur, donnees["role"], donnees.get("utilisateur_id"))
     _verifier_utilisateur(requete, lien)
+    _verifier_person(requete)
     membre = await requete.manager.async_creer_membre(
         origine=requete.origine(acteur), **requete.donnees
     )
@@ -783,6 +869,7 @@ async def _membre_modifier(requete: _Requete) -> None:
         changements.get("utilisateur_id", actuel.utilisateur_id),
     )
     _verifier_utilisateur(requete, lien)
+    _verifier_person(requete)
     membre = await requete.manager.async_modifier_membre(
         membre_id, origine=requete.origine(acteur), **changements
     )
@@ -859,6 +946,7 @@ async def _groupe_supprimer(requete: _Requete) -> None:
         vol.Required("nom"): _TEXTE,
         vol.Required("icone"): _TEXTE,
         vol.Required("couleur"): _TEXTE,
+        vol.Optional("nature_par_defaut"): _NATURE,
     },
 )
 async def _projet_creer(requete: _Requete) -> None:
@@ -878,8 +966,9 @@ async def _projet_creer(requete: _Requete) -> None:
         vol.Optional("icone"): _TEXTE,
         vol.Optional("couleur"): _TEXTE,
         vol.Optional("archive"): bool,
+        vol.Optional("nature_par_defaut"): _NATURE,
     },
-    au_moins_un=frozenset({"nom", "icone", "couleur", "archive"}),
+    au_moins_un=frozenset({"nom", "icone", "couleur", "archive", "nature_par_defaut"}),
 )
 async def _projet_modifier(requete: _Requete) -> None:
     acteur = requete.acteur()
@@ -912,16 +1001,20 @@ _REGLAGES_BOOLEENS = (
     "limite_en_cours_active",
     "archiver_fait",
 )
-_REGLAGES_ENTIERS = ("limite_en_cours", "archiver_fait_apres_jours")
+# Bornes des réglages entiers (P1-d) : hors bornes, invalid_format (range).
+_REGLAGES_ENTIERS = {
+    "limite_en_cours": borne(1, LIMITE_EN_COURS_MAX),
+    "archiver_fait_apres_jours": borne(1, JOURS_FAIT_VISIBLES_MAX),
+}
 
 
 @_commande(
     "reglages/modifier",
     {
         **{vol.Optional(cle): bool for cle in _REGLAGES_BOOLEENS},
-        **{vol.Optional(cle): _entier_pos for cle in _REGLAGES_ENTIERS},
+        **{vol.Optional(cle): v for cle, v in _REGLAGES_ENTIERS.items()},
     },
-    au_moins_un=frozenset(_REGLAGES_BOOLEENS + _REGLAGES_ENTIERS),
+    au_moins_un=frozenset((*_REGLAGES_BOOLEENS, *_REGLAGES_ENTIERS)),
 )
 async def _reglages_modifier(requete: _Requete) -> None:
     acteur = requete.acteur()
@@ -930,3 +1023,87 @@ async def _reglages_modifier(requete: _Requete) -> None:
         origine=requete.origine(acteur), **requete.donnees
     )
     requete.repondre({"reglages": reglages.as_dict()})
+
+
+# ---------------------------------------------------------------------------
+# Comptes HA et écrans partagés (lot P1-d)
+# ---------------------------------------------------------------------------
+
+
+def _compte_en_dict(
+    ident: str,
+    utilisateur: User | None,
+    ecrans: list[str],
+    lies: set[str],
+    membres_par_compte: dict[str, str],
+) -> dict[str, Any]:
+    """Un compte HA pour les Paramètres : jamais son nom de connexion."""
+    raisons = raisons_non_conforme(ident, utilisateur, lies)
+    return {
+        "id": ident,
+        "nom": (utilisateur.name if utilisateur else None) or ident,
+        "admin": bool(utilisateur and utilisateur.is_admin),
+        "actif": bool(utilisateur and utilisateur.is_active),
+        "ecran": ident in ecrans,
+        "membre_id": membres_par_compte.get(ident),
+        "eligible_ecran": not raisons,
+        "raisons": raisons,
+    }
+
+
+@_commande("utilisateurs", ecriture=False)
+async def _utilisateurs(requete: _Requete) -> None:
+    """Comptes HA (sans les comptes système), pour lier un membre ou un écran.
+
+    ``config/auth/list`` est réservé aux administrateurs HA ; un parent non
+    administrateur gère pourtant les membres (Q1 de P1-b). Droits contrôlés
+    avant et après l'attente. Un compte système n'apparaît que s'il est
+    déclaré écran (pour pouvoir le retirer) ; un écran déclaré inexistant est
+    ajouté à la fin, avec la raison ``inexistant``.
+    """
+    verifier_administration(requete.acteur())
+    tous = await requete.hass.auth.async_get_users()
+    verifier_administration(requete.acteur())
+    ecrans = list(dict.fromkeys(requete.ecrans_partages))
+    membres = requete.manager.membres()
+    lies = comptes_lies(membres)
+    par_compte = {m.utilisateur_id: m.id for m in membres if m.utilisateur_id}
+    connus = {u.id for u in tous}
+    liste = [
+        _compte_en_dict(u.id, u, ecrans, lies, par_compte)
+        for u in tous
+        if not u.system_generated or u.id in ecrans
+    ]
+    liste.extend(
+        _compte_en_dict(ident, None, ecrans, lies, par_compte)
+        for ident in ecrans
+        if ident not in connus
+    )
+    requete.repondre({"utilisateurs": liste})
+
+
+@_commande("ecrans/modifier", {vol.Required(OPTION_ECRANS_PARTAGES): _IDS})
+async def _ecrans_modifier(requete: _Requete) -> None:
+    """Déclare les écrans partagés depuis le panneau (tout parent, Q3 de P1-d).
+
+    Même stockage et mêmes règles que le flux d'options (``ecrans.py``). Seul
+    un compte lecteur peut devenir écran : il gagne les droits d'un enfant.
+    L'entrée n'est pas rechargée : l'écouteur de mise à jour publie
+    ``ecrans``, et la commande suivante de ce compte résout son nouveau
+    profil.
+    """
+    verifier_administration(requete.acteur())
+    utilisateurs = {u.id: u for u in await requete.hass.auth.async_get_users()}
+    # Rien n'est attendu entre ce second contrôle et l'écriture.
+    verifier_administration(requete.acteur())
+    entree = requete.entree
+    liste = valider_ecrans(
+        requete.donnees[OPTION_ECRANS_PARTAGES],
+        list(entree.options.get(OPTION_ECRANS_PARTAGES, [])),
+        utilisateurs,
+        comptes_lies(requete.manager.membres()),
+    )
+    requete.hass.config_entries.async_update_entry(
+        entree, options={**entree.options, OPTION_ECRANS_PARTAGES: liste}
+    )
+    requete.repondre({OPTION_ECRANS_PARTAGES: liste})

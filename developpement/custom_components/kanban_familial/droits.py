@@ -16,7 +16,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
 from .changements import Origine
-from .const import Role, Statut
+from .const import Nature, Role, Statut
 from .exceptions import ConflitEtat, LimiteEnCours, NonAutorise
 from .models import Membre, Reglages, Ticket
 
@@ -44,12 +44,14 @@ COLONNES_ENFANT = frozenset(
 )
 # Statuts dans lesquels un ticket de groupe peut être pris.
 STATUTS_PRISE = frozenset({Statut.A_FAIRE, Statut.EN_COURS, Statut.EN_ATTENTE})
-# Champs qu'un enfant peut renseigner à la création.
+# Champs qu'un enfant peut renseigner à la création. Le picto est permis dès
+# la création (décision du 28/11/2026) ; la nature jamais (décision du
+# 29/11/2026) : elle est forcée à obligatoire.
 CHAMPS_CREATION_ENFANT = frozenset(
-    {"titre", "projet", "description", "statut", "assignes"}
+    {"titre", "projet", "description", "statut", "assignes", "picto"}
 )
 # Champs qu'un écran partagé sans enfant choisi peut renseigner (idée).
-CHAMPS_CREATION_ECRAN = frozenset({"titre", "projet", "description", "statut"})
+CHAMPS_CREATION_ECRAN = frozenset({"titre", "projet", "description", "statut", "picto"})
 
 MSG_LECTURE_SEULE = "Lecture seule : votre compte n'est lié à aucun membre."
 MSG_CHOISIR_ENFANT = "Depuis un écran partagé, choisissez d'abord l'enfant (au_nom_de)."
@@ -190,7 +192,10 @@ def verifier_creation(
 
     Le statut d'un enfant ou d'un écran est ajusté (forcé à ``idee`` quand la
     création directe est désactivée), et ``cree_par`` est toujours calculé à
-    partir de l'acteur.
+    partir de l'acteur. La nature d'un ticket créé par un enfant ou un écran
+    est forcée à ``obligatoire`` : aucun parent ne l'a choisie (CL3 de
+    P1-d) ; elle prendra celle du projet quand un parent le sortira de
+    « Idées ».
     """
     exiger_ecriture(acteur)
     resultat = dict(champs)
@@ -214,6 +219,7 @@ def verifier_creation(
             )
         resultat["statut"] = Statut.IDEE.value
         resultat["cree_par"] = None
+        resultat["nature"] = Nature.OBLIGATOIRE.value
         return resultat
 
     # Enfant (compte lié, ou écran partagé avec au_nom_de).
@@ -231,6 +237,7 @@ def verifier_creation(
     direct = reglages.enfants_creent_directement and statut in (None, Statut.A_FAIRE)
     resultat["statut"] = (Statut.A_FAIRE if direct else Statut.IDEE).value
     resultat["cree_par"] = acteur.membre.id
+    resultat["nature"] = Nature.OBLIGATOIRE.value
     return resultat
 
 

@@ -3,6 +3,7 @@
 - P1-a : chargement du stockage dans un KanbanManager.
 - P1-b : droits parents/enfants et API WebSocket (``websocket.py``).
 - P1-c : panneau « Kanban » de la barre latérale (``panneau.py``).
+- P1-d : fiche ticket, Paramètres, écrans partagés réglables (``ecrans.py``).
 
 Les entités et les actions viendront dans les lots suivants.
 """
@@ -54,9 +55,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: KanbanConfigEntry) -> bo
             f"Impossible de charger les données du Kanban familial : {err}"
         ) from err
     entry.runtime_data = manager
+    # Écrans partagés changés (flux d'options ou Paramètres du panneau) : les
+    # clients relisent moi, sans rechargement de l'entrée (P1-d, 3.3).
+    entry.async_on_unload(entry.add_update_listener(_options_modifiees))
     # Le panneau n'existe que si l'intégration est chargée.
     await panneau.async_enregistrer_panneau(hass)
     return True
+
+
+async def _options_modifiees(hass: HomeAssistant, entry: KanbanConfigEntry) -> None:
+    """Options changées (panneau ou flux) : les clients relisent moi.
+
+    Pas de rechargement : les abonnements continuent, et chaque commande
+    relit les options (P1-b, aucun cache).
+    """
+    entry.runtime_data.signaler_ecrans()
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: KanbanConfigEntry) -> bool:
