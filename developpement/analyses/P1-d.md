@@ -1143,3 +1143,17 @@ Décisions du correcteur sur les constats du relecteur. Aucune ne change une rè
 | S1 | Caractères invisibles dans la regex du picto | Écrits en échappements (`\u200d`, `\ufe0f`, `\ufe0e`, `\u20e3`) ; la table de `emoji.py` est en hexadécimal. |
 | S3 | « Le nom est obligatoire. » obtenu par `replace` | Libellé propre `textes.parametres.nomVide`, pour les projets et les groupes. |
 | S4 | Émoji hors grille invisible dans le sélecteur | Case « actuel » cochée (`aria-label` « Picto actuel : … »). |
+
+### Relecture, tour 2 (29/11/2026)
+
+Second et dernier tour. Aucune décision ne change une règle de droits côté serveur.
+
+| # | Constat | Décision |
+|---|---|---|
+| 1 | `README.md` : `emoji.py` absent de la table, ligne `droits.py` différente de Q2 | `emoji.py` ajouté (provenance, licence, consigne de régénération). Ligne `droits.py` reprise de la formulation de Q2 de la conception, marquée « repli, à confirmer : Q2 de l'analyse P1-d ». |
+| 2 | Une fiche fermée pendant un envoi pouvait, à la réponse, fermer la fiche ouverte depuis ; la minuterie de succès du formulaire simplifié, posée après la réponse, n'était plus annulée | Deux gardes. La racine ne ferme que la fiche visée (`_fermerFiche(fiche)` ignore une demande qui n'est plus la fiche courante). `kf-fiche` n'appelle `surFermer` à la réponse que si elle est encore attachée, ne pose ni message ni minuterie de succès sinon, et annule sa minuterie au détachement. Tests : fiche A enregistrée lentement, fermée, fiche B ouverte, réponse de A → B reste ouverte (`fiche-edition.test.ts`) ; même cas pour une idée, sans minuterie restante (`idee.test.ts`). |
+| 3 | Deux bandeaux d'erreur identiques quand la relecture des comptes échoue à la confirmation d'un écran | Un seul : le bandeau de section n'est pas répété quand la racine signale déjà l'échec de lecture des comptes (`erreurComptes`). Il reste affiché si la relecture échoue sans que la racine le signale (pas de client). Test dans `parametres.test.ts`. |
+| 4 | Docstring de `emoji.py` inexacte | Le panneau tourne dans le navigateur ; Node ne sert qu'à générer la table. Provenance : Unicode Character Database, `emoji-data.txt` (propriété `Extended_Pictographic`), Unicode 17.0, © Unicode, Inc., licence Unicode v3. Régénération : vérifier qu'aucune plage n'est retirée (la table sert aussi au chargement), sinon prévoir une migration. Le projet ne tient pas de fichier de licences tiers côté Python (`LICENCES-TIERS.txt` ne couvre que le bundle) : la mention est dans la docstring. La décision M4 du tour 1 (« table de `emoji.py`, Node 26 ») se lit ainsi. |
+| 5 | Commentaire de `droits.py` sans le statut de repli | « … forcée à obligatoire (repli Q2 de l'analyse P1-d, à confirmer) ». |
+| S1 | Grille du panneau recopiée dans `test_models_p1d.py` | Source unique `frontend/src/donnees/pictos.ts` : `picto.test.ts` l'importe, `test_models_p1d.py` en extrait les émojis (un test vérifie qu'il en trouve 28). |
+| S2 | La case « actuel » (picto d'origine hors grille) disparaissait après un autre choix | `kf-selecteur-picto` reçoit le picto d'origine (`origine`) : la case reste, décochée et cliquable, et ramène au picto d'origine (rien n'est alors envoyé). Test dans `fiche-edition.test.ts`. |
