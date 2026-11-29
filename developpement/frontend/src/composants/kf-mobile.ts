@@ -1,0 +1,191 @@
+import { html, nothing } from "lit";
+import { repeat } from "lit/directives/repeat.js";
+import { styleMap } from "lit/directives/style-map.js";
+import type { Statut, Ticket } from "../api/types.ts";
+import { STATUTS } from "../api/types.ts";
+import { definir } from "../definir.ts";
+import { limiteAtteinte, peutDeplacer } from "../etat/droits.ts";
+import type { Vue } from "../etat/vues.ts";
+import {
+  blocsAPrendre,
+  estMesTaches,
+  parStatut,
+  projetsActifs,
+  resumeMembre,
+  ticketsOuverts,
+} from "../etat/vues.ts";
+import { textes } from "../textes.ts";
+import { COULEURS_COLONNES, couleurSure } from "../theme.ts";
+import type { Contexte } from "./contexte.ts";
+import { ElementLeger } from "./element-leger.ts";
+import { selecteurAfficher } from "./kf-vue-personne.ts";
+import "./kf-a-prendre.ts";
+import "./kf-a-valider.ts";
+import "./kf-carte.ts";
+
+const ICONE_GO = html`<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+  <path d="M4 3l9 5-9 5z" fill="currentColor"></path>
+</svg>`;
+const ICONE_FINI = html`<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+  <path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"></path>
+</svg>`;
+
+/** Colonnes proposées en onglets : sans Idées dans « Mes tâches ». */
+export function ongletsMobile(mesTaches: boolean): Statut[] {
+  return mesTaches ? STATUTS.filter((s) => s !== "idee") : [...STATUTS];
+}
+
+/** Disposition téléphone (maquette Mobile) : une colonne à la fois. */
+export class KfMobile extends ElementLeger {
+  static override properties = {
+    ctx: { attribute: false },
+    vue: { attribute: false },
+    visibles: { attribute: false },
+    tickets: { attribute: false },
+    onglet: { type: String },
+  };
+
+  declare ctx: Contexte;
+  declare vue: Vue;
+  declare visibles: Ticket[];
+  declare tickets: Ticket[];
+  declare onglet: Statut;
+
+  constructor() {
+    super();
+    this.visibles = [];
+    this.tickets = [];
+    this.onglet = "en_cours";
+  }
+
+  private _boutonRapide(t: Ticket) {
+    const { acteur, etat, actif, enEnvoi } = this.ctx;
+    if (!acteur.membreId || !t.assignes.includes(acteur.membreId)) return nothing;
+    const desactive = !actif || enEnvoi.has(t.id);
+    if (
+      t.statut === "a_faire" &&
+      peutDeplacer(acteur, t, "en_cours") &&
+      !limiteAtteinte(acteur, t, "en_cours", etat)
+    ) {
+      return html`<button
+        type="button"
+        class="bouton-rapide go"
+        aria-label=${`${textes.actions.goLong} : ${t.titre}`}
+        ?disabled=${desactive}
+        @click=${() => this.ctx.action({ type: "deplacer", ticketId: t.id, statut: "en_cours" })}
+      >
+        ${ICONE_GO}${textes.actions.go}
+      </button>`;
+    }
+    if (t.statut === "en_cours" && peutDeplacer(acteur, t, "fait")) {
+      return html`<button
+        type="button"
+        class="bouton-rapide fini"
+        aria-label=${`${textes.actions.finiLong} : ${t.titre}`}
+        ?disabled=${desactive}
+        @click=${() => this.ctx.action({ type: "deplacer", ticketId: t.id, statut: "fait" })}
+      >
+        ${ICONE_FINI}${textes.actions.fini}
+      </button>`;
+    }
+    return nothing;
+  }
+
+  override render() {
+    const { ctx, vue } = this;
+    const { etat, acteur, glisse } = ctx;
+    const mesTaches = estMesTaches(vue, acteur);
+    const onglets = ongletsMobile(mesTaches);
+    const onglet = onglets.includes(this.onglet) ? this.onglet : onglets[0];
+    const colonnes = parStatut(this.tickets);
+    const liste = colonnes[onglet];
+    const zone = `mobile:${onglet}`;
+    let avant: string | null = null;
+    let aLaFin = false;
+    if (glisse?.cible?.zoneId === zone) {
+      const autres = liste.filter((t) => t.id !== glisse.ticketId);
+      if (glisse.cible.index >= autres.length) aLaFin = true;
+      else avant = autres[glisse.cible.index].id;
+    }
+    const idees = this.visibles.filter((t) => t.statut === "idee");
+    const projetId = vue.projets?.[0] ?? null;
+    return html`${vue.type === "personne" && !mesTaches ? selecteurAfficher(ctx, vue) : nothing}
+      ${vue.type === "projet"
+        ? html`<div class="onglets-projets" role="tablist" aria-label=${textes.projet.onglets}>
+            ${projetsActifs(etat).map(
+              (p) => html`<button
+                type="button"
+                role="tab"
+                aria-selected=${p.id === projetId ? "true" : "false"}
+                @click=${() => ctx.action({ type: "vue", vue: { ...vue, projets: [p.id] } })}
+              >
+                <span class="pastille" style=${styleMap({ background: couleurSure(p.couleur) })}></span>${p.nom}
+                <span class="nombre-ouverts">${ticketsOuverts(this.visibles, p.id)}</span>
+              </button>`,
+            )}
+          </div>`
+        : nothing}
+      ${mesTaches && acteur.profil === "parent"
+        ? html`<kf-a-valider .ctx=${ctx} .idees=${idees}></kf-a-valider>`
+        : nothing}
+      ${vue.type === "personne"
+        ? blocsAPrendre(etat, vue, this.visibles).map(
+            (b) => html`<kf-a-prendre .ctx=${ctx} .groupe=${b.groupe} .tickets=${b.tickets}></kf-a-prendre>`,
+          )
+        : nothing}
+      ${mesTaches && acteur.membreId
+        ? html`<div class="titre-mes-taches">
+            <h2>${textes.vues.mesTaches}</h2>
+            <span class="mention">${resumeMembre(this.visibles, acteur.membreId)}</span>
+          </div>`
+        : nothing}
+      <div class="onglets-colonnes" role="tablist" aria-label=${textes.mobile.colonnes}>
+        ${onglets.map((s) => {
+          const zoneOnglet = `onglet:${s}`;
+          const classes = [
+            glisse?.cible?.zoneId === zoneOnglet ? "survolee" : "",
+            glisse?.zonesInterdites.has(zoneOnglet) ? "interdite" : "",
+          ].join(" ");
+          return html`<button
+            type="button"
+            role="tab"
+            class=${classes}
+            aria-selected=${s === onglet ? "true" : "false"}
+            data-zone=${zoneOnglet}
+            data-statut=${s}
+            data-couloir=""
+            data-onglet
+            @click=${() => ctx.action({ type: "onglet-mobile", statut: s })}
+          >
+            <span
+              ><span class="pastille" style=${styleMap({ background: COULEURS_COLONNES[s] })}></span>
+              ${textes.colonnesCourtes[s]}</span
+            >
+            <span class="nombre">${colonnes[s].length}</span>
+          </button>`;
+        })}
+      </div>
+      <div
+        class="liste-mobile"
+        role="tabpanel"
+        aria-label=${textes.colonnes[onglet]}
+        data-zone=${zone}
+        data-statut=${onglet}
+        data-couloir=""
+      >
+        ${repeat(
+          liste,
+          (t) => t.id,
+          (t) => html`${avant === t.id ? html`<div class="emplacement" aria-hidden="true"></div>` : nothing}
+            <div class="ligne-mobile">
+              <kf-carte .ctx=${ctx} .ticket=${t} .perso=${true}></kf-carte>
+              ${this._boutonRapide(t)}
+            </div>`,
+        )}
+        ${aLaFin ? html`<div class="emplacement" aria-hidden="true"></div>` : nothing}
+        ${liste.length === 0 ? html`<div class="vide">${textes.mobile.vide}</div>` : nothing}
+      </div>`;
+  }
+}
+
+definir("kf-mobile", KfMobile);

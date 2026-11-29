@@ -1,0 +1,250 @@
+import { html, nothing } from "lit";
+import { styleMap } from "lit/directives/style-map.js";
+import type { Ticket } from "../api/types.ts";
+import { definir } from "../definir.ts";
+import { peutDeplacer, peutPrendre, peutRendre, peutValider } from "../etat/droits.ts";
+import {
+  estEnRetard,
+  formaterDateCourte,
+  formaterEcheance,
+  formaterHorodatageCourt,
+} from "../etat/temps.ts";
+import { textes } from "../textes.ts";
+import { couleurSure } from "../theme.ts";
+import type { Contexte } from "./contexte.ts";
+import { ElementLeger } from "./element-leger.ts";
+import "./kf-avatar.ts";
+
+const ICONE_PAUSE = html`<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+  <rect x="2" y="1" width="3" height="10" rx="1" fill="currentColor"></rect>
+  <rect x="7" y="1" width="3" height="10" rx="1" fill="currentColor"></rect>
+</svg>`;
+
+const ICONE_CALENDRIER = html`<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+  <rect x="1.5" y="2.5" width="9" height="8" rx="1.5" stroke="currentColor" stroke-width="1.3" fill="none"></rect>
+  <path d="M1.5 5h9M4 1v3M8 1v3" stroke="currentColor" stroke-width="1.3"></path>
+</svg>`;
+
+const ICONE_ALERTE = html`<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+  <path d="M6 1l5 9H1z" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linejoin="round"></path>
+  <path d="M6 5v2.2M6 8.6v.1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"></path>
+</svg>`;
+
+/** Nombre d'avatars affichés avant « +N ». */
+export const AVATARS_MAX = 3;
+
+/** Carte de ticket (et variante idée), analyse CA10. */
+export class KfCarte extends ElementLeger {
+  static override properties = {
+    ctx: { attribute: false },
+    ticket: { attribute: false },
+    couloir: { type: String },
+    membreCouloir: { attribute: false },
+    perso: { type: Boolean },
+    prendre: { type: Boolean },
+    fixe: { type: Boolean },
+  };
+
+  declare ctx: Contexte;
+  declare ticket: Ticket;
+  /** Clé du couloir ("" sans couloirs). */
+  declare couloir: string;
+  /** Membre du couloir (vue par personne) : « avec X » pour les autres. */
+  declare membreCouloir: string | null;
+  /** Actions personnelles (« Je le rends »). */
+  declare perso: boolean;
+  /** Bloc « À prendre » : bouton « Je m'en occupe ». */
+  declare prendre: boolean;
+  /** Carte qui ne se glisse pas (bloc « À prendre »). */
+  declare fixe: boolean;
+
+  constructor() {
+    super();
+    this.couloir = "";
+    this.membreCouloir = null;
+    this.perso = false;
+    this.prendre = false;
+    this.fixe = false;
+  }
+
+  private _action(type: "prendre" | "rendre" | "valider" | "ecarter", e: Event): void {
+    e.stopPropagation();
+    this.ctx.action({ type, ticketId: this.ticket.id });
+  }
+
+  private _ouvrir(): void {
+    this.ctx.action({ type: "apercu", ticketId: this.ticket.id });
+  }
+
+  private _surClic(e: MouseEvent): void {
+    if ((e.target as HTMLElement).closest("button")) return;
+    // Une carte déplaçable reçoit son « clic » du contrôleur de glissement.
+    if (this.querySelector("[data-glisser]")) return;
+    this._ouvrir();
+  }
+
+  private _surTouche(e: KeyboardEvent): void {
+    if (e.target !== e.currentTarget) return;
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      this._ouvrir();
+    }
+  }
+
+  private _avatars() {
+    const { etat } = this.ctx;
+    const t = this.ticket;
+    if (t.assignes.length === 0) {
+      if (!t.groupe) return nothing;
+      const nom = etat.groupes.get(t.groupe)?.nom ?? t.groupe;
+      return html`<span class="groupe-a-prendre">${nom} · ${textes.carte.aPrendre}</span>`;
+    }
+    const visibles = t.assignes.slice(0, AVATARS_MAX);
+    const reste = t.assignes.length - visibles.length;
+    const noms = t.assignes.map((id) => etat.membres.get(id)?.prenom ?? "?").join(", ");
+    return html`<span class="avatars" title=${noms}>
+      ${visibles.map((id) => {
+        const m = etat.membres.get(id);
+        return m ? html`<kf-avatar .membre=${m} .taille=${28}></kf-avatar>` : nothing;
+      })}
+      ${reste > 0 ? html`<span class="plus">${textes.carte.plus(reste)}</span>` : nothing}
+      <span class="visuellement-cache">${noms}</span>
+    </span>`;
+  }
+
+  private _echeance() {
+    const t = this.ticket;
+    const { maintenant } = this.ctx;
+    if (t.statut === "fait") {
+      return t.fait_le
+        ? html`<span class="echeance">${textes.carte.faitLe(formaterHorodatageCourt(t.fait_le))}</span>`
+        : nothing;
+    }
+    if (!t.echeance) return nothing;
+    if (estEnRetard(t, maintenant)) {
+      const quand = `${formaterDateCourte(t.echeance.date)}${t.echeance.heure ? ` à ${t.echeance.heure}` : ""}`;
+      return html`<span class="echeance en-retard">${ICONE_ALERTE}${textes.carte.enRetard} · ${quand}</span>`;
+    }
+    return html`<span class="echeance">${ICONE_CALENDRIER}${formaterEcheance(t.echeance, maintenant)}</span>`;
+  }
+
+  override render() {
+    const { etat, acteur, actif, enEnvoi, glisse } = this.ctx;
+    const t = this.ticket;
+    const projet = etat.projets.get(t.projet);
+    const envoi = enEnvoi.has(t.id);
+    const deplacable =
+      !this.fixe && actif && !envoi && !glisse && peutDeplacer(acteur, t, t.statut);
+    const idee = t.statut === "idee";
+    const classes = [
+      "carte",
+      idee ? "idee" : "",
+      t.statut === "fait" ? "faite" : "",
+      envoi ? "envoi" : "",
+      glisse?.ticketId === t.id ? "source" : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    const auteur = t.cree_par ? etat.membres.get(t.cree_par) : undefined;
+    const autres =
+      this.membreCouloir !== null
+        ? t.assignes
+            .filter((id) => id !== this.membreCouloir)
+            .map((id) => etat.membres.get(id)?.prenom)
+            .filter((p): p is string => Boolean(p))
+        : [];
+    const desactive = !actif || envoi;
+    const ecran = acteur.ecranPartage;
+    const valider = idee && peutValider(acteur, t);
+    const rendre = this.perso && peutRendre(acteur, t);
+    const prendre = this.prendre && peutPrendre(acteur, t, etat);
+    const avatars = idee && t.assignes.length === 0 ? nothing : this._avatars();
+    const echeance = this._echeance();
+    const pied = avatars === nothing && echeance === nothing ? null : html`${avatars} ${echeance}`;
+    return html`<article
+      class=${classes}
+      tabindex="0"
+      data-carte
+      data-ticket=${t.id}
+      data-couloir=${this.couloir}
+      ?data-glisser=${deplacable}
+      aria-busy=${envoi ? "true" : "false"}
+      @click=${this._surClic}
+      @keydown=${this._surTouche}
+    >
+      <span class="ligne-projet">
+        <span class="pastille" style=${styleMap({ background: couleurSure(projet?.couleur) })}></span>
+        ${projet?.nom ?? textes.carte.projetInconnu}
+        ${t.priorite === "haute"
+          ? html`<span class="prioritaire">${textes.carte.prioritaire}</span>`
+          : nothing}
+      </span>
+      <span class="titre">${t.titre}</span>
+      ${t.statut === "en_attente" && t.attente
+        ? html`<span class="attente"
+            >${ICONE_PAUSE}<span
+              >${t.attente.motif}${t.attente.relance_le
+                ? ` · ${textes.carte.relance(formaterDateCourte(t.attente.relance_le))}`
+                : ""}</span
+            ></span
+          >`
+        : nothing}
+      ${idee
+        ? html`<span class="mention">
+            ${auteur
+              ? html`<kf-avatar .membre=${auteur} .taille=${24}></kf-avatar>
+                  ${textes.carte.proposeePar(auteur.prenom)}`
+              : textes.carte.ideeProposee}
+          </span>`
+        : nothing}
+      ${pied ? html`<span class="pied">${pied}</span>` : nothing}
+      ${autres.length
+        ? html`<span class="mention">${textes.carte.avec(autres.join(", "))}</span>`
+        : nothing}
+      ${valider || rendre || prendre
+        ? html`<span class="actions-carte">
+            ${valider
+              ? html`<button
+                    type="button"
+                    class="bouton succes petit"
+                    ?disabled=${desactive}
+                    @click=${(e: Event) => this._action("valider", e)}
+                  >
+                    ${textes.actions.valider}
+                  </button>
+                  <button
+                    type="button"
+                    class="bouton petit"
+                    ?disabled=${desactive}
+                    @click=${(e: Event) => this._action("ecarter", e)}
+                  >
+                    ${textes.actions.ecarter}
+                  </button>`
+              : nothing}
+            ${rendre
+              ? html`<button
+                  type="button"
+                  class="bouton petit"
+                  ?disabled=${desactive}
+                  @click=${(e: Event) => this._action("rendre", e)}
+                >
+                  ${ecran ? textes.actions.rendreEcran : textes.actions.rendre}
+                </button>`
+              : nothing}
+            ${prendre
+              ? html`<button
+                  type="button"
+                  class="bouton primaire petit"
+                  ?disabled=${desactive}
+                  @click=${(e: Event) => this._action("prendre", e)}
+                >
+                  ${ecran ? textes.actions.prendreEcran : textes.actions.prendre}
+                </button>`
+              : nothing}
+          </span>`
+        : nothing}
+    </article>`;
+  }
+}
+
+definir("kf-carte", KfCarte);

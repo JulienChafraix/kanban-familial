@@ -2,8 +2,9 @@
 
 - P1-a : chargement du stockage dans un KanbanManager.
 - P1-b : droits parents/enfants et API WebSocket (``websocket.py``).
+- P1-c : panneau « Kanban » de la barre latérale (``panneau.py``).
 
-Le panneau, les entités et les actions viendront dans les lots suivants.
+Les entités et les actions viendront dans les lots suivants.
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ from homeassistant.exceptions import ConfigEntryError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
-from . import websocket
+from . import panneau, websocket
 from .const import DOMAIN
 from .exceptions import KanbanError
 from .manager import KanbanManager
@@ -31,11 +32,13 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Enregistre les commandes WebSocket, une fois pour toutes.
+    """Enregistre les commandes WebSocket et les fichiers du panneau.
 
-    Sans entrée chargée, elles répondent ``not_loaded``.
+    Une fois pour toutes : sans entrée chargée, les commandes répondent
+    ``not_loaded``, et une route statique ne se retire pas.
     """
     websocket.async_enregistrer_commandes(hass)
+    await panneau.async_enregistrer_statiques(hass)
     return True
 
 
@@ -51,6 +54,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: KanbanConfigEntry) -> bo
             f"Impossible de charger les données du Kanban familial : {err}"
         ) from err
     entry.runtime_data = manager
+    # Le panneau n'existe que si l'intégration est chargée.
+    await panneau.async_enregistrer_panneau(hass)
     return True
 
 
@@ -71,7 +76,10 @@ async def async_unload_entry(hass: HomeAssistant, entry: KanbanConfigEntry) -> b
     disque divergeraient. HA ne recharge pas une entrée dans cet état ; il
     faut redémarrer Home Assistant. Les abonnés ont déjà reçu ``fin`` et les
     écouteurs sont retirés (``fermer`` passe avant l'attente).
+
+    Le panneau est retiré en premier.
     """
+    panneau.retirer_panneau(hass)
     entry.runtime_data.fermer()
     restantes = await entry.runtime_data.async_attendre_sauvegardes()
     if restantes:

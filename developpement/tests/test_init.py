@@ -29,18 +29,20 @@ MANIFESTE = (
 
 
 def test_manifeste() -> None:
-    """CA1 : clés obligatoires, valeurs attendues et ordre exigé par hassfest."""
+    """CA1 (P1-a), CA4 (P1-c) : clés obligatoires, valeurs attendues et ordre exigé par hassfest."""
     manifeste = json.loads(MANIFESTE.read_text(encoding="utf-8"))
     attendu = {
         "domain": "kanban_familial",
         "name": "Kanban familial",
+        "after_dependencies": ["frontend", "panel_custom"],
         "config_flow": True,
-        "dependencies": [],
+        # P1-c : hass.http sert le bundle du panneau (fichiers statiques).
+        "dependencies": ["http"],
         "integration_type": "service",
         "iot_class": "local_push",
         "requirements": [],
         "single_config_entry": True,
-        "version": "0.2.0",
+        "version": "0.3.0",
     }
     for cle, valeur in attendu.items():
         assert manifeste[cle] == valeur, cle

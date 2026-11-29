@@ -1,0 +1,44 @@
+/**
+ * Contexte partagé par les composants du panneau.
+ *
+ * La racine calcule une fois par rendu l'état affiché (surcouches comprises),
+ * l'acteur et les permissions, et le transmet à chaque composant. Les
+ * composants n'appellent jamais le serveur : ils remontent des actions.
+ */
+import type { Statut } from "../api/types.ts";
+import type { Acteur } from "../etat/droits.ts";
+import type { EtatTableau } from "../etat/tableau.ts";
+import type { Vue } from "../etat/vues.ts";
+
+export type ActionPanneau =
+  | { type: "apercu"; ticketId: string }
+  | { type: "prendre"; ticketId: string }
+  | { type: "rendre"; ticketId: string }
+  | { type: "valider"; ticketId: string }
+  | { type: "ecarter"; ticketId: string }
+  /** « Déplacer vers… », « Go », « Fini » : en fin de la colonne cible. */
+  | { type: "deplacer"; ticketId: string; statut: Statut }
+  | { type: "vue"; vue: Vue }
+  | { type: "onglet-mobile"; statut: Statut };
+
+export interface EtatGlisse {
+  ticketId: string;
+  couloir: string;
+  zonesInterdites: ReadonlySet<string>;
+  cible: { zoneId: string; index: number } | null;
+}
+
+export interface Contexte {
+  /** État affiché : état serveur et surcouches des déplacements en cours. */
+  etat: EtatTableau;
+  acteur: Acteur;
+  /** Écritures permises : connecté, protocole connu, pas en lecture seule. */
+  actif: boolean;
+  maintenant: Date;
+  /** Tickets dont une commande attend sa réponse. */
+  enEnvoi: ReadonlySet<string>;
+  glisse: EtatGlisse | null;
+  /** Disposition téléphone. */
+  etroit: boolean;
+  action(action: ActionPanneau): void;
+}

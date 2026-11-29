@@ -1,0 +1,897 @@
+/**
+ * Panneau « Kanban » de la barre latérale de Home Assistant (lot P1-c).
+ *
+ * HA passe au panneau hass, narrow, route et panel (« Creating custom
+ * panels »). Le panneau n'utilise que hass.connection : il s'abonne à
+ * kanban_familial/subscribe et envoie les commandes de P1-b. Le panneau
+ * masque, l'intégration refuse.
+ */
+import { html, LitElement, nothing } from "lit";
+import type { EtatClient, ObservateurClient } from "./api/client.ts";
+import { ClientKanban } from "./api/client.ts";
+import type { Connexion, Horloge } from "./api/connexion.ts";
+import { HORLOGE_REELLE } from "./api/connexion.ts";
+import type { MessageErreur } from "./api/erreurs.ts";
+import type { Attente, Changement, Instantane, Moi, Statut, Ticket } from "./api/types.ts";
+import type { ActionPanneau, Contexte, EtatGlisse } from "./composants/contexte.ts";
+import type { ChoixVue } from "./composants/kf-entete.ts";
+import type { Notification } from "./composants/kf-notifications.ts";
+import { DUREE_NOTIFICATION_MS } from "./composants/kf-notifications.ts";
+import "./composants/kf-apercu.ts";
+import "./composants/kf-barre-filtres.ts";
+import "./composants/kf-confirmation.ts";
+import "./composants/kf-dialogue-attente.ts";
+import "./composants/kf-entete.ts";
+import "./composants/kf-menu-vues.ts";
+import "./composants/kf-mobile.ts";
+import "./composants/kf-notifications.ts";
+import "./composants/kf-qui-es-tu.ts";
+import "./composants/kf-tableau.ts";
+import "./composants/kf-vue-personne.ts";
+import "./composants/kf-vue-projet.ts";
+import { definir } from "./definir.ts";
+import { appliquerSurcouches, GestionDeplacements } from "./etat/deplacements.ts";
+import type { Acteur } from "./etat/droits.ts";
+import {
+  acteurEffectif,
+  lectureSeule,
+  limiteAtteinte,
+  peutDeplacer,
+} from "./etat/droits.ts";
+import { EcranPartage } from "./etat/ecran-partage.ts";
+import { calculerOrdre } from "./etat/ordre.ts";
+import type { EtatTableau } from "./etat/tableau.ts";
+import {
+  appliquerChangements,
+  appliquerTicket,
+  comparerTickets,
+  depuisInstantane,
+  remplacerMoi,
+} from "./etat/tableau.ts";
+import { dateLocaleISO, RAFRAICHISSEMENT_MS } from "./etat/temps.ts";
+import type { VueEnregistree } from "./etat/vues-enregistrees.ts";
+import {
+  creerVue,
+  ouvrirVue,
+  StockageVues,
+  verifierNouvelleVue,
+} from "./etat/vues-enregistrees.ts";
+import type { Bandeau, Vue } from "./etat/vues.ts";
+import {
+  couloirsParPersonne,
+  couloirsParProjet,
+  filtrer,
+  groupeEnfants,
+  groupesFiltres,
+  libelleCompteur,
+  projetsActifs,
+  selection,
+  ticketsVisibles,
+  vueDeDepart,
+  vueGlobale,
+  vueGroupe,
+  vueMesTaches,
+  vueProjet,
+} from "./etat/vues.ts";
+import type { Cible } from "./glisser/cible.ts";
+import type { DescriptionZone } from "./glisser/controleur.ts";
+import { ControleurGlisser } from "./glisser/controleur.ts";
+import { textes } from "./textes.ts";
+import { styles } from "./theme.ts";
+
+/** Seul protocole connu de ce panneau (champ protocole de l'instantané). */
+export const PROTOCOLE = 1;
+
+/** Largeur sous laquelle on passe à la disposition téléphone. */
+export const LARGEUR_ETROITE_PX = 700;
+
+/** Objet hass passé par HA (seuls les champs utilisés). */
+export interface Hass {
+  connection: Connexion;
+  user?: { id: string; name?: string; is_admin?: boolean };
+  language?: string;
+}
+
+export interface PanneauHA {
+  config?: { version?: string };
+}
+
+/** Empreinte du module chargé (paramètre v de son URL). */
+export function lireVersionModule(url: string): string | null {
+  try {
+    return new URL(url).searchParams.get("v");
+  } catch {
+    return null;
+  }
+}
+
+const VERSION_MODULE = lireVersionModule(import.meta.url);
+
+function stockageLocal(): Storage | null {
+  try {
+    return typeof localStorage === "undefined" ? null : localStorage;
+  } catch {
+    return null;
+  }
+}
+
+interface DemandeAttente {
+  /** Ticket tel qu'il était à l'ouverture : sa version est envoyée (CL5). */
+  ticket: Ticket;
+  statut: Statut;
+  ordre?: number;
+}
+
+export class KanbanFamilialPanel extends LitElement {
+  static override styles = styles;
+
+  static override properties = {
+    narrow: { type: Boolean },
+    panel: { attribute: false },
+    route: { attribute: false },
+    _etat: { state: true },
+    _etatClient: { state: true },
+    _vue: { state: true },
+    _bandeau: { state: true },
+    _courante: { state: true },
+    _notifications: { state: true },
+    _apercu: { state: true },
+    _attente: { state: true },
+    _confirmation: { state: true },
+    _menuVues: { state: true },
+    _vuesEnregistrees: { state: true },
+    _enfant: { state: true },
+    _maintenant: { state: true },
+    _onglet: { state: true },
+    _glisse: { state: true },
+    _largeurEtroite: { state: true },
+  };
+
+  declare narrow: boolean;
+  declare panel: PanneauHA | undefined;
+  declare route: unknown;
+  declare _etat: EtatTableau | null;
+  declare _etatClient: EtatClient;
+  declare _vue: Vue | null;
+  declare _bandeau: Bandeau;
+  declare _courante: string | null;
+  declare _notifications: Notification[];
+  declare _apercu: string | null;
+  declare _attente: DemandeAttente | null;
+  declare _confirmation: Ticket | null;
+  declare _menuVues: boolean;
+  declare _vuesEnregistrees: VueEnregistree[];
+  declare _enfant: string | null;
+  declare _maintenant: Date;
+  declare _onglet: Statut;
+  declare _glisse: EtatGlisse | null;
+  declare _largeurEtroite: boolean;
+
+  /** Empreinte du module chargé (injectable pour les tests). */
+  versionModule: string | null = VERSION_MODULE;
+  /** Minuteries (injectables pour les tests). */
+  horloge: Horloge = HORLOGE_REELLE;
+
+  private _hass: Hass | undefined;
+  private _connexion: Connexion | null = null;
+  private _client: ClientKanban | null = null;
+  private _stockage: StockageVues | null = null;
+  /** Lecture des vues en cours : une écriture l'attend. */
+  private _chargementVues: Promise<void> = Promise.resolve();
+  private _intervalle: ReturnType<typeof setInterval> | null = null;
+  private _observateurTaille: ResizeObserver | null = null;
+  private _numeroNotification = 0;
+  /** Minuteries de fermeture des messages, par numéro. */
+  private readonly _minuteriesNotifications = new Map<number, unknown>();
+  private readonly _ecran: EcranPartage;
+  private readonly _deplacements: GestionDeplacements;
+  private readonly _glisser: ControleurGlisser;
+
+  constructor() {
+    super();
+    // hass affecté avant la définition de l'élément : propriété propre à reprendre.
+    if (Object.prototype.hasOwnProperty.call(this, "hass")) {
+      const hass = (this as unknown as { hass: Hass | undefined }).hass;
+      delete (this as unknown as { hass?: Hass }).hass;
+      this._hass = hass;
+    }
+    this.narrow = false;
+    this.panel = undefined;
+    this.route = undefined;
+    this._etat = null;
+    this._etatClient = "arrete";
+    this._vue = null;
+    this._bandeau = null;
+    this._courante = null;
+    this._notifications = [];
+    this._apercu = null;
+    this._attente = null;
+    this._confirmation = null;
+    this._menuVues = false;
+    this._vuesEnregistrees = [];
+    this._enfant = null;
+    this._maintenant = new Date();
+    this._onglet = "en_cours";
+    this._glisse = null;
+    this._largeurEtroite = false;
+    this._ecran = new EcranPartage(() => this._retourSelecteur(), {
+      setTimeout: (f, ms) => this.horloge.setTimeout(f, ms),
+      clearTimeout: (p) => this.horloge.clearTimeout(p),
+    });
+    this._deplacements = new GestionDeplacements(
+      (d) => this._exigerClient().deplacer(d.ticket, d.statut, d.ordre, d.attente),
+      (m) => this.notifier(m),
+      () => this.requestUpdate(),
+    );
+    this._glisser = new ControleurGlisser(this, {
+      racine: () => this.renderRoot as ParentNode,
+      autorisee: (id, zone) => this._zoneAutorisee(id, zone),
+      surDebut: (ticketId, couloir, interdites) => {
+        this._glisse = { ticketId, couloir, zonesInterdites: new Set(interdites), cible: null };
+      },
+      surSurvol: (cible) => {
+        const g = this._glisse;
+        // Pas de nouveau rendu tant que la cible ne change pas.
+        if (!g || (g.cible?.zoneId === cible?.zoneId && g.cible?.index === cible?.index)) return;
+        this._glisse = { ...g, cible };
+      },
+      surDepot: (id, cible) => this._deposer(id, cible),
+      surFin: () => {
+        this._glisse = null;
+      },
+      surClic: (id) => {
+        this._apercu = id;
+      },
+    });
+  }
+
+  // ------------------------------------------------------------------
+  // Propriétés de HA
+
+  get hass(): Hass | undefined {
+    return this._hass;
+  }
+
+  /**
+   * HA réaffecte hass à chaque changement d'état de la maison : aucun rendu
+   * ici. Seule une nouvelle connexion relance le client (CL1).
+   */
+  set hass(hass: Hass | undefined) {
+    this._hass = hass;
+    const connexion = hass?.connection ?? null;
+    if (connexion !== this._connexion && this.isConnected) this._demarrerClient();
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this._demarrerClient();
+    this._intervalle = setInterval(() => {
+      this._maintenant = new Date();
+    }, RAFRAICHISSEMENT_MS);
+    for (const type of ["pointerdown", "keydown", "wheel", "touchstart"]) {
+      this.addEventListener(type, this._surActivite, { passive: true, capture: true });
+    }
+    if (typeof ResizeObserver !== "undefined") {
+      this._observateurTaille = new ResizeObserver((entrees) => {
+        const largeur = entrees[0]?.contentRect.width ?? 0;
+        if (largeur > 0) this._largeurEtroite = largeur < LARGEUR_ETROITE_PX;
+      });
+      this._observateurTaille.observe(this);
+    }
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this._arreterClient();
+    // Panneau détaché : la tablette revient à « personne » (pas d'au_nom_de
+    // hérité au rattachement), et le délai d'inactivité est coupé.
+    this._ecran.oublier();
+    this._ecran.arreter();
+    this._fermerNotifications();
+    if (this._intervalle !== null) clearInterval(this._intervalle);
+    this._intervalle = null;
+    for (const type of ["pointerdown", "keydown", "wheel", "touchstart"]) {
+      this.removeEventListener(type, this._surActivite, { capture: true });
+    }
+    this._observateurTaille?.disconnect();
+    this._observateurTaille = null;
+  }
+
+  private readonly _surActivite = (): void => {
+    this._ecran.activite();
+  };
+
+  // ------------------------------------------------------------------
+  // Client WebSocket
+
+  private _exigerClient(): ClientKanban {
+    if (!this._client) throw { code: 3, message: textes.erreurs.connexionPerdue };
+    return this._client;
+  }
+
+  private _arreterClient(): void {
+    this._connexion?.removeEventListener("ready", this._surPret);
+    this._client?.arreter();
+    this._client = null;
+    this._connexion = null;
+  }
+
+  private _demarrerClient(): void {
+    const connexion = this._hass?.connection ?? null;
+    if (connexion === this._connexion && this._client) return;
+    this._arreterClient();
+    if (!connexion) return;
+    this._connexion = connexion;
+    const observateur: ObservateurClient = {
+      surEtat: (etat) => this._surEtatClient(etat),
+      surInstantane: (i) => this._surInstantane(i),
+      surChangements: (c) => this._surChangements(c),
+      surMoi: (moi) => this._surMoi(moi),
+      surTicket: (t) => this._majEtat(appliquerTicket(this._exigerEtat(), t)),
+    };
+    this._client = new ClientKanban(connexion, observateur, this.horloge);
+    this._client.auNomDe = this._enfant;
+    this._client.demarrer();
+    this._stockage = new StockageVues(connexion, stockageLocal(), this.horloge);
+    connexion.addEventListener("ready", this._surPret);
+    this._chargerVues();
+  }
+
+  /** Reconnexion : les vues sont relues (elles ont pu changer, ou n'avoir pas été lues). */
+  private readonly _surPret = (): void => {
+    this._chargerVues();
+  };
+
+  private _chargerVues(): void {
+    const stockage = this._stockage;
+    if (!stockage) return;
+    this._chargementVues = this._chargementVues.then(async () => {
+      const vues = await stockage.charger();
+      // Lecture en échec passager (null) : la liste affichée est gardée.
+      if (this._stockage === stockage && vues) this._vuesEnregistrees = vues;
+    });
+  }
+
+  /** Vrai quand la liste des vues est lue : sinon, aucune écriture. */
+  private async _vuesPretes(): Promise<boolean> {
+    await this._chargementVues;
+    if (this._stockage && !this._stockage.charge) {
+      this._chargerVues();
+      await this._chargementVues;
+    }
+    return this._stockage?.charge ?? false;
+  }
+
+  private _exigerEtat(): EtatTableau {
+    if (!this._etat) throw new Error("état absent");
+    return this._etat;
+  }
+
+  private _surEtatClient(etat: EtatClient): void {
+    this._etatClient = etat;
+    if (etat === "deconnecte" || etat === "indisponible" || etat === "session_expiree") {
+      // Les cartes reviennent à l'état connu ; rien ne s'envoie hors ligne.
+      this._deplacements.annulerSurcouches();
+      this._glisser.annuler();
+      this._attente = null;
+      this._confirmation = null;
+    }
+  }
+
+  private _surInstantane(instantane: Instantane): void {
+    const premier = this._etat === null;
+    const etat = depuisInstantane(instantane);
+    if (premier || this._vue === null) {
+      const depart = vueDeDepart(etat.moi, etat);
+      this._vue = depart.vue;
+      this._bandeau = depart.bandeau;
+    }
+    this._majEtat(etat);
+  }
+
+  private _surChangements(changements: Changement[]): void {
+    if (!this._etat) return;
+    this._majEtat(appliquerChangements(this._etat, changements));
+  }
+
+  private _surMoi(moi: Moi): void {
+    if (!this._etat) return;
+    this._majEtat(remplacerMoi(this._etat, moi));
+  }
+
+  /** Nouvel état : contrôles de l'écran partagé, du glissement et des dialogues. */
+  private _majEtat(etat: EtatTableau): void {
+    const ancien = this._etat;
+    this._etat = etat;
+    if (
+      ancien &&
+      (ancien.moi.profil !== etat.moi.profil || ancien.moi.membre_id !== etat.moi.membre_id)
+    ) {
+      // Liaison changée : la disponibilité de « Mes tâches » (bandeau) est
+      // recalculée, la vue courante de l'utilisateur est gardée.
+      this._bandeau = vueDeDepart(etat.moi, etat).bandeau;
+    }
+    if (etat.moi.profil === "ecran") this._ecran.verifier(etat);
+    else if (this._enfant) this._ecran.oublier();
+    const glisse = this._glisse;
+    if (glisse && ancien) {
+      const avant = ancien.tickets.get(glisse.ticketId);
+      const apres = etat.tickets.get(glisse.ticketId);
+      if (!apres || (avant && apres.version !== avant.version)) {
+        this._glisser.annuler();
+        this._glisse = null;
+        this.notifier({ titre: textes.erreurs.conflitVersion, texte: textes.erreurs.glissementAnnule });
+      }
+    }
+    if (this._apercu && !etat.tickets.has(this._apercu)) {
+      this._apercu = null;
+      this.notifier({ titre: textes.erreurs.introuvable, texte: textes.apercu.disparu });
+    }
+    if (this._attente && !etat.tickets.has(this._attente.ticket.id)) this._attente = null;
+    if (this._confirmation && !etat.tickets.has(this._confirmation.id)) this._confirmation = null;
+  }
+
+  // ------------------------------------------------------------------
+  // Messages
+
+  notifier(message: MessageErreur): void {
+    const id = ++this._numeroNotification;
+    this._notifications = [...this._notifications, { id, ...message }];
+    this._minuteriesNotifications.set(
+      id,
+      this.horloge.setTimeout(() => this._fermerNotification(id), DUREE_NOTIFICATION_MS),
+    );
+  }
+
+  private _fermerNotification(id: number): void {
+    const minuterie = this._minuteriesNotifications.get(id);
+    if (minuterie !== undefined) this.horloge.clearTimeout(minuterie);
+    this._minuteriesNotifications.delete(id);
+    this._notifications = this._notifications.filter((n) => n.id !== id);
+  }
+
+  /** Tous les messages se ferment, minuteries comprises. */
+  private _fermerNotifications(): void {
+    for (const minuterie of this._minuteriesNotifications.values()) {
+      this.horloge.clearTimeout(minuterie);
+    }
+    this._minuteriesNotifications.clear();
+    if (this._notifications.length) this._notifications = [];
+  }
+
+  // ------------------------------------------------------------------
+  // Écran partagé
+
+  private _choisirEnfant(id: string): void {
+    this._ecran.choisir(id);
+    this._enfant = id;
+    if (this._client) this._client.auNomDe = id;
+    const etat = this._etat;
+    this._vue = vueGroupe(etat ? (groupeEnfants(etat)?.id ?? null) : null);
+    this._courante = null;
+  }
+
+  /** Délai écoulé, « Ce n'est pas moi » ou enfant disparu : tout se ferme sans envoi. */
+  private _retourSelecteur(): void {
+    this._enfant = null;
+    if (this._client) this._client.auNomDe = null;
+    this._glisser.annuler();
+    this._glisse = null;
+    this._apercu = null;
+    this._attente = null;
+    this._confirmation = null;
+    this._menuVues = false;
+    // Les messages de l'enfant précédent ne restent pas à l'écran.
+    this._fermerNotifications();
+  }
+
+  // ------------------------------------------------------------------
+  // Calculs d'affichage
+
+  private _etroit(): boolean {
+    return this.narrow || this._largeurEtroite;
+  }
+
+  private _acteur(etat: EtatTableau): Acteur {
+    return acteurEffectif(etat.moi, this._enfant);
+  }
+
+  private _actif(etat: EtatTableau, acteur: Acteur): boolean {
+    return this._etatClient === "abonne" && etat.protocole === PROTOCOLE && !lectureSeule(acteur);
+  }
+
+  private _contexte(etat: EtatTableau): Contexte {
+    const acteur = this._acteur(etat);
+    return {
+      etat: { ...etat, tickets: appliquerSurcouches(etat.tickets, this._deplacements.surcouches) },
+      acteur,
+      actif: this._actif(etat, acteur),
+      maintenant: this._maintenant,
+      enEnvoi: this._deplacements.enEnvoi,
+      glisse: this._glisse,
+      etroit: this._etroit(),
+      action: (a) => this._agir(a),
+    };
+  }
+
+  // ------------------------------------------------------------------
+  // Actions
+
+  private _ticketServeur(id: string): Ticket | undefined {
+    return this._etat?.tickets.get(id);
+  }
+
+  private _agir(action: ActionPanneau): void {
+    switch (action.type) {
+      case "apercu":
+        this._apercu = action.ticketId;
+        return;
+      case "vue":
+        this._vue = action.vue;
+        this._courante = null;
+        return;
+      case "onglet-mobile":
+        this._onglet = action.statut;
+        return;
+    }
+    const t = this._ticketServeur(action.ticketId);
+    if (!t || !this._client) return;
+    const client = this._client;
+    switch (action.type) {
+      case "prendre":
+        void this._deplacements.action(t.id, () => client.prendre(t));
+        return;
+      case "rendre":
+        void this._deplacements.action(t.id, () => client.rendre(t));
+        return;
+      case "valider":
+        void this._deplacements.action(t.id, () => client.valider(t));
+        return;
+      case "ecarter":
+        this._confirmation = t;
+        return;
+      case "deplacer":
+        this._demanderDeplacement(t, action.statut, undefined);
+        return;
+    }
+  }
+
+  private _demanderDeplacement(t: Ticket, statut: Statut, ordre: number | undefined): void {
+    if (statut === "en_attente" && t.statut !== "en_attente") {
+      this._attente = { ticket: t, statut, ordre };
+      return;
+    }
+    void this._deplacements.deplacer({ ticket: t, statut, ordre });
+  }
+
+  private _validerAttente(attente: Attente): void {
+    const demande = this._attente;
+    this._attente = null;
+    if (!demande) return;
+    void this._deplacements.deplacer({ ...demande, attente });
+  }
+
+  private _confirmerEcart(): void {
+    const t = this._confirmation;
+    this._confirmation = null;
+    const client = this._client;
+    if (!t || !client) return;
+    void this._deplacements.action(t.id, () => client.ecarter(t));
+  }
+
+  private _zoneAutorisee(ticketId: string, zone: DescriptionZone): boolean {
+    const etat = this._etat;
+    const t = this._ticketServeur(ticketId);
+    if (!etat || !t) return false;
+    const acteur = this._acteur(etat);
+    if (!this._actif(etat, acteur)) return false;
+    if (zone.statut === t.statut) return peutDeplacer(acteur, t, t.statut);
+    return (
+      peutDeplacer(acteur, t, zone.statut) && !limiteAtteinte(acteur, t, zone.statut, etat)
+    );
+  }
+
+  /** Dépôt d'une carte (glisser-déposer). Exposé pour les tests. */
+  _deposer(ticketId: string, cible: Cible | null): void {
+    const etat = this._etat;
+    const t = this._ticketServeur(ticketId);
+    if (!cible || !etat || !t) return;
+    const affiches = appliquerSurcouches(etat.tickets, this._deplacements.surcouches);
+    const statut = cible.zone.statut;
+    let voisins: Ticket[];
+    let index = cible.index;
+    if (cible.zone.onglet) {
+      // Onglet du téléphone : en fin de cette colonne.
+      if (statut !== t.statut) {
+        this._demanderDeplacement(t, statut, undefined);
+        return;
+      }
+      voisins = this._ticketsColonneAffichee(statut).filter((x) => x.id !== t.id);
+      index = voisins.length;
+    } else {
+      voisins = cible.zone.cartes
+        .map((c) => affiches.get(c.id))
+        .filter((x): x is Ticket => x !== undefined && x.id !== t.id);
+    }
+    if (statut === t.statut) {
+      // Même place : rien n'est envoyé.
+      const place = voisins.filter((x) => comparerTickets(x, t) < 0).length;
+      if (place === index) return;
+    }
+    const ordre = calculerOrdre(
+      voisins.map((x) => x.ordre),
+      index,
+    );
+    this._demanderDeplacement(t, statut, ordre);
+  }
+
+  private _ticketsColonneAffichee(statut: Statut): Ticket[] {
+    const etat = this._etat;
+    const vue = this._vue;
+    if (!etat || !vue) return [];
+    const affiche = { ...etat, tickets: appliquerSurcouches(etat.tickets, this._deplacements.surcouches) };
+    return filtrer(affiche, vue, this._maintenant)
+      .filter((x) => x.statut === statut)
+      .sort(comparerTickets);
+  }
+
+  // ------------------------------------------------------------------
+  // Vues
+
+  private _choisirOnglet(choix: ChoixVue): void {
+    const etat = this._etat;
+    if (!etat) return;
+    const acteur = this._acteur(etat);
+    if (choix.startsWith("enr:")) {
+      this._ouvrirVueEnregistree(choix.slice(4));
+      return;
+    }
+    let vue: Vue;
+    if (choix === "globale") vue = vueGlobale();
+    else if (choix === "projet") vue = vueProjet(projetsActifs(etat)[0]?.id ?? null);
+    else if (choix === "mes-taches" && acteur.membreId) vue = vueMesTaches(acteur.membreId);
+    else if (acteur.membreId && !acteur.ecranPartage) vue = vueMesTaches(acteur.membreId);
+    else vue = vueGroupe(groupeEnfants(etat)?.id ?? groupesFiltres(etat)[0]?.id ?? null);
+    this._vue = vue;
+    this._courante = null;
+  }
+
+  private _ouvrirVueEnregistree(id: string): void {
+    const etat = this._etat;
+    const v = this._vuesEnregistrees.find((x) => x.id === id);
+    if (!etat || !v) return;
+    this._vue = ouvrirVue(v, etat);
+    if (this._vue.type === "projet" && !this._vue.projets) {
+      this._vue = { ...this._vue, projets: projetsActifs(etat)[0] ? [projetsActifs(etat)[0].id] : null };
+    }
+    this._courante = id;
+    this._menuVues = false;
+  }
+
+  /**
+   * Modifie la liste une fois lue : le calcul part de la liste du serveur,
+   * jamais d'une liste vide parce que la lecture n'est pas finie.
+   */
+  /**
+   * Écrit la liste modifiée. En cas d'échec, la liste d'avant revient (si
+   * rien ne l'a changée entre-temps) et le message est renvoyé au menu, qui
+   * l'affiche : un message du panneau resterait caché derrière le dialogue
+   * modal. Il n'est notifié que si le menu a été fermé entre-temps.
+   */
+  private async _sauverVues(
+    calcul: (vues: VueEnregistree[]) => VueEnregistree[],
+  ): Promise<string | null> {
+    const stockage = this._stockage;
+    let ok = false;
+    if ((await this._vuesPretes()) && stockage && this._stockage === stockage) {
+      const precedente = this._vuesEnregistrees;
+      const vues = calcul(precedente);
+      this._vuesEnregistrees = vues;
+      ok = await stockage.enregistrer(vues);
+      if (!ok && this._vuesEnregistrees === vues) this._vuesEnregistrees = precedente;
+    }
+    if (ok) return null;
+    if (!this._menuVues) this.notifier({ titre: textes.erreurs.erreur, texte: textes.vues.nonEnregistree });
+    return textes.vues.nonEnregistree;
+  }
+
+  private async _enregistrerVue(nom: string): Promise<string | null> {
+    const actuelle = this._vue;
+    if (!actuelle) return null;
+    if (!(await this._vuesPretes())) return textes.vues.nonEnregistree;
+    const erreur = verifierNouvelleVue(nom, this._vuesEnregistrees);
+    if (erreur) return erreur;
+    const vue = creerVue(nom, actuelle);
+    const echec = await this._sauverVues((vues) => [...vues, vue]);
+    if (!echec) this._courante = vue.id;
+    return echec;
+  }
+
+  private _epinglerVue(id: string): Promise<string | null> {
+    return this._sauverVues((vues) =>
+      vues.map((v) => (v.id === id ? { ...v, epinglee: !v.epinglee } : v)),
+    );
+  }
+
+  private async _supprimerVue(id: string): Promise<string | null> {
+    const echec = await this._sauverVues((vues) => vues.filter((v) => v.id !== id));
+    if (!echec && this._courante === id) this._courante = null;
+    return echec;
+  }
+
+  // ------------------------------------------------------------------
+  // Rendu
+
+  private _bandeaux(etat: EtatTableau, acteur: Acteur) {
+    const version = this.panel?.config?.version;
+    return html`${version && this.versionModule && version !== this.versionModule
+      ? html`<div class="bandeau alerte" role="status">
+          ${textes.bandeaux.nouvelleVersion}
+          <button type="button" class="bouton primaire" @click=${() => location.reload()}>
+            ${textes.bandeaux.recharger}
+          </button>
+        </div>`
+      : nothing}
+    ${etat.protocole !== PROTOCOLE
+      ? html`<div class="bandeau erreur" role="status">${textes.bandeaux.protocole}</div>`
+      : nothing}
+    ${acteur.profil === "lecteur"
+      ? html`<div class="bandeau" role="status">${textes.bandeaux.lectureSeule}</div>`
+      : nothing}
+    ${this._bandeau === "sans_membre" && acteur.profil === "parent" && !acteur.membreId
+      ? html`<div class="bandeau" role="status">${textes.bandeaux.sansMembre}</div>`
+      : nothing}`;
+  }
+
+  private _vueGlobale(ctx: Contexte, vue: Vue, tickets: Ticket[]) {
+    const { etat } = ctx;
+    const couloirs =
+      vue.regroupement === "projet"
+        ? couloirsParProjet(tickets, etat)
+        : vue.regroupement === "personne"
+          ? couloirsParPersonne(tickets, etat, {
+              membres: selection(vue, etat),
+              garderVides: false,
+              complets: true,
+            })
+          : null;
+    return html`<kf-barre-filtres
+        .ctx=${ctx}
+        .vue=${vue}
+        .compteur=${libelleCompteur(tickets.length, etat.reglages)}
+      ></kf-barre-filtres>
+      <kf-tableau .ctx=${ctx} .tickets=${tickets} .couloirs=${couloirs}></kf-tableau>`;
+  }
+
+  private _contenu(ctx: Contexte, vue: Vue) {
+    const visibles = ticketsVisibles(ctx.etat, ctx.maintenant);
+    const tickets = filtrer(ctx.etat, vue, ctx.maintenant);
+    if (ctx.etroit) {
+      return html`<kf-mobile
+        .ctx=${ctx}
+        .vue=${vue}
+        .visibles=${visibles}
+        .tickets=${tickets}
+        .onglet=${this._onglet}
+      ></kf-mobile>`;
+    }
+    if (vue.type === "projet") {
+      return html`<kf-vue-projet .ctx=${ctx} .vue=${vue} .visibles=${visibles} .tickets=${tickets}></kf-vue-projet>`;
+    }
+    if (vue.type === "personne") {
+      return html`<kf-vue-personne
+        .ctx=${ctx}
+        .vue=${vue}
+        .visibles=${visibles}
+        .tickets=${tickets}
+      ></kf-vue-personne>`;
+    }
+    return this._vueGlobale(ctx, vue, tickets);
+  }
+
+  private _dialogues(ctx: Contexte) {
+    const apercu = this._apercu ? ctx.etat.tickets.get(this._apercu) : undefined;
+    return html`${apercu
+      ? html`<kf-apercu .ctx=${ctx} .ticket=${apercu} .surFermer=${() => (this._apercu = null)}></kf-apercu>`
+      : nothing}
+    ${this._attente
+      ? html`<kf-dialogue-attente
+          .ticket=${this._attente.ticket}
+          .aujourdhui=${dateLocaleISO(this._maintenant)}
+          .surValider=${(a: Attente) => this._validerAttente(a)}
+          .surAnnuler=${() => (this._attente = null)}
+        ></kf-dialogue-attente>`
+      : nothing}
+    ${this._confirmation
+      ? html`<kf-confirmation
+          .titreTicket=${this._confirmation.titre}
+          .surConfirmer=${() => this._confirmerEcart()}
+          .surAnnuler=${() => (this._confirmation = null)}
+        ></kf-confirmation>`
+      : nothing}
+    ${this._menuVues
+      ? html`<kf-menu-vues
+          .vues=${this._vuesEnregistrees}
+          .surEnregistrer=${(nom: string) => this._enregistrerVue(nom)}
+          .surOuvrir=${(id: string) => this._ouvrirVueEnregistree(id)}
+          .surEpingler=${(id: string) => this._epinglerVue(id)}
+          .surSupprimer=${(id: string) => this._supprimerVue(id)}
+          .surFermer=${() => (this._menuVues = false)}
+        ></kf-menu-vues>`
+      : nothing}`;
+  }
+
+  private _notificationsHtml() {
+    return html`<kf-notifications
+      .notifications=${this._notifications}
+      .surFermer=${(id: number) => this._fermerNotification(id)}
+    ></kf-notifications>`;
+  }
+
+  override render() {
+    const etroit = this._etroit();
+    const etat = this._etat;
+    const classes = `panneau ${etroit ? "etroit" : ""} ${
+      this._etatClient === "abonne" ? "" : "hors-ligne"
+    }`;
+    if (!etat) {
+      const message =
+        this._etatClient === "indisponible"
+          ? textes.etat.nonCharge
+          : this._etatClient === "session_expiree"
+            ? textes.etat.sessionExpiree
+            : textes.etat.chargement;
+      return html`<div class=${classes}>
+        <kf-entete .etroit=${etroit} .etatClient=${this._etatClient}></kf-entete>
+        <p class="message-central" role="status">${message}</p>
+        ${this._notificationsHtml()}
+      </div>`;
+    }
+    const ctx = this._contexte(etat);
+    const acteur = ctx.acteur;
+    const ecran = etat.moi.profil === "ecran";
+    const enfant = this._enfant ? (etat.membres.get(this._enfant) ?? null) : null;
+    const sansEnfant = ecran && ![...etat.membres.values()].some((m) => m.role === "enfant");
+    const selecteur = ecran && !this._enfant && !sansEnfant;
+    const vue = sansEnfant && !this._enfant ? vueGlobale() : (this._vue ?? vueGlobale());
+    return html`<div class=${classes}>
+      <kf-entete
+        .ctx=${ctx}
+        .vue=${selecteur ? null : vue}
+        .epinglees=${this._vuesEnregistrees.filter((v) => v.epinglee)}
+        .courante=${this._courante}
+        .etatClient=${this._etatClient}
+        .etroit=${etroit}
+        .menuVues=${!ecran}
+        .enfant=${enfant}
+        .ecran=${ecran}
+        .surOnglet=${(c: ChoixVue) => this._choisirOnglet(c)}
+        .surRecherche=${(q: string) => {
+          if (this._vue) this._vue = { ...this._vue, recherche: q };
+        }}
+        .surMenuVues=${() => (this._menuVues = true)}
+        .surPasMoi=${() => this._ecran.oublier()}
+      ></kf-entete>
+      ${this._bandeaux(etat, acteur)}
+      <div class="contenu">
+        ${selecteur
+          ? html`<kf-qui-es-tu .etat=${etat} .surChoisir=${(id: string) => this._choisirEnfant(id)}></kf-qui-es-tu>`
+          : html`${sansEnfant
+              ? html`<div class="bandeau alerte" role="status">${textes.ecran.aucunEnfant}</div>`
+              : nothing}
+            ${this._contenu(ctx, vue)}`}
+      </div>
+      ${selecteur ? nothing : this._dialogues(ctx)}
+      ${this._notificationsHtml()}
+      <div data-fantome></div>
+    </div>`;
+  }
+}
+
+definir("kanban-familial-panel", KanbanFamilialPanel);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "kanban-familial-panel": KanbanFamilialPanel;
+  }
+}
