@@ -183,7 +183,7 @@ La règle de P1-c tient toujours : pas de `unsafeHTML` ni d'`innerHTML`. `ha-mar
 
 - **Serveur** (`models.valider_picto`) :
   - soit un nom `mdi:` valide (`valider_icone`) ;
-  - soit **un seul émoji**, selon une expression rationnelle sans dépendance : un élément pictographique (plages U+00A9, U+00AE, U+203C à U+3299 retenues, U+1F000 à U+1FAFF), avec un sélecteur de variante (U+FE0F ou U+FE0E) facultatif, un modificateur de teinte (U+1F3FB à U+1F3FF) facultatif et une suite d'étiquettes facultative (U+E0020 à U+E007F) ;
+  - soit **un seul émoji**, selon une expression rationnelle sans dépendance : un élément `Extended_Pictographic` (table recopiée de Node 26, Unicode 17.0, dans `emoji.py` ; révisé à la relecture, voir 18), avec un sélecteur de variante (U+FE0F ou U+FE0E) facultatif, un modificateur de teinte (U+1F3FB à U+1F3FF) facultatif et une suite d'étiquettes facultative (U+E0020 à U+E007E, terminée par U+E007F) ;
   - ou une suite d'éléments reliés par U+200D (ZWJ) ;
   - ou un drapeau (deux indicateurs régionaux U+1F1E6 à U+1F1FF) ;
   - ou un « keycap » (`[0-9#*]`, U+FE0F facultatif, U+20E3).
@@ -988,7 +988,7 @@ Sans `<ha-icon>` dans la démonstration, les icônes s'affichent par leur nom en
 | CL1 | Enfant qui envoie `nature` à la création | `unauthorized` ; aucun ticket créé |
 | CL2 | Enfant qui ajoute `nature` ou `picto` à `deplacer`, `prendre` ou `rendre` | `invalid_format` (clé en trop) |
 | CL3 | Ticket créé par un enfant (idée, ou direct avec l'option) dans un projet en coup de main | `obligatoire` : aucun parent ne l'a choisi. Il prend la valeur du projet quand un parent le valide ou le sort de « Idées » (Q2). |
-| CL4 | Parent qui crée une idée en coup de main, puis la valide d'un clic sur la carte | la validation sans `nature` applique la valeur du projet (règle unique de sortie de « Idées »). Pour garder un choix, il valide depuis la fiche, qui envoie la nature touchée. |
+| CL4 | Parent qui crée une idée en coup de main, puis la valide d'un clic sur la carte | la validation sans `nature` applique la valeur du projet (règle unique de sortie de « Idées »). Pour garder un choix, il valide depuis la fiche, qui envoie la nature touchée. De même, un ticket ramené dans « Idées » puis ressorti (sans `nature` dans la même écriture) reprend la nature du projet, même si un parent l'avait changée avant : c'est voulu, une seule règle de sortie de « Idées » (`manager.py`, `async_modifier_ticket`). |
 | CL5 | Parent qui change le projet d'un ticket existant | la nature ne change pas (choix déjà fait) ; seule la fiche en création la recalcule |
 | CL6 | Changement de la nature par défaut d'un projet | aucun ticket existant ne change |
 | CL7 | Picto avec du texte, plusieurs émojis ou du HTML | `invalid_format` ; côté client, la grille n'en produit pas, et la saisie libre ne concerne que `mdi:` |
@@ -1035,6 +1035,7 @@ Sans `<ha-icon>` dans la démonstration, les icônes s'affichent par leur nom en
 | R12 | Les noms des comptes HA sont visibles par un parent non administrateur | seulement l'identifiant, le nom et les indicateurs, jamais le nom de connexion ; les personnes sont déjà visibles de tous par `hass.states` |
 | R13 | Course entre `async_get_users` et l'écriture des écrans | revérification après l'attente, puis écriture sans attente (test) |
 | R14 | Un parent valide d'un clic une idée dont il avait réglé la nature | CL4 ; la fiche affiche la valeur qui sera appliquée |
+| R15 | Tickets créés directement par un enfant (option activée) avant 1.3 : la migration leur donne la nature de leur projet, donc parfois `coup_de_main`, alors qu'un tel ticket créé après 1.3 est `obligatoire` (Q2) | sans effet avant P3-b (aucune étoile) et sans données réelles (P4) ; **à reprendre dans l'analyse de P3-b** : ne compter que les passages en « Fait » postérieurs à 1.3, ou revoir ces tickets (`storage.py`, `_migrer_1_3`). |
 
 **Non vérifié (demande une vraie instance de HA)** :
 - `ha-icon-picker` et `<ha-icon>` dans le panneau ;
@@ -1123,3 +1124,22 @@ Relevés par le développeur le 29/11/2026. Aucun ne change une règle de droits
 | E10 | La version du paquet npm du panneau passe aussi à 0.4.0 (`package.json`, `package-lock.json`). | Alignement avec le manifeste ; aucun effet sur le bundle. |
 | E11 | Les captures de la section 11 ne sont pas prises par le développeur : les URL directes sont listées dans `frontend/README.md`. | Demande de l'orchestrateur (captures prises à part). |
 | E12 | `conception/conception.html` est modifié (section 14) mais l'artefact n'est pas republié par le développeur. | La publication des artefacts revient à l'orchestrateur ; la source est commitée. |
+
+### Relecture, tour 1 (29/11/2026)
+
+Décisions du correcteur sur les constats du relecteur. Aucune ne change une règle de droits côté serveur.
+
+| # | Constat | Décision |
+|---|---|---|
+| I1 | Le retrait d'un écran devenu non conforme disait « Il ne pourra plus que lire le tableau » | Texte selon le compte : membre lié → « Il retrouvera les droits de [prénom] » ; administrateur non lié → « … les droits d'un parent (administrateur Home Assistant) » ; sinon le texte d'origine. Bouton en style danger dans les deux premiers cas. Le membre lié l'emporte sur l'administrateur, comme dans le calcul des droits. |
+| I2 | La conception et le brief commun présentaient des replis comme des décisions | Nature d'un ticket d'enfant (Q2), suppression refusée d'un membre ou d'un groupe avec historique (Q1) et écrans réglés par tout parent (Q3) marqués « repli, à confirmer : Qn de l'analyse P1-d ». Formulation de Q2 identique aux deux endroits (à l'apostrophe typographique près, propre à chaque fichier). |
+| M1 | L'événement de notre propre `ticket/modifier` (publié avant le résultat) affichait « modifié sur un autre écran » | La fiche ignore une version reçue pendant un envoi ; le résultat recale l'origine et efface un bandeau « ailleurs ». Une version plus récente encore est vue à la fin de l'envoi. |
+| M2 | Un changement de rôle pendant l'édition basculait la fiche en formulaire simplifié (doublon à l'enregistrement) | Le formulaire est figé à l'ouverture (`DemandeFiche.simplifie`). La racine ferme la fiche, sans rien envoyer et avec un message, dès qu'elle ne correspond plus aux droits : édition sans `peutEditer`, création dont le formulaire n'est plus celui que `peutCreer` donnerait. La création est traitée comme l'édition, pour la même raison. |
+| M3 | Échap et le clic sur le fond perdaient la saisie | Avec des changements (brouillon différent de l'ouverture ou du dernier « Recharger », ou étiquette en cours de saisie), confirmation dans la page « Abandonner les changements ? » (danger). Le bouton ✕ et « Annuler » restent des fermetures explicites, sans confirmation. |
+| M4 | Picto contrôlé même inchangé côté client ; règle du serveur plus large que celle du panneau | Client : le picto n'est contrôlé que s'il a changé. Serveur : la base d'un élément est la propriété `Extended_Pictographic` (table de `emoji.py`, Node 26, Unicode 17.0), la suite d'étiquettes doit finir par U+E007F ; les éléments reliés par ZWJ forment alors un seul graphème (règle GB11). « ■ » (U+25A0), 🄰, les ZWJ vers un caractère non pictographique et les étiquettes sans terminateur sont refusés des deux côtés. Cas communs dans `tests/cas_pictos.json`, lus par `test_models_p1d.py` et `picto.test.ts`. **Pas de tolérance au chargement** : P1-a et P1-b n'en prévoient pas pour un format invalide (un fichier illisible est refusé et laissé intact, seule exception CL25 pour les bornes), et le champ, nouveau en 1.3, n'a pu être écrit que par cette branche, qui n'est pas en service. Un navigateur dont le moteur Unicode est plus ancien peut refuser un émoji très récent que le serveur accepterait : le serveur reste juge, et un picto stocké n'est plus contrôlé par le panneau tant qu'on n'y touche pas. |
+| M5 | `ecrans/modifier` envoyait une liste calculée sur des comptes peut-être périmés | Relecture de `utilisateurs` juste avant l'envoi, liste calculée sur la valeur fraîche ; rien n'est envoyé si le compte est déjà dans l'état demandé, ni si la relecture échoue. Le format de la commande ne change pas : un format par différence aurait demandé une nouvelle commande serveur et sa migration du flux d'options, pour une fenêtre de course déjà réduite à un aller-retour. |
+| M6 | Nature d'un ticket ramené dans Idées puis ressorti | Documenté dans CL4 (comportement voulu). |
+| M7 | Tickets créés directement par un enfant avant 1.3 | Risque R15, à reprendre en P3-b. |
+| S1 | Caractères invisibles dans la regex du picto | Écrits en échappements (`\u200d`, `\ufe0f`, `\ufe0e`, `\u20e3`) ; la table de `emoji.py` est en hexadécimal. |
+| S3 | « Le nom est obligatoire. » obtenu par `replace` | Libellé propre `textes.parametres.nomVide`, pour les projets et les groupes. |
+| S4 | Émoji hors grille invisible dans le sélecteur | Case « actuel » cochée (`aria-label` « Picto actuel : … »). |
