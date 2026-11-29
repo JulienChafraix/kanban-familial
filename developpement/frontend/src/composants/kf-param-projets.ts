@@ -116,7 +116,7 @@ export class KfParamProjets extends ElementLeger {
     if (!f || !id) return;
     const nom = f.nom.trim();
     if (!nom) {
-      this._erreurs = { nom: textes.fiche.erreurs.titreVide.replace("titre", "nom") };
+      this._erreurs = { nom: textes.parametres.nomVide };
       return;
     }
     let ok: boolean;

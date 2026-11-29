@@ -43,6 +43,8 @@ export class KfParamOptions extends ElementLeger {
   declare _erreurs: Partial<Record<ReglageBooleen | ReglageEntier, string>>;
   declare _envoi: boolean;
   appel: Appel = () => Promise.resolve();
+  /** Relit les comptes HA juste avant d'écrire la liste des écrans (M5). */
+  lireComptes: () => Promise<UtilisateurHA[] | null> = () => Promise.resolve(this.utilisateurs);
 
   constructor() {
     super();
@@ -84,17 +86,32 @@ export class KfParamOptions extends ElementLeger {
     void this._reglage({ [cle]: valeur }, cle);
   }
 
+  /**
+   * ecrans/modifier remplace toute la liste. Elle est donc calculée sur les
+   * comptes relus juste avant l'envoi, et non sur ceux affichés, qui peuvent
+   * dater (un autre parent, ou le flux d'options, a pu changer la liste entre
+   * l'affichage et la confirmation). Sans relecture, rien n'est envoyé.
+   */
   private async _confirmerEcran(): Promise<void> {
     const demande = this._ecranDemande;
-    const comptes = this.utilisateurs;
-    if (!demande || !comptes) return;
-    const actuels = comptes.filter((u) => u.ecran).map((u) => u.id);
-    const liste = demande.ajout
-      ? [...actuels.filter((id) => id !== demande.id), demande.id]
-      : actuels.filter((id) => id !== demande.id);
+    if (!demande || this._envoi) return;
     this._envoi = true;
     this._erreurEcrans = null;
     try {
+      const comptes = await this.lireComptes();
+      if (!comptes) {
+        this._erreurEcrans = textes.parametres.erreurComptes;
+        return;
+      }
+      const actuels = comptes.filter((u) => u.ecran).map((u) => u.id);
+      if (actuels.includes(demande.id) === demande.ajout) {
+        // Déjà dans l'état demandé (changé ailleurs entre-temps) : rien à envoyer.
+        this._ecranDemande = null;
+        return;
+      }
+      const liste = demande.ajout
+        ? [...actuels, demande.id]
+        : actuels.filter((id) => id !== demande.id);
       await this.appel("ecrans/modifier", { ecrans_partages: liste });
       this._ecranDemande = null;
     } catch (erreur) {
@@ -102,6 +119,21 @@ export class KfParamOptions extends ElementLeger {
     } finally {
       this._envoi = false;
     }
+  }
+
+  /**
+   * Texte de confirmation d'un retrait (I1) : un écran devenu non conforme ne
+   * redevient pas lecteur, il retrouve les droits que le serveur donne à son
+   * compte (ceux du membre lié, ou d'un parent pour un administrateur non lié).
+   */
+  private _texteRetrait(compte: UtilisateurHA | undefined, nom: string): { texte: string; danger: boolean } {
+    const t = textes.parametres.options;
+    if (compte?.membre_id) {
+      const membre = this.ctx.etat.membres.get(compte.membre_id)?.prenom ?? compte.membre_id;
+      return { texte: t.confirmerRetraitLie(nom, membre), danger: true };
+    }
+    if (compte?.admin) return { texte: t.confirmerRetraitAdmin(nom), danger: true };
+    return { texte: t.confirmerRetrait(nom), danger: false };
   }
 
   private _interrupteur(cle: ReglageBooleen, libelle: string, aide: string, suite: unknown = nothing) {
@@ -148,7 +180,9 @@ export class KfParamOptions extends ElementLeger {
     const t = textes.parametres.options;
     const comptes = (this.utilisateurs ?? []).filter((u) => u.eligible_ecran || u.ecran);
     const demande = this._ecranDemande;
-    const nomDemande = demande ? (this.utilisateurs?.find((u) => u.id === demande.id)?.nom ?? demande.id) : "";
+    const compteDemande = demande ? this.utilisateurs?.find((u) => u.id === demande.id) : undefined;
+    const nomDemande = demande ? (compteDemande?.nom ?? demande.id) : "";
+    const retrait = this._texteRetrait(compteDemande, nomDemande);
     return html`<section class="carte-param ecrans" aria-labelledby="kf-param-ecrans">
       <div class="tete-param"><h2 id="kf-param-ecrans">${t.ecrans}</h2></div>
       ${this.erreurComptes ? html`<div class="bandeau erreur" role="alert">${textes.parametres.erreurComptes}</div>` : nothing}
@@ -184,8 +218,9 @@ export class KfParamOptions extends ElementLeger {
       </div>
       ${demande
         ? html`<kf-confirmation-inline
-            .texte=${demande.ajout ? t.confirmerAjout(nomDemande) : t.confirmerRetrait(nomDemande)}
+            .texte=${demande.ajout ? t.confirmerAjout(nomDemande) : retrait.texte}
             .libelle=${t.confirmer}
+            .danger=${!demande.ajout && retrait.danger}
             .occupe=${this._envoi}
             .surConfirmer=${() => void this._confirmerEcran()}
             .surAnnuler=${() => (this._ecranDemande = null)}

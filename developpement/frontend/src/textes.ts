@@ -238,6 +238,7 @@ export const textes = {
     chercherIcone: "Chercher une icône",
     aucun: "Aucun",
     pictoChoisi: "Picto du ticket",
+    pictoActuel: (p: string) => `Picto actuel : ${p}`,
     repeter: "Répéter",
     uneFois: "Une fois",
     bientot: "bientôt",
@@ -265,6 +266,7 @@ export const textes = {
     votreTexte: "Votre texte (à recopier si besoin)",
     disparu: "Ce ticket n'est plus sur le tableau.",
     connexionPerdue: "Connexion perdue : le ticket n'a pas été enregistré.",
+    droitsChanges: "Vos droits ont changé : la fiche s'est fermée sans rien enregistrer.",
     choixIdee: "Ce que tu proposes",
     cestUneIdee: "C'est une idée",
     jeMenOccupe: "Je m'en occupe",
@@ -278,6 +280,8 @@ export const textes = {
       boutonEcarter: "Écarter",
       boutonArchiver: "Archiver",
       boutonSupprimer: "Supprimer définitivement",
+      abandonner: "Abandonner les changements ?",
+      boutonAbandonner: "Abandonner",
     },
     erreurs: {
       titreVide: "Le titre est obligatoire.",
@@ -309,6 +313,7 @@ export const textes = {
     annuler: "Annuler",
     supprimer: "Supprimer",
     modifier: "Modifier",
+    nomVide: "Le nom est obligatoire.",
     membres: {
       titre: "Membres",
       ajouter: "+ Ajouter un membre",
@@ -400,6 +405,10 @@ export const textes = {
         `Déclarer ${nom} écran partagé ? Il aura les droits d'un enfant et agira au nom de l'enfant choisi.`,
       confirmerRetrait: (nom: string) =>
         `Retirer ${nom} des écrans partagés ? Il ne pourra plus que lire le tableau.`,
+      confirmerRetraitAdmin: (nom: string) =>
+        `Retirer ${nom} des écrans partagés ? Il retrouvera les droits d'un parent (administrateur Home Assistant).`,
+      confirmerRetraitLie: (nom: string, membre: string) =>
+        `Retirer ${nom} des écrans partagés ? Il retrouvera les droits de ${membre}.`,
       confirmer: "Confirmer",
       droits: "Droits",
       droitsTexte: "Ceux d'un enfant : proposer une idée, prendre et déplacer ses tickets.",

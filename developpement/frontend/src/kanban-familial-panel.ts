@@ -477,6 +477,20 @@ export class KanbanFamilialPanel extends LitElement {
       this.notifier({ titre: textes.erreurs.refusee, texte: textes.parametres.refuses });
     }
     if (this._confirmation && !etat.tickets.has(this._confirmation.id)) this._confirmation = null;
+    // Droits changés pendant la fiche (rôle, liaison, écran) : elle se ferme
+    // sans rien envoyer, comme les Paramètres. Sinon « Enregistrer » d'une
+    // fiche d'édition passée en formulaire simplifié créerait un doublon.
+    if (this._fiche && !this._fichePermise(this._fiche, etat)) {
+      this._fiche = null;
+      this.notifier({ titre: textes.erreurs.refusee, texte: textes.fiche.droitsChanges });
+    }
+  }
+
+  /** La fiche ouverte correspond-elle encore aux droits de l'acteur ? */
+  private _fichePermise(fiche: DemandeFiche, etat: EtatTableau): boolean {
+    const acteur = this._acteur(etat);
+    if (fiche.mode === "edition") return peutEditer(acteur);
+    return peutCreer(acteur) === (fiche.simplifie ? "simplifie" : "complet");
   }
 
   // ------------------------------------------------------------------
@@ -587,7 +601,12 @@ export class KanbanFamilialPanel extends LitElement {
     if (!statutsCreation(acteur, etat, [statut]).length) return;
     const vue = this._vue;
     const projetVue = vue?.type === "projet" ? (vue.projets?.[0] ?? null) : null;
-    this._fiche = { mode: "creation", statut, projet: projetParDefaut(etat, projetVue) };
+    this._fiche = {
+      mode: "creation",
+      statut,
+      projet: projetParDefaut(etat, projetVue),
+      simplifie: peutCreer(acteur) === "simplifie",
+    };
   }
 
   private _fermerFiche(): void {
@@ -624,15 +643,18 @@ export class KanbanFamilialPanel extends LitElement {
     void this._chargerUtilisateurs();
   }
 
-  private async _chargerUtilisateurs(): Promise<void> {
+  /** Relit les comptes HA ; rend la liste fraîche, ou null en cas d'échec. */
+  private async _chargerUtilisateurs(): Promise<UtilisateurHA[] | null> {
     const client = this._client;
-    if (!client) return;
+    if (!client) return null;
     try {
       const r = await client.lecture<{ utilisateurs: UtilisateurHA[] }>("utilisateurs");
       this._utilisateurs = r?.utilisateurs ?? [];
       this._erreurComptes = false;
+      return this._utilisateurs;
     } catch {
       this._erreurComptes = true;
+      return null;
     }
   }
 
@@ -915,7 +937,7 @@ export class KanbanFamilialPanel extends LitElement {
           .ctx=${ctx}
           .demande=${fiche}
           .ticket=${fiche.mode === "edition" ? this._etat?.tickets.get(fiche.ticketId) : undefined}
-          .simplifie=${peutCreer(ctx.acteur) === "simplifie"}
+          .simplifie=${fiche.mode === "creation" && fiche.simplifie}
           .aujourdhui=${dateLocaleISO(this._maintenant)}
           .ouvrirIcones=${this.ouvrirIcones}
           .api=${this._apiFiche()}
@@ -1017,6 +1039,7 @@ export class KanbanFamilialPanel extends LitElement {
               .erreurComptes=${this._erreurComptes}
               .personnes=${personnesHA(this._hass?.states)}
               .appel=${(nom: string, champs?: Record<string, unknown>) => this._exigerClient().appel(nom, champs)}
+              .lireComptes=${() => this._chargerUtilisateurs()}
               .ouvrir=${this.ouvrirParametres}
               .surRetour=${() => (this._ecran = "tableau")}
             ></kf-parametres>`

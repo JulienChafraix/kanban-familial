@@ -44,6 +44,9 @@ export class KfSelecteurPicto extends ElementLeger {
   override render() {
     const v = this.valeur;
     const mdi = v?.startsWith("mdi:") ? v : null;
+    // Émoji hors grille (choisi ailleurs, ou par une automatisation) : une
+    // case « actuel » cochée le montre, pour qu'aucune case ne mente.
+    const horsGrille = v && !mdi && !PICTOS.some((p) => p.emoji === v) ? v : null;
     return html`<div class="selecteur-picto">
       <span id=${this._id} class="etiquette-champ"
         >${textes.fiche.picto} <span class="aide">· ${textes.fiche.pictoAide}</span></span
@@ -69,6 +72,19 @@ export class KfSelecteurPicto extends ElementLeger {
             ${p.emoji}
           </button>`,
         )}
+        ${horsGrille
+          ? html`<button
+              type="button"
+              role="radio"
+              class="picto-choix actuel"
+              aria-checked="true"
+              aria-label=${textes.fiche.pictoActuel(horsGrille)}
+              title=${textes.fiche.pictoActuel(horsGrille)}
+              ?disabled=${this.desactive}
+            >
+              ${horsGrille}
+            </button>`
+          : nothing}
         ${mdi
           ? html`<button
               type="button"

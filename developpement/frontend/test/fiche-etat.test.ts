@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   ajouterEtiquettes,
   brouillonDepuisTicket,
+  brouillonModifie,
   brouillonNouveau,
   champsCreation,
   changerProjet,
@@ -108,6 +109,20 @@ describe("brouillon", () => {
       "20 étiquettes au plus.",
     );
     expect(validerBrouillon({ ...b, titre: "ok", motif: "m" })).toEqual({});
+  });
+
+  it("validerBrouillon : le picto n'est contrôlé que s'il a changé (M4)", () => {
+    const b = { ...brouillonNouveau(etat, "a_faire", "maison"), titre: "ok", picto: "abc" };
+    expect(validerBrouillon(b, "abc")).toEqual({});
+    expect(validerBrouillon(b, "🧸").picto).toBe("Un seul émoji, ou une icône mdi:nom.");
+    expect(validerBrouillon(b).picto).toBe("Un seul émoji, ou une icône mdi:nom.");
+  });
+
+  it("brouillonModifie : vrai dès qu'un champ diffère de l'ouverture (M3)", () => {
+    const b = brouillonNouveau(etat, "a_faire", "maison");
+    expect(brouillonModifie(b, { ...b })).toBe(false);
+    expect(brouillonModifie(b, { ...b, titre: "x" })).toBe(true);
+    expect(brouillonModifie(b, { ...b, etiquettes: ["a"] })).toBe(true);
   });
 
   it("étiquettes : la virgule sépare, sans doublon", () => {

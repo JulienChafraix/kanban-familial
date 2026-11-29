@@ -201,6 +201,10 @@ describe("Paramètres : groupes (CA32) et projets (CA33)", () => {
     await stabiliser(panneau);
     expect(s.querySelector(".formulaire-param fieldset")).toBeNull();
     expect(bouton(s.querySelector(".formulaire-param") as HTMLElement, "Supprimer")).toBeUndefined();
+    saisir(s.querySelector("#kf-groupe-nom"), "  ");
+    (s.querySelector(".formulaire-param button[type=submit]") as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    expect(texte(s.querySelector(".erreur-champ"))).toBe("Le nom est obligatoire.");
     saisir(s.querySelector("#kf-groupe-nom"), "Les petits");
     (s.querySelector(".formulaire-param button[type=submit]") as HTMLButtonElement).click();
     await stabiliser(panneau);
@@ -356,6 +360,84 @@ describe("Paramètres : options (CA34)", () => {
     const ecran = monte.racine.querySelector('[data-compte="tablette"]') as HTMLElement;
     expect(ecran.classList.contains("non-conforme")).toBe(true);
     expect(texte(ecran)).toContain("non conforme : administrateur");
+  });
+
+  it("retrait d'un écran : le texte dit les droits retrouvés (admin, membre lié), en danger (I1)", async () => {
+    const cas: [Partial<UtilisateurHA>, string, boolean][] = [
+      [{}, "Retirer Tablette des écrans partagés ? Il ne pourra plus que lire le tableau.", false],
+      [
+        { admin: true, eligible_ecran: false, raisons: ["admin"] },
+        "Retirer Tablette des écrans partagés ? Il retrouvera les droits d'un parent (administrateur Home Assistant).",
+        true,
+      ],
+      [
+        { membre_id: PARENT_A, eligible_ecran: false, raisons: ["lie"] },
+        "Retirer Tablette des écrans partagés ? Il retrouvera les droits de Parent A.",
+        true,
+      ],
+      [
+        { admin: true, membre_id: PARENT_A, eligible_ecran: false, raisons: ["admin", "lie"] },
+        "Retirer Tablette des écrans partagés ? Il retrouvera les droits de Parent A.",
+        true,
+      ],
+    ];
+    for (const [modif, attendu, danger] of cas) {
+      const connexion = new FausseConnexion();
+      connexion.reponses["kanban_familial/utilisateurs"] = () => ({ utilisateurs: [{ ...COMPTES[2], ...modif }] });
+      const monte = await monterPanneau({ connexion, instantane: instantane() });
+      (monte.racine.querySelector("kf-entete button.roue") as HTMLButtonElement).click();
+      await stabiliser(monte.panneau);
+      (monte.racine.querySelector('[data-compte="tablette"]') as HTMLButtonElement).click();
+      await stabiliser(monte.panneau);
+      const bloc = monte.racine.querySelector("[aria-labelledby=kf-param-ecrans] [role=alertdialog]") as HTMLElement;
+      expect(texte(bloc.querySelector("p"))).toBe(attendu);
+      expect(bloc.querySelector("button.confirmer")?.classList.contains("danger")).toBe(danger);
+      nettoyer();
+    }
+  });
+
+  it("ecrans/modifier part des comptes relus juste avant l'envoi, pas de la liste affichée (M5)", async () => {
+    const { panneau, racine, connexion } = await parametres();
+    const s = section(racine, "ecrans");
+    (s.querySelector('[data-compte="invite"]') as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    // Entre l'affichage et la confirmation, un autre parent a déclaré Parent C.
+    connexion.reponses["kanban_familial/utilisateurs"] = () => ({
+      utilisateurs: COMPTES.map((u) => (u.id === "nouveau_parent" ? { ...u, ecran: true } : u)),
+    });
+    const lectures = connexion.envoyes.filter((m) => m.type === "kanban_familial/utilisateurs").length;
+    (s.querySelector("[role=alertdialog] button.confirmer") as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    expect(connexion.envoyes.filter((m) => m.type === "kanban_familial/utilisateurs").length).toBe(lectures + 1);
+    expect(connexion.commandes().at(-1)).toEqual({
+      type: "kanban_familial/ecrans/modifier",
+      ecrans_partages: ["tablette", "nouveau_parent", "invite"],
+    });
+    connexion.resoudre({});
+    await stabiliser(panneau);
+    expect(s.querySelector("[role=alertdialog]")).toBeNull();
+
+    // Retrait d'un compte déjà retiré ailleurs : rien n'est envoyé.
+    (s.querySelector('[data-compte="tablette"]') as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    connexion.reponses["kanban_familial/utilisateurs"] = () => ({
+      utilisateurs: COMPTES.map((u) => (u.id === "tablette" ? { ...u, ecran: false } : u)),
+    });
+    (s.querySelector("[role=alertdialog] button.confirmer") as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    expect(connexion.commandes().filter((m) => m.type === "kanban_familial/ecrans/modifier")).toHaveLength(1);
+    expect(s.querySelector("[role=alertdialog]")).toBeNull();
+
+    // Relecture en échec : rien n'est envoyé, message dans la section.
+    (s.querySelector('[data-compte="invite"]') as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    connexion.reponses["kanban_familial/utilisateurs"] = () => {
+      throw { code: "unknown_error", message: "panne" };
+    };
+    (s.querySelector("[role=alertdialog] button.confirmer") as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    expect(connexion.commandes().filter((m) => m.type === "kanban_familial/ecrans/modifier")).toHaveLength(1);
+    expect(texte(s)).toContain("Impossible de lire les comptes Home Assistant.");
   });
 });
 

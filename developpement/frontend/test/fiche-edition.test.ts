@@ -1,7 +1,7 @@
 // CA19, CA20, CA25, CA27, CA28 : fiche en édition par un parent.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Ticket } from "../src/api/types.ts";
-import { ENFANT_1, instantane, MOI_ADMIN, PARENT_A, ticket } from "./outils/donnees.ts";
+import { ENFANT_1, instantane, MOI_ADMIN, MOI_ENFANT, PARENT_A, ticket } from "./outils/donnees.ts";
 import { enregistrer, fiche, radio, saisir, tableauGlobal } from "./outils/fiche.ts";
 import { PERTE_CONNEXION } from "./outils/fausse-connexion.ts";
 import { bouton, carte, nettoyer, stabiliser, texte } from "./outils/monter.ts";
@@ -214,5 +214,107 @@ describe("fiche : édition", () => {
     expect(texte(f.querySelector(".bandeau.erreur"))).toContain("Ce ticket n'est plus sur le tableau.");
     expect(f.querySelector("button.enregistrer")).toBeNull();
     expect(bouton(f, "Fermer")).toBeDefined();
+  });
+});
+
+describe("fiche : relecture, tour 1", () => {
+  it("Valider : l'événement de notre propre modification, reçu avant le résultat, n'affiche pas « modifié ailleurs » (M1)", async () => {
+    const idee = ticket({ id: "idee", statut: "idee", cree_par: ENFANT_1, projet: "maison", nature: "obligatoire", version: 2 });
+    const { panneau, racine, connexion, f } = await ouvrirFiche(idee);
+    saisir(f.querySelector("input[name=titre]"), "Grande cabane");
+    bouton(f, "Valider")?.click();
+    await stabiliser(panneau);
+    // Le serveur publie l'événement avant de rendre le résultat.
+    const modifie = { ...idee, titre: "Grande cabane", version: 3 };
+    connexion.emettreChangements([{ collection: "ticket", action: "modifie", id: "idee", objet: modifie }]);
+    await stabiliser(panneau);
+    expect(f.querySelector(".conflit-fiche")).toBeNull();
+    connexion.resoudre({ ticket: modifie });
+    await stabiliser(panneau);
+    expect(connexion.commandes().at(-1)).toMatchObject({ type: "kanban_familial/ticket/valider", version: 3 });
+    connexion.rejeter({ code: "unauthorized", message: "Seul un parent peut valider une idée." });
+    await stabiliser(panneau);
+    expect(racine.querySelector("kf-fiche")).not.toBeNull();
+    expect(f.querySelector(".conflit-fiche")).toBeNull();
+    // Une modification venue vraiment d'ailleurs reste signalée.
+    connexion.emettreChangements([
+      { collection: "ticket", action: "modifie", id: "idee", objet: { ...modifie, titre: "Cabane (tablette)", version: 4 } },
+    ]);
+    await stabiliser(panneau);
+    expect(texte(f.querySelector(".conflit-fiche"))).toContain("Ce ticket vient d'être modifié sur un autre écran.");
+  });
+
+  it("droits perdus pendant la fiche : elle se ferme sans rien envoyer, édition comme création (M2)", async () => {
+    const { panneau, racine, connexion } = await ouvrirFiche(lavabo());
+    saisir(fiche(racine).querySelector("input[name=titre]"), "Lavabo");
+    connexion.reponses["kanban_familial/tableau"] = () => instantane({ moi: MOI_ENFANT, tickets: [lavabo()] });
+    connexion.emettreChangements([{ collection: "membre", action: "modifie", id: PARENT_A, objet: null }]);
+    await stabiliser(panneau);
+    expect(racine.querySelector("kf-fiche")).toBeNull();
+    expect(texte(racine.querySelector(".notification"))).toContain("Vos droits ont changé : la fiche s'est fermée sans rien enregistrer.");
+    expect(connexion.commandes().filter((m) => String(m.type).includes("ticket/"))).toEqual([]);
+  });
+
+  it("le formulaire est figé à l'ouverture : une fiche de création complète se ferme si l'acteur devient enfant (M2)", async () => {
+    const { panneau, racine, connexion } = await tableauGlobal(instantane());
+    panneau._ouvrirCreation("a_faire");
+    await stabiliser(panneau);
+    expect(fiche(racine).querySelector(".bloc-nature")).not.toBeNull();
+    connexion.reponses["kanban_familial/tableau"] = () => instantane({ moi: MOI_ENFANT });
+    connexion.emettreChangements([{ collection: "membre", action: "modifie", id: PARENT_A, objet: null }]);
+    await stabiliser(panneau);
+    expect(racine.querySelector("kf-fiche")).toBeNull();
+  });
+
+  it("Échap ou clic sur le fond avec des changements : « Abandonner les changements ? » dans la page (M3)", async () => {
+    const espion = vi.spyOn(window, "confirm");
+    const { panneau, racine, connexion } = await ouvrirFiche(lavabo());
+    const dialogue = () => fiche(racine).querySelector("dialog") as HTMLDialogElement;
+    // Sans changement, Échap ferme.
+    dialogue().dispatchEvent(new Event("cancel", { cancelable: true }));
+    await stabiliser(panneau);
+    expect(racine.querySelector("kf-fiche")).toBeNull();
+    (carte(racine, "lavabo") as HTMLElement).dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await stabiliser(panneau);
+    saisir(fiche(racine).querySelector("input[name=titre]"), "Lavabo bouché");
+    await stabiliser(panneau);
+    dialogue().dispatchEvent(new Event("cancel", { cancelable: true }));
+    await stabiliser(panneau);
+    const bloc = fiche(racine).querySelector("[role=alertdialog]") as HTMLElement;
+    expect(texte(bloc.querySelector("p"))).toBe("Abandonner les changements ?");
+    expect(bloc.querySelector("button.confirmer")?.classList.contains("danger")).toBe(true);
+    // Échap ferme la confirmation, la saisie reste.
+    dialogue().dispatchEvent(new Event("cancel", { cancelable: true }));
+    await stabiliser(panneau);
+    expect(fiche(racine).querySelector("[role=alertdialog]")).toBeNull();
+    expect((fiche(racine).querySelector("input[name=titre]") as HTMLInputElement).value).toBe("Lavabo bouché");
+    // Clic sur le fond : même confirmation, puis « Abandonner » ferme sans rien envoyer.
+    dialogue().dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await stabiliser(panneau);
+    (fiche(racine).querySelector("[role=alertdialog] button.confirmer") as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    expect(racine.querySelector("kf-fiche")).toBeNull();
+    expect(connexion.commandes()).toEqual([]);
+    expect(espion).not.toHaveBeenCalled();
+  });
+
+  it("picto déjà stocké que le panneau ne reconnaît pas : il ne bloque pas les autres champs (M4)", async () => {
+    // Accepté par une version antérieure, ou émoji plus récent que le moteur du panneau.
+    const { panneau, racine, connexion, f } = await ouvrirFiche({ ...lavabo(), picto: "■" });
+    saisir(f.querySelector("input[name=titre]"), "Lavabo");
+    enregistrer(racine);
+    await stabiliser(panneau);
+    expect(f.querySelector("#kf-fiche-erreur-picto, .selecteur-picto .erreur-champ")).toBeNull();
+    expect(connexion.commandes()).toEqual([
+      { type: "kanban_familial/ticket/modifier", ticket_id: "lavabo", version: 4, titre: "Lavabo" },
+    ]);
+  });
+
+  it("picto émoji hors grille : une case « actuel » cochée le montre (S4)", async () => {
+    const { f } = await ouvrirFiche({ ...lavabo(), picto: "🦄" });
+    const actuel = f.querySelector(".grille-pictos .picto-choix.actuel") as HTMLElement;
+    expect(actuel.getAttribute("aria-checked")).toBe("true");
+    expect(actuel.getAttribute("aria-label")).toBe("Picto actuel : 🦄");
+    expect(f.querySelectorAll('.grille-pictos [role=radio][aria-checked="true"]')).toHaveLength(1);
   });
 });

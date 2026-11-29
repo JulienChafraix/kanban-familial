@@ -1,13 +1,16 @@
 /**
  * Picto d'un ticket (P1-d, 3.7) : un seul émoji, ou une icône mdi:nom. Même
- * règle que models.valider_picto ; le serveur reste juge.
+ * règle que models.valider_picto (cas communs : tests/cas_pictos.json) ; le
+ * serveur reste juge. Un élément Extended_Pictographic, suivi au plus d'un
+ * sélecteur de variante, d'une teinte de peau et d'une suite d'étiquettes
+ * terminée par U+E007F ; des éléments reliés par ZWJ ; un drapeau ; un keycap.
  */
 
 export const PICTO_LONGUEUR_MAX = 32;
 
 const RE_MDI = /^mdi:[a-z0-9-]+$/;
 const ELEMENT =
-  "\\p{Extended_Pictographic}[\\uFE0E\\uFE0F]?[\\u{1F3FB}-\\u{1F3FF}]?[\\u{E0020}-\\u{E007F}]*";
+  "\\p{Extended_Pictographic}[\\uFE0E\\uFE0F]?[\\u{1F3FB}-\\u{1F3FF}]?(?:[\\u{E0020}-\\u{E007E}]+\\u{E007F})?";
 const RE_EMOJI = new RegExp(
   `^(?:${ELEMENT}(?:\\u200D${ELEMENT})*|[\\u{1F1E6}-\\u{1F1FF}]{2}|[0-9#*]\\uFE0F?\\u20E3)$`,
   "u",

@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { PICTOS } from "../src/donnees/pictos.ts";
 import { chercherIcones, ICONES_MDI } from "../src/donnees/icones-mdi.ts";
 import { estPictoValide, typePicto } from "../src/etat/picto.ts";
+// Cas communs avec le serveur (tests/test_models_p1d.py) : même verdict des deux côtés.
+import CAS from "../../tests/cas_pictos.json";
 
 describe("picto", () => {
   it("chaque émoji de la grille est valide, avec un libellé", () => {
@@ -13,16 +15,14 @@ describe("picto", () => {
     }
   });
 
-  it("accepte ZWJ, drapeau, keycap, teinte de peau et mdi:nom", () => {
-    for (const v of ["👨‍👩‍👧", "🇫🇷", "1️⃣", "👍🏽", "🛏️", "mdi:broom", "mdi:toothbrush-electric"]) {
-      expect(estPictoValide(v), v).toBe(true);
-    }
+  it("cas communs acceptés : ZWJ, drapeaux, keycap, teinte, étiquettes terminées, mdi:nom", () => {
+    expect(CAS.acceptes.length).toBeGreaterThan(10);
+    for (const [valeur, cas] of CAS.acceptes) expect(estPictoValide(valeur), cas).toBe(true);
   });
 
-  it("refuse vide, texte, deux émojis, espaces, ZWJ seul, mdi mal formé, HTML, trop long", () => {
-    for (const v of ["", "balai", "🧸🧸", " 🧸", "🧸 ", "‍", "️", "mdi:", "mdi:Broom", "<b>🧸</b>", "👨" + "‍👩".repeat(20), "1"]) {
-      expect(estPictoValide(v), JSON.stringify(v)).toBe(false);
-    }
+  it("cas communs refusés : texte, deux graphèmes, non pictographique, étiquettes sans fin…", () => {
+    expect(CAS.refuses.length).toBeGreaterThan(20);
+    for (const [valeur, cas] of CAS.refuses) expect(estPictoValide(valeur), cas).toBe(false);
     expect(estPictoValide(null)).toBe(false);
     expect(estPictoValide(3)).toBe(false);
   });

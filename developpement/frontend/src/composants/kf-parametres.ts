@@ -32,6 +32,8 @@ export class KfParametres extends ElementLeger {
   declare erreurComptes: boolean;
   declare personnes: PersonneHA[] | null;
   appel: Appel = () => Promise.resolve();
+  /** Relit les comptes HA (commande utilisateurs) : liste fraîche ou null. */
+  lireComptes: () => Promise<UtilisateurHA[] | null> = () => Promise.resolve(this.utilisateurs);
   surRetour: () => void = () => undefined;
   /** Ouverture initiale (page de démonstration) : membre:<id>, projet:<id>… */
   ouvrir = "";
@@ -88,6 +90,7 @@ export class KfParametres extends ElementLeger {
           .utilisateurs=${this.utilisateurs}
           .erreurComptes=${this.erreurComptes}
           .appel=${this.appel}
+          .lireComptes=${this.lireComptes}
         ></kf-param-options>
         <kf-param-groupes .ctx=${this.ctx} .appel=${this.appel}></kf-param-groupes>
         <kf-param-projets .ctx=${this.ctx} .appel=${this.appel}></kf-param-projets>

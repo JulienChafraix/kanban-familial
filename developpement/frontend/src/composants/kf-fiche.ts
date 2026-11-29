@@ -11,6 +11,7 @@ import type { Brouillon, ChampFiche, ErreursFiche } from "../etat/fiche.ts";
 import {
   ajouterEtiquettes,
   brouillonDepuisTicket,
+  brouillonModifie,
   brouillonNouveau,
   champsCreation,
   changerProjet,
@@ -39,9 +40,12 @@ import "./kf-icone.ts";
 import "./kf-markdown.ts";
 import "./kf-selecteur-picto.ts";
 
-/** Ce que la racine demande d'ouvrir. */
+/**
+ * Ce que la racine demande d'ouvrir. Le formulaire (complet ou simplifié) est
+ * figé à l'ouverture : la racine ferme la fiche si les droits changent.
+ */
 export type DemandeFiche =
-  | { mode: "creation"; statut: Statut; projet: string }
+  | { mode: "creation"; statut: Statut; projet: string; simplifie: boolean }
   | { mode: "edition"; ticketId: string };
 
 /** Commandes dont la fiche a besoin (le client du panneau). */
@@ -54,7 +58,7 @@ export interface ApiFiche {
   supprimer(t: Ticket): Promise<void>;
 }
 
-export type ConfirmationFiche = "ecarter" | "archiver" | "supprimer";
+export type ConfirmationFiche = "ecarter" | "archiver" | "supprimer" | "abandonner";
 
 /** Durée du message « Ton idée est partie ! » avant la fermeture. */
 export const DUREE_SUCCES_MS = 3000;
@@ -115,6 +119,8 @@ export class KfFiche extends ElementLeger {
   surFermer: () => void = () => undefined;
   /** Ticket tel qu'il était à l'ouverture (ou au dernier « Recharger »). */
   private _origine: Ticket | null = null;
+  /** Brouillon à l'ouverture (ou au dernier « Recharger ») : changements en cours. */
+  private _initial: Brouillon | null = null;
   private _minuterieSucces: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
@@ -152,17 +158,23 @@ export class KfFiche extends ElementLeger {
       if (d.mode === "edition" && this.ticket) {
         this._origine = this.ticket;
         this._brouillon = brouillonDepuisTicket(this.ticket, this.ctx.etat);
+        this._initial = this._brouillon;
       } else if (d.mode === "creation") {
         this._brouillon = brouillonNouveau(this.ctx.etat, d.statut, d.projet);
+        this._initial = this._brouillon;
         this._choixIdee =
           d.statut === "a_faire" && this.ctx.etat.reglages.enfants_creent_directement
             ? "moi"
             : "idee";
       }
     }
-    // Ticket changé ailleurs pendant l'édition : bandeau non bloquant.
+    // Ticket changé ailleurs pendant l'édition : bandeau non bloquant. Une
+    // version reçue pendant un envoi est ignorée : le serveur publie
+    // l'événement de notre propre écriture avant d'en rendre le résultat, qui
+    // recale l'origine. Une version plus récente encore est vue à la fin de
+    // l'envoi (_envoi repasse à faux et relance cette comparaison).
     const o = this._origine;
-    if (o && this.ticket && this.ticket.version > o.version && this._conflit === null) {
+    if (o && this.ticket && !this._envoi && this.ticket.version > o.version && this._conflit === null) {
       this._conflit = "ailleurs";
     }
   }
@@ -205,11 +217,27 @@ export class KfFiche extends ElementLeger {
     this.surFermer();
   };
 
+  /** Changements non enregistrés (brouillon ou étiquette en cours de saisie). */
+  private get _modifie(): boolean {
+    if (this._succes || !this._initial || !this._brouillon) return false;
+    return brouillonModifie(this._initial, this._brouillon) || this._saisieEtiquette.trim() !== "";
+  }
+
+  /**
+   * Échap ou clic sur le fond : la fiche se ferme, sauf s'il y a des
+   * changements ; on demande alors dans la page « Abandonner les changements ? »
+   * (jamais window.confirm).
+   */
+  private _fermerSiRienAPerdre(): void {
+    if (this._modifie) this._confirmation = "abandonner";
+    else this.surFermer();
+  }
+
   private _surAnnulation = (e: Event): void => {
     // Échap : ferme d'abord la confirmation, puis la fiche.
     e.preventDefault();
     if (this._confirmation) this._confirmation = null;
-    else this.surFermer();
+    else this._fermerSiRienAPerdre();
   };
 
   private async _focusErreur(): Promise<void> {
@@ -257,7 +285,7 @@ export class KfFiche extends ElementLeger {
     const api = this.api;
     if (!api || this._disparu) return;
     const b = this._b;
-    const erreurs = this.simplifie ? validerIdee(b) : validerBrouillon(b);
+    const erreurs = this.simplifie ? validerIdee(b) : validerBrouillon(b, this._origine?.picto ?? null);
     this._erreurs = erreurs;
     if (Object.keys(erreurs).length) {
       void this._focusErreur();
@@ -300,7 +328,7 @@ export class KfFiche extends ElementLeger {
     const origine = this._origine;
     if (!api || !origine || this._disparu) return;
     const b = this._b;
-    const erreurs = validerBrouillon(b);
+    const erreurs = validerBrouillon(b, origine.picto);
     this._erreurs = erreurs;
     if (Object.keys(erreurs).length) {
       void this._focusErreur();
@@ -312,7 +340,10 @@ export class KfFiche extends ElementLeger {
       if (Object.keys(diff).length) {
         courant = await api.modifier(origine.id, origine.version, diff);
         // La différence est enregistrée : un nouvel essai ne la renvoie pas.
+        // Le résultat est la version la plus récente connue : l'origine y est
+        // recalée et un bandeau « modifié ailleurs » n'a plus lieu d'être.
         this._origine = courant;
+        if (this._conflit === "ailleurs") this._conflit = null;
       }
       await api.valider(courant, b.natureTouchee ? b.nature : undefined);
     });
@@ -323,7 +354,7 @@ export class KfFiche extends ElementLeger {
     const api = this.api;
     const origine = this._origine;
     const action = this._confirmation;
-    if (!api || !origine || !action) return;
+    if (!api || !origine || !action || action === "abandonner") return;
     const ok = await this._executer(() =>
       action === "ecarter"
         ? api.ecarter(origine)
@@ -344,6 +375,7 @@ export class KfFiche extends ElementLeger {
     this._texteSauve = saisie !== avant && saisie !== t.description ? saisie : null;
     this._origine = t;
     this._brouillon = brouillonDepuisTicket(t, this.ctx.etat);
+    this._initial = this._brouillon;
     this._conflit = null;
     this._erreurs = {};
     this._global = null;
@@ -783,14 +815,16 @@ export class KfFiche extends ElementLeger {
           ? [t.ecarter, t.boutonEcarter]
           : c === "archiver"
             ? [t.archiver, t.boutonArchiver]
-            : [t.supprimer, t.boutonSupprimer];
+            : c === "abandonner"
+              ? [t.abandonner, t.boutonAbandonner]
+              : [t.supprimer, t.boutonSupprimer];
       return html`<div class="fiche-pied">
         <kf-confirmation-inline
           .texte=${texte}
           .libelle=${libelle}
-          .danger=${c === "supprimer"}
+          .danger=${c === "supprimer" || c === "abandonner"}
           .occupe=${this._envoi}
-          .surConfirmer=${() => void this._confirmer()}
+          .surConfirmer=${() => (c === "abandonner" ? this.surFermer() : void this._confirmer())}
           .surAnnuler=${() => (this._confirmation = null)}
         ></kf-confirmation-inline>
       </div>`;
@@ -931,7 +965,7 @@ export class KfFiche extends ElementLeger {
       class=${classes}
       aria-labelledby="kf-fiche-titre"
       @cancel=${this._surAnnulation}
-      @click=${(e: MouseEvent) => clicHorsDialogue(e) && !this._confirmation && this._fermer()}
+      @click=${(e: MouseEvent) => clicHorsDialogue(e) && !this._confirmation && this._fermerSiRienAPerdre()}
     >
       <form class="fiche-form" novalidate @submit=${(e: Event) => void this._enregistrer(e)}>
         <div class="fiche-tete">

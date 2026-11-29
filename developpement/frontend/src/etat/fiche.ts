@@ -174,6 +174,16 @@ export function difference(
   return d;
 }
 
+/**
+ * Vrai si le brouillon diffère de son état d'ouverture (ou du dernier
+ * « Recharger ») : Échap et le clic sur le fond demandent alors confirmation.
+ */
+export function brouillonModifie(initial: Brouillon, b: Brouillon): boolean {
+  return (Object.keys(initial) as (keyof Brouillon)[]).some(
+    (cle) => JSON.stringify(initial[cle]) !== JSON.stringify(b[cle]),
+  );
+}
+
 /** Champs de ticket/creer : les champs renseignés seulement. */
 export function champsCreation(b: Brouillon): Record<string, unknown> {
   const c: Record<string, unknown> = { titre: b.titre.trim(), projet: b.projet, statut: b.statut };
@@ -189,8 +199,13 @@ export function champsCreation(b: Brouillon): Record<string, unknown> {
   return c;
 }
 
-/** Validation locale : chaque erreur sous son champ ; rien n'est envoyé. */
-export function validerBrouillon(b: Brouillon): ErreursFiche {
+/**
+ * Validation locale : chaque erreur sous son champ ; rien n'est envoyé. Le
+ * picto n'est contrôlé que s'il a changé (pictoOrigine : celui du ticket
+ * édité) : un picto déjà stocké, que le serveur a accepté, ne bloque pas
+ * l'enregistrement des autres champs.
+ */
+export function validerBrouillon(b: Brouillon, pictoOrigine: string | null = null): ErreursFiche {
   const t = textes.fiche.erreurs;
   const e: ErreursFiche = {};
   const titre = b.titre.trim();
@@ -201,7 +216,7 @@ export function validerBrouillon(b: Brouillon): ErreursFiche {
     else if (b.motif.trim().length > MOTIF_MAX) e.motif = t.tropLong(MOTIF_MAX);
   }
   if (b.echeanceHeure && !b.echeanceDate) e.heure = t.heureSansDate;
-  if (b.picto !== null && !estPictoValide(b.picto)) e.picto = t.picto;
+  if (b.picto !== null && b.picto !== pictoOrigine && !estPictoValide(b.picto)) e.picto = t.picto;
   if (b.etiquettes.length > ETIQUETTES_MAX) e.etiquettes = t.tropEtiquettes(ETIQUETTES_MAX);
   else if (b.etiquettes.some((x) => x.length > ETIQUETTE_LONGUEUR_MAX)) {
     e.etiquettes = t.etiquetteLongue(ETIQUETTE_LONGUEUR_MAX);
