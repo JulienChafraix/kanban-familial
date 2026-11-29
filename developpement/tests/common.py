@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 from homeassistant.auth.models import User
 from homeassistant.components.todo.const import DATA_COMPONENT as TODO_COMPONENT
 from homeassistant.core import Context, HomeAssistant
+from homeassistant.util.async_ import create_eager_task
 from pytest_homeassistant.common import CLIENT_ID, MockConfigEntry, MockUser
 from pytest_homeassistant.typing import MockHAClientWebSocket
 
@@ -22,6 +24,7 @@ __all__ = [
     "ClientWS",
     "MockConfigEntry",
     "MockUser",
+    "appeler_methode_todo",
     "appeler_todo",
     "entite_todo",
     "fichier_stockage",
@@ -153,7 +156,7 @@ class ClientWS:
 async def appeler_todo(
     hass: HomeAssistant,
     service: str,
-    entity_id: str,
+    entity_id: str | list[str],
     utilisateur: User | None = None,
     *,
     reponse: bool = False,
@@ -169,6 +172,23 @@ async def appeler_todo(
         context=Context(user_id=None if utilisateur is None else utilisateur.id),
         return_response=reponse,
     )
+
+
+async def appeler_methode_todo(
+    entite: Any, contexte: Context, methode: Callable[[], Awaitable[Any]]
+) -> Any:
+    """Appelle une méthode d'une liste en direct, comme le fait une action.
+
+    HA 2026.11.3 pose le contexte dans la tâche de l'action, puis lance la
+    méthode dans une tâche fille « eager » (``async_run_hass_job``) : la
+    liste refuse un contexte lu dans la tâche même qui l'a posé.
+    """
+    entite.async_set_context(contexte)
+
+    async def _methode() -> Any:
+        return await methode()
+
+    return await create_eager_task(_methode())
 
 
 def entite_todo(hass: HomeAssistant, entity_id: str) -> Any:

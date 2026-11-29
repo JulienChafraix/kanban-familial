@@ -217,7 +217,16 @@ def resoudre_acteur(
             raise NonAutorise(MSG_AU_NOM_DE)
         return acteur(Profil.LECTEUR)
 
-    # 2. Écran partagé : il reste un écran même s'il est lié à un membre ou
+    # 2. Compte lié à un membre archivé (P2-a, CL15) : lecture seule, quel que
+    #    soit le rôle du membre, même pour un administrateur HA ou un écran
+    #    partagé. Il retrouve son rôle à la réactivation du membre.
+    membre = manager.membre_par_utilisateur(user.id)
+    if membre is not None and membre.archive:
+        if au_nom_de is not None:
+            raise NonAutorise(MSG_AU_NOM_DE)
+        return acteur(Profil.LECTEUR, admin=user.is_admin)
+
+    # 3. Écran partagé : il reste un écran même s'il est lié à un membre ou
     #    administrateur ; il agit au nom de l'enfant choisi.
     if user.id in ecrans_partages:
         if au_nom_de is None:
@@ -234,19 +243,17 @@ def resoudre_acteur(
     if au_nom_de is not None:
         raise NonAutorise(MSG_AU_NOM_DE)
 
-    # 3. Compte lié à un membre : le rôle vient du membre, même pour un admin.
-    #    Un membre archivé n'est plus résolu (P2-a) : son compte tombe dans le
-    #    cas 4 (admin) ou 5 (lecteur), et retrouve son rôle à la réactivation.
-    membre = manager.membre_par_utilisateur(user.id)
-    if membre is not None and not membre.archive:
+    # 4. Compte lié à un membre actif : le rôle vient du membre, même pour un
+    #    admin.
+    if membre is not None:
         profil = Profil.PARENT if membre.role == Role.PARENT else Profil.ENFANT
         return acteur(profil, membre, admin=user.is_admin)
 
-    # 4. Administrateur HA non lié : parent, sans membre.
+    # 5. Administrateur HA non lié : parent, sans membre.
     if user.is_admin:
         return acteur(Profil.PARENT, admin=True)
 
-    # 5. Tout autre compte : lecture seule.
+    # 6. Tout autre compte : lecture seule.
     return acteur(Profil.LECTEUR)
 
 

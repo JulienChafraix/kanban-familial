@@ -25,6 +25,7 @@ from datetime import datetime
 import logging
 from typing import TYPE_CHECKING, Any
 
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import EVENT_CORE_CONFIG_UPDATE
 from homeassistant.core import CALLBACK_TYPE, Context, Event, HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
@@ -152,9 +153,19 @@ class PlateformeKanban:
 
     @callback
     def rafraichir(self, contexte: Context | None) -> None:
-        """Rafraîchit chaque entité existante."""
+        """Rafraîchit chaque entité existante.
+
+        Une entité qui échoue est journalisée et n'empêche ni les autres, ni
+        la réconciliation, ni l'horloge.
+        """
         for entite in list(self.entites.values()):
-            entite.rafraichir(contexte)
+            try:
+                entite.rafraichir(contexte)
+            except Exception:
+                _LOGGER.exception(
+                    "Kanban familial : rafraîchissement de %s impossible",
+                    entite.entity_id,
+                )
 
     @callback
     def programmer_reconciliation(self) -> None:
@@ -175,6 +186,10 @@ class PlateformeKanban:
             await self._reconcilier()
 
     async def _reconcilier(self) -> None:
+        # Entrée en cours de déchargement (ou déchargée) : on n'ajoute ni ne
+        # retire plus rien, les plateformes s'en chargent.
+        if not self._relais.actif:
+            return
         attendus = self._attendus()
         registre = er.async_get(self._relais.hass)
         for cle in [c for c in self.entites if c not in attendus]:
@@ -187,6 +202,8 @@ class PlateformeKanban:
             # et ses alias si le même unique_id revient (réactivation).
             if entity_id and registre.async_get(entity_id) is not None:
                 registre.async_remove(entity_id)
+            if not self._relais.actif:  # déchargement pendant l'attente
+                return
         nouvelles = {
             cle: fabrique()
             for cle, fabrique in attendus.items()
@@ -253,6 +270,11 @@ class RelaisEntites:
         self.plateformes.append(plateforme)
         plateforme.demarrer()
 
+    @property
+    def actif(self) -> bool:
+        """Le relais écoute et l'entrée est chargée (pas en déchargement)."""
+        return bool(self._retraits) and self.entree.state is ConfigEntryState.LOADED
+
     @staticmethod
     def maintenant() -> datetime:
         """Maintenant, à l'heure locale de HA."""
@@ -260,7 +282,7 @@ class RelaisEntites:
 
     @callback
     def _sur_publication(self, publication: Publication) -> None:
-        if not self._retraits:
+        if not self.actif:
             return
         if all(c.collection in _COLLECTIONS_IGNOREES for c in publication.changements):
             return

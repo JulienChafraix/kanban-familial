@@ -19,6 +19,7 @@ import { STATUTS } from "../src/api/types.ts";
 import {
   ENFANT_1,
   ENFANT_2,
+  groupes,
   instantane,
   MOI_ADMIN,
   MOI_ECRAN,
@@ -121,6 +122,15 @@ describe("table des droits", () => {
   ];
   it.each(prises)("peutPrendre — %s", (_nom, a, t, attendu) => {
     expect(peutPrendre(a, t, base)).toBe(attendu);
+  });
+
+  it("peutPrendre refuse un ticket dont le groupe est archivé (P2-a)", () => {
+    const archive = { id: "grands", nom: "Les grands", regle_auto: null, membres: [ENFANT_1], archive: true };
+    const duGroupe = ticket({ groupe: "grands", statut: "a_faire" });
+    const avec = (g: typeof archive) =>
+      depuisInstantane(instantane({ tickets: [duGroupe], groupes: [...groupes(), g] }));
+    expect(peutPrendre(ENFANT, duGroupe, avec({ ...archive, archive: false }))).toBe(true);
+    expect(peutPrendre(ENFANT, duGroupe, avec(archive))).toBe(false);
   });
 
   it("peutPrendre un ticket en cours respecte la limite de l'enfant", () => {

@@ -61,6 +61,30 @@ async def test_projet_cycle_de_vie(hass: HomeAssistant, manager: KanbanManager) 
     assert _absent(hass, liste)
 
 
+async def test_reactivation_rend_les_reglages(
+    hass: HomeAssistant, manager: KanbanManager
+) -> None:
+    """CL12, R6 : HA rend l'entity_id et les réglages de l'entrée supprimée.
+
+    Le registre garde l'entrée retirée (``deleted_entities``) : à la
+    réactivation, même ``unique_id``, l'ancien entity_id, le nom et la pièce
+    choisis par l'utilisateur reviennent, même après un renommage.
+    """
+    projet = await manager.async_creer_projet("Jardin", "mdi:flower", "#22aa44")
+    await hass.async_block_till_done()
+    liste = "todo.kanban_jardin"
+    registre = er.async_get(hass)
+    registre.async_update_entity(liste, name="Mon jardin", area_id="exterieur")
+    await manager.async_modifier_projet(projet.id, nom="Potager", archive=True)
+    await hass.async_block_till_done()
+    assert _absent(hass, liste)
+    await manager.async_modifier_projet(projet.id, archive=False)
+    await hass.async_block_till_done()
+    entree = registre.async_get(liste)
+    assert (entree.name, entree.area_id) == ("Mon jardin", "exterieur")
+    assert hass.states.get("todo.kanban_potager") is None
+
+
 async def test_membre_cycle_de_vie(hass: HomeAssistant, manager: KanbanManager) -> None:
     """CA15, CA16 : créé, renommé, archivé, réactivé, supprimé."""
     await manager.async_creer_membre("Enfant 1", "enfant", "#112233")
@@ -192,6 +216,92 @@ async def test_dechargement_et_rechargement(
     nouveau = await recharger_apres_dechargement(hass, entree_chargee)
     assert sorted(hass.states.async_entity_ids()) == avant
     assert nouveau.nb_ecouteurs == 1
+
+
+async def test_publication_pendant_le_dechargement(
+    hass: HomeAssistant, entree_chargee: MockConfigEntry
+) -> None:
+    """Revue P2-a : aucune entité ajoutée pendant ou après le déchargement.
+
+    Le projet est créé juste avant le déchargement : la réconciliation qu'il
+    programme ne tourne qu'une fois l'entrée en cours de déchargement, et
+    ne doit plus rien ajouter.
+    """
+    manager: KanbanManager = entree_chargee.runtime_data
+    hass.async_create_task(
+        manager.async_creer_projet("Jardin", "mdi:flower", "#22aa44")
+    )
+    assert await hass.config_entries.async_unload(entree_chargee.entry_id)
+    await hass.async_block_till_done()
+    assert entree_chargee.state is ConfigEntryState.NOT_LOADED
+    assert hass.states.get("todo.kanban_jardin") is None
+    assert er.async_get(hass).async_get("todo.kanban_jardin") is None
+
+
+async def test_reconciliation_suspendue_hors_chargement(
+    hass: HomeAssistant, entree_chargee: MockConfigEntry
+) -> None:
+    """Revue P2-a : entrée non chargée, ni publication ni réconciliation.
+
+    Une réconciliation déjà programmée qui tourne alors que l'entrée est en
+    déchargement n'ajoute rien ; une publication reçue alors est ignorée.
+    """
+    manager: KanbanManager = entree_chargee.runtime_data
+    # Réconciliation programmée (pas encore lancée), puis déchargement.
+    hass.async_create_task(
+        manager.async_creer_projet("Jardin", "mdi:flower", "#22aa44")
+    )
+    entree_chargee._async_set_state(hass, ConfigEntryState.UNLOAD_IN_PROGRESS, None)
+    await hass.async_block_till_done()
+    assert hass.states.get("todo.kanban_jardin") is None
+    # Publication pendant le déchargement : ignorée.
+    await manager.async_creer_projet("Verger", "mdi:tree", "#22aa55")
+    await hass.async_block_till_done()
+    assert hass.states.get("todo.kanban_verger") is None
+    # De nouveau chargée : la publication suivante rattrape tout.
+    entree_chargee._async_set_state(hass, ConfigEntryState.LOADED, None)
+    await manager.async_modifier_projet("jardin", nom="Jardin")
+    await hass.async_block_till_done()
+    assert _present(hass, "todo.kanban_jardin")
+    assert _present(hass, "todo.kanban_verger")
+
+
+async def test_une_entite_en_erreur_n_arrete_pas_les_autres(
+    hass: HomeAssistant, entree_chargee: MockConfigEntry, caplog: Any
+) -> None:
+    """Revue P2-a : une projection qui lève est journalisée, le reste suit.
+
+    Les autres entités sont rafraîchies, la réconciliation ajoute le nouveau
+    projet et l'horloge est reprogrammée.
+    """
+    manager: KanbanManager = entree_chargee.runtime_data
+    relais = hass.data[f"{DOMAIN}_relais"]
+    (todo,) = (p for p in relais.plateformes if p.domaine == "todo")
+    en_panne = todo.entites["projet_maison"]
+
+    def panne() -> Any:
+        raise RuntimeError("projection en panne")
+
+    en_panne.calculer = panne
+    relais._arreter_horloge()
+    await manager.async_creer_ticket("Arroser", "ecole")
+    await manager.async_creer_projet("Jardin", "mdi:flower", "#22aa44")
+    await hass.async_block_till_done()
+    assert hass.states.get("todo.kanban_ecole").state == "1"
+    assert _present(hass, "todo.kanban_jardin")
+    assert relais._minuterie is not None
+    assert "rafraîchissement de todo.kanban_maison impossible" in caplog.text
+    assert "projection en panne" in caplog.text
+    # Le rafraîchissement de l'horloge (ou du fuseau) passe aussi.
+    await manager.async_modifier_ticket(
+        next(t.id for t in manager.tickets() if t.titre == "Arroser"),
+        titre="Arroser les fleurs",
+    )
+    relais._arreter_horloge()
+    relais._tout_rafraichir()
+    assert relais._minuterie is not None
+    (element,) = hass.data["todo"].get_entity("todo.kanban_ecole").todo_items
+    assert element.summary == "Arroser les fleurs"
 
 
 async def recharger_apres_dechargement(

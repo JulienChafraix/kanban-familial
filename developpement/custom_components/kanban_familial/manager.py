@@ -460,15 +460,19 @@ class KanbanManager:
                 )
 
     def _verifier_groupe_actif(
-        self, groupe_id: str | None, *, ancien: str | None = None
+        self,
+        groupe_id: str | None,
+        *,
+        ancien: str | None = None,
+        champ: str = "groupe",
     ) -> None:
-        """Lot P2-a : un nouveau ticket ne vise pas un groupe archivé."""
+        """Lot P2-a : un nouveau ticket (ou règle) ne vise pas un groupe archivé."""
         if groupe_id is None or groupe_id == ancien:
             return
         groupe = self._groupes.get(groupe_id)
         if groupe is not None and groupe.archive:
             raise ErreurValidation(
-                f"groupe : {groupe.nom} est archivé ; réactivez-le d'abord.", "groupe"
+                f"{champ} : {groupe.nom} est archivé ; réactivez-le d'abord.", champ
             )
 
     def _verifier_references_actives(
@@ -1451,12 +1455,34 @@ class KanbanManager:
     # Règles de récurrence (aucune occurrence n'est générée en P1-a)
     # ------------------------------------------------------------------
 
-    def _verifier_recurrence(self, regle: RegleRecurrence) -> RegleRecurrence:
-        """Valide une règle et la renvoie avec sa RRULE sous forme canonique."""
+    def _verifier_recurrence(
+        self, regle: RegleRecurrence, actuelle: RegleRecurrence | None = None
+    ) -> RegleRecurrence:
+        """Valide une règle et la renvoie avec sa RRULE sous forme canonique.
+
+        Lot P2-a : une règle active (créée, modifiée ou réactivée) ne vise pas
+        un membre ou un groupe archivé. Comme pour un ticket, seules les
+        références **nouvelles** sont contrôlées : celles d'une règle déjà
+        active (``actuelle``) restent permises. Une règle inactive n'est pas
+        contrôlée : elle n'empêche pas l'archivage, et le contrôle aura lieu
+        à sa réactivation.
+        """
         regle.valider()
         self._verifier_membres_existent(regle.qui.membres, "qui.membres")
         self._verifier_reference(self._projets, regle.modele.projet, "modele.projet")
         self._verifier_reference(self._groupes, regle.modele.groupe, "modele.groupe")
+        if regle.active:
+            deja = actuelle if actuelle is not None and actuelle.active else None
+            self._verifier_membres_actifs(
+                regle.qui.membres,
+                "qui.membres",
+                deja=deja.qui.membres if deja is not None else (),
+            )
+            self._verifier_groupe_actif(
+                regle.modele.groupe,
+                ancien=deja.modele.groupe if deja is not None else None,
+                champ="modele.groupe",
+            )
         return dataclasses.replace(regle, regle=valider_rrule(regle.regle, regle.base))
 
     async def async_creer_recurrence(
@@ -1525,7 +1551,9 @@ class KanbanManager:
         }
         if donnees.get("fin") is None:
             donnees["fin"] = {"type": TypeFin.JAMAIS}
-        recurrence = self._verifier_recurrence(RegleRecurrence.from_dict(donnees))
+        recurrence = self._verifier_recurrence(
+            RegleRecurrence.from_dict(donnees), actuelle
+        )
         self._recurrences[recurrence_id] = recurrence
         self._publier(
             [

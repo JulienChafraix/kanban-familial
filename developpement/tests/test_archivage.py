@@ -213,6 +213,52 @@ async def test_groupe_regle_active(manager: KanbanManager) -> None:
         await manager.async_archiver_groupe(groupe.id)
 
 
+async def test_regle_active_vers_un_archive(manager: KanbanManager) -> None:
+    """Revue P2-a : une règle créée ou réactivée ne vise pas un archivé.
+
+    Membre de la rotation ou groupe du modèle archivé : création active,
+    modification qui l'ajoute et réactivation refusées (invalid_format avec
+    le champ) ; une règle inactive reste libre.
+    """
+    await manager.async_creer_membre("Enfant 1", "enfant", "#112233")
+    groupe = await manager.async_creer_groupe("Les grands")
+    await manager.async_archiver_membre("enfant_1")
+    await manager.async_archiver_groupe(groupe.id)
+    qui = {"mode": "tour_de_role", "membres": ["enfant_1"]}
+    modele = {"titre": "Arroser", "projet": "maison"}
+    avec_groupe = {**modele, "groupe": groupe.id}
+
+    with pytest.raises(ErreurValidation) as erreur:
+        await manager.async_creer_recurrence("FREQ=DAILY", "2026-12-01", qui, modele)
+    assert erreur.value.champ == "qui.membres"
+    with pytest.raises(ErreurValidation) as erreur:
+        await manager.async_creer_recurrence(
+            "FREQ=DAILY", "2026-12-01", {"mode": "premier"}, avec_groupe
+        )
+    assert erreur.value.champ == "modele.groupe"
+    assert manager.recurrences() == []
+
+    # Inactive : permise, mais sa réactivation est refusée.
+    inactive = await manager.async_creer_recurrence(
+        "FREQ=DAILY", "2026-12-01", qui, avec_groupe, active=False
+    )
+    with pytest.raises(ErreurValidation) as erreur:
+        await manager.async_modifier_recurrence(inactive.id, active=True)
+    assert erreur.value.champ == "qui.membres"
+    # Règle active à laquelle on ajoute un archivé : refusé.
+    active = await manager.async_creer_recurrence(
+        "FREQ=DAILY", "2026-12-01", {"mode": "premier"}, modele
+    )
+    with pytest.raises(ErreurValidation) as erreur:
+        await manager.async_modifier_recurrence(active.id, modele=avec_groupe)
+    assert erreur.value.champ == "modele.groupe"
+    # Réactivés, tout passe.
+    await manager.async_archiver_membre("enfant_1", archive=False)
+    await manager.async_archiver_groupe(groupe.id, archive=False)
+    regle = await manager.async_modifier_recurrence(inactive.id, active=True)
+    assert regle.active
+
+
 async def test_messages_de_suppression(manager: KanbanManager) -> None:
     """CA24 : les refus de suppression se terminent par « Archivez-le plutôt. »."""
     await manager.async_creer_membre("Enfant 1", "enfant", "#112233")
@@ -301,17 +347,23 @@ async def test_son_propre_membre(kanban: Kanban) -> None:
 
 
 async def test_compte_lie_d_un_membre_archive(kanban: Kanban) -> None:
-    """CA21, CL15 : admin lié archivé = parent sans membre ; non admin = lecteur."""
+    """CA21, CL15 : compte lié à un membre archivé = lecteur, même admin."""
     parent_b = await kanban.client("parent")
     parent_a = await kanban.client("parent_admin")
     await parent_b.ok("membre/archiver", membre_id="parent_a")
     assert (await parent_a.ok("tableau"))["moi"] == {
-        "profil": "parent",
+        "profil": "lecteur",
         "membre_id": None,
         "ecran_partage": False,
-        "administration": True,
+        "administration": False,
     }
-    await parent_a.ok("membre/archiver", membre_id="parent_a", archive=False)
+    # Lecteur : il ne peut plus se réactiver lui-même.
+    erreur = await parent_a.erreur(
+        "membre/archiver", membre_id="parent_a", archive=False
+    )
+    _code(erreur, "unauthorized")
+    await parent_b.ok("membre/archiver", membre_id="parent_a", archive=False)
+    assert (await parent_a.ok("tableau"))["moi"]["profil"] == "parent"
     await parent_a.ok("membre/archiver", membre_id="parent_b")
     moi = (await parent_b.ok("tableau"))["moi"]
     assert moi["profil"] == "lecteur"

@@ -12,6 +12,7 @@ from custom_components.kanban_familial.droits import (
     Profil,
     acteur_inconnu,
     acteur_systeme,
+    resoudre_acteur,
     resoudre_acteur_action,
     verifier_archivage_membre,
     verifier_creation,
@@ -51,6 +52,60 @@ async def test_resoudre_acteur_action(kanban: Kanban) -> None:
         Profil.ENFANT
     )
     assert resoudre(Context(user_id=u["invite"].id), "invite") is Profil.LECTEUR
+
+
+async def test_compte_lie_a_un_membre_archive_est_lecteur(kanban: Kanban) -> None:
+    """CL15 : compte lié à un membre archivé = lecteur, même administrateur.
+
+    Admin lié à un enfant archivé, admin lié à un parent archivé, non-admin
+    lié à un archivé, écran partagé lié à un archivé ; la réactivation rend
+    le rôle.
+    """
+    manager = kanban.manager
+    u = kanban.utilisateurs
+    ecrans = [u["tablette"].id]
+
+    def acteur(nom: str, au_nom_de: str | None = None) -> tuple[Profil, str | None]:
+        resultat = resoudre_acteur(manager, ecrans, u[nom], au_nom_de)
+        return resultat.profil, resultat.membre_id
+
+    # Admin HA lié à un enfant, puis l'enfant archivé.
+    await manager.async_creer_membre(
+        "Enfant 3", "enfant", "#123456", utilisateur_id=u["admin"].id
+    )
+    assert acteur("admin") == (Profil.ENFANT, "enfant_3")
+    await manager.async_archiver_membre("enfant_3")
+    assert acteur("admin") == (Profil.LECTEUR, None)
+    archive = resoudre_acteur(manager, ecrans, u["admin"], None)
+    assert (archive.administration, archive.admin_ha) == (False, True)
+    # Admin HA lié à un parent archivé.
+    await manager.async_archiver_membre("parent_a")
+    assert acteur("parent_admin") == (Profil.LECTEUR, None)
+    # Non-admin lié à un archivé.
+    await manager.async_archiver_membre("parent_b")
+    assert acteur("parent") == (Profil.LECTEUR, None)
+    # Par une action todo aussi.
+    action = resoudre_acteur_action(
+        manager, ecrans, Context(user_id=u["parent_admin"].id), u["parent_admin"]
+    )
+    assert action.profil is Profil.LECTEUR
+    # Écran partagé lié à un membre archivé : lecteur, et pas d'au_nom_de.
+    await manager.async_creer_membre(
+        "Enfant 4", "enfant", "#654321", utilisateur_id=u["tablette"].id
+    )
+    assert acteur("tablette") == (Profil.ECRAN, None)
+    await manager.async_archiver_membre("enfant_4")
+    assert acteur("tablette") == (Profil.LECTEUR, None)
+    with pytest.raises(NonAutorise):
+        acteur("tablette", "enfant_2")
+    # Réactivation : chacun retrouve son rôle.
+    for membre_id in ("enfant_3", "parent_a", "parent_b", "enfant_4"):
+        await manager.async_archiver_membre(membre_id, archive=False)
+    assert acteur("admin") == (Profil.ENFANT, "enfant_3")
+    assert acteur("parent_admin") == (Profil.PARENT, "parent_a")
+    assert acteur("parent") == (Profil.PARENT, "parent_b")
+    assert acteur("tablette") == (Profil.ECRAN, None)
+    assert acteur("tablette", "enfant_2") == (Profil.ENFANT, "enfant_2")
 
 
 async def test_matrice_todo(kanban: Kanban) -> None:

@@ -14,7 +14,7 @@ from homeassistant.core import Context
 from homeassistant.exceptions import ServiceValidationError
 import pytest
 
-from .common import MockUser, appeler_todo, entite_todo
+from .common import MockUser, appeler_methode_todo, appeler_todo, entite_todo
 from .conftest import Kanban
 
 MAISON = "todo.kanban_maison"
@@ -180,13 +180,17 @@ async def test_compte_supprime_lecteur(kanban: Kanban) -> None:
     """3.2 : un utilisateur introuvable (supprimé entre-temps) est lecteur.
 
     HA refuse déjà l'action d'un compte inconnu (UnknownUser) : on appelle
-    la méthode en direct, avec un contexte posé pour l'appel.
+    la méthode en direct, comme une action (contexte posé, puis méthode dans
+    une tâche fille).
     """
     entite = entite_todo(kanban.hass, MAISON)
-    entite.async_set_context(Context(user_id="compte-supprime"))
     with pytest.raises(ServiceValidationError) as erreur:
-        await entite.async_create_todo_item(
-            TodoItem(summary="Non", status=TodoItemStatus.NEEDS_ACTION)
+        await appeler_methode_todo(
+            entite,
+            Context(user_id="compte-supprime"),
+            lambda: entite.async_create_todo_item(
+                TodoItem(summary="Non", status=TodoItemStatus.NEEDS_ACTION)
+            ),
         )
     assert erreur.value.translation_key == "non_autorise"
     assert not any(t.titre == "Non" for t in kanban.manager.tickets())

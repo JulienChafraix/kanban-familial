@@ -14,6 +14,7 @@ from homeassistant.core import Context, HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import intent
 from homeassistant.setup import async_setup_component
+from homeassistant.util.async_ import create_eager_task
 import pytest
 
 from custom_components.kanban_familial.droits import MSG_ASSIST
@@ -118,17 +119,53 @@ async def test_contexte_perime_apres_une_action_echouee(assist: Kanban) -> None:
     assert ticket.statut == "idee"
 
 
+async def test_get_items_puis_intention_meme_tache(assist: Kanban) -> None:
+    """CA8 : une lecture d'un parent (get_items) ne prête pas son contexte.
+
+    ``todo.get_items`` pose le contexte sans appeler de méthode d'écriture :
+    il n'est pas consommé. Une intention lancée juste après, dans la même
+    tâche et sans rendre la main à la boucle, reste inconnue.
+    """
+    hass = assist.hass
+    parent = assist.utilisateurs["parent_admin"]
+    await appeler_todo(hass, "get_items", MAISON, parent, reponse=True)
+    avant = _etat(assist)
+    with pytest.raises(intent.IntentHandleError, match="Depuis Assist"):
+        await _intention(hass, "HassListCompleteItem", "Ranger la chambre")
+    assert _etat(assist) == avant
+
+
+async def test_echec_puis_intention_meme_tache(assist: Kanban) -> None:
+    """CA8, CL2 : une action qui échoue avant la méthode, puis une intention.
+
+    Même tâche, sans attente : le contexte posé pour l'action échouée
+    (item_not_found) n'est pas repris par l'intention.
+    """
+    hass = assist.hass
+    parent = assist.utilisateurs["parent_admin"]
+    with pytest.raises(ServiceValidationError):
+        await appeler_todo(
+            hass, "update_item", MAISON, parent, item="absent", status="completed"
+        )
+    avant = _etat(assist)
+    with pytest.raises(intent.IntentHandleError, match="Depuis Assist"):
+        await _intention(hass, "HassListCompleteItem", "Ranger la chambre")
+    assert _etat(assist) == avant
+
+
 async def test_contexte_dans_une_autre_tache(assist: Kanban) -> None:
     """CA8 : le contexte posé dans une tâche n'est visible que d'elle.
 
     Mécanisme vérifié en direct : une action en attente dans une tâche ne
     prête pas son contexte à une autre (Assist), même sans que la boucle
-    reprenne la main ; dans la tâche qui l'a posé, il est lu une seule fois.
+    reprenne la main. La méthode le lit dans une tâche fille de celle qui
+    l'a posé (comme ``async_run_hass_job``), une seule fois ; dans la tâche
+    même qui l'a posé, il est refusé.
     """
     hass = assist.hass
     entite = hass.data["todo"].get_entity(MAISON)
+    autre = hass.data["todo"].get_entity("todo.kanban_ecole")
     contexte = Context(user_id=assist.utilisateurs["parent_admin"].id)
-    lus: list[Context | None] = []
     fin = asyncio.Event()
 
     async def action() -> None:
@@ -140,13 +177,25 @@ async def test_contexte_dans_une_autre_tache(assist: Kanban) -> None:
     fin.set()
     await tache
 
+    async def lire_deux_fois() -> list[Context | None]:
+        return [entite._contexte_de_l_appel(), entite._contexte_de_l_appel()]
+
+    async def lire(liste: Any) -> Context | None:
+        return liste._contexte_de_l_appel()
+
+    # Tâche fille : lu une fois, puis consommé.
     entite.async_set_context(contexte)
-    lus.append(entite._contexte_de_l_appel())
-    lus.append(entite._contexte_de_l_appel())  # déjà consommé
-    assert lus == [contexte, None]
+    assert await create_eager_task(lire_deux_fois()) == [contexte, None]
+    # Tâche qui l'a posé : refusé (et pas consommé pour autant).
     entite.async_set_context(contexte)
-    await asyncio.sleep(0)  # la boucle a repris la main : expiré
     assert entite._contexte_de_l_appel() is None
+    # Une autre liste ne le reprend pas.
+    assert await create_eager_task(lire(autre)) is None
+    assert await create_eager_task(lire(entite)) == contexte
+    # La boucle a repris la main : expiré.
+    entite.async_set_context(contexte)
+    await asyncio.sleep(0)
+    assert await create_eager_task(lire(entite)) is None
 
 
 async def test_actions_concurrentes_chacune_son_acteur(assist: Kanban) -> None:
@@ -170,3 +219,30 @@ async def test_actions_concurrentes_chacune_son_acteur(assist: Kanban) -> None:
     assert tickets["Parent école"].statut == "a_faire"
     assert tickets["Écran école"].statut == "idee"
     assert tickets["Écran maison"].statut == "idee"
+
+
+async def test_action_sur_deux_listes_a_la_fois(assist: Kanban) -> None:
+    """CA8 : une action qui vise deux listes (``asyncio.gather`` dans HA).
+
+    Un parent et la tablette lancent en parallèle chacun une action sur les
+    deux listes : chaque méthode retrouve l'acteur de son action.
+    """
+    hass = assist.hass
+    parent = assist.utilisateurs["parent_admin"]
+    tablette = assist.utilisateurs["tablette"]
+    listes = [MAISON, "todo.kanban_ecole"]
+    await asyncio.gather(
+        appeler_todo(hass, "add_item", listes, parent, item="Du parent"),
+        appeler_todo(hass, "add_item", listes, tablette, item="De la tablette"),
+    )
+    crees = [
+        (t.projet, t.statut, t.cree_par)
+        for t in assist.manager.tickets()
+        if t.titre in ("Du parent", "De la tablette")
+    ]
+    assert sorted(crees, key=lambda c: (c[0], c[1])) == [
+        ("ecole", "a_faire", "parent_a"),
+        ("ecole", "idee", None),
+        ("maison", "a_faire", "parent_a"),
+        ("maison", "idee", None),
+    ]

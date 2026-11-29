@@ -21,7 +21,7 @@ from pytest_homeassistant.typing import WebSocketGenerator
 from custom_components.kanban_familial.changements import Action, Publication
 from custom_components.kanban_familial.const import DOMAIN
 
-from .common import appeler_todo, entite_todo, jeton
+from .common import appeler_methode_todo, appeler_todo, entite_todo, jeton
 from .conftest import Kanban
 
 MAISON = "todo.kanban_maison"
@@ -297,11 +297,9 @@ async def test_element_hors_liste(kanban: Kanban, cle: str) -> None:
         ),
         lambda: entite.async_delete_todo_items([uid]),
     ):
-        entite.async_set_context(
-            Context(user_id=kanban.utilisateurs["parent_admin"].id)
-        )
+        contexte = Context(user_id=kanban.utilisateurs["parent_admin"].id)
         with pytest.raises(ServiceValidationError) as erreur:
-            await appel()
+            await appeler_methode_todo(entite, contexte, appel)
         assert erreur.value.translation_key == "element_introuvable"
     assert {t.id: t.version for t in manager.tickets()} == avant
 

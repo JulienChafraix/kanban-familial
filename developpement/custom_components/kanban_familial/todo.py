@@ -22,17 +22,22 @@ On ne prend donc le contexte que s'il a été posé **pour cet appel** :
 - il est transmis par une variable de contexte (``contextvars``), copiée dans
   la tâche de la méthode, et invisible des autres tâches (Assist,
   ``todo/item/move``) ;
+- la méthode doit tourner dans une **tâche fille** de celle qui l'a posé :
+  sous HA 2026.11.3, ``_handle_single_entity_call`` lance la méthode par
+  ``async_run_hass_job``, dans une tâche « eager » créée pour elle. Dans la
+  tâche qui a posé le contexte, il est refusé : une action qui n'appelle
+  aucune méthode d'écriture (``todo.get_items``) ou qui échoue avant
+  (``item_not_found``) y laisse un contexte frais, qu'une intention lancée
+  ensuite dans la même tâche, sans rendre la main, reprendrait sinon ;
 - il expire dès que la boucle reprend la main (``call_soon``) ;
-- il est consommé par la première méthode qui le lit.
+- il est consommé par la première méthode qui le lit, et ne vaut que pour
+  l'entité sur laquelle il a été posé.
 Sinon l'acteur est « inconnu » et ne peut qu'ajouter une idée (repli de Q1).
-
-L'analyse prévoyait de comparer la tâche courante ; sous HA 2026.11.3, la
-méthode tourne dans une tâche fille créée par ``async_run_hass_job`` : la
-variable de contexte, copiée à la création de la tâche, la remplace.
 """
 
 from __future__ import annotations
 
+import asyncio
 from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
@@ -80,6 +85,8 @@ class _Appel:
 
     entite: ListeKanban
     contexte: Context
+    # Tâche qui a posé le contexte : la méthode tourne dans une tâche fille.
+    tache: asyncio.Task[Any] | None
     frais: bool = True
 
     @callback
@@ -172,18 +179,29 @@ class ListeKanban(EntiteKanban, TodoListEntity):
 
         Le contexte n'est valable que pour le pas de boucle en cours : il
         expire dès que la boucle reprend la main (``call_soon``), et la
-        méthode le lit en première instruction, avant toute attente.
+        méthode le lit en première instruction, avant toute attente. Il
+        retient la tâche qui l'a posé : la méthode, elle, tourne dans une
+        tâche fille (``async_run_hass_job``).
         """
         super().async_set_context(context)
-        appel = _Appel(self, context)
+        appel = _Appel(self, context, asyncio.current_task())
         _APPEL.set(appel)
         if self.hass is not None:
             self.hass.loop.call_soon(appel.expirer)
 
     def _contexte_de_l_appel(self) -> Context | None:
-        """Consomme le contexte ; None s'il n'a pas été posé pour cet appel."""
+        """Consomme le contexte ; None s'il n'a pas été posé pour cet appel.
+
+        Refusé dans la tâche même qui l'a posé : une intention qui y suit une
+        action sans écriture (``get_items``) ou échouée ne le reprend pas.
+        """
         appel = _APPEL.get()
-        if appel is None or appel.entite is not self or not appel.frais:
+        if (
+            appel is None
+            or appel.entite is not self
+            or not appel.frais
+            or asyncio.current_task() is appel.tache
+        ):
             return None
         appel.frais = False
         return appel.contexte
