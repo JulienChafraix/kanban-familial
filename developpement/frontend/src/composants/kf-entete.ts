@@ -34,6 +34,11 @@ const ICONE_RECHERCHE = html`<svg width="16" height="16" viewBox="0 0 16 16" ari
   <path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>
 </svg>`;
 
+const ICONE_ROUE = html`<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+  <path d="M12 8.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7z" stroke="currentColor" stroke-width="1.8" fill="none"></path>
+  <path d="M19.4 13.5l1.6 1.2-2 3.4-1.9-.7a7.6 7.6 0 0 1-2 1.2L14.8 21h-3.6l-.3-2.4a7.6 7.6 0 0 1-2-1.2l-1.9.7-2-3.4 1.6-1.2a7.7 7.7 0 0 1 0-2.4L3 9.9l2-3.4 1.9.7a7.6 7.6 0 0 1 2-1.2L9.2 3h3.6l.3 2.4a7.6 7.6 0 0 1 2 1.2l1.9-.7 2 3.4-1.6 1.2a7.7 7.7 0 0 1 0 2.4z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"></path>
+</svg>`;
+
 /** Choix de la liste déroulante des vues (téléphone). */
 export type ChoixVue = TypeVue | "mes-taches" | `enr:${string}`;
 
@@ -49,6 +54,8 @@ export class KfEntete extends ElementLeger {
     menuVues: { type: Boolean },
     enfant: { attribute: false },
     ecran: { type: Boolean },
+    creation: { type: String },
+    parametres: { type: Boolean },
   };
 
   declare ctx: Contexte | null;
@@ -63,6 +70,12 @@ export class KfEntete extends ElementLeger {
   declare enfant: Membre | null;
   /** Écran partagé (même sans enfant choisi). */
   declare ecran: boolean;
+  /** Bouton de création (P1-d) : « Nouveau ticket », « J'ai une idée » ou rien. */
+  declare creation: "complet" | "simplifie" | "";
+  /** Roue des Paramètres (P1-d) : parents seulement. */
+  declare parametres: boolean;
+  surCreer: () => void = () => undefined;
+  surParametres: () => void = () => undefined;
 
   surOnglet: (choix: ChoixVue) => void = () => undefined;
   surRecherche: (texte: string) => void = () => undefined;
@@ -80,6 +93,34 @@ export class KfEntete extends ElementLeger {
     this.menuVues = false;
     this.enfant = null;
     this.ecran = false;
+    this.creation = "";
+    this.parametres = false;
+  }
+
+  private _boutonsP1d() {
+    const actif = this.ctx?.actif ?? false;
+    return html`${this.creation
+      ? html`<button
+          type="button"
+          class="bouton primaire creer"
+          ?disabled=${!actif}
+          aria-label=${this.creation === "complet" ? textes.creation.nouveauTicket : textes.creation.jaiUneIdee}
+          @click=${() => this.surCreer()}
+        >
+          + ${this.etroit ? nothing : this.creation === "complet" ? textes.creation.nouveauTicket : textes.creation.jaiUneIdee}
+        </button>`
+      : nothing}
+    ${this.parametres
+      ? html`<button
+          type="button"
+          class="bouton-icone roue"
+          aria-label=${textes.parametres.entree}
+          title=${textes.parametres.entree}
+          @click=${() => this.surParametres()}
+        >
+          ${ICONE_ROUE}
+        </button>`
+      : nothing}`;
   }
 
   private _menuHA(): void {
@@ -143,7 +184,7 @@ export class KfEntete extends ElementLeger {
             ${textes.vues.menu}
           </button>`
         : nothing}
-      ${this._qui()}
+      ${this._boutonsP1d()} ${this._qui()}
     </header>`;
   }
 
@@ -200,7 +241,7 @@ export class KfEntete extends ElementLeger {
             ${textes.vues.menu}
           </button>`
         : nothing}
-      ${this._qui()}
+      ${this._boutonsP1d()} ${this._qui()}
     </header>`;
   }
 }

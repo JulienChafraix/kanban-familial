@@ -12,9 +12,18 @@ import { ClientKanban } from "./api/client.ts";
 import type { Connexion, Horloge } from "./api/connexion.ts";
 import { HORLOGE_REELLE } from "./api/connexion.ts";
 import type { MessageErreur } from "./api/erreurs.ts";
-import type { Attente, Changement, Instantane, Moi, Statut, Ticket } from "./api/types.ts";
+import type {
+  Attente,
+  Changement,
+  Instantane,
+  Moi,
+  Statut,
+  Ticket,
+  UtilisateurHA,
+} from "./api/types.ts";
 import type { ActionPanneau, Contexte, EtatGlisse } from "./composants/contexte.ts";
 import type { ChoixVue } from "./composants/kf-entete.ts";
+import type { ApiFiche, DemandeFiche } from "./composants/kf-fiche.ts";
 import type { Notification } from "./composants/kf-notifications.ts";
 import { DUREE_NOTIFICATION_MS } from "./composants/kf-notifications.ts";
 import "./composants/kf-apercu.ts";
@@ -22,9 +31,11 @@ import "./composants/kf-barre-filtres.ts";
 import "./composants/kf-confirmation.ts";
 import "./composants/kf-dialogue-attente.ts";
 import "./composants/kf-entete.ts";
+import "./composants/kf-fiche.ts";
 import "./composants/kf-menu-vues.ts";
 import "./composants/kf-mobile.ts";
 import "./composants/kf-notifications.ts";
+import "./composants/kf-parametres.ts";
 import "./composants/kf-qui-es-tu.ts";
 import "./composants/kf-tableau.ts";
 import "./composants/kf-vue-personne.ts";
@@ -36,8 +47,15 @@ import {
   acteurEffectif,
   lectureSeule,
   limiteAtteinte,
+  peutAdministrer,
+  peutCreer,
   peutDeplacer,
+  peutEditer,
+  statutsCreation,
 } from "./etat/droits.ts";
+import { projetParDefaut } from "./etat/fiche.ts";
+import type { EtatEntite } from "./etat/parametres.ts";
+import { personnesHA } from "./etat/parametres.ts";
 import { EcranPartage } from "./etat/ecran-partage.ts";
 import { calculerOrdre } from "./etat/ordre.ts";
 import type { EtatTableau } from "./etat/tableau.ts";
@@ -90,6 +108,8 @@ export interface Hass {
   connection: Connexion;
   user?: { id: string; name?: string; is_admin?: boolean };
   language?: string;
+  /** États des entités (P1-d : personnes person.* des Paramètres). */
+  states?: Record<string, EtatEntite>;
 }
 
 export interface PanneauHA {
@@ -145,6 +165,10 @@ export class KanbanFamilialPanel extends LitElement {
     _onglet: { state: true },
     _glisse: { state: true },
     _largeurEtroite: { state: true },
+    _fiche: { state: true },
+    _ecran: { state: true },
+    _utilisateurs: { state: true },
+    _erreurComptes: { state: true },
   };
 
   declare narrow: boolean;
@@ -166,6 +190,16 @@ export class KanbanFamilialPanel extends LitElement {
   declare _onglet: Statut;
   declare _glisse: EtatGlisse | null;
   declare _largeurEtroite: boolean;
+  /** Fiche ouverte (P1-d) : création ou édition. */
+  declare _fiche: DemandeFiche | null;
+  /** Écran affiché (P1-d) : le tableau ou les Paramètres (pas de route). */
+  declare _ecran: "tableau" | "parametres";
+  /** Comptes HA pour les Paramètres (commande utilisateurs). */
+  declare _utilisateurs: UtilisateurHA[] | null;
+  declare _erreurComptes: boolean;
+  /** Page de démonstration : recherche d'icônes ouverte, section ouverte. */
+  ouvrirIcones = false;
+  ouvrirParametres = "";
 
   /** Empreinte du module chargé (injectable pour les tests). */
   versionModule: string | null = VERSION_MODULE;
@@ -183,7 +217,7 @@ export class KanbanFamilialPanel extends LitElement {
   private _numeroNotification = 0;
   /** Minuteries de fermeture des messages, par numéro. */
   private readonly _minuteriesNotifications = new Map<number, unknown>();
-  private readonly _ecran: EcranPartage;
+  private readonly _ecranPartage: EcranPartage;
   private readonly _deplacements: GestionDeplacements;
   private readonly _glisser: ControleurGlisser;
 
@@ -214,7 +248,11 @@ export class KanbanFamilialPanel extends LitElement {
     this._onglet = "en_cours";
     this._glisse = null;
     this._largeurEtroite = false;
-    this._ecran = new EcranPartage(() => this._retourSelecteur(), {
+    this._fiche = null;
+    this._ecran = "tableau";
+    this._utilisateurs = null;
+    this._erreurComptes = false;
+    this._ecranPartage = new EcranPartage(() => this._retourSelecteur(), {
       setTimeout: (f, ms) => this.horloge.setTimeout(f, ms),
       clearTimeout: (p) => this.horloge.clearTimeout(p),
     });
@@ -239,9 +277,7 @@ export class KanbanFamilialPanel extends LitElement {
       surFin: () => {
         this._glisse = null;
       },
-      surClic: (id) => {
-        this._apercu = id;
-      },
+      surClic: (id) => this._ouvrirTicket(id),
     });
   }
 
@@ -285,8 +321,8 @@ export class KanbanFamilialPanel extends LitElement {
     this._arreterClient();
     // Panneau détaché : la tablette revient à « personne » (pas d'au_nom_de
     // hérité au rattachement), et le délai d'inactivité est coupé.
-    this._ecran.oublier();
-    this._ecran.arreter();
+    this._ecranPartage.oublier();
+    this._ecranPartage.arreter();
     this._fermerNotifications();
     if (this._intervalle !== null) clearInterval(this._intervalle);
     this._intervalle = null;
@@ -298,7 +334,7 @@ export class KanbanFamilialPanel extends LitElement {
   }
 
   private readonly _surActivite = (): void => {
-    this._ecran.activite();
+    this._ecranPartage.activite();
   };
 
   // ------------------------------------------------------------------
@@ -392,6 +428,13 @@ export class KanbanFamilialPanel extends LitElement {
   private _surChangements(changements: Changement[]): void {
     if (!this._etat) return;
     this._majEtat(appliquerChangements(this._etat, changements));
+    // Écrans partagés ou liaisons changés : la liste des comptes est relue.
+    if (
+      this._ecran === "parametres" &&
+      changements.some((c) => c.collection === "ecrans" || c.collection === "membre")
+    ) {
+      void this._chargerUtilisateurs();
+    }
   }
 
   private _surMoi(moi: Moi): void {
@@ -411,8 +454,8 @@ export class KanbanFamilialPanel extends LitElement {
       // recalculée, la vue courante de l'utilisateur est gardée.
       this._bandeau = vueDeDepart(etat.moi, etat).bandeau;
     }
-    if (etat.moi.profil === "ecran") this._ecran.verifier(etat);
-    else if (this._enfant) this._ecran.oublier();
+    if (etat.moi.profil === "ecran") this._ecranPartage.verifier(etat);
+    else if (this._enfant) this._ecranPartage.oublier();
     const glisse = this._glisse;
     if (glisse && ancien) {
       const avant = ancien.tickets.get(glisse.ticketId);
@@ -428,6 +471,11 @@ export class KanbanFamilialPanel extends LitElement {
       this.notifier({ titre: textes.erreurs.introuvable, texte: textes.apercu.disparu });
     }
     if (this._attente && !etat.tickets.has(this._attente.ticket.id)) this._attente = null;
+    // Paramètres : un acteur qui cesse d'être parent quitte l'écran (CL17).
+    if (this._ecran === "parametres" && !peutAdministrer(etat.moi)) {
+      this._ecran = "tableau";
+      this.notifier({ titre: textes.erreurs.refusee, texte: textes.parametres.refuses });
+    }
     if (this._confirmation && !etat.tickets.has(this._confirmation.id)) this._confirmation = null;
   }
 
@@ -463,7 +511,7 @@ export class KanbanFamilialPanel extends LitElement {
   // Écran partagé
 
   private _choisirEnfant(id: string): void {
-    this._ecran.choisir(id);
+    this._ecranPartage.choisir(id);
     this._enfant = id;
     if (this._client) this._client.auNomDe = id;
     const etat = this._etat;
@@ -481,6 +529,8 @@ export class KanbanFamilialPanel extends LitElement {
     this._attente = null;
     this._confirmation = null;
     this._menuVues = false;
+    // La fiche se ferme sans rien envoyer (CL6 de P1-c, CL13 de P1-d).
+    this._fiche = null;
     // Les messages de l'enfant précédent ne restent pas à l'écran.
     this._fermerNotifications();
   }
@@ -521,10 +571,78 @@ export class KanbanFamilialPanel extends LitElement {
     return this._etat?.tickets.get(id);
   }
 
+  /** Clic sur une carte : la fiche en édition pour un parent, l'aperçu sinon. */
+  _ouvrirTicket(id: string): void {
+    const etat = this._etat;
+    if (!etat || !etat.tickets.has(id)) return;
+    if (peutEditer(this._acteur(etat))) this._fiche = { mode: "edition", ticketId: id };
+    else this._apercu = id;
+  }
+
+  /** « + » : fiche de création, statut et projet préremplis (6.2). */
+  _ouvrirCreation(statut: Statut): void {
+    const etat = this._etat;
+    if (!etat) return;
+    const acteur = this._acteur(etat);
+    if (!statutsCreation(acteur, etat, [statut]).length) return;
+    const vue = this._vue;
+    const projetVue = vue?.type === "projet" ? (vue.projets?.[0] ?? null) : null;
+    this._fiche = { mode: "creation", statut, projet: projetParDefaut(etat, projetVue) };
+  }
+
+  private _fermerFiche(): void {
+    const fiche = this._fiche;
+    this._fiche = null;
+    if (fiche?.mode !== "edition") return;
+    // Le focus revient à la carte du ticket.
+    void this.updateComplete.then(() => {
+      this.renderRoot
+        .querySelector<HTMLElement>(`[data-carte][data-ticket="${fiche.ticketId}"]`)
+        ?.focus();
+    });
+  }
+
+  private _apiFiche(): ApiFiche {
+    const client = () => this._exigerClient();
+    return {
+      creer: (champs) => client().creer(champs),
+      modifier: (id, version, champs) => client().modifier(id, version, champs),
+      valider: (t, nature) => client().valider(t, nature),
+      ecarter: (t) => client().ecarter(t),
+      archiver: (t) => client().archiver(t),
+      supprimer: (t) => client().supprimer(t),
+    };
+  }
+
+  // ------------------------------------------------------------------
+  // Paramètres
+
+  private _ouvrirParametres(): void {
+    this._ecran = "parametres";
+    this._fiche = null;
+    this._apercu = null;
+    void this._chargerUtilisateurs();
+  }
+
+  private async _chargerUtilisateurs(): Promise<void> {
+    const client = this._client;
+    if (!client) return;
+    try {
+      const r = await client.lecture<{ utilisateurs: UtilisateurHA[] }>("utilisateurs");
+      this._utilisateurs = r?.utilisateurs ?? [];
+      this._erreurComptes = false;
+    } catch {
+      this._erreurComptes = true;
+    }
+  }
+
   private _agir(action: ActionPanneau): void {
     switch (action.type) {
       case "apercu":
-        this._apercu = action.ticketId;
+        this._ouvrirTicket(action.ticketId);
+        return;
+      case "creer":
+        this._ouvrirCreation(action.statut);
         return;
       case "vue":
         this._vue = action.vue;
@@ -791,7 +909,20 @@ export class KanbanFamilialPanel extends LitElement {
 
   private _dialogues(ctx: Contexte) {
     const apercu = this._apercu ? ctx.etat.tickets.get(this._apercu) : undefined;
-    return html`${apercu
+    const fiche = this._fiche;
+    return html`${fiche
+      ? html`<kf-fiche
+          .ctx=${ctx}
+          .demande=${fiche}
+          .ticket=${fiche.mode === "edition" ? this._etat?.tickets.get(fiche.ticketId) : undefined}
+          .simplifie=${peutCreer(ctx.acteur) === "simplifie"}
+          .aujourdhui=${dateLocaleISO(this._maintenant)}
+          .ouvrirIcones=${this.ouvrirIcones}
+          .api=${this._apiFiche()}
+          .surFermer=${() => this._fermerFiche()}
+        ></kf-fiche>`
+      : nothing}
+    ${apercu
       ? html`<kf-apercu .ctx=${ctx} .ticket=${apercu} .surFermer=${() => (this._apercu = null)}></kf-apercu>`
       : nothing}
     ${this._attente
@@ -854,10 +985,11 @@ export class KanbanFamilialPanel extends LitElement {
     const sansEnfant = ecran && ![...etat.membres.values()].some((m) => m.role === "enfant");
     const selecteur = ecran && !this._enfant && !sansEnfant;
     const vue = sansEnfant && !this._enfant ? vueGlobale() : (this._vue ?? vueGlobale());
+    const parametres = this._ecran === "parametres" && peutAdministrer(etat.moi);
     return html`<div class=${classes}>
       <kf-entete
         .ctx=${ctx}
-        .vue=${selecteur ? null : vue}
+        .vue=${selecteur || parametres ? null : vue}
         .epinglees=${this._vuesEnregistrees.filter((v) => v.epinglee)}
         .courante=${this._courante}
         .etatClient=${this._etatClient}
@@ -870,18 +1002,32 @@ export class KanbanFamilialPanel extends LitElement {
           if (this._vue) this._vue = { ...this._vue, recherche: q };
         }}
         .surMenuVues=${() => (this._menuVues = true)}
-        .surPasMoi=${() => this._ecran.oublier()}
+        .surPasMoi=${() => this._ecranPartage.oublier()}
+        .creation=${selecteur || parametres ? "" : (peutCreer(acteur) ?? "")}
+        .parametres=${peutAdministrer(etat.moi) && !parametres}
+        .surCreer=${() => this._ouvrirCreation(acteur.profil === "parent" ? "a_faire" : "idee")}
+        .surParametres=${() => this._ouvrirParametres()}
       ></kf-entete>
       ${this._bandeaux(etat, acteur)}
       <div class="contenu">
-        ${selecteur
-          ? html`<kf-qui-es-tu .etat=${etat} .surChoisir=${(id: string) => this._choisirEnfant(id)}></kf-qui-es-tu>`
-          : html`${sansEnfant
-              ? html`<div class="bandeau alerte" role="status">${textes.ecran.aucunEnfant}</div>`
-              : nothing}
-            ${this._contenu(ctx, vue)}`}
+        ${parametres
+          ? html`<kf-parametres
+              .ctx=${ctx}
+              .utilisateurs=${this._utilisateurs}
+              .erreurComptes=${this._erreurComptes}
+              .personnes=${personnesHA(this._hass?.states)}
+              .appel=${(nom: string, champs?: Record<string, unknown>) => this._exigerClient().appel(nom, champs)}
+              .ouvrir=${this.ouvrirParametres}
+              .surRetour=${() => (this._ecran = "tableau")}
+            ></kf-parametres>`
+          : selecteur
+            ? html`<kf-qui-es-tu .etat=${etat} .surChoisir=${(id: string) => this._choisirEnfant(id)}></kf-qui-es-tu>`
+            : html`${sansEnfant
+                ? html`<div class="bandeau alerte" role="status">${textes.ecran.aucunEnfant}</div>`
+                : nothing}
+              ${this._contenu(ctx, vue)}`}
       </div>
-      ${selecteur ? nothing : this._dialogues(ctx)}
+      ${selecteur || parametres ? nothing : this._dialogues(ctx)}
       ${this._notificationsHtml()}
       <div data-fantome></div>
     </div>`;

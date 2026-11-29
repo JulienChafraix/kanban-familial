@@ -18,6 +18,8 @@ export type ActionPanneau =
   | { type: "ecarter"; ticketId: string }
   /** « Déplacer vers… », « Go », « Fini » : en fin de la colonne cible. */
   | { type: "deplacer"; ticketId: string; statut: Statut }
+  /** « + » d'une colonne, de l'en-tête ou flottant (P1-d) : ouvre la fiche. */
+  | { type: "creer"; statut: Statut }
   | { type: "vue"; vue: Vue }
   | { type: "onglet-mobile"; statut: Statut };
 

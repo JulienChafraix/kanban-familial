@@ -3,6 +3,8 @@ import { styleMap } from "lit/directives/style-map.js";
 import type { Ticket } from "../api/types.ts";
 import { definir } from "../definir.ts";
 import { peutDeplacer, peutPrendre, peutRendre, peutValider } from "../etat/droits.ts";
+import { afficheEtoile } from "../etat/etoile.ts";
+import { typePicto } from "../etat/picto.ts";
 import {
   estEnRetard,
   formaterDateCourte,
@@ -14,6 +16,7 @@ import { couleurSure } from "../theme.ts";
 import type { Contexte } from "./contexte.ts";
 import { ElementLeger } from "./element-leger.ts";
 import "./kf-avatar.ts";
+import "./kf-icone.ts";
 
 const ICONE_PAUSE = html`<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
   <rect x="2" y="1" width="3" height="10" rx="1" fill="currentColor"></rect>
@@ -112,6 +115,22 @@ export class KfCarte extends ElementLeger {
     </span>`;
   }
 
+  /** Picto devant le titre (P1-d) : émoji, icône mdi, ou l'icône du projet. */
+  private _picto() {
+    const t = this.ticket;
+    const type = typePicto(t.picto);
+    if (type === "emoji") {
+      return html`<span class="picto" aria-hidden="true">${t.picto}</span>`;
+    }
+    if (type === "mdi" && t.picto) {
+      return html`<kf-icone class="picto" .icone=${t.picto} .repli=${t.picto.slice(4)}></kf-icone>`;
+    }
+    const projet = this.ctx.etat.projets.get(t.projet);
+    return projet
+      ? html`<kf-icone class="picto picto-projet" .icone=${projet.icone}></kf-icone>`
+      : nothing;
+  }
+
   private _echeance() {
     const t = this.ticket;
     const { maintenant } = this.ctx;
@@ -179,7 +198,13 @@ export class KfCarte extends ElementLeger {
           ? html`<span class="prioritaire">${textes.carte.prioritaire}</span>`
           : nothing}
       </span>
-      <span class="titre">${t.titre}</span>
+      <span class="ligne-titre-carte"
+        >${this._picto()}<span class="titre">${t.titre}</span>${afficheEtoile(t, etat)
+          ? html`<span class="etoile" role="img" aria-label=${textes.natures.etoile} title=${textes.natures.etoileTitre}
+              >★</span
+            >`
+          : nothing}</span
+      >
       ${t.statut === "en_attente" && t.attente
         ? html`<span class="attente"
             >${ICONE_PAUSE}<span

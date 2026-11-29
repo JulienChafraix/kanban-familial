@@ -12,6 +12,7 @@ import type {
   EvenementAbonnement,
   Instantane,
   Moi,
+  Nature,
   Statut,
   Ticket,
 } from "./types.ts";
@@ -139,7 +140,8 @@ export class ClientKanban {
       }
       case "changements":
         this.observateur.surChangements(evt.changements);
-        if (evt.changements.some((c) => c.collection === "membre")) {
+        // Une liaison (membre) ou les écrans partagés (P1-d) ont pu changer.
+        if (evt.changements.some((c) => c.collection === "membre" || c.collection === "ecrans")) {
           void this._relireMoi();
         }
         break;
@@ -208,13 +210,47 @@ export class ClientKanban {
     this._changerEtat("session_expiree");
   }
 
-  /** Envoie une commande d'écriture ; le ticket renvoyé est appliqué. */
-  async commande(nom: string, champs: Record<string, unknown>): Promise<Ticket> {
+  /**
+   * Envoie une commande ``kanban_familial/<nom>`` (au_nom_de ajouté sur
+   * l'écran partagé) et renvoie son résultat brut. Les résultats des
+   * commandes de membre, groupe, projet et réglages ne sont pas appliqués :
+   * sans version, seuls les événements font foi (un résultat tardif
+   * n'écrase pas un changement plus récent).
+   */
+  async appel<T = unknown>(nom: string, champs: Record<string, unknown> = {}): Promise<T> {
     const message: Record<string, unknown> = { type: `${PREFIXE}/${nom}`, ...champs };
     if (this.auNomDe) message.au_nom_de = this.auNomDe;
-    const r = await this.connexion.sendMessagePromise<{ ticket: Ticket }>(message);
+    return this.connexion.sendMessagePromise<T>(message);
+  }
+
+  /** Lecture sans au_nom_de (utilisateurs) : son schéma ne l'accepte pas. */
+  lecture<T = unknown>(nom: string): Promise<T> {
+    return this.connexion.sendMessagePromise<T>({ type: `${PREFIXE}/${nom}` });
+  }
+
+  /** Envoie une commande de ticket ; le ticket renvoyé est appliqué. */
+  async commande(nom: string, champs: Record<string, unknown>): Promise<Ticket> {
+    const r = await this.appel<{ ticket: Ticket } | null>(nom, champs);
     if (r?.ticket) this.observateur.surTicket(r.ticket);
-    return r.ticket;
+    return r?.ticket as Ticket;
+  }
+
+  creer(champs: Record<string, unknown>): Promise<Ticket> {
+    return this.commande("ticket/creer", champs);
+  }
+
+  /** Fiche : différence seulement, avec la version connue à l'ouverture. */
+  modifier(id: string, version: number, champs: Record<string, unknown>): Promise<Ticket> {
+    return this.commande("ticket/modifier", { ticket_id: id, version, ...champs });
+  }
+
+  archiver(t: Ticket): Promise<Ticket> {
+    return this.commande("ticket/archiver", { ticket_id: t.id, version: t.version });
+  }
+
+  /** Suppression : le résultat est vide, l'événement retire le ticket. */
+  async supprimer(t: Ticket): Promise<void> {
+    await this.appel("ticket/supprimer", { ticket_id: t.id, version: t.version });
   }
 
   deplacer(
@@ -237,8 +273,10 @@ export class ClientKanban {
     return this.commande("ticket/rendre", { ticket_id: t.id, version: t.version });
   }
 
-  valider(t: Ticket): Promise<Ticket> {
-    return this.commande("ticket/valider", { ticket_id: t.id, version: t.version });
+  valider(t: Ticket, nature?: Nature): Promise<Ticket> {
+    const champs: Record<string, unknown> = { ticket_id: t.id, version: t.version };
+    if (nature !== undefined) champs.nature = nature;
+    return this.commande("ticket/valider", champs);
   }
 
   ecarter(t: Ticket): Promise<Ticket> {

@@ -13,6 +13,8 @@ export const STATUTS: readonly Statut[] = [
 ];
 
 export type Priorite = "basse" | "normale" | "haute";
+/** Nature d'une tâche (P1-d) : seul un coup de main rapporte une étoile (P3-b). */
+export type Nature = "obligatoire" | "coup_de_main";
 export type Role = "parent" | "enfant";
 export type Profil = "parent" | "enfant" | "ecran" | "lecteur";
 
@@ -48,6 +50,9 @@ export interface Ticket {
   version: number;
   archive_le: string | null;
   pris_par: string | null;
+  /** Émoji ou icône mdi:nom (P1-d) ; null : aucun. */
+  picto: string | null;
+  nature: Nature;
 }
 
 export interface Membre {
@@ -73,6 +78,8 @@ export interface Projet {
   icone: string;
   couleur: string;
   archive: boolean;
+  /** Nature préremplie des nouveaux tickets du projet (P1-d). */
+  nature_par_defaut: Nature;
 }
 
 export interface Reglages {
@@ -101,7 +108,8 @@ export interface Instantane {
   tickets: Ticket[];
 }
 
-export type Collection = "ticket" | "membre" | "groupe" | "projet" | "reglages";
+/** « ecrans » (P1-d) : écrans partagés changés, sans contenu : relire moi. */
+export type Collection = "ticket" | "membre" | "groupe" | "projet" | "reglages" | "ecrans";
 export type ActionChangement =
   | "cree"
   | "modifie"
@@ -129,4 +137,21 @@ export type EvenementAbonnement =
 export interface ErreurServeur {
   code: string | number;
   message?: string;
+  /** Champs fautifs (P1-d) : chemins du schéma ou champ du modèle. */
+  champs?: string[];
+}
+
+/** Raison qui empêche un compte d'être un écran partagé (commande utilisateurs). */
+export type RaisonCompte = "inexistant" | "desactive" | "systeme" | "admin" | "lie";
+
+/** Compte HA vu par les Paramètres (jamais son nom de connexion). */
+export interface UtilisateurHA {
+  id: string;
+  nom: string;
+  admin: boolean;
+  actif: boolean;
+  ecran: boolean;
+  membre_id: string | null;
+  eligible_ecran: boolean;
+  raisons: RaisonCompte[];
 }

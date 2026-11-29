@@ -107,3 +107,42 @@ export function statutsAutorises(
     (s) => s !== t.statut && peutDeplacer(a, t, s) && !limiteAtteinte(a, t, s, etat),
   );
 }
+
+// ---------------------------------------------------------------------------
+// Fiche ticket et Paramètres (P1-d)
+
+/** Fiche en édition : un parent modifie tout ; les autres ont l'aperçu. */
+export function peutEditer(a: Acteur): boolean {
+  return a.profil === "parent";
+}
+
+/**
+ * Formulaire de création permis : « complet » pour un parent, « simplifie »
+ * (idée) pour un enfant ou la tablette avec un enfant choisi, null sinon.
+ */
+export function peutCreer(a: Acteur): "complet" | "simplifie" | null {
+  if (a.profil === "parent") return "complet";
+  if (a.profil === "enfant" && a.membreId) return "simplifie";
+  return null;
+}
+
+/** Colonnes où le « + » propose de créer un ticket. */
+export function statutsCreation(
+  a: Acteur,
+  etat: EtatTableau,
+  statuts: readonly Statut[],
+): Statut[] {
+  const mode = peutCreer(a);
+  if (mode === "complet") return [...statuts];
+  if (mode === "simplifie") {
+    return statuts.filter(
+      (s) => s === "idee" || (s === "a_faire" && etat.reglages.enfants_creent_directement),
+    );
+  }
+  return [];
+}
+
+/** Écran Paramètres : tout parent (moi.administration), jamais un écran. */
+export function peutAdministrer(moi: Moi): boolean {
+  return moi.administration && moi.profil === "parent";
+}

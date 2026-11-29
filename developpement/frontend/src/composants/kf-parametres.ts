@@ -1,0 +1,99 @@
+import { html } from "lit";
+import type { UtilisateurHA } from "../api/types.ts";
+import { definir } from "../definir.ts";
+import type { PersonneHA } from "../etat/parametres.ts";
+import { historiqueMembre } from "../etat/parametres.ts";
+import { textes } from "../textes.ts";
+import type { Contexte } from "./contexte.ts";
+import { ElementLeger } from "./element-leger.ts";
+import type { KfParamMembres } from "./kf-param-membres.ts";
+import type { KfParamOptions } from "./kf-param-options.ts";
+import type { KfParamProjets } from "./kf-param-projets.ts";
+import type { Appel } from "./parametres-commun.ts";
+import "./kf-param-groupes.ts";
+import "./kf-param-membres.ts";
+import "./kf-param-options.ts";
+import "./kf-param-projets.ts";
+
+/**
+ * Écran Paramètres (P1-d, section 8), réservé aux parents : le serveur refuse
+ * de toute façon chaque commande à un non-parent.
+ */
+export class KfParametres extends ElementLeger {
+  static override properties = {
+    ctx: { attribute: false },
+    utilisateurs: { attribute: false },
+    erreurComptes: { type: Boolean },
+    personnes: { attribute: false },
+  };
+
+  declare ctx: Contexte;
+  declare utilisateurs: UtilisateurHA[] | null;
+  declare erreurComptes: boolean;
+  declare personnes: PersonneHA[] | null;
+  appel: Appel = () => Promise.resolve();
+  surRetour: () => void = () => undefined;
+  /** Ouverture initiale (page de démonstration) : membre:<id>, projet:<id>… */
+  ouvrir = "";
+
+  constructor() {
+    super();
+    this.utilisateurs = null;
+    this.erreurComptes = false;
+    this.personnes = null;
+  }
+
+  protected override async firstUpdated(): Promise<void> {
+    const [quoi, id] = this.ouvrir.split(":");
+    if (!quoi) return;
+    await this.updateComplete;
+    const membres = this.querySelector<KfParamMembres>("kf-param-membres");
+    const projets = this.querySelector<KfParamProjets>("kf-param-projets");
+    const options = this.querySelector<KfParamOptions>("kf-param-options");
+    if (quoi === "membre" && id) membres?.ouvrir(id);
+    if (quoi === "projet" && id) projets?.ouvrir(id);
+    if (quoi === "refus-membre") {
+      const avec = [...this.ctx.etat.membres.values()].find(
+        (m) => m.id !== this.ctx.acteur.membreId && historiqueMembre(this.ctx.etat, m.id),
+      );
+      if (avec) void membres?.supprimerDirectement(avec.id);
+    }
+    if (quoi === "confirmer-ecran") {
+      const attendre = () => {
+        const compte = this.utilisateurs?.find((u) => u.eligible_ecran && !u.ecran);
+        if (compte) options?.demanderEcran(compte.id, true);
+        else setTimeout(attendre, 100);
+      };
+      attendre();
+    }
+  }
+
+  override render() {
+    const t = textes.parametres;
+    return html`<div class="parametres">
+      <div class="tete-parametres">
+        <button type="button" class="bouton petit retour" @click=${() => this.surRetour()}>${t.retour}</button>
+        <h1>${t.titre}</h1>
+        <span class="mention">${t.reserve}</span>
+      </div>
+      <div class="grille-parametres">
+        <kf-param-membres
+          .ctx=${this.ctx}
+          .utilisateurs=${this.utilisateurs}
+          .personnes=${this.personnes}
+          .appel=${this.appel}
+        ></kf-param-membres>
+        <kf-param-options
+          .ctx=${this.ctx}
+          .utilisateurs=${this.utilisateurs}
+          .erreurComptes=${this.erreurComptes}
+          .appel=${this.appel}
+        ></kf-param-options>
+        <kf-param-groupes .ctx=${this.ctx} .appel=${this.appel}></kf-param-groupes>
+        <kf-param-projets .ctx=${this.ctx} .appel=${this.appel}></kf-param-projets>
+      </div>
+    </div>`;
+  }
+}
+
+definir("kf-parametres", KfParametres);

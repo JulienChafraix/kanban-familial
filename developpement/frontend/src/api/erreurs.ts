@@ -7,7 +7,7 @@ export interface MessageErreur {
   texte: string;
 }
 
-function champ(objet: unknown, nom: "code" | "message"): unknown {
+function champ(objet: unknown, nom: "code" | "message" | "champs"): unknown {
   if (objet && typeof objet === "object" && nom in objet) {
     return (objet as Record<string, unknown>)[nom];
   }
@@ -35,7 +35,20 @@ export function codeErreur(erreur: unknown): string | number | undefined {
   return undefined;
 }
 
-function messageServeur(erreur: unknown): string | undefined {
+/**
+ * Champs fautifs d'un refus du serveur (P1-d) : clé champs de l'erreur, au
+ * premier niveau ou dans la forme imbriquée. Liste vide sinon.
+ */
+export function champsErreur(erreur: unknown): string[] {
+  for (const source of [erreur, imbriquee(erreur)]) {
+    const champs = champ(source, "champs");
+    if (Array.isArray(champs)) return champs.filter((c): c is string => typeof c === "string");
+  }
+  return [];
+}
+
+/** Message du serveur, s'il y en a un. */
+export function messageServeur(erreur: unknown): string | undefined {
   for (const source of [erreur, imbriquee(erreur)]) {
     const message = champ(source, "message");
     if (typeof message === "string" && message.trim()) return message;

@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { Moi } from "../src/api/types.ts";
 import { vueGlobale } from "../src/etat/vues.ts";
-import { ENFANT_1, ENFANT_2, instantane, MOI_ENFANT, MOI_LECTEUR, PARENT_A, ticket } from "./outils/donnees.ts";
+import { ENFANT_1, ENFANT_2, instantane, MOI_ENFANT, MOI_LECTEUR, MOI_PARENT, PARENT_A, ticket } from "./outils/donnees.ts";
 import { bouton, carte, monterPanneau, nettoyer, stabiliser, texte, tous } from "./outils/monter.ts";
 
 afterEach(nettoyer);
@@ -21,19 +21,27 @@ const complet = ticket({
   cree_par: PARENT_A,
 });
 
-async function ouvrir(moi?: Moi) {
+/**
+ * Ouvre l'aperçu. Depuis P1-d, un parent ouvre la fiche en édition par un
+ * clic : son aperçu (toujours disponible) est ouvert directement.
+ */
+async function ouvrir(moi: Moi = MOI_PARENT) {
   const monte = await monterPanneau({ instantane: instantane({ moi, tickets: [complet] }) });
   monte.panneau["_vue"] = vueGlobale();
   await stabiliser(monte.panneau);
-  const c = carte(monte.racine, "c") as HTMLElement;
-  c.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  if (moi.profil === "parent") {
+    monte.panneau["_apercu"] = "c";
+  } else {
+    const c = carte(monte.racine, "c") as HTMLElement;
+    c.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  }
   await stabiliser(monte.panneau);
   return monte;
 }
 
 describe("aperçu", () => {
-  it("Entrée ouvre l'aperçu avec tous les champs", async () => {
-    const { racine } = await ouvrir();
+  it("Entrée ouvre l'aperçu avec tous les champs (lecteur)", async () => {
+    const { racine } = await ouvrir(MOI_LECTEUR);
     const a = racine.querySelector("kf-apercu") as HTMLElement;
     expect(texte(a.querySelector("h2"))).toBe("Réparer le lavabo");
     const champs = texte(a.querySelector(".champs-apercu"));
@@ -52,10 +60,12 @@ describe("aperçu", () => {
     ]) {
       expect(champs).toContain(attendu);
     }
-    // Description en texte brut.
+    // P1-d : description rendue en markdown ; le HTML reste du texte.
     const description = a.querySelector(".description") as HTMLElement;
-    expect(description.textContent).toBe("Ligne 1\n**pas de markdown** <b>ni de HTML</b>");
+    expect(texte(description.querySelector("strong"))).toBe("pas de markdown");
+    expect(texte(description)).toContain("<b>ni de HTML</b>");
     expect(description.querySelector("b")).toBeNull();
+    expect(texte(a.querySelector(".nature-apercu"))).toBe("Obligatoire · choisie par un parent");
     expect(texte(a.querySelector(".historique"))).toContain("Créé par Parent A");
     // Aucun champ modifiable, aucun bouton « Modifier ».
     expect(a.querySelectorAll("input, textarea, select")).toHaveLength(0);

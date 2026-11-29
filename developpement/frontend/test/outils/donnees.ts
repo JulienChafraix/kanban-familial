@@ -46,10 +46,10 @@ export function groupes(liste: Membre[] = membres()): Groupe[] {
 
 export function projets(): Projet[] {
   return [
-    { id: "quotidien", nom: "Quotidien", icone: "mdi:calendar-check", couleur: "#4f46e5", archive: false },
-    { id: "maison", nom: "Maison", icone: "mdi:home", couleur: "#b45309", archive: false },
-    { id: "vacances", nom: "Vacances", icone: "mdi:beach", couleur: "#0891b2", archive: false },
-    { id: "ecole", nom: "École", icone: "mdi:school", couleur: "#65a30d", archive: false },
+    { id: "quotidien", nom: "Quotidien", icone: "mdi:calendar-check", couleur: "#4f46e5", archive: false, nature_par_defaut: "coup_de_main" },
+    { id: "maison", nom: "Maison", icone: "mdi:home", couleur: "#b45309", archive: false, nature_par_defaut: "coup_de_main" },
+    { id: "vacances", nom: "Vacances", icone: "mdi:beach", couleur: "#0891b2", archive: false, nature_par_defaut: "coup_de_main" },
+    { id: "ecole", nom: "École", icone: "mdi:school", couleur: "#65a30d", archive: false, nature_par_defaut: "obligatoire" },
   ];
 }
 
@@ -120,6 +120,8 @@ export function ticket(champs: Partial<Ticket> = {}): Ticket {
     version: 1,
     archive_le: null,
     pris_par: null,
+    picto: null,
+    nature: "obligatoire",
     ...champs,
   };
 }
