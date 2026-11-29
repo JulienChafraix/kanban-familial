@@ -54,6 +54,17 @@ Les entités sont la façade standard du Kanban dans Home Assistant : Assist, le
 - Les actions `kanban_familial.*`, les événements bus et les notifications (P2-b).
 - La récurrence (P3-a).
 
+### Complément de P1-d : archiver un membre ou un groupe (décidé le 29/11/2026)
+
+En P1-d, un membre ou un groupe libre qui a un historique ne peut pas être supprimé. L'utilisateur veut pouvoir **l'archiver** à la place.
+
+- **Le modèle :** un champ `archive` sur le membre et sur le groupe, avec une migration du Store.
+- **Le comportement :** un membre archivé disparaît des choix (assignation, « Qui es-tu ? », vues, filtres) et **n'a plus d'entités** : ses capteurs sont retirés. Il reste dans l'historique, avec ses étoiles et ses tickets archivés, et on peut le **réactiver**. Un groupe archivé disparaît des choix de la même façon.
+- **Les tickets ouverts** d'un membre qu'on archive : l'analyste propose la règle la plus sûre. Par exemple, on refuse l'archivage tant qu'il en a, ou on propose de les rendre au groupe ou de les réassigner.
+- **Les Paramètres :** quand une suppression est refusée, le message propose « Archiver ». Une section « Archivés » permet de réactiver.
+- **Les droits :** réservé aux parents, vérifié côté serveur.
+- **Tests :** l'archivage, la réactivation, le retrait et le retour des capteurs, le refus pour un non-parent, la migration.
+
 ## Questions bloquantes
 
 Aucune.
