@@ -9,9 +9,12 @@ from custom_components.kanban_familial.const import Statut
 from custom_components.kanban_familial.droits import (
     MSG_ASSIST,
     MSG_ECRAN_TODO,
+    MSG_LECTURE_ARCHIVE,
+    MSG_LECTURE_SEULE,
     Profil,
     acteur_inconnu,
     acteur_systeme,
+    exiger_ecriture,
     resoudre_acteur,
     resoudre_acteur_action,
     verifier_archivage_membre,
@@ -78,6 +81,15 @@ async def test_compte_lie_a_un_membre_archive_est_lecteur(kanban: Kanban) -> Non
     assert acteur("admin") == (Profil.LECTEUR, None)
     archive = resoudre_acteur(manager, ecrans, u["admin"], None)
     assert (archive.administration, archive.admin_ha) == (False, True)
+    # Revue P2-a : le refus dit que le membre est archivé.
+    assert archive.membre_archive
+    assert archive.moi()["membre_archive"] is True
+    with pytest.raises(NonAutorise, match="^" + MSG_LECTURE_ARCHIVE):
+        exiger_ecriture(archive)
+    invite = resoudre_acteur(manager, ecrans, u["invite"], None)
+    assert not invite.membre_archive
+    with pytest.raises(NonAutorise, match="^" + MSG_LECTURE_SEULE):
+        exiger_ecriture(invite)
     # Admin HA lié à un parent archivé.
     await manager.async_archiver_membre("parent_a")
     assert acteur("parent_admin") == (Profil.LECTEUR, None)

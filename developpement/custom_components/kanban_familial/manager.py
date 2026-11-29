@@ -698,10 +698,25 @@ class KanbanManager:
     async def async_modifier_membre(
         self, membre_id: str, *, origine: Origine | None = None, **changements: Any
     ) -> Membre:
-        """Modifie un membre ; son id ne change pas, même si le prénom change."""
+        """Modifie un membre ; son id ne change pas, même si le prénom change.
+
+        Aucun nouveau lien de compte vers un membre archivé (CL15) : le compte
+        deviendrait aussitôt lecteur, et un parent qui y lierait le sien ne
+        pourrait plus revenir en arrière. Un lien existant reste toléré, et
+        délier reste permis.
+        """
         _verifier_champs(changements, _CHAMPS_MEMBRE)
         actuel = self.membre(membre_id)
         membre = Membre.from_dict({**actuel.as_dict(), **changements})
+        if (
+            actuel.archive
+            and membre.utilisateur_id is not None
+            and membre.utilisateur_id != actuel.utilisateur_id
+        ):
+            raise ErreurValidation(
+                f"{actuel.prenom} est archivé : réactivez-le d'abord.",
+                "utilisateur_id",
+            )
         self._verifier_membre(membre)
         self._membres[membre_id] = membre
         lot = [

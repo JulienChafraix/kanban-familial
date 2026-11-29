@@ -62,7 +62,7 @@ Les écrans partagés se règlent maintenant **aussi dans les Paramètres du pan
 | `sensor.py` | `sensor.kanban_<membre>_a_faire`, `_en_cours`, `_en_retard`, `_fait_semaine` par membre actif ; attributs `titres` (non enregistré), `a_prendre`, `limite`, `membre_id` |
 | `calendar.py` | `calendar.kanban_echeances`, lecture seule : journée sans heure, 30 minutes avec une heure, fuseau de HA |
 | `erreurs_actions.py` | Erreurs des entités traduites (`exceptions.*` de `translations/`), réutilisées par P2-b |
-| `droits.py` | Acteur système (automatisation : parent sans membre) et inconnu (Assist : idées seulement) ; membre archivé non résolu ; matrice `todo` |
+| `droits.py` | Acteur système (automatisation : parent sans membre) et inconnu (Assist : idées seulement) ; compte lié à un membre archivé : lecteur (CL15), avec son propre message de refus et `moi.membre_archive` ; matrice `todo` |
 | `manager.py`, `websocket.py` | `membre/archiver` et `groupe/archiver` (26 commandes) : refus tant qu'un ticket ouvert ou une règle active les utilise ; un archivé sort des groupes calculés et des choix ; références nouvelles refusées |
 
 Les `entity_id` sont posés à la création (slug du nom, sans pièce ni langue) ; le `unique_id` vient de l'identifiant, donc renommer ne casse pas les automatisations. Quand on archive puis réactive un projet ou un membre, HA rend à l'entité son ancien `entity_id`, son nom personnalisé, sa pièce et ses alias (entrée supprimée gardée par le registre).

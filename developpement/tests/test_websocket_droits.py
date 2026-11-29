@@ -655,6 +655,7 @@ async def test_ecran_lie_a_un_membre(kanban: Kanban) -> None:
         "membre_id": None,
         "ecran_partage": True,
         "administration": False,
+        "membre_archive": False,
     }
     _code(
         await tablette.erreur("ticket/valider", **kanban.cible("idee")), "unauthorized"

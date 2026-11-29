@@ -158,6 +158,7 @@ export const textes = {
   },
   bandeaux: {
     lectureSeule: "Lecture seule : votre compte n'est lié à aucun membre.",
+    lectureSeuleArchive: "Lecture seule : votre membre est archivé ; un parent peut le réactiver.",
     sansMembre:
       "Vous n'êtes lié à aucun membre : « Mes tâches » n'est pas disponible.",
     nouvelleVersion: "Une nouvelle version du Kanban est disponible.",

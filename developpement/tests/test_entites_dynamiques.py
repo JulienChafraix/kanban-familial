@@ -266,6 +266,28 @@ async def test_reconciliation_suspendue_hors_chargement(
     assert _present(hass, "todo.kanban_verger")
 
 
+async def test_publication_pendant_le_chargement(
+    hass: HomeAssistant, entree_chargee: MockConfigEntry
+) -> None:
+    """Revue P2-a : une publication pendant ``setup_in_progress`` est relayée.
+
+    Un travail lancé au démarrage (avant ``loaded``) ne doit pas laisser les
+    entités en retard. Les états d'échec, eux, restent ignorés : après un
+    déchargement des plateformes refusé (``failed_unload``), le relais écoute
+    encore mais n'ajoute plus rien.
+    """
+    manager: KanbanManager = entree_chargee.runtime_data
+    entree_chargee._async_set_state(hass, ConfigEntryState.SETUP_IN_PROGRESS, None)
+    await manager.async_creer_projet("Jardin", "mdi:flower", "#22aa44")
+    await hass.async_block_till_done()
+    assert _present(hass, "todo.kanban_jardin")
+    entree_chargee._async_set_state(hass, ConfigEntryState.FAILED_UNLOAD, None)
+    await manager.async_creer_projet("Verger", "mdi:tree", "#22aa55")
+    await hass.async_block_till_done()
+    assert hass.states.get("todo.kanban_verger") is None
+    entree_chargee._async_set_state(hass, ConfigEntryState.LOADED, None)
+
+
 async def test_une_entite_en_erreur_n_arrete_pas_les_autres(
     hass: HomeAssistant, entree_chargee: MockConfigEntry, caplog: Any
 ) -> None:

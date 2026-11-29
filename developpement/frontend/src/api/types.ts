@@ -100,6 +100,8 @@ export interface Moi {
   membre_id: string | null;
   ecran_partage: boolean;
   administration: boolean;
+  /** Lecteur parce que son compte est lié à un membre archivé (P2-a, CL15). */
+  membre_archive?: boolean;
 }
 
 export interface Instantane {

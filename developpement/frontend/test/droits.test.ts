@@ -174,6 +174,16 @@ describe("droits dans le panneau", () => {
     expect(racine.querySelector("kf-menu-vues")).toBeNull();
   });
 
+  it("un compte lié à un membre archivé voit pourquoi il est en lecture seule", async () => {
+    const t = ticket({ statut: "a_faire" });
+    const moi = { ...MOI_LECTEUR, membre_archive: true };
+    const { racine } = await monterPanneau({ instantane: instantane({ moi, tickets: [t] }) });
+    expect(texte(racine.querySelector(".bandeau"))).toBe(
+      "Lecture seule : votre membre est archivé ; un parent peut le réactiver.",
+    );
+    expect(racine.querySelectorAll("[data-glisser]").length).toBe(0);
+  });
+
   it("un enfant ne peut glisser que ses tickets", async () => {
     const sien = ticket({ assignes: [ENFANT_1] });
     const autre = ticket({ assignes: [ENFANT_2] });

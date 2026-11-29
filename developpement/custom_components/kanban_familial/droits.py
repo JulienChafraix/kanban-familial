@@ -64,6 +64,10 @@ CHAMPS_CREATION_ENFANT = frozenset(
 CHAMPS_CREATION_ECRAN = frozenset({"titre", "projet", "description", "statut", "picto"})
 
 MSG_LECTURE_SEULE = "Lecture seule : votre compte n'est lié à aucun membre."
+# Revue P2-a : compte lié à un membre archivé (CL15).
+MSG_LECTURE_ARCHIVE = (
+    "Lecture seule : votre membre est archivé ; un parent peut le réactiver."
+)
 MSG_CHOISIR_ENFANT = "Depuis un écran partagé, choisissez d'abord l'enfant (au_nom_de)."
 MSG_ADMINISTRATION = "Gestion réservée aux parents."
 MSG_AU_NOM_DE = (
@@ -97,6 +101,9 @@ class Acteur:
     # Lot P2-a : action lancée sans utilisateur (automatisation, script) ;
     # profil parent, sans membre, comme le demande le brief.
     systeme: bool = False
+    # Revue P2-a : lecteur parce que son compte est lié à un membre archivé
+    # (CL15) ; ``membre`` reste None, seul le message change.
+    membre_archive: bool = False
 
     @property
     def administration(self) -> bool:
@@ -127,6 +134,7 @@ class Acteur:
             "membre_id": self.membre_id,
             "ecran_partage": self.ecran_partage,
             "administration": self.administration,
+            "membre_archive": self.membre_archive,
         }
 
 
@@ -201,6 +209,7 @@ def resoudre_acteur(
         *,
         ecran: bool = False,
         admin: bool = False,
+        archive: bool = False,
     ) -> Acteur:
         return Acteur(
             profil=profil,
@@ -208,6 +217,7 @@ def resoudre_acteur(
             utilisateur_id=user.id,
             ecran_partage=ecran,
             admin_ha=admin,
+            membre_archive=archive,
         )
 
     # 1. Utilisateur système (Supervisor...) : lecture seule en P1-b, même
@@ -224,7 +234,7 @@ def resoudre_acteur(
     if membre is not None and membre.archive:
         if au_nom_de is not None:
             raise NonAutorise(MSG_AU_NOM_DE)
-        return acteur(Profil.LECTEUR, admin=user.is_admin)
+        return acteur(Profil.LECTEUR, admin=user.is_admin, archive=True)
 
     # 3. Écran partagé : il reste un écran même s'il est lié à un membre ou
     #    administrateur ; il agit au nom de l'enfant choisi.
@@ -266,10 +276,15 @@ def est_son_ticket(acteur: Acteur, ticket: Ticket) -> bool:
     )
 
 
+def message_lecteur(acteur: Acteur) -> str:
+    """Refus d'un lecteur : compte non lié, ou lié à un membre archivé."""
+    return MSG_LECTURE_ARCHIVE if acteur.membre_archive else MSG_LECTURE_SEULE
+
+
 def exiger_ecriture(acteur: Acteur) -> None:
     """Refuse toute écriture à un lecteur."""
     if acteur.profil is Profil.LECTEUR:
-        raise NonAutorise(MSG_LECTURE_SEULE)
+        raise NonAutorise(message_lecteur(acteur))
 
 
 def verifier_creation(
@@ -338,7 +353,7 @@ def _refuser_non_parent(acteur: Acteur, message_enfant: str) -> None:
     if acteur.profil is Profil.PARENT:
         return
     if acteur.profil is Profil.LECTEUR:
-        raise NonAutorise(MSG_LECTURE_SEULE)
+        raise NonAutorise(message_lecteur(acteur))
     if acteur.profil is Profil.INCONNU:
         raise NonAutorise(MSG_ASSIST)
     if acteur.profil is Profil.ECRAN:
@@ -378,7 +393,7 @@ def verifier_prise(
 ) -> None:
     """Contrôle « Je m'en occupe » sur un ticket de groupe."""
     if acteur.profil is Profil.LECTEUR:
-        raise NonAutorise(MSG_LECTURE_SEULE)
+        raise NonAutorise(message_lecteur(acteur))
     if acteur.profil is Profil.INCONNU:
         raise NonAutorise(MSG_ASSIST)
     if acteur.profil is Profil.ECRAN:
@@ -411,7 +426,7 @@ def verifier_rendu(acteur: Acteur, ticket: Ticket) -> None:
     ``conflict`` quand il s'agit de l'état du ticket (comme pour la prise).
     """
     if acteur.profil is Profil.LECTEUR:
-        raise NonAutorise(MSG_LECTURE_SEULE)
+        raise NonAutorise(message_lecteur(acteur))
     if acteur.profil is Profil.INCONNU:
         raise NonAutorise(MSG_ASSIST)
     if acteur.profil is Profil.ECRAN:
@@ -512,7 +527,7 @@ def verifier_administration(acteur: Acteur) -> None:
     n'aurait pas ce droit non plus.
     """
     if acteur.profil is Profil.LECTEUR:
-        raise NonAutorise(MSG_LECTURE_SEULE)
+        raise NonAutorise(message_lecteur(acteur))
     if acteur.profil is Profil.INCONNU:
         raise NonAutorise(MSG_ASSIST)
     if acteur.profil is Profil.ECRAN:

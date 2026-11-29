@@ -198,6 +198,7 @@ def test_resoudre_acteur(
         "membre_id": membre_id,
         "ecran_partage": ecran,
         "administration": administration,
+        "membre_archive": False,
     }
 
 

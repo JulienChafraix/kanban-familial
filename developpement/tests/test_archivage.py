@@ -11,6 +11,10 @@ from custom_components.kanban_familial.changements import (
     Collection,
     Publication,
 )
+from custom_components.kanban_familial.droits import (
+    MSG_LECTURE_ARCHIVE,
+    MSG_LECTURE_SEULE,
+)
 from custom_components.kanban_familial.exceptions import (
     ConflitEtat,
     ConflitReference,
@@ -356,12 +360,22 @@ async def test_compte_lie_d_un_membre_archive(kanban: Kanban) -> None:
         "membre_id": None,
         "ecran_partage": False,
         "administration": False,
+        "membre_archive": True,
     }
-    # Lecteur : il ne peut plus se réactiver lui-même.
+    # Lecteur : il ne peut plus se réactiver lui-même. Le message dit pourquoi
+    # (revue P2-a), pour la gestion comme pour les tickets.
     erreur = await parent_a.erreur(
         "membre/archiver", membre_id="parent_a", archive=False
     )
     _code(erreur, "unauthorized")
+    assert erreur["message"] == MSG_LECTURE_ARCHIVE
+    erreur = await parent_a.erreur("ticket/valider", **kanban.cible("idee"))
+    assert erreur["message"] == MSG_LECTURE_ARCHIVE
+    # Un compte non lié garde son message.
+    invite = await kanban.client("invite")
+    erreur = await invite.erreur("ticket/valider", **kanban.cible("idee"))
+    assert erreur["message"] == MSG_LECTURE_SEULE
+    assert (await invite.ok("tableau"))["moi"]["membre_archive"] is False
     await parent_b.ok("membre/archiver", membre_id="parent_a", archive=False)
     assert (await parent_a.ok("tableau"))["moi"]["profil"] == "parent"
     await parent_a.ok("membre/archiver", membre_id="parent_b")
@@ -435,3 +449,47 @@ async def test_membre_archive_reste_modifiable(kanban: Kanban) -> None:
     parent = await kanban.client("parent_admin")
     resultat = await parent.ok("membre/modifier", membre_id="enfant_1", prenom="E. Un")
     assert resultat["membre"] == {**resultat["membre"], "archive": True}
+
+
+async def test_aucun_nouveau_lien_vers_un_archive(kanban: Kanban) -> None:
+    """CL15 (revue P2-a) : pas de nouveau lien de compte vers un membre archivé.
+
+    Un parent qui lierait ainsi son propre compte deviendrait aussitôt lecteur
+    sans pouvoir revenir en arrière. Un lien existant reste toléré, et on peut
+    toujours délier.
+    """
+    manager = kanban.manager
+    u = kanban.utilisateurs
+    await manager.async_creer_membre("Parent C", "parent", "#123456")
+    await manager.async_archiver_membre("parent_c")
+    admin = await kanban.client("admin")
+    erreur = await admin.erreur(
+        "membre/modifier", membre_id="parent_c", utilisateur_id=u["admin"].id
+    )
+    _code(erreur, "invalid_format")
+    assert erreur["champs"] == ["utilisateur_id"]
+    assert erreur["message"] == "Parent C est archivé : réactivez-le d'abord."
+    assert manager.membre("parent_c").utilisateur_id is None
+    assert (await admin.ok("tableau"))["moi"]["profil"] == "parent"
+    # Gestionnaire : même refus, quel que soit le chemin.
+    with pytest.raises(ErreurValidation) as refus:
+        await manager.async_modifier_membre("parent_c", utilisateur_id=u["invite"].id)
+    assert refus.value.champ == "utilisateur_id"
+    # Lien existant toléré (même valeur renvoyée), délier permis.
+    await manager.async_modifier_membre("enfant_2", utilisateur_id=None)
+    await manager.async_modifier_ticket(kanban.tickets["e2"], assignes=[])
+    await manager.async_modifier_membre("enfant_2", utilisateur_id=u["enfant_lie"].id)
+    await manager.async_archiver_membre("enfant_2")
+    parent = await kanban.client("parent_admin")
+    await parent.ok(
+        "membre/modifier", membre_id="enfant_2", utilisateur_id=u["enfant_lie"].id
+    )
+    resultat = await parent.ok(
+        "membre/modifier", membre_id="enfant_2", utilisateur_id=None
+    )
+    assert resultat["membre"]["utilisateur_id"] is None
+    # Réactivé : le lien redevient possible.
+    await parent.ok("membre/archiver", membre_id="parent_c", archive=False)
+    await admin.ok(
+        "membre/modifier", membre_id="parent_c", utilisateur_id=u["admin"].id
+    )

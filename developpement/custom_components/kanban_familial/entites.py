@@ -52,6 +52,8 @@ CLE_RELAIS: HassKey[RelaisEntites] = HassKey(f"{DOMAIN}_relais")
 
 # Collections sans effet sur les entités.
 _COLLECTIONS_IGNOREES = frozenset({Collection.ECRANS, Collection.RECURRENCE})
+# États de l'entrée où le relais rafraîchit et réconcilie les entités.
+_ETATS_ACTIFS = frozenset({ConfigEntryState.SETUP_IN_PROGRESS, ConfigEntryState.LOADED})
 
 type Fabrique = Callable[[], EntiteKanban]
 
@@ -272,8 +274,14 @@ class RelaisEntites:
 
     @property
     def actif(self) -> bool:
-        """Le relais écoute et l'entrée est chargée (pas en déchargement)."""
-        return bool(self._retraits) and self.entree.state is ConfigEntryState.LOADED
+        """Le relais écoute et l'entrée est chargée ou en cours de chargement.
+
+        ``setup_in_progress`` compte (revue P2-a) : un travail lancé au
+        démarrage publie parfois avant ``loaded``. En déchargement et dans les
+        états d'échec (``failed_unload`` après un refus des plateformes, où le
+        relais écoute encore), plus rien n'est relayé.
+        """
+        return bool(self._retraits) and self.entree.state in _ETATS_ACTIFS
 
     @staticmethod
     def maintenant() -> datetime:

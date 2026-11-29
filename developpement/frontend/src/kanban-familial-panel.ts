@@ -881,7 +881,9 @@ export class KanbanFamilialPanel extends LitElement {
       ? html`<div class="bandeau erreur" role="status">${textes.bandeaux.protocole}</div>`
       : nothing}
     ${acteur.profil === "lecteur"
-      ? html`<div class="bandeau" role="status">${textes.bandeaux.lectureSeule}</div>`
+      ? html`<div class="bandeau" role="status">
+          ${etat.moi.membre_archive ? textes.bandeaux.lectureSeuleArchive : textes.bandeaux.lectureSeule}
+        </div>`
       : nothing}
     ${this._bandeau === "sans_membre" && acteur.profil === "parent" && !acteur.membreId
       ? html`<div class="bandeau" role="status">${textes.bandeaux.sansMembre}</div>`
