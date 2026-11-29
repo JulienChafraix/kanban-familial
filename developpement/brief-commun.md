@@ -56,7 +56,7 @@ Tu es l'**orchestrateur de développement** du Kanban familial. Tu développes u
 **Le projet.** Un Kanban familial dans Home Assistant.
 
 - **Colonnes :** Idées, À faire, En cours, En attente (avec un motif obligatoire et une date de relance facultative), Fait. Les tickets faits restent visibles 14 jours (réglable), puis passent dans l'historique.
-- **Membres :** paramétrables, avec un prénom, un rôle parent ou enfant, une couleur, un avatar et un lien facultatif vers `person.*` et un utilisateur HA.
+- **Membres :** paramétrables, avec un prénom, un rôle parent ou enfant, une couleur, un avatar et un lien facultatif vers `person.*` et un utilisateur HA. Un membre ou un groupe qui a un historique (ticket, même archivé, ou règle) ne se supprime pas (lot P1-d).
 - **Groupes :** Parents, Enfants et Tout le monde par défaut. Un ticket confié à un groupe apparaît chez chacun, et le premier qui clique « Je m'en occupe » (« C'est moi ») en devient responsable.
 - **Projets :** Quotidien, Maison, Vacances, École, chacun avec un nom, une icône mdi, une couleur et un archivage.
 - **Vues :** globale, par projet, par personne ou par groupe, enregistrables. À l'ouverture, chacun arrive sur « Mes tâches ».
@@ -104,11 +104,11 @@ Tu es l'**orchestrateur de développement** du Kanban familial. Tu développes u
   - **la limite d'en-cours ne s'applique qu'aux enfants** : 3 par défaut, et un ticket à plusieurs compte pour chacun. Les parents n'ont pas de limite et peuvent la dépasser pour un enfant ;
   - la création directe de tickets par un enfant est une **option désactivée par défaut** : sans elle, ce qu'un enfant crée arrive dans Idées ;
   - **seuls les parents ont un compte HA**. Les enfants sont des avatars ;
-  - **la tablette est un écran partagé** : un compte HA dédié, non admin, déjà créé, déclaré dans les options. Il a les droits d'un enfant et agit au nom de l'enfant choisi, qui est enregistré dans l'historique ;
+  - **la tablette est un écran partagé** : un compte HA dédié, non admin, déjà créé, déclaré dans les options, et réglable aussi dans les Paramètres du panneau par un parent (même réglage, lot P1-d). Il a les droits d'un enfant et agit au nom de l'enfant choisi, qui est enregistré dans l'historique ;
   - un admin HA non lié est traité comme un parent. Tout autre compte non lié ne peut que lire ;
   - les droits sont vérifiés côté serveur : le panneau masque, l'intégration refuse.
 - **Étoiles en mode enfants** (carte c11), le principe « gagner puis dépenser » :
-  - une étoile par **coup de main** fini (décidé le 29/11/2026) : on distingue les tâches **obligatoires** (devoirs, pratique d'un instrument), qui ne rapportent rien, des **coups de main** choisis pour aider la maison. Le champ `nature` du ticket (`obligatoire` ou `coup_de_main`) est réglé par un parent, avec une valeur par défaut par projet (`nature_par_defaut`) ; une tâche récurrente le transmet à chaque carte. En mode enfants, un coup de main montre son étoile avant d'être pris ;
+  - une étoile par **coup de main** fini (décidé le 29/11/2026) : on distingue les tâches **obligatoires** (devoirs, pratique d'un instrument), qui ne rapportent rien, des **coups de main** choisis pour aider la maison. Le champ `nature` du ticket (`obligatoire` ou `coup_de_main`) est réglé par un parent, avec une valeur par défaut par projet (`nature_par_defaut`) ; une tâche récurrente le transmet à chaque carte. En mode enfants, un coup de main montre son étoile avant d'être pris. Un ticket créé par un enfant est `obligatoire` jusqu'à ce qu'un parent le valide ; il prend alors la valeur du projet (lot P1-d) ;
   - les étoiles **se cumulent** dans une tirelire, avec le total de la semaine en appui ;
   - on les **dépense pour proposer une « envie »** (choisir le film, aller au parc), qu'un parent valide. Une envie coûte **5 étoiles**, et ce prix se règle dans les Paramètres ;
   - les idées ordinaires restent gratuites ;

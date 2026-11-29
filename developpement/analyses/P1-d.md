@@ -1102,3 +1102,24 @@ Après ce lot, la phase P1 est terminée. L'orchestrateur passe d06, d07 et d14 
 
 **Projet**
 - `developpement/brief-P1-d.md` (246f294), `brief-commun.md`, analyses P1-a, P1-b et P1-c ; maquettes v18 `FicheTicket` et `Parametres` (commit 1acf4d9) ; `conception/conception.html`, sections 6, 8 et 11.
+
+---
+
+## 18. Écarts constatés au développement
+
+Relevés par le développeur le 29/11/2026. Aucun ne change une règle de droits.
+
+| # | Écart | Raison |
+|---|---|---|
+| E1 | `ecrans.raisons_non_conforme(ident, utilisateur, lies)` prend aussi l'identifiant du compte (la signature de 5.5 n'avait que l'utilisateur). Le module ajoute `comptes_refuses`, `comptes_lies` et `nom_compte`, utilisés par le flux d'options. | Un compte inexistant n'a pas d'objet `User`, mais il faut son identifiant pour la raison `lie` et pour le message. |
+| E2 | `utilisateurs` avec `au_nom_de` donne `invalid_format` (champ non autorisé, `champs: ["au_nom_de"]`) et non `unauthorized` comme le laissait entendre CA13. Sans `au_nom_de`, la tablette reçoit bien `unauthorized`. | 5.3 dit que c'est une lecture, sans `au_nom_de` : le schéma fermé refuse la clé avant les droits, comme pour `tableau`. Le refus reste un refus. |
+| E3 | `utilisateurs` exclut les comptes système, **sauf** s'ils sont déclarés écrans : ils apparaissent alors avec la raison `systeme`. | Sinon un tel écran (impossible à déclarer aujourd'hui, mais possible par une ancienne version ou à la main) ne pourrait pas être retiré depuis le panneau. Côté prudent. |
+| E4 | Les tests Python du modèle et de la migration sont dans `tests/test_models_p1d.py` et `tests/test_storage_p1d.py` (et non ajoutés à `test_models.py` et `test_storage.py`) ; les tests de la carte P1-d sont dans `frontend/test/carte-p1d.test.ts`. | Fichiers plus courts ; aucun test existant n'est retiré. `test_storage.py` est adapté à la version 1.3. |
+| E5 | Les messages de refus de suppression nomment le groupe et le projet par leur **nom** (et non leur identifiant), comme la table 5.8. `test_websocket_api.py` cherche donc « Archivez-le plutôt » avec une majuscule. | Table 5.8. |
+| E6 | Taille du bundle : 236 Ko (129 Ko après P1-c), soit + 107 Ko, au-delà de l'estimation de R9 (+ 30 à 40 Ko). | Styles de la fiche et des Paramètres, libellés, liste d'environ 180 icônes avec mots-clés, nouveaux composants. Aucune dépendance ajoutée ; R9 n'a pas de seuil bloquant. |
+| E7 | Sans `<ha-icon>`, l'icône de projet devant le titre d'une carte n'affiche rien (la pastille reste à côté du nom du projet) ; un picto `mdi:` affiche son nom en petit texte. | Sur la page de démonstration, le nom de l'icône du projet sur chaque carte encombrait le tableau. Dans HA, `<ha-icon>` dessine l'icône. |
+| E8 | Les tests de P1-c qui ouvraient l'aperçu par un clic de parent (`apercu.test.ts`, `accessibilite.test.ts`, deux tests de `deplacements.test.ts`) sont adaptés : un parent ouvre maintenant la fiche (3.1). L'aperçu d'un parent reste testé en l'ouvrant directement. | Comportement changé par ce lot (CA35). |
+| E9 | Les tests qui supprimaient un membre ou un groupe référencé sont réécrits en refus (section 7), en plus de ceux listés : `test_id_de_membre_supprime_non_reattribue` simule des données d'avant P1-d (membre retiré directement) ; `test_chaque_ecriture_publie` et `test_contenu_des_publications` suppriment un membre et un groupe sans historique ; `test_version_augmente_a_chaque_changement` remplace les nettoyages par des modifications. `test_options_flow.py` attend en plus l'événement `ecrans`. | CA11, CA15. |
+| E10 | La version du paquet npm du panneau passe aussi à 0.4.0 (`package.json`, `package-lock.json`). | Alignement avec le manifeste ; aucun effet sur le bundle. |
+| E11 | Les captures de la section 11 ne sont pas prises par le développeur : les URL directes sont listées dans `frontend/README.md`. | Demande de l'orchestrateur (captures prises à part). |
+| E12 | `conception/conception.html` est modifié (section 14) mais l'artefact n'est pas republié par le développeur. | La publication des artefacts revient à l'orchestrateur ; la source est commitée. |

@@ -36,6 +36,21 @@ Les entités, les actions et la génération des tâches récurrentes viendront 
 
 Le manifeste déclare `http` en `dependencies`, `frontend` et `panel_custom` en `after_dependencies`. Le panneau n'appelle que l'API WebSocket de P1-b : il masque ce qui n'est pas permis, le serveur reste juge. Il ne fait aucune requête hors de la maison (ni police, ni CDN).
 
+**Lot P1-d** (version 0.4.0, stockage 1.3) : la fiche ticket, l'écran Paramètres, le picto et la nature des tickets. C'est la fin du MVP (phase P1). Voir `analyses/P1-d.md`.
+
+| Fichier | Rôle |
+|---|---|
+| `models.py`, `storage.py` | `Ticket.picto` (un seul émoji ou `mdi:nom`, `valider_picto`) et `Ticket.nature` (`obligatoire` ou `coup_de_main`), `Projet.nature_par_defaut`, `picto` et `nature` du modèle des règles (pour P3-a). Migration 1.2 -> 1.3 : École en `obligatoire`, les autres projets en `coup_de_main`, chaque ticket prend la nature de son projet |
+| `manager.py` | Nature du projet à la création et à la sortie de « Idées » ; **suppression d'un membre ou d'un groupe refusée tant qu'il a un historique** (ticket, archivé compris, ou règle) : on ne perd pas l'historique |
+| `droits.py` | Un enfant ou la tablette peut donner un picto à la création, jamais la nature : elle est forcée à `obligatoire` jusqu'à ce qu'un parent sorte le ticket de « Idées » |
+| `ecrans.py` | Règles des écrans partagés, communes au flux d'options et à la commande `ecrans/modifier` |
+| `websocket.py` | 24 commandes : `ticket/modifier` complète (fiche, une seule écriture), `ticket/valider` avec `nature`, `projet/*` avec `nature_par_defaut`, bornes des réglages (limite de 1 à 20, jours de 1 à 365), vérification de `person`, nouvelles commandes `utilisateurs` et `ecrans/modifier` ; les erreurs de validation portent le champ fautif (`error.champs`) |
+| `__init__.py` | Écouteur de mise à jour de l'entrée : un changement des écrans partagés (panneau ou flux d'options) publie `ecrans`, et les clients relisent `moi`, sans rechargement |
+
+Les écrans partagés se règlent maintenant **aussi dans les Paramètres du panneau**, par tout parent : même stockage (`entry.options`), mêmes règles. Le flux d'options reste disponible pour un administrateur.
+
+**Retour arrière en 0.3.0** : le stockage 1.2 relit un fichier 1.3 mais perd, à sa prochaine écriture, les pictos et les natures. Au retour en 0.4.0, la migration recalcule les natures à partir des projets ; les natures choisies à la main sont perdues (risque R4 de l'analyse).
+
 **Ne pas réserver le panneau aux administrateurs.** Depuis peu, un administrateur peut changer « réservé aux administrateurs » d'un panneau dans l'interface de HA. Pour le Kanban, cela le ferait disparaître de la tablette et des parents non administrateurs.
 
 ## Lancer les tests
