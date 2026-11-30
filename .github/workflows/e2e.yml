@@ -112,6 +112,9 @@ jobs:
         if: matrix.ha == '2026.11.3'
         continue-on-error: true
         working-directory: developpement/e2e
+        env:
+          LANG: fr_FR.UTF-8
+          LANGUAGE: fr
         run: npx playwright test --project=captures --reporter=list --output=test-results-captures
       - name: Python pour les images du guide
         if: steps.captures.outcome == 'success' || steps.captures.outcome == 'failure'

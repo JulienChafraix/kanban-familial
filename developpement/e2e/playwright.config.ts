@@ -45,11 +45,16 @@ export default defineConfig({
     // Captures du guide (analyse 3.2.7, section 7) : lancées à part, après le
     // parcours et la fumée, sur la même instance (job de référence seulement).
     // Pas de dépendance déclarée : elle relancerait le parcours.
-    // Chromium en français : dates et heures des champs au format français.
+    // Chromium complet (nouveau mode sans interface) en français : dates et
+    // heures des champs au format français (le « headless shell » les garde
+    // au format américain).
     {
       name: "captures",
       testMatch: "captures.spec.ts",
-      use: { launchOptions: { args: ["--lang=fr-FR"] } },
+      use: {
+        ...(process.env.PW_CANAL ? {} : { channel: "chromium" }),
+        launchOptions: { args: ["--lang=fr-FR"] },
+      },
     },
   ],
 });

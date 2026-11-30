@@ -330,6 +330,14 @@ async function preparer(): Promise<void> {
                 },
               ],
             },
+            // Une vue « sections », où l'éditeur de la carte s'ouvre d'un clic
+            // en mode édition (capture 07-01).
+            {
+              title: "Sections",
+              path: "sections",
+              type: "sections",
+              sections: [{ type: "grid", cards: [{ type: "custom:kanban-familial-card", titre: "Maison", vue: "globale", projets: ["maison", "quotidien"], taille: "compacte" }] }],
+            },
           ],
         },
       });
@@ -705,7 +713,7 @@ test("06-03 Paramètres, tâches récurrentes", async ({ browser }) => {
 
 test("07-01 éditeur visuel de la carte", async ({ browser }) => {
   const page = await ouvrir(browser, "claire");
-  await page.goto(`/${TABLEAU_MAISON}/kanban?edit=1`);
+  await page.goto(`/${TABLEAU_MAISON}/sections?edit=1`);
   const carte = page.locator("kanban-familial-card").first();
   await expect(carte).toBeAttached({ timeout: 30000 });
   await page.waitForTimeout(1500);
