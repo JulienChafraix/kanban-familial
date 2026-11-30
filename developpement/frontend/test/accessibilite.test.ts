@@ -6,6 +6,9 @@ import { carte, monterPanneau, nettoyer, stabiliser, texte, tous } from "./outil
 import { monterEnfants } from "./outils/enfants.ts";
 import { monterCarte } from "./outils/monter-carte.ts";
 import { stylesCarte } from "../src/theme-carte.ts";
+import type { CSSResult } from "lit";
+import { KfEditeurCarte } from "../src/carte/kf-editeur-carte.ts";
+import { FausseConnexion } from "./outils/fausse-connexion.ts";
 
 afterEach(nettoyer);
 
@@ -209,5 +212,26 @@ describe("accessibilité de la carte murale (P3-c, CA20)", () => {
     const sansRepli = css.replace(/var\(--[\w-]+,\s*#[0-9a-fA-F]{3,8}\)/g, "");
     expect(sansRepli).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     expect(css).not.toMatch(/rgba?\(/);
+  });
+
+  it("éditeur : champs étiquetés, groupes légendés, thème de HA seulement", async () => {
+    const connexion = new FausseConnexion();
+    connexion.reponses["kanban_familial/tableau"] = () => instantane();
+    const editeur = document.createElement("kanban-familial-card-editor");
+    editeur.setConfig({ type: "custom:kanban-familial-card", vue: "personne" });
+    editeur.hass = { connection: connexion };
+    document.body.appendChild(editeur);
+    await stabiliser(editeur);
+    const racine = editeur.shadowRoot as ShadowRoot;
+    const champs = tous<HTMLInputElement>(racine, "input, select");
+    expect(champs.length).toBeGreaterThan(20);
+    for (const el of champs) {
+      const etiquette = el.closest("label") ?? racine.querySelector(`label[for="${el.id}"]`);
+      expect(texte(etiquette)).not.toBe("");
+    }
+    for (const f of tous(racine, "fieldset")) expect(f.querySelector(":scope > legend")).not.toBeNull();
+    const css = (KfEditeurCarte.styles as CSSResult).cssText;
+    const sansRepli = css.replace(/var\(--[\w-]+,\s*#[0-9a-fA-F]{3,8}\)/g, "");
+    expect(sansRepli).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
   });
 });

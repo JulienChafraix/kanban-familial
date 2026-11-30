@@ -67,6 +67,8 @@ import { KanbanSocle } from "./socle/kanban-socle.ts";
 // P3-c : le bundle définit aussi la carte Lovelace (kf-carte-murale), que le
 // chargeur kanban-familial-carte.js importe à la demande.
 import "./carte/kf-carte-murale.ts";
+// … et son éditeur visuel (kanban-familial-card-editor), créé par getConfigElement().
+import "./carte/kf-editeur-carte.ts";
 import { textes } from "./textes.ts";
 
 export type { DemandeAttente, EcranEnfant, Hass } from "./socle/kanban-socle.ts";

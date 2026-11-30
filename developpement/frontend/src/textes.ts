@@ -873,6 +873,57 @@ export const textes = {
     referencesIntrouvables:
       "Un projet, une personne ou un groupe de cette carte n'existe plus : vérifiez sa configuration.",
   },
+  /** P3-c : éditeur visuel de la carte (analyse 3.5 et section 9). */
+  editeurCarte: {
+    titre: "Carte Kanban familial",
+    rubriques: {
+      affichage: "Affichage",
+      vue: "Vue de départ",
+      filtres: "Filtres",
+      colonnes: "Colonnes",
+      modeEnfants: "Mode enfants",
+      tablette: "Tablette",
+    },
+    titreCarte: "Titre",
+    titreAide: "Laisser vide pour une carte sans titre.",
+    taille: "Taille",
+    tailles: { confortable: "Confortable", compacte: "Compacte" },
+    vues: {
+      depart: "Comme le panneau",
+      globale: "Globale",
+      projet: "Par projet",
+      personne: "Par personne ou groupe",
+    },
+    departAide: "« Mes tâches », ou le groupe Enfants sur l'écran partagé.",
+    vueEnregistree: "Partir d'une vue enregistrée",
+    choisirVue: "Choisir une vue…",
+    aucuneVue: "Aucune vue enregistrée sur ce compte.",
+    copiee: (nom: string) =>
+      `Copiée de la vue « ${nom} ». Changer cette vue ensuite ne change pas la carte.`,
+    projets: "Projets",
+    projetsAide: "Aucun projet coché : tous les projets.",
+    personnes: "Personnes",
+    personnesAide: "Pour la vue par personne ; le groupe, s'il est choisi, prime.",
+    groupe: "Groupe",
+    aucunGroupe: "Aucun",
+    regroupement: "Regroupement",
+    regroupements: { aucun: "Aucun", projet: "Par projet", personne: "Par personne" },
+    auMoinsUne: "Au moins une colonne.",
+    modes: { auto: "Automatique", oui: "Oui", non: "Non" },
+    modeAide: "Automatique : allumé sur l'écran partagé et pour la vue des enfants.",
+    disposition: "Disposition",
+    dispositions: { un_enfant: "Un enfant à la fois", couloirs: "Tous les enfants" },
+    dispositionAide: "Quand un enfant agit. Un parent voit toujours tous les enfants.",
+    retour: "Retour automatique (minutes)",
+    retourAide:
+      "Sans qu'on touche la carte pendant ce délai, elle revient à sa vue de départ et, sur l'écran partagé, à « Qui es-tu ? ».",
+    retourInvalide: "Un nombre entier de minutes, de 1 à 30.",
+    introuvable: "(introuvable)",
+    cleInconnue: (cle: string) => `Clé inconnue ignorée : ${cle}`,
+    chargement: "Lecture des projets et des personnes…",
+    injoignable:
+      "Le Kanban n'est pas joignable : les listes de projets et de personnes ne peuvent pas être lues. Le reste se règle ici, ou en YAML.",
+  },
   /** P3-c : disposition « un enfant à la fois » (maquette Tablette). */
   unEnfant: {
     mesTaches: "Mes tâches",

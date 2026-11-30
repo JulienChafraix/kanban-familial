@@ -271,6 +271,8 @@ def test_bundle_definit_la_carte() -> None:
     """P3-c, CA2 : le bundle définit la carte que le chargeur attend, pas le mandataire."""
     contenu = BUNDLE.read_text(encoding="utf-8")
     assert "kf-carte-murale" in contenu
+    # Et son éditeur visuel, créé par getConfigElement() du chargeur (CA10).
+    assert "kanban-familial-card-editor" in contenu
     # Le mandataire kanban-familial-card n'est défini que par le chargeur.
     chargeur = CHARGEUR.read_text(encoding="utf-8")
     assert "kf-carte-murale" in chargeur
