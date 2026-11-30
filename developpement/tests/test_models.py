@@ -497,3 +497,97 @@ def test_ticket_pris_par() -> None:
         assert err.value.champ == "pris_par"
     with pytest.raises(ErreurValidation):
         Ticket.from_dict(_ticket(pris_par=3))
+
+
+# ---------------------------------------------------------------------------
+# Lot P3-a : champs et règles croisées de la règle (CA2)
+# ---------------------------------------------------------------------------
+
+
+def test_regle_p3a_aller_retour() -> None:
+    """CA2 : version, derniere_date, dernier_membre et terminee_le lus et écrits."""
+    regle = RegleRecurrence.from_dict(_regle())
+    assert (
+        regle.version,
+        regle.derniere_date,
+        regle.dernier_membre,
+        regle.terminee_le,
+    ) == (1, None, None, None)
+    remplie = RegleRecurrence.from_dict(
+        _regle(
+            version=4,
+            derniere_date="2026-12-03",
+            dernier_membre="enfant_2",
+            terminee_le="2026-12-10T19:00:00+01:00",
+        )
+    )
+    assert remplie.derniere_date == date(2026, 12, 3)
+    assert remplie.terminee_le == datetime(2026, 12, 10, 18, 0, tzinfo=UTC)
+    assert remplie.as_dict()["derniere_date"] == "2026-12-03"
+    assert remplie.as_dict()["terminee_le"] == "2026-12-10T18:00:00+00:00"
+    assert RegleRecurrence.from_dict(remplie.as_dict()) == remplie
+
+
+@pytest.mark.parametrize(
+    ("changement", "champ"),
+    [
+        ({"version": 0}, "version"),
+        ({"derniere_date": "jeudi"}, "derniere_date"),
+        ({"dernier_membre": 3}, "dernier_membre"),
+        ({"terminee_le": "hier"}, "terminee_le"),
+    ],
+)
+def test_regle_p3a_champs_invalides(changement: dict[str, Any], champ: str) -> None:
+    """CA2 : chaque nouveau champ est contrôlé à la lecture."""
+    with pytest.raises(ErreurValidation) as erreur:
+        RegleRecurrence.from_dict(_regle(**changement))
+    assert erreur.value.champ == champ
+
+
+@pytest.mark.parametrize(
+    ("changement", "champ"),
+    [
+        ({"qui": {"mode": "tour_de_role", "membres": []}}, "qui.membres"),
+        ({"qui": {"mode": "ensemble", "membres": []}}, "qui.membres"),
+        (
+            {"qui": {"mode": "tour_de_role", "membres": [f"m{i}" for i in range(21)]}},
+            "qui.membres",
+        ),
+        (
+            {
+                "qui": {"mode": "ensemble", "membres": ["enfant_1"]},
+                "modele": {"titre": "x", "projet": "maison", "groupe": "enfants"},
+            },
+            "modele.groupe",
+        ),
+        ({"qui": {"mode": "premier"}}, "modele.groupe"),
+        (
+            {
+                "qui": {"mode": "premier", "membres": ["enfant_1"]},
+                "modele": {"titre": "x", "projet": "maison", "groupe": "enfants"},
+            },
+            "qui.membres",
+        ),
+        ({"fin": {"type": "le", "date": "2026-11-30"}}, "fin.date"),
+        ({"fin": {"type": "apres", "nombre": 1000}}, "fin.nombre"),
+    ],
+)
+def test_regle_p3a_regles_croisees(changement: dict[str, Any], champ: str) -> None:
+    """CA2 : règles croisées de 3.2, chacune refusée avec son champ."""
+    with pytest.raises(ErreurValidation) as erreur:
+        RegleRecurrence.from_dict(_regle(**changement)).valider()
+    assert erreur.value.champ == champ
+
+
+def test_regle_p3a_cas_acceptes() -> None:
+    """CA2 : 20 membres, fin le jour du début, 999 fois, premier avec un groupe."""
+    for changement in (
+        {"qui": {"mode": "tour_de_role", "membres": [f"m{i}" for i in range(20)]}},
+        {"fin": {"type": "le", "date": "2026-12-01"}},
+        {"fin": {"type": "apres", "nombre": 999}},
+        {
+            "qui": {"mode": "premier"},
+            "modele": {"titre": "x", "projet": "maison", "groupe": "enfants"},
+        },
+    ):
+        RegleRecurrence.from_dict(_regle(**changement)).valider()

@@ -321,3 +321,11 @@ async def test_dechargement_arrete_diffusion_et_travail(
     assert not diffusion.actif and not travail.actif
     assert manager.nb_ecouteurs == 0
     assert hass.services.has_service(DOMAIN, "create_ticket")
+
+
+def test_dateutil_disponible() -> None:
+    """CA2 (P3-a) : python-dateutil, déclaré au manifeste, est importable."""
+    from dateutil import relativedelta, rrule
+
+    assert rrule.rrule is not None
+    assert relativedelta.relativedelta is not None

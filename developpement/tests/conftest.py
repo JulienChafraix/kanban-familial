@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.auth.const import GROUP_ID_ADMIN, GROUP_ID_USER
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, ServiceCall
@@ -19,10 +20,13 @@ from custom_components.kanban_familial.manager import KanbanManager
 
 from .common import (
     DOMAIN,
+    LUNDI_10H,
     MEMBRES_NEUTRES,
     ClientWS,
     MockConfigEntry,
     MockUser,
+    cartes,
+    creer_regle,
     jeton,
 )
 
@@ -189,6 +193,21 @@ async def kanban(
         "fait_groupe": await ticket("Arroser", statut="fait", groupe="enfants"),
     }
     return Kanban(hass, entree, utilisateurs, tickets, hass_ws_client)
+
+
+@pytest.fixture
+async def kanban_poubelles(kanban: Kanban, freezer: FrozenDateTimeFactory) -> Kanban:
+    """P3-a : le tableau de test, à Paris le lundi 30/11/2026 à 10 h.
+
+    S'y ajoute la règle « Sortir les poubelles » (``regles["poubelles"]``),
+    créée par Parent A, et sa carte n° 1 pour Enfant 1 (``tickets["carte_1"]``).
+    """
+    await kanban.hass.config.async_set_time_zone("Europe/Paris")
+    freezer.move_to(LUNDI_10H)
+    regle = await creer_regle(kanban.manager)
+    kanban.regles["poubelles"] = regle.id
+    kanban.tickets["carte_1"] = cartes(kanban.manager, regle.id)[0].id
+    return kanban
 
 
 # ---------------------------------------------------------------------------
