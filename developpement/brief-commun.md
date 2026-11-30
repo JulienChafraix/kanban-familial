@@ -82,7 +82,7 @@ Tu es l'**orchestrateur de développement** du Kanban familial. Tu développes u
 - On fait une intégration maison `kanban_familial` (option D). Vikunja en add-on reste le plan B.
 - Données dans `.storage`, API WebSocket, panneau et carte Lovelace en Lit, avec les variables de thème de HA.
 - Entités `todo.kanban_<projet>`, `sensor.kanban_<membre>_*` et `calendar.kanban_echeances`. Les capteurs, par membre actif : `sensor.kanban_<membre>_a_faire`, `_en_cours`, `_en_retard` et `_fait_semaine` (lot P2-a).
-- Actions `kanban_familial.create_ticket`, `move_ticket`, `assign_ticket` et `archive_done` ; événements `kanban_familial_ticket_*`.
+- Actions `kanban_familial.create_ticket`, `move_ticket`, `assign_ticket` et `archive_done` (références par identifiant ou par nom) ; événements `kanban_familial_ticket_created`, `_moved`, `_assigned`, `_archived`, `_reminder` (lot P2-b).
 - **Tâches récurrentes**, validées sur les maquettes :
   - une seule carte ouverte à la fois par tâche : quand elle passe en Fait, la suivante est créée en À faire ;
   - la base est soit « à dates fixes », soit « après avoir été finie » (N jours plus tard) ;
@@ -108,7 +108,16 @@ Tu es l'**orchestrateur de développement** du Kanban familial. Tu développes u
   - **la tablette est un écran partagé** : un compte HA dédié, non admin, déjà créé, déclaré dans les options, et réglable aussi dans les Paramètres du panneau par tout parent (même réglage ; confirmé le 29/11/2026). Il a les droits d'un enfant et agit au nom de l'enfant choisi, qui est enregistré dans l'historique ;
   - un admin HA non lié est traité comme un parent. Tout autre compte non lié ne peut que lire. Un compte lié à un membre archivé ne peut que lire, même administrateur ;
   - les droits sont vérifiés côté serveur : le panneau masque, l'intégration refuse ;
+  - une action `kanban_familial.*` sans utilisateur agit en système, avec les droits d'un parent, et le ticket créé est marqué « créé par une automatisation » (`cree_par_systeme`, lot P2-b) ;
   - les listes `todo` (P2-a) appliquent les mêmes droits. Une automatisation agit en système, avec les droits d'un parent, comme toute intégration qui appelle une action sans utilisateur (ESPHome par exemple ; confirmé le 30/11/2026). Assist ne transmet pas son auteur : il ne peut qu'ajouter une idée (confirmé le 30/11/2026). Le Supervisor, donc les modules complémentaires, ne fait que lire (confirmé le 30/11/2026).
+- **Notifications (lot P2-b)** :
+  - destinataires : les parents actifs seulement, sur les téléphones de leur `person` et ceux enregistrés par leur compte (app Companion) ;
+  - déclencheurs : un ticket confié à un parent (ou un ticket de son groupe sans responsable), un ticket d'un enfant passé en Fait, une idée proposée par un enfant, le jour d'une relance. Jamais à l'auteur de l'action ;
+  - réglages : chaque type s'active pour la famille, puis chaque parent coupe ce qu'il ne veut pas, dans les Paramètres ;
+  - le lien ouvre le panneau sur le ticket : `/kanban-familial/ticket/<id>` ;
+  - travail quotidien à 8 h fixe : archivage des faits après N jours et relance des tickets en attente (confirmé le 30/11/2026) ;
+  - le jour de la relance, le ticket reste en attente avec son motif, remonte en tête de colonne, s'affiche « à relancer » et les parents sont prévenus (confirmé le 30/11/2026) ;
+  - la notification d'une idée ouvre l'idée dans le Kanban, sans boutons dans la notification avant P3-b ; seule la date de relance déclenche une relance, pas une échéance proche ni un retard (confirmé le 30/11/2026).
 - **Étoiles en mode enfants** (carte c11), le principe « gagner puis dépenser » :
   - une étoile par **coup de main** fini (décidé le 29/11/2026) : on distingue les tâches **obligatoires** (devoirs, pratique d'un instrument), qui ne rapportent rien, des **coups de main** choisis pour aider la maison. Le champ `nature` du ticket (`obligatoire` ou `coup_de_main`) est réglé par un parent, avec une valeur par défaut par projet (`nature_par_defaut`) ; une tâche récurrente le transmet à chaque carte. En mode enfants, un coup de main montre son étoile avant d'être pris. Un ticket créé par un enfant (idée, ou création directe si l'option est activée) reste obligatoire tant qu'un parent ne l'a pas validé ou changé ; une idée validée prend la valeur du projet (confirmé le 29/11/2026) ;
   - les étoiles **se cumulent** dans une tirelire, avec le total de la semaine en appui ;

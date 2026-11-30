@@ -10,7 +10,7 @@ Module pur : il n'utilise pas ``hass``. De l'utilisateur HA, on ne lit que
 Lot P2-a : les listes ``todo`` appliquent la même matrice
 (``resoudre_acteur_action``). Une automatisation agit en système (profil
 parent, sans membre). Un appel sans contexte frais (Assist) est « inconnu » :
-il ne peut qu'ajouter une idée (repli de Q1 de l'analyse P2-a, à confirmer).
+il ne peut qu'ajouter une idée (Q1 de l'analyse P2-a, confirmé le 30/11/2026).
 """
 
 from __future__ import annotations
@@ -42,7 +42,7 @@ class Profil(StrEnum):
     LECTEUR = "lecteur"
     # Lot P2-a : appel d'une entité sans contexte frais (Assist,
     # ``todo/item/move``). Il ne fait qu'ajouter une idée, comme un écran sans
-    # enfant choisi (repli de Q1, à confirmer). Jamais rendu par le WebSocket.
+    # enfant choisi (Q1 de P2-a, confirmé le 30/11/2026). Jamais rendu par le WebSocket.
     INCONNU = "inconnu"
 
 
@@ -175,7 +175,7 @@ def resoudre_acteur_action(
     - contexte sans utilisateur (automatisation, script) : système ;
     - utilisateur introuvable (compte supprimé entre-temps) : lecteur ;
     - sinon ``resoudre_acteur`` sans ``au_nom_de`` : le Supervisor (et donc les
-      modules complémentaires) ne fait que lire (repli de Q2, à confirmer),
+      modules complémentaires) ne fait que lire (Q2 de P2-a, confirmé le 30/11/2026),
       un écran partagé n'a pas d'enfant choisi.
     """
     if contexte is None:

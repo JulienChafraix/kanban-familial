@@ -1,6 +1,6 @@
 # frontend/ : le panneau « Kanban »
 
-Le panneau de la barre latérale de Home Assistant, en TypeScript et Lit 3 (lot P1-c, voir `../analyses/P1-c.md`). Le lot P1-d y ajoute la fiche ticket, le picto et la nature des tickets, et l'écran Paramètres (voir `../analyses/P1-d.md`). Le lot P2-a y ajoute l'archivage des membres et des groupes (bouton « Archiver », carte « Archivés », archivés retirés de tous les choix) et l'entité `todo.kanban_…` de chaque projet dans les Paramètres (voir `../analyses/P2-a.md`).
+Le panneau de la barre latérale de Home Assistant, en TypeScript et Lit 3 (lot P1-c, voir `../analyses/P1-c.md`). Le lot P1-d y ajoute la fiche ticket, le picto et la nature des tickets, et l'écran Paramètres (voir `../analyses/P1-d.md`). Le lot P2-a y ajoute l'archivage des membres et des groupes (bouton « Archiver », carte « Archivés », archivés retirés de tous les choix) et l'entité `todo.kanban_…` de chaque projet dans les Paramètres (voir `../analyses/P2-a.md`). Le lot P2-b y ajoute la carte « Notifications aux parents » des Paramètres, l'ouverture d'un ticket par le lien d'une notification (`/kanban-familial/ticket/<id>`), la mise en évidence d'une relance échue et la mention « Créé par une automatisation » (voir `../analyses/P2-b.md`).
 
 Le bundle construit, un module ES unique, est **commité** dans `../custom_components/kanban_familial/frontend/kanban-familial-panel.js` : l'intégration s'installe telle quelle. La CI vérifie qu'il est identique à celui qu'elle construit (job `frontend`).
 
@@ -40,7 +40,7 @@ Si `package-lock.json` doit être régénéré, le faire depuis un dossier propr
 
 ## Page de démonstration
 
-`npm run demo` sert la page sur **http://localhost:5173/demo/** (port fixe, local seulement). Elle monte le panneau avec un faux `hass` (personnes `person.*` comprises) et un faux serveur (`demo/faux-serveur.ts`) qui applique l'essentiel des règles de P1-b, P1-d et P2-a : versions, droits d'un enfant, limite d'en-cours, motif obligatoire, natures, refus des suppressions, comptes HA et écrans partagés, archivage des membres et des groupes. Le faux `hass` contient aussi les listes `todo.kanban_*` (attribut `projet_id`), et les données comptent un membre et un groupe libre archivés. Les onglets ouverts se synchronisent (BroadcastChannel), comme plusieurs écrans. Les données d'exemple (`demo/donnees-demo.ts`) reprennent la famille fictive des maquettes ; ce sont les seuls endroits du code où figurent ces prénoms.
+`npm run demo` sert la page sur **http://localhost:5173/demo/** (port fixe, local seulement). Elle monte le panneau avec un faux `hass` (personnes `person.*` comprises) et un faux serveur (`demo/faux-serveur.ts`) qui applique l'essentiel des règles de P1-b, P1-d et P2-a : versions, droits d'un enfant, limite d'en-cours, motif obligatoire, natures, refus des suppressions, comptes HA et écrans partagés, archivage des membres et des groupes, et, depuis P2-b, les téléphones des parents et le message de test (le premier réussit, le suivant échoue sur un téléphone). Le faux `hass` contient aussi les listes `todo.kanban_*` (attribut `projet_id`), et les données comptent un membre et un groupe libre archivés. Les onglets ouverts se synchronisent (BroadcastChannel), comme plusieurs écrans. Les données d'exemple (`demo/donnees-demo.ts`) reprennent la famille fictive des maquettes ; ce sont les seuls endroits du code où figurent ces prénoms.
 
 Paramètres d'URL :
 
@@ -52,7 +52,8 @@ Paramètres d'URL :
 | `vue` | `globale`, `projet`, `personne` (groupe Enfants), `mes-taches` ; avec `projet=<id>` (défaut `vacances`) et `regrouper=aucun\|projet\|personne` |
 | `enfant` | identifiant d'un enfant de `demo/donnees-demo.ts` : sur l'écran partagé, enfant déjà choisi |
 | `onglet` | colonne affichée sur téléphone : `a_faire`, `en_cours`, `en_attente`, `fait`, `idee` |
-| `ouvrir` | `attente` (dialogue du motif), `apercu`, `refus` (déplacement refusé au bout de 0,5 s), `menu` (menu Vues). P1-d : `erreur-fiche` (l'enregistrement de la fiche est refusé au champ motif), `conflit-fiche` (le ticket ouvert est modifié sur un autre écran), `confirmer-supprimer`, `confirmer-ecarter`, `icones` (recherche d'icônes ouverte), `membre:<id>`, `projet:<id>`, `refus-membre` (suppression d'un membre refusée), `confirmer-ecran`. P2-a : `archiver-membre:<id>` et `archiver-groupe:<id>` (confirmation « Archiver »), `refus-archivage:<id>` (archivage refusé, tickets ouverts listés), `archives` (carte « Archivés » dépliée) |
+| `ouvrir` | `attente` (dialogue du motif), `apercu`, `refus` (déplacement refusé au bout de 0,5 s), `menu` (menu Vues). P1-d : `erreur-fiche` (l'enregistrement de la fiche est refusé au champ motif), `conflit-fiche` (le ticket ouvert est modifié sur un autre écran), `confirmer-supprimer`, `confirmer-ecarter`, `icones` (recherche d'icônes ouverte), `membre:<id>`, `projet:<id>`, `refus-membre` (suppression d'un membre refusée), `confirmer-ecran`. P2-a : `archiver-membre:<id>` et `archiver-groupe:<id>` (confirmation « Archiver »), `refus-archivage:<id>` (archivage refusé, tickets ouverts listés), `archives` (carte « Archivés » dépliée). P2-b : `notifications` (avec `ecran=parametres` : carte « Notifications aux parents » amenée à l'écran) |
+| `route` | P2-b : `/ticket/<id>`, comme le lien d'une notification (`route.path` que HA passe au panneau) ; l'aperçu s'ouvre, puis l'URL perd ce paramètre |
 | `fiche` | P1-d : `nouveau`, ou l'identifiant d'un ticket de `demo/donnees-demo.ts` (`lavabo` : en attente, comme la maquette) |
 | `statut` | P1-d : colonne préremplie de `fiche=nouveau` (`idee`, `a_faire`…) |
 | `ecran` | P1-d : `parametres` |
@@ -107,6 +108,17 @@ Captures du lot P2-a (analyse, section 11), dans `captures/P2-a/` :
 | 5 | Téléphone : carte « Archivés » | 390 × 844 | `/demo/?profil=parent&ecran=parametres&ouvrir=archives&narrow=1` |
 
 Les entités elles-mêmes (listes, capteurs, calendrier) demandent une vraie instance de Home Assistant : leurs captures viendront avec l'instance de test.
+
+Captures du lot P2-b (analyse, section 9), dans `captures/P2-b/` :
+
+| # | Écran | Taille | URL |
+|---|---|---|---|
+| 1 | Paramètres : carte « Notifications aux parents » | 1280 × 800 | `/demo/?profil=parent&ecran=parametres&ouvrir=notifications` |
+| 2 | Téléphone : la même carte | 390 × 844 | `/demo/?profil=parent&ecran=parametres&ouvrir=notifications&narrow=1` |
+| 3 | Téléphone : aperçu ouvert par le lien d'une notification (« Créé par une automatisation ») | 390 × 844 | `/demo/?profil=parent&route=/ticket/linge&narrow=1` |
+| 4 | Tableau : carte en attente « à relancer », en tête de colonne | 1280 × 800 | `/demo/?profil=parent&vue=globale` |
+
+La notification elle-même (écran verrouillé, ouverture dans l'app Companion) demande un vrai téléphone.
 
 Sans `<ha-icon>`, les icônes mdi s'affichent par leur nom en petit texte (ou pas du tout pour l'icône de projet d'une carte) ; les émojis dépendent de la police du navigateur.
 

@@ -791,7 +791,7 @@ La notification elle-même (écran verrouillé, ouverture dans l'app) demande un
    - Membre, ligne « person » : « téléphones pour les notifications : ceux de la personne et ceux enregistrés par son compte » ; nouvelle ligne « notifications » : « types qu'un parent ne veut pas recevoir » ;
    - Réglages, ligne « notifications » : « assignation (ou ticket de son groupe), tâche finie par un enfant, idée à valider, relance ; activables pour la famille, puis par parent ; jamais à l'auteur ; lien vers le ticket » ; ligne « fait_visible_jours » : « …, puis archivés chaque matin à 8 h ».
 4. **Section 10 (Feuille de route)** : P2-b livré à la fusion de la PR (par l'orchestrateur).
-5. **Section 11** : les quatre questions de la section 13, si l'utilisateur ne les tranche pas avant.
+5. **Section 11** : les quatre questions de la section 13, confirmées le 30/11/2026 (« Confirmé le 30/11/2026 (lot P2-b) »).
 
 **Dans `developpement/brief-commun.md` :**
 6. Décisions du 27/11 : « Actions `kanban_familial.create_ticket`, `move_ticket`, `assign_ticket` et `archive_done` (références par identifiant ou par nom) ; événements `kanban_familial_ticket_created`, `_moved`, `_assigned`, `_archived`, `_reminder` (lot P2-b). »
@@ -804,16 +804,16 @@ La notification elle-même (écran verrouillé, ouverture dans l'app) demande un
 
 ## 13. Questions pour l'utilisateur
 
-L'orchestrateur avance avec les replis indiqués. Aucune n'est bloquante, et chacune se change sans migration.
+**Les quatre replis ont été confirmés par l'utilisateur le 30/11/2026**, sans changement de code. Ils sont reportés comme décisions dans la conception (section 11) et dans le brief commun. Chacun se changerait encore sans migration.
 
 - **Q1 : à quelle heure le Kanban fait-il son rangement du matin ?** Chaque jour, il archive les tâches finies depuis plus de 14 jours et relance les tickets en attente arrivés à leur date, avec une notification.
-  *Repli :* 8 h, pour tout le monde. Ce n'est pas un réglage des Paramètres ; on pourra en faire un.
+  *Confirmé le 30/11/2026 :* 8 h fixe, pour tout le monde, sans réglage dans les Paramètres.
 - **Q2 : le jour de la relance, que devient le ticket ?** Exemple : « Appeler le plombier », en attente avec le motif « Plombier le 4 décembre ».
-  *Repli :* il reste en « En attente », avec son motif, remonte en tête de la colonne, s'affiche « à relancer », et les parents sont prévenus. L'autre possibilité : il repasse tout seul en « À faire », mais il perd alors son motif.
+  *Confirmé le 30/11/2026 :* il reste en « En attente », avec son motif, remonte en tête de la colonne, s'affiche « à relancer », et les parents sont prévenus.
 - **Q3 : valider ou écarter une idée directement depuis la notification ?** La maquette le promet (« Valider ou écarter depuis la notification »).
-  *Repli :* un appui sur la notification ouvre l'idée dans le Kanban, où « Valider » et « Écarter » sont à portée de doigt. Les boutons dans la notification elle-même pourront venir avec les envies (P3-b).
+  *Confirmé le 30/11/2026 :* un appui sur la notification ouvre l'idée dans le Kanban, où « Valider » et « Écarter » sont à portée de doigt. Pas de boutons dans la notification avant P3-b (envies).
 - **Q4 : faut-il aussi prévenir pour une échéance demain ou un ticket en retard ?** La maquette range ces cas sous « Relance ».
-  *Repli :* seulement la date de relance d'un ticket en attente, comme le demande le lot. Les autres rappels pourront s'ajouter, chacun avec sa case.
+  *Confirmé le 30/11/2026 :* seule la date de relance d'un ticket en attente déclenche une notification. Les autres rappels pourront s'ajouter plus tard, chacun avec sa case.
 
 ---
 

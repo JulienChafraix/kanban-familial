@@ -4,7 +4,7 @@ Le code de l'intégration Home Assistant `kanban_familial` et ses tests.
 
 | Chemin | Contenu |
 |---|---|
-| `custom_components/kanban_familial/` | L'intégration : manifeste, config flow et flux d'options, modèle de données, stockage, gestionnaire, droits, API WebSocket, panneau (`panneau.py` et le bundle construit dans `frontend/`) |
+| `custom_components/kanban_familial/` | L'intégration : manifeste, config flow et flux d'options, modèle de données, stockage, gestionnaire, droits, API WebSocket, entités, actions, événements et notifications, panneau (`panneau.py` et le bundle construit dans `frontend/`) |
 | `frontend/` | Les sources du panneau (TypeScript, Lit), ses tests et sa page de démonstration : voir `frontend/README.md` |
 | `tests/` | Les tests `pytest` |
 | `analyses/` | Les analyses des lots |
@@ -70,6 +70,59 @@ Les `entity_id` sont posés à la création (slug du nom, sans pièce ni langue)
 **Retour arrière en 0.4.0** : le stockage 1.3 relit un fichier 1.4 et ignore `archive` ; les membres et groupes archivés redeviennent actifs (rien n'est perdu ; il suffit de les archiver de nouveau après le retour en 0.5.0).
 
 **Non vérifié sans instance de HA** (carte l06) : les listes dans le panneau To-do et la carte « Liste de tâches », Assist à la voix, le calendrier dans le panneau Calendrier, les capteurs dans un tableau de bord, l'appareil et son lien.
+
+**Lot P2-b** (version 0.6.0, stockage 1.5) : les actions et les événements pour les automatisations, le travail quotidien et les notifications aux parents. Voir `analyses/P2-b.md`.
+
+| Fichier | Rôle |
+|---|---|
+| `services.py`, `services.yaml` | Actions `kanban_familial.create_ticket` (réponse facultative `{ticket_id, statut}`), `move_ticket` (motif obligatoire pour `en_attente`), `assign_ticket` et `archive_done` (réponse facultative `{nombre, ticket_ids}`). Enregistrées dans `async_setup` : sans entrée chargée, elles lèvent `ServiceValidationError`. Schémas fermés ; sélecteurs, traductions (`services`, `selector`) et icônes |
+| `references.py` | Un projet, un membre ou un groupe se désigne par son identifiant ou par son nom, sans tenir compte de la casse ni des accents ; l'identifiant l'emporte ; un nom partagé par plusieurs objets actifs est une erreur qui les cite |
+| `evenements.py`, `diffusion.py` | Événements `kanban_familial_ticket_created`, `_moved`, `_assigned`, `_archived` et `_reminder`, émis après la mise à jour des entités, avec le contexte de l'écriture |
+| `notifications.py` | Notifications aux parents par l'app Companion : à l'assignation d'un parent (ou à un ticket de son groupe sans responsable), quand un ticket d'un enfant passe en Fait, quand un enfant propose une idée, le jour d'une relance. Jamais à l'auteur. Téléphones : ceux de la `person` du parent et ceux enregistrés par son compte (`notify.mobile_app_…`, sinon l'entité `notify` de l'app, sans lien). Envoi en tâche de fond |
+| `travail.py` | Chaque jour à 8 h (heure de HA), et au démarrage : archivage des faits plus anciens que le réglage, relance des tickets en attente arrivés à leur date (ils restent en attente, remontent en tête et sont marqués « à relancer ») |
+| `websocket.py` | 28 commandes : `notifications/destinataires` et `notifications/tester` (parents seulement), réglages `notifier_*`, préférences `notifications_coupees` d'un membre |
+
+**Qui agit ?** Une action appelée depuis l'interface ou les outils de développement applique les droits de l'utilisateur (P1-b). Une action sans utilisateur (automatisation, script lancé par une automatisation, appareil autorisé à appeler des actions) agit en système, avec les droits d'un parent : le ticket créé est marqué « Créé par une automatisation » (`cree_par_systeme`). Le Supervisor, donc les modules complémentaires, ne fait que lire. La tablette ne fait que proposer une idée hors du panneau.
+
+Exemples d'automatisations :
+
+```yaml
+# Le lave-linge a fini : un ticket pour le groupe Enfants (conception, section 9).
+automation:
+  - alias: "Kanban – étendre le linge"
+    triggers:
+      - trigger: state
+        entity_id: sensor.lave_linge_etat
+        to: "termine"
+    actions:
+      - action: kanban_familial.create_ticket
+        data:
+          titre: "Étendre le linge"
+          projet: quotidien
+          groupe: enfants
+          echeance: "{{ now().date() }}"
+
+# Un ticket passe en Fait : une lampe clignote en vert.
+  - alias: "Kanban – bravo"
+    triggers:
+      - trigger: event
+        event_type: kanban_familial_ticket_moved
+        event_data:
+          statut: fait
+    actions:
+      - action: light.turn_on
+        target:
+          entity_id: light.salon
+        data:
+          color_name: green
+          flash: short
+```
+
+Données des événements : `ticket_id`, `titre`, `projet`, `statut`, `assignes`, `groupe` et `acteur` (`membre_id`, `profil`, `systeme`, `ecran_partage`) ; en plus, `ancien_statut` pour `_moved`, `anciens_assignes`, `ancien_groupe` et `pris_par` pour `_assigned`, `motif` et `relance_le` pour `_reminder`, `cree_par` et `cree_par_systeme` pour `_created`. Ni description ni étiquettes.
+
+**Retour arrière en 0.5.0** : le stockage 1.4 relit un fichier 1.5 et perd, à sa prochaine écriture, les réglages et préférences de notification, la marque « créé par une automatisation » et la marque des relances faites. Au retour en 0.6.0, tout est de nouveau activé, et un ticket déjà relancé peut l'être une seconde fois (risque R6 de l'analyse).
+
+**Non vérifié sans instance de HA ni téléphone** (carte l06) : la réception des notifications sur iOS et Android et l'ouverture du ticket depuis la notification, la découverte des téléphones sur une vraie installation, les actions dans l'éditeur d'automatisations (sélecteurs, traductions, réponse), l'exemple du linge avec un vrai capteur, les événements dans le journal.
 
 **Ne pas réserver le panneau aux administrateurs.** Depuis peu, un administrateur peut changer « réservé aux administrateurs » d'un panneau dans l'interface de HA. Pour le Kanban, cela le ferait disparaître de la tablette et des parents non administrateurs.
 
