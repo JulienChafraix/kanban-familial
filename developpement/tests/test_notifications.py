@@ -178,7 +178,10 @@ async def test_fait_par_un_enfant(
         "ticket/deplacer", **kanban.cible("e1"), statut="fait", au_nom_de="enfant_1"
     )
     await _attendre(hass)
-    attendu = [("Kanban · Tâche finie", "Enfant 1 a fini « Ranger la chambre ».")]
+    # P3-b : un coup de main (Maison) : l'étoile gagnée est annoncée.
+    attendu = [
+        ("Kanban · Tâche finie", "Enfant 1 a fini « Ranger la chambre » (+1 étoile).")
+    ]
     assert _messages(telephones, TELEPHONE_A) == attendu
     assert _messages(telephones, TELEPHONE_B) == attendu
     assert telephones.recus(TELEPHONE_A)[0]["data"]["tag"] == (
@@ -213,7 +216,10 @@ async def test_fait_par_deux_enfants(
     await appeler_action(hass, "move_ticket", ticket_id=ticket.id, statut="fait")
     await _attendre(hass)
     assert _messages(telephones, TELEPHONE_A) == [
-        ("Kanban · Tâche finie", "Enfant 1 et Enfant 2 ont fini « Ranger le salon ».")
+        (
+            "Kanban · Tâche finie",
+            "Enfant 1 et Enfant 2 ont fini « Ranger le salon » (+1 étoile chacun).",
+        )
     ]
 
 

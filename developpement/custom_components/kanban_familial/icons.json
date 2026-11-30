@@ -17,6 +17,9 @@
       },
       "fait_semaine": {
         "default": "mdi:check-all"
+      },
+      "etoiles_semaine": {
+        "default": "mdi:star"
       }
     }
   },

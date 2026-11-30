@@ -13,7 +13,11 @@ from homeassistant.helpers import selector
 import pytest
 import yaml
 
-from custom_components.kanban_familial.const import CLES_CAPTEURS, SERVICES
+from custom_components.kanban_familial.const import (
+    CLE_CAPTEUR_ETOILES,
+    CLES_CAPTEURS,
+    SERVICES,
+)
 
 DOSSIER = Path(__file__).parent.parent / "custom_components" / "kanban_familial"
 LANGUES = ("fr", "en")
@@ -46,6 +50,10 @@ def test_entites_traduites(langue: str) -> None:
         assert _parametres(capteur["name"]) == {"prenom"}
         attributs = capteur["state_attributes"]
         assert {"titres", "membre_id"} <= set(attributs)
+    # P3-b : étoiles de la semaine d'un enfant (membre_id seulement).
+    etoiles = entites["sensor"][CLE_CAPTEUR_ETOILES]
+    assert _parametres(etoiles["name"]) == {"prenom"}
+    assert set(etoiles["state_attributes"]) == {"membre_id"}
     assert "a_prendre" in entites["sensor"]["a_faire"]["state_attributes"]
     assert "limite" in entites["sensor"]["en_cours"]["state_attributes"]
     assert "projet_id" in entites["todo"]["liste"]["state_attributes"]
@@ -77,7 +85,7 @@ def test_memes_cles_et_parametres() -> None:
 def test_icones() -> None:
     """Icônes des capteurs et du calendrier (icons.json)."""
     icones = json.loads((DOSSIER / "icons.json").read_text("utf-8"))["entity"]
-    assert set(icones["sensor"]) == set(CLES_CAPTEURS)
+    assert set(icones["sensor"]) == {*CLES_CAPTEURS, CLE_CAPTEUR_ETOILES}
     assert icones["calendar"]["echeances"]["default"].startswith("mdi:")
     for icone in icones["sensor"].values():
         assert icone["default"].startswith("mdi:")

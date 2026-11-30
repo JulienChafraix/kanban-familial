@@ -40,7 +40,8 @@ async def test_quatre_capteurs_par_membre(kanban: Kanban) -> None:
             assert attributs["membre_id"] == membre
             assert "unit_of_measurement" not in attributs
     capteurs = [e for e in registre.entities.values() if e.domain == "sensor"]
-    assert len(capteurs) == 16
+    # P3-b : plus les étoiles de la semaine des deux enfants.
+    assert len(capteurs) == 18
     # Langue de HA en anglais dans les tests : nom traduit avec le prénom.
     _, attributs = _etat(hass, "sensor.kanban_enfant_1_en_cours")
     assert attributs["friendly_name"] == "Kanban Enfant 1 in progress"
