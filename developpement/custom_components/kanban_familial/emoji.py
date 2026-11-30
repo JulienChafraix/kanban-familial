@@ -5,7 +5,9 @@ l'intégration n'ajoute aucune dépendance. La table est donc recopiée ici.
 
 Provenance : Unicode Character Database, ``emoji-data.txt`` (propriété
 ``Extended_Pictographic``), Unicode 17.0, © Unicode, Inc., licence Unicode v3
-(https://www.unicode.org/license.txt).
+(https://www.unicode.org/license.txt). L'avis de copyright et de permission
+complet, que cette licence demande de joindre aux copies, est reproduit dans
+``LICENCES-TIERS.txt``, à côté de ce fichier (lot P4).
 
 Le panneau tourne dans le navigateur : ``etat/picto.ts`` y utilise
 l'expression ``\p{Extended_Pictographic}`` du moteur JavaScript. Node ne sert
