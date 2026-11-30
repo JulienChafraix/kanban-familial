@@ -226,8 +226,25 @@ test("3. création d'un ticket et déplacement, vu par un second écran", async 
   await expect(carte).toBeVisible();
   await expect(marc.locator(`section.colonne[data-zone=":a_faire"] [data-ticket="${id}"]`)).toBeVisible();
 
-  await glisser(page, carte, panneau.locator('section.colonne[data-zone=":en_cours"]'));
-  await attendre("ticket en cours", () => ticketParTitre(claire, TICKET_POTAGER), (t) => t?.statut === "en_cours");
+  // Vu en CI : un glisser commencé pendant un rendu sélectionne du texte au
+  // lieu de prendre la carte. On recommence (trois fois au plus) tant que le
+  // serveur n'a pas reçu le déplacement.
+  for (let essai = 1; ; essai++) {
+    await carte.hover();
+    await glisser(page, carte, panneau.locator('section.colonne[data-zone=":en_cours"]'));
+    try {
+      await attendre(
+        "ticket en cours",
+        () => ticketParTitre(claire, TICKET_POTAGER),
+        (t) => t?.statut === "en_cours",
+        8000,
+      );
+      break;
+    } catch (erreur) {
+      if (essai >= 3) throw erreur;
+      await page.evaluate(() => window.getSelection()?.removeAllRanges());
+    }
+  }
   await expect(panneau.locator(`section.colonne[data-zone=":en_cours"] [data-ticket="${id}"]`)).toBeVisible();
   // Le second écran suit sans recharger.
   await expect(marc.locator(`section.colonne[data-zone=":en_cours"] [data-ticket="${id}"]`)).toBeVisible({
