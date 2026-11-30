@@ -1,3 +1,4 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Conception du Kanban familial</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -202,7 +203,7 @@ footer .inner{padding-block:40px 40px;color:var(--muted);font-size:13px;border-t
       <div><b>Constat</b><p>Aucune solution existante ne couvre à la fois les colonnes, les personnes, les projets et les vues filtrées.</p></div>
       <div><b>Décision</b><p>Une intégration Home Assistant maison, <code>kanban_familial</code>, avec son panneau et sa carte. Validée le 27/11/2026.</p></div>
       <div><b>Process</b><p>Idées, À faire, En cours, En attente (avec motif), Fait.</p></div>
-      <div><b>Prochaine étape</b><p>Développement par lots dans le <a href="https://github.com/JulienChafraix/kanban-familial" target="_blank" rel="noopener">dépôt GitHub</a> : Le MVP (P1-a à P1-d) est livré : stockage, droits, API temps réel, panneau, vues, fiche ticket et Paramètres. P2-a (entités Home Assistant) et P2-b (actions, événements, notifications) sont livrés le 30/11/2026 ; P3-a (tâches récurrentes avec rotation) est livré le 30/11/2026 ; P3-b (mode enfants, idées, étoiles, avatars) est en cours.</p></div>
+      <div><b>Prochaine étape</b><p>Développement par lots dans le <a href="https://github.com/JulienChafraix/kanban-familial" target="_blank" rel="noopener">dépôt GitHub</a> : Le MVP (P1-a à P1-d) est livré : stockage, droits, API temps réel, panneau, vues, fiche ticket et Paramètres. P2-a (entités Home Assistant), P2-b (actions, événements, notifications) et P3-a (tâches récurrentes avec rotation) sont livrés le 30/11/2026 ; P3-b (mode enfants, boîte à idées, étoiles, avatars) est en cours.</p></div>
     </div>
     <nav class="toc" aria-label="Sommaire">
       <a href="#besoin">Besoin</a><a href="#process">Process</a><a href="#existant">Existant</a><a href="#options">Options</a><a href="#architecture">Architecture</a><a href="#donnees">Données</a><a href="#vues">Vues</a><a href="#droits">Droits</a><a href="#automatisations">Automatisations</a><a href="#feuille-de-route">Feuille de route</a><a href="#questions">Questions ouvertes</a><a href="#sources">Sources</a>
@@ -732,7 +733,7 @@ automation:
       <ol class="roadmap">
         <li><span class="ph">P0</span><div><h3>Cadrage <small style="font-weight:500;color:var(--muted)">· presque terminé</small></h3><p>Conception, maquettes, choix de l’intégration maison, dépôt GitHub, validation en famille, environnement de test, essai des solutions existantes.</p></div></li>
         <li><span class="ph">P1</span><div><h3>MVP <small style="font-weight:500;color:var(--muted)">· livré</small></h3><p>Intégration, stockage, membres, groupes et projets, tickets, panneau avec les trois vues, temps réel, droits. Quatre lots : P1-a squelette et stockage, P1-b droits et API temps réel (livrés le 28/11/2026), P1-c panneau et vues, P1-d fiche ticket, Paramètres, picto et nature des tâches (livrés le 29/11/2026).</p></div></li>
-        <li><span class="ph">P2</span><div><h3>Intégration Home Assistant <small style="font-weight:500;color:var(--muted)">· livré</small></h3><p>Lot P2-a : entités <code>todo</code>, capteurs et calendrier, archivage des membres et groupes (livré le 30/11/2026). Lot P2-b : actions et événements, archivage et relances automatiques, notifications aux parents (livré le 30/11/2026).</p></div></li>
+        <li><span class="ph">P2</span><div><h3>Intégration Home Assistant <small style="font-weight:500;color:var(--muted)">· livrée</small></h3><p>Lot P2-a : entités <code>todo</code>, capteurs et calendrier, archivage des membres et groupes (livré le 30/11/2026). Lot P2-b : actions et événements, archivage et relances automatiques, notifications aux parents (livré le 30/11/2026).</p></div></li>
         <li><span class="ph">P3</span><div><h3>Confort famille <small style="font-weight:500;color:var(--muted)">· en cours</small></h3><p>Lot P3-a : tickets récurrents avec rotation (livré le 30/11/2026). Lot P3-b : mode enfants, boîte à idées, étoiles et envies, avatars kawaii. Lot P3-c : carte pour la tablette murale.</p></div></li>
         <li><span class="ph">P4</span><div><h3>Mise en service</h3><p>Tests, intégration continue, paquet HACS, licence MIT et passage du dépôt en public, installation sur le Home Assistant de la maison.</p></div></li>
       </ol>
@@ -792,3 +793,5 @@ automation:
 <footer class="wrap">
   <div class="inner">Projet <code>kanban-familial</code>, rattaché au cockpit. Cette conception est tenue à jour à chaque décision ; les tickets vivent dans le <a href="https://claude.ai/artifact/9MYj57GVxeUFBJScfjGQ4h" target="_blank" rel="noopener">suivi du projet</a>.</div>
 </footer>
+
+</body></html>
