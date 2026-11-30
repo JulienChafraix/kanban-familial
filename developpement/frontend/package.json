@@ -1,6 +1,6 @@
 {
   "name": "kanban-familial-panneau",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "description": "Panneau Kanban de l'intégration Home Assistant kanban_familial",
   "license": "MIT",
@@ -9,7 +9,7 @@
     "node": ">=26 <27"
   },
   "scripts": {
-    "build": "vite build",
+    "build": "vite build && vite build --config vite.chargeur.config.ts",
     "build:dev": "vite build --mode development --sourcemap --outDir dist",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",

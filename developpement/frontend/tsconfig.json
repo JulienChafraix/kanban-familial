@@ -19,5 +19,5 @@
     "noEmit": true,
     "types": []
   },
-  "include": ["src", "test", "demo", "vite.config.ts"]
+  "include": ["src", "test", "demo", "vite.config.ts", "vite.chargeur.config.ts"]
 }
