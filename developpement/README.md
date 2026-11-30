@@ -401,7 +401,8 @@ Un seuil se révise dans la PR qui l'explique.
   - `tests/parcours.spec.ts` : ajout de l'intégration par l'interface, membres et projet, ticket et glisser vu par un second écran, écran partagé au nom d'un enfant, refus d'une action interdite ;
   - `tests/fumee.spec.ts` : entités `todo`, `sensor` et `calendar`, carte murale dans un tableau de bord ;
   - le workflow vérifie enfin que le journal de HA ne contient aucune erreur de l'intégration.
-- **Diagnostic** : le rapport Playwright, les traces d'un échec, `docker logs` et `home-assistant.log` sont déposés en artefact (`e2e-<version>`), même en cas d'échec.
+- **Diagnostic** : le rapport Playwright, les captures d'un échec, `docker logs` et `home-assistant.log` sont déposés en artefact (`e2e-<version>`), même en cas d'échec.
+- **Secrets** : avant tout dépôt, `e2e/outils/revoquer.ts` révoque tous les jetons de la HA de test, HA est arrêtée, puis `outils/purge_secrets.py` supprime toute archive (trace Playwright, copie du rapport) qui contient encore une valeur de `.auth/comptes.json`. Les traces posent les jetons au démarrage du navigateur : en pratique, celles d'un échec sont supprimées. S'il reste un autre fichier avec un secret, rien n'est déposé.
 - **Données** : la famille fictive des exemples, seulement dans `e2e/` (avec `frontend/demo/` et `docs/guide/`, les seuls endroits permis de ces prénoms). Les coordonnées de la configuration sont celles d'une place publique.
 
 En local, sans Docker, on peut seulement lancer Playwright contre une HA de test qu'on aurait soi-même (`HA_URL`), neuve (l'assistant de démarrage ne doit pas être passé), avec Edge à la place de Chromium (`PW_CANAL=msedge`) :

@@ -13,7 +13,10 @@
  * comptes, avec des jetons rafraîchis.
  *
  * Aucune dépendance : fetch et WebSocket de Node 26. Les mots de passe sont
- * tirés au hasard à chaque exécution ; rien ne sort du runner.
+ * tirés au hasard à chaque exécution ; rien ne sort du runner. Dans GitHub
+ * Actions, chaque secret est masqué dans le journal dès sa création. Après
+ * les tests, e2e.yml révoque tous les jetons (outils/revoquer.ts) et purge
+ * les traces qui en contiennent (outils/purge_secrets.py).
  */
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -40,6 +43,8 @@ export interface Compte {
   identifiant: string;
   utilisateur_id: string;
   jetons: Jetons;
+  /** Jetons d'accès remplacés par un rafraîchissement (purge des traces). */
+  anciens_jetons?: string[];
 }
 
 export interface Comptes {
@@ -55,8 +60,16 @@ const NOMS: Record<Exclude<NomCompte, "claire">, { nom: string; identifiant: str
   invite: { nom: "Invité", identifiant: "invite" },
 };
 
+/** Masque des valeurs dans le journal de GitHub Actions (sans effet ailleurs). */
+export function masquer(...valeurs: string[]): void {
+  if (process.env.GITHUB_ACTIONS !== "true") return;
+  for (const valeur of valeurs) console.log(`::add-mask::${valeur}`);
+}
+
 function motDePasse(): string {
-  return randomBytes(18).toString("base64url");
+  const mdp = randomBytes(18).toString("base64url");
+  masquer(mdp);
+  return mdp;
 }
 
 async function json<T>(reponse: Response, quoi: string): Promise<T> {
@@ -96,7 +109,9 @@ async function jetonsDepuisCode(code: string): Promise<Jetons> {
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ grant_type: "authorization_code", code, client_id: CLIENT_ID }),
   });
-  return json<Jetons>(reponse, "POST /auth/token");
+  const jetons = await json<Jetons>(reponse, "POST /auth/token");
+  masquer(jetons.access_token, jetons.refresh_token);
+  return jetons;
 }
 
 /** Connexion par le flux de connexion de HA (fournisseur homeassistant). */
@@ -244,6 +259,10 @@ async function rafraichirComptes(): Promise<void> {
       }),
     });
     const frais = await json<Omit<Jetons, "refresh_token">>(reponse, "POST /auth/token (rafraîchissement)");
+    masquer(frais.access_token);
+    // L'ancien jeton d'accès peut être dans les traces du parcours : on le
+    // garde pour la purge.
+    compte.anciens_jetons = [...(compte.anciens_jetons ?? []), compte.jetons.access_token];
     compte.jetons = { ...compte.jetons, ...frais };
   }
   writeFileSync(FICHIER_COMPTES, JSON.stringify(contenu, null, 2), { mode: 0o600 });
@@ -289,6 +308,7 @@ export default async function miseEnRoute(): Promise<void> {
     client_name: "Bout en bout",
     lifespan: 1,
   });
+  masquer(longue_duree);
   const moi = await ws.envoyer<{ id: string }>("auth/current_user");
   const comptes: Partial<Record<NomCompte, Compte>> = {
     claire: { nom: "Claire", identifiant: "claire", utilisateur_id: moi.id, jetons: jetonsClaire },

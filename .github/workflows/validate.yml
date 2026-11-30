@@ -30,8 +30,10 @@ jobs:
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
-      # Épinglée à un commit (main du 08/06/2026) ; l'action lance l'image
-      # ghcr.io/hacs/action:main, comme le veut HACS.
+      # Épinglée à un commit (main du 08/06/2026). Attention : l'action lance
+      # l'image ghcr.io/hacs/action:main, qui n'est pas épinglée ; son contenu
+      # peut changer sans que ce SHA change. Sans droit d'écrire et
+      # informatif, ce job n'expose rien.
       - uses: hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa
         with:
           category: integration

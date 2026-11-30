@@ -6,9 +6,11 @@ qu'un changement futur ne publie rien par mégarde.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+import pytest
 import yaml
 
 WORKFLOWS = Path(__file__).parent.parent.parent / ".github" / "workflows"
@@ -123,3 +125,114 @@ def test_captures_du_guide_non_bloquantes_sur_la_reference() -> None:
     assert depot["with"]["name"] == "captures-guide"
     # Le parcours et la fumée restent bloquants.
     assert "continue-on-error" not in etapes["Parcours et fumée"]
+
+
+# ---------------------------------------------------------------------------
+# Relecture P4 (tour 1)
+# ---------------------------------------------------------------------------
+
+
+def _etapes_e2e() -> list[dict[str, Any]]:
+    (job,) = _charger("e2e.yml")["jobs"].values()
+    return job["steps"]
+
+
+def test_jetons_revoques_et_traces_purgees_avant_tout_depot() -> None:
+    """Jetons de la HA de test : révoqués, HA arrêtée, archives purgées, puis dépôts."""
+    etapes = _etapes_e2e()
+
+    def indice(predicat: Any) -> int:
+        (trouve,) = [i for i, e in enumerate(etapes) if predicat(e)]
+        return trouve
+
+    revocation = indice(lambda e: "outils/revoquer.ts" in e.get("run", ""))
+    arret = indice(lambda e: "docker rm -f ha" in e.get("run", ""))
+    purge = indice(lambda e: e.get("id") == "purge")
+    depots = [i for i, e in enumerate(etapes) if "upload-artifact" in e.get("uses", "")]
+    assert depots, "aucun dépôt d'artefact trouvé"
+    assert revocation < arret < purge < min(depots)
+
+    for i in (revocation, arret, purge):
+        assert etapes[i]["if"] == "always()", etapes[i]["name"]
+    assert etapes[revocation]["working-directory"] == "developpement/e2e"
+    commande = etapes[purge]["run"]
+    assert "developpement/outils/purge_secrets.py" in commande
+    assert "--comptes developpement/e2e/.auth/comptes.json" in commande
+    # Ni la révocation ni la purge ne sont « continue-on-error ».
+    for i in (revocation, purge):
+        assert "continue-on-error" not in etapes[i]
+
+    # Chaque dépôt attend le succès de la purge, et chacun de ses chemins
+    # est purgé.
+    for i in depots:
+        depot = etapes[i]
+        assert "steps.purge.outcome == 'success'" in depot["if"], depot["name"]
+        chemins = depot["with"]["path"].replace("${{ runner.temp }}", "$RUNNER_TEMP")
+        purges = commande.replace('"', "").split()
+        for chemin in chemins.split():
+            assert chemin.rstrip("/") in purges, (depot["name"], chemin)
+
+
+def test_journal_cherche_les_erreurs_d_autres_loggers() -> None:
+    """« Setup failed for custom integration 'kanban_familial' » est vu aussi."""
+    (journal,) = [e for e in _etapes_e2e() if e.get("name", "").startswith("Journal")]
+    assert "grep -nE '(ERROR|CRITICAL) .*kanban_familial'" in journal["run"]
+
+
+def test_publier_epingle_et_sans_jeton_persistant() -> None:
+    """Le job qui écrit n'utilise que des actions épinglées à un commit."""
+    jobs = _charger("release.yml")["jobs"]
+    for nom in ("paquet", "publier", "publier-a-blanc"):
+        for etape in jobs[nom]["steps"]:
+            if "uses" not in etape:
+                continue
+            _, _, reference = etape["uses"].partition("@")
+            assert len(reference) == 40 and int(reference, 16) >= 0, etape["uses"]
+    (checkout,) = [
+        e
+        for e in jobs["publier"]["steps"]
+        if e.get("uses", "").startswith("actions/checkout@")
+    ]
+    assert checkout["with"]["persist-credentials"] is False
+    assert checkout["with"]["fetch-depth"] == 0
+    texte = " ".join(e.get("run", "") for e in jobs["publier"]["steps"])
+    assert "git fetch" not in texte
+
+
+def _runs(donnees: Any) -> Iterator[str]:
+    """Toutes les commandes ``run:`` des étapes d'un workflow."""
+    for job in donnees.get("jobs", {}).values():
+        for etape in job.get("steps", []):
+            if "run" in etape:
+                yield etape["run"]
+
+
+@pytest.mark.parametrize(
+    "nom", sorted(p.name for p in WORKFLOWS.glob("*.yml")), ids=str
+)
+def test_regles_communes_des_workflows(nom: str) -> None:
+    """Déclencheurs, droits et injections : les mêmes règles pour tous."""
+    donnees = _charger(nom)
+    declencheurs = donnees["on"]
+    if isinstance(declencheurs, str):
+        declencheurs = [declencheurs]
+    # Pas de déclencheur qui lance du code d'une PR avec des droits.
+    assert "pull_request_target" not in declencheurs
+    assert "workflow_run" not in declencheurs
+
+    # Aucun droit d'écrire, sauf le job « publier » de release.yml.
+    def droits(permissions: Any) -> list[str]:
+        if isinstance(permissions, str):
+            return [permissions]
+        return [str(v) for v in (permissions or {}).values()]
+
+    assert "write" not in " ".join(droits(donnees.get("permissions")))
+    for job_nom, job in donnees["jobs"].items():
+        if (nom, job_nom) == ("release.yml", "publier"):
+            continue
+        assert "write" not in " ".join(droits(job.get("permissions"))), job_nom
+
+    # Aucune donnée de l'événement interpolée dans un script.
+    for commande in _runs(donnees):
+        for motif in ("${{ github.event.", "${{ inputs.", "${{ github.head_ref"):
+            assert motif not in commande, (nom, motif)

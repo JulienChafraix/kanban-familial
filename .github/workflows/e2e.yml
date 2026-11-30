@@ -11,6 +11,7 @@ on:
       - developpement/custom_components/**
       - developpement/e2e/**
       - developpement/outils/paquet.py
+      - developpement/outils/purge_secrets.py
       - .github/workflows/e2e.yml
   push:
     branches: [main]
@@ -97,6 +98,12 @@ jobs:
           if grep -nE 'File "/config/custom_components/kanban_familial/' "$journal"; then
             erreurs=1
           fi
+          # Une erreur d'un autre logger qui la nomme, par exemple
+          # « ERROR (MainThread) [homeassistant.setup] Setup failed for
+          # custom integration 'kanban_familial' ».
+          if grep -nE '(ERROR|CRITICAL) .*kanban_familial' "$journal"; then
+            erreurs=1
+          fi
           if [ "$erreurs" = 1 ]; then
             echo "::error::Le journal de HA contient des erreurs de l'intégration."
             exit 1
@@ -127,14 +134,6 @@ jobs:
         run: |
           python -m pip install --quiet pillow==13.0.0
           python developpement/outils/images_guide.py developpement/e2e/captures "$RUNNER_TEMP/captures-guide"
-      - name: Artefact des images du guide
-        if: steps.captures.outcome == 'success' || steps.captures.outcome == 'failure'
-        uses: actions/upload-artifact@v5
-        with:
-          name: captures-guide
-          retention-days: 7
-          if-no-files-found: ignore
-          path: ${{ runner.temp }}/captures-guide/
 
       # Diagnostic, toujours déposé (même en cas d'échec).
       - name: Journaux de HA
@@ -142,9 +141,43 @@ jobs:
         run: |
           docker logs ha > "$RUNNER_TEMP/ha-docker.log" 2>&1 || true
           test -f "$RUNNER_TEMP/home-assistant.log" || docker cp ha:/config/home-assistant.log "$RUNNER_TEMP/home-assistant.log" || true
-      - name: Artefacts de diagnostic
+
+      # Relecture P4 (tour 1) : les traces de Playwright contiennent les jetons
+      # de la HA de test (script d'initialisation, en-têtes Authorization).
+      # Avant tout dépôt : on révoque tous les jetons, on arrête HA, puis on
+      # supprime les archives qui contiennent encore une de leurs valeurs. Les
+      # dépôts n'ont lieu que si la purge a réussi.
+      - name: Révoquer les jetons de la HA de test
         if: always()
-        uses: actions/upload-artifact@v5
+        working-directory: developpement/e2e
+        run: node outils/revoquer.ts
+      - name: Arrêter HA
+        if: always()
+        run: docker rm -f ha || true
+      - name: Purger les secrets des artefacts
+        id: purge
+        if: always()
+        run: >-
+          python3 developpement/outils/purge_secrets.py
+          --comptes developpement/e2e/.auth/comptes.json
+          developpement/e2e/playwright-report
+          developpement/e2e/test-results
+          developpement/e2e/test-results-captures
+          "$RUNNER_TEMP/home-assistant.log"
+          "$RUNNER_TEMP/ha-docker.log"
+          "$RUNNER_TEMP/captures-guide"
+
+      - name: Artefact des images du guide
+        if: (steps.captures.outcome == 'success' || steps.captures.outcome == 'failure') && steps.purge.outcome == 'success'
+        uses: actions/upload-artifact@v6
+        with:
+          name: captures-guide
+          retention-days: 7
+          if-no-files-found: ignore
+          path: ${{ runner.temp }}/captures-guide/
+      - name: Artefacts de diagnostic
+        if: always() && steps.purge.outcome == 'success'
+        uses: actions/upload-artifact@v6
         with:
           name: e2e-${{ matrix.ha }}
           retention-days: 14
@@ -155,6 +188,3 @@ jobs:
             developpement/e2e/test-results-captures/
             ${{ runner.temp }}/home-assistant.log
             ${{ runner.temp }}/ha-docker.log
-      - name: Arrêter HA
-        if: always()
-        run: docker rm -f ha || true
