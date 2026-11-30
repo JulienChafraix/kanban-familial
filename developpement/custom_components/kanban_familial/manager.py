@@ -221,6 +221,36 @@ def _rythme_change(actuelle: RegleRecurrence, changements: Mapping[str, Any]) ->
     )
 
 
+def _nombre(n: int, singulier: str, pluriel: str) -> str:
+    """« 1 ticket », « 2 tickets »."""
+    return f"{n} {singulier if n == 1 else pluriel}"
+
+
+def _references_en_clair(
+    tickets: int, archives: int, regles: int, mouvements: int
+) -> str:
+    """Ce qui retient un membre, sans les compteurs nuls (relecture P3-b, M5).
+
+    « 2 tickets, dont 1 archivé, 1 règle de récurrence et 3 mouvements
+    d'étoiles » : une virgule entre les éléments, « et » avant le dernier.
+    """
+    elements: list[str] = []
+    if tickets:
+        texte = _nombre(tickets, "ticket", "tickets")
+        if archives:
+            texte += f", dont {_nombre(archives, 'archivé', 'archivés')}"
+        elements.append(texte)
+    if regles:
+        elements.append(_nombre(regles, "règle de récurrence", "règles de récurrence"))
+    if mouvements:
+        elements.append(
+            _nombre(mouvements, "mouvement d'étoiles", "mouvements d'étoiles")
+        )
+    if len(elements) < 2:
+        return "".join(elements)
+    return f"{', '.join(elements[:-1])} et {elements[-1]}"
+
+
 class KanbanManager:
     """Tient les données en mémoire et les écrit dans le Store."""
 
@@ -237,6 +267,10 @@ class KanbanManager:
         # Lot P3-b : journal des étoiles (ajout seul) et comptes calculés à
         # partir de lui, tenus à jour à chaque mouvement.
         self._mouvements: list[MouvementEtoiles] = []
+        # Relecture P3-b (M1) : forme JSON de chaque mouvement, calculée une
+        # fois (un mouvement ne change jamais), et ordre du journal.
+        self._mouvements_json: list[dict[str, Any]] = []
+        self._ordre_journal = calcul_etoiles.OrdreJournal()
         self._disponibles: dict[str, int] = {}
         self._reserves: dict[str, int] = {}
         self._credits: calcul_etoiles.Credits = {}
@@ -366,6 +400,8 @@ class KanbanManager:
         self._recurrences = {}
         self._reglages = Reglages()
         self._mouvements = []
+        self._mouvements_json = []
+        self._ordre_journal = calcul_etoiles.OrdreJournal()
         self._disponibles, self._reserves, self._credits = {}, {}, {}
 
     def _charger(self, donnees: Any) -> bool:
@@ -457,6 +493,14 @@ class KanbanManager:
             )
         mouvements = [MouvementEtoiles.from_dict(brut) for brut in journal]
         disponibles, reserves, credits = calcul_etoiles.totaux(mouvements)
+        ordre = calcul_etoiles.OrdreJournal()
+        for mouvement in mouvements:
+            ordre.suivre(mouvement)
+        if not ordre.ordonne:
+            _LOGGER.info(
+                "Kanban familial : journal des étoiles hors de l'ordre "
+                "chronologique ; le total de la semaine le relira en entier"
+            )
         for membre_id in sorted(set(disponibles) | set(reserves)):
             if disponibles.get(membre_id, 0) < 0 or reserves.get(membre_id, 0) < 0:
                 # Fichier modifié à la main : le compte est gardé tel quel et
@@ -476,6 +520,8 @@ class KanbanManager:
         self._recurrences = recurrences
         self._reglages = reglages
         self._mouvements = mouvements
+        self._mouvements_json = [m.as_dict() for m in mouvements]
+        self._ordre_journal = ordre
         self._disponibles, self._reserves, self._credits = (
             disponibles,
             reserves,
@@ -491,7 +537,8 @@ class KanbanManager:
             "tickets": {i: t.as_dict() for i, t in self._tickets.items()},
             "recurrences": {i: r.as_dict() for i, r in self._recurrences.items()},
             "reglages": self._reglages.as_dict(),
-            "mouvements_etoiles": [m.as_dict() for m in self._mouvements],
+            # Copie de la liste seulement : les formes JSON sont figées.
+            "mouvements_etoiles": list(self._mouvements_json),
         }
 
     async def _async_sauver(self) -> None:
@@ -670,6 +717,8 @@ class KanbanManager:
         par_membre: dict[str, list[MouvementEtoiles]] = {}
         for mouvement in mouvements:
             self._mouvements.append(mouvement)
+            self._mouvements_json.append(mouvement.as_dict())
+            self._ordre_journal.suivre(mouvement)
             calcul_etoiles.appliquer(
                 mouvement, self._disponibles, self._reserves, self._credits
             )
@@ -694,16 +743,24 @@ class KanbanManager:
         cause: CauseMouvement,
         origine: Origine | None,
         maintenant: datetime,
+        reserves: dict[str, int] | None = None,
     ) -> MouvementEtoiles:
         """Débit ou remboursement d'une envie réservée (3.2.2).
 
         Défensif : si le réservé de l'enfant est inférieur au prix (fichier
         modifié à la main), on ne prend que ce qui est réservé.
+
+        ``reserves`` (relecture P3-b, M7) : réservés tenus à jour par
+        l'appelant quand plusieurs mouvements sont calculés avant d'être
+        appliqués ; ils sont décomptés ici. Par défaut : les réservés courants.
         """
         assert ticket.envie is not None
         membre_id = ticket.envie.membre
-        reserve = max(0, self._reserves.get(membre_id, 0))
+        source = self._reserves if reserves is None else reserves
+        reserve = max(0, source.get(membre_id, 0))
         quantite = min(ticket.envie.prix, reserve)
+        if reserves is not None:
+            reserves[membre_id] = reserves.get(membre_id, 0) - quantite
         if quantite < ticket.envie.prix:
             _LOGGER.warning(
                 "Kanban familial : envie « %s » : %s étoile(s) réservée(s) au "
@@ -733,18 +790,20 @@ class KanbanManager:
         cause: CauseMouvement,
         origine: Origine | None,
         maintenant: datetime,
+        reserves: dict[str, int] | None = None,
     ) -> tuple[Ticket | None, list[MouvementEtoiles]]:
         """Envie réservée écartée, archivée ou supprimée : étoiles rendues.
 
         Renvoie le ticket (état ``remboursee``) et le mouvement. Une envie
         déjà débitée n'est pas remboursée (question Q3, repli : un parent
-        corrige le solde s'il le faut).
+        corrige le solde s'il le faut). ``reserves`` : voir
+        ``_mouvement_envie``.
         """
         envie = actuel.envie
         if envie is None or envie.etat != EtatEnvie.RESERVEE:
             return ticket, []
         mouvement = self._mouvement_envie(
-            actuel, TypeMouvement.REMBOURSEMENT, cause, origine, maintenant
+            actuel, TypeMouvement.REMBOURSEMENT, cause, origine, maintenant, reserves
         )
         if ticket is not None:
             ticket = dataclasses.replace(
@@ -893,7 +952,10 @@ class KanbanManager:
             disponible=self._disponibles.get(membre_id, 0),
             reserve=self._reserves.get(membre_id, 0),
             semaine=calcul_etoiles.semaine(
-                self._mouvements, membre_id, calcul_etoiles.debut_semaine(local)
+                self._mouvements,
+                membre_id,
+                calcul_etoiles.debut_semaine(local),
+                ordonne=self._ordre_journal.ordonne,
             ),
             semaine_fin=calcul_etoiles.fin_semaine(local),
             mouvements=tuple(mouvements),
@@ -1077,14 +1139,12 @@ class KanbanManager:
             membre_id
         )
         if nb_tickets or nb_regles or nb_mouvements:
-            etoiles = (
-                f", et {nb_mouvements} mouvement(s) d'étoiles" if nb_mouvements else ""
+            references = _references_en_clair(
+                nb_tickets, nb_archives, nb_regles, nb_mouvements
             )
             raise ConflitReference(
                 f"Impossible de supprimer {actuel.prenom} : il apparaît dans "
-                f"{nb_tickets} ticket(s), dont {nb_archives} archivé(s), et "
-                f"{nb_regles} règle(s) de récurrence{etoiles}. Son historique "
-                "serait perdu. Archivez-le plutôt."
+                f"{references}. Son historique serait perdu. Archivez-le plutôt."
             )
         lot: list[Changement] = [
             Changement(
@@ -1582,7 +1642,28 @@ class KanbanManager:
             else self._projets[ticket.projet].nature_par_defaut,
         )
         self._tickets[ticket.id] = ticket
-        self._publier([self._changement_ticket(Action.CREE, ticket, None)], origine)
+        lot = [self._changement_ticket(Action.CREE, ticket, None)]
+        if ticket.statut == Statut.FAIT:
+            # Relecture P3-b (M2) : un ticket créé directement en Fait (par un
+            # parent ou une automatisation : un enfant ou un écran ne le
+            # peuvent pas) rapporte son étoile comme un passage en Fait. Le
+            # rapprochement part d'un « avant » identique, mais à faire.
+            lot.extend(
+                self._appliquer_mouvements(
+                    calcul_etoiles.rapprocher(
+                        dataclasses.replace(ticket, statut=Statut.A_FAIRE),
+                        ticket,
+                        membres=self._membres,
+                        reglages=self._reglages,
+                        credits=self._credits,
+                        disponibles=self._disponibles,
+                        par=None if origine is None else origine.membre_id,
+                        maintenant=maintenant,
+                        nouvel_id=self._nouvel_id,
+                    )
+                )
+            )
+        self._publier(lot, origine)
         await self._async_sauver()
         return ticket
 
@@ -1861,13 +1942,22 @@ class KanbanManager:
         nouveaux: list[Ticket] = []
         lot: list[Changement] = []
         mouvements: list[MouvementEtoiles] = []
+        # Les remboursements ne s'appliquent qu'après la boucle : les réservés
+        # sont décomptés au fil de la boucle, pour qu'aucun ne passe sous
+        # zéro (relecture P3-b, M7 : fichier modifié à la main).
+        reserves = dict(self._reserves)
         for actuel in actuels:
             ticket = self._remplacer_ticket(
                 actuel, archive_le=maintenant, maj_le=maintenant
             )
             # P3-b : une envie réservée archivée rend ses étoiles.
             archive_ticket, rendus = self._rembourser_si_reservee(
-                actuel, ticket, CauseMouvement.ARCHIVEE, origine, maintenant
+                actuel,
+                ticket,
+                CauseMouvement.ARCHIVEE,
+                origine,
+                maintenant,
+                reserves,
             )
             assert archive_ticket is not None
             ticket = archive_ticket
@@ -2945,13 +3035,16 @@ class KanbanManager:
     ) -> CompteEtoiles:
         """Un parent corrige le disponible d'un enfant, avec une trace (3.1.6).
 
-        ``montant`` : de -999 à 999, jamais 0 ; le disponible qui en résulte
-        reste positif ou nul. Enfant actif ou archivé ; le réservé ne se
-        corrige pas (il suit les envies). Les corrections sont permises même
-        quand les étoiles sont en pause.
+        ``montant`` : de -999 à 999, jamais 0. Un montant positif est
+        toujours accepté ; un montant négatif ne fait pas descendre le
+        disponible affiché (au plancher de 0) sous zéro. Enfant actif ou
+        archivé, ou tout membre qui a un compte (un enfant passé parent garde
+        ses étoiles : ``ids_a_etoiles``) ; le réservé ne se corrige pas (il
+        suit les envies). Les corrections sont permises même quand les étoiles
+        sont en pause.
         """
         membre = self.membre(membre_id)
-        if membre.role != Role.ENFANT:
+        if membre.role != Role.ENFANT and membre_id not in self.ids_a_etoiles():
             raise ErreurValidation(
                 "membre_id : seul le solde d'un enfant se corrige", "membre_id"
             )
@@ -2973,10 +3066,13 @@ class KanbanManager:
             raise ErreurValidation(
                 f"motif : {MOTIF_CORRECTION_MAX} caractères au plus", "motif"
             )
-        disponible = self._disponibles.get(membre_id, 0)
-        if disponible + montant < 0:
+        # Relecture P3-b (M3) : un disponible négatif (fichier modifié à la
+        # main) est affiché à 0 ; le plancher se contrôle sur cet affichage,
+        # et seulement pour un retrait.
+        disponible = max(0, self._disponibles.get(membre_id, 0))
+        if montant < 0 and disponible + montant < 0:
             raise ErreurValidation(
-                f"Au plus −{max(0, disponible)} : le solde ne descend pas sous zéro.",
+                f"Au plus −{disponible} : le solde ne descend pas sous zéro.",
                 "montant",
             )
         mouvement = MouvementEtoiles(

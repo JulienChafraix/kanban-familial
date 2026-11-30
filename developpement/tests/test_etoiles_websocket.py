@@ -423,3 +423,22 @@ async def test_instantane_et_evenement(tableau: Kanban) -> None:
         ("gain", tableau.tickets["e1"])
     ]
     assert "mouvements" not in ticket
+
+
+# ---------------------------------------------------------------------------
+# Relecture P3-b (tour 1) : M4 (M3 : test_storage_p3b.py)
+# ---------------------------------------------------------------------------
+
+
+async def test_corriger_un_enfant_passe_parent(tableau: Kanban) -> None:
+    """M4 : un enfant passé parent garde son compte publié : il se corrige ; un
+    parent sans compte, non."""
+    manager = tableau.manager
+    await manager.async_modifier_membre("enfant_2", role="parent")
+    assert "enfant_2" in manager.ids_a_etoiles()
+    parent = await tableau.client("parent_admin")
+    resultat = await parent.ok("etoiles/corriger", membre_id="enfant_2", montant=-2)
+    compte = resultat["etoiles"]
+    assert (compte["membre_id"], compte["disponible"]) == ("enfant_2", 4)
+    erreur = await parent.erreur("etoiles/corriger", membre_id="parent_b", montant=1)
+    assert (erreur["code"], erreur["champs"]) == ("invalid_format", ["membre_id"])

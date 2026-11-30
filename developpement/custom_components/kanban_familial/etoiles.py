@@ -14,7 +14,7 @@ par ticket et par enfant, même si le ticket ressort de Fait puis y revient.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta
 from typing import Any
@@ -28,6 +28,14 @@ from .projections import debut_semaine
 TYPES_AIDE = frozenset({TypeMouvement.GAIN, TypeMouvement.RETRAIT})
 
 type Credits = dict[tuple[str, str], int]
+
+# Désordre toléré dans le journal (relecture P3-b, M1). Le journal est écrit
+# en ajout seul, horodaté par l'horloge de HA : il est chronologique, sauf si
+# l'horloge recule (resynchronisation) ou si le fichier est modifié à la main.
+# Tant qu'aucun mouvement n'est antérieur de plus de cette marge à un
+# mouvement écrit avant lui, ``semaine`` peut parcourir le journal à l'envers
+# et s'arrêter tôt ; sinon, elle le parcourt en entier.
+MARGE_ORDRE = timedelta(days=1)
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,20 +104,60 @@ def appliquer(
         credits[cle] = credits.get(cle, 0) + mouvement.montant
 
 
+@dataclass(slots=True)
+class OrdreJournal:
+    """Suit l'ordre du journal, mouvement après mouvement (relecture P3-b, M1).
+
+    ``ordonne`` reste vrai tant que chaque mouvement est postérieur, à
+    ``MARGE_ORDRE`` près, à tous ceux écrits avant lui. Alors, pour tout
+    mouvement *j* antérieur à ``lundi - MARGE_ORDRE``, tous ceux d'avant sont
+    antérieurs à ``lundi`` : ``semaine`` peut s'arrêter à *j*.
+    """
+
+    le_max: datetime | None = None
+    ordonne: bool = True
+
+    def suivre(self, mouvement: MouvementEtoiles) -> None:
+        """Tient compte d'un mouvement ajouté à la fin du journal."""
+        if self.le_max is None:
+            self.le_max = mouvement.le
+            return
+        if mouvement.le < self.le_max - MARGE_ORDRE:
+            self.ordonne = False
+        self.le_max = max(self.le_max, mouvement.le)
+
+
 def semaine(
-    journal: Iterable[MouvementEtoiles], membre_id: str, lundi: datetime
+    journal: Sequence[MouvementEtoiles],
+    membre_id: str,
+    lundi: datetime,
+    *,
+    ordonne: bool = False,
 ) -> int:
     """Gains moins retraits de l'enfant depuis ``lundi`` (0 h locale), au plancher 0.
 
     Les corrections, réservations, débits et remboursements ne comptent pas.
     Un retrait cette semaine d'une étoile gagnée la semaine dernière diminue
     le total de cette semaine, d'où le plancher.
+
+    ``ordonne`` (voir ``OrdreJournal``) : le journal est parcouru à l'envers
+    et le parcours s'arrête au premier mouvement antérieur à
+    ``lundi - MARGE_ORDRE`` ; le résultat est le même qu'en entier.
     """
-    total = sum(
-        m.montant
-        for m in journal
-        if m.membre == membre_id and m.type in TYPES_AIDE and m.le >= lundi
-    )
+    total = 0
+    if ordonne:
+        borne = lundi - MARGE_ORDRE
+        for m in reversed(journal):
+            if m.le < borne:
+                break
+            if m.membre == membre_id and m.type in TYPES_AIDE and m.le >= lundi:
+                total += m.montant
+    else:
+        total = sum(
+            m.montant
+            for m in journal
+            if m.membre == membre_id and m.type in TYPES_AIDE and m.le >= lundi
+        )
     return max(0, total)
 
 

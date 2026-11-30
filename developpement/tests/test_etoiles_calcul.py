@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 import dataclasses
 from datetime import UTC, datetime, timedelta
 import itertools
+import random
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -401,3 +402,191 @@ def test_compte_affiche_au_plancher() -> None:
         "semaine": 0,
         "semaine_fin": "2026-12-07T00:00:00+01:00",
     }
+
+
+# ---------------------------------------------------------------------------
+# Relecture P3-b (tour 1) : parcours court de ``semaine`` (M1), heure d'été (M6)
+# ---------------------------------------------------------------------------
+
+
+def _journal_presque_ordonne(graine: int, n: int = 600) -> list[MouvementEtoiles]:
+    """Un journal de huit semaines, chronologique à quelques heures près."""
+    hasard = random.Random(graine)
+    debut = datetime(2026, 10, 5, tzinfo=UTC)
+    journal = []
+    for i in range(n):
+        instant = debut + timedelta(minutes=i * 130)
+        # L'horloge recule parfois un peu (resynchronisation) : moins que la marge.
+        if hasard.random() < 0.1:
+            instant -= timedelta(hours=hasard.randint(1, 20))
+        type_, montant = hasard.choice(
+            [("gain", 1), ("retrait", -1), ("retrait", 0), ("correction", 2)]
+        )
+        journal.append(
+            _m(
+                type_,
+                montant,
+                id=f"m{i}",
+                membre=hasard.choice(["enfant_1", "enfant_2"]),
+                ticket_id=None if type_ == "correction" else f"t{i}",
+                cause="correction" if type_ == "correction" else "fait",
+                le=instant,
+            )
+        )
+    return journal
+
+
+@pytest.mark.parametrize("graine", range(5))
+def test_semaine_parcours_court_meme_resultat(graine: int) -> None:
+    """M1 : à l'envers avec arrêt anticipé, le total est celui du parcours entier."""
+    journal = _journal_presque_ordonne(graine)
+    ordre = etoiles.OrdreJournal()
+    for mouvement in journal:
+        ordre.suivre(mouvement)
+    assert ordre.ordonne
+    tz = ZoneInfo("Europe/Paris")
+    for jour in range(0, 63, 3):
+        maintenant = datetime(2026, 10, 5, 12, tzinfo=tz) + timedelta(days=jour)
+        lundi = etoiles.debut_semaine(maintenant)
+        for membre in ("enfant_1", "enfant_2"):
+            assert etoiles.semaine(
+                journal, membre, lundi, ordonne=True
+            ) == etoiles.semaine(journal, membre, lundi)
+
+
+def test_ordre_journal_desordre_parcours_entier() -> None:
+    """M1 : un mouvement antérieur de plus d'un jour à un précédent (fichier
+    modifié à la main) : le journal n'est plus « ordonné », et c'est utile."""
+    lundi = datetime(2026, 11, 30, 0, 0, tzinfo=ZoneInfo("Europe/Paris"))
+    journal = [
+        _m("gain", 1, id="cette_semaine", le=lundi + timedelta(hours=10)),
+        _m("gain", 1, id="tres_ancien", ticket_id="t2", le=lundi - timedelta(days=9)),
+        _m("gain", 1, id="encore", ticket_id="t3", le=lundi + timedelta(hours=11)),
+    ]
+    ordre = etoiles.OrdreJournal()
+    for mouvement in journal:
+        ordre.suivre(mouvement)
+    assert not ordre.ordonne
+    # Le parcours court s'arrêterait au mouvement ancien et oublierait le premier.
+    assert etoiles.semaine(journal, "enfant_1", lundi, ordonne=True) == 1
+    assert etoiles.semaine(journal, "enfant_1", lundi) == 2
+    # Un recul de moins d'un jour reste « ordonné ».
+    ordre = etoiles.OrdreJournal()
+    for heures in (10, 30, 8, 31):
+        ordre.suivre(_m("gain", 1, le=lundi + timedelta(hours=heures)))
+    assert ordre.ordonne
+
+
+class _JournalCompte(Sequence[MouvementEtoiles]):
+    """Journal qui compte les mouvements lus à l'envers."""
+
+    def __init__(self, mouvements: list[MouvementEtoiles]) -> None:
+        self._mouvements = mouvements
+        self.lus = 0
+
+    def __len__(self) -> int:
+        return len(self._mouvements)
+
+    def __getitem__(self, i: Any) -> Any:
+        return self._mouvements[i]
+
+    def __reversed__(self) -> Iterator[MouvementEtoiles]:
+        for mouvement in reversed(self._mouvements):
+            self.lus += 1
+            yield mouvement
+
+
+def test_semaine_volume_lit_seulement_la_fin() -> None:
+    """M1, volume : 20 000 mouvements anciens et 3 de la semaine ; le parcours
+    court n'en lit qu'une poignée, pour le même total."""
+    tz = ZoneInfo("Europe/Paris")
+    lundi = datetime(2026, 11, 30, 0, 0, tzinfo=tz)
+    origine = lundi - timedelta(days=400)
+    anciens = [
+        _m(
+            "gain",
+            1,
+            id=f"a{i}",
+            ticket_id=f"t{i}",
+            le=origine + timedelta(minutes=25 * i),
+        )
+        for i in range(20_000)
+    ]
+    recents = [
+        _m("gain", 1, id=f"r{i}", ticket_id=f"r{i}", le=lundi + timedelta(hours=i + 1))
+        for i in range(3)
+    ]
+    assert anciens[-1].le < lundi - etoiles.MARGE_ORDRE
+    journal = _JournalCompte(anciens + recents)
+    assert etoiles.semaine(journal, "enfant_1", lundi, ordonne=True) == 3
+    assert journal.lus == 4
+    assert etoiles.semaine(anciens + recents, "enfant_1", lundi) == 3
+
+
+@pytest.mark.parametrize(
+    ("maintenant", "debut", "fin"),
+    [
+        # Automne 2026 : passage à l'heure d'hiver le dimanche 25/10 à 3 h.
+        (
+            datetime(2026, 10, 25, 15, 0),
+            "2026-10-19T00:00:00+02:00",
+            "2026-10-26T00:00:00+01:00",
+        ),
+        (
+            datetime(2026, 10, 26, 8, 0),
+            "2026-10-26T00:00:00+01:00",
+            "2026-11-02T00:00:00+01:00",
+        ),
+        # Printemps 2027 : passage à l'heure d'été le dimanche 28/03 à 2 h.
+        (
+            datetime(2027, 3, 28, 12, 0),
+            "2027-03-22T00:00:00+01:00",
+            "2027-03-29T00:00:00+02:00",
+        ),
+        (
+            datetime(2027, 3, 29, 8, 0),
+            "2027-03-29T00:00:00+02:00",
+            "2027-04-05T00:00:00+02:00",
+        ),
+    ],
+)
+def test_semaine_et_changement_d_heure(
+    maintenant: datetime, debut: str, fin: str
+) -> None:
+    """M6 : à Paris, une semaine qui contient un changement d'heure : le lundi
+    et ``semaine_fin`` restent à 0 h locale, avec le bon décalage."""
+    local = maintenant.replace(tzinfo=ZoneInfo("Europe/Paris"))
+    assert etoiles.debut_semaine(local).isoformat() == debut
+    assert etoiles.fin_semaine(local).isoformat() == fin
+    compte = etoiles.CompteEtoiles("enfant_1", 0, 0, 0, etoiles.fin_semaine(local))
+    assert compte.as_dict()["semaine_fin"] == fin
+
+
+def test_semaine_bornes_autour_du_changement_d_heure() -> None:
+    """M6 : un gain du lundi 0 h 30 compte, celui du dimanche 23 h 30 non, de
+    part et d'autre du passage à l'heure d'hiver."""
+    tz = ZoneInfo("Europe/Paris")
+
+    def gain(ident: str, le: datetime) -> MouvementEtoiles:
+        return _m("gain", 1, id=ident, ticket_id=ident, le=le)
+
+    journal = [
+        # Dimanche 18/10 23 h 30 et lundi 19/10 0 h 30 (heure d'été, +02:00).
+        gain("d18", datetime(2026, 10, 18, 21, 30, tzinfo=UTC)),
+        gain("l19", datetime(2026, 10, 18, 22, 30, tzinfo=UTC)),
+        # Dimanche 25/10 23 h 30 et lundi 26/10 0 h 30 (heure d'hiver, +01:00).
+        gain("d25", datetime(2026, 10, 25, 22, 30, tzinfo=UTC)),
+        gain("l26", datetime(2026, 10, 25, 23, 30, tzinfo=UTC)),
+    ]
+    semaine_19 = etoiles.debut_semaine(datetime(2026, 10, 25, 23, 45, tzinfo=tz))
+    assert semaine_19.isoformat() == "2026-10-19T00:00:00+02:00"
+    # Dimanche 25/10 à 23 h 45 : l19 et d25 (d18 est de la semaine d'avant).
+    jusqu_a_dimanche = journal[:3]
+    for ordonne in (False, True):
+        assert (
+            etoiles.semaine(jusqu_a_dimanche, "enfant_1", semaine_19, ordonne=ordonne)
+            == 2
+        )
+    semaine_26 = etoiles.debut_semaine(datetime(2026, 10, 26, 9, tzinfo=tz))
+    for ordonne in (False, True):
+        assert etoiles.semaine(journal, "enfant_1", semaine_26, ordonne=ordonne) == 1

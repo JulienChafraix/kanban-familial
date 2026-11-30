@@ -12,6 +12,7 @@ import pytest
 
 from custom_components.kanban_familial import const, storage
 from custom_components.kanban_familial.const import STORAGE_KEY, EtatEnvie
+from custom_components.kanban_familial.exceptions import ErreurValidation
 from custom_components.kanban_familial.manager import KanbanManager
 
 from .common import MockConfigEntry, fichier_stockage
@@ -301,3 +302,210 @@ async def test_retour_arriere_simule(
     assert manager.ticket("t_envie").envie is None
     assert manager.membre("enfant_1").avatar_kawaii is None
     assert hass_storage[STORAGE_KEY]["minor_version"] == 7
+
+
+# ---------------------------------------------------------------------------
+# Relecture P3-b (tour 1) : M3 (disponible négatif chargé), M6 (retour arrière)
+# ---------------------------------------------------------------------------
+
+
+async def test_corriger_un_disponible_negatif_charge(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """M3 : disponible chargé à −4 (affiché 0) : un montant positif est
+    toujours accepté ; un négatif est refusé tant que l'affiché est à 0."""
+    donnees = _donnees_1_7()
+    donnees["mouvements_etoiles"].append(
+        _mouvement(
+            id="m4",
+            type="correction",
+            montant=-5,
+            ticket_id=None,
+            titre=None,
+            cause="correction",
+            motif="à la main",
+            par="parent_a",
+        )
+    )
+    hass_storage[STORAGE_KEY] = fichier_stockage(donnees, 1, 7)
+    entree = await _setup(hass)
+    manager: KanbanManager = entree.runtime_data
+    assert manager.compte_etoiles("enfant_1").disponible == -4
+    compte = await manager.async_corriger_etoiles("enfant_1", 2, par="parent_a")
+    assert (compte.disponible, compte.as_dict()["disponible"]) == (-2, 0)
+    with pytest.raises(ErreurValidation, match=r"^Au plus −0 : ") as erreur:
+        await manager.async_corriger_etoiles("enfant_1", -1, par="parent_a")
+    assert erreur.value.champ == "montant"
+    compte = await manager.async_corriger_etoiles("enfant_1", 5, par="parent_a")
+    assert compte.disponible == 3
+    with pytest.raises(ErreurValidation, match=r"^Au plus −3 : "):
+        await manager.async_corriger_etoiles("enfant_1", -4, par="parent_a")
+    compte = await manager.async_corriger_etoiles("enfant_1", -3, par="parent_a")
+    assert compte.disponible == 0
+
+
+# Clés que l'intégration 0.7.0 (stockage 1.6) lit et réécrit, par objet :
+# copie figée, relevée sur la 0.7.0 (``_serialiser`` d'un fichier 1.7 relu).
+CLES_0_7_0: dict[str, frozenset[str]] = {
+    "racine": frozenset(
+        {"membres", "groupes", "projets", "tickets", "recurrences", "reglages"}
+    ),
+    "membres": frozenset(
+        {
+            "id",
+            "prenom",
+            "role",
+            "couleur",
+            "avatar",
+            "person",
+            "utilisateur_id",
+            "archive",
+            "notifications_coupees",
+        }
+    ),
+    "groupes": frozenset({"id", "nom", "regle_auto", "membres", "archive"}),
+    "projets": frozenset(
+        {"id", "nom", "icone", "couleur", "archive", "nature_par_defaut"}
+    ),
+    "tickets": frozenset(
+        {
+            "id",
+            "titre",
+            "description",
+            "projet",
+            "statut",
+            "assignes",
+            "groupe",
+            "priorite",
+            "echeance",
+            "etiquettes",
+            "attente",
+            "ordre",
+            "recurrence_id",
+            "occurrence",
+            "cree_par",
+            "cree_par_systeme",
+            "cree_le",
+            "maj_le",
+            "fait_le",
+            "version",
+            "archive_le",
+            "picto",
+            "nature",
+            "pris_par",
+        }
+    ),
+    "recurrences": frozenset(
+        {
+            "id",
+            "modele",
+            "regle",
+            "base",
+            "debut",
+            "fin",
+            "qui",
+            "active",
+            "derniere_date",
+            "derniere_occurrence",
+            "dernier_membre",
+            "terminee_le",
+            "cree_par",
+            "cree_le",
+            "maj_le",
+            "version",
+        }
+    ),
+    "reglages": frozenset(
+        {
+            "archiver_fait",
+            "archiver_fait_apres_jours",
+            "boite_a_idees",
+            "enfants_creent_directement",
+            "limite_en_cours",
+            "limite_en_cours_active",
+            "notifier_assignation",
+            "notifier_fait_enfant",
+            "notifier_idee",
+            "notifier_relance",
+        }
+    ),
+}
+
+# Ce que la 1.7 ajoute, et rien d'autre.
+NOUVELLES_CLES_1_7 = {
+    "racine": {"mouvements_etoiles"},
+    "membres": {"avatar_kawaii"},
+    "tickets": {"envie"},
+    "reglages": {"etoiles_actives", "prix_envie"},
+}
+
+
+def _lecture_0_7_0(donnees: dict[str, Any]) -> dict[str, Any]:
+    """Ce que garde la 0.7.0 d'un fichier 1.7 : ``migrer`` le rend tel quel
+    (mineure plus récente), puis chaque ``from_dict`` ne lit que ses clés et
+    la sauvegarde suivante n'écrit qu'elles."""
+
+    def garder(objet: dict[str, Any], cles: frozenset[str]) -> dict[str, Any]:
+        return {cle: valeur for cle, valeur in objet.items() if cle in cles}
+
+    resultat: dict[str, Any] = {
+        collection: {
+            ident: garder(objet, CLES_0_7_0[collection])
+            for ident, objet in donnees[collection].items()
+        }
+        for collection in ("membres", "groupes", "projets", "tickets", "recurrences")
+    }
+    resultat["reglages"] = garder(donnees["reglages"], CLES_0_7_0["reglages"])
+    return resultat
+
+
+async def test_fichier_1_7_relu_par_0_7_0(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """M6, R1 : un fichier 1.7 écrit par la 0.8.0 reste lisible par la 0.7.0.
+
+    La 0.7.0 elle-même n'est pas embarquée (trop lourde à figer : gestionnaire,
+    modèles et stockage) ; sa lecture est vérifiée à la main par le relecteur
+    (script ``charger070.py`` : un fichier 1.7 relu par la 0.7.0 extraite de
+    l'étiquette, « charge OK »). Ce test fige ce dont ce contrôle dépend :
+    - les clés de la 1.7 sont celles de la 0.7.0 **plus** les seules nouvelles
+      (aucune clé renommée, retirée ou changée de sens) ;
+    - la migration 1.6 -> 1.7 ne touche aucune valeur que la 0.7.0 lit ;
+    - ce que la 0.7.0 garde du fichier se relit en 0.8.0 sans erreur.
+    """
+    hass_storage[STORAGE_KEY] = fichier_stockage(_donnees_1_7(), 1, 7)
+    entree = await _setup(hass)
+    manager: KanbanManager = entree.runtime_data
+    ecrit = manager._serialiser()
+
+    assert set(ecrit) - CLES_0_7_0["racine"] == NOUVELLES_CLES_1_7["racine"]
+    assert CLES_0_7_0["racine"] <= set(ecrit)
+    for collection in ("membres", "groupes", "projets", "tickets", "recurrences"):
+        cles: set[str] = set()
+        for objet in ecrit[collection].values():
+            cles |= set(objet)
+        assert cles - CLES_0_7_0[collection] == NOUVELLES_CLES_1_7.get(
+            collection, set()
+        ), collection
+    assert (
+        set(ecrit["reglages"]) - CLES_0_7_0["reglages"]
+        == NOUVELLES_CLES_1_7["reglages"]
+    )
+    assert CLES_0_7_0["reglages"] <= set(ecrit["reglages"])
+
+    # La migration 1.6 -> 1.7 ne change aucune valeur lue par la 0.7.0.
+    avant = _donnees_1_6()
+    assert _lecture_0_7_0(storage._migrer_1_7(copy.deepcopy(avant))) == (
+        _lecture_0_7_0(avant)
+    )
+
+    # Ce que la 0.7.0 réécrirait (fichier marqué 1.6) se relit en 0.8.0.
+    retour = _lecture_0_7_0(ecrit)
+    await hass.config_entries.async_unload(entree.entry_id)
+    await hass.async_block_till_done()
+    hass_storage[STORAGE_KEY] = fichier_stockage(retour, 1, 6)
+    entree = await _setup(hass)
+    assert entree.state is ConfigEntryState.LOADED
+    relu: KanbanManager = entree.runtime_data
+    assert {t.id for t in relu.tickets()} == set(ecrit["tickets"])
+    assert relu.compte_etoiles("enfant_1").disponible == 0
