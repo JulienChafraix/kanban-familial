@@ -1,4 +1,5 @@
 import { html, nothing } from "lit";
+import type { Ticket } from "../api/types.ts";
 import { definir } from "../definir.ts";
 import type { EtatTableau } from "../etat/tableau.ts";
 import { nombreTaches } from "../etat/vues.ts";
@@ -22,6 +23,7 @@ export class KfQuiEsTu extends ElementLeger {
     etroit: { type: Boolean },
     choisi: { attribute: false },
     minutesRetour: { type: Number },
+    tickets: { attribute: false },
   };
 
   declare etat: EtatTableau;
@@ -34,6 +36,8 @@ export class KfQuiEsTu extends ElementLeger {
   declare choisi: string | null;
   /** P3-c : délai du retour à « personne », en minutes (aide de la variante compacte). */
   declare minutesRetour: number;
+  /** P3-c : tickets comptés sous chaque avatar (la carte : ses projets) ; null : tous ceux de l'état. */
+  declare tickets: readonly Ticket[] | null;
   surChoisir: (membreId: string) => void = () => undefined;
 
   constructor() {
@@ -43,6 +47,7 @@ export class KfQuiEsTu extends ElementLeger {
     this.etroit = false;
     this.choisi = null;
     this.minutesRetour = 2;
+    this.tickets = null;
   }
 
   private _compact() {
@@ -87,7 +92,7 @@ export class KfQuiEsTu extends ElementLeger {
           (m) => html`<button type="button" class="bouton-enfant" data-membre=${m.id} @click=${() => this.surChoisir(m.id)}>
             <kf-avatar .membre=${m} .taille=${taille}></kf-avatar>
             <span class="prenom">${m.prenom}</span>
-            <span class="taches">${textes.ecran.taches(nombreTaches(this.etat, m.id))}</span>
+            <span class="taches">${textes.ecran.taches(nombreTaches(this.etat, m.id, this.tickets ?? undefined))}</span>
           </button>`,
         )}
       </div>

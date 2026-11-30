@@ -180,6 +180,23 @@ export class KfCarteMurale extends KanbanSocle {
     return projets ? tickets.filter((t) => projets.includes(t.projet)) : tickets;
   }
 
+  /** Ni « À valider » dans la carte (CA11) : les idées se valident dans le panneau. */
+  protected override avecAValider(): boolean {
+    return false;
+  }
+
+  /**
+   * Une vue choisie à la main (sélecteur « Afficher », puces) sans filtre de
+   * projets reprend ceux de la configuration : le tableau suit alors les mêmes
+   * projets que les blocs « À prendre » (3.4.2).
+   */
+  protected override surVueChoisie(): void {
+    const etat = this._etat;
+    if (!etat || !this._vue || this._vue.projets !== null) return;
+    const projets = projetsDeLaCarte(this._config, etat);
+    if (projets) this._vue = { ...this._vue, projets };
+  }
+
   protected override lienEdition(ticket: Ticket, ctx: Contexte): string | null {
     return peutEditer(ctx.acteur) ? cheminModifier(ticket.id) : null;
   }
@@ -400,6 +417,7 @@ export class KfCarteMurale extends KanbanSocle {
           ${selecteur
             ? html`<kf-qui-es-tu
                 .etat=${etat}
+                .tickets=${this.ticketsDesProjets(etat, [...etat.tickets.values()])}
                 .enfants=${enfants}
                 .etroit=${etroit}
                 .surChoisir=${(id: string) => this._choisirEnfant(id)}

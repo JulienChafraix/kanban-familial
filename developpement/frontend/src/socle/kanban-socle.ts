@@ -324,12 +324,21 @@ export abstract class KanbanSocle extends LitElement {
   }
 
   /**
-   * Tickets visibles réduits aux projets de l'hôte : la carte garde ceux de
-   * sa configuration (3.4.2) ; le panneau, tous. Sert aux blocs « À prendre »
-   * de la vue par personne, qui ne passent pas par le filtre de la vue.
+   * Tickets réduits aux projets de l'hôte : la carte garde ceux de sa
+   * configuration (3.4.2) ; le panneau, tous. Sert à ce qui ne passe pas par
+   * le filtre de la vue : blocs « À prendre » et mention de « Mes tâches » de
+   * la vue par personne, tableau des enfants, comptes de « Qui es-tu ? ».
    */
   protected ticketsDesProjets(_etat: EtatTableau, tickets: Ticket[]): Ticket[] {
     return tickets;
+  }
+
+  /**
+   * Bloc « À valider » de « Mes tâches » d'un parent : le panneau le montre ;
+   * la carte, non (CA11 : les idées se valident dans le panneau).
+   */
+  protected avecAValider(): boolean {
+    return true;
   }
 
   /** Lien « Modifier dans le Kanban » de l'aperçu (la carte, pour qui peut éditer) ; null : aucun. */
@@ -993,6 +1002,7 @@ export abstract class KanbanSocle extends LitElement {
         .onglet=${this._onglet}
         .statuts=${this.statutsAffiches()}
         .projetsProposes=${this.projetsProposes()}
+        .avecAValider=${this.avecAValider()}
       ></kf-mobile>`;
     }
     if (vue.type === "projet") {
@@ -1013,6 +1023,8 @@ export abstract class KanbanSocle extends LitElement {
         .aPrendre=${aPrendre}
         .tickets=${tickets}
         .statuts=${this.statutsAffiches()}
+        .projetsProposes=${this.projetsProposes()}
+        .avecAValider=${this.avecAValider()}
       ></kf-vue-personne>`;
     }
     return this._vueGlobale(ctx, vue, tickets);

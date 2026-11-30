@@ -46,12 +46,16 @@ export class KfMobile extends ElementLeger {
     onglet: { type: String },
     statuts: { attribute: false },
     projetsProposes: { attribute: false },
+    avecAValider: { attribute: false },
   };
 
   declare ctx: Contexte;
   declare vue: Vue;
   declare visibles: Ticket[];
-  /** P3-c : tickets candidats aux blocs « À prendre » (la carte : ses projets) ; null : les visibles. */
+  /**
+   * P3-c : tickets des projets de l'hôte (la carte : les siens), pour les blocs
+   * « À prendre » et la mention de « Mes tâches » ; null : les visibles.
+   */
   declare aPrendre: Ticket[] | null;
   declare tickets: Ticket[];
   declare onglet: Statut;
@@ -59,6 +63,8 @@ export class KfMobile extends ElementLeger {
   declare statuts: readonly Statut[];
   /** P3-c : projets proposés en onglets (null : tous les projets actifs). */
   declare projetsProposes: readonly string[] | null;
+  /** P3-c : bloc « À valider » de « Mes tâches » d'un parent (le panneau ; pas la carte). */
+  declare avecAValider: boolean;
 
   constructor() {
     super();
@@ -68,6 +74,7 @@ export class KfMobile extends ElementLeger {
     this.onglet = "en_cours";
     this.statuts = STATUTS;
     this.projetsProposes = null;
+    this.avecAValider = true;
   }
 
   private _boutonRapide(t: Ticket) {
@@ -143,7 +150,7 @@ export class KfMobile extends ElementLeger {
     }
     const idees = this.visibles.filter((t) => t.statut === "idee");
     const projetId = vue.projets?.[0] ?? null;
-    return html`${vue.type === "personne" && !mesTaches ? selecteurAfficher(ctx, vue) : nothing}
+    return html`${vue.type === "personne" && !mesTaches ? selecteurAfficher(ctx, vue, this.projetsProposes) : nothing}
       ${vue.type === "projet"
         ? html`<div class="onglets-projets" role="tablist" aria-label=${textes.projet.onglets}>
             ${projetsActifs(etat)
@@ -161,7 +168,7 @@ export class KfMobile extends ElementLeger {
             )}
           </div>`
         : nothing}
-      ${mesTaches && acteur.profil === "parent"
+      ${mesTaches && acteur.profil === "parent" && this.avecAValider
         ? html`<kf-a-valider .ctx=${ctx} .idees=${idees}></kf-a-valider>`
         : nothing}
       ${vue.type === "personne"
@@ -177,7 +184,7 @@ export class KfMobile extends ElementLeger {
       ${mesTaches && acteur.membreId
         ? html`<div class="titre-mes-taches">
             <h2>${textes.vues.mesTaches}</h2>
-            <span class="mention">${resumeMembre(this.visibles, acteur.membreId)}</span>
+            <span class="mention">${resumeMembre(this.aPrendre ?? this.visibles, acteur.membreId, this.statuts)}</span>
           </div>`
         : nothing}
       <div class="onglets-colonnes" role="tablist" aria-label=${textes.mobile.colonnes}>

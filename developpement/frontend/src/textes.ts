@@ -57,6 +57,8 @@ export const textes = {
     rechercher: "Rechercher un ticket",
     afficher: "Afficher",
     tousLesProjets: "Tous les projets",
+    /** P3-c : sur une carte limitée à des projets, à la place de « Tous les projets ». */
+    projetsDeLaCarte: (noms: readonly string[]) => `Projet${noms.length > 1 ? "s" : ""} : ${noms.join(", ")}`,
     couloirs: "Couloirs",
     parPersonne: "Par personne",
   },
@@ -136,8 +138,12 @@ export const textes = {
     ideeDe: (prenom: string) =>
       /^[aeiouyàâäéèêëîïôöùûü]/i.test(prenom) ? `Idée d'${prenom}` : `Idée de ${prenom}`,
     enCours: (n: number, limite: number) => `${n} en cours sur ${limite}`,
-    resume: (enCours: number, aFaire: number, enAttente: number) =>
-      `${enCours} en cours · ${aFaire} à faire · ${enAttente} en attente`,
+    /** Une partie de la mention de « Mes tâches » (« 2 en cours »), jointes par « · ». */
+    resumePartie: {
+      en_cours: (n: number) => `${n} en cours`,
+      a_faire: (n: number) => `${n} à faire`,
+      en_attente: (n: number) => `${n} en attente`,
+    },
     aPrendreCouloir: (groupe: string) => `${groupe} · à prendre`,
     sansResponsable: "Sans responsable",
   },

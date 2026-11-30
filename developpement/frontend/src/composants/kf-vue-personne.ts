@@ -23,8 +23,11 @@ import "./kf-a-valider.ts";
 import "./kf-avatar.ts";
 import "./kf-tableau.ts";
 
-/** Sélecteur « Afficher » : Mes tâches, groupes, membres (vue par personne). */
-export function selecteurAfficher(ctx: Contexte, vue: Vue) {
+/**
+ * Sélecteur « Afficher » : Mes tâches, groupes, membres (vue par personne).
+ * `projets` : ceux de la carte (P3-c), nommés à la place de « Tous les projets » ; null : tous.
+ */
+export function selecteurAfficher(ctx: Contexte, vue: Vue, projets: readonly string[] | null = null) {
   const { etat, acteur } = ctx;
   const membres = membresActifs(etat);
   const idsMembres = membres.map((m) => m.id);
@@ -69,7 +72,11 @@ export function selecteurAfficher(ctx: Contexte, vue: Vue) {
         </button>`,
       )}
     </div>
-    <span class="compteur">${textes.filtres.tousLesProjets}</span>
+    <span class="compteur"
+      >${projets
+        ? textes.filtres.projetsDeLaCarte(projets.map((id) => etat.projets.get(id)?.nom ?? id))
+        : textes.filtres.tousLesProjets}</span
+    >
   </div>`;
 }
 
@@ -82,16 +89,25 @@ export class KfVuePersonne extends ElementLeger {
     aPrendre: { attribute: false },
     tickets: { attribute: false },
     statuts: { attribute: false },
+    projetsProposes: { attribute: false },
+    avecAValider: { attribute: false },
   };
 
   declare ctx: Contexte;
   declare vue: Vue;
   declare visibles: Ticket[];
-  /** P3-c : tickets candidats aux blocs « À prendre » (la carte : ses projets) ; null : les visibles. */
+  /**
+   * P3-c : tickets des projets de l'hôte (la carte : les siens), pour les blocs
+   * « À prendre » et la mention de « Mes tâches » ; null : les visibles.
+   */
   declare aPrendre: Ticket[] | null;
   declare tickets: Ticket[];
   /** P3-c : colonnes affichées (carte murale). */
   declare statuts: readonly Statut[];
+  /** P3-c : projets de la carte (null : tous les projets). */
+  declare projetsProposes: readonly string[] | null;
+  /** P3-c : bloc « À valider » de « Mes tâches » d'un parent (le panneau ; pas la carte). */
+  declare avecAValider: boolean;
 
   constructor() {
     super();
@@ -99,6 +115,8 @@ export class KfVuePersonne extends ElementLeger {
     this.aPrendre = null;
     this.tickets = [];
     this.statuts = STATUTS;
+    this.projetsProposes = null;
+    this.avecAValider = true;
   }
 
   override render() {
@@ -114,14 +132,14 @@ export class KfVuePersonne extends ElementLeger {
     const idees = this.visibles.filter((t) => t.statut === "idee");
     // « À prendre » suit aussi les colonnes affichées (la carte ; toutes pour le panneau).
     const candidats = (this.aPrendre ?? this.visibles).filter((t) => this.statuts.includes(t.statut));
-    return html`${selecteurAfficher(ctx, vue)}
+    return html`${selecteurAfficher(ctx, vue, this.projetsProposes)}
       ${mesTaches && acteur.membreId
         ? html`<div class="titre-mes-taches">
             <h2>${textes.vues.mesTaches}</h2>
-            <span class="mention">${resumeMembre(this.visibles, acteur.membreId)}</span>
+            <span class="mention">${resumeMembre(this.aPrendre ?? this.visibles, acteur.membreId, this.statuts)}</span>
           </div>`
         : nothing}
-      ${mesTaches && acteur.profil === "parent"
+      ${mesTaches && acteur.profil === "parent" && this.avecAValider
         ? html`<kf-a-valider .ctx=${ctx} .idees=${idees}></kf-a-valider>`
         : nothing}
       ${blocsAPrendre(etat, vue, candidats).map(
