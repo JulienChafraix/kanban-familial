@@ -125,6 +125,8 @@ class Acteur:
             membre_id=self.membre_id,
             ecran_partage=self.ecran_partage,
             contexte=contexte,
+            profil=self.profil.value,
+            systeme=self.systeme,
         )
 
     def moi(self) -> dict[str, Any]:
@@ -304,6 +306,10 @@ def verifier_creation(
 
     if acteur.profil is Profil.PARENT:
         resultat["cree_par"] = acteur.membre_id
+        # P2-b : une création sans utilisateur est marquée « créée par une
+        # automatisation » (cree_par reste nul).
+        if acteur.systeme:
+            resultat["cree_par_systeme"] = True
         return resultat
 
     statut = champs.get("statut")
@@ -612,6 +618,17 @@ def verifier_maj_todo(
     if acteur.profil is Profil.ECRAN:
         raise NonAutorise(MSG_ECRAN_TODO)
     _refuser_non_parent(acteur, MSG_ENFANT_TODO)
+
+
+def refuser_ecran_hors_panneau(acteur: Acteur) -> None:
+    """Lot P2-b : un écran partagé n'agit hors du panneau que pour une idée.
+
+    Appelée par ``move_ticket``, ``assign_ticket`` et ``archive_done`` avant
+    les autres contrôles : sur la tablette, l'enfant se choisit dans le
+    panneau.
+    """
+    if acteur.profil is Profil.ECRAN:
+        raise NonAutorise(MSG_ECRAN_TODO)
 
 
 def verifier_retrait_todo(acteur: Acteur) -> None:

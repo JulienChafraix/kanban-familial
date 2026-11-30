@@ -6,7 +6,7 @@ traduites (clés ``exceptions.*`` de ``translations/``) :
 journalisée), ``HomeAssistantError`` pour un conflit d'état. Le message de
 l'intégration, en français, passe en paramètre ``{message}``.
 
-P2-b réutilisera ``vers_erreur_ha`` pour les actions ``kanban_familial.*``.
+P2-b réutilise ``vers_erreur_ha`` pour les actions ``kanban_familial.*``.
 """
 
 from __future__ import annotations
@@ -51,8 +51,12 @@ def element_introuvable(uid: str) -> ServiceValidationError:
     return erreur
 
 
-def non_charge() -> HomeAssistantError:
-    """Le Kanban familial n'est plus chargé."""
+def non_charge(*, validation: bool = False) -> HomeAssistantError:
+    """Le Kanban familial n'est plus chargé.
+
+    ``HomeAssistantError`` pour les entités ; ``ServiceValidationError``
+    pour les actions (règle « action-setup », lot P2-b).
+    """
     return erreur_ha(
-        "non_charge", "Le Kanban familial n'est pas chargé.", validation=False
+        "non_charge", "Le Kanban familial n'est pas chargé.", validation=validation
     )

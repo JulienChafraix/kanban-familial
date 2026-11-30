@@ -368,3 +368,57 @@ def evenement_courant(
     """L'événement en cours, ou le prochain (fin après maintenant)."""
     fuseau = _fuseau(maintenant)
     return next((e for e in liste if fin_locale(e, fuseau) > maintenant), None)
+
+
+# ---------------------------------------------------------------------------
+# Lot P2-b : archivage des faits et relance des tickets en attente
+# ---------------------------------------------------------------------------
+
+
+def tickets_a_archiver(
+    manager: KanbanManager,
+    maintenant: datetime,
+    jours: int,
+    projet_id: str | None = None,
+) -> list[Ticket]:
+    """Tickets faits, non archivés, dont ``fait_le`` a plus de ``jours`` jours.
+
+    Fenêtre glissante, la même que le panneau (``faitTropAncien``) :
+    ``maintenant - fait_le > jours``. ``jours = 0`` prend tous les faits. Un
+    ticket fait sans ``fait_le`` (fichier modifié à la main) n'est jamais
+    pris (CL10). Ordre du tableau.
+    """
+    limite = timedelta(days=jours)
+    return sorted(
+        (
+            t
+            for t in manager.tickets_actifs()
+            if t.statut == Statut.FAIT
+            and t.fait_le is not None
+            and (projet_id is None or t.projet == projet_id)
+            and (jours == 0 or maintenant - t.fait_le > limite)
+        ),
+        key=cle_tableau,
+    )
+
+
+def tickets_a_relancer(manager: KanbanManager, aujourd_hui: date) -> list[Ticket]:
+    """Tickets en attente dont la relance est due et pas encore faite.
+
+    ``relance_le`` aujourd'hui ou passée (un jour d'arrêt de HA est
+    rattrapé), ``relance_faite`` faux. Ordre de traitement : par
+    ``relance_le``, puis par ordre actuel dans la colonne.
+    """
+    dus = [
+        t
+        for t in manager.tickets_actifs()
+        if t.statut == Statut.EN_ATTENTE
+        and t.attente is not None
+        and t.attente.relance_le is not None
+        and t.attente.relance_le <= aujourd_hui
+        and not t.attente.relance_faite
+    ]
+    return sorted(
+        dus,
+        key=lambda t: (t.attente.relance_le, t.ordre, t.id),  # type: ignore[union-attr]
+    )

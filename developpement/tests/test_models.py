@@ -341,6 +341,8 @@ def test_ticket_aller_retour_complet() -> None:
     assert donnees["attente"] == {
         "motif": "Attendre la livraison",
         "relance_le": "2026-12-20",
+        # P2-b : géré par l'intégration, faux tant que le travail n'a rien relancé.
+        "relance_faite": False,
     }
     assert donnees["cree_le"] == "2026-11-28T09:30:00+00:00"
     assert Ticket.from_dict(donnees) == ticket
@@ -459,6 +461,11 @@ def test_reglages() -> None:
         "limite_en_cours": 3,
         "archiver_fait": True,
         "archiver_fait_apres_jours": 14,
+        # P2-b : notifications aux parents, toutes activées par défaut.
+        "notifier_assignation": True,
+        "notifier_fait_enfant": True,
+        "notifier_idee": True,
+        "notifier_relance": True,
     }
     for invalide in (
         {"limite_en_cours": 0},

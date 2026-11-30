@@ -19,5 +19,19 @@
         "default": "mdi:check-all"
       }
     }
+  },
+  "services": {
+    "create_ticket": {
+      "service": "mdi:card-plus-outline"
+    },
+    "move_ticket": {
+      "service": "mdi:arrow-right-bold-box-outline"
+    },
+    "assign_ticket": {
+      "service": "mdi:account-arrow-right"
+    },
+    "archive_done": {
+      "service": "mdi:archive-arrow-down-outline"
+    }
   }
 }

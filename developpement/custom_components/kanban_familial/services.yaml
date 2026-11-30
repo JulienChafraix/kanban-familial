@@ -1,0 +1,155 @@
+# Actions du Kanban familial (lot P2-b). Les noms et les descriptions sont
+# dans translations/ (services.*), les options des listes sous selector.*.
+# Le schéma Python (services.py) fait foi : les sélecteurs ne servent qu'à
+# l'interface. Projet, membre et groupe acceptent un identifiant ou un nom.
+
+create_ticket:
+  fields:
+    titre:
+      required: true
+      example: "Étendre le linge"
+      selector:
+        text:
+    projet:
+      required: true
+      example: quotidien
+      selector:
+        select:
+          options:
+            - quotidien
+            - maison
+            - vacances
+            - ecole
+          custom_value: true
+          mode: dropdown
+          translation_key: projet
+    description:
+      selector:
+        text:
+          multiline: true
+    statut:
+      default: a_faire
+      selector:
+        select:
+          options:
+            - a_faire
+            - idee
+          translation_key: statut_creation
+    assignes:
+      example: enfant_1
+      selector:
+        text:
+          multiple: true
+    groupe:
+      example: enfants
+      selector:
+        select:
+          options:
+            - parents
+            - enfants
+            - tout_le_monde
+          custom_value: true
+          mode: dropdown
+          translation_key: groupe
+    priorite:
+      selector:
+        select:
+          options:
+            - basse
+            - normale
+            - haute
+          translation_key: priorite
+    echeance:
+      example: "2026-12-24"
+      selector:
+        date:
+    heure_echeance:
+      example: "18:30"
+      selector:
+        time:
+    etiquettes:
+      selector:
+        text:
+          multiple: true
+    picto:
+      example: "🧺"
+      selector:
+        text:
+    nature:
+      selector:
+        select:
+          options:
+            - obligatoire
+            - coup_de_main
+          translation_key: nature
+
+move_ticket:
+  fields:
+    ticket_id:
+      required: true
+      selector:
+        text:
+    statut:
+      required: true
+      selector:
+        select:
+          options:
+            - idee
+            - a_faire
+            - en_cours
+            - en_attente
+            - fait
+          translation_key: statut
+    motif:
+      example: "Plombier le 4 décembre"
+      selector:
+        text:
+    relance_le:
+      selector:
+        date:
+
+assign_ticket:
+  fields:
+    ticket_id:
+      required: true
+      selector:
+        text:
+    assignes:
+      example: enfant_1
+      selector:
+        text:
+          multiple: true
+    groupe:
+      example: enfants
+      selector:
+        select:
+          options:
+            - parents
+            - enfants
+            - tout_le_monde
+          custom_value: true
+          mode: dropdown
+          translation_key: groupe
+
+archive_done:
+  fields:
+    jours:
+      example: 14
+      selector:
+        number:
+          min: 0
+          max: 365
+          step: 1
+          mode: box
+    projet:
+      example: quotidien
+      selector:
+        select:
+          options:
+            - quotidien
+            - maison
+            - vacances
+            - ecole
+          custom_value: true
+          mode: dropdown
+          translation_key: projet

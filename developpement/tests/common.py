@@ -31,10 +31,11 @@ __all__ = [
     "jeton",
 ]
 
-# P2-a : écouteurs du gestionnaire enregistrés par l'intégration elle-même
-# quand l'entrée est chargée (le relais des entités). Les tests de fuite
+# P2-a et P2-b : écouteurs du gestionnaire enregistrés par l'intégration elle-même
+# quand l'entrée est chargée (le relais des entités, puis la diffusion des
+# événements et des notifications). Les tests de fuite
 # comparent à cette base.
-NB_ECOUTEURS_INTERNES = 1
+NB_ECOUTEURS_INTERNES = 2
 
 # Jeu de membres neutres : aucun vrai prénom dans les tests.
 MEMBRES_NEUTRES: tuple[dict[str, Any], ...] = (

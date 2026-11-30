@@ -72,6 +72,11 @@ def _donnees_1_4() -> dict[str, Any]:
     return storage._migrer_1_4(_donnees_1_3())
 
 
+def _donnees_1_5() -> dict[str, Any]:
+    """Données minimales au format 1.5 (notifications et relances, P2-b)."""
+    return storage._migrer_1_5(_donnees_1_4())
+
+
 async def _setup(hass: HomeAssistant) -> MockConfigEntry:
     entree = MockConfigEntry(domain=const.DOMAIN, data={})
     entree.add_to_hass(hass)
@@ -95,8 +100,8 @@ async def test_premier_demarrage(
 
     fichier = hass_storage[STORAGE_KEY]
     assert fichier["version"] == 1
-    # P2-a : premier démarrage écrit en 1.4 (CA19).
-    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 4
+    # P2-b : premier démarrage écrit en 1.5 (CA22).
+    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 5
     donnees = fichier["data"]
     assert donnees["groupes"] == {
         "parents": {
@@ -302,22 +307,22 @@ async def test_migration_appliquee(
 ) -> None:
     """CA8a : une étape enregistrée est appliquée et le fichier réécrit.
 
-    P2-a : l'étape fictive vise 1.5, après les étapes réelles 1.2 à 1.4.
+    P2-b : l'étape fictive vise 1.6, après les étapes réelles 1.2 à 1.5.
     """
 
-    def etape_1_5(donnees: dict[str, Any]) -> dict[str, Any]:
+    def etape_1_6(donnees: dict[str, Any]) -> dict[str, Any]:
         donnees["vues"] = {}
         return donnees
 
-    monkeypatch.setattr(const, "STORAGE_MINOR_VERSION", 5)
+    monkeypatch.setattr(const, "STORAGE_MINOR_VERSION", 6)
     monkeypatch.setattr(
-        storage, "MIGRATIONS", {**storage.MIGRATIONS, (1, 5): etape_1_5}
+        storage, "MIGRATIONS", {**storage.MIGRATIONS, (1, 6): etape_1_6}
     )
     hass_storage[STORAGE_KEY] = fichier_stockage(_donnees_minimales(), 1, 1)
 
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
-    assert hass_storage[STORAGE_KEY]["minor_version"] == 5
+    assert hass_storage[STORAGE_KEY]["minor_version"] == 6
     assert hass_storage[STORAGE_KEY]["data"]["vues"] == {}
     assert entree.runtime_data.membre("parent_a").prenom == "Parent A"
 
@@ -362,7 +367,7 @@ async def test_migration_1_1_vers_1_2(
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     fichier = hass_storage[STORAGE_KEY]
-    assert (fichier["version"], fichier["minor_version"]) == (1, 4)
+    assert (fichier["version"], fichier["minor_version"]) == (1, 5)
     for ident in ("t1", "t2"):
         attendu = {
             **donnees["tickets"][ident],
@@ -371,6 +376,7 @@ async def test_migration_1_1_vers_1_2(
             "pris_par": None,
             "picto": None,
             "nature": "coup_de_main",
+            "cree_par_systeme": False,
         }
         assert fichier["data"]["tickets"][ident] == attendu
     # Q3 : la limite devient active, avec la même valeur (3).
@@ -380,12 +386,16 @@ async def test_migration_1_1_vers_1_2(
     }
     assert fichier["data"]["reglages"]["limite_en_cours"] == 3
     # Les autres données sont inchangées (sauf la nature par défaut, 1.3, et
-    # l'archivage des membres et des groupes, 1.4).
+    # l'archivage des membres et des groupes, 1.4, et les notifications
+    # coupées des membres, 1.5).
     assert fichier["data"]["recurrences"] == donnees["recurrences"]
-    for cle in ("membres", "groupes"):
-        assert fichier["data"][cle] == {
-            i: {**o, "archive": False} for i, o in donnees[cle].items()
-        }
+    assert fichier["data"]["groupes"] == {
+        i: {**o, "archive": False} for i, o in donnees["groupes"].items()
+    }
+    assert fichier["data"]["membres"] == {
+        i: {**o, "archive": False, "notifications_coupees": []}
+        for i, o in donnees["membres"].items()
+    }
     assert fichier["data"]["projets"]["maison"] == {
         **donnees["projets"]["maison"],
         "nature_par_defaut": "coup_de_main",
@@ -451,9 +461,9 @@ def test_migration_1_2_idempotente() -> None:
 async def test_mineure_plus_recente_acceptee(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """CA8b : des données 1.5 sont chargées telles quelles (CA19 de P2-a)."""
-    donnees = _donnees_1_4()
-    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 5)
+    """CA8b : des données 1.6 sont chargées telles quelles (CA22 de P2-b)."""
+    donnees = _donnees_1_5()
+    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 6)
 
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
@@ -560,7 +570,11 @@ async def test_normalisation(hass: HomeAssistant, hass_storage: dict[str, Any]) 
         "archive": False,
     }
     assert ecrit["reglages"]["archiver_fait_apres_jours"] == 14
-    assert ecrit["membres"]["parent_a"] == {**membre_avant, "archive": False}
+    assert ecrit["membres"]["parent_a"] == {
+        **membre_avant,
+        "archive": False,
+        "notifications_coupees": [],
+    }
     assert ecrit["projets"] == projets_avant
     manager: KanbanManager = entree.runtime_data
     assert [m.prenom for m in manager.membres_du_groupe("enfants")] == []

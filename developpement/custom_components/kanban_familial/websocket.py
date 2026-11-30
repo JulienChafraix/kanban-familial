@@ -1,11 +1,14 @@
 """API WebSocket du Kanban familial (lot P1-b, carte d03).
 
-26 commandes ``kanban_familial/...`` : la lecture du tableau, l'abonnement en
+28 commandes ``kanban_familial/...`` : la lecture du tableau, l'abonnement en
 temps réel et les écritures, avec les droits appliqués côté serveur
 (``droits.py``). P1-d ajoute ``utilisateurs`` (comptes HA, pour les
 Paramètres) et ``ecrans/modifier`` (écrans partagés), étend les commandes de
 ticket (picto, nature, fiche complète) et donne le champ fautif des erreurs
 (clé ``champs``). P2-a ajoute ``membre/archiver`` et ``groupe/archiver``.
+P2-b ajoute ``notifications/destinataires`` et ``notifications/tester``, les
+réglages ``notifier_*`` et les préférences ``notifications_coupees`` d'un
+membre (protocole 1 inchangé : tout est additif).
 Le désabonnement passe par la commande standard ``unsubscribe_events``.
 
 Le module s'appelle ``websocket.py`` (et non ``websocket_api.py``) pour éviter
@@ -48,6 +51,7 @@ from .const import (
     Priorite,
     Role,
     Statut,
+    TypeNotification,
 )
 from .droits import (
     Acteur,
@@ -75,6 +79,7 @@ from .exceptions import (
     NonAutorise,
 )
 from .models import Ticket, valider_person
+from .notifications import async_tester, cibles
 
 if TYPE_CHECKING:
     from homeassistant.auth.models import User
@@ -750,10 +755,26 @@ async def _ticket_supprimer(requete: _Requete) -> None:
 # Membres
 # ---------------------------------------------------------------------------
 
+
+def _sans_doublon(valeur: list[Any]) -> list[Any]:
+    """Liste sans doublon (code ``range`` : valeur hors limites)."""
+    if len(set(valeur)) != len(valeur):
+        raise vol.Invalid("doublon", code="range")
+    return valeur
+
+
+# Lot P2-b : types de notification qu'un parent ne veut pas recevoir.
+_NOTIFICATIONS_COUPEES = vol.All(
+    [vol.In([t.value for t in TypeNotification])],
+    vol.Length(max=len(TypeNotification)),
+    _sans_doublon,
+)
+
 _CHAMPS_MEMBRE = {
     vol.Optional("avatar"): vol.Any(None, _URL),
     vol.Optional("person"): vol.Any(None, _TEXTE),
     vol.Optional("utilisateur_id"): vol.Any(None, _ID),
+    vol.Optional("notifications_coupees"): _NOTIFICATIONS_COUPEES,
 }
 _NOMS_CHAMPS_MEMBRE = (
     "prenom",
@@ -762,6 +783,7 @@ _NOMS_CHAMPS_MEMBRE = (
     "avatar",
     "person",
     "utilisateur_id",
+    "notifications_coupees",
 )
 
 
@@ -1044,6 +1066,11 @@ _REGLAGES_BOOLEENS = (
     "enfants_creent_directement",
     "limite_en_cours_active",
     "archiver_fait",
+    # Lot P2-b : notifications aux parents, par type.
+    "notifier_assignation",
+    "notifier_fait_enfant",
+    "notifier_idee",
+    "notifier_relance",
 )
 # Bornes des réglages entiers (P1-d) : hors bornes, invalid_format (range).
 _REGLAGES_ENTIERS = {
@@ -1151,3 +1178,50 @@ async def _ecrans_modifier(requete: _Requete) -> None:
         entree, options={**entree.options, OPTION_ECRANS_PARTAGES: liste}
     )
     requete.repondre({OPTION_ECRANS_PARTAGES: liste})
+
+
+# ---------------------------------------------------------------------------
+# Notifications aux parents (lot P2-b)
+# ---------------------------------------------------------------------------
+
+
+@_commande("notifications/destinataires", ecriture=False)
+@callback
+def _notifications_destinataires(requete: _Requete) -> None:
+    """Chaque parent actif, ses téléphones et ses préférences (parents seulement).
+
+    Les noms d'appareils ne sont ni pour les enfants ni pour l'écran partagé.
+    Les cibles sont recalculées à chaque lecture (aucun cache).
+    """
+    verifier_administration(requete.acteur())
+    destinataires = [
+        {
+            "membre_id": membre.id,
+            "cibles": [c.as_dict() for c in cibles(requete.hass, membre)],
+            "notifications_coupees": list(membre.notifications_coupees),
+        }
+        for membre in requete.manager.membres_actifs()
+        if membre.role == Role.PARENT
+    ]
+    requete.repondre({"destinataires": destinataires})
+
+
+@_commande("notifications/tester", {vol.Required("membre_id"): _ID}, ecriture=False)
+async def _notifications_tester(requete: _Requete) -> None:
+    """Message de test aux téléphones d'un parent actif.
+
+    Ne modifie aucune donnée. Droits contrôlés avant **et** après l'attente
+    des envois ; la réponse donne les envois réussis et les erreurs.
+    """
+    verifier_administration(requete.acteur())
+    membre_id = requete.donnees["membre_id"]
+    membre = requete.manager.membre(membre_id)
+    if membre.role != Role.PARENT or membre.archive:
+        raise ErreurValidation(
+            "membre_id : seul un parent actif reçoit les notifications", "membre_id"
+        )
+    resultat = await async_tester(
+        requete.hass, membre, requete.connection.context(requete.msg)
+    )
+    verifier_administration(requete.acteur())
+    requete.repondre(resultat)

@@ -111,5 +111,160 @@
     "non_charge": {
       "message": "Le Kanban familial n'est pas chargé."
     }
+  },
+  "selector": {
+    "projet": {
+      "options": {
+        "quotidien": "Quotidien",
+        "maison": "Maison",
+        "vacances": "Vacances",
+        "ecole": "École"
+      }
+    },
+    "groupe": {
+      "options": {
+        "parents": "Parents",
+        "enfants": "Enfants",
+        "tout_le_monde": "Tout le monde"
+      }
+    },
+    "statut": {
+      "options": {
+        "idee": "Idées",
+        "a_faire": "À faire",
+        "en_cours": "En cours",
+        "en_attente": "En attente",
+        "fait": "Fait"
+      }
+    },
+    "statut_creation": {
+      "options": {
+        "a_faire": "À faire",
+        "idee": "Idées"
+      }
+    },
+    "priorite": {
+      "options": {
+        "basse": "Basse",
+        "normale": "Normale",
+        "haute": "Haute"
+      }
+    },
+    "nature": {
+      "options": {
+        "obligatoire": "Obligatoire",
+        "coup_de_main": "Coup de main"
+      }
+    }
+  },
+  "services": {
+    "create_ticket": {
+      "name": "Créer un ticket",
+      "description": "Crée un ticket dans le Kanban familial. Par défaut il arrive dans « À faire », en fin de colonne, avec la nature par défaut de son projet. Sans utilisateur (automatisation), le ticket est marqué « créé par une automatisation ». Renvoie l'identifiant du ticket si on le demande.",
+      "fields": {
+        "titre": {
+          "name": "Titre",
+          "description": "Titre du ticket, 200 caractères au plus."
+        },
+        "projet": {
+          "name": "Projet",
+          "description": "Identifiant ou nom du projet, par exemple « quotidien »."
+        },
+        "description": {
+          "name": "Description",
+          "description": "Description en markdown."
+        },
+        "statut": {
+          "name": "Statut",
+          "description": "« À faire » (par défaut) ou « Idées ». Un enfant ou l'écran partagé propose une idée."
+        },
+        "assignes": {
+          "name": "Assignés",
+          "description": "Identifiants ou prénoms des membres assignés."
+        },
+        "groupe": {
+          "name": "Groupe",
+          "description": "Identifiant ou nom du groupe : le premier qui dit « C'est moi » prend le ticket."
+        },
+        "priorite": {
+          "name": "Priorité",
+          "description": "Basse, normale ou haute."
+        },
+        "echeance": {
+          "name": "Échéance",
+          "description": "Une date AAAA-MM-JJ, ou une date et une heure."
+        },
+        "heure_echeance": {
+          "name": "Heure de l'échéance",
+          "description": "Heure HH:MM, avec une échéance sans heure."
+        },
+        "etiquettes": {
+          "name": "Étiquettes",
+          "description": "Étiquettes du ticket."
+        },
+        "picto": {
+          "name": "Picto",
+          "description": "Un émoji ou une icône mdi, affiché à côté du titre."
+        },
+        "nature": {
+          "name": "Nature",
+          "description": "Obligatoire ou coup de main. Par défaut, celle du projet."
+        }
+      }
+    },
+    "move_ticket": {
+      "name": "Déplacer un ticket",
+      "description": "Change la colonne d'un ticket ; il va en fin de colonne. Un motif est obligatoire pour « En attente ». Valider une idée revient à la déplacer vers « À faire ».",
+      "fields": {
+        "ticket_id": {
+          "name": "Ticket",
+          "description": "Identifiant du ticket (réponse de l'action « Créer un ticket » ou données des événements)."
+        },
+        "statut": {
+          "name": "Statut",
+          "description": "Nouvelle colonne du ticket."
+        },
+        "motif": {
+          "name": "Motif d'attente",
+          "description": "Obligatoire pour « En attente », refusé pour les autres colonnes."
+        },
+        "relance_le": {
+          "name": "Relancer le",
+          "description": "Date de relance, seulement pour « En attente » : ce jour-là à 8 h, le ticket remonte et les parents sont prévenus."
+        }
+      }
+    },
+    "assign_ticket": {
+      "name": "Assigner un ticket",
+      "description": "Remplace les assignés et/ou le groupe d'un ticket. Une liste vide retire tous les assignés, un groupe vide retire le groupe.",
+      "fields": {
+        "ticket_id": {
+          "name": "Ticket",
+          "description": "Identifiant du ticket."
+        },
+        "assignes": {
+          "name": "Assignés",
+          "description": "Identifiants ou prénoms des membres ; remplace la liste actuelle."
+        },
+        "groupe": {
+          "name": "Groupe",
+          "description": "Identifiant ou nom du groupe ; vide pour le retirer."
+        }
+      }
+    },
+    "archive_done": {
+      "name": "Archiver les tickets faits",
+      "description": "Archive les tickets faits depuis plus de N jours, d'un projet ou de tous. Ils disparaissent du tableau et restent dans l'historique. Renvoie leur nombre si on le demande.",
+      "fields": {
+        "jours": {
+          "name": "Jours",
+          "description": "Ancienneté minimale, de 0 à 365. Par défaut, le réglage des faits visibles des Paramètres ; 0 archive tous les faits."
+        },
+        "projet": {
+          "name": "Projet",
+          "description": "Identifiant ou nom du projet ; tous les projets si vide."
+        }
+      }
+    }
   }
 }

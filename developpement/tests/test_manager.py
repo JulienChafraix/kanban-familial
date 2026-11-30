@@ -59,6 +59,8 @@ async def test_membre_champs(manager: KanbanManager) -> None:
         "utilisateur_id": None,
         # P2-a : un membre est actif à sa création.
         "archive": False,
+        # P2-b : aucune notification coupée.
+        "notifications_coupees": [],
     }
 
 
@@ -790,6 +792,11 @@ async def test_reglages(manager: KanbanManager, hass_storage: dict[str, Any]) ->
         "limite_en_cours": 3,
         "archiver_fait": True,
         "archiver_fait_apres_jours": 14,
+        # P2-b : notifications aux parents, toutes activées par défaut.
+        "notifier_assignation": True,
+        "notifier_fait_enfant": True,
+        "notifier_idee": True,
+        "notifier_relance": True,
     }
     for invalide in (
         {"limite_en_cours": 0},

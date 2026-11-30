@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import time, timedelta
 from enum import StrEnum
 from typing import Any, Final
 
@@ -20,7 +20,9 @@ STORAGE_VERSION = 1
 # 1.3 (lot P1-d) : picto et nature des tickets, nature par défaut des projets,
 # picto et nature du modèle des règles de récurrence.
 # 1.4 (lot P2-a) : archivage des membres et des groupes (champ archive).
-STORAGE_MINOR_VERSION = 4
+# 1.5 (lot P2-b) : cree_par_systeme des tickets, relance_faite de l'attente,
+# notifications_coupees des membres, réglages notifier_*.
+STORAGE_MINOR_VERSION = 5
 
 # Options de l'entrée (flux d'options, réservé aux administrateurs HA) :
 # identifiants des comptes HA des écrans partagés (tablette murale).
@@ -52,6 +54,15 @@ class Statut(StrEnum):
 # Statuts d'un ticket « ouvert » pour les entités (lot P2-a) : listes todo
 # (needs_action), capteurs de retard et calendrier des échéances.
 STATUTS_OUVERTS: Final = frozenset({Statut.A_FAIRE, Statut.EN_COURS, Statut.EN_ATTENTE})
+
+
+class TypeNotification(StrEnum):
+    """Types de notification aux parents (lot P2-b, 3.10)."""
+
+    ASSIGNATION = "assignation"
+    FAIT_ENFANT = "fait_enfant"
+    IDEE = "idee"
+    RELANCE = "relance"
 
 
 class Priorite(StrEnum):
@@ -139,6 +150,11 @@ REGLAGES_PAR_DEFAUT: Final[dict[str, Any]] = {
     "limite_en_cours": 3,
     "archiver_fait": True,
     "archiver_fait_apres_jours": 14,
+    # Lot P2-b : notifications aux parents, par type, pour toute la famille.
+    "notifier_assignation": True,
+    "notifier_fait_enfant": True,
+    "notifier_idee": True,
+    "notifier_relance": True,
 }
 
 # Bornes des réglages acceptées par l'API (lot P1-d). Le modèle ne borne que
@@ -171,3 +187,38 @@ TITRES_MAX: Final = 5
 # Durée d'un événement du calendrier pour une échéance avec une heure : un
 # événement de durée nulle ne passerait jamais à l'état « on ».
 DUREE_ECHEANCE: Final = timedelta(minutes=30)
+
+# Actions kanban_familial.* (lot P2-b, 3.1).
+SERVICE_CREER: Final = "create_ticket"
+SERVICE_DEPLACER: Final = "move_ticket"
+SERVICE_ASSIGNER: Final = "assign_ticket"
+SERVICE_ARCHIVER_FAITS: Final = "archive_done"
+SERVICES: Final = (
+    SERVICE_CREER,
+    SERVICE_DEPLACER,
+    SERVICE_ASSIGNER,
+    SERVICE_ARCHIVER_FAITS,
+)
+
+# Événements du bus (lot P2-b, 3.7).
+EVENEMENT_CREE: Final = f"{DOMAIN}_ticket_created"
+EVENEMENT_DEPLACE: Final = f"{DOMAIN}_ticket_moved"
+EVENEMENT_ASSIGNE: Final = f"{DOMAIN}_ticket_assigned"
+EVENEMENT_ARCHIVE: Final = f"{DOMAIN}_ticket_archived"
+EVENEMENT_RELANCE: Final = f"{DOMAIN}_ticket_reminder"
+EVENEMENTS: Final = (
+    EVENEMENT_CREE,
+    EVENEMENT_DEPLACE,
+    EVENEMENT_ASSIGNE,
+    EVENEMENT_ARCHIVE,
+    EVENEMENT_RELANCE,
+)
+
+# Travail quotidien (lot P2-b, 3.8) : archivage et relance, à l'heure locale
+# de HA. 8 h fixe, sans réglage (confirmé le 30/11/2026).
+HEURE_TRAVAIL: Final = time(8, 0)
+
+# Notifications (lot P2-b, 3.11).
+TITRE_NOTIFICATION_MAX: Final = 80
+GROUPE_NOTIFICATIONS: Final = "kanban_familial"
+TAG_TEST: Final = "kanban_familial_test"

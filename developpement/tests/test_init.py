@@ -43,7 +43,7 @@ def test_manifeste() -> None:
         "iot_class": "local_push",
         "requirements": [],
         "single_config_entry": True,
-        "version": "0.5.0",
+        "version": "0.6.0",
     }
     for cle, valeur in attendu.items():
         assert manifeste[cle] == valeur, cle
@@ -272,7 +272,8 @@ async def test_plateformes_dechargees_d_abord(
 
     with patch.object(hass.config_entries, "async_unload_platforms", decharger):
         assert await hass.config_entries.async_unload(entree_chargee.entry_id)
-    # Le relais écoutait encore au moment du déchargement des plateformes.
+    # Le relais écoutait encore au moment du déchargement des plateformes ;
+    # la diffusion (P2-b) est arrêtée en tête du déchargement.
     assert ordre == ["plateformes:1"]
     assert manager.nb_ecouteurs == 0
 

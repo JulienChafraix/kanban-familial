@@ -111,5 +111,160 @@
     "non_charge": {
       "message": "The family Kanban is not loaded."
     }
+  },
+  "selector": {
+    "projet": {
+      "options": {
+        "quotidien": "Daily life",
+        "maison": "Home",
+        "vacances": "Holidays",
+        "ecole": "School"
+      }
+    },
+    "groupe": {
+      "options": {
+        "parents": "Parents",
+        "enfants": "Children",
+        "tout_le_monde": "Everyone"
+      }
+    },
+    "statut": {
+      "options": {
+        "idee": "Ideas",
+        "a_faire": "To do",
+        "en_cours": "In progress",
+        "en_attente": "Waiting",
+        "fait": "Done"
+      }
+    },
+    "statut_creation": {
+      "options": {
+        "a_faire": "To do",
+        "idee": "Ideas"
+      }
+    },
+    "priorite": {
+      "options": {
+        "basse": "Low",
+        "normale": "Normal",
+        "haute": "High"
+      }
+    },
+    "nature": {
+      "options": {
+        "obligatoire": "Mandatory",
+        "coup_de_main": "Helping hand"
+      }
+    }
+  },
+  "services": {
+    "create_ticket": {
+      "name": "Create a ticket",
+      "description": "Creates a ticket on the family Kanban. By default it goes to “To do”, at the end of the column, with its project's default kind. Without a user (automation), the ticket is marked “created by an automation”. Returns the ticket ID when asked.",
+      "fields": {
+        "titre": {
+          "name": "Title",
+          "description": "Ticket title, at most 200 characters."
+        },
+        "projet": {
+          "name": "Project",
+          "description": "Project ID or name, for example “quotidien”."
+        },
+        "description": {
+          "name": "Description",
+          "description": "Description in markdown."
+        },
+        "statut": {
+          "name": "Status",
+          "description": "“To do” (default) or “Ideas”. A child or the shared screen suggests an idea."
+        },
+        "assignes": {
+          "name": "Assignees",
+          "description": "IDs or first names of the assigned members."
+        },
+        "groupe": {
+          "name": "Group",
+          "description": "Group ID or name: the first one to say “Me!” takes the ticket."
+        },
+        "priorite": {
+          "name": "Priority",
+          "description": "Low, normal or high."
+        },
+        "echeance": {
+          "name": "Due date",
+          "description": "A YYYY-MM-DD date, or a date and a time."
+        },
+        "heure_echeance": {
+          "name": "Due time",
+          "description": "HH:MM time, with a due date without a time."
+        },
+        "etiquettes": {
+          "name": "Labels",
+          "description": "Ticket labels."
+        },
+        "picto": {
+          "name": "Picto",
+          "description": "An emoji or an mdi icon, shown next to the title."
+        },
+        "nature": {
+          "name": "Kind",
+          "description": "Mandatory or helping hand. Defaults to the project's kind."
+        }
+      }
+    },
+    "move_ticket": {
+      "name": "Move a ticket",
+      "description": "Changes a ticket's column; it goes to the end of the column. A reason is required for “Waiting”. Approving an idea means moving it to “To do”.",
+      "fields": {
+        "ticket_id": {
+          "name": "Ticket",
+          "description": "Ticket ID (response of the “Create a ticket” action or event data)."
+        },
+        "statut": {
+          "name": "Status",
+          "description": "New column of the ticket."
+        },
+        "motif": {
+          "name": "Waiting reason",
+          "description": "Required for “Waiting”, refused for the other columns."
+        },
+        "relance_le": {
+          "name": "Remind on",
+          "description": "Reminder date, only for “Waiting”: on that day at 8 a.m., the ticket moves up and the parents are notified."
+        }
+      }
+    },
+    "assign_ticket": {
+      "name": "Assign a ticket",
+      "description": "Replaces the assignees and/or the group of a ticket. An empty list removes all assignees, an empty group removes the group.",
+      "fields": {
+        "ticket_id": {
+          "name": "Ticket",
+          "description": "Ticket ID."
+        },
+        "assignes": {
+          "name": "Assignees",
+          "description": "Member IDs or first names; replaces the current list."
+        },
+        "groupe": {
+          "name": "Group",
+          "description": "Group ID or name; empty to remove it."
+        }
+      }
+    },
+    "archive_done": {
+      "name": "Archive done tickets",
+      "description": "Archives tickets done more than N days ago, for one project or all of them. They leave the board and stay in the history. Returns how many when asked.",
+      "fields": {
+        "jours": {
+          "name": "Days",
+          "description": "Minimum age, from 0 to 365. Defaults to the visible done tickets setting; 0 archives all done tickets."
+        },
+        "projet": {
+          "name": "Project",
+          "description": "Project ID or name; all projects if empty."
+        }
+      }
+    }
   }
 }

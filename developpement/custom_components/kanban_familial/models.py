@@ -38,6 +38,7 @@ from .const import (
     Role,
     Statut,
     TypeFin,
+    TypeNotification,
 )
 from .emoji import classe_extended_pictographic
 from .exceptions import ErreurValidation
@@ -430,6 +431,25 @@ def _liste_ids(valeur: Any, champ: str, *, retirer_doublons: bool) -> list[str]:
     return resultat
 
 
+def _types_notification(valeur: Any, champ: str) -> tuple[str, ...]:
+    """Liste de types de notification (lot P2-b), lecture tolérante.
+
+    Une liste de textes est obligatoire. Une valeur inconnue est ignorée :
+    une version plus récente peut ajouter un type. Doublons retirés, ordre
+    des types connus.
+    """
+    if valeur is None:
+        return ()
+    if isinstance(valeur, str) or not isinstance(valeur, Iterable):
+        raise ErreurValidation(f"{champ} : liste attendue", champ)
+    lus: set[str] = set()
+    for element in valeur:
+        if not isinstance(element, str):
+            raise ErreurValidation(f"{champ} : texte attendu", champ)
+        lus.add(element)
+    return tuple(t.value for t in TypeNotification if t.value in lus)
+
+
 def _dict(valeur: Any, champ: str) -> Mapping[str, Any]:
     if not isinstance(valeur, Mapping):
         raise ErreurValidation(f"{champ} : objet attendu", champ)
@@ -475,6 +495,13 @@ class Membre:
     # Lot P2-a : un membre archivé disparaît des choix et n'a plus d'entités ;
     # il reste dans l'historique et peut être réactivé.
     archive: bool = False
+    # Lot P2-b : types de notification que ce parent ne veut pas recevoir.
+    # Une liste d'exclusions : un type ajouté plus tard arrive activé.
+    notifications_coupees: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        """Fige les listes en tuples."""
+        _figer(self, "notifications_coupees")
 
     @classmethod
     def from_dict(cls, d: Mapping[str, Any]) -> Self:
@@ -491,6 +518,9 @@ class Membre:
             person=None if person is None else valider_person(person),
             utilisateur_id=_texte_facultatif(d.get("utilisateur_id"), "utilisateur_id"),
             archive=_booleen(d.get("archive", False), "archive"),
+            notifications_coupees=_types_notification(
+                d.get("notifications_coupees"), "notifications_coupees"
+            ),
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -504,6 +534,7 @@ class Membre:
             "person": self.person,
             "utilisateur_id": self.utilisateur_id,
             "archive": self.archive,
+            "notifications_coupees": list(self.notifications_coupees),
         }
 
     def valider(self) -> None:
@@ -640,6 +671,9 @@ class Attente:
 
     motif: str
     relance_le: date | None = None
+    # Lot P2-b : le travail quotidien a relancé ce ticket (géré par
+    # l'intégration ; remis à faux quand relance_le change).
+    relance_faite: bool = False
 
     @classmethod
     def lire(cls, valeur: Any, champ: str = "attente") -> Self | None:
@@ -650,11 +684,18 @@ class Attente:
         return cls(
             motif=_texte(d.get("motif"), f"{champ}.motif"),
             relance_le=_date_facultative(d.get("relance_le"), f"{champ}.relance_le"),
+            relance_faite=_booleen(
+                d.get("relance_faite", False), f"{champ}.relance_faite"
+            ),
         )
 
     def as_dict(self) -> dict[str, Any]:
         """Forme JSON de l'attente."""
-        return {"motif": self.motif, "relance_le": _iso(self.relance_le)}
+        return {
+            "motif": self.motif,
+            "relance_le": _iso(self.relance_le),
+            "relance_faite": self.relance_faite,
+        }
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -693,6 +734,9 @@ class Ticket:
     # Obligatoire ou coup de main (lot P1-d). Défaut de lecture prudent : une
     # tâche obligatoire ne rapporte jamais d'étoile par erreur.
     nature: Nature = Nature.OBLIGATOIRE
+    # Lot P2-b : créé par une action sans utilisateur (automatisation,
+    # script) ; ``cree_par`` est alors nul. Géré par l'intégration.
+    cree_par_systeme: bool = False
 
     def __post_init__(self) -> None:
         """Fige les listes en tuples."""
@@ -731,6 +775,9 @@ class Ticket:
             pris_par=_identifiant_facultatif(d.get("pris_par"), "pris_par"),
             picto=_picto_facultatif(d.get("picto"), "picto"),
             nature=_enum(Nature, d.get("nature", Nature.OBLIGATOIRE), "nature"),
+            cree_par_systeme=_booleen(
+                d.get("cree_par_systeme", False), "cree_par_systeme"
+            ),
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -759,6 +806,7 @@ class Ticket:
             "pris_par": self.pris_par,
             "picto": self.picto,
             "nature": self.nature.value,
+            "cree_par_systeme": self.cree_par_systeme,
         }
 
     def valider(self) -> None:
@@ -997,6 +1045,11 @@ class Reglages:
     limite_en_cours: int = REGLAGES_PAR_DEFAUT["limite_en_cours"]
     archiver_fait: bool = REGLAGES_PAR_DEFAUT["archiver_fait"]
     archiver_fait_apres_jours: int = REGLAGES_PAR_DEFAUT["archiver_fait_apres_jours"]
+    # Lot P2-b : notifications aux parents, par type, pour toute la famille.
+    notifier_assignation: bool = REGLAGES_PAR_DEFAUT["notifier_assignation"]
+    notifier_fait_enfant: bool = REGLAGES_PAR_DEFAUT["notifier_fait_enfant"]
+    notifier_idee: bool = REGLAGES_PAR_DEFAUT["notifier_idee"]
+    notifier_relance: bool = REGLAGES_PAR_DEFAUT["notifier_relance"]
 
     @classmethod
     def from_dict(cls, d: Mapping[str, Any] | None) -> Self:
@@ -1015,6 +1068,14 @@ class Reglages:
             archiver_fait_apres_jours=_entier(
                 d["archiver_fait_apres_jours"], "archiver_fait_apres_jours", 1
             ),
+            notifier_assignation=_booleen(
+                d["notifier_assignation"], "notifier_assignation"
+            ),
+            notifier_fait_enfant=_booleen(
+                d["notifier_fait_enfant"], "notifier_fait_enfant"
+            ),
+            notifier_idee=_booleen(d["notifier_idee"], "notifier_idee"),
+            notifier_relance=_booleen(d["notifier_relance"], "notifier_relance"),
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -1026,7 +1087,15 @@ class Reglages:
             "limite_en_cours": self.limite_en_cours,
             "archiver_fait": self.archiver_fait,
             "archiver_fait_apres_jours": self.archiver_fait_apres_jours,
+            "notifier_assignation": self.notifier_assignation,
+            "notifier_fait_enfant": self.notifier_fait_enfant,
+            "notifier_idee": self.notifier_idee,
+            "notifier_relance": self.notifier_relance,
         }
+
+    def notifier(self, type_: TypeNotification | str) -> bool:
+        """Le type de notification est activé pour la famille (P2-b)."""
+        return bool(getattr(self, f"notifier_{TypeNotification(type_).value}"))
 
     def valider(self) -> None:
         """Aucune règle croisée pour les réglages."""

@@ -96,7 +96,15 @@ _IDS_GROUPES_PAR_DEFAUT = frozenset(_IDS_GROUPES_PAR_DEFAUT_ORDONNES)
 # cree_par, cree_le, maj_le, fait_le, version, archive_le, pris_par,
 # derniere_occurrence) n'y figurent pas.
 _CHAMPS_MEMBRE = frozenset(
-    {"prenom", "role", "couleur", "avatar", "person", "utilisateur_id"}
+    {
+        "prenom",
+        "role",
+        "couleur",
+        "avatar",
+        "person",
+        "utilisateur_id",
+        "notifications_coupees",
+    }
 )
 _CHAMPS_GROUPE = frozenset({"nom", "membres"})
 _CHAMPS_PROJET = frozenset({"nom", "icone", "couleur", "archive", "nature_par_defaut"})
@@ -119,7 +127,12 @@ _CHAMPS_TICKET = frozenset(
         "nature",
     }
 )
-_CHAMPS_CREATION_TICKET = (_CHAMPS_TICKET - {"titre", "projet"}) | {"cree_par"}
+# cree_par et cree_par_systeme (P2-b) sont posés par droits.verifier_creation,
+# jamais par un client (absents des schémas WebSocket et des actions).
+_CHAMPS_CREATION_TICKET = (_CHAMPS_TICKET - {"titre", "projet"}) | {
+    "cree_par",
+    "cree_par_systeme",
+}
 # Champs dont le changement efface pris_par : le ticket n'est plus celui que
 # le membre a pris lui-même (décision Q2 du 28/11/2026).
 _CHAMPS_EFFACANT_PRISE = frozenset({"assignes", "groupe"})
@@ -660,6 +673,7 @@ class KanbanManager:
         avatar: str | None = None,
         person: str | None = None,
         utilisateur_id: str | None = None,
+        notifications_coupees: Iterable[str] | None = None,
         *,
         origine: Origine | None = None,
     ) -> Membre:
@@ -673,6 +687,9 @@ class KanbanManager:
                 "avatar": avatar,
                 "person": person,
                 "utilisateur_id": utilisateur_id,
+                "notifications_coupees": None
+                if notifications_coupees is None
+                else list(notifications_coupees),
             }
         )
         membre = dataclasses.replace(
@@ -1355,6 +1372,18 @@ class KanbanManager:
             if nouveau_statut != Statut.EN_ATTENTE:
                 donnees["attente"] = None
         ticket = Ticket.from_dict(donnees)
+        # P2-b : relance_faite est géré ici. Il est gardé tant que relance_le
+        # ne change pas, et remis à faux sinon (3.8 de l'analyse).
+        if "attente" in changements and ticket.attente is not None:
+            garde = (
+                actuel.attente is not None
+                and actuel.attente.relance_le == ticket.attente.relance_le
+                and actuel.attente.relance_faite
+            )
+            ticket = dataclasses.replace(
+                ticket,
+                attente=dataclasses.replace(ticket.attente, relance_faite=garde),
+            )
         self._verifier_ticket(ticket)
         if ticket.projet != actuel.projet:
             self._verifier_projet_actif(ticket.projet)
@@ -1427,7 +1456,7 @@ class KanbanManager:
         Tous les tickets sont contrôlés d'abord (existants, non archivés) : un
         seul refus et rien n'est archivé. Une publication (une action
         ``archive`` par ticket) et une sauvegarde. Les doublons sont ignorés.
-        Servira aussi à l'action ``archive_done`` (P2-b).
+        Sert aussi à l'action ``archive_done`` et au travail quotidien (P2-b).
         """
         actuels: list[Ticket] = []
         for ident in dict.fromkeys(ticket_ids):
@@ -1447,6 +1476,54 @@ class KanbanManager:
             self._tickets[ticket.id] = ticket
             nouveaux.append(ticket)
             lot.append(self._changement_ticket(Action.ARCHIVE, ticket, actuel))
+        self._publier(lot, origine)
+        await self._async_sauver()
+        return nouveaux
+
+    async def async_relancer_tickets(
+        self, ticket_ids: Iterable[str], *, origine: Origine | None = None
+    ) -> list[Ticket]:
+        """Relance des tickets en attente, en une écriture (lot P2-b, 3.8).
+
+        Tous les tickets sont contrôlés d'abord (existants, non archivés, en
+        attente, pas encore relancés) : un seul refus (``ConflitEtat``) et
+        rien ne change. Chaque ticket reste en attente avec son motif, passe
+        en tête de la colonne (dans l'ordre reçu) et ``relance_faite`` devient
+        vrai. Une publication (une action ``modifie`` par ticket) et une
+        sauvegarde. Les doublons sont ignorés.
+        """
+        actuels: list[Ticket] = []
+        for ident in dict.fromkeys(ticket_ids):
+            actuel = self.ticket(ident)
+            if actuel.archive_le is not None:
+                raise ConflitEtat(f"Le ticket {actuel.titre} est archivé.")
+            if actuel.statut != Statut.EN_ATTENTE or actuel.attente is None:
+                raise ConflitEtat(f"Le ticket {actuel.titre} n'est pas en attente.")
+            if actuel.attente.relance_faite:
+                raise ConflitEtat(f"Le ticket {actuel.titre} est déjà relancé.")
+            actuels.append(actuel)
+        if not actuels:
+            return []
+        ordres = [
+            t.ordre
+            for t in self._tickets.values()
+            if t.statut == Statut.EN_ATTENTE and t.archive_le is None
+        ]
+        tete = min(ordres) if ordres else 1.0
+        maintenant = self._maintenant()
+        nouveaux: list[Ticket] = []
+        lot: list[Changement] = []
+        for rang, actuel in enumerate(actuels):
+            assert actuel.attente is not None
+            ticket = self._remplacer_ticket(
+                actuel,
+                attente=dataclasses.replace(actuel.attente, relance_faite=True),
+                ordre=tete - len(actuels) + rang,
+                maj_le=maintenant,
+            )
+            self._tickets[ticket.id] = ticket
+            nouveaux.append(ticket)
+            lot.append(self._changement_ticket(Action.MODIFIE, ticket, actuel))
         self._publier(lot, origine)
         await self._async_sauver()
         return nouveaux
