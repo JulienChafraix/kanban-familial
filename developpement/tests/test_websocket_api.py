@@ -63,6 +63,9 @@ COMMANDES: dict[str, tuple[Champs, tuple[str, ...]]] = {
         ("groupe_id",),
     ),
     "groupe/supprimer": (lambda k: {"groupe_id": "libre"}, ("groupe_id",)),
+    # P2-a : archivage (Enfant 4 n'a aucun ticket ouvert, « libre » non plus).
+    "membre/archiver": (lambda k: {"membre_id": "enfant_4"}, ("membre_id",)),
+    "groupe/archiver": (lambda k: {"groupe_id": "libre"}, ("groupe_id",)),
     "projet/creer": (
         lambda k: {"nom": "Jardin", "icone": "mdi:flower", "couleur": "#22aa44"},
         ("nom", "icone", "couleur"),
@@ -106,12 +109,12 @@ async def kanban_libre(kanban: Kanban) -> Kanban:
     return kanban
 
 
-def test_24_commandes_enregistrees(hass: HomeAssistant) -> None:
-    """CA12 : 24 commandes sous le préfixe kanban_familial/ (P1-d : utilisateurs
-    et ecrans/modifier)."""
+def test_26_commandes_enregistrees(hass: HomeAssistant) -> None:
+    """CA12 : 26 commandes sous le préfixe kanban_familial/ (P1-d : utilisateurs
+    et ecrans/modifier ; P2-a, CA24 : membre/archiver et groupe/archiver)."""
     noms = {g._ws_command for g in websocket._COMMANDES}
     assert noms == {f"kanban_familial/{c}" for c in COMMANDES}
-    assert len(noms) == 24
+    assert len(noms) == 26
 
 
 async def test_commandes_dans_hass(hass: HomeAssistant, kanban: Kanban) -> None:

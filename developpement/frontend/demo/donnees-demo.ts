@@ -1,7 +1,8 @@
 /**
  * Données de la page de démonstration : la famille fictive des maquettes
- * (Claire et Marc, parents ; Léa et Inès, enfants) et les tickets des
- * maquettes, avec des dates relatives à aujourd'hui.
+ * (Claire et Marc, parents ; Léa et Inès, enfants ; Tom, archivé depuis
+ * P2-a) et les tickets des maquettes, avec des dates relatives à
+ * aujourd'hui.
  *
  * Ce dossier n'est pas construit dans le bundle et n'est pas analysé par le
  * test des données neutres : les prénoms d'exemple n'apparaissent qu'ici.
@@ -14,6 +15,8 @@ export const CLAIRE = "claire";
 export const MARC = "marc";
 export const LEA = "lea";
 export const INES = "ines";
+/** P2-a : un membre archivé (il reste dans l'historique). */
+export const TOM = "tom";
 
 export function membresDemo(): Membre[] {
   const m = (id: string, prenom: string, role: "parent" | "enfant", couleur: string): Membre => ({
@@ -24,21 +27,32 @@ export function membresDemo(): Membre[] {
     avatar: null,
     person: null,
     utilisateur_id: role === "parent" ? `compte-${id}` : null,
+    archive: false,
   });
   return [
     { ...m(CLAIRE, "Claire", "parent", "#c2410c"), person: "person.claire" },
     { ...m(MARC, "Marc", "parent", "#1d4ed8"), person: "person.marc" },
     m(LEA, "Léa", "enfant", "#7e22ce"),
     m(INES, "Inès", "enfant", "#be185d"),
+    { ...m(TOM, "Tom", "enfant", "#0f766e"), archive: true },
+  ];
+}
+
+/** P2-a : groupes libres, dont un archivé. */
+export function groupesLibresDemo(): Groupe[] {
+  return [
+    { id: "les_grands", nom: "Les grands", regle_auto: null, membres: [LEA], archive: false },
+    { id: "chorale", nom: "Chorale du mercredi", regle_auto: null, membres: [INES, TOM], archive: true },
   ];
 }
 
 export function groupesDemo(membres: Membre[]): Groupe[] {
-  const ids = (role?: string) => membres.filter((x) => !role || x.role === role).map((x) => x.id);
+  const actifs = membres.filter((x) => !x.archive);
+  const ids = (role?: string) => actifs.filter((x) => !role || x.role === role).map((x) => x.id);
   return [
-    { id: "parents", nom: "Parents", regle_auto: "parent", membres: ids("parent") },
-    { id: "enfants", nom: "Enfants", regle_auto: "enfant", membres: ids("enfant") },
-    { id: "tout_le_monde", nom: "Tout le monde", regle_auto: "tous", membres: ids() },
+    { id: "parents", nom: "Parents", regle_auto: "parent", membres: ids("parent"), archive: false },
+    { id: "enfants", nom: "Enfants", regle_auto: "enfant", membres: ids("enfant"), archive: false },
+    { id: "tout_le_monde", nom: "Tout le monde", regle_auto: "tous", membres: ids(), archive: false },
   ];
 }
 
@@ -61,6 +75,23 @@ export function personnesDemo(): Record<string, EtatEntite> {
     p("claire", "Claire", "compte-claire"),
     p("marc", "Marc", "compte-marc"),
     p("mamie", "Mamie", null),
+  ]);
+}
+
+/**
+ * P2-a : listes todo des projets non archivés (hass.states), retrouvées par
+ * leur attribut projet_id.
+ */
+export function entitesDemo(): Record<string, EtatEntite> {
+  const liste = (id: string, projet: string, nom: string): [string, EtatEntite] => [
+    `todo.${id}`,
+    { entity_id: `todo.${id}`, state: "0", attributes: { friendly_name: `Kanban ${nom}`, projet_id: projet } },
+  ];
+  return Object.fromEntries([
+    liste("kanban_quotidien", "quotidien", "Quotidien"),
+    liste("kanban_maison", "maison", "Maison"),
+    liste("kanban_vacances", "vacances", "Vacances"),
+    liste("kanban_ecole", "ecole", "École"),
   ]);
 }
 

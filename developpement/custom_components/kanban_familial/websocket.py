@@ -1,12 +1,12 @@
 """API WebSocket du Kanban familial (lot P1-b, carte d03).
 
-24 commandes ``kanban_familial/...`` : la lecture du tableau, l'abonnement en
+26 commandes ``kanban_familial/...`` : la lecture du tableau, l'abonnement en
 temps réel et les écritures, avec les droits appliqués côté serveur
 (``droits.py``). P1-d ajoute ``utilisateurs`` (comptes HA, pour les
 Paramètres) et ``ecrans/modifier`` (écrans partagés), étend les commandes de
 ticket (picto, nature, fiche complète) et donne le champ fautif des erreurs
-(clé ``champs``). Le désabonnement passe par la commande standard
-``unsubscribe_events``.
+(clé ``champs``). P2-a ajoute ``membre/archiver`` et ``groupe/archiver``.
+Le désabonnement passe par la commande standard ``unsubscribe_events``.
 
 Le module s'appelle ``websocket.py`` (et non ``websocket_api.py``) pour éviter
 toute confusion avec ``homeassistant.components.websocket_api``.
@@ -53,6 +53,7 @@ from .droits import (
     Acteur,
     resoudre_acteur,
     verifier_administration,
+    verifier_archivage_membre,
     verifier_creation,
     verifier_deplacement,
     verifier_liaison,
@@ -655,6 +656,11 @@ async def _ticket_prendre(requete: _Requete) -> None:
     )
     verifier_prise(acteur, ticket, membres)
     assert acteur.membre is not None  # garanti par verifier_prise
+    # P2-a (CL14) : un ticket désarchivé peut viser un groupe archivé.
+    if ticket.groupe is not None and manager.groupe(ticket.groupe).archive:
+        raise ConflitEtat(
+            "Le groupe de ce ticket est archivé : un parent doit le réassigner."
+        )
     # Prendre un ticket déjà en cours, c'est y entrer (limite d'en-cours).
     _verifier_limite(requete, acteur, ticket, ticket.statut, [acteur.membre.id])
     nouveau = await manager.async_prendre_ticket(
@@ -888,6 +894,27 @@ async def _membre_supprimer(requete: _Requete) -> None:
     requete.repondre()
 
 
+@_commande(
+    "membre/archiver",
+    {vol.Required("membre_id"): _ID, vol.Optional("archive", default=True): bool},
+)
+async def _membre_archiver(requete: _Requete) -> None:
+    """Archive ou réactive un membre (P2-a) : tout parent, pas son propre membre.
+
+    Le résultat n'est qu'un accusé : l'événement ``changements`` fait foi.
+    """
+    acteur = requete.acteur()
+    verifier_administration(acteur)
+    membre_id = requete.donnees["membre_id"]
+    archive = requete.donnees["archive"]
+    if archive:
+        verifier_archivage_membre(acteur, membre_id)
+    membre = await requete.manager.async_archiver_membre(
+        membre_id, archive, origine=requete.origine(acteur)
+    )
+    requete.repondre({"membre": membre.as_dict()})
+
+
 # ---------------------------------------------------------------------------
 # Groupes
 # ---------------------------------------------------------------------------
@@ -933,6 +960,23 @@ async def _groupe_supprimer(requete: _Requete) -> None:
         requete.donnees["groupe_id"], origine=requete.origine(acteur)
     )
     requete.repondre()
+
+
+@_commande(
+    "groupe/archiver",
+    {vol.Required("groupe_id"): _ID, vol.Optional("archive", default=True): bool},
+)
+async def _groupe_archiver(requete: _Requete) -> None:
+    """Archive ou réactive un groupe libre (P2-a) : tout parent."""
+    acteur = requete.acteur()
+    verifier_administration(acteur)
+    manager = requete.manager
+    groupe = await manager.async_archiver_groupe(
+        requete.donnees["groupe_id"],
+        requete.donnees["archive"],
+        origine=requete.origine(acteur),
+    )
+    requete.repondre({"groupe": manager.groupe_en_dict(groupe)})
 
 
 # ---------------------------------------------------------------------------

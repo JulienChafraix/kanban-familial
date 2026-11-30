@@ -26,5 +26,90 @@
     "error": {
       "compte_non_conforme": "These accounts no longer meet the conditions for a shared screen (active, not an administrator, not linked to a member): {comptes}. They were not added."
     }
+  },
+  "entity": {
+    "calendar": {
+      "echeances": {
+        "name": "Due dates"
+      }
+    },
+    "sensor": {
+      "a_faire": {
+        "name": "{prenom} to do",
+        "state_attributes": {
+          "titres": {
+            "name": "Titles"
+          },
+          "a_prendre": {
+            "name": "Up for grabs in their groups"
+          },
+          "membre_id": {
+            "name": "Member ID"
+          }
+        }
+      },
+      "en_cours": {
+        "name": "{prenom} in progress",
+        "state_attributes": {
+          "titres": {
+            "name": "Titles"
+          },
+          "limite": {
+            "name": "Work-in-progress limit"
+          },
+          "membre_id": {
+            "name": "Member ID"
+          }
+        }
+      },
+      "en_retard": {
+        "name": "{prenom} overdue",
+        "state_attributes": {
+          "titres": {
+            "name": "Titles"
+          },
+          "membre_id": {
+            "name": "Member ID"
+          }
+        }
+      },
+      "fait_semaine": {
+        "name": "{prenom} done this week",
+        "state_attributes": {
+          "titres": {
+            "name": "Titles"
+          },
+          "membre_id": {
+            "name": "Member ID"
+          }
+        }
+      }
+    },
+    "todo": {
+      "liste": {
+        "state_attributes": {
+          "projet_id": {
+            "name": "Project ID"
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "non_autorise": {
+      "message": "Action refused: {message}"
+    },
+    "invalide": {
+      "message": "Invalid value: {message}"
+    },
+    "element_introuvable": {
+      "message": "Item not found: {message}"
+    },
+    "conflit": {
+      "message": "Action not possible: {message}"
+    },
+    "non_charge": {
+      "message": "The family Kanban is not loaded."
+    }
   }
 }

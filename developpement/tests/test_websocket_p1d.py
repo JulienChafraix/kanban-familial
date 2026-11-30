@@ -476,8 +476,8 @@ async def test_suppressions_par_websocket(kanban: Kanban) -> None:
     _code(erreur, "conflict")
     assert erreur["message"] == (
         "Impossible de supprimer le groupe Les grands : 1 ticket(s), dont 1 "
-        "archivé(s), et 0 règle(s) l'utilisent. Réassignez ses tickets d'abord, "
-        "ou renommez-le."
+        "archivé(s), et 0 règle(s) l'utilisent. Son historique serait perdu. "
+        "Archivez-le plutôt."
     )
     libre = await manager.async_creer_groupe("Libre")
     for nom, extra in (("enfant_lie", {}), ("tablette", E1), ("invite", {})):

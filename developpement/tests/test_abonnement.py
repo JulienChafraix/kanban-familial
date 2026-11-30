@@ -11,6 +11,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 import pytest
 
+from .common import NB_ECOUTEURS_INTERNES
 from .conftest import Kanban
 
 E1 = {"au_nom_de": "enfant_1"}
@@ -26,7 +27,7 @@ async def test_instantane(kanban: Kanban) -> None:
         client = await kanban.client(nom)
         _, instantane = await client.abonner()
         assert _sans_type(instantane) == await client.ok("tableau")
-    assert kanban.manager.nb_ecouteurs == 3
+    assert kanban.manager.nb_ecouteurs == NB_ECOUTEURS_INTERNES + 3
 
 
 async def test_deux_clients(kanban: Kanban) -> None:
@@ -143,10 +144,10 @@ async def test_desabonnement(kanban: Kanban) -> None:
     tablette = await kanban.client("tablette")
     abo_tel, _ = await telephone.abonner()
     abo_tab, _ = await tablette.abonner()
-    assert kanban.manager.nb_ecouteurs == 2
+    assert kanban.manager.nb_ecouteurs == NB_ECOUTEURS_INTERNES + 2
 
     assert await tablette.ok("unsubscribe_events", subscription=abo_tab) is None
-    assert kanban.manager.nb_ecouteurs == 1
+    assert kanban.manager.nb_ecouteurs == NB_ECOUTEURS_INTERNES + 1
     await telephone.ok("ticket/creer", titre="Courses", projet="maison")
     assert len(await telephone.evenements_en_attente(abo_tel)) == 1
     assert await tablette.evenements_en_attente(abo_tab) == []
@@ -160,10 +161,10 @@ async def test_fermeture_de_connexion(
     """CA16 : la fermeture retire l'écouteur, sans erreur à l'écriture suivante."""
     tablette = await kanban.client("tablette")
     await tablette.abonner()
-    assert kanban.manager.nb_ecouteurs == 1
+    assert kanban.manager.nb_ecouteurs == NB_ECOUTEURS_INTERNES + 1
     await tablette.fermer()
     await hass.async_block_till_done()
-    assert kanban.manager.nb_ecouteurs == 0
+    assert kanban.manager.nb_ecouteurs == NB_ECOUTEURS_INTERNES
     caplog.clear()
     await kanban.manager.async_creer_ticket("Courses", "maison")
     await hass.async_block_till_done()
@@ -222,7 +223,7 @@ async def test_dechargement_et_rechargement(
     _, instantane = await tablette.abonner()
     titres = {t["id"]: t["titre"] for t in instantane["tickets"]}
     assert titres[kanban.tickets["e1"]] == "Après"
-    assert kanban.manager.nb_ecouteurs == 1
+    assert kanban.manager.nb_ecouteurs == NB_ECOUTEURS_INTERNES + 1
 
 
 async def test_archivage(kanban: Kanban) -> None:

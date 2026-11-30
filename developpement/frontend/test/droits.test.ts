@@ -19,6 +19,7 @@ import { STATUTS } from "../src/api/types.ts";
 import {
   ENFANT_1,
   ENFANT_2,
+  groupes,
   instantane,
   MOI_ADMIN,
   MOI_ECRAN,
@@ -123,6 +124,15 @@ describe("table des droits", () => {
     expect(peutPrendre(a, t, base)).toBe(attendu);
   });
 
+  it("peutPrendre refuse un ticket dont le groupe est archivé (P2-a)", () => {
+    const archive = { id: "grands", nom: "Les grands", regle_auto: null, membres: [ENFANT_1], archive: true };
+    const duGroupe = ticket({ groupe: "grands", statut: "a_faire" });
+    const avec = (g: typeof archive) =>
+      depuisInstantane(instantane({ tickets: [duGroupe], groupes: [...groupes(), g] }));
+    expect(peutPrendre(ENFANT, duGroupe, avec({ ...archive, archive: false }))).toBe(true);
+    expect(peutPrendre(ENFANT, duGroupe, avec(archive))).toBe(false);
+  });
+
   it("peutPrendre un ticket en cours respecte la limite de l'enfant", () => {
     expect(peutPrendre(ENFANT, groupeEnCours, etat([groupeEnCours]))).toBe(true);
     expect(peutPrendre(ENFANT, groupeEnCours, etat([groupeEnCours, ...enCours(3)]))).toBe(false);
@@ -162,6 +172,16 @@ describe("droits dans le panneau", () => {
     expect(carte(racine, t.id)).not.toBeNull();
     expect(racine.querySelectorAll("[data-glisser]").length).toBe(0);
     expect(racine.querySelector("kf-menu-vues")).toBeNull();
+  });
+
+  it("un compte lié à un membre archivé voit pourquoi il est en lecture seule", async () => {
+    const t = ticket({ statut: "a_faire" });
+    const moi = { ...MOI_LECTEUR, membre_archive: true };
+    const { racine } = await monterPanneau({ instantane: instantane({ moi, tickets: [t] }) });
+    expect(texte(racine.querySelector(".bandeau"))).toBe(
+      "Lecture seule : votre membre est archivé ; un parent peut le réactiver.",
+    );
+    expect(racine.querySelectorAll("[data-glisser]").length).toBe(0);
   });
 
   it("un enfant ne peut glisser que ses tickets", async () => {

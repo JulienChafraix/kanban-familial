@@ -63,13 +63,17 @@ export interface Membre {
   avatar: string | null;
   person: string | null;
   utilisateur_id: string | null;
+  /** P2-a : archivé, il disparaît des choix ; son historique reste. */
+  archive: boolean;
 }
 
 export interface Groupe {
   id: string;
   nom: string;
   regle_auto: "parent" | "enfant" | "tous" | null;
-  membres: string[]; // toujours calculés par le serveur
+  membres: string[]; // toujours calculés par le serveur (sans les archivés)
+  /** P2-a : un groupe libre archivé disparaît des choix. */
+  archive: boolean;
 }
 
 export interface Projet {
@@ -96,6 +100,8 @@ export interface Moi {
   membre_id: string | null;
   ecran_partage: boolean;
   administration: boolean;
+  /** Lecteur parce que son compte est lié à un membre archivé (P2-a, CL15). */
+  membre_archive?: boolean;
 }
 
 export interface Instantane {

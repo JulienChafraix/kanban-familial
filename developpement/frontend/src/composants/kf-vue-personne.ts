@@ -7,6 +7,7 @@ import {
   couloirsParPersonne,
   estMesTaches,
   groupesFiltres,
+  membresActifs,
   resumeMembre,
   selection,
   vueGroupe,
@@ -24,7 +25,7 @@ import "./kf-tableau.ts";
 /** Sélecteur « Afficher » : Mes tâches, groupes, membres (vue par personne). */
 export function selecteurAfficher(ctx: Contexte, vue: Vue) {
   const { etat, acteur } = ctx;
-  const membres = [...etat.membres.values()];
+  const membres = membresActifs(etat);
   const idsMembres = membres.map((m) => m.id);
   const mesTaches = estMesTaches(vue, acteur);
   const choix = vue.groupe === null ? vue.membres : null;

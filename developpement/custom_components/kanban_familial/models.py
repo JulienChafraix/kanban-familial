@@ -472,6 +472,9 @@ class Membre:
     avatar: str | None = None
     person: str | None = None
     utilisateur_id: str | None = None
+    # Lot P2-a : un membre archivé disparaît des choix et n'a plus d'entités ;
+    # il reste dans l'historique et peut être réactivé.
+    archive: bool = False
 
     @classmethod
     def from_dict(cls, d: Mapping[str, Any]) -> Self:
@@ -487,6 +490,7 @@ class Membre:
             avatar=None if avatar is None else valider_avatar(avatar),
             person=None if person is None else valider_person(person),
             utilisateur_id=_texte_facultatif(d.get("utilisateur_id"), "utilisateur_id"),
+            archive=_booleen(d.get("archive", False), "archive"),
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -499,6 +503,7 @@ class Membre:
             "avatar": self.avatar,
             "person": self.person,
             "utilisateur_id": self.utilisateur_id,
+            "archive": self.archive,
         }
 
     def valider(self) -> None:
@@ -518,6 +523,9 @@ class Groupe:
     nom: str
     regle_auto: RegleAuto | None = None
     membres: tuple[str, ...] = ()
+    # Lot P2-a : un groupe libre archivé disparaît des choix. Un groupe par
+    # défaut n'est jamais archivé (normalisé au chargement).
+    archive: bool = False
 
     def __post_init__(self) -> None:
         """Fige les listes en tuples."""
@@ -536,6 +544,7 @@ class Groupe:
             membres=()
             if regle_auto is not None
             else _liste_ids(d.get("membres"), "membres", retirer_doublons=True),
+            archive=_booleen(d.get("archive", False), "archive"),
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -544,6 +553,7 @@ class Groupe:
             "id": self.id,
             "nom": self.nom,
             "regle_auto": None if self.regle_auto is None else self.regle_auto.value,
+            "archive": self.archive,
         }
         if self.regle_auto is None:
             resultat["membres"] = list(self.membres)

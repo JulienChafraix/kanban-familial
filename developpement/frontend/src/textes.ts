@@ -158,6 +158,7 @@ export const textes = {
   },
   bandeaux: {
     lectureSeule: "Lecture seule : votre compte n'est lié à aucun membre.",
+    lectureSeuleArchive: "Lecture seule : votre membre est archivé ; un parent peut le réactiver.",
     sansMembre:
       "Vous n'êtes lié à aucun membre : « Mes tâches » n'est pas disponible.",
     nouvelleVersion: "Une nouvelle version du Kanban est disponible.",
@@ -192,6 +193,11 @@ export const textes = {
       `Limite atteinte : ${limite} ticket${limite > 1 ? "s" : ""} en cours au maximum.`,
   },
   notifications: { fermer: "Fermer le message", region: "Messages" },
+  /** P2-a : membres et groupes archivés encore visibles (historique). */
+  archives: {
+    mot: "archivé",
+    mention: (nom: string) => `${nom} (archivé)`,
+  },
 
   // ------------------------------------------------------------------
   // P1-d : fiche ticket, picto, nature, Paramètres
@@ -306,6 +312,19 @@ export const textes = {
     titre: "Paramètres du Kanban",
     reserve: "Réservé aux parents",
     retour: "← Tableau",
+    archiver: "Archiver",
+    reactiver: "Réactiver",
+    ouvertsAReassigner: "Tickets ouverts à réassigner ou à finir :",
+    etAutres: (n: number) => `… et ${n} autre${n > 1 ? "s" : ""}`,
+    archives: {
+      titre: "Archivés",
+      membres: "Membres",
+      groupes: "Groupes",
+      aide: "Un membre ou un groupe archivé n'apparaît plus dans les choix. Son historique reste.",
+      reactiverNom: (nom: string) => `Réactiver ${nom}`,
+      afficher: "Afficher les archivés",
+      masquer: "Masquer les archivés",
+    },
     refuses: "Paramètres réservés aux parents.",
     chargement: "Chargement des comptes…",
     erreurComptes: "Impossible de lire les comptes Home Assistant.",
@@ -340,9 +359,12 @@ export const textes = {
       delier: "Délier",
       lieA: (nom: string) => `Lié au compte ${nom}`,
       soiMeme: "C'est votre membre : rôle, compte et suppression sont bloqués.",
-      historique: "A un historique : ne peut pas être supprimé.",
+      historique: "A un historique : archivez-le plutôt.",
       historiqueAide:
-        "Pour qu'il ne reçoive plus de tickets, retirez-le des tickets en cours. Son historique reste.",
+        "Archivez-le plutôt : il disparaît des choix, son historique reste et vous pourrez le réactiver.",
+      confirmerArchivage: (prenom: string) =>
+        `Archiver ${prenom} ? Ce membre disparaît des choix et ses capteurs sont retirés. Son historique reste ; vous pourrez le réactiver.`,
+      soiArchiver: "C'est votre membre : vous ne pouvez pas l'archiver.",
       confirmerSuppression: (prenom: string) => `Supprimer ${prenom} ?`,
       modifierNom: (prenom: string) => `Modifier ${prenom}`,
       raisons: {
@@ -365,7 +387,9 @@ export const textes = {
       },
       parDefaut: "Groupe par défaut : seul son nom se change.",
       confirmerSuppression: (nom: string) => `Supprimer le groupe ${nom} ?`,
-      refusAide: "Réassignez ses tickets, ou renommez le groupe.",
+      refusAide: "Réassignez ses tickets, ou archivez le groupe.",
+      confirmerArchivage: (nom: string) =>
+        `Archiver le groupe ${nom} ? Il disparaît des choix ; ses membres ne changent pas. Vous pourrez le réactiver.`,
       modifierNom: (nom: string) => `Modifier le groupe ${nom}`,
     },
     projets: {
@@ -383,6 +407,7 @@ export const textes = {
       archiver: "Archiver",
       desarchiver: "Désarchiver",
       archiverPlutot: "Archiver ce projet",
+      entite: (id: string) => `Liste Home Assistant : ${id}`,
       confirmerSuppression: (nom: string) => `Supprimer le projet ${nom} ?`,
       modifierNom: (nom: string) => `Modifier le projet ${nom}`,
     },

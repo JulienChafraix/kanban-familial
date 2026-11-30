@@ -26,5 +26,90 @@
     "error": {
       "compte_non_conforme": "Ces comptes ne remplissent plus les conditions d'un écran partagé (actif, non administrateur, non lié à un membre) : {comptes}. Ils ne sont pas ajoutés."
     }
+  },
+  "entity": {
+    "calendar": {
+      "echeances": {
+        "name": "Échéances"
+      }
+    },
+    "sensor": {
+      "a_faire": {
+        "name": "{prenom} à faire",
+        "state_attributes": {
+          "titres": {
+            "name": "Titres"
+          },
+          "a_prendre": {
+            "name": "À prendre dans ses groupes"
+          },
+          "membre_id": {
+            "name": "Identifiant du membre"
+          }
+        }
+      },
+      "en_cours": {
+        "name": "{prenom} en cours",
+        "state_attributes": {
+          "titres": {
+            "name": "Titres"
+          },
+          "limite": {
+            "name": "Limite d'en-cours"
+          },
+          "membre_id": {
+            "name": "Identifiant du membre"
+          }
+        }
+      },
+      "en_retard": {
+        "name": "{prenom} en retard",
+        "state_attributes": {
+          "titres": {
+            "name": "Titres"
+          },
+          "membre_id": {
+            "name": "Identifiant du membre"
+          }
+        }
+      },
+      "fait_semaine": {
+        "name": "{prenom} fait cette semaine",
+        "state_attributes": {
+          "titres": {
+            "name": "Titres"
+          },
+          "membre_id": {
+            "name": "Identifiant du membre"
+          }
+        }
+      }
+    },
+    "todo": {
+      "liste": {
+        "state_attributes": {
+          "projet_id": {
+            "name": "Identifiant du projet"
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "non_autorise": {
+      "message": "Action refusée : {message}"
+    },
+    "invalide": {
+      "message": "Valeur refusée : {message}"
+    },
+    "element_introuvable": {
+      "message": "Élément introuvable : {message}"
+    },
+    "conflit": {
+      "message": "Action impossible : {message}"
+    },
+    "non_charge": {
+      "message": "Le Kanban familial n'est pas chargé."
+    }
   }
 }

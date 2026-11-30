@@ -121,6 +121,15 @@ export function creerVue(nom: string, vue: Vue): VueEnregistree {
   };
 }
 
+/**
+ * P2-a : une vue qui vise un membre ou un groupe archivé est masquée du menu ;
+ * elle revient quand il est réactivé.
+ */
+export function vueVisible(v: VueEnregistree, etat: EtatTableau): boolean {
+  if (v.membres?.some((id) => etat.membres.get(id)?.archive)) return false;
+  return !(v.groupe && etat.groupes.get(v.groupe)?.archive);
+}
+
 /** Vue à ouvrir : les références disparues sont retirées ; vide = tous. */
 export function ouvrirVue(v: VueEnregistree, etat: EtatTableau): Vue {
   const projets = v.projets?.filter((id) => etat.projets.has(id)) ?? null;

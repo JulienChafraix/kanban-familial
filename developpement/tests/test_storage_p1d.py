@@ -154,12 +154,12 @@ def test_etape_1_3_idempotente() -> None:
 async def test_fichier_1_2_migre(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """CA3 : un fichier 1.2 est chargé et réécrit en 1.3."""
+    """CA3 : un fichier 1.2 est chargé et réécrit en 1.3 (puis 1.4, P2-a)."""
     hass_storage[STORAGE_KEY] = fichier_stockage(_donnees_1_2(), 1, 2)
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     fichier = hass_storage[STORAGE_KEY]
-    assert (fichier["version"], fichier["minor_version"]) == (1, 3)
+    assert (fichier["version"], fichier["minor_version"]) == (1, 4)
     assert fichier["data"]["tickets"]["t_ecole"]["nature"] == "obligatoire"
     manager = entree.runtime_data
     assert manager.ticket("t_maison").nature.value == "coup_de_main"
@@ -170,7 +170,7 @@ async def test_fichier_1_2_migre(
 async def test_fichier_1_1_migre_en_deux_etapes(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """CA3 : un fichier 1.1 passe en 1.3 par les deux étapes."""
+    """CA3 : un fichier 1.1 passe en 1.3 par les deux étapes (puis 1.4, P2-a)."""
     donnees = _donnees_1_2()
     for ticket in donnees["tickets"].values():
         for cle in ("version", "archive_le", "pris_par"):
@@ -184,15 +184,15 @@ async def test_fichier_1_1_migre_en_deux_etapes(
         "obligatoire",
         None,
     )
-    assert hass_storage[STORAGE_KEY]["minor_version"] == 3
+    assert hass_storage[STORAGE_KEY]["minor_version"] == 4
 
 
-async def test_mineure_1_4_acceptee(
+async def test_mineure_1_5_acceptee(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """CA3 : une mineure plus récente (1.4) est acceptée telle quelle."""
-    donnees = storage._migrer_1_3(_donnees_1_2())
-    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 4)
+    """CA3 : une mineure plus récente (1.5 depuis P2-a) est acceptée telle quelle."""
+    donnees = storage._migrer_1_4(storage._migrer_1_3(_donnees_1_2()))
+    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 5)
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     assert entree.runtime_data._serialiser() == donnees

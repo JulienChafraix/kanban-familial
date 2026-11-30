@@ -1,15 +1,18 @@
 import { html } from "lit";
 import type { UtilisateurHA } from "../api/types.ts";
 import { definir } from "../definir.ts";
-import type { PersonneHA } from "../etat/parametres.ts";
+import type { EtatEntite, PersonneHA } from "../etat/parametres.ts";
 import { historiqueMembre } from "../etat/parametres.ts";
 import { textes } from "../textes.ts";
 import type { Contexte } from "./contexte.ts";
 import { ElementLeger } from "./element-leger.ts";
+import type { KfParamArchives } from "./kf-param-archives.ts";
+import type { KfParamGroupes } from "./kf-param-groupes.ts";
 import type { KfParamMembres } from "./kf-param-membres.ts";
 import type { KfParamOptions } from "./kf-param-options.ts";
 import type { KfParamProjets } from "./kf-param-projets.ts";
 import type { Appel } from "./parametres-commun.ts";
+import "./kf-param-archives.ts";
 import "./kf-param-groupes.ts";
 import "./kf-param-membres.ts";
 import "./kf-param-options.ts";
@@ -25,17 +28,24 @@ export class KfParametres extends ElementLeger {
     utilisateurs: { attribute: false },
     erreurComptes: { type: Boolean },
     personnes: { attribute: false },
+    etats: { attribute: false },
   };
 
   declare ctx: Contexte;
   declare utilisateurs: UtilisateurHA[] | null;
   declare erreurComptes: boolean;
   declare personnes: PersonneHA[] | null;
+  /** P2-a : hass.states (entités todo des projets). */
+  declare etats: Readonly<Record<string, EtatEntite>> | null;
   appel: Appel = () => Promise.resolve();
   /** Relit les comptes HA (commande utilisateurs) : liste fraîche ou null. */
   lireComptes: () => Promise<UtilisateurHA[] | null> = () => Promise.resolve(this.utilisateurs);
   surRetour: () => void = () => undefined;
-  /** Ouverture initiale (page de démonstration) : membre:<id>, projet:<id>… */
+  /**
+   * Ouverture initiale (page de démonstration) : membre:<id>, projet:<id>…
+   * P2-a : archiver-membre:<id>, archiver-groupe:<id>, refus-archivage:<id>,
+   * archives.
+   */
   ouvrir = "";
 
   constructor() {
@@ -43,6 +53,7 @@ export class KfParametres extends ElementLeger {
     this.utilisateurs = null;
     this.erreurComptes = false;
     this.personnes = null;
+    this.etats = null;
   }
 
   protected override async firstUpdated(): Promise<void> {
@@ -52,7 +63,13 @@ export class KfParametres extends ElementLeger {
     const membres = this.querySelector<KfParamMembres>("kf-param-membres");
     const projets = this.querySelector<KfParamProjets>("kf-param-projets");
     const options = this.querySelector<KfParamOptions>("kf-param-options");
+    const groupes = this.querySelector<KfParamGroupes>("kf-param-groupes");
+    const archives = this.querySelector<KfParamArchives>("kf-param-archives");
     if (quoi === "membre" && id) membres?.ouvrir(id);
+    if (quoi === "archiver-membre" && id) membres?.demanderArchivage(id);
+    if (quoi === "archiver-groupe" && id) groupes?.demanderArchivage(id);
+    if (quoi === "refus-archivage" && id) void membres?.archiverDirectement(id);
+    if (quoi === "archives") archives?.deplier();
     if (quoi === "projet" && id) projets?.ouvrir(id);
     if (quoi === "refus-membre") {
       const avec = [...this.ctx.etat.membres.values()].find(
@@ -93,7 +110,8 @@ export class KfParametres extends ElementLeger {
           .lireComptes=${this.lireComptes}
         ></kf-param-options>
         <kf-param-groupes .ctx=${this.ctx} .appel=${this.appel}></kf-param-groupes>
-        <kf-param-projets .ctx=${this.ctx} .appel=${this.appel}></kf-param-projets>
+        <kf-param-projets .ctx=${this.ctx} .etats=${this.etats} .appel=${this.appel}></kf-param-projets>
+        <kf-param-archives .ctx=${this.ctx} .appel=${this.appel}></kf-param-archives>
       </div>
     </div>`;
   }

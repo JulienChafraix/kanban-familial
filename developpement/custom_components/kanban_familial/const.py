@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from enum import StrEnum
 from typing import Any, Final
+
+from homeassistant.const import Platform
 
 DOMAIN: Final = "kanban_familial"
 TITRE_ENTREE: Final = "Kanban familial"
@@ -16,7 +19,8 @@ STORAGE_VERSION = 1
 # d'en-cours active par défaut.
 # 1.3 (lot P1-d) : picto et nature des tickets, nature par défaut des projets,
 # picto et nature du modèle des règles de récurrence.
-STORAGE_MINOR_VERSION = 3
+# 1.4 (lot P2-a) : archivage des membres et des groupes (champ archive).
+STORAGE_MINOR_VERSION = 4
 
 # Options de l'entrée (flux d'options, réservé aux administrateurs HA) :
 # identifiants des comptes HA des écrans partagés (tablette murale).
@@ -43,6 +47,11 @@ class Statut(StrEnum):
     EN_COURS = "en_cours"
     EN_ATTENTE = "en_attente"
     FAIT = "fait"
+
+
+# Statuts d'un ticket « ouvert » pour les entités (lot P2-a) : listes todo
+# (needs_action), capteurs de retard et calendrier des échéances.
+STATUTS_OUVERTS: Final = frozenset({Statut.A_FAIRE, Statut.EN_COURS, Statut.EN_ATTENTE})
 
 
 class Priorite(StrEnum):
@@ -148,3 +157,17 @@ ICONE_PANNEAU: Final = "mdi:view-column"
 # Dossier frontend/ de l'intégration, servi sans authentification (code seul).
 URL_STATIQUE: Final = "/kanban_familial_static"
 FICHIER_PANNEAU: Final = "kanban-familial-panel.js"
+
+# Entités (lot P2-a). Un seul appareil « Kanban » (même titre que le panneau)
+# regroupe les listes todo, les capteurs et le calendrier.
+PLATEFORMES: Final = (Platform.CALENDAR, Platform.SENSOR, Platform.TODO)
+ID_APPAREIL: Final = "kanban"
+NOM_APPAREIL: Final = TITRE_PANNEAU
+# todo.kanban_<projet>, sensor.kanban_<membre>_<clé>, calendar.kanban_echeances
+PREFIXE_ENTITE: Final = "kanban"
+CLES_CAPTEURS: Final = ("a_faire", "en_cours", "en_retard", "fait_semaine")
+# Nombre de titres donnés en attribut d'un capteur.
+TITRES_MAX: Final = 5
+# Durée d'un événement du calendrier pour une échéance avec une heure : un
+# événement de durée nulle ne passerait jamais à l'état « on ».
+DUREE_ECHEANCE: Final = timedelta(minutes=30)

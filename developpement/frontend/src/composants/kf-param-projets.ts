@@ -3,7 +3,8 @@ import { live } from "lit/directives/live.js";
 import { styleMap } from "lit/directives/style-map.js";
 import type { Nature, Projet } from "../api/types.ts";
 import { definir } from "../definir.ts";
-import { differenceObjet, ouvertsDuProjet, PALETTE } from "../etat/parametres.ts";
+import type { EtatEntite } from "../etat/parametres.ts";
+import { differenceObjet, entiteTodoDuProjet, ouvertsDuProjet, PALETTE } from "../etat/parametres.ts";
 import { textes } from "../textes.ts";
 import { couleurSure } from "../theme.ts";
 import type { Contexte } from "./contexte.ts";
@@ -23,6 +24,7 @@ const CHAMPS = ["nom", "icone", "couleur", "nature_par_defaut", "archive"] as co
 export class KfParamProjets extends ElementLeger {
   static override properties = {
     ctx: { attribute: false },
+    etats: { attribute: false },
     _edition: { state: true },
     _form: { state: true },
     _erreurs: { state: true },
@@ -35,6 +37,8 @@ export class KfParamProjets extends ElementLeger {
   };
 
   declare ctx: Contexte;
+  /** P2-a : hass.states, pour afficher l'entité todo de chaque projet. */
+  declare etats: Readonly<Record<string, EtatEntite>> | null;
   declare _edition: string | null;
   declare _form: FormProjet | null;
   declare _erreurs: Record<string, string>;
@@ -48,6 +52,7 @@ export class KfParamProjets extends ElementLeger {
 
   constructor() {
     super();
+    this.etats = null;
     this._edition = null;
     this._form = null;
     this._erreurs = {};
@@ -259,6 +264,14 @@ export class KfParamProjets extends ElementLeger {
     </form>`;
   }
 
+  /** P2-a : entité todo du projet (trouvée par son attribut projet_id). */
+  private _entite(projetId: string) {
+    const id = entiteTodoDuProjet(this.etats, projetId);
+    return id
+      ? html`<span class="entite-todo mono" title=${textes.parametres.projets.entite(id)}>${id}</span>`
+      : nothing;
+  }
+
   override render() {
     const t = textes.parametres.projets;
     const { etat } = this.ctx;
@@ -278,6 +291,7 @@ export class KfParamProjets extends ElementLeger {
               >${p.nom}<span class="detail-param">${t.ouverts(ouvertsDuProjet(etat, p.id))}</span>
               ${p.archive ? html`<span class="mention">${t.archive}</span>` : nothing}</span
             >
+            ${this._entite(p.id)}
             <span class="nature-ligne"><span class="etiquette-filtre">${t.natureParDefaut}</span>${this._natures(p)}</span>
             <button
               type="button"

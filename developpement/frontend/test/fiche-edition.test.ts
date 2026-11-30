@@ -1,7 +1,7 @@
 // CA19, CA20, CA25, CA27, CA28 : fiche en édition par un parent.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Ticket } from "../src/api/types.ts";
-import { ENFANT_1, instantane, MOI_ADMIN, MOI_ENFANT, PARENT_A, ticket } from "./outils/donnees.ts";
+import { ENFANT_1, ENFANT_2, groupes, instantane, membres, MOI_ADMIN, MOI_ENFANT, PARENT_A, ticket } from "./outils/donnees.ts";
 import { enregistrer, fiche, radio, saisir, tableauGlobal } from "./outils/fiche.ts";
 import { PERTE_CONNEXION } from "./outils/fausse-connexion.ts";
 import { bouton, carte, nettoyer, stabiliser, texte } from "./outils/monter.ts";
@@ -214,6 +214,40 @@ describe("fiche : édition", () => {
     expect(texte(f.querySelector(".bandeau.erreur"))).toContain("Ce ticket n'est plus sur le tableau.");
     expect(f.querySelector("button.enregistrer")).toBeNull();
     expect(bouton(f, "Fermer")).toBeDefined();
+  });
+});
+
+describe("fiche : membres et groupes archivés (P2-a, CA25)", () => {
+  it("un archivé n'est pas proposé ; déjà assigné : affiché, retirable, pas réajoutable", async () => {
+    const liste = membres().map((m) => (m.id === ENFANT_2 ? { ...m, archive: true } : m));
+    const g = [...groupes(liste.filter((m) => !m.archive)), { id: "grands", nom: "Les grands", regle_auto: null, membres: [], archive: true }];
+    const assigne = ticket({ id: "assigne", titre: "Ranger", assignes: [ENFANT_2], groupe: "grands" });
+    const libre = ticket({ id: "libre", titre: "Libre" });
+    const monte = await tableauGlobal(instantane({ membres: liste, groupes: g, tickets: [assigne, libre] }));
+    const ouvrir = async (id: string) => {
+      (carte(monte.racine, id) as HTMLElement).dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      await stabiliser(monte.panneau);
+      return fiche(monte.racine);
+    };
+    let f = await ouvrir("libre");
+    expect(f.querySelector(`[data-membre="${ENFANT_2}"]`)).toBeNull();
+    expect(f.querySelector('[data-groupe="grands"]')).toBeNull();
+    (monte.racine.querySelector("kf-fiche button.fermer") as HTMLButtonElement | null)?.click();
+    await stabiliser(monte.panneau);
+    nettoyer();
+
+    const autre = await tableauGlobal(instantane({ membres: liste, groupes: g, tickets: [assigne] }));
+    (carte(autre.racine, "assigne") as HTMLElement).dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await stabiliser(autre.panneau);
+    f = fiche(autre.racine);
+    const puce = f.querySelector(`[data-membre="${ENFANT_2}"]`) as HTMLButtonElement;
+    expect(texte(puce)).toContain("Enfant 2 (archivé)");
+    expect(puce.getAttribute("aria-pressed")).toBe("true");
+    expect(texte(f.querySelector('[data-groupe="grands"]'))).toBe("Les grands (archivé)");
+    puce.click();
+    await stabiliser(autre.panneau);
+    // Retiré : il disparaît des choix, on ne peut pas le réajouter.
+    expect(f.querySelector(`[data-membre="${ENFANT_2}"]`)).toBeNull();
   });
 });
 

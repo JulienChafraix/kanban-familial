@@ -37,8 +37,8 @@ describe("vue de départ", () => {
     const renomme = depuisInstantane(
       instantane({
         groupes: [
-          { id: "parents", nom: "Parents", regle_auto: "parent", membres: [PARENT_A] },
-          { id: "petits", nom: "Les petits", regle_auto: "enfant", membres: [ENFANT_1] },
+          { id: "parents", nom: "Parents", regle_auto: "parent", membres: [PARENT_A], archive: false },
+          { id: "petits", nom: "Les petits", regle_auto: "enfant", membres: [ENFANT_1], archive: false },
         ],
       }),
     );

@@ -30,6 +30,8 @@ from custom_components.kanban_familial.exceptions import (
 from custom_components.kanban_familial.manager import KanbanManager
 from custom_components.kanban_familial.models import Membre
 
+from .common import NB_ECOUTEURS_INTERNES
+
 INSTANT = datetime(2026, 11, 28, 9, 0, tzinfo=UTC)
 ORIGINE = Origine(utilisateur_id="u-test", membre_id="parent_a")
 
@@ -268,6 +270,16 @@ ECRITURES: dict[str, Any] = {
     "async_modifier_reglages": lambda m, o: m.async_modifier_reglages(
         boite_a_idees=False, origine=ORIGINE
     ),
+    # P2-a : archivage des membres, des groupes et de plusieurs tickets.
+    "async_archiver_membre": lambda m, o: m.async_archiver_membre(
+        o["membre_libre"], origine=ORIGINE
+    ),
+    "async_archiver_groupe": lambda m, o: m.async_archiver_groupe(
+        o["groupe_libre"], origine=ORIGINE
+    ),
+    "async_archiver_tickets": lambda m, o: m.async_archiver_tickets(
+        [o["ticket"], o["ticket_groupe"]], origine=ORIGINE
+    ),
 }
 
 
@@ -392,10 +404,10 @@ async def test_retrait_et_fermeture(
     fins: list[str] = []
     retirer = manager.ecouter(recues.append)
     manager.ecouter(recues.append, lambda: fins.append("b"))
-    assert manager.nb_ecouteurs == 2
+    assert manager.nb_ecouteurs == NB_ECOUTEURS_INTERNES + 2
     retirer()
     retirer()
-    assert manager.nb_ecouteurs == 1
+    assert manager.nb_ecouteurs == NB_ECOUTEURS_INTERNES + 1
     await manager.async_creer_ticket("Ranger", "maison")
     assert len(recues) == 1
 

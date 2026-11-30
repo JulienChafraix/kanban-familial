@@ -11,7 +11,7 @@ import pytest
 
 from custom_components.kanban_familial.const import OPTION_ECRANS_PARTAGES
 
-from .common import DOMAIN, MockConfigEntry, MockUser
+from .common import DOMAIN, NB_ECOUTEURS_INTERNES, MockConfigEntry, MockUser
 from .conftest import Kanban
 
 
@@ -68,7 +68,7 @@ async def test_enregistrement_sans_rechargement(
         invite.id,
     ]
     assert kanban.manager is manager
-    assert manager.nb_ecouteurs == 1
+    assert manager.nb_ecouteurs == NB_ECOUTEURS_INTERNES + 1
 
     # Même connexion, sans réabonnement : la commande suivante en tient compte.
     assert (await client.ok("tableau"))["moi"]["profil"] == "ecran"

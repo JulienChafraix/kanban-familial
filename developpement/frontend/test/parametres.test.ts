@@ -159,7 +159,7 @@ describe("Paramètres : membres (CA31)", () => {
     const s = section(racine, "membres");
     (s.querySelector('[data-membre="enfant_2"] button') as HTMLButtonElement).click();
     await stabiliser(panneau);
-    expect(texte(s)).toContain("A un historique : ne peut pas être supprimé.");
+    expect(texte(s)).toContain("A un historique : archivez-le plutôt.");
     bouton(s.querySelector(".formulaire-param") as HTMLElement, "Supprimer")?.click();
     await stabiliser(panneau);
     expect(texte(s.querySelector("[role=alertdialog]"))).toContain("Supprimer Enfant 2 ?");
@@ -169,7 +169,9 @@ describe("Paramètres : membres (CA31)", () => {
     connexion.rejeter({ code: "conflict", message: "Impossible de supprimer Enfant 2 : il apparaît dans 1 ticket(s)." });
     await stabiliser(panneau);
     expect(texte(s.querySelector(".bandeau.erreur"))).toContain("Impossible de supprimer Enfant 2");
-    expect(texte(s.querySelector(".bandeau.erreur"))).toContain("Son historique reste.");
+    // P2-a : le refus propose « Archiver ».
+    expect(texte(s.querySelector(".bandeau.erreur"))).toContain("son historique reste");
+    expect(s.querySelector(".bandeau.erreur button.proposer-archiver")).not.toBeNull();
   });
 
   it("sans hass.states : champ texte person.<nom>, erreur du serveur au champ", async () => {
@@ -223,7 +225,7 @@ describe("Paramètres : groupes (CA32) et projets (CA33)", () => {
 
   it("groupe libre utilisé : refus affiché dans la page", async () => {
     const etat = instantane({ tickets: [ticket({ groupe: "courses" })] });
-    const groupesAvecLibre = [...etat.groupes, { id: "courses", nom: "Courses", regle_auto: null, membres: [PARENT_A] }];
+    const groupesAvecLibre = [...etat.groupes, { id: "courses", nom: "Courses", regle_auto: null, membres: [PARENT_A], archive: false }];
     const { panneau, racine, connexion } = await parametres({ instantane: { ...etat, groupes: groupesAvecLibre } });
     const s = section(racine, "groupes");
     (s.querySelector('[data-groupe="courses"] button') as HTMLButtonElement).click();
@@ -234,7 +236,7 @@ describe("Paramètres : groupes (CA32) et projets (CA33)", () => {
     await stabiliser(panneau);
     connexion.rejeter({ code: "conflict", message: "Impossible de supprimer le groupe Courses : 1 ticket(s)." });
     await stabiliser(panneau);
-    expect(texte(s.querySelector(".bandeau.erreur"))).toContain("Réassignez ses tickets, ou renommez le groupe.");
+    expect(texte(s.querySelector(".bandeau.erreur"))).toContain("Réassignez ses tickets, ou archivez le groupe.");
   });
 
   it("projets : « Tâches par défaut » sur la ligne, formulaire, refus « Archivez-le plutôt »", async () => {

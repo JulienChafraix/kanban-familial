@@ -16,7 +16,7 @@ export class KfQuiEsTu extends ElementLeger {
   surChoisir: (membreId: string) => void = () => undefined;
 
   override render() {
-    const enfants = [...this.etat.membres.values()].filter((m) => m.role === "enfant");
+    const enfants = [...this.etat.membres.values()].filter((m) => m.role === "enfant" && !m.archive);
     if (enfants.length === 0) {
       return html`<div class="bandeau alerte" role="status">${textes.ecran.aucunEnfant}</div>`;
     }

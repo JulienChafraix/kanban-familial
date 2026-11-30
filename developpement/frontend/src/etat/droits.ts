@@ -74,7 +74,8 @@ export function peutPrendre(a: Acteur, t: Ticket, etat: EtatTableau): boolean {
     return false;
   }
   const groupe = etat.groupes.get(t.groupe);
-  if (!groupe || !groupe.membres.includes(a.membreId)) return false;
+  // P2-a : un groupe archivé ne se prend plus (le serveur refuse, CL14).
+  if (!groupe || groupe.archive || !groupe.membres.includes(a.membreId)) return false;
   if (t.statut === "en_cours" && limiteActeurAtteinte(a, etat)) return false;
   return true;
 }

@@ -36,6 +36,26 @@ export function erreursFormulaire(erreur: unknown, connus: readonly string[]): E
   return { champs, global: Object.keys(champs).length ? null : message };
 }
 
+/** P2-a : nombre de titres cités dans un refus d'archivage. */
+export const TITRES_REFUS_MAX = 5;
+
+/**
+ * P2-a : tickets ouverts à réassigner, sous le message d'un refus
+ * d'archivage (calculés côté panneau ; le serveur reste juge).
+ */
+export function listeTicketsOuverts(titres: readonly string[] | null) {
+  if (!titres?.length) return nothing;
+  const t = textes.parametres;
+  const reste = titres.length - TITRES_REFUS_MAX;
+  return html`<div class="liste-ouverts">
+    <span>${t.ouvertsAReassigner}</span>
+    <ul>
+      ${titres.slice(0, TITRES_REFUS_MAX).map((titre) => html`<li>${titre}</li>`)}
+      ${reste > 0 ? html`<li class="mention">${t.etAutres(reste)}</li>` : nothing}
+    </ul>
+  </div>`;
+}
+
 /** Message d'erreur sous un champ (id pour aria-describedby). */
 export function erreurChamp(id: string, message: string | undefined) {
   return message ? html`<span class="erreur-champ" id=${id}>${message}</span>` : nothing;

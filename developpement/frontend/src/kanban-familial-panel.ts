@@ -73,6 +73,7 @@ import {
   ouvrirVue,
   StockageVues,
   verifierNouvelleVue,
+  vueVisible,
 } from "./etat/vues-enregistrees.ts";
 import type { Bandeau, Vue } from "./etat/vues.ts";
 import {
@@ -880,7 +881,9 @@ export class KanbanFamilialPanel extends LitElement {
       ? html`<div class="bandeau erreur" role="status">${textes.bandeaux.protocole}</div>`
       : nothing}
     ${acteur.profil === "lecteur"
-      ? html`<div class="bandeau" role="status">${textes.bandeaux.lectureSeule}</div>`
+      ? html`<div class="bandeau" role="status">
+          ${etat.moi.membre_archive ? textes.bandeaux.lectureSeuleArchive : textes.bandeaux.lectureSeule}
+        </div>`
       : nothing}
     ${this._bandeau === "sans_membre" && acteur.profil === "parent" && !acteur.membreId
       ? html`<div class="bandeau" role="status">${textes.bandeaux.sansMembre}</div>`
@@ -968,7 +971,7 @@ export class KanbanFamilialPanel extends LitElement {
       : nothing}
     ${this._menuVues
       ? html`<kf-menu-vues
-          .vues=${this._vuesEnregistrees}
+          .vues=${this._vuesEnregistrees.filter((v) => vueVisible(v, ctx.etat))}
           .surEnregistrer=${(nom: string) => this._enregistrerVue(nom)}
           .surOuvrir=${(id: string) => this._ouvrirVueEnregistree(id)}
           .surEpingler=${(id: string) => this._epinglerVue(id)}
@@ -1008,7 +1011,7 @@ export class KanbanFamilialPanel extends LitElement {
     const acteur = ctx.acteur;
     const ecran = etat.moi.profil === "ecran";
     const enfant = this._enfant ? (etat.membres.get(this._enfant) ?? null) : null;
-    const sansEnfant = ecran && ![...etat.membres.values()].some((m) => m.role === "enfant");
+    const sansEnfant = ecran && ![...etat.membres.values()].some((m) => m.role === "enfant" && !m.archive);
     const selecteur = ecran && !this._enfant && !sansEnfant;
     const vue = sansEnfant && !this._enfant ? vueGlobale() : (this._vue ?? vueGlobale());
     const parametres = this._ecran === "parametres" && peutAdministrer(etat.moi);
@@ -1016,7 +1019,7 @@ export class KanbanFamilialPanel extends LitElement {
       <kf-entete
         .ctx=${ctx}
         .vue=${selecteur || parametres ? null : vue}
-        .epinglees=${this._vuesEnregistrees.filter((v) => v.epinglee)}
+        .epinglees=${this._vuesEnregistrees.filter((v) => v.epinglee && vueVisible(v, etat))}
         .courante=${this._courante}
         .etatClient=${this._etatClient}
         .etroit=${etroit}
@@ -1042,6 +1045,7 @@ export class KanbanFamilialPanel extends LitElement {
               .utilisateurs=${this._utilisateurs}
               .erreurComptes=${this._erreurComptes}
               .personnes=${personnesHA(this._hass?.states)}
+              .etats=${this._hass?.states ?? null}
               .appel=${(nom: string, champs?: Record<string, unknown>) => this._exigerClient().appel(nom, champs)}
               .lireComptes=${() => this._chargerUtilisateurs()}
               .ouvrir=${this.ouvrirParametres}

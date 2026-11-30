@@ -168,6 +168,16 @@ describe("écran partagé", () => {
     rappels.at(-1)?.();
     expect(retour).toHaveBeenCalledTimes(2);
   });
+
+  it("EcranPartage : l'enfant choisi archivé (P2-a) ramène au sélecteur", () => {
+    const retour = vi.fn();
+    const e = new EcranPartage(retour, { setTimeout: () => 0, clearTimeout: () => undefined });
+    e.choisir(ENFANT_1);
+    const liste = membres().map((m) => (m.id === ENFANT_1 ? { ...m, archive: true } : m));
+    e.verifier(depuisInstantane(instantane({ membres: liste })));
+    expect(retour).toHaveBeenCalledOnce();
+    expect(e.enfantChoisi).toBeNull();
+  });
 });
 
 describe("écran partagé : détachement et messages (relecture, tour 1)", () => {
