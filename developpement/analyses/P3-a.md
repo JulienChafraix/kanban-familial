@@ -982,6 +982,23 @@ Les autres choix de ce document (calendrier, notification « À votre tour », l
 
 ---
 
+## 13 bis. Décisions de la relecture (tour 1)
+
+Constats du relecteur, corrigés sur la branche. Elles complètent 3.3, 3.7.1, 3.9 et 3.10 ; en cas d'écart, cette section prévaut.
+
+- **Recalcul de la carte ouverte (3.7.1).** « Le rythme change » veut dire que la RRULE (forme canonique) ou la base change vraiment ; une RRULE renvoyée à l'identique ne compte pas.
+  - Rythme inchangé (« qui » seul, par exemple) : ni la date de la carte ni `debut` ne changent ; seuls ses assignés (si elle est en À faire et non prise) et son heure (si celle du modèle change) suivent. Exemple : toutes les 2 semaines le lundi, début le 23/11, carte ouverte le 7/12 ; le mercredi 2/12, on change « qui » en cochant la case : la carte reste au 7/12 et la suivante tombe le 21/12.
+  - Rythme changé : la nouvelle date est la première date non passée de la nouvelle règle **à partir du plus tard d'aujourd'hui et du lendemain de la carte précédente** (son échéance). Une occurrence déjà faite en avance n'est pas reprise : lundi et jeudi, la carte du lundi 30/11 finie le dimanche 29/11, la règle passée le même dimanche à « lundi et mercredi » donne le mercredi 2/12, pas le lundi 30/11. `debut` et `derniere_date` prennent la nouvelle date (un `debut` saisi reste).
+  - Sans recalcul effectif (règle arrêtée, pas de carte ouverte), `debut` ne change pas.
+- **Dates saisies bornées (3.2, 3.9).** `debut` et `fin.date` se saisissent d'un an avant aujourd'hui à 5 ans après (`RECURRENCE_SAISIE_PASSE_ANS`, `RECURRENCE_SAISIE_FUTUR_ANS`), à la création, à la modification et dans l'aperçu. Hors bornes : `invalid_format`, champ `debut` ou `fin.date`, message « choisissez un début entre le JJ/MM/AAAA et le JJ/MM/AAAA ». Seule une date **saisie** est contrôlée : un début recalé par l'intégration, ou la date d'une règle ancienne renvoyée telle quelle, reste permis. Cela couvre aussi l'an 9979 et plus (l'horizon de 20 ans dépassait l'an 9999 : `unknown_error`).
+- **Calcul des dates (3.3).** Le `dtstart` de la RRULE est recalé juste avant la date cherchée, d'un nombre entier de périodes (N jours, 7 × N jours, ou N mois depuis le 1er du mois ; le jour de la semaine ou du mois déduit du début est donné explicitement). Les dates sont les mêmes, et une règle ancienne déjà stockée reste rapide (auparavant, `after` parcourait toutes les dates depuis le début : 7 s par appel pour un début en l'an 1).
+- **Fiche, carte passée en Fait avec une règle modifiée (3.10.2 c).** L'ordre s'inverse : `recurrence/modifier` d'abord (sans `recalculer_carte_ouverte`), puis `ticket/modifier`. Sinon le passage en Fait générait la suivante avec l'ancienne règle et changeait la version de la règle (faux « modifiée ailleurs »). Une règle enregistrée n'est pas renvoyée au nouvel essai.
+- **« Prochaine » (3.10.4).** « Prochaine » et « Dernière fois » ne s'affichent que sur la carte ouverte (`apercu.carte_ouverte`), dans l'aperçu comme dans l'historique de la fiche.
+- **Rendre récurrent (3.10.2 b).** « Répéter » est désactivé, avec l'aide, si la colonne choisie dans la fiche est Fait (ou Idées) : le ticket n'est plus enregistré avant le refus de la règle.
+- **Paramètres (3.10.5).** « Reprendre » d'une règle terminée reste (c'est le seul accès à la reprise une fois la fin changée), accompagné de l'aide « Fin atteinte : changez d'abord la fin dans la fiche d'une de ses cartes. »
+
+---
+
 ## 14. Sources
 
 **`dateutil`** (version 2.9.0.post0 du venv de référence)
