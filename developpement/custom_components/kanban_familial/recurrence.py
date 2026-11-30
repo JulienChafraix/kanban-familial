@@ -220,17 +220,25 @@ def _premiere_rrule_non_passee(
     return None if instant is None else instant.date()
 
 
-def premiere_date(regle: RegleRecurrence, maintenant: datetime) -> date | None:
+def premiere_date(
+    regle: RegleRecurrence, maintenant: datetime, *, depuis: date | None = None
+) -> date | None:
     """Date de la carte n° 1 (création de la règle, ou règle jamais générée).
 
     - ``dates_fixes`` : la première date de la RRULE au plus tôt
-      ``max(debut, aujourd'hui)`` qui n'est pas passée ;
-    - ``apres_fin`` : ``max(debut, aujourd'hui)``, ou le lendemain si l'heure
-      est dépassée.
+      ``max(debut, aujourd'hui, depuis)`` qui n'est pas passée ; la phase
+      reste celle de ``debut`` (toutes les 2 semaines : les semaines de
+      ``debut``), même quand ``depuis`` est plus tard ;
+    - ``apres_fin`` : ``max(debut, aujourd'hui, depuis)``, ou le lendemain si
+      l'heure est dépassée.
 
-    None : aucune date dans l'horizon de 20 ans (cas théorique).
+    ``depuis`` sert au recalcul de la carte ouverte avec un début saisi
+    (3.7.1, relecture P3-a, tour 2). None : aucune date dans l'horizon de
+    20 ans (cas théorique).
     """
     depart = max(regle.debut, maintenant.date())
+    if depuis is not None:
+        depart = max(depart, depuis)
     if regle.base == BaseRecurrence.DATES_FIXES:
         return _premiere_rrule_non_passee(regle, depart, True, maintenant)
     if est_passee(depart, regle.modele.heure, maintenant):

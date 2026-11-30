@@ -144,6 +144,11 @@ _CHAMPS_RECURRENCE = frozenset(
     {"regle", "debut", "base", "qui", "fin", "modele", "active"}
 )
 _CHAMPS_REGLAGES = frozenset(REGLAGES_PAR_DEFAUT)
+# Recalcul de la carte ouverte refusé (relecture P3-a, tour 2, M-3).
+_CARTE_APRES_FIN = (
+    "La carte ouverte tomberait après la fin de la répétition : décochez "
+    "« Recalculer aussi la carte ouverte » ou changez la fin."
+)
 
 
 def _verifier_champs(changements: Mapping[str, Any], permis: frozenset[str]) -> None:
@@ -2181,7 +2186,10 @@ class KanbanManager:
           tard d'aujourd'hui et du lendemain de la carte précédente (une
           occurrence déjà faite en avance n'est pas reprise) ; son heure
           devient celle du modèle. ``derniere_date`` et ``debut`` prennent
-          la nouvelle date (un ``debut`` saisi reste) ;
+          la nouvelle date. Un ``debut`` saisi reste, et la date est cherchée
+          dans **sa** phase (toutes les 2 semaines : ses semaines). Une date
+          après la fin (« le … ») est refusée (``ConflitEtat``), sans rien
+          écrire ;
         - sinon (« qui » seul, par exemple), ni sa date ni ``debut`` ne
           changent : la phase de la règle est gardée. Seule son heure suit
           celle du modèle, si elle a changé (``heure_changee``).
@@ -2198,10 +2206,20 @@ class KanbanManager:
             if precedente is not None:
                 depart = max(depart, precedente + timedelta(days=1))
             if debut_saisi:
-                depart = max(depart, regle.debut)
-            jour = moteur.premiere_date(dataclasses.replace(regle, debut=depart), local)
+                # La phase reste celle du début saisi (relecture, tour 2).
+                jour = moteur.premiere_date(regle, local, depuis=depart)
+            else:
+                jour = moteur.premiere_date(
+                    dataclasses.replace(regle, debut=depart), local
+                )
             if jour is None:
                 return regle, None
+            if (
+                regle.fin.type == TypeFin.LE
+                and regle.fin.date is not None
+                and jour > regle.fin.date
+            ):
+                raise ConflitEtat(_CARTE_APRES_FIN)
             champs["echeance"] = Echeance(date=jour, heure=regle.modele.heure)
         elif heure_changee and carte.echeance is not None:
             champs["echeance"] = Echeance(
@@ -2224,10 +2242,7 @@ class KanbanManager:
         regle = dataclasses.replace(regle, dernier_membre=membre)
         if jour is not None:
             regle = dataclasses.replace(regle, derniere_date=jour)
-            if not debut_saisi and (
-                regle.fin.type != TypeFin.LE
-                or (regle.fin.date is not None and regle.fin.date >= jour)
-            ):
+            if not debut_saisi:
                 regle = dataclasses.replace(regle, debut=jour)
         if all(getattr(carte, cle) == valeur for cle, valeur in champs.items()):
             return regle, None

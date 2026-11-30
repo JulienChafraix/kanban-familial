@@ -756,7 +756,11 @@ async def test_recalculer_heure_seule(gestion: KanbanManager) -> None:
 async def test_recalculer_sur_regle_arretee_ne_change_pas_le_debut(
     gestion: KanbanManager,
 ) -> None:
-    """Relecture P3-a : sans recalcul effectif (règle arrêtée), le début reste."""
+    """Relecture P3-a : règle arrêtée, le recalcul est sans effet.
+
+    Le début ne prend pas la date du jour ; seule la règle de phase de
+    3.7.1 s'applique (tour 2, M-4).
+    """
     regle = await creer_regle(gestion, debut="2026-11-26")
     (carte,) = cartes(gestion, regle.id)
     await gestion.async_activer_recurrence(regle.id, False)
@@ -789,6 +793,70 @@ async def test_recalculer_sur_regle_arretee_debut_ancien(
         recalculer_carte_ouverte=True,
     )
     assert regle.debut == date(2026, 11, 26)
+
+
+async def test_recalculer_avec_debut_saisi_garde_sa_phase(
+    gestion: KanbanManager, paris: FrozenDateTimeFactory
+) -> None:
+    """Relecture P3-a, tour 2 (M-1) : la date recalculée est une date de la règle.
+
+    Toutes les 2 semaines le lundi, début le 23/11, carte ouverte le 7/12.
+    Le mercredi 2/12, la règle passe au jeudi, début saisi le jeudi 26/11,
+    avec le recalcul : la carte va au jeudi 10/12 (26/11 plus 2 semaines),
+    pas au jeudi 3/12 (hors de la règle). La suivante tombe le 24/12.
+    """
+    paris.move_to("2026-11-23T10:00:00+01:00")
+    regle = await creer_regle(
+        gestion, regle="FREQ=WEEKLY;INTERVAL=2;BYDAY=MO", debut="2026-11-23"
+    )
+    await _faire(gestion, cartes(gestion, regle.id)[0].id)
+    ouverte = cartes(gestion, regle.id)[1]
+    assert _echeance(ouverte)[0] == date(2026, 12, 7)
+    paris.move_to("2026-12-02T10:00:00+01:00")
+    regle = await gestion.async_modifier_recurrence(
+        regle.id,
+        regle="FREQ=WEEKLY;INTERVAL=2;BYDAY=TH",
+        debut="2026-11-26",
+        recalculer_carte_ouverte=True,
+    )
+    assert _echeance(gestion.ticket(ouverte.id)) == (date(2026, 12, 10), time(20, 0))
+    assert (regle.debut, regle.derniere_date) == (
+        date(2026, 11, 26),
+        date(2026, 12, 10),
+    )
+    await _faire(gestion, ouverte.id)
+    assert _echeance(cartes(gestion, regle.id)[2])[0] == date(2026, 12, 24)
+
+
+async def test_recalculer_apres_la_fin_est_refuse(gestion: KanbanManager) -> None:
+    """Relecture P3-a, tour 2 (M-3) : la carte ouverte ne passe pas après la fin.
+
+    Fin « le 1/12 », carte ouverte le lundi 30/11 ; la règle passe au
+    vendredi avec le recalcul : la carte tomberait le 4/12, la modification
+    est refusée et rien n'est écrit. Sans le recalcul, elle passe.
+    """
+    regle = await creer_regle(gestion, fin={"type": "le", "date": "2026-12-01"})
+    (carte,) = cartes(gestion, regle.id)
+    recues = _ecouter(gestion)
+    avant = gestion._serialiser()
+    with pytest.raises(ConflitEtat) as erreur:
+        await gestion.async_modifier_recurrence(
+            regle.id,
+            regle="FREQ=WEEKLY;BYDAY=FR",
+            recalculer_carte_ouverte=True,
+            version_attendue=1,
+        )
+    assert str(erreur.value) == (
+        "La carte ouverte tomberait après la fin de la répétition : décochez "
+        "« Recalculer aussi la carte ouverte » ou changez la fin."
+    )
+    assert gestion._serialiser() == avant
+    assert recues == []
+    regle = await gestion.async_modifier_recurrence(
+        regle.id, regle="FREQ=WEEKLY;BYDAY=FR", version_attendue=1
+    )
+    assert gestion.ticket(carte.id) == carte
+    assert regle.version == 2
 
 
 async def test_meme_regle_renvoyee_ne_recale_pas_la_phase(

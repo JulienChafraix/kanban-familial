@@ -365,6 +365,120 @@ async def test_reprendre_fin_atteinte(kanban_poubelles: Kanban) -> None:
     }
 
 
+@pytest.mark.parametrize("retrait", ["archiver", "supprimer"])
+async def test_reprendre_une_regle_terminee_sans_carte_au_tableau(
+    kanban_poubelles: Kanban, retrait: str
+) -> None:
+    """Relecture P3-a, tour 2 (I-1) : la reprise depuis les Paramètres.
+
+    Règle terminée (« 1 fois », carte faite), dont la dernière carte a
+    quitté le tableau (archivée ou supprimée). ``recurrence/modifier`` (la
+    fin seule, avec la version), puis ``recurrence/activer`` : la carte
+    suivante est créée, n° 2, le jeudi 3/12, au tour d'Enfant 2. Une fin
+    encore atteinte est refusée sans rien écrire.
+    """
+    parent = await kanban_poubelles.client("parent_admin")
+    manager = kanban_poubelles.manager
+    regle = (
+        await parent.ok(
+            "recurrence/modifier",
+            **kanban_poubelles.regle_cible("poubelles"),
+            fin={"type": "apres", "nombre": 1},
+        )
+    )["recurrence"]
+    await parent.ok(
+        "ticket/deplacer", **kanban_poubelles.cible("carte_1"), statut="fait"
+    )
+    carte = manager.ticket(kanban_poubelles.tickets["carte_1"])
+    if retrait == "archiver":
+        await parent.ok("ticket/archiver", ticket_id=carte.id, version=carte.version)
+    else:
+        await parent.ok("ticket/supprimer", ticket_id=carte.id, version=carte.version)
+    regle = manager.recurrence(regle["id"])
+    assert (regle.active, regle.terminee_le is not None) == (False, True)
+    assert manager.carte_ouverte(regle) is None
+    assert cartes(manager, regle.id) == (
+        [] if retrait == "supprimer" else [manager.ticket(carte.id)]
+    )
+
+    # Fin encore atteinte (le jeudi 3/12 est après le 2/12) : refus.
+    modifiee = (
+        await parent.ok(
+            "recurrence/modifier",
+            recurrence_id=regle.id,
+            version=regle.version,
+            fin={"type": "le", "date": "2026-12-02"},
+        )
+    )["recurrence"]
+    avant = manager._serialiser()
+    erreur = await parent.erreur(
+        "recurrence/activer",
+        recurrence_id=regle.id,
+        version=modifiee["version"],
+        active=True,
+    )
+    assert erreur["code"] == "conflict"
+    assert manager._serialiser() == avant
+
+    modifiee = (
+        await parent.ok(
+            "recurrence/modifier",
+            recurrence_id=regle.id,
+            version=modifiee["version"],
+            fin={"type": "apres", "nombre": 3},
+        )
+    )["recurrence"]
+    assert (modifiee["active"], modifiee["fin"]) == (
+        False,
+        {"type": "apres", "date": None, "nombre": 3},
+    )
+    resultat = await parent.ok(
+        "recurrence/activer",
+        recurrence_id=regle.id,
+        version=modifiee["version"],
+        active=True,
+    )
+    reprise, ticket = resultat["recurrence"], resultat["ticket"]
+    assert (reprise["active"], reprise["terminee_le"]) == (True, None)
+    assert (reprise["derniere_occurrence"], reprise["dernier_membre"]) == (
+        2,
+        "enfant_2",
+    )
+    assert (ticket["occurrence"], ticket["assignes"], ticket["statut"]) == (
+        2,
+        ["enfant_2"],
+        "a_faire",
+    )
+    assert ticket["echeance"] == {"date": "2026-12-03", "heure": "20:00"}
+    assert ticket["recurrence_id"] == regle.id
+
+
+async def test_modifier_recalcul_apres_la_fin_refuse(kanban_poubelles: Kanban) -> None:
+    """Relecture P3-a, tour 2 (M-3) : conflict, message clair, rien d'écrit."""
+    parent = await kanban_poubelles.client("parent_admin")
+    regle = (
+        await parent.ok(
+            "recurrence/modifier",
+            **kanban_poubelles.regle_cible("poubelles"),
+            fin={"type": "le", "date": "2026-12-01"},
+        )
+    )["recurrence"]
+    avant = kanban_poubelles.manager._serialiser()
+    erreur = await parent.erreur(
+        "recurrence/modifier",
+        recurrence_id=regle["id"],
+        version=regle["version"],
+        regle="FREQ=WEEKLY;BYDAY=FR",
+        recalculer_carte_ouverte=True,
+    )
+    assert erreur == {
+        "code": "conflict",
+        "message": "La carte ouverte tomberait après la fin de la répétition : "
+        "décochez « Recalculer aussi la carte ouverte » ou changez la fin.",
+    }
+    assert kanban_poubelles.manager._serialiser() == avant
+
+
 async def test_supprimer(kanban_poubelles: Kanban) -> None:
     """CA17, CL9 : null ; les cartes sont détachées."""
     parent = await kanban_poubelles.client("parent_admin")
