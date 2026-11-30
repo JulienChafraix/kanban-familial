@@ -25,6 +25,18 @@ Ce sont des **œuvres originales**, dessinées pour le projet Kanban familial, p
 
 Les fichiers de `conception/maquettes/avatars/` ne sont pas modifiés : ils restent la source des huit premiers dans le canevas des maquettes.
 
+## Icône de l'intégration
+
+L'icône de marque (lot P4, analyse `../analyses/P4.md`, section 3.3.4) montre un tableau à trois colonnes (Idées, En cours, Fait) et une étoile, aux couleurs du panneau. C'est une **œuvre originale**, dessinée pour le projet Kanban familial, publiée sous la **licence MIT du dépôt**. Elle ne reprend ni les images de la marque Home Assistant ni aucune ressource tierce.
+
+| Fichier | Contenu | Auteur | Date | Commit d'origine | Licence |
+|---|---|---|---|---|---|
+| `src/marque/icone.svg` | Source vectorielle (256 × 256), non importée par le bundle | dessinée pour le projet Kanban familial (lot P4) | 30/11/2026 | commit « P4 étape 3 : paquet » | MIT (dépôt) |
+| `../custom_components/kanban_familial/brand/icon.png` | PNG 256 × 256, fond transparent, rastérisé depuis le SVG (Edge sans interface) | idem | 30/11/2026 | idem | MIT (dépôt) |
+| `../custom_components/kanban_familial/brand/icon@2x.png` | PNG 512 × 512, fond transparent | idem | 30/11/2026 | idem | MIT (dépôt) |
+
+Les deux PNG sont recopiés à l'identique dans la vitrine HACS, `custom_components/kanban_familial/brand/` à la racine du dépôt (vérifié par `tests/test_vitrine_hacs.py`).
+
 ## Règle pour toute illustration future
 
 Toute nouvelle illustration du panneau (avatar, picto dessiné, image) est :
