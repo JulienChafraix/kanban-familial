@@ -165,6 +165,23 @@ automation:
 
 **Non vérifié sans instance de HA** (carte l06) : l'installation avec l'exigence `python-dateutil>=2.8.2` sur HA OS, la carte récurrente dans l'app Companion et sur la tablette, la notification « À votre tour » sur un vrai téléphone.
 
+**Lot P3-b** (version 0.8.0, stockage 1.7) : le mode enfants, la boîte à idées, les étoiles et les avatars kawaii. Voir `analyses/P3-b.md`.
+
+| Fichier | Rôle |
+|---|---|
+| `etoiles.py` | Module pur : étoile due (coup de main fini par un enfant actif, hors envie, étoiles actives), rapprochement avant et après chaque écriture d'un ticket avec un **crédit par paire (ticket, enfant)** (une étoile n'est gagnée qu'une fois ; un retrait ne descend jamais sous zéro ni n'entame le réservé), total de la semaine (lundi 0 h, heure de HA, sans corrections ni envies) |
+| `storage.py`, `models.py` | Store 1.7 : journal `mouvements_etoiles` en ajout seul (les comptes ne sont pas stockés : ils sont recalculés), `Ticket.envie`, `Membre.avatar_kawaii` (champ à part, catalogue de 12 contrôlé à l'écriture), réglages `etoiles_actives` et `prix_envie` (1 à 20). Aucune étoile rétroactive |
+| `manager.py` | Gains et retraits dans la même écriture et la même publication que le geste ; envie : réservation à la proposition, débit quand elle quitte Idées (par toute voie, nature gardée obligatoire), remboursement à l'écart, à l'archivage ou à la suppression ; correction d'un solde par un parent, avec motif |
+| `droits.py`, `websocket.py` | 36 commandes, protocole 1 : `envie/proposer` (un enfant), `etoiles/corriger` (parents), `etoiles/journal` (lecture) ; erreur `etoiles_insuffisantes` avec la clé `manque` ; clé `etoiles` de l'instantané et collection `etoiles` des événements, filtrées (tablette et parents : tous les enfants ; enfant lié : le sien ; lecteur : aucun) ; boîte à idées fermée : ni idée ni envie pour un enfant, la tablette ou Assist |
+| `notifications.py`, `sensor.py` | « Envie à valider » (type `idee`) et « (+1 étoile) » dans « Tâche finie » ; capteur `sensor.kanban_<enfant>_etoiles_semaine` par enfant actif |
+| `frontend/` | Mode enfants (allumé par écran : automatique sur la tablette, pour le groupe Enfants ou des enfants seuls ; appui maintenu 2 s pour l'éteindre sur la tablette), tableau des enfants, « J'ai une idée » par pictos, « Mes étoiles » et envies, « Idées à valider », avatars kawaii, options et carte « Tirelires » des Paramètres. Voir `frontend/README.md` |
+
+**Comportements à confirmer** (questions Q1 à Q4 de l'analyse, replis appliqués) : boîte à idées fermée, ni idée ni envie pour les enfants, la tablette et Assist (la création directe reste) ; sur la tablette, le mode enfants s'éteint par un appui maintenu de 2 secondes ; une envie déjà débitée puis écartée n'est pas remboursée (un parent corrige le solde) ; quatre envies suggérées fixes et « Une autre envie » libre.
+
+**Retour arrière en 0.7.0** : le stockage 1.6 relit un fichier 1.7 et perd à sa prochaine écriture le journal des étoiles, l'état des envies et les avatars kawaii. Au retour en 0.8.0, les tirelires repartent de 0 et les envies redeviennent des idées ordinaires (risque R1 de l'analyse). Faire une sauvegarde de HA avant une mise à jour.
+
+**Non vérifié sans instance de HA** (carte l06) : le mode enfants sur la vraie tablette de 10 pouces (cibles, lisibilité, performance) et dans l'app Companion, la notification « Envie à valider » et « (+1 étoile) » sur un vrai téléphone, le capteur `etoiles_semaine` dans un tableau de bord réel.
+
 **Ne pas réserver le panneau aux administrateurs.** Depuis peu, un administrateur peut changer « réservé aux administrateurs » d'un panneau dans l'interface de HA. Pour le Kanban, cela le ferait disparaître de la tablette et des parents non administrateurs.
 
 ## Lancer les tests

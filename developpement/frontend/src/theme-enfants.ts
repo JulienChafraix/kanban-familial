@@ -18,6 +18,7 @@ export const stylesEnfants = css`
     --kf-jaune: color-mix(in srgb, #f7c234 18%, var(--kf-surface));
     --kf-jaune-bord: color-mix(in srgb, #e0b43a 45%, var(--kf-surface));
   }
+  :host([data-mode-enfants]),
   .mode-enfants {
     background: color-mix(in srgb, var(--kf-primaire) 6%, var(--kf-fond));
     font-size: 16px;
@@ -53,8 +54,37 @@ export const stylesEnfants = css`
     font-weight: 800;
     letter-spacing: -0.01em;
   }
+  .etroit .entete.entete-enfants {
+    flex-wrap: wrap;
+  }
+  /* Téléphone, en-tête habituel : l'interrupteur et « À valider » sans libellé visible. */
+  .etroit .entete:not(.entete-enfants) .libelle-court {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .etroit .entete:not(.entete-enfants) {
+    flex-wrap: wrap;
+  }
+  .etroit .entete:not(.entete-enfants) .interrupteur-enfants {
+    order: 20;
+    flex: none;
+    padding: 0 6px;
+  }
+  .etroit .entete:not(.entete-enfants) .a-valider-entete {
+    order: 21;
+    flex: none;
+    padding: 0 10px;
+  }
   .etroit .entete-enfants h1 {
+    flex: 1 1 160px;
     font-size: 20px;
+  }
+  .etroit .entete-enfants .qui {
+    font-size: 15px;
   }
   .interrupteur-enfants {
     position: relative;
@@ -1094,7 +1124,10 @@ export const stylesEnfants = css`
     font-weight: 800;
   }
 
-  /* Paramètres : prix d'une envie et tirelires */
+  /* Paramètres : prix d'une envie et tirelires (carte placée après les options) */
+  kf-param-etoiles {
+    order: 5;
+  }
   .prix-envie-param {
     display: flex;
     flex-wrap: wrap;

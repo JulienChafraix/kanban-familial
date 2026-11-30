@@ -1,6 +1,6 @@
 # frontend/ : le panneau « Kanban »
 
-Le panneau de la barre latérale de Home Assistant, en TypeScript et Lit 3 (lot P1-c, voir `../analyses/P1-c.md`). Le lot P1-d y ajoute la fiche ticket, le picto et la nature des tickets, et l'écran Paramètres (voir `../analyses/P1-d.md`). Le lot P2-a y ajoute l'archivage des membres et des groupes (bouton « Archiver », carte « Archivés », archivés retirés de tous les choix) et l'entité `todo.kanban_…` de chaque projet dans les Paramètres (voir `../analyses/P2-a.md`). Le lot P2-b y ajoute la carte « Notifications aux parents » des Paramètres, l'ouverture d'un ticket par le lien d'une notification (`/kanban-familial/ticket/<id>`), la mise en évidence d'une relance échue et la mention « Créé par une automatisation » (voir `../analyses/P2-b.md`). Le lot P3-a y ajoute les tâches récurrentes : la section « Répéter » de la fiche (fréquence, base, jours, qui et ordre de la rotation, fin, résumé en clair et 3 prochaines dates lues au serveur), la fiche d'une carte récurrente (bloc « Cette carte », arrêter et reprendre la répétition), le picto « Ticket récurrent » sur la carte, la ligne « carte n° N · Prochaine » de l'aperçu et la carte « Tâches récurrentes » des Paramètres (voir `../analyses/P3-a.md`).
+Le panneau de la barre latérale de Home Assistant, en TypeScript et Lit 3 (lot P1-c, voir `../analyses/P1-c.md`). Le lot P1-d y ajoute la fiche ticket, le picto et la nature des tickets, et l'écran Paramètres (voir `../analyses/P1-d.md`). Le lot P2-a y ajoute l'archivage des membres et des groupes (bouton « Archiver », carte « Archivés », archivés retirés de tous les choix) et l'entité `todo.kanban_…` de chaque projet dans les Paramètres (voir `../analyses/P2-a.md`). Le lot P2-b y ajoute la carte « Notifications aux parents » des Paramètres, l'ouverture d'un ticket par le lien d'une notification (`/kanban-familial/ticket/<id>`), la mise en évidence d'une relance échue et la mention « Créé par une automatisation » (voir `../analyses/P2-b.md`). Le lot P3-a y ajoute les tâches récurrentes : la section « Répéter » de la fiche (fréquence, base, jours, qui et ordre de la rotation, fin, résumé en clair et 3 prochaines dates lues au serveur), la fiche d'une carte récurrente (bloc « Cette carte », arrêter et reprendre la répétition), le picto « Ticket récurrent » sur la carte, la ligne « carte n° N · Prochaine » de l'aperçu et la carte « Tâches récurrentes » des Paramètres (voir `../analyses/P3-a.md`). Le lot P3-b y ajoute le mode enfants (tableau des enfants : couloirs, gros boutons, « Qui veut s'en occuper ? » et « C'est moi » par avatar, limite d'en-cours, félicitation, sélecteur « Qui es-tu ? » habillé ; allumé ou éteint par écran), les étoiles (tirelire, « Mes étoiles », envies), « J'ai une idée » par pictos, l'écran « Idées à valider » des parents, les avatars kawaii et, dans les Paramètres, les options des étoiles et la carte « Tirelires » (voir `../analyses/P3-b.md`). L'origine et la licence des illustrations sont dans `CREDITS.md`.
 
 Le bundle construit, un module ES unique, est **commité** dans `../custom_components/kanban_familial/frontend/kanban-familial-panel.js` : l'intégration s'installe telle quelle. La CI vérifie qu'il est identique à celui qu'elle construit (job `frontend`).
 
@@ -40,7 +40,7 @@ Si `package-lock.json` doit être régénéré, le faire depuis un dossier propr
 
 ## Page de démonstration
 
-`npm run demo` sert la page sur **http://localhost:5173/demo/** (port fixe, local seulement). Elle monte le panneau avec un faux `hass` (personnes `person.*` comprises) et un faux serveur (`demo/faux-serveur.ts`) qui applique l'essentiel des règles de P1-b, P1-d et P2-a : versions, droits d'un enfant, limite d'en-cours, motif obligatoire, natures, refus des suppressions, comptes HA et écrans partagés, archivage des membres et des groupes, et, depuis P2-b, les téléphones des parents et le message de test (le premier réussit, le suivant échoue sur un téléphone). Depuis P3-a, il répond aux cinq commandes `recurrence/*` et génère les cartes, avec un moteur **simplifié** propre à la démonstration (`demo/recurrence-demo.ts`) ; les données comptent « Sortir les poubelles » (lundi et jeudi à 20 h, à tour de rôle, carte n° 15, déjà faite 14 fois), « Changer les draps » (2 semaines après avoir été finie, tous ensemble), une règle arrêtée et une règle terminée. Le faux `hass` contient aussi les listes `todo.kanban_*` (attribut `projet_id`), et les données comptent un membre et un groupe libre archivés. Les onglets ouverts se synchronisent (BroadcastChannel), comme plusieurs écrans. Les données d'exemple (`demo/donnees-demo.ts`) reprennent la famille fictive des maquettes ; ce sont les seuls endroits du code où figurent ces prénoms.
+`npm run demo` sert la page sur **http://localhost:5173/demo/** (port fixe, local seulement). Elle monte le panneau avec un faux `hass` (personnes `person.*` comprises) et un faux serveur (`demo/faux-serveur.ts`) qui applique l'essentiel des règles de P1-b, P1-d et P2-a : versions, droits d'un enfant, limite d'en-cours, motif obligatoire, natures, refus des suppressions, comptes HA et écrans partagés, archivage des membres et des groupes, et, depuis P2-b, les téléphones des parents et le message de test (le premier réussit, le suivant échoue sur un téléphone). Depuis P3-a, il répond aux cinq commandes `recurrence/*` et génère les cartes, avec un moteur **simplifié** propre à la démonstration (`demo/recurrence-demo.ts`) ; les données comptent « Sortir les poubelles » (lundi et jeudi à 20 h, à tour de rôle, carte n° 15, déjà faite 14 fois), « Changer les draps » (2 semaines après avoir été finie, tous ensemble), une règle arrêtée et une règle terminée. Le faux `hass` contient aussi les listes `todo.kanban_*` (attribut `projet_id`), et les données comptent un membre et un groupe libre archivés. Depuis P3-b, il répond à `envie/proposer`, `etoiles/corriger`, `etoiles/journal` et `ticket/assigner`, et tient les comptes et le journal des étoiles avec un moteur **simplifié** propre à la démonstration (`demo/etoiles-demo.ts`) ; les données comptent les tickets de la maquette VueEnfants, une envie en attente et des avatars kawaii. Dans la console, `mesurerCibles()` liste les cibles du mode enfants de moins de 48 px. Les onglets ouverts se synchronisent (BroadcastChannel), comme plusieurs écrans. Les données d'exemple (`demo/donnees-demo.ts`) reprennent la famille fictive des maquettes ; ce sont les seuls endroits du code où figurent ces prénoms.
 
 Paramètres d'URL :
 
@@ -59,6 +59,13 @@ Paramètres d'URL :
 | `statut` | P1-d : colonne préremplie de `fiche=nouveau` (`idee`, `a_faire`…) |
 | `ecran` | P1-d : `parametres` |
 | `narrow` | `1` ou `0` pour forcer la disposition ; sinon téléphone si la largeur est d'au plus 870 px, comme HA |
+| `mode` | P3-b : `auto`, `allume`, `eteint` (mode enfants mémorisé pour cet écran, comme dans le panneau ; sans ce paramètre, le choix mémorisé est gardé) |
+| `ouvrir` (P3-b) | `idee` (« J'ai une idée »), `envie` (« Une autre envie »), `etoiles` (« Mes étoiles »), `a-valider` (« Idées à valider ») ; avec `ecran=parametres` : `tirelires`, `tirelire:<id>` (correction et historique ouverts), `options` |
+| `etape` | P3-b : `2` (avec `ouvrir=idee` : une tuile choisie) |
+| `limite` | P3-b : `atteinte` (le premier enfant atteint sa limite d'en-cours ; « En pause » repliée) |
+| `felicitation` | P3-b : `1` (bulle « Bravo ! +1 étoile » dans le couloir de l'enfant choisi) |
+| `prix` | P3-b : prix d'une envie au départ (1 à 20) |
+| `defiler` (P3-b) | `couloirs`, `tirelires`, `avatars` |
 
 Exemples (captures de l'analyse, section 11) :
 
@@ -134,6 +141,27 @@ Captures du lot P3-a (analyse, section 9), dans `captures/P3-a/`. Les captures d
 | 6 | Paramètres : « Tâches récurrentes » (active, arrêtée, terminée) | 1280 × 800 | `/demo/?profil=parent&ecran=parametres&ouvrir=recurrences` |
 | 7 | Paramètres : reprendre une règle terminée, éditeur de la nouvelle fin | 1280 × 800 | `/demo/?profil=parent&ecran=parametres&ouvrir=reprise:piano` |
 
+Captures du lot P3-b (analyse, section 10), dans `captures/P3-b/` ; `<enfant>` est l'identifiant du premier enfant de `demo/donnees-demo.ts`. Les captures de bureau viennent d'Edge sans interface, sur une fenêtre de 1280 × 3200 recadrée à 1280 × 800 (la fenêtre sans interface ne fait pas défiler la page avant la capture) ; celles du téléphone, du panneau Navigateur à 390 × 844 (double densité) :
+
+| # | Écran | Taille | URL |
+|---|---|---|---|
+| 1 | Tablette : « Qui es-tu ? » plein écran, grands avatars kawaii | 1280 × 800 | `/demo/?profil=ecran&mode=auto` |
+| 2 | Tablette : tableau des enfants, enfant choisi (sélecteur compact, tirelire, « Qui veut s'en occuper ? ») | 1280 × 800 | `/demo/?profil=ecran&enfant=<enfant>&mode=auto` |
+| 2b | Tablette : couloirs, « En pause » dépliée | 1280 × 800 | la même, recadrée sur les couloirs |
+| 3 | Tablette : « En pause » repliée, « Finis d'abord une tâche » à la limite | 1280 × 800 | `/demo/?profil=ecran&enfant=<enfant>&mode=auto&limite=atteinte` |
+| 4 | Tablette : « Bravo ! +1 étoile », sans animation (`--force-prefers-reduced-motion`) | 1280 × 800 | `/demo/?profil=ecran&enfant=<enfant>&mode=auto&felicitation=1` |
+| 5 | « J'ai une idée », étape 1 (grille des pictos) | 1280 × 800 | `/demo/?profil=ecran&enfant=<enfant>&mode=auto&ouvrir=idee` |
+| 6 | « J'ai une idée », étape 2 (aperçu, « J'envoie ») | 1280 × 800 | `/demo/?profil=ecran&enfant=<enfant>&mode=auto&ouvrir=idee&etape=2` |
+| 7 | « Mes étoiles » : envies, l'une demandée, les autres hors de portée (étoiles grises) | 1280 × 800 | `/demo/?profil=ecran&enfant=<enfant>&mode=auto&ouvrir=etoiles&prix=10` |
+| 8 | Paramètres : grille des 12 avatars kawaii | 1280 × 800 | `/demo/?ecran=parametres&ouvrir=membre:<enfant>&mode=auto` |
+| 9 | Paramètres : options (boîte à idées, étoiles, prix d'une envie) | 1280 × 800 | `/demo/?ecran=parametres&ouvrir=tirelire:<enfant>&mode=auto` |
+| 9b | Paramètres : carte « Tirelires », correction et historique | 1280 × 800 | la même, recadrée sur la carte |
+| 10 | Téléphone d'un parent : « Idées à valider » (deux idées, une envie) | 390 × 844 | `/demo/?ouvrir=a-valider&narrow=1&mode=auto` |
+| 11 | Téléphone de la tablette : haut du tableau des enfants | 390 × 844 | `/demo/?profil=ecran&enfant=<enfant>&mode=auto&narrow=1` |
+| 11b | Téléphone : un couloir à la fois, colonnes empilées | 390 × 844 | la même, défilée jusqu'au couloir |
+
+Cibles mesurées avec `mesurerCibles()` : tableau des enfants (tablette, 31 cibles), « Mes étoiles », « J'ai une idée » (étapes 1 et 2), téléphone : aucune sous 48 × 48 px.
+
 Sans `<ha-icon>`, les icônes mdi s'affichent par leur nom en petit texte (ou pas du tout pour l'icône de projet d'une carte) ; les émojis dépendent de la police du navigateur.
 
 ## Organisation
@@ -141,8 +169,10 @@ Sans `<ha-icon>`, les icônes mdi s'affichent par leur nom en petit texte (ou pa
 | Dossier | Contenu |
 |---|---|
 | `src/api/` | Types de l'API WebSocket, client (abonnement, reconnexion, commandes), traduction des erreurs |
-| `src/etat/` | Logique pure : réducteurs de l'état, droits, vues, ordre, temps, écran partagé, vues enregistrées, déplacements optimistes ; P1-d : brouillon de la fiche (`fiche.ts`), picto, markdown, étoile, Paramètres ; P3-a : formulaire « Répéter » (`recurrence.ts` : RRULE, résumé en clair, validation, champs envoyés) |
-| `src/donnees/` | P1-d : grille d'émojis (`pictos.ts`) et icônes mdi avec leurs mots-clés français (`icones-mdi.ts`) |
+| `src/etat/` | Logique pure : réducteurs de l'état, droits, vues, ordre, temps, écran partagé, vues enregistrées, déplacements optimistes ; P1-d : brouillon de la fiche (`fiche.ts`), picto, markdown, étoile, Paramètres ; P3-a : formulaire « Répéter » (`recurrence.ts` : RRULE, résumé en clair, validation, champs envoyés) ; P3-b : mode enfants (`mode-enfants.ts` : allumage, couloirs, boutons, « C'est moi »), étoiles (`etoiles.ts` : semaine, manque, visibilité, journal en clair) |
+| `src/donnees/` | P1-d : grille d'émojis (`pictos.ts`) et icônes mdi avec leurs mots-clés français (`icones-mdi.ts`) ; P3-b : avatars kawaii (`avatars.ts`), tuiles de « J'ai une idée » (`idees.ts`), envies suggérées (`envies.ts`) |
+| `src/avatars/` | P3-b : les 12 avatars kawaii (SVG, voir `CREDITS.md`) |
+| `src/theme.ts`, `src/theme-enfants.ts` | Styles du panneau ; P3-b : mode enfants (cibles de 48 px, `prefers-reduced-motion`) |
 | `src/glisser/` | Glisser-déposer : machine d'états, calcul de la cible, contrôleur Pointer Events |
 | `src/composants/` | Composants `kf-*` (rendus dans la racine d'ombre du panneau) |
 | `src/kanban-familial-panel.ts` | Élément racine enregistré par l'intégration |
@@ -151,7 +181,7 @@ Sans `<ha-icon>`, les icônes mdi s'affichent par leur nom en petit texte (ou pa
 
 ## Licences
 
-Seul Lit est embarqué dans le bundle (le lot P1-d n'ajoute aucune dépendance : le markdown et la recherche d'icônes sont écrits ici) ; son avis BSD-3-Clause est reproduit dans `../custom_components/kanban_familial/frontend/LICENCES-TIERS.txt`. Les autres paquets ne servent qu'à construire et tester. Licences vérifiées avec `npm view <paquet> license` le 28/11/2026 :
+Seul Lit est embarqué dans le bundle (le lot P1-d n'ajoute aucune dépendance : le markdown et la recherche d'icônes sont écrits ici ; les avatars kawaii du lot P3-b sont des œuvres originales du projet, sous la licence MIT du dépôt, tracées dans `CREDITS.md`) ; son avis BSD-3-Clause est reproduit dans `../custom_components/kanban_familial/frontend/LICENCES-TIERS.txt`. Les autres paquets ne servent qu'à construire et tester. Licences vérifiées avec `npm view <paquet> license` le 28/11/2026 :
 
 | Paquet | Version | Licence | Dans le bundle |
 |---|---|---|---|

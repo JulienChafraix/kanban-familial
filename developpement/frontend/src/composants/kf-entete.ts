@@ -176,7 +176,7 @@ export class KfEntete extends ElementLeger {
     >
       <span class="glissiere" aria-hidden="true"><span></span></span>
       <span class="anneau-maintien" aria-hidden="true"></span>
-      ${textes.enfants.mode}
+      <span class="libelle-court">${textes.enfants.mode}</span>
       ${maintenu ? html`<span class="visuellement-cache">${textes.enfants.maintenir}</span>` : nothing}
     </button>`;
   }
@@ -184,8 +184,14 @@ export class KfEntete extends ElementLeger {
   private _boutonsP1d() {
     const actif = this.ctx?.actif ?? false;
     return html`${this._interrupteur()}${this.aValider > 0
-      ? html`<button type="button" class="bouton a-valider-entete" @click=${() => this.surAValider()}>
-          ${textes.enfants.aValider.bouton}<span class="nombre-a-valider">${this.aValider}</span>
+      ? html`<button
+          type="button"
+          class="bouton a-valider-entete"
+          aria-label=${textes.enfants.aValider.boutonNombre(this.aValider)}
+          @click=${() => this.surAValider()}
+        >
+          <span class="libelle-court">${textes.enfants.aValider.bouton}</span
+          ><span class="nombre-a-valider" aria-hidden="true">${this.aValider}</span>
         </button>`
       : nothing}${this.creation
       ? html`<button

@@ -932,6 +932,12 @@ export class KanbanFamilialPanel extends LitElement {
   // ------------------------------------------------------------------
   // P2-b : lien d'une notification (/kanban-familial/ticket/<id>)
 
+  /** P3-b : le fond du mode enfants couvre tout le panneau (hôte compris). */
+  protected override updated(changes: PropertyValues<this>): void {
+    super.updated(changes);
+    this.toggleAttribute("data-mode-enfants", this.renderRoot.querySelector(".panneau.mode-enfants") !== null);
+  }
+
   protected override willUpdate(changes: PropertyValues<this>): void {
     super.willUpdate(changes);
     if (changes.has("route") || changes.has("_etat")) this._traiterLien();
