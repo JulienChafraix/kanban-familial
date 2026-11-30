@@ -18,7 +18,7 @@ Un tableau Kanban pour toute la famille, dans Home Assistant : les tâches du qu
 |---|---|
 | ![La carte murale sur la tablette : les tâches de l'enfant choisi](docs/guide/images/01-02-tablette-carte.webp) | <img src="docs/guide/images/01-03-telephone-mes-taches.webp" width="260" alt="Le téléphone d'un parent : la colonne En cours, avec les onglets des colonnes"> |
 
-Les prénoms des captures sont ceux d'une famille fictive. Les données restent dans votre Home Assistant : l'intégration ne contacte aucun service extérieur.
+Les prénoms des captures sont ceux d'une famille fictive. Les données restent dans votre Home Assistant : l'intégration ne contacte aucun service extérieur, sauf pour les notifications, envoyées par l'application Companion.
 
 ## Prérequis
 
@@ -47,7 +47,7 @@ Ne copiez pas le dossier `custom_components/` qui est à la racine de ce dépôt
 ## Configuration
 
 1. **Ajoutez l'intégration** : Paramètres › Appareils et services › **Ajouter une intégration** › « Kanban familial ». Une seule instance est possible. Le panneau **Kanban** apparaît dans la barre latérale.
-2. **Ouvrez les Paramètres du panneau** (bouton en haut à droite du Kanban) :
+2. **Ouvrez les Paramètres du panneau** (le bouton ⚙, à côté de « + Nouveau ticket ») :
    - ajoutez les membres : prénom, rôle (parent ou enfant), couleur, avatar ;
    - liez chaque parent à son compte Home Assistant et à sa personne (`person`) ;
    - créez ou renommez les projets (Quotidien, Maison, Vacances et École existent déjà), avec leur icône, leur couleur et leur nature par défaut (tâche obligatoire ou coup de main) ;
@@ -129,7 +129,7 @@ Une action lancée par une automatisation agit avec les droits d'un parent. **At
 3. Dans HACS : Kanban familial › ⋮ › **Supprimer** (ou effacez le dossier `config/custom_components/kanban_familial/`).
 4. Redémarrez Home Assistant.
 
-Les données restent dans `config/.storage/kanban_familial` : une nouvelle installation les retrouve. Pour les effacer, supprimez ce fichier (par l'éditeur de fichiers, Samba ou SSH), après avoir supprimé l'intégration.
+Les données restent dans `config/.storage/kanban_familial` : une nouvelle installation les retrouve. Les écrans partagés, eux, sont rangés dans les options de l'intégration et disparaissent avec elle : après une réinstallation, déclarez de nouveau la tablette ([guide utilisateur](docs/guide/guide-utilisateur.md), section 3.5). Pour effacer les données, supprimez ce fichier (par l'éditeur de fichiers, Samba ou SSH), après avoir supprimé l'intégration.
 
 ## Documentation
 

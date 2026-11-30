@@ -61,7 +61,7 @@ python outils/paquet.py construire --sortie dist/kanban_familial.zip
 python outils/paquet.py notes --version 1.0.0
 ```
 
-Les exemples de prénoms (la famille fictive des maquettes) ne sont permis que dans `frontend/demo/` et dans `e2e/`. `tests/test_donnees_neutres.py` les refuse dans le code de l'intégration, les tests et la documentation du panneau. Les vrais prénoms ne vont nulle part dans le dépôt.
+Les exemples de prénoms (la famille fictive des maquettes) ne sont permis que dans `frontend/demo/`, dans `e2e/` et dans `docs/guide/` (les guides et leurs captures). `tests/test_donnees_neutres.py` les refuse dans le code de l'intégration, les tests et la documentation du panneau. Les vrais prénoms ne vont nulle part dans le dépôt.
 
 ## Où en est le code
 
@@ -402,7 +402,7 @@ Un seuil se révise dans la PR qui l'explique.
   - `tests/fumee.spec.ts` : entités `todo`, `sensor` et `calendar`, carte murale dans un tableau de bord ;
   - le workflow vérifie enfin que le journal de HA ne contient aucune erreur de l'intégration.
 - **Diagnostic** : le rapport Playwright, les traces d'un échec, `docker logs` et `home-assistant.log` sont déposés en artefact (`e2e-<version>`), même en cas d'échec.
-- **Données** : la famille fictive des exemples, seulement dans `e2e/` (avec `frontend/demo/`, le seul endroit permis de ces prénoms). Les coordonnées de la configuration sont celles d'une place publique.
+- **Données** : la famille fictive des exemples, seulement dans `e2e/` (avec `frontend/demo/` et `docs/guide/`, les seuls endroits permis de ces prénoms). Les coordonnées de la configuration sont celles d'une place publique.
 
 En local, sans Docker, on peut seulement lancer Playwright contre une HA de test qu'on aurait soi-même (`HA_URL`), neuve (l'assistant de démarrage ne doit pas être passé), avec Edge à la place de Chromium (`PW_CANAL=msedge`) :
 

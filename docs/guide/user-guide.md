@@ -38,7 +38,7 @@ Kanban familial is a task board for the whole family, inside Home Assistant.
 > **Good to know**
 >
 > - The Kanban interface (the panel and the card) is **in French only**.
-> - Your data stays **in your Home Assistant**. The integration contacts no outside service.
+> - Your data stays **in your Home Assistant**. The integration contacts no outside service, except for notifications, sent through the Companion app.
 > - The first names in this guide (Claire, Marc, Léa, Tom, Inès) belong to a **fictional family**.
 
 ## 2. Installation
@@ -80,16 +80,16 @@ The integration can only be added once. A second attempt says it is already conf
 
 ## 3. First setup
 
-Everything is set in the panel's **Paramètres** (*Settings*): open the Kanban, then the Paramètres button at the top right. Only parents see it.
+Everything is set in the panel's **Paramètres** (*Settings*): open the Kanban, then the ⚙ button (**Paramètres**), next to **+ Nouveau ticket** (*New ticket*). Only parents see it.
 
-![The Kanban settings: members, groups, projects and options](images/03-01-parametres.webp)
+![The Kanban settings: recurring tasks, then members](images/03-01-parametres.webp)
 
 ### 3.1 Roles
 
 - **Parent**: manages everything. Creates, edits, approves and sets things up.
 - **Enfant** (*Child*): suggests ideas, takes the tasks of their groups and moves their own tickets.
 - **Écran partagé** (*Shared screen*): the wall tablet. It has a child's permissions and acts on behalf of the child who touched their avatar.
-- **Lecteur** (*Reader*): a Home Assistant account linked to no member. It sees the board but cannot change anything.
+- **Lecteur** (*Reader*): a non-administrator Home Assistant account linked to no member, or an account linked to an archived member. It sees the board but cannot change anything.
 
 ### 3.2 Members
 
@@ -110,7 +110,7 @@ A member who already has tickets cannot be deleted. Archive them instead (**Arch
 
 - **Parents**, **Enfants** (*Children*) and **Tout le monde** (*Everyone*) already exist. They fill themselves according to each member's role.
 - **+ Créer un groupe** (*Create a group*) adds a free group, for example “the older ones”.
-- A ticket handed to a group is “à prendre” (*up for grabs*): the first person who selects **C'est moi** (*That's me*) becomes its owner.
+- A ticket handed to a group is “à prendre” (*up for grabs*): the first person who selects **Je m'en occupe** (*I'll do it*), or **C'est moi !** (*That's me!*) on the tablet, becomes its owner (section 4.4).
 
 ### 3.4 Projects
 
@@ -127,7 +127,9 @@ Each project has its own Home Assistant list: `todo.kanban_<project>` (section 8
 1. Create a Home Assistant account for the tablet: Settings › People › **Add person**, with login allowed. This account must **not** be an administrator. Restrict its login to the local network: it is safer.
 2. In the Kanban settings, **Écrans partagés** (*Shared screens*) card: tick this account, then **Confirmer** (*Confirm*).
 
-![The confirmation: “Declare this account a shared screen? It will have a child's permissions”](images/03-04-ecran-partage.webp)
+In the screenshot, the account being declared is called “Invité” (*Guest*): it is only an example, tick your tablet's account.
+
+![The confirmation, for an example account called “Invité” (Guest): “Declare Invité a shared screen? It will have a child's permissions”](images/03-04-ecran-partage.webp)
 
 An administrator can do the same in Settings › Devices & services › Kanban familial › **Configure**.
 
@@ -154,10 +156,11 @@ Notifications to parents have their own card (section 8.4).
 
 At the top of the panel, the tabs switch views:
 
-- **Mes tâches** (*My tasks*): your tickets, and your groups' tickets that are up for grabs.
 - **Globale** (*Global*): the whole board.
 - **Par projet** (*By project*): one project, with a lane per person.
-- **Par personne** (*By person*): a group's tickets, a lane per member.
+- **Par personne** (*By person*): a group or chosen people, with a lane per member. The **Afficher** (*Show*) buttons choose who: **Mes tâches** (*My tasks*), a group or members.
+
+**Mes tâches** (*My tasks*) shows your tickets, and your groups' tickets that are up for grabs. On a large screen, it is the first **Afficher** button, in the By person view. On a phone, a list of views replaces the tabs, and **Mes tâches** is in it.
 
 Filters (projects, people, search) narrow the view. The **Vues** (*Views*) menu saves the current view under a name, to get it back in one tap. A pinned view shows up in the tabs.
 
@@ -216,7 +219,9 @@ Children's mode makes everything bigger: large buttons, pictos, avatars, little 
 - on the shared screen (the tablet);
 - on the view of the Enfants (*Children*) group, or of children only.
 
-On a parent's screen, the switch in the header turns it on or off. On the tablet, you must **hold it for 2 seconds** to turn it off, so a child does not do it by accident.
+In the panel, the **Mode enfants** (*Children's mode*) switch in the header turns it on or off. On the shared screen, you must **hold it for 2 seconds** to turn it off, so a child does not do it by accident. Each screen (browser, phone, tablet) remembers its own choice. A parent goes back to the automatic behaviour with **Revenir à l'automatique** (*Back to automatic*).
+
+The wall card has no switch: its `mode_enfants` option (`auto`, `oui` or `non`) decides (section 7.2).
 
 ### 5.2 The tablet and “Qui es-tu ?” (*Who are you?*)
 
@@ -291,6 +296,7 @@ A recurring card carries the “Tâche qui revient” (*Recurring task*) picto. 
 
 ![A recurring card's preview: “carte n° 1 · Prochaine” (card no. 1 · Next)](images/06-02-carte-recurrente.webp)
 
+- Deleting or archiving the open card creates the next one. To stop repeating the task, choose **Arrêter la répétition** (*Stop repeating*).
 - **Arrêter la répétition** (*Stop repeating*) keeps the open card. No further cards are created.
 - **Reprendre la répétition** (*Resume repeating*) creates a card again if there is none left.
 - The **Tâches récurrentes** (*Recurring tasks*) settings card lists every rule: active, stopped or finished.
@@ -326,6 +332,7 @@ There is no resource to declare: the integration loads the card by itself.
 | `disposition_enfants` (*children's layout*) | `un_enfant`, `couloirs` | `un_enfant` | On the tablet: one child at a time, or all children in lanes |
 | `taille` (*size*) | `confortable`, `compacte` | `confortable` | The density |
 | `retour_auto` (*auto return*) | 1 to 30 minutes | `2` | Without a touch, the card goes back to its view, and to “Qui es-tu ?” on the tablet |
+| `vue_enregistree` (*saved view*) | text (40 characters at most) | none | For information only: the name of the saved view whose settings the editor copied. The editor writes and clears it by itself; it does not change the display |
 
 IDs are the Kanban's own: `maison`, `quotidien`, `enfants`… They do not change when you rename things.
 
@@ -494,9 +501,11 @@ An action started by an automation acts **as the system**, with a parent's permi
 | Suggest a wish | no | yes | yes | no | no | no | no |
 | Adjust stars | yes | no | no | no | no | no | no |
 
-A Home Assistant administrator who is linked to no member has a parent's permissions. The integration checks every action: the panel hides what is not allowed, and the server refuses it anyway.
+The “Child (linked account)” column only applies to a child linked to an account before the interface stopped allowing it: today, only a parent is linked to an account. A child without an account acts through the tablet: see the “Tablet” column.
 
-![A refused action on the tablet: “Termine d'abord une tâche” (Finish a task first), the work-in-progress limit is reached](images/09-01-refus.webp)
+A Home Assistant administrator who is linked to no member has a parent's permissions. The integration checks every action: the panel hides what is not allowed, and the server refuses it anyway. In children's mode, the panel announces that refusal with a gentle message:
+
+![On the tablet, the server refuses a fourth In progress ticket, and the panel shows “Termine d'abord une tâche” (Finish a task first)](images/09-01-refus.webp)
 
 ### 9.2 Frequently asked questions
 
@@ -532,5 +541,5 @@ No. The panel and the card exist in French only. Home Assistant's own texts (add
 - **Logs**: Settings › System › Logs. Search for `kanban_familial`. For more detail, run the `logger.set_level` action with `custom_components.kanban_familial: debug`.
 - **Version**: Settings › Devices & services › Kanban familial. The [changelog](../../CHANGELOG.md) (in French) lists what changes.
 - **Backup and rollback**: the data lives in `config/.storage/kanban_familial`, included in every Home Assistant backup. Make a backup before each update. To go back to an earlier version: HACS › Kanban familial › ⋮ › **Redownload**, choose the version, restart. If things still go wrong, restore your backup (Settings › System › Backups). The [README](../../README.md#sauvegarde-retour-arrière-et-plan-b) (in French) gives the details.
-- **Uninstalling**: delete the integration (Settings › Devices & services › Kanban familial › ⋮ › **Delete**), remove the Kanban cards from your dashboards, remove it in HACS, then restart. The data stays in `config/.storage/kanban_familial`; a new installation finds it again. To erase it, delete that file. See the [README](../../README.md#désinstallation) (in French).
+- **Uninstalling**: delete the integration (Settings › Devices & services › Kanban familial › ⋮ › **Delete**), remove the Kanban cards from your dashboards, remove it in HACS, then restart. The data stays in `config/.storage/kanban_familial`; a new installation finds it again. Shared screens, however, are stored in the integration's options and disappear with it: declare the tablet again (section 3.5). To erase it, delete that file. See the [README](../../README.md#désinstallation) (in French).
 - **Reporting a problem**: open an [issue](https://github.com/JulienChafraix/kanban-familial/issues), without real first names or pictures of your home.

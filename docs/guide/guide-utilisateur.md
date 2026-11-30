@@ -36,7 +36,7 @@ Le Kanban familial est un tableau de tâches pour toute la famille, dans Home As
 > **Ce qu'il faut savoir**
 >
 > - L'interface du Kanban (le panneau et la carte) est **en français**.
-> - Les données restent **dans votre Home Assistant**. L'intégration ne contacte aucun service extérieur.
+> - Les données restent **dans votre Home Assistant**. L'intégration ne contacte aucun service extérieur, sauf pour les notifications, envoyées par l'application Companion.
 > - Les prénoms de ce guide (Claire, Marc, Léa, Tom, Inès) sont ceux d'une **famille fictive**.
 
 ## 2. L'installation
@@ -78,16 +78,16 @@ On ne peut ajouter l'intégration qu'une fois. Un second ajout affiche « Le Kan
 
 ## 3. La première configuration
 
-Tout se règle dans les **Paramètres** du panneau : ouvrez le Kanban, puis le bouton **Paramètres** en haut à droite. Seuls les parents les voient.
+Tout se règle dans les **Paramètres** du panneau : ouvrez le Kanban, puis le bouton ⚙ (**Paramètres**), à côté de **+ Nouveau ticket**. Seuls les parents les voient.
 
-![Les Paramètres du Kanban : membres, groupes, projets et options](images/03-01-parametres.webp)
+![Les Paramètres du Kanban : les tâches récurrentes, puis les membres](images/03-01-parametres.webp)
 
 ### 3.1 Les rôles
 
 - **Parent** : gère tout. Il crée, modifie, valide et règle.
 - **Enfant** : propose des idées, prend les tâches de ses groupes et déplace ses tickets.
 - **Écran partagé** : la tablette murale. Elle a les droits d'un enfant et agit au nom de l'enfant qui a touché son avatar.
-- **Lecteur** : un compte Home Assistant qui n'est lié à aucun membre. Il voit le tableau sans rien changer.
+- **Lecteur** : un compte Home Assistant non administrateur qui n'est lié à aucun membre, ou un compte lié à un membre archivé. Il voit le tableau sans rien changer.
 
 ### 3.2 Les membres
 
@@ -108,7 +108,7 @@ Un membre qui a déjà des tickets ne se supprime pas. Archivez-le : il dispara�
 
 - **Parents**, **Enfants** et **Tout le monde** existent déjà. Ils se remplissent seuls, selon le rôle de chacun.
 - **+ Créer un groupe** ajoute un groupe libre, par exemple « Les grands ».
-- Un ticket confié à un groupe est « à prendre » : le premier qui touche **C'est moi** en devient responsable.
+- Un ticket confié à un groupe est « à prendre » : le premier qui touche **Je m'en occupe** (ou **C'est moi !** sur la tablette) en devient responsable (section 4.4).
 
 ### 3.4 Les projets
 
@@ -125,7 +125,9 @@ Chaque projet a sa liste dans Home Assistant : `todo.kanban_<projet>` (section 8
 1. Créez un compte Home Assistant pour la tablette : Paramètres › Personnes › **Ajouter une personne**, avec la connexion autorisée. Ce compte ne doit **pas** être administrateur. Limitez sa connexion au réseau local : c'est plus sûr.
 2. Dans les Paramètres du Kanban, carte **Écrans partagés** : cochez ce compte, puis **Confirmer**.
 
-![La confirmation : « Déclarer ce compte écran partagé ? Il aura les droits d'un enfant »](images/03-04-ecran-partage.webp)
+Sur la capture, le compte déclaré s'appelle « Invité » : c'est un exemple, cochez le compte de votre tablette.
+
+![La confirmation, pour un compte d'exemple nommé « Invité » : « Déclarer Invité écran partagé ? Il aura les droits d'un enfant »](images/03-04-ecran-partage.webp)
 
 Un administrateur peut faire la même chose dans Paramètres › Appareils et services › Kanban familial › **Configurer**.
 
@@ -152,10 +154,11 @@ Les notifications aux parents ont leur propre carte (section 8.4).
 
 En haut du panneau, les onglets changent de vue :
 
-- **Mes tâches** : vos tickets, et ceux de vos groupes « à prendre ».
 - **Globale** : tout le tableau.
 - **Par projet** : un projet, avec un couloir par personne.
-- **Par personne** : les tickets d'un groupe, un couloir par membre.
+- **Par personne** : un groupe ou des personnes choisies, avec un couloir par membre. Les boutons **Afficher** choisissent qui : **Mes tâches**, un groupe ou des membres.
+
+**Mes tâches** montre vos tickets, et ceux de vos groupes « à prendre ». Sur grand écran, c'est le premier bouton d'**Afficher**, dans la vue Par personne. Sur un téléphone, une liste des vues remplace les onglets, et **Mes tâches** y figure.
 
 Les filtres (projets, personnes, recherche) affinent la vue. Le menu **Vues** enregistre la vue du moment sous un nom, pour la retrouver d'un geste. Une vue épinglée apparaît dans les onglets.
 
@@ -214,7 +217,9 @@ Le mode enfants agrandit tout : gros boutons, pictos, avatars, peu de texte. Il 
 - sur l'écran partagé (la tablette) ;
 - sur la vue du groupe Enfants, ou d'enfants seuls.
 
-Sur l'écran d'un parent, l'interrupteur de l'en-tête l'allume ou l'éteint. Sur la tablette, il faut **maintenir 2 secondes** pour l'éteindre : un enfant ne le fait pas par mégarde.
+Dans le panneau, l'interrupteur **Mode enfants** de l'en-tête l'allume ou l'éteint. Sur l'écran partagé, il faut le **maintenir 2 secondes** pour l'éteindre : un enfant ne le fait pas par mégarde. Chaque écran (navigateur, téléphone, tablette) mémorise son propre choix. Un parent revient au fonctionnement tout seul avec **Revenir à l'automatique**.
+
+La carte murale n'a pas d'interrupteur : son option `mode_enfants` (`auto`, `oui` ou `non`) décide (section 7.2).
 
 ### 5.2 La tablette et « Qui es-tu ? »
 
@@ -289,6 +294,7 @@ Une carte récurrente porte le picto « Tâche qui revient ». Son aperçu indiq
 
 ![L'aperçu d'une carte récurrente : « carte n° 1 · Prochaine »](images/06-02-carte-recurrente.webp)
 
+- Supprimer ou archiver la carte ouverte crée la suivante. Pour ne plus répéter la tâche, choisissez **Arrêter la répétition**.
 - **Arrêter la répétition** garde la carte ouverte. Les suivantes ne sont plus créées.
 - **Reprendre la répétition** recrée une carte s'il n'y en a plus.
 - La carte **Tâches récurrentes** des Paramètres liste toutes les règles, actives, arrêtées ou terminées.
@@ -324,6 +330,7 @@ Vous n'avez aucune ressource à déclarer : l'intégration charge la carte toute
 | `disposition_enfants` | `un_enfant`, `couloirs` | `un_enfant` | Sur la tablette : un enfant à la fois, ou tous les enfants en couloirs |
 | `taille` | `confortable`, `compacte` | `confortable` | La densité |
 | `retour_auto` | de 1 à 30 minutes | `2` | Sans contact, la carte revient à sa vue, et à « Qui es-tu ? » sur la tablette |
+| `vue_enregistree` | texte (40 caractères au plus) | aucun | Indicatif : le nom de la vue enregistrée dont l'éditeur a recopié les réglages. L'éditeur l'écrit et l'efface lui-même ; elle ne change pas l'affichage |
 
 Les identifiants sont ceux du Kanban : `maison`, `quotidien`, `enfants`… Ils ne changent pas quand on renomme.
 
@@ -393,7 +400,7 @@ Les listes s'appellent « Kanban Maison », « Kanban Quotidien »… Pour dire 
 | `kanban_familial.assign_ticket` | `ticket_id` (obligatoire), `assignes`, `groupe` | Change les responsables ou le groupe |
 | `kanban_familial.archive_done` | `jours`, `projet` | Archive les tickets faits depuis N jours |
 
-Projets, membres et groupes se désignent par leur identifiant ou par leur nom (`quotidien`, `enfants`).
+Projets, membres et groupes se désignent par leur identifiant ou par leur nom (`quotidien`, `enfants`). Les noms et les champs des actions sont traduits dans l'éditeur d'automatisations de Home Assistant.
 
 ### 8.3 Les événements
 
@@ -492,9 +499,11 @@ Une action lancée par une automatisation agit **en système**, avec les droits 
 | Proposer une envie | non | oui | oui | non | non | non | non |
 | Corriger les étoiles | oui | non | non | non | non | non | non |
 
-Un administrateur de Home Assistant qui n'est lié à aucun membre a les droits d'un parent. L'intégration vérifie chaque geste : le panneau cache ce qui n'est pas permis, et le serveur refuse de toute façon.
+La colonne « Enfant (compte lié) » ne vaut que pour un enfant lié à un compte avant que l'interface cesse de le permettre : aujourd'hui, seul un parent se lie à un compte. Un enfant sans compte agit par la tablette : voyez la colonne « Tablette ».
 
-![Un geste refusé sur la tablette : « Termine d'abord une tâche », la limite d'en-cours est atteinte](images/09-01-refus.webp)
+Un administrateur de Home Assistant qui n'est lié à aucun membre a les droits d'un parent. L'intégration vérifie chaque geste : le panneau cache ce qui n'est pas permis, et le serveur refuse de toute façon. En mode enfants, le panneau annonce ce refus par un message doux :
+
+![Sur la tablette, le serveur refuse un quatrième ticket En cours, et le panneau affiche « Termine d'abord une tâche »](images/09-01-refus.webp)
 
 ### 9.2 Questions fréquentes
 
@@ -530,5 +539,5 @@ Non. Le panneau et la carte n'existent qu'en français. Les textes de Home Assis
 - **Les journaux** : Paramètres › Système › Journaux. Cherchez `kanban_familial`. Pour plus de détails, lancez l'action `logger.set_level` avec `custom_components.kanban_familial: debug`.
 - **La version** : Paramètres › Appareils et services › Kanban familial. Le [journal des versions](../../CHANGELOG.md) dit ce qui change.
 - **Sauvegarde et retour arrière** : les données sont dans `config/.storage/kanban_familial`, compris dans toute sauvegarde de Home Assistant. Faites une sauvegarde avant chaque mise à jour. Pour revenir à une version précédente, voir le [README](../../README.md#sauvegarde-retour-arrière-et-plan-b).
-- **La désinstallation** : voir le [README](../../README.md#désinstallation). Les données restent après la suppression ; une réinstallation les retrouve.
+- **La désinstallation** : voir le [README](../../README.md#désinstallation). Les données restent après la suppression ; une réinstallation les retrouve. Les écrans partagés, eux, sont rangés dans les options de l'intégration et disparaissent avec elle : déclarez de nouveau la tablette (section 3.5).
 - **Signaler un problème** : ouvrez une [issue](https://github.com/JulienChafraix/kanban-familial/issues), sans prénom réel ni capture de votre maison.

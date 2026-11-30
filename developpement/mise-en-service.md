@@ -1,6 +1,6 @@
 # Mise en service du Kanban familial
 
-Ce guide accompagne l'installation du Kanban familial sur le Home Assistant de la maison, pas à pas. Il suppose une maison équipée comme celle du projet : Home Assistant OS avec HACS, deux parents qui ont un compte et un téléphone avec l'application Companion, des enfants sans compte, une tablette murale.
+Ce guide accompagne l'installation du Kanban familial sur le Home Assistant de la maison, pas à pas. Il suppose Home Assistant avec HACS, des parents qui ont un compte et un téléphone avec l'application Companion, des enfants sans compte, une tablette murale.
 
 Cochez chaque case au fur et à mesure. Le détail des écrans est dans le [guide utilisateur](../docs/guide/guide-utilisateur.md) : ce guide y renvoie plutôt que de le recopier.
 
@@ -11,7 +11,7 @@ Cochez chaque case au fur et à mesure. Le détail des écrans est dans le [guid
 - [ ] Le dépôt est public : HACS ne lit pas les dépôts privés.
 - [ ] La version 1.0.0 est publiée sur GitHub, avec `kanban_familial.zip` (voir [Publier une version](README.md#publier-une-version)).
 - [ ] Home Assistant est en **2026.11** ou plus récent (Paramètres › À propos).
-- [ ] Vous avez une heure devant vous, la tablette et les deux téléphones à portée de main.
+- [ ] Vous avez une heure devant vous, la tablette et les téléphones des parents à portée de main.
 
 ## 1. Faire une sauvegarde complète (carte l05)
 
@@ -26,7 +26,7 @@ Cette sauvegarde est le point de retour de la section 12.
 
 Une instance de test évite de découvrir un souci devant toute la famille.
 
-- [ ] Installez Home Assistant OS dans une machine virtuelle sur le PC (Hyper-V ou VirtualBox, avec l'image officielle).
+- [ ] Installez Home Assistant OS dans une machine virtuelle sur un ordinateur (Hyper-V ou VirtualBox, avec l'image officielle).
 - [ ] Partez d'une instance **neuve** de préférence. Une instance restaurée depuis la sauvegarde de la maison pilote les vrais appareils et envoie de vraies notifications : si vous la restaurez quand même, désactivez ses automatisations et ses intégrations d'appareils avant toute chose.
 - [ ] Refaites-y les sections 3 à 11, puis la recette (section 13), avant de passer à la maison.
 
@@ -58,7 +58,7 @@ Détail : guide utilisateur, section 2.
 
 ## 5. Saisir les membres
 
-- [ ] Ouvrez le Kanban, puis **Paramètres** (en haut à droite).
+- [ ] Ouvrez le Kanban, puis le bouton ⚙ (**Paramètres**), à côté de **+ Nouveau ticket**.
 - [ ] Ajoutez chaque membre avec **son vrai prénom**, son rôle (parent ou enfant), sa couleur et son avatar. Les avatars kawaii aident les enfants qui ne lisent pas encore.
 - [ ] Vérifiez que les groupes Parents, Enfants et Tout le monde se sont remplis.
 
@@ -73,7 +73,7 @@ Un parent n'a pas besoin d'être administrateur de Home Assistant. Un compte li�
 
 ## 7. Déclarer la tablette comme écran partagé
 
-- [ ] Le compte de la tablette existe : vérifiez qu'il n'est **pas administrateur**, et limitez sa connexion au réseau local.
+- [ ] Créez le compte de la tablette s'il n'existe pas (guide utilisateur, section 3.5). Vérifiez qu'il n'est **pas administrateur**, et limitez sa connexion au réseau local.
 - [ ] Dans les Paramètres du Kanban, carte **Écrans partagés** : cochez ce compte, puis confirmez. (Un administrateur peut aussi le faire dans Paramètres › Appareils et services › Kanban familial › **Configurer**.)
 - [ ] **Ne réservez pas le panneau aux administrateurs** : il disparaîtrait de la tablette et des parents non administrateurs.
 
@@ -158,7 +158,7 @@ Du plus léger au plus lourd :
 1. **Lire les journaux** : Paramètres › Système › Journaux, en cherchant `kanban_familial`. Pour plus de détails, lancez l'action `logger.set_level` avec `custom_components.kanban_familial: debug`.
 2. **Désactiver l'intégration** : Paramètres › Appareils et services › Kanban familial › ⋮ › **Désactiver**. Les données restent.
 3. **Revenir à une version précédente** par HACS (Kanban familial › ⋮ › **Retélécharger**, puis la version), et redémarrer. Lisez d'abord « À savoir avant de mettre à jour » dans le [journal des versions](../CHANGELOG.md) : une version ancienne ne relit pas toujours sans perte les données d'une version plus récente.
-4. **Désinstaller** : voir le [README](../README.md#désinstallation). Les données restent dans `config/.storage/kanban_familial` ; une réinstallation les retrouve.
+4. **Désinstaller** : voir le [README](../README.md#désinstallation). Les données restent dans `config/.storage/kanban_familial` ; une réinstallation les retrouve. Les écrans partagés, rangés dans les options de l'intégration, sont perdus : déclarez de nouveau la tablette (section 7 ; guide utilisateur, section 3.5).
 5. **Restaurer la sauvegarde de la section 1** : Paramètres › Système › Sauvegardes, choisissez-la, puis restaurez les paramètres de Home Assistant. Tout ce qui a changé depuis la sauvegarde est perdu, pas seulement le Kanban.
 6. **Le plan B** : si le Kanban familial ne convient pas, Vikunja s'installe en module complémentaire et s'affiche dans un panneau. On garde le même process et les mêmes vues, avec une intégration moins fine.
 
@@ -173,7 +173,7 @@ Ces points n'ont pas pu être vérifiés sans instance réelle. Cochez-les sur l
 - [ ] Les notifications sur iOS et sur Android, et l'ouverture du ticket depuis la notification.
 - [ ] La carte dans le sélecteur de cartes et dans l'éditeur visuel.
 - [ ] Le bandeau « nouvelle version » après une mise à jour.
-- [ ] Sur la tablette de 10 pouces : la taille des boutons, le glisser au doigt, la tenue sur plusieurs jours, la reconnexion après l'écran éteint.
+- [ ] Sur la tablette murale : la taille des boutons, le glisser au doigt, la tenue sur plusieurs jours, la reconnexion après l'écran éteint.
 - [ ] Les capteurs dans un tableau de bord.
 - [ ] L'exemple du linge avec un vrai capteur de lave-linge.
 
