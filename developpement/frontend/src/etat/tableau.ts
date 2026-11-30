@@ -6,10 +6,12 @@
  */
 import type {
   Changement,
+  CompteEtoiles,
   Groupe,
   Instantane,
   Membre,
   Moi,
+  MouvementEtoiles,
   Projet,
   Recurrence,
   Reglages,
@@ -28,6 +30,19 @@ export interface EtatTableau {
   readonly recurrences: ReadonlyMap<string, Recurrence>;
   /** Tickets retirés : id -> version au retrait (Infinity si supprimé). */
   readonly pierresTombales: ReadonlyMap<string, number>;
+  /** P3-b : comptes d'étoiles visibles, par membre. */
+  readonly etoiles: ReadonlyMap<string, CompteEtoiles>;
+  /**
+   * P3-b : gains reçus par les événements depuis le chargement, par paire
+   * « ticket:membre » (nombre). La félicitation compare ce nombre avant et
+   * après un passage en Fait : elle ne prédit rien.
+   */
+  readonly gains: ReadonlyMap<string, number>;
+}
+
+/** Clé d'une paire (ticket, enfant) dans EtatTableau.gains. */
+export function cleGain(ticketId: string, membreId: string): string {
+  return `${ticketId}:${membreId}`;
 }
 
 function parId<T extends { id: string }>(liste: readonly T[]): Map<string, T> {
@@ -46,6 +61,8 @@ export function depuisInstantane(instantane: Instantane): EtatTableau {
     tickets: parId(instantane.tickets),
     recurrences: parId(instantane.recurrences ?? []),
     pierresTombales: new Map(),
+    etoiles: new Map(Object.entries(instantane.etoiles ?? {})),
+    gains: new Map(),
   };
 }
 
@@ -118,6 +135,8 @@ function appliquerUn(etat: EtatTableau, c: Changement): EtatTableau {
       return c.objet ? { ...etat, reglages: c.objet as Reglages } : etat;
     case "recurrence":
       return appliquerRecurrence(etat, c);
+    case "etoiles":
+      return appliquerEtoiles(etat, c);
     default:
       return etat;
   }
@@ -138,6 +157,27 @@ function appliquerRecurrence(etat: EtatTableau, c: Changement): EtatTableau {
   const connue = etat.recurrences.get(id);
   if (connue && connue.version >= regle.version) return etat;
   return { ...etat, recurrences: remplacerDans(etat.recurrences, id, regle) };
+}
+
+/**
+ * P3-b : compte d'un enfant, et gains de la publication (comptés par paire
+ * ticket et enfant, pour la félicitation « +1 étoile »).
+ */
+function appliquerEtoiles(etat: EtatTableau, c: Changement): EtatTableau {
+  const compte = c.objet as CompteEtoiles | null;
+  const id = c.id ?? compte?.membre_id;
+  if (!id) return etat;
+  const etoiles = remplacerDans(etat.etoiles, id, c.action === "supprime" ? null : compte);
+  const recus = (c.mouvements ?? []).filter(
+    (m: MouvementEtoiles) => m.type === "gain" && m.ticket_id !== null,
+  );
+  if (!recus.length) return { ...etat, etoiles };
+  const gains = new Map(etat.gains);
+  for (const m of recus) {
+    const cle = cleGain(m.ticket_id as string, m.membre);
+    gains.set(cle, (gains.get(cle) ?? 0) + 1);
+  }
+  return { ...etat, etoiles, gains };
 }
 
 /** Applique les changements d'un événement, dans l'ordre. */

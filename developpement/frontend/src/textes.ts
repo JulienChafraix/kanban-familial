@@ -656,4 +656,73 @@ export const textes = {
     ouvrirCarte: "Ouvrir la carte",
     ouvrirCarteDe: (titre: string) => `Ouvrir la carte « ${titre} »`,
   },
+
+  // ------------------------------------------------------------------
+  // P3-b : mode enfants, étoiles, envies, boîte à idées
+
+  enfants: {
+    titre: "Le tableau des enfants",
+    mode: "Mode enfants",
+    maintenir: "Maintenir 2 secondes pour éteindre",
+    colonnes: {
+      idee: "Mes idées",
+      a_faire: "À faire",
+      en_cours: "Je m'y mets",
+      en_attente: "En pause",
+      fait: "Bravo, fini !",
+    } satisfies Record<Statut, string>,
+    deplierPause: (n: number) => `En pause : ${n} tâche${n > 1 ? "s" : ""}. Afficher la colonne`,
+    actions: {
+      commencer: "Je m'y mets",
+      finir: "Fini !",
+      reprendre: "Je reprends",
+      pasMoi: "Pas moi",
+      pasMoiLong: "Pas moi : rendre la tâche au groupe",
+      bloquee: "Finis d'abord une tâche",
+    },
+    prendre: {
+      titre: "Qui veut s'en occuper ?",
+      aide: "Touche ta tête pour prendre la tâche.",
+      vide: "Tout est pris, bravo !",
+      cestMoi: "C'est moi :",
+      sOccupe: (prenom: string) => `${prenom} s'en occupe`,
+      confier: (prenom: string) => `Confier à ${prenom}`,
+    },
+    quiEsTuAide: (prenom: string) =>
+      `C'est ${prenom}. On revient à « personne » après 2 minutes sans toucher.`,
+    jauge: (n: number, limite: number) =>
+      `${n} tâche${n > 1 ? "s" : ""} en cours sur ${limite}`,
+    jaugeCourte: (n: number, limite: number) => `${n}/${limite}`,
+    reperes: {
+      etoile: "Coup de main : rapporte une étoile",
+      plusUneEtoile: "+1 étoile",
+      epingle: "à faire quand même",
+      recurrente: "Tâche qui revient",
+      demandee: "Demandée : papa ou maman va dire oui",
+      prixEnvie: (n: number) => `${n} ★`,
+      prixEnvieLong: (n: number) => `Envie : ${n} étoile${n > 1 ? "s" : ""}`,
+      avec: (prenoms: string) => `avec ${prenoms}`,
+      enRetard: "en retard",
+      ceSoir: "ce soir",
+    },
+    limiteDouce: "Termine d'abord une tâche",
+    felicitation: {
+      etoile: "Bravo ! +1 étoile",
+      sansEtoile: "Bravo, c'est fait !",
+    },
+    etoiles: {
+      pastille: (n: number) => `${n} étoile${n > 1 ? "s" : ""} : voir mes étoiles`,
+      tirelire: (prenom: string) => `La tirelire de ${prenom}`,
+      tirelireRegion: "Tirelire d'étoiles",
+      etoiles: "étoiles",
+      semaine: (n: number) => `cette semaine : ${n}`,
+      misesDeCote: (n: number) => `${n} mise${n > 1 ? "s" : ""} de côté`,
+      proposer: "Proposer une envie",
+      proposerLabel: (prix: number, manque: number) =>
+        `Proposer une envie : ${prix} étoile${prix > 1 ? "s" : ""}${manque ? `, il en manque ${manque}` : ""}`,
+      gratuit: "Une idée, c'est gratuit",
+      toucheTaTete: "Touche ta tête pour voir tes étoiles.",
+      enPause: "Les étoiles sont en pause.",
+    },
+  },
 } as const;

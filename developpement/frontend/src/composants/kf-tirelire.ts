@@ -1,0 +1,83 @@
+import { html, nothing } from "lit";
+import type { Membre } from "../api/types.ts";
+import { definir } from "../definir.ts";
+import { peutProposerEnvie } from "../etat/droits.ts";
+import {
+  compteVisible,
+  disponibleAffiche,
+  manque,
+  rangeeEtoiles,
+  reserveAffiche,
+  semaineAffichee,
+} from "../etat/etoiles.ts";
+import { textes } from "../textes.ts";
+import type { Contexte } from "./contexte.ts";
+import { ElementLeger } from "./element-leger.ts";
+import { cochon, etoile, iconeCadeau } from "./icones-enfants.ts";
+
+/**
+ * Tirelire d'un enfant (P3-b, analyse 3.9.5) : le disponible en grand,
+ * « cette semaine » (0 passé semaine_fin), le réservé, et « Proposer une
+ * envie » avec la rangée d'étoiles du prix : pleines pour celles que
+ * l'enfant a, grises pour celles qui manquent (le manque se voit sans
+ * texte). Sans enfant : « Touche ta tête pour voir tes étoiles. »
+ */
+export class KfTirelire extends ElementLeger {
+  static override properties = {
+    ctx: { attribute: false },
+    membre: { attribute: false },
+  };
+
+  declare ctx: Contexte;
+  declare membre: Membre | null;
+
+  constructor() {
+    super();
+    this.membre = null;
+  }
+
+  override render() {
+    const e = textes.enfants.etoiles;
+    const { etat, acteur, maintenant } = this.ctx;
+    const m = this.membre;
+    const compte = m ? compteVisible(acteur, etat, m.id) : null;
+    if (!m || !compte) {
+      return html`<section class="tirelire vide" aria-label=${e.tirelireRegion}>
+        <span class="cadre-cochon">${cochon(54, true)}</span>
+        <span class="tirelire-invite">${e.toucheTaTete}</span>
+      </section>`;
+    }
+    const prix = etat.reglages.prix_envie;
+    const dispo = disponibleAffiche(compte);
+    const reserve = reserveAffiche(compte);
+    const il = manque(compte, prix);
+    const envie = peutProposerEnvie(acteur, etat.reglages);
+    return html`<section class="tirelire" aria-label=${e.tirelireRegion} data-membre=${m.id}>
+      <span class="cadre-cochon">${cochon(54)}</span>
+      <span class="tirelire-chiffres">
+        <span class="tirelire-de">${e.tirelire(m.prenom)}</span>
+        <span class="tirelire-total"
+          >${dispo}<span role="img" aria-label=${e.etoiles}>${etoile(40)}</span></span
+        >
+        <span class="tirelire-semaine">${e.semaine(semaineAffichee(compte, maintenant))}</span>
+        ${reserve ? html`<span class="tirelire-reserve">${e.misesDeCote(reserve)}</span>` : nothing}
+      </span>
+      ${envie
+        ? html`<span class="tirelire-envie">
+            <button
+              type="button"
+              class="bouton-envie ${il ? "manque" : ""}"
+              aria-label=${e.proposerLabel(prix, il)}
+              @click=${() => this.ctx.action({ type: "mes-etoiles", membreId: m.id })}
+            >
+              <span class="libelle-envie">${iconeCadeau()}${e.proposer}</span>
+              <span class="rangee-etoiles" aria-hidden="true">${rangeeEtoiles(compte, prix).map((p) => etoile(22, p))}</span>
+            </button>
+            <span class="gratuit">${e.gratuit}</span>
+          </span>`
+        : nothing}
+    </section>`;
+  }
+}
+
+definir("kf-tirelire", KfTirelire);

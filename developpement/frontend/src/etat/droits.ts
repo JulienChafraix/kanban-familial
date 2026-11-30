@@ -3,7 +3,7 @@
  *
  * Ils servent seulement à masquer ou désactiver : le serveur reste juge.
  */
-import type { Moi, Profil, Statut, Ticket } from "../api/types.ts";
+import type { Moi, Profil, Reglages, Statut, Ticket } from "../api/types.ts";
 import type { EtatTableau } from "./tableau.ts";
 
 export interface Acteur {
@@ -141,6 +141,33 @@ export function statutsCreation(
     );
   }
   return [];
+}
+
+// ---------------------------------------------------------------------------
+// P3-b : boîte à idées, envies, étoiles
+
+/**
+ * « J'ai une idée » : un parent toujours ; un enfant (lié, ou choisi sur la
+ * tablette) tant que la boîte à idées est ouverte (repli Q1).
+ */
+export function peutProposerIdee(a: Acteur, reglages: Reglages): boolean {
+  if (a.profil === "parent") return true;
+  return a.profil === "enfant" && a.membreId !== null && reglages.boite_a_idees;
+}
+
+/** « Proposer une envie » : un enfant seulement, boîte ouverte et étoiles actives. */
+export function peutProposerEnvie(a: Acteur, reglages: Reglages): boolean {
+  return (
+    a.profil === "enfant" &&
+    a.membreId !== null &&
+    reglages.boite_a_idees &&
+    reglages.etoiles_actives !== false
+  );
+}
+
+/** Corriger un solde d'étoiles : les parents. */
+export function peutCorrigerEtoiles(a: Acteur): boolean {
+  return a.profil === "parent";
 }
 
 /** Écran Paramètres : tout parent (moi.administration), jamais un écran. */

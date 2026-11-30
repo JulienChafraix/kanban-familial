@@ -68,6 +68,76 @@ export interface Ticket {
   nature: Nature;
   /** P2-b : créé par une action sans utilisateur (automatisation). */
   cree_par_systeme?: boolean;
+  /**
+   * P3-b : envie d'un enfant (géré par l'intégration, jamais envoyé) ; null
+   * ou absent : ticket ordinaire.
+   */
+  envie?: Envie | null;
+}
+
+/** P3-b : état d'une envie (étoiles réservées, débitées ou rendues). */
+export type EtatEnvie = "reservee" | "debitee" | "remboursee";
+
+/** P3-b : une envie est une idée qui coûte des étoiles à l'enfant qui la propose. */
+export interface Envie {
+  membre: string;
+  /** Prix du jour de la proposition. */
+  prix: number;
+  etat: EtatEnvie;
+}
+
+/** P3-b : compte d'étoiles d'un enfant (calculé par le serveur). */
+export interface CompteEtoiles {
+  membre_id: string;
+  /** Étoiles que l'enfant peut dépenser (la tirelire). */
+  disponible: number;
+  /** Étoiles mises de côté pour des envies en attente. */
+  reserve: number;
+  /** Gains et retraits depuis lundi 0 h (heure de HA). */
+  semaine: number;
+  /** Lundi suivant, 0 h (ISO, fuseau de HA) : passé cet instant, la semaine vaut 0. */
+  semaine_fin: string;
+}
+
+export type TypeMouvement =
+  | "gain"
+  | "retrait"
+  | "reservation"
+  | "debit"
+  | "remboursement"
+  | "correction";
+
+export type CauseMouvement =
+  | "fait"
+  | "sortie_fait"
+  | "nature"
+  | "assignes"
+  | "envie"
+  | "validee"
+  | "ecartee"
+  | "archivee"
+  | "supprimee"
+  | "correction";
+
+/** P3-b : une ligne du journal des étoiles. */
+export interface MouvementEtoiles {
+  id: string;
+  membre: string;
+  type: TypeMouvement;
+  /** Effet sur le disponible (signé). */
+  montant: number;
+  /** Effet sur le réservé (signé). */
+  reserve: number;
+  ticket_id: string | null;
+  /** Titre du ticket au moment du mouvement (gardé s'il est supprimé). */
+  titre: string | null;
+  cause: CauseMouvement;
+  motif: string | null;
+  /** Membre qui a fait le geste ; null pour une automatisation. */
+  par: string | null;
+  /** Retrait ramené à 0 (tirelire vide). */
+  plancher: boolean;
+  le: string;
 }
 
 export interface Membre {
@@ -120,6 +190,10 @@ export interface Reglages {
   notifier_fait_enfant: boolean;
   notifier_idee: boolean;
   notifier_relance: boolean;
+  /** P3-b : un coup de main fini par un enfant rapporte une étoile. */
+  etoiles_actives: boolean;
+  /** P3-b : prix d'une envie, de 1 à 20 étoiles. */
+  prix_envie: number;
 }
 
 export interface Moi {
@@ -212,11 +286,17 @@ export interface Instantane {
   tickets: Ticket[];
   /** P3-a : toutes les règles (actives, arrêtées, terminées). */
   recurrences?: Recurrence[];
+  /**
+   * P3-b : comptes d'étoiles visibles par cet utilisateur, par membre
+   * (tous les enfants pour un parent et la tablette, le sien pour un enfant).
+   */
+  etoiles?: Record<string, CompteEtoiles>;
 }
 
 /**
  * « ecrans » (P1-d) : écrans partagés changés, sans contenu : relire moi.
  * « recurrence » (P3-a) : règles des tâches récurrentes.
+ * « etoiles » (P3-b) : compte d'un enfant (id), avec les mouvements de la publication.
  */
 export type Collection =
   | "ticket"
@@ -225,7 +305,8 @@ export type Collection =
   | "projet"
   | "reglages"
   | "ecrans"
-  | "recurrence";
+  | "recurrence"
+  | "etoiles";
 export type ActionChangement =
   | "cree"
   | "modifie"
@@ -238,6 +319,8 @@ export interface Changement {
   action: ActionChangement;
   id: string | null;
   objet: unknown;
+  /** P3-b, collection etoiles : mouvements de cette publication. */
+  mouvements?: MouvementEtoiles[];
 }
 
 export type EvenementAbonnement =
@@ -255,6 +338,8 @@ export interface ErreurServeur {
   message?: string;
   /** Champs fautifs (P1-d) : chemins du schéma ou champ du modèle. */
   champs?: string[];
+  /** P3-b, etoiles_insuffisantes : étoiles qui manquent. */
+  manque?: number;
 }
 
 /** Raison qui empêche un compte d'être un écran partagé (commande utilisateurs). */

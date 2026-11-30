@@ -1,11 +1,14 @@
 import { html, nothing } from "lit";
 import { live } from "lit/directives/live.js";
 import type { EtatClient } from "../api/client.ts";
+import type { Horloge } from "../api/connexion.ts";
+import { HORLOGE_REELLE } from "../api/connexion.ts";
 import type { Membre } from "../api/types.ts";
 import { definir } from "../definir.ts";
 import type { VueEnregistree } from "../etat/vues-enregistrees.ts";
 import type { TypeVue, Vue } from "../etat/vues.ts";
 import { estMesTaches } from "../etat/vues.ts";
+import { APPUI_MAINTENU_MS } from "../etat/mode-enfants.ts";
 import { textes } from "../textes.ts";
 import type { Contexte } from "./contexte.ts";
 import { ElementLeger } from "./element-leger.ts";
@@ -56,6 +59,9 @@ export class KfEntete extends ElementLeger {
     ecran: { type: Boolean },
     creation: { type: String },
     parametres: { type: Boolean },
+    modeEnfants: { type: Boolean },
+    interrupteur: { attribute: false },
+    _maintien: { state: true },
   };
 
   declare ctx: Contexte | null;
@@ -74,8 +80,19 @@ export class KfEntete extends ElementLeger {
   declare creation: "complet" | "simplifie" | "";
   /** Roue des Paramètres (P1-d) : parents seulement. */
   declare parametres: boolean;
+  /** P3-b : tableau des enfants affiché (titre, pas d'onglets de vues). */
+  declare modeEnfants: boolean;
+  /** P3-b : interrupteur « Mode enfants » (appui simple ou maintenu), ou aucun. */
+  declare interrupteur: "simple" | "maintenu" | null;
+  /** P3-b : appui maintenu en cours (anneau de progression). */
+  declare _maintien: boolean;
+  /** Minuterie de l'appui maintenu (injectable pour les tests). */
+  horloge: Horloge = HORLOGE_REELLE;
+  private _minuterieMaintien: unknown = null;
   surCreer: () => void = () => undefined;
   surParametres: () => void = () => undefined;
+  /** P3-b : bascule le mode enfants (l'appelant mémorise le choix). */
+  surModeEnfants: () => void = () => undefined;
 
   surOnglet: (choix: ChoixVue) => void = () => undefined;
   surRecherche: (texte: string) => void = () => undefined;
@@ -95,19 +112,80 @@ export class KfEntete extends ElementLeger {
     this.ecran = false;
     this.creation = "";
     this.parametres = false;
+    this.modeEnfants = false;
+    this.interrupteur = null;
+    this._maintien = false;
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this._arreterMaintien();
+  }
+
+  private _debutMaintien(): void {
+    if (this.interrupteur !== "maintenu" || this._minuterieMaintien !== null) return;
+    this._maintien = true;
+    this._minuterieMaintien = this.horloge.setTimeout(() => {
+      this._minuterieMaintien = null;
+      this._maintien = false;
+      this.surModeEnfants();
+    }, APPUI_MAINTENU_MS);
+  }
+
+  private _arreterMaintien(): void {
+    if (this._minuterieMaintien !== null) this.horloge.clearTimeout(this._minuterieMaintien);
+    this._minuterieMaintien = null;
+    this._maintien = false;
+  }
+
+  /**
+   * Interrupteur « Mode enfants » (P3-b, 3.9.1) : un appui simple pour un
+   * parent ; sur l'écran partagé, il faut maintenir 2 secondes pour éteindre
+   * (un appui bref ne change rien : repli Q2). Ce n'est pas un verrou.
+   */
+  private _interrupteur() {
+    const type = this.interrupteur;
+    if (!type) return nothing;
+    const maintenu = type === "maintenu";
+    const touche = (e: KeyboardEvent) => e.key === "Enter" || e.key === " ";
+    return html`<button
+      type="button"
+      role="switch"
+      class="interrupteur-enfants ${this._maintien ? "maintien" : ""}"
+      aria-checked=${this.modeEnfants ? "true" : "false"}
+      data-appui=${type}
+      @click=${() => {
+        if (!maintenu) this.surModeEnfants();
+      }}
+      @pointerdown=${() => this._debutMaintien()}
+      @pointerup=${() => this._arreterMaintien()}
+      @pointerleave=${() => this._arreterMaintien()}
+      @pointercancel=${() => this._arreterMaintien()}
+      @keydown=${(e: KeyboardEvent) => {
+        if (maintenu && touche(e) && !e.repeat) this._debutMaintien();
+      }}
+      @keyup=${(e: KeyboardEvent) => {
+        if (touche(e)) this._arreterMaintien();
+      }}
+    >
+      <span class="glissiere" aria-hidden="true"><span></span></span>
+      <span class="anneau-maintien" aria-hidden="true"></span>
+      ${textes.enfants.mode}
+      ${maintenu ? html`<span class="visuellement-cache">${textes.enfants.maintenir}</span>` : nothing}
+    </button>`;
   }
 
   private _boutonsP1d() {
     const actif = this.ctx?.actif ?? false;
-    return html`${this.creation
+    return html`${this._interrupteur()}${this.creation
       ? html`<button
           type="button"
-          class="bouton primaire creer"
+          class="bouton primaire creer ${this.modeEnfants && this.creation === "simplifie" ? "idee-enfant" : ""}"
           ?disabled=${!actif}
           aria-label=${this.creation === "complet" ? textes.creation.nouveauTicket : textes.creation.jaiUneIdee}
           @click=${() => this.surCreer()}
         >
-          + ${this.etroit ? nothing : this.creation === "complet" ? textes.creation.nouveauTicket : textes.creation.jaiUneIdee}
+          + ${this.etroit && !this.modeEnfants ? nothing : this.creation === "complet" ? textes.creation.nouveauTicket : textes.creation.jaiUneIdee}
         </button>`
       : nothing}
     ${this.parametres
@@ -188,7 +266,23 @@ export class KfEntete extends ElementLeger {
     </header>`;
   }
 
+  /** P3-b : en-tête du tableau des enfants (pas d'onglets ni de recherche). */
+  private _enfants() {
+    return html`<header class="entete entete-enfants">
+      ${this.etroit
+        ? html`<button type="button" class="bouton-icone" aria-label=${textes.mobile.menu} @click=${this._menuHA}>
+            ${ICONE_MENU}
+          </button>`
+        : nothing}
+      <h1>${textes.enfants.titre}</h1>
+      ${this._indicateur()}
+      <span class="espace"></span>
+      ${this._boutonsP1d()} ${this._qui()}
+    </header>`;
+  }
+
   override render() {
+    if (this.modeEnfants) return this._enfants();
     if (this.etroit) return this._etroit();
     const vue = this.vue;
     const onglets: [TypeVue, string][] = [

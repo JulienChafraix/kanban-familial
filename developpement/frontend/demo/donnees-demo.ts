@@ -121,6 +121,8 @@ export const REGLAGES_DEMO: Reglages = {
   notifier_fait_enfant: true,
   notifier_idee: true,
   notifier_relance: true,
+  etoiles_actives: true,
+  prix_envie: 5,
 };
 
 /**

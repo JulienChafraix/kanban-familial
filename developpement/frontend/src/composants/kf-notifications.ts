@@ -1,4 +1,4 @@
-import { html } from "lit";
+import { html, nothing } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import { definir } from "../definir.ts";
 import { textes } from "../textes.ts";
@@ -8,7 +8,14 @@ export interface Notification {
   id: number;
   titre: string;
   texte: string;
+  /**
+   * P3-b : message doux du mode enfants (limite d'en-cours) : fond jaune
+   * pâle, jauge pleine, sans rouge ni mot « erreur ».
+   */
+  doux?: boolean;
 }
+
+const JAUGE_PLEINE = html`<span class="jauge-douce" aria-hidden="true"><span></span><span></span><span></span></span>`;
 
 /** Durée d'affichage d'un message. */
 export const DUREE_NOTIFICATION_MS = 8000;
@@ -32,8 +39,9 @@ export class KfNotifications extends ElementLeger {
       ${repeat(
         this.notifications,
         (n) => n.id,
-        (n) => html`<div class="notification">
-          <span class="texte"><strong>${n.titre}</strong><span>${n.texte}</span></span>
+        (n) => html`<div class="notification ${n.doux ? "douce" : ""}">
+          ${n.doux ? JAUGE_PLEINE : nothing}
+          <span class="texte">${n.titre ? html`<strong>${n.titre}</strong>` : nothing}<span>${n.texte}</span></span>
           <button
             type="button"
             class="bouton-icone"
