@@ -1751,15 +1751,48 @@ export const styles = css`
   .avatar-choix[aria-checked="true"] {
     border: 2px solid var(--kf-primaire);
   }
-  .kawaii {
+  /* P3-b : grille des avatars kawaii (8 colonnes, 4 au téléphone). */
+  kf-choix-avatar {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    flex-direction: column;
     gap: 6px;
-    padding: 8px 12px;
-    border-radius: 12px;
-    border: 1px dashed var(--kf-bordure);
-    opacity: 0.75;
+  }
+  .grille-kawaii {
+    flex: 1 1 100%;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, 52px);
+    max-width: 486px;
+    gap: 10px;
+  }
+  .etroit .grille-kawaii {
+    grid-template-columns: repeat(4, 52px);
+  }
+  .kawaii-choix {
+    position: relative;
+    width: 52px;
+    height: 52px;
+    padding: 2px;
+    border-radius: 50%;
+    border: 2px solid var(--kf-surface);
+  }
+  .kawaii-choix img {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .coche-kawaii {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid var(--kf-surface);
+    display: grid;
+    place-items: center;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 800;
   }
   .ligne-lien,
   .ligne-icone {

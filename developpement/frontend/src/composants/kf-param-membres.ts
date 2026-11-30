@@ -24,12 +24,17 @@ import {
   erreursFormulaire,
   listeTicketsOuverts,
 } from "./parametres-commun.ts";
+import type { ChoixAvatar } from "./kf-choix-avatar.ts";
 import "./kf-avatar.ts";
+import "./kf-choix-avatar.ts";
 import "./kf-confirmation-inline.ts";
 
-type FormMembre = Pick<Membre, "prenom" | "role" | "couleur" | "avatar" | "person" | "utilisateur_id">;
+type FormMembre = Pick<Membre, "prenom" | "role" | "couleur" | "avatar" | "person" | "utilisateur_id"> & {
+  /** P3-b : avatar kawaii (null : aucun). */
+  avatar_kawaii: string | null;
+};
 
-const CHAMPS = ["prenom", "role", "couleur", "avatar", "person", "utilisateur_id"] as const;
+const CHAMPS = ["prenom", "role", "couleur", "avatar", "avatar_kawaii", "person", "utilisateur_id"] as const;
 
 /** Section « Membres » des Paramètres (P1-d, 8.2). */
 export class KfParamMembres extends ElementLeger {
@@ -101,8 +106,8 @@ export class KfParamMembres extends ElementLeger {
     const m = id === "nouveau" ? null : this.ctx.etat.membres.get(id);
     this._edition = id;
     this._form = m
-      ? { prenom: m.prenom, role: m.role, couleur: m.couleur, avatar: m.avatar, person: m.person, utilisateur_id: m.utilisateur_id }
-      : { prenom: "", role: "enfant", couleur: PALETTE[[...this.ctx.etat.membres.values()].length % PALETTE.length], avatar: null, person: null, utilisateur_id: null };
+      ? { prenom: m.prenom, role: m.role, couleur: m.couleur, avatar: m.avatar, avatar_kawaii: m.avatar_kawaii ?? null, person: m.person, utilisateur_id: m.utilisateur_id }
+      : { prenom: "", role: "enfant", couleur: PALETTE[[...this.ctx.etat.membres.values()].length % PALETTE.length], avatar: null, avatar_kawaii: null, person: null, utilisateur_id: null };
   }
 
   /** Démonstration : tente la suppression d'un membre (refus attendu). */
@@ -167,12 +172,17 @@ export class KfParamMembres extends ElementLeger {
     if (id === "nouveau") {
       const champs: Record<string, unknown> = { prenom: f.prenom.trim(), role: f.role, couleur: f.couleur };
       if (f.person) champs.person = f.person;
+      if (f.avatar_kawaii) champs.avatar_kawaii = f.avatar_kawaii;
       if (f.utilisateur_id && f.role === "parent") champs.utilisateur_id = f.utilisateur_id;
       ok = await this._executer(() => this.appel("membre/creer", champs));
     } else {
       const m = this.ctx.etat.membres.get(id);
       if (!m) return;
-      const diff = differenceObjet(m, { ...f, prenom: f.prenom.trim() });
+      // avatar_kawaii absent (serveur plus ancien) : comparé comme null.
+      const diff = differenceObjet(
+        { ...m, avatar_kawaii: m.avatar_kawaii ?? null },
+        { ...f, prenom: f.prenom.trim() },
+      );
       if (!Object.keys(diff).length) {
         this.ouvrir(null);
         return;
@@ -300,7 +310,7 @@ export class KfParamMembres extends ElementLeger {
     const m = id === "nouveau" ? null : (this.ctx.etat.membres.get(id) ?? null);
     const soi = m !== null && m.id === this.ctx.acteur.membreId;
     const historique = m ? historiqueMembre(this.ctx.etat, m.id) : false;
-    const apercu = { id: "apercu", prenom: f.prenom || "?", role: f.role, couleur: f.couleur, avatar: null, person: null, utilisateur_id: null, archive: false };
+    const apercu: Membre = { id: "apercu", prenom: f.prenom || "?", role: f.role, couleur: f.couleur, avatar: null, avatar_kawaii: null, person: null, utilisateur_id: null, archive: false };
     const proposerArchivage = this._refus === "supprimer" && m !== null && !soi;
     return html`<form class="formulaire-param" @submit=${(e: Event) => void this._enregistrer(e)}>
       ${this._global
@@ -350,21 +360,14 @@ export class KfParamMembres extends ElementLeger {
       ${choixCouleur("kf-membre-couleur", f.couleur, (c) => this._maj({ couleur: c }), this._erreurs.couleur)}
       <div class="champ-fiche">
         <span id="kf-membre-lbl-avatar" class="etiquette-champ">${t.avatar}</span>
-        <div class="choix-avatar" role="radiogroup" aria-labelledby="kf-membre-lbl-avatar">
-          <button type="button" role="radio" class="avatar-choix" aria-checked=${f.avatar === null ? "true" : "false"} @click=${() => this._maj({ avatar: null })}>
-            <kf-avatar .membre=${apercu} .taille=${40}></kf-avatar>${t.initiales}
-          </button>
-          ${m?.avatar
-            ? html`<button type="button" role="radio" class="avatar-choix" aria-checked=${f.avatar === m.avatar ? "true" : "false"} @click=${() => this._maj({ avatar: m.avatar })}>
-                <kf-avatar .membre=${m} .taille=${40}></kf-avatar>${t.avatarActuel}
-              </button>`
-            : nothing}
-          <div class="kawaii" aria-disabled="true">
-            <span class="etiquette-champ">${t.kawaii}</span>
-            <span class="badge-bientot">${textes.fiche.bientot}</span>
-            <span class="aide">${t.kawaiiAide}</span>
-          </div>
-        </div>
+        <kf-choix-avatar
+          etiquette="kf-membre-lbl-avatar"
+          .apercu=${apercu}
+          .actuel=${m?.avatar ?? null}
+          .valeur=${{ avatar: f.avatar, avatar_kawaii: f.avatar_kawaii }}
+          .surChoisir=${(c: ChoixAvatar) => this._maj(c)}
+        ></kf-choix-avatar>
+        ${erreurChamp("kf-membre-avatar-erreur", this._erreurs.avatar_kawaii ?? this._erreurs.avatar)}
       </div>
       ${this._champPersonne(soi, m)} ${this._champCompte(soi, m)}
       ${historique ? html`<p class="aide">${t.historique}</p>` : nothing}

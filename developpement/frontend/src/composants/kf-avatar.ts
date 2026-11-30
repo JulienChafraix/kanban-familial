@@ -2,6 +2,7 @@ import { html } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import type { Membre } from "../api/types.ts";
 import { definir } from "../definir.ts";
+import { urlAvatarKawaii } from "../donnees/avatars.ts";
 import { couleurSure } from "../theme.ts";
 import { ElementLeger } from "./element-leger.ts";
 import "./kf-icone.ts";
@@ -17,7 +18,10 @@ export function initiales(prenom: string): string {
     .join("");
 }
 
-/** Avatar d'un membre : image, icône mdi, ou initiales sur sa couleur. */
+/**
+ * Avatar d'un membre : avatar kawaii (P3-b), image, icône mdi, ou initiales
+ * sur sa couleur. Le cercle prend toujours la couleur du membre.
+ */
 export class KfAvatar extends ElementLeger {
   static override properties = {
     membre: { attribute: false },
@@ -62,8 +66,12 @@ export class KfAvatar extends ElementLeger {
       color: "var(--kf-texte)",
     });
     const avatar = m.avatar ?? "";
+    // P3-b : l'avatar kawaii d'abord, s'il est connu du catalogue.
+    const kawaii = urlAvatarKawaii(m.avatar_kawaii);
     let contenu;
-    if (RE_AVATAR_URL.test(avatar) && !avatar.split(/[?#]/)[0].split("/").includes("..")) {
+    if (kawaii) {
+      contenu = html`<img class="kawaii-img" src=${kawaii} alt="" />`;
+    } else if (RE_AVATAR_URL.test(avatar) && !avatar.split(/[?#]/)[0].split("/").includes("..")) {
       contenu = html`<img src=${avatar} alt="" loading="lazy" />`;
     } else if (avatar.startsWith("mdi:")) {
       contenu = html`<kf-icone .icone=${avatar} .repli=${initiales(m.prenom)}></kf-icone>`;

@@ -82,6 +82,11 @@ export interface Membre {
   archive: boolean;
   /** P2-b : types de notification que ce parent ne veut pas recevoir. */
   notifications_coupees?: TypeNotification[];
+  /**
+   * P3-b : avatar kawaii du catalogue (champ à part de avatar) ; null ou
+   * absent : avatar actuel, sinon initiales. Un identifiant inconnu est ignoré.
+   */
+  avatar_kawaii?: string | null;
 }
 
 export interface Groupe {

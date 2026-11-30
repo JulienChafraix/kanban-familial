@@ -89,7 +89,7 @@ describe("Paramètres : accès (CA30)", () => {
 });
 
 describe("Paramètres : membres (CA31)", () => {
-  it("création d'un parent : personne qui propose son compte, kawaii « bientôt »", async () => {
+  it("création d'un parent : personne qui propose son compte, avatars kawaii proposés (P3-b)", async () => {
     const { panneau, racine, connexion } = await parametres();
     const s = section(racine, "membres");
     bouton(s, "+ Ajouter un membre")?.click();
@@ -97,8 +97,8 @@ describe("Paramètres : membres (CA31)", () => {
     saisir(s.querySelector("#kf-membre-prenom"), "Parent C");
     radio(s, "kf-membre-lbl-role", "parent").click();
     await stabiliser(panneau);
-    expect(texte(s.querySelector(".kawaii"))).toContain("bientôt");
-    expect(s.querySelector(".kawaii")?.getAttribute("aria-disabled")).toBe("true");
+    expect(s.querySelectorAll(".kawaii-choix[role=radio]")).toHaveLength(12);
+    expect(texte(s)).not.toContain("bientôt");
     choisirOption(s.querySelector("#kf-membre-personne"), "person.parent_c");
     await stabiliser(panneau);
     expect((s.querySelector("#kf-membre-compte") as HTMLSelectElement).value).toBe("nouveau_parent");

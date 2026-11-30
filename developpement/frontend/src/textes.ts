@@ -357,7 +357,7 @@ export const textes = {
       initiales: "Initiales",
       avatarActuel: "Avatar actuel",
       kawaii: "Avatars kawaii",
-      kawaiiAide: "Le choix d'avatars illustrés arrive bientôt.",
+      kawaiiAide: "Le cercle prend la couleur du membre.",
       personne: "Personne Home Assistant",
       aucune: "Aucune",
       personneTexte: "person.nom (facultatif)",
