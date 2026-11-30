@@ -26,6 +26,7 @@ import type { Statut, Ticket } from "../api/types.ts";
 import type { Contexte } from "../composants/contexte.ts";
 import { ouvrirDialogue } from "../composants/dialogue.ts";
 import "../composants/kf-entete.ts";
+import "../composants/kf-vue-un-enfant.ts";
 import { definir } from "../definir.ts";
 import type { ChoixModeEnfants } from "../etat/mode-enfants.ts";
 import { enfantsAffiches } from "../etat/mode-enfants.ts";
@@ -223,6 +224,12 @@ export class KfCarteMurale extends KanbanSocle {
     const selecteur = ecran && !this._enfant && !sansEnfant;
     const vue = sansEnfant && !this._enfant ? vueGlobale() : (this._vue ?? vueGlobale());
     const enfants = this._modeEnfantsActif(etat) && !sansEnfant;
+    // « Un enfant à la fois » quand un enfant agit (tablette, enfant choisi ;
+    // enfant lié) ; les couloirs sinon (parent, lecteur). Repli Q1 : par défaut.
+    const unEnfant =
+      enfants && !selecteur && config.disposition_enfants === "un_enfant" && acteur.profil === "enfant"
+        ? acteur.membreId
+        : null;
     // Seul « J'ai une idée » d'un enfant, en mode enfants, crée depuis la carte.
     const idee =
       enfants && !selecteur && acteur.profil === "enfant" && peutProposerIdee(acteur, etat.reglages)
@@ -261,7 +268,16 @@ export class KfCarteMurale extends KanbanSocle {
                 .etroit=${etroit}
                 .surChoisir=${(id: string) => this._choisirEnfant(id)}
               ></kf-qui-es-tu>`
-            : enfants
+            : unEnfant
+              ? html`<kf-vue-un-enfant
+                  .ctx=${ctx}
+                  .tickets=${this._ticketsEnfants(ctx)}
+                  .membreId=${unEnfant}
+                  .felicitations=${this._felicitations}
+                  .statuts=${config.colonnes}
+                  .aide=${ecran && config.taille === "confortable"}
+                ></kf-vue-un-enfant>`
+              : enfants
                 ? html`<kf-vue-enfants
                     .ctx=${ctx}
                     .tickets=${this._ticketsEnfants(ctx)}

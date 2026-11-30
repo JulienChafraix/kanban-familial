@@ -49,6 +49,8 @@ export class KfCarteEnfant extends ElementLeger {
     ticket: { attribute: false },
     membreCouloir: { attribute: false },
     prendre: { type: Boolean },
+    ligne: { type: Boolean },
+    preneurUnique: { attribute: false },
   };
 
   declare ctx: Contexte;
@@ -56,11 +58,23 @@ export class KfCarteEnfant extends ElementLeger {
   /** Enfant du couloir (null dans « Qui veut s'en occuper ? »). */
   declare membreCouloir: string | null;
   declare prendre: boolean;
+  /**
+   * P3-c : variante horizontale de « un enfant à la fois » (maquette
+   * Tablette) : picto de 68 px, titre, puce d'état, « Pas moi », gros bouton.
+   */
+  declare ligne: boolean;
+  /**
+   * P3-c : « Qui veut s'en occuper ? » d'un enfant à la fois : un seul
+   * bouton « C'est moi ! », celui de cet enfant (null : un avatar par enfant).
+   */
+  declare preneurUnique: string | null;
 
   constructor() {
     super();
     this.membreCouloir = null;
     this.prendre = false;
+    this.ligne = false;
+    this.preneurUnique = null;
   }
 
   private _ouvrir(e: Event): void {
@@ -140,6 +154,11 @@ export class KfCarteEnfant extends ElementLeger {
   }
 
   private _bouton() {
+    return html`${this._action()}${this._pasMoi()}`;
+  }
+
+  /** Gros bouton (« Je m'y mets », « Fini ! », « Je reprends », ou grisé à la limite). */
+  private _action() {
     const { acteur, etat, actif, enEnvoi } = this.ctx;
     const t = this.ticket;
     const membre = this.membreCouloir;
@@ -147,7 +166,7 @@ export class KfCarteEnfant extends ElementLeger {
     const action = actionCarte(acteur, t, etat, membre);
     const a = textes.enfants.actions;
     const desactive = !actif || enEnvoi.has(t.id);
-    const bouton = action
+    return action
       ? action.bloquee
         ? html`<button type="button" class="action-enfant bloquee" aria-disabled="true" data-action=${action.type}>
             ${iconeMain()}${a.bloquee}
@@ -168,7 +187,17 @@ export class KfCarteEnfant extends ElementLeger {
             ${action.type === "finir" ? iconeEtoileAction() : iconeLecture()}${a[action.type]}
           </button>`
       : nothing;
-    const rendre = peutDirePasMoi(acteur, t, membre)
+  }
+
+  /** « Pas moi » : rendre au groupe une tâche prise et pas commencée. */
+  private _pasMoi() {
+    const { acteur, actif, enEnvoi } = this.ctx;
+    const t = this.ticket;
+    const membre = this.membreCouloir;
+    if (membre === null) return nothing;
+    const a = textes.enfants.actions;
+    const desactive = !actif || enEnvoi.has(t.id);
+    return peutDirePasMoi(acteur, t, membre)
       ? html`<button
           type="button"
           class="pas-moi"
@@ -179,16 +208,18 @@ export class KfCarteEnfant extends ElementLeger {
           ${iconeRendre()}${a.pasMoi}
         </button>`
       : nothing;
-    return html`${bouton}${rendre}`;
   }
 
   private _preneurs() {
     const { acteur, etat, actif, enEnvoi } = this.ctx;
     const t = this.ticket;
-    const enfants = avatarsPrise(acteur, t, etat);
+    const tous = avatarsPrise(acteur, t, etat);
+    const unique = this.preneurUnique;
+    const enfants = unique === null ? tous : tous.filter((m) => m.id === unique);
     if (!enfants.length) return nothing;
     const p = textes.enfants.prendre;
     const parent = acteur.profil === "parent";
+    if (unique !== null) return this._cestMoi(enfants[0]);
     return html`<span class="preneurs">
       <span class="c-est-moi">${p.cestMoi}</span>
       ${enfants.map((m: Membre) => {
@@ -211,6 +242,53 @@ export class KfCarteEnfant extends ElementLeger {
     </span>`;
   }
 
+  /** P3-c : le seul « C'est moi ! » de l'enfant qui agit (un enfant à la fois). */
+  private _cestMoi(m: Membre) {
+    const { acteur, etat, actif, enEnvoi } = this.ctx;
+    const t = this.ticket;
+    const bloque = priseBloquee(acteur, t, etat, m.id);
+    return html`<button
+      type="button"
+      class="preneur unique ${bloque ? "bloque" : ""}"
+      data-membre=${m.id}
+      aria-disabled=${bloque ? "true" : "false"}
+      style=${styleMap({ borderColor: couleurSure(m.couleur) })}
+      ?disabled=${!actif || enEnvoi.has(t.id)}
+      @click=${() => this.ctx.action({ type: "prendre-pour", ticketId: t.id, membreId: m.id })}
+    >
+      <kf-avatar .membre=${m} .taille=${40}></kf-avatar>${textes.unEnfant.cestMoi}
+    </button>`;
+  }
+
+  /** P3-c : puce d'état d'une ligne : « Je m'y mets · demain », « À faire · en retard », « En pause ». */
+  private _reperesLigne(repere: ReturnType<typeof repereNature>) {
+    const t = this.ticket;
+    const r = textes.enfants.reperes;
+    const etats = textes.unEnfant.etats as Partial<Record<string, string>>;
+    const etat = etats[t.statut];
+    const echeance = echeanceEnfant(t, this.ctx.maintenant);
+    const autres = t.assignes
+      .filter((id) => id !== this.membreCouloir)
+      .map((id) => this.ctx.etat.membres.get(id)?.prenom)
+      .filter((p): p is string => Boolean(p));
+    return html`<span class="reperes-enfant">
+      ${etat
+        ? html`<span class="puce-enfant etat-ligne ${t.statut} ${echeance?.retard ? "retard" : ""}"
+            >${t.statut === "en_cours" ? iconeLecture() : t.statut === "en_attente" ? iconeSablier() : iconeHorloge()}${echeance
+              ? `${etat} · ${echeance.texte}`
+              : etat}</span
+          >`
+        : nothing}
+      ${repere === "epingle" ? html`<span class="puce-enfant epingle">${iconeEpingle()}${r.epingle}</span>` : nothing}
+      ${t.recurrence_id
+        ? html`<span class="puce-enfant recurrente" role="img" aria-label=${r.recurrente} title=${r.recurrente}
+            >${iconeRepetition()}</span
+          >`
+        : nothing}
+      ${autres.length ? html`<span class="puce-enfant">${r.avec(autres.join(", "))}</span>` : nothing}
+    </span>`;
+  }
+
   override render() {
     const t = this.ticket;
     const repere = repereNature(t, this.ctx.etat);
@@ -219,10 +297,29 @@ export class KfCarteEnfant extends ElementLeger {
       t.statut === "idee" ? "idee" : "",
       t.statut === "fait" ? "faite" : "",
       this.prendre ? "a-prendre" : "",
+      this.ligne ? "ligne-enfant" : "",
       this.ctx.enEnvoi.has(t.id) ? "envoi" : "",
     ]
       .filter(Boolean)
       .join(" ");
+    if (this.ligne) {
+      return html`<article
+        class=${classes}
+        tabindex="0"
+        data-carte-enfant
+        data-ticket=${t.id}
+        data-statut=${t.statut}
+        @click=${this._ouvrir}
+        @keydown=${this._touche}
+      >
+        ${this._picto(repere)}
+        <span class="corps-carte-enfant">
+          <span class="titre-enfant">${t.titre}</span>
+          ${this._reperesLigne(repere)}
+        </span>
+        ${this._pasMoi()}${this._action()}
+      </article>`;
+    }
     return html`<article
       class=${classes}
       tabindex="0"

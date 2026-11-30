@@ -179,6 +179,31 @@ describe("accessibilité de la carte murale (P3-c, CA20)", () => {
     expect(racine.querySelector("dialog.ecran-plein-carte")?.getAttribute("aria-label")).toBeTruthy();
   });
 
+  it("un enfant à la fois : régions nommées, lignes au clavier, boutons nommés", async () => {
+    const { carte: el, racine } = await monterCarte({
+      moi: MOI_ECRAN,
+      tickets: [
+        ticket({ id: "a", assignes: [ENFANT_1], statut: "a_faire", groupe: "enfants", pris_par: ENFANT_1 }),
+        ticket({ id: "c", assignes: [ENFANT_1], statut: "en_cours" }),
+        ticket({ id: "g", groupe: "enfants", assignes: [] }),
+      ],
+      enfant: ENFANT_1,
+    });
+    expect(racine.querySelector("kf-vue-un-enfant")).not.toBeNull();
+    for (const section of tous(racine, "kf-vue-un-enfant section")) {
+      const id = section.getAttribute("aria-labelledby") ?? "";
+      expect(texte(racine.getElementById(id)), section.className).not.toBe("");
+    }
+    for (const l of tous(racine, ".ligne-enfant")) expect(l.getAttribute("tabindex")).toBe("0");
+    for (const b of tous<HTMLButtonElement>(racine, "kf-vue-un-enfant button")) {
+      expect(texte(b) || b.getAttribute("aria-label"), b.className).toBeTruthy();
+    }
+    const ligne = racine.querySelector('.ligne-enfant[data-ticket="c"]') as HTMLElement;
+    ligne.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await stabiliser(el);
+    expect(racine.querySelector("kf-apercu")).not.toBeNull();
+  });
+
   it("thème : uniquement des variables de HA (une couleur écrite n'est qu'un repli)", () => {
     const css = stylesCarte.cssText;
     const sansRepli = css.replace(/var\(--[\w-]+,\s*#[0-9a-fA-F]{3,8}\)/g, "");

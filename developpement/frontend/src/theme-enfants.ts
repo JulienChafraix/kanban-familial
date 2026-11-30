@@ -1225,6 +1225,199 @@ export const stylesEnfants = css`
     font-weight: 700;
   }
 
+  /* P3-c : un enfant à la fois (maquette Tablette, carte murale) */
+  kf-vue-un-enfant {
+    display: block;
+    min-width: 0;
+  }
+  .un-enfant {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .tete-un-enfant {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+  }
+  .prenom-un-enfant {
+    margin: 0;
+    font-size: 30px;
+    font-weight: 800;
+  }
+  .tete-un-enfant .pastille-etoiles {
+    align-self: center;
+  }
+  /* « Mes tâches » à gauche, « Qui veut s'en occuper ? » à droite (38 %,
+     300 px au moins) ; sous 700 px de large, l'un sous l'autre (E1). */
+  .blocs-un-enfant {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 38%);
+    gap: 16px;
+    align-items: start;
+  }
+  .blocs-un-enfant.empile {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mes-taches-un-enfant {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    padding: 14px;
+    border-radius: 26px;
+  }
+  .tete-mes-taches {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+  .tete-mes-taches h3,
+  .a-prendre-un-enfant h3 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 800;
+  }
+  .lignes-un-enfant,
+  .liste-a-prendre-un-enfant {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .rien-a-faire-un-enfant {
+    padding: 18px;
+    border-radius: 20px;
+    background: color-mix(in srgb, var(--kf-surface) 70%, transparent);
+    font-size: 18px;
+    font-weight: 800;
+  }
+  .carte-enfant.ligne-enfant {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 12px 12px 14px;
+    border-radius: 22px;
+    border-color: var(--kf-surface);
+  }
+  .carte-enfant.ligne-enfant[data-statut="en_cours"] {
+    border-color: color-mix(in srgb, #f0c77a 80%, var(--kf-surface));
+  }
+  .ligne-enfant .picto-enfant {
+    width: 68px;
+    height: 68px;
+    border-radius: 18px;
+    font-size: 42px;
+    --mdc-icon-size: 42px;
+  }
+  .ligne-enfant .titre-enfant {
+    font-size: 19px;
+  }
+  .ligne-enfant .reperes-enfant .puce-enfant {
+    font-size: 14px;
+  }
+  .puce-enfant.etat-ligne.en_cours {
+    background: #fbecd2;
+    color: #7a4800;
+  }
+  .puce-enfant.etat-ligne.retard {
+    background: #ffe6cc;
+    color: #8a3d00;
+  }
+  .ligne-enfant .action-enfant {
+    flex: none;
+    min-width: 170px;
+    min-height: 60px;
+    padding: 0 16px;
+    border-radius: 18px;
+    font-size: 18px;
+  }
+  .ligne-enfant .pas-moi {
+    flex: none;
+    min-height: 60px;
+    padding: 0 14px;
+    border-radius: 18px;
+  }
+  .etroit .ligne-enfant,
+  .empile .ligne-enfant {
+    flex-wrap: wrap;
+  }
+  .pied-mes-taches {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--kf-surface) 70%, transparent);
+  }
+  .titre-fini {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--kf-succes);
+  }
+  .fini-un-enfant {
+    position: relative;
+    flex: none;
+    display: flex;
+  }
+  .picto-fini {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    background: color-mix(in srgb, #21804a 18%, var(--kf-surface));
+    font-size: 26px;
+    line-height: 1;
+    --mdc-icon-size: 26px;
+  }
+  .fini-un-enfant .coin-etoile {
+    top: -7px;
+    right: -7px;
+    width: 24px;
+    height: 24px;
+  }
+  .idees-attente {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 99px;
+    border: 2px dashed #a98ae0;
+    background: var(--kf-surface);
+    color: #5b34a3;
+    font-size: 15px;
+    font-weight: 800;
+  }
+  .a-prendre-un-enfant {
+    min-width: 0;
+    padding: 14px;
+    border-radius: 26px;
+  }
+  .preneur.unique {
+    width: auto;
+    height: auto;
+    min-height: 56px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 0 18px 0 8px;
+    border-radius: 16px;
+    border: 3px solid var(--kf-primaire);
+    background: var(--kf-surface);
+    font-size: 18px;
+    font-weight: 800;
+  }
+  .aide-un-enfant {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--kf-texte-2);
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .mode-enfants *,
     .mode-enfants *::before,
