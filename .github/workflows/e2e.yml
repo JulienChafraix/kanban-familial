@@ -1,0 +1,126 @@
+name: Bout en bout
+
+# Lot P4 (analyse 3.2) : une vraie Home Assistant en conteneur, jetable, avec
+# l'intégration installée depuis le zip du paquet (comme HACS), et Playwright
+# qui pilote le panneau. HA 2026.11.3 est la référence (bloquante) ; « stable »
+# suit la HA du moment, en informatif. Aucune HA réelle n'est contactée.
+
+on:
+  pull_request:
+    paths:
+      - developpement/custom_components/**
+      - developpement/e2e/**
+      - developpement/outils/paquet.py
+      - .github/workflows/e2e.yml
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      ha:
+        description: "Version de l'image de Home Assistant (tag ghcr.io)"
+        default: "2026.11.3"
+        required: true
+  schedule:
+    - cron: "0 5 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: HA ${{ matrix.ha }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        ha: ${{ fromJSON(github.event_name == 'workflow_dispatch' && format('["{0}"]', inputs.ha) || '["2026.11.3", "stable"]') }}
+    # La HA du moment informe et ne bloque jamais.
+    continue-on-error: ${{ matrix.ha == 'stable' }}
+    env:
+      IMAGE: ghcr.io/home-assistant/home-assistant:${{ matrix.ha }}
+      HA_VERSION: ${{ matrix.ha }}
+      HA_URL: http://localhost:8123
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: developpement/frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: developpement/e2e/package-lock.json
+
+      - name: Paquet (le zip de la release)
+        run: python3 developpement/outils/paquet.py construire --sortie "$RUNNER_TEMP/kanban_familial.zip"
+
+      - name: Configuration de HA et installation du zip
+        run: |
+          mkdir -p "$RUNNER_TEMP/ha/custom_components/kanban_familial"
+          cp developpement/e2e/config/configuration.yaml "$RUNNER_TEMP/ha/"
+          # Comme HACS : le contenu du zip va tel quel dans le dossier de l'intégration.
+          unzip -q "$RUNNER_TEMP/kanban_familial.zip" -d "$RUNNER_TEMP/ha/custom_components/kanban_familial"
+          test -f "$RUNNER_TEMP/ha/custom_components/kanban_familial/manifest.json"
+
+      - name: Démarrer HA ${{ matrix.ha }}
+        run: |
+          if ! docker manifest inspect "$IMAGE" > /dev/null; then
+            echo "::error::Image introuvable : $IMAGE"
+            exit 1
+          fi
+          docker run -d --name ha -p 8123:8123 -e TZ=Europe/Paris -v "$RUNNER_TEMP/ha:/config" "$IMAGE"
+          timeout 180 bash -c 'until curl -sf "$HA_URL/api/onboarding" > /dev/null; do sleep 3; done'
+          version=$(docker exec ha python -c "from homeassistant.const import __version__ as v; print(v)")
+          echo "Home Assistant $version (image \`$IMAGE\`)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Playwright et Chromium
+        working-directory: developpement/e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Parcours et fumée
+        working-directory: developpement/e2e
+        run: npx playwright test --project=parcours --project=fumee
+
+      - name: Journal sans erreur de l'intégration
+        run: |
+          docker cp ha:/config/home-assistant.log "$RUNNER_TEMP/home-assistant.log"
+          journal="$RUNNER_TEMP/home-assistant.log"
+          erreurs=0
+          if grep -nE '(ERROR|CRITICAL) \([^)]*\) \[custom_components\.kanban_familial' "$journal"; then
+            erreurs=1
+          fi
+          # Une trace d'exception qui passe par l'intégration.
+          if grep -nE 'File "/config/custom_components/kanban_familial/' "$journal"; then
+            erreurs=1
+          fi
+          if [ "$erreurs" = 1 ]; then
+            echo "::error::Le journal de HA contient des erreurs de l'intégration."
+            exit 1
+          fi
+          echo "Journal de HA : aucune erreur de l'intégration." >> "$GITHUB_STEP_SUMMARY"
+
+      # Diagnostic, toujours déposé (même en cas d'échec).
+      - name: Journaux de HA
+        if: always()
+        run: |
+          docker logs ha > "$RUNNER_TEMP/ha-docker.log" 2>&1 || true
+          test -f "$RUNNER_TEMP/home-assistant.log" || docker cp ha:/config/home-assistant.log "$RUNNER_TEMP/home-assistant.log" || true
+      - name: Artefacts de diagnostic
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: e2e-${{ matrix.ha }}
+          retention-days: 14
+          if-no-files-found: ignore
+          path: |
+            developpement/e2e/playwright-report/
+            developpement/e2e/test-results/
+            ${{ runner.temp }}/home-assistant.log
+            ${{ runner.temp }}/ha-docker.log
+      - name: Arrêter HA
+        if: always()
+        run: docker rm -f ha || true

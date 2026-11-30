@@ -14,6 +14,11 @@ node_modules/
 dist/
 # Rapport de couverture du panneau (npm run test:couverture, lot P4)
 developpement/frontend/coverage/
+# Bout en bout (lot P4) : jetons de la HA jetable, rapports et traces.
+developpement/e2e/.auth/
+developpement/e2e/test-results/
+developpement/e2e/playwright-report/
+developpement/e2e/captures/
 
 # Home Assistant de test
 developpement/config/
