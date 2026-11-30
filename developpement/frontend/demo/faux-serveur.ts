@@ -74,7 +74,9 @@ export type ScenarioDemo =
   | "deconnexion"
   | "hors-ligne"
   | "lent"
-  | "erreur-fiche";
+  | "erreur-fiche"
+  /** P3-c : mesure manuelle de la mémoire (un changement toutes les 2 s, une coupure par minute). */
+  | "endurance";
 
 export function moiDemo(profil: ProfilDemo): Moi {
   switch (profil) {
@@ -176,6 +178,31 @@ export class FauxServeur implements Connexion {
       setTimeout(() => this.couper(), scenario === "hors-ligne" ? 1000 : 3000);
       if (scenario === "deconnexion") setTimeout(() => this.retablir(), 8000);
     }
+    if (scenario === "endurance") this.endurance();
+  }
+
+  /**
+   * P3-c, scénario endurance (analyse 6.3, mesure manuelle) : toutes les 2 s,
+   * un ticket change de titre (sans grossir : un compteur borné) ; chaque
+   * minute, la connexion se coupe 2 s, puis revient. On regarde 30 minutes
+   * le moniteur de performance d'Edge : la courbe doit rester plate.
+   */
+  private endurance(): void {
+    const titres = new Map([...this.tickets.values()].map((t) => [t.id, t.titre]));
+    let n = 0;
+    setInterval(() => {
+      if (!this.connecte) return;
+      const ids = [...this.tickets.keys()];
+      const t = this.tickets.get(ids[n % ids.length]);
+      n += 1;
+      if (!t) return;
+      const titre = `${titres.get(t.id) ?? t.titre} · ${n % 100}`;
+      this.publierChangements([{ collection: "ticket", action: "modifie", id: t.id, objet: this.ecrire(t, { titre }) }]);
+    }, 2000);
+    setInterval(() => {
+      this.couper();
+      setTimeout(() => this.retablir(), 2000);
+    }, 60_000);
   }
 
   // ------------------------------------------------------------------

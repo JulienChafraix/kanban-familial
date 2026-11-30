@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kanban familial · tableau de bord de démonstration</title>
+    <style>
+      /* Un faux tableau de bord « sections » de HA, à 1280 × 800 (lot P3-c, section 7). */
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: var(--primary-background-color, #f3f5f8);
+        color: var(--primary-text-color, #17212c);
+        font-family: Roboto, "Segoe UI", system-ui, sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      .barre-ha {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        height: 56px;
+        padding: 0 16px;
+        background: var(--app-header-background-color, var(--primary-color, #1f62c4));
+        color: var(--app-header-text-color, var(--text-primary-color, #ffffff));
+        font-size: 20px;
+      }
+      .barre-ha .menu {
+        width: 24px;
+        height: 24px;
+      }
+      .onglets-ha {
+        display: flex;
+        gap: 18px;
+        margin-left: 18px;
+        font-size: 14px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .onglets-ha span {
+        padding: 18px 0 15px;
+        opacity: 0.75;
+      }
+      .onglets-ha span.actif {
+        border-bottom: 3px solid currentColor;
+        opacity: 1;
+      }
+      /* Grille des sections : 12 colonnes, rangées de 56 px séparées de 8 px. */
+      .sections {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        grid-auto-rows: 56px;
+        gap: 8px;
+        padding: 16px;
+        max-width: 1280px;
+        margin: 0 auto;
+      }
+      .sections > .kanban {
+        min-width: 0;
+      }
+      .cote {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-width: 0;
+      }
+      .carte-factice {
+        padding: 14px 16px;
+        border: 1px solid var(--divider-color, #dde3ea);
+        border-radius: var(--ha-card-border-radius, 12px);
+        background: var(--ha-card-background, var(--card-background-color, #ffffff));
+      }
+      .carte-factice h2 {
+        margin: 0 0 8px;
+        font-size: 16px;
+        font-weight: 500;
+      }
+      .meteo {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .meteo .temperature {
+        font-size: 34px;
+        font-weight: 300;
+      }
+      .meteo .etat {
+        color: var(--secondary-text-color, #566373);
+      }
+      .agenda ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .agenda li {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 8px 0;
+        border-top: 1px solid var(--divider-color, #dde3ea);
+      }
+      .agenda li:first-child {
+        border-top: 0;
+      }
+      .agenda .heure {
+        color: var(--secondary-text-color, #566373);
+      }
+      .horloge {
+        text-align: center;
+      }
+      .horloge .heure {
+        font-size: 56px;
+        font-weight: 300;
+        line-height: 1.1;
+      }
+      .horloge .date {
+        color: var(--secondary-text-color, #566373);
+      }
+      /* Fausse fenêtre « Modifier la carte » de HA (editeur=1). */
+      .fenetre-editeur {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgb(0 0 0 / 45%);
+      }
+      .fenetre-editeur .boite {
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        width: 1180px;
+        max-width: calc(100vw - 32px);
+        height: 740px;
+        max-height: calc(100vh - 32px);
+        border-radius: 12px;
+        background: var(--card-background-color, #ffffff);
+        color: var(--primary-text-color, #17212c);
+        box-shadow: 0 12px 40px rgb(0 0 0 / 30%);
+      }
+      .fenetre-editeur header,
+      .fenetre-editeur footer {
+        padding: 14px 20px;
+        font-size: 20px;
+      }
+      .fenetre-editeur footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 12px;
+        font-size: 14px;
+        border-top: 1px solid var(--divider-color, #dde3ea);
+      }
+      .fenetre-editeur footer span {
+        padding: 8px 14px;
+        border-radius: 18px;
+        color: var(--primary-color, #1f62c4);
+        font-weight: 500;
+      }
+      .fenetre-editeur footer span.principal {
+        background: var(--primary-color, #1f62c4);
+        color: var(--text-primary-color, #ffffff);
+      }
+      .fenetre-editeur .corps {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+        gap: 20px;
+        min-height: 0;
+        padding: 0 20px;
+      }
+      .fenetre-editeur .reglages {
+        overflow: auto;
+        padding-right: 6px;
+      }
+      .fenetre-editeur .apercu {
+        min-height: 0;
+        padding: 12px;
+        border-radius: 8px;
+        background: var(--primary-background-color, #f3f5f8);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="barre-ha" role="banner">
+      <svg class="menu" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z" /></svg>
+      <span>Maison</span>
+      <nav class="onglets-ha" aria-label="Vues du tableau de bord">
+        <span class="actif">Tablette</span><span>Lumières</span><span>Énergie</span>
+      </nav>
+    </div>
+    <main class="sections" id="sections"></main>
+    <script type="module" src="./tableau-de-bord.ts"></script>
+  </body>
+</html>
