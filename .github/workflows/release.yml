@@ -91,7 +91,9 @@ jobs:
   # brouillon, jamais publiée par le workflow).
   publier:
     needs: paquet
-    if: startsWith(github.ref, 'refs/tags/v')
+    # always() : sinon le saut de « ci » (hors tag) se propage ; le résultat
+    # de « paquet » reste exigé.
+    if: always() && needs.paquet.result == 'success' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -129,7 +131,7 @@ jobs:
   # Hors tag : les mêmes vérifications, sans rien créer.
   publier-a-blanc:
     needs: paquet
-    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    if: ${{ always() && needs.paquet.result == 'success' && !startsWith(github.ref, 'refs/tags/') }}
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}

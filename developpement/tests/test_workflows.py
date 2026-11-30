@@ -47,7 +47,10 @@ def test_version_ne_publie_qu_un_brouillon_sur_tag() -> None:
     ecrivains = [nom for nom, job in jobs.items() if job.get("permissions")]
     assert ecrivains == ["publier"]
     assert jobs["publier"]["permissions"] == {"contents": "write"}
-    assert jobs["publier"]["if"] == "startsWith(github.ref, 'refs/tags/v')"
+    assert jobs["publier"]["if"] == (
+        "always() && needs.paquet.result == 'success' "
+        "&& startsWith(github.ref, 'refs/tags/v')"
+    )
     assert jobs["publier"]["needs"] == "paquet"
 
     commandes = [
@@ -72,7 +75,10 @@ def test_version_ne_publie_qu_un_brouillon_sur_tag() -> None:
     assert "gh release view" in etapes
 
     a_blanc = jobs["publier-a-blanc"]
-    assert a_blanc["if"] == "${{ !startsWith(github.ref, 'refs/tags/') }}"
+    assert a_blanc["if"] == (
+        "${{ always() && needs.paquet.result == 'success' "
+        "&& !startsWith(github.ref, 'refs/tags/') }}"
+    )
     assert "permissions" not in a_blanc
     assert "À blanc : aucune release, aucun tag" in texte
 

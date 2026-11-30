@@ -45,7 +45,7 @@ def test_manifeste() -> None:
         "requirements": ["python-dateutil>=2.8.2"],
         "single_config_entry": True,
         # P3-c : carte Lovelace (chargeur ajouté aux modules du frontend).
-        "version": "0.9.0",
+        "version": "1.0.0",
     }
     for cle, valeur in attendu.items():
         assert manifeste[cle] == valeur, cle
