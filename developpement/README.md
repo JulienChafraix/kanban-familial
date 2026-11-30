@@ -1,16 +1,70 @@
 # developpement/
 
-Le code de l'intégration Home Assistant `kanban_familial` et ses tests.
+Le code de l'intégration Home Assistant `kanban_familial` et ses tests. Ce fichier s'adresse à qui veut lire, modifier ou publier l'intégration. Pour l'installer et s'en servir, voir le [README du dépôt](../README.md) et le [guide utilisateur](../docs/guide/guide-utilisateur.md).
+
+## Le dépôt
+
+### Les documents du projet
+
+| Document | Source dans ce dépôt |
+|---|---|
+| Conception (besoin, existant, architecture, modèle de données, droits, automatisations, feuille de route, questions ouvertes) | [`conception/conception.html`](../conception/conception.html) |
+| Maquettes (8 écrans et un sommaire, dont le mode enfants et la tâche récurrente) | [`conception/maquettes/project/`](../conception/maquettes/project/) |
+| Suivi du projet (Kanban des tâches de développement et de logistique) | [`kanban-suivi.html`](../kanban-suivi.html) |
+| Analyses des lots (périmètre, critères d'acceptation, plan, tests) | [`analyses/`](analyses/) |
+| Journal des versions | [`CHANGELOG.md`](../CHANGELOG.md) |
+
+Les fichiers HTML s'ouvrent dans un navigateur. Les maquettes utilisent la famille fictive des exemples.
+
+### Organisation
+
+| Dossier | Contenu |
+|---|---|
+| `/` | Le README pour l'utilisateur, la licence, `hacs.json`, le journal des versions, le Kanban de suivi |
+| `custom_components/kanban_familial/` (racine) | La **vitrine HACS** : le manifeste et l'icône, copiés de l'intégration (voir plus bas). Ce n'est pas l'intégration |
+| `docs/guide/` | Les guides utilisateur en français et en anglais, et leurs images |
+| `conception/` | La page de conception et le canevas des maquettes |
+| `developpement/` | Le code (ce dossier) |
+| `idees/` | Les pistes qui ne sont pas encore engagées |
+| `.github/workflows/` | CI, bout en bout, version (paquet et release), validation HACS |
+
+Dans `developpement/` :
 
 | Chemin | Contenu |
 |---|---|
-| `custom_components/kanban_familial/` | L'intégration : manifeste, config flow et flux d'options, modèle de données, stockage, gestionnaire, droits, API WebSocket, entités, actions, événements et notifications, panneau (`panneau.py` et le bundle construit dans `frontend/`) |
-| `frontend/` | Les sources du panneau (TypeScript, Lit), ses tests et sa page de démonstration : voir `frontend/README.md` |
+| `custom_components/kanban_familial/` | L'intégration : manifeste, config flow et flux d'options, modèle de données, stockage, gestionnaire, droits, API WebSocket, entités, actions, événements et notifications, panneau (`panneau.py` et le bundle construit dans `frontend/`), icône de marque (`brand/`) |
+| `frontend/` | Les sources du panneau et de la carte (TypeScript, Lit), leurs tests et la page de démonstration : voir `frontend/README.md` |
 | `tests/` | Les tests `pytest` |
+| `e2e/` | Les tests de bout en bout dans une vraie Home Assistant (Playwright) et les captures du guide |
+| `outils/` | `paquet.py` (le zip d'une version), `images_guide.py` (les images du guide) ; `outils/windows/` : les contournements pour lancer les tests sous Windows (jamais utilisés en CI) |
 | `analyses/` | Les analyses des lots |
-| `outils/windows/` | Les contournements pour lancer les tests sous Windows (jamais utilisés en CI) |
+
+### Feuille de route
+
+| Phase | Contenu | État |
+|---|---|---|
+| P0 | Cadrage : conception, maquettes, environnement de test | fait |
+| P1 | MVP : intégration, stockage, membres, groupes, projets, tickets, panneau, droits | fait |
+| P2 | Intégration Home Assistant : entités, actions, événements, notifications | fait |
+| P3 | Confort famille : carte murale, mode enfants, boîte à idées, tâches récurrentes | fait |
+| P4 | Mise en service : tests, intégration continue, paquet HACS, guides, installation | en cours |
+
+### HACS, la vitrine et le paquet
+
+HACS lit `custom_components/<domaine>/manifest.json` **dans l'arbre du dépôt**, même quand il installe le zip d'une release (`zip_release`). Le code vit dans `developpement/` : la racine porte donc une vitrine, `custom_components/kanban_familial/`, qui ne contient que `manifest.json`, `brand/icon.png`, `brand/icon@2x.png` et `LISEZMOI.md`. `tests/test_vitrine_hacs.py` vérifie qu'ils sont identiques à ceux de l'intégration. `hacs.json` déclare `hide_default_branch` : HACS ne propose que les releases, jamais `main`. Ce choix est un repli, à confirmer (question Q1 de `analyses/P4.md`) ; l'autre choix serait de déplacer `developpement/custom_components/` à la racine.
+
+Le zip d'une version (`kanban_familial.zip`) est construit par `outils/paquet.py` : les fichiers de l'intégration **à sa racine** (HACS l'extrait tel quel dans `config/custom_components/kanban_familial/`), plus `LICENSE`, sans cache ni carte de sources, de façon déterministe.
+
+```sh
+python outils/paquet.py construire --sortie dist/kanban_familial.zip
+python outils/paquet.py notes --version 1.0.0
+```
+
+Les exemples de prénoms (la famille fictive des maquettes) ne sont permis que dans `frontend/demo/` et dans `e2e/`. `tests/test_donnees_neutres.py` les refuse dans le code de l'intégration, les tests et la documentation du panneau. Les vrais prénoms ne vont nulle part dans le dépôt.
 
 ## Où en est le code
+
+**Version 1.0.0** (lot P4, stockage 1.7 et API inchangés) : la première version publique. Le lot P4 ajoute la couverture des tests, le bout en bout dans une vraie Home Assistant, le paquet HACS, le workflow de version et les guides utilisateur. Voir `analyses/P4.md`.
 
 **Lot P1-a** : squelette de l'intégration (ajout depuis l'interface, une seule instance), modèle de données (membres, groupes, projets, tickets, règles de récurrence, réglages) et stockage versionné dans `.storage/kanban_familial`.
 
@@ -278,9 +332,11 @@ Gestes et droits : les mêmes que dans le panneau (glisser au doigt, « C'est mo
 Versions de référence : **Python 3.14** (au moins 3.14.2) et `pytest-homeassistant==2026.11.3`, le paquet de test officiel de Home Assistant, qui épingle **HA 2026.11.3**. Voir `analyses/P1-a.md`, risque R1.
 
 La CI (GitHub Actions, `.github/workflows/ci.yml`) fait foi. Elle lance à chaque PR trois jobs bloquants :
-- `tests` : ruff et pytest sur Python 3.14 ;
+- `tests` : ruff, puis pytest sur Python 3.14 avec la couverture ;
 - `hassfest` : la validation de l'intégration par Home Assistant ;
-- `frontend` : `npm ci`, lint, typage, tests Vitest et construction du panneau, puis la vérification que le bundle commité est identique à celui construit.
+- `frontend` : `npm ci`, lint, typage, tests Vitest avec la couverture et construction du panneau, puis la vérification que le bundle commité est identique à celui construit.
+
+S'y ajoutent le bout en bout (`e2e.yml`, plus bas), la passe à blanc du workflow de version (`release.yml`) et la validation HACS (`validate.yml`).
 
 L'option `-p no:respx`, recommandée par le README de `pytest-homeassistant`, est déjà dans `pyproject.toml`.
 
@@ -325,3 +381,70 @@ npm run demo       # page de démonstration : http://localhost:5173/demo/
 ```
 
 Détails (reproductibilité du bundle, paramètres de la démonstration, licences) : `frontend/README.md`.
+
+### Couverture
+
+- **Python** : `pytest --cov` mesure les lignes et les branches de `custom_components/kanban_familial` (configuration et seuil dans `pyproject.toml`, `[tool.coverage.*]`). Le seuil, 97 %, est la mesure du lot P4 arrondie au point inférieur : la couverture ne peut plus baisser sans qu'on le voie. Le job `tests` écrit le tableau dans son résumé et dépose `coverage.xml` (artefact `couverture-python`).
+- **Frontend** : `npm run test:couverture` mesure `src/` (seuils dans `vite.config.ts` : lignes 94 %, branches 86 %, fonctions 91 %, instructions 91 %). Le job `frontend` écrit le résumé et dépose le rapport (artefact `couverture-frontend`).
+
+Un seuil se révise dans la PR qui l'explique.
+
+## Bout en bout
+
+`e2e/` contient les tests de bout en bout : une **vraie Home Assistant** en conteneur, l'intégration installée depuis le zip du paquet (comme HACS), et Playwright qui pilote le panneau. Ils ne tournent que dans GitHub Actions (`.github/workflows/e2e.yml`) : il faut Docker, et aucune Home Assistant réelle n'est jamais contactée.
+
+- **Quand** : à chaque PR qui touche l'intégration, `e2e/`, `outils/paquet.py` ou le workflow ; à chaque push sur `main` ; chaque lundi ; à la main (`gh workflow run e2e.yml --ref <branche>`, une fois le workflow sur `main`).
+- **Quelles versions** : HA **2026.11.3**, la référence, bloquante ; et `stable`, la HA du moment, en informatif (`continue-on-error`). La version réelle s'écrit dans le résumé du job.
+- **Quoi** :
+  - `outils/ha.ts` passe l'assistant de démarrage par l'API et crée les comptes (un parent administrateur, un parent non administrateur, la tablette, un invité), avec des mots de passe tirés au hasard ;
+  - `tests/parcours.spec.ts` : ajout de l'intégration par l'interface, membres et projet, ticket et glisser vu par un second écran, écran partagé au nom d'un enfant, refus d'une action interdite ;
+  - `tests/fumee.spec.ts` : entités `todo`, `sensor` et `calendar`, carte murale dans un tableau de bord ;
+  - le workflow vérifie enfin que le journal de HA ne contient aucune erreur de l'intégration.
+- **Diagnostic** : le rapport Playwright, les traces d'un échec, `docker logs` et `home-assistant.log` sont déposés en artefact (`e2e-<version>`), même en cas d'échec.
+- **Données** : la famille fictive des exemples, seulement dans `e2e/` (avec `frontend/demo/`, le seul endroit permis de ces prénoms). Les coordonnées de la configuration sont celles d'une place publique.
+
+En local, sans Docker, on peut seulement lancer Playwright contre une HA de test qu'on aurait soi-même (`HA_URL`), neuve (l'assistant de démarrage ne doit pas être passé), avec Edge à la place de Chromium (`PW_CANAL=msedge`) :
+
+```sh
+cd developpement/e2e
+npm ci
+HA_URL=http://localhost:8123 PW_CANAL=msedge npx playwright test --project=parcours --project=fumee
+```
+
+### Les captures du guide
+
+Le job de référence prend aussi les captures du guide utilisateur (`e2e/tests/captures.spec.ts`, projet `captures`), après le parcours, sur la même instance : il complète le jeu de démonstration par l'API, puis photographie chaque écran (page seule, sans barre d'adresse). Cette étape ne bloque pas la CI. `outils/images_guide.py` convertit ensuite les PNG en WebP (1280 px de large et 250 Ko au plus, sans métadonnées) ; le résultat est l'artefact `captures-guide` (7 jours).
+
+Pour mettre à jour les images du guide :
+
+```sh
+gh run download <identifiant de l'exécution> -n captures-guide -D captures-guide
+```
+
+Puis **regarder chaque image** : prénoms d'exemple seulement, aucun nom d'hôte, aucune adresse, aucun jeton. Copier ensuite les images retenues dans `docs/guide/images/`. `tests/test_publication.py` vérifie le format, le poids, la largeur et l'absence de métadonnées. Pour un écran que la vraie HA ne sait pas montrer, le repli est la page de démonstration (`frontend/README.md`), convertie par le même script :
+
+```sh
+python outils/images_guide.py <dossier des PNG> ../docs/guide/images
+```
+
+## Publier une version
+
+Le workflow `.github/workflows/release.yml` (« Version ») fait tout le travail, sauf les deux gestes qui engagent : pousser le tag et publier la release.
+
+- **Sur une PR, ou lancé à la main** : une passe **à blanc**. Elle construit et vérifie le zip, extrait les notes de `CHANGELOG.md`, dépose le tout en artefact (`paquet`) et affiche la commande de publication sans la lancer. Aucun tag, aucune release.
+- **Sur un tag `vX.Y.Z` poussé sur `main`** : la CI complète, le paquet (la version du manifeste doit valoir celle du tag, et la section du journal doit être datée), puis une **release en brouillon** avec le zip, sa somme SHA-256 et les notes en français. Le workflow refuse un tag hors de `main` et une release qui existe déjà.
+
+Pour publier la version X.Y.Z :
+
+1. Mettre la version dans `custom_components/kanban_familial/manifest.json`, dans `frontend/package.json` et dans la vitrine (`../custom_components/kanban_familial/manifest.json`), puis reconstruire le bundle (`npm run build`).
+2. Écrire la section `## [X.Y.Z] - AAAA-MM-JJ` de `CHANGELOG.md`, **datée**, avec « À savoir avant de mettre à jour ».
+3. Fusionner la PR, puis, sur `main` à jour :
+   ```sh
+   git tag -a vX.Y.Z -m "Kanban familial X.Y.Z"
+   git push origin vX.Y.Z
+   ```
+4. Relire la release **en brouillon** créée par le workflow (notes, zip), puis la publier sur GitHub.
+
+Les numéros suivent la gestion sémantique de version : un correctif donne une *patch*, une fonction ou une migration du stockage une *minor*, une rupture de l'API ou un retour arrière impossible une *major*.
+
+La validation HACS (`.github/workflows/validate.yml`) reste informative tant que le dépôt est privé : HACS ne lit pas les dépôts privés.
