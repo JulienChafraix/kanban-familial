@@ -13,6 +13,9 @@ dist/
 
 # Home Assistant de test
 developpement/config/
+# Blueprints par défaut écrits par l'intégration automation pendant les tests
+# (test de l'exemple du linge, lot P2-b).
+developpement/tests/testing_config/
 
 # Éditeurs et système
 .vscode/
