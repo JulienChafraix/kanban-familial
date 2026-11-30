@@ -51,11 +51,13 @@ async def test_version_augmente_a_chaque_changement(
     """
     enfant = famille["Enfant 2"]
     groupe = await manager.async_creer_groupe("Vaisselle", [enfant.id])
+    # P3-a : règle inactive, pour qu'aucune carte ne soit générée ici.
     regle = await manager.async_creer_recurrence(
         "FREQ=DAILY",
         "2026-12-01",
-        {"mode": "ensemble"},
+        {"mode": "ensemble", "membres": [enfant.id]},
         {"titre": "Mettre la table", "projet": "quotidien"},
+        active=False,
     )
     ticket = await manager.async_creer_ticket(
         "Vaisselle",
@@ -184,11 +186,12 @@ async def _preparer(manager: KanbanManager) -> dict[str, str]:
     parent = await manager.async_creer_membre("Parent A", "parent", "#112233")
     groupe = await manager.async_creer_groupe("Courses", [parent.id])
     projet = await manager.async_creer_projet("Jardin", "mdi:flower", "#22aa44")
+    # P3-a : la règle vise « maison », pour que « Jardin » reste archivable.
     regle = await manager.async_creer_recurrence(
         "FREQ=DAILY",
         "2026-12-01",
-        {"mode": "ensemble"},
-        {"titre": "Arroser", "projet": projet.id},
+        {"mode": "ensemble", "membres": [parent.id]},
+        {"titre": "Arroser", "projet": "maison"},
     )
     ticket = await manager.async_creer_ticket("Ranger", "maison")
     ticket_groupe = await manager.async_creer_ticket("Pain", "maison", groupe=groupe.id)
@@ -265,12 +268,16 @@ ECRITURES: dict[str, Any] = {
     "async_creer_recurrence": lambda m, o: m.async_creer_recurrence(
         "FREQ=WEEKLY",
         "2026-12-01",
-        {"mode": "ensemble"},
+        {"mode": "tour_de_role", "membres": [o["membre"]]},
         {"titre": "Tondre", "projet": "maison"},
         origine=ORIGINE,
     ),
     "async_modifier_recurrence": lambda m, o: m.async_modifier_recurrence(
         o["regle"], active=False, origine=ORIGINE
+    ),
+    # P3-a : arrêter ou reprendre une règle.
+    "async_activer_recurrence": lambda m, o: m.async_activer_recurrence(
+        o["regle"], False, origine=ORIGINE
     ),
     "async_supprimer_recurrence": lambda m, o: m.async_supprimer_recurrence(
         o["regle"], origine=ORIGINE

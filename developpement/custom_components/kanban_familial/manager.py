@@ -26,7 +26,7 @@ import asyncio
 from collections.abc import Callable, Iterable, Mapping
 import contextlib
 import dataclasses
-from datetime import datetime
+from datetime import date, datetime
 import logging
 from typing import Any, Protocol
 import uuid
@@ -34,13 +34,16 @@ import uuid
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util, slugify
 
+from . import recurrence as moteur
 from .changements import Action, Changement, Collection, Origine, Publication
 from .const import (
+    APERCU_DEFAUT,
     GROUPES_PAR_DEFAUT,
     NATURES_PROJETS_PAR_DEFAUT,
     PROJETS_PAR_DEFAUT,
     PROTOCOLE_WS,
     REGLAGES_PAR_DEFAUT,
+    ModeQui,
     Nature,
     RegleAuto,
     Role,
@@ -55,6 +58,7 @@ from .exceptions import (
     ErreurValidation,
 )
 from .models import (
+    Echeance,
     FinRecurrence,
     Groupe,
     Membre,
@@ -156,6 +160,31 @@ def _en_dict(valeur: Any) -> Any:
     if hasattr(valeur, "as_dict"):
         return valeur.as_dict()
     return valeur
+
+
+def _meme_valeur(cle: str, ancienne: Any, nouvelle: Any) -> bool:
+    """Un réglage d'un brouillon d'aperçu est-il celui de la règle enregistrée ?
+
+    La RRULE est comparée sous forme canonique, ``qui`` comme objet JSON.
+    """
+    if nouvelle is None:
+        return True
+    if cle == "regle":
+        try:
+            return valider_rrule(nouvelle) == ancienne
+        except ErreurValidation:
+            return False
+    if cle == "qui":
+        nouvelle = _en_dict(nouvelle)
+        return (
+            isinstance(nouvelle, Mapping)
+            and {
+                "mode": nouvelle.get("mode"),
+                "membres": list(nouvelle.get("membres") or []),
+            }
+            == ancienne
+        )
+    return bool(nouvelle == ancienne)
 
 
 class KanbanManager:
@@ -432,6 +461,10 @@ class KanbanManager:
     def _maintenant() -> datetime:
         return dt_util.utcnow()
 
+    def _maintenant_local(self) -> datetime:
+        """Maintenant, à l'heure locale de HA (même horloge que ``_maintenant``)."""
+        return dt_util.as_local(self._maintenant())
+
     @staticmethod
     def _slug_unique(nom: str, existants: Iterable[str]) -> str:
         """Slug du nom, suffixé _2, _3... en cas de collision."""
@@ -636,6 +669,8 @@ class KanbanManager:
             "groupes": [self.groupe_en_dict(g) for g in self._groupes.values()],
             "projets": [p.as_dict() for p in self._projets.values()],
             "tickets": [t.as_dict() for t in self.tickets_actifs()],
+            # Lot P3-a : toutes les règles (actives, arrêtées, terminées).
+            "recurrences": [r.as_dict() for r in self._recurrences.values()],
         }
 
     def recurrences(self) -> list[RegleRecurrence]:
@@ -1124,10 +1159,30 @@ class KanbanManager:
         """Modifie un projet, y compris son archivage ; son id ne change pas.
 
         Changer ``nature_par_defaut`` ne touche aucun ticket existant.
+
+        Lot P3-a : archiver un projet qu'utilise le modèle d'une règle de
+        récurrence **active** est refusé (``ConflitReference``) : sa carte
+        suivante ne pourrait pas être créée.
         """
         _verifier_champs(changements, _CHAMPS_PROJET)
         actuel = self.projet(projet_id)
         projet = Projet.from_dict({**actuel.as_dict(), **changements})
+        if projet.archive and not actuel.archive:
+            regles = sum(
+                1
+                for r in self._recurrences.values()
+                if r.active and r.modele.projet == projet_id
+            )
+            if regles == 1:
+                raise ConflitReference(
+                    f"Impossible d'archiver le projet {actuel.nom} : 1 tâche "
+                    "récurrente active l'utilise. Arrêtez-la d'abord."
+                )
+            if regles:
+                raise ConflitReference(
+                    f"Impossible d'archiver le projet {actuel.nom} : {regles} tâches "
+                    "récurrentes actives l'utilisent. Arrêtez-les d'abord."
+                )
         self._projets[projet_id] = projet
         self._publier(
             [
@@ -1412,9 +1467,18 @@ class KanbanManager:
                 ticket = dataclasses.replace(ticket, fait_le=None)
 
         self._tickets[ticket_id] = ticket
-        self._publier(
-            [self._changement_ticket(Action.MODIFIE, ticket, actuel)], origine
-        )
+        lot = [self._changement_ticket(Action.MODIFIE, ticket, actuel)]
+        # Lot P3-a : la dernière carte d'une règle active passe en Fait (une
+        # transition, pas un état) : la carte suivante est créée dans la même
+        # écriture et la même publication (3.6). Toutes les voies passent ici :
+        # glisser, fiche, case todo, action move_ticket.
+        if actuel.statut != Statut.FAIT and ticket.statut == Statut.FAIT:
+            lot.extend(
+                self._generer_si_derniere(
+                    ticket, base_apres_fin=dt_util.as_local(maintenant).date()
+                )
+            )
+        self._publier(lot, origine)
         await self._async_sauver()
         return ticket
 
@@ -1430,6 +1494,10 @@ class KanbanManager:
 
         Archiver un ticket déjà archivé, ou désarchiver un ticket qui ne l'est
         pas, lève ``ConflitEtat``.
+
+        Lot P3-a : archiver la carte ouverte d'une règle active sans l'avoir
+        faite passe à la carte suivante (``_sauter_si_derniere``).
+        Désarchiver ne génère ni ne retire rien.
         """
         actuel = self._ticket_modifiable(
             ticket_id, version_attendue, archive_permis=True
@@ -1444,7 +1512,10 @@ class KanbanManager:
         )
         self._tickets[ticket_id] = ticket
         action = Action.ARCHIVE if archive else Action.DESARCHIVE
-        self._publier([self._changement_ticket(action, ticket, actuel)], origine)
+        lot = [self._changement_ticket(action, ticket, actuel)]
+        if archive:
+            lot.extend(self._sauter_si_derniere(actuel))
+        self._publier(lot, origine)
         await self._async_sauver()
         return ticket
 
@@ -1457,6 +1528,10 @@ class KanbanManager:
         seul refus et rien n'est archivé. Une publication (une action
         ``archive`` par ticket) et une sauvegarde. Les doublons sont ignorés.
         Sert aussi à l'action ``archive_done`` et au travail quotidien (P2-b).
+
+        Lot P3-a : une carte ouverte de règle active, archivée sans être
+        faite (retrait d'une liste ``todo``), passe à la suivante, dans la
+        même publication.
         """
         actuels: list[Ticket] = []
         for ident in dict.fromkeys(ticket_ids):
@@ -1476,6 +1551,7 @@ class KanbanManager:
             self._tickets[ticket.id] = ticket
             nouveaux.append(ticket)
             lot.append(self._changement_ticket(Action.ARCHIVE, ticket, actuel))
+            lot.extend(self._sauter_si_derniere(actuel))
         self._publier(lot, origine)
         await self._async_sauver()
         return nouveaux
@@ -1535,17 +1611,277 @@ class KanbanManager:
         version_attendue: int | None = None,
         origine: Origine | None = None,
     ) -> None:
-        """Supprime un ticket, archivé ou non."""
+        """Supprime un ticket, archivé ou non.
+
+        Lot P3-a : supprimer la carte ouverte d'une règle active sans l'avoir
+        faite passe à la carte suivante, dans la même publication.
+        """
         actuel = self._ticket_modifiable(
             ticket_id, version_attendue, archive_permis=True
         )
         del self._tickets[ticket_id]
-        self._publier([self._changement_ticket(Action.SUPPRIME, None, actuel)], origine)
+        lot = [self._changement_ticket(Action.SUPPRIME, None, actuel)]
+        lot.extend(self._sauter_si_derniere(actuel))
+        self._publier(lot, origine)
         await self._async_sauver()
 
     # ------------------------------------------------------------------
-    # Règles de récurrence (aucune occurrence n'est générée en P1-a)
+    # Règles de récurrence (lot P3-a : les cartes sont générées ici)
     # ------------------------------------------------------------------
+    #
+    # Toute génération se fait dans la même écriture que le geste qui la
+    # déclenche, sans ``await`` avant l'unique ``_publier`` : l'invariant de
+    # concurrence tient, et une seule publication contient la carte touchée,
+    # la carte créée puis la règle (ancres, version).
+
+    def _actifs(self) -> frozenset[str]:
+        """Identifiants des membres non archivés (rotation)."""
+        return frozenset(m.id for m in self._membres.values() if not m.archive)
+
+    def derniere_carte(self, regle: RegleRecurrence) -> Ticket | None:
+        """La carte de numéro ``derniere_occurrence``, si elle existe encore."""
+        if regle.derniere_occurrence == 0:
+            return None
+        return next(
+            (
+                t
+                for t in self._tickets.values()
+                if t.recurrence_id == regle.id
+                and t.occurrence == regle.derniere_occurrence
+            ),
+            None,
+        )
+
+    def carte_ouverte(self, regle: RegleRecurrence) -> Ticket | None:
+        """La dernière carte générée, si elle n'est ni archivée ni faite."""
+        carte = self.derniere_carte(regle)
+        if carte is None or carte.archive_le is not None or carte.statut == Statut.FAIT:
+            return None
+        return carte
+
+    def nb_faites(self, recurrence_id: str) -> int:
+        """Cartes de la règle passées en Fait (``fait_le``), archivées comprises."""
+        return sum(
+            1
+            for t in self._tickets.values()
+            if t.recurrence_id == recurrence_id and t.fait_le is not None
+        )
+
+    def _ancres(
+        self, regle: RegleRecurrence, aujourd_hui: date
+    ) -> tuple[date, str | None]:
+        """(date prévue, membre prévu) de la dernière carte, avec le repli de 4.3.
+
+        Ancres nulles (fichier migré, retour arrière puis retour) :
+        - date : l'échéance de la dernière carte si elle existe encore,
+          sinon aujourd'hui ;
+        - membre : le premier assigné de cette carte s'il est dans la
+          rotation, sinon aucun (le suivant sera le premier de la liste).
+        """
+        jour = regle.derniere_date
+        membre = regle.dernier_membre
+        if jour is None or (membre is None and regle.qui.mode == ModeQui.TOUR_DE_ROLE):
+            carte = self.derniere_carte(regle)
+            if jour is None:
+                jour = (
+                    carte.echeance.date
+                    if carte is not None and carte.echeance is not None
+                    else aujourd_hui
+                )
+            if (
+                membre is None
+                and carte is not None
+                and carte.assignes
+                and carte.assignes[0] in regle.qui.membres
+            ):
+                membre = carte.assignes[0]
+        return jour, membre
+
+    def _regle_de_derniere_carte(self, ticket: Ticket) -> RegleRecurrence | None:
+        """La règle **active** dont ``ticket`` est la dernière carte générée."""
+        if ticket.recurrence_id is None:
+            return None
+        regle = self._recurrences.get(ticket.recurrence_id)
+        if (
+            regle is None
+            or not regle.active
+            or ticket.occurrence != regle.derniere_occurrence
+        ):
+            return None
+        return regle
+
+    @staticmethod
+    def _changement_regle(
+        action: Action, regle: RegleRecurrence | None, avant: RegleRecurrence | None
+    ) -> Changement:
+        ident = regle.id if regle is not None else avant.id  # type: ignore[union-attr]
+        return Changement(
+            collection=Collection.RECURRENCE,
+            action=action,
+            id=ident,
+            objet=regle,
+            avant=avant,
+        )
+
+    def _construire_carte(
+        self,
+        regle: RegleRecurrence,
+        numero: int,
+        jour: date,
+        assignes: tuple[str, ...],
+        groupe: str | None,
+        maintenant: datetime,
+        *,
+        cree_par: str | None = None,
+        systeme: bool = True,
+    ) -> Ticket:
+        """Carte générée (3.6.3), validée comme toute création, **sans publier**.
+
+        La règle doit déjà être dans ``self._recurrences`` (référence
+        contrôlée). Lève ``ErreurValidation`` (projet archivé, groupe
+        archivé...).
+        """
+        modele = regle.modele
+        projet = self._projets.get(modele.projet)
+        if projet is None:
+            raise ErreurValidation(
+                f"modele.projet : référence inconnue {modele.projet}", "modele.projet"
+            )
+        ticket = Ticket(
+            id=uuid.uuid4().hex,
+            titre=modele.titre,
+            description=modele.description,
+            projet=modele.projet,
+            statut=Statut.A_FAIRE,
+            assignes=assignes,
+            groupe=groupe,
+            priorite=modele.priorite,
+            echeance=Echeance(date=jour, heure=modele.heure),
+            etiquettes=modele.etiquettes,
+            ordre=self._fin_de_colonne(Statut.A_FAIRE),
+            recurrence_id=regle.id,
+            occurrence=numero,
+            cree_par=cree_par,
+            cree_le=maintenant,
+            maj_le=maintenant,
+            picto=modele.picto,
+            nature=modele.nature or projet.nature_par_defaut,
+            cree_par_systeme=systeme,
+        )
+        self._verifier_ticket(ticket)
+        self._verifier_projet_actif(ticket.projet)
+        self._verifier_references_actives(ticket)
+        return ticket
+
+    def _suivante(
+        self,
+        regle: RegleRecurrence,
+        *,
+        base_apres_fin: date,
+        avant: RegleRecurrence | None = None,
+    ) -> tuple[list[Changement], Ticket | None]:
+        """Génère la carte suivante de ``regle``, en mémoire, sans publier.
+
+        Renvoie les changements à ajouter au lot (carte créée puis règle) et
+        la carte. Fin atteinte : aucune carte, la règle est terminée
+        (``active`` faux, ``terminee_le``). Génération impossible (fichier
+        modifié à la main, projet archivé avant ce lot) : aucune carte, la
+        règle est arrêtée et un avertissement est journalisé (3.6.4) ; le
+        geste qui l'a déclenchée réussit quand même.
+        """
+        maintenant = self._maintenant()
+        local = dt_util.as_local(maintenant)
+        numero = regle.derniere_occurrence + 1
+        ancre_date, ancre_membre = self._ancres(regle, local.date())
+        if regle.derniere_occurrence == 0:
+            jour = moteur.premiere_date(regle, local)
+        else:
+            jour = moteur.date_suivante(
+                regle, ancre=ancre_date, base_apres_fin=base_apres_fin, maintenant=local
+            )
+        precedente = regle if avant is None else avant
+        version = precedente.version + 1
+        if jour is None or moteur.fin_atteinte(regle, numero, jour):
+            terminee = dataclasses.replace(
+                regle,
+                active=False,
+                terminee_le=maintenant,
+                version=version,
+                maj_le=maintenant,
+            )
+            self._recurrences[regle.id] = terminee
+            return [self._changement_regle(Action.MODIFIE, terminee, precedente)], None
+        assignes, groupe, membre = moteur.qui_de(regle, self._actifs(), ancre_membre)
+        if regle.qui.mode != ModeQui.PREMIER and not assignes:
+            _LOGGER.warning(
+                "Kanban familial : tâche récurrente « %s » : aucun membre actif, "
+                "carte créée sans assigné",
+                regle.modele.titre,
+            )
+        self._recurrences[regle.id] = regle
+        try:
+            carte = self._construire_carte(
+                regle, numero, jour, assignes, groupe, maintenant
+            )
+        except ErreurValidation as err:
+            _LOGGER.warning(
+                "Kanban familial : tâche récurrente « %s » arrêtée : %s",
+                regle.modele.titre,
+                err,
+            )
+            arretee = dataclasses.replace(
+                regle, active=False, version=version, maj_le=maintenant
+            )
+            self._recurrences[regle.id] = arretee
+            return [self._changement_regle(Action.MODIFIE, arretee, precedente)], None
+        self._tickets[carte.id] = carte
+        nouvelle = dataclasses.replace(
+            regle,
+            derniere_occurrence=numero,
+            derniere_date=jour,
+            dernier_membre=membre,
+            version=version,
+            maj_le=maintenant,
+        )
+        self._recurrences[regle.id] = nouvelle
+        return [
+            self._changement_ticket(Action.CREE, carte, None),
+            self._changement_regle(Action.MODIFIE, nouvelle, precedente),
+        ], carte
+
+    def _generer_si_derniere(
+        self, ticket: Ticket, *, base_apres_fin: date
+    ) -> list[Changement]:
+        """Garde d'idempotence (3.6.2), puis carte suivante.
+
+        L'appelant a vérifié la **transition** vers Fait. Il faut en plus que
+        le ticket soit la dernière carte générée d'une règle active : remettre
+        en Fait une ancienne carte, ou une carte déjà suivie d'une autre, ne
+        génère rien et ne fait pas tourner la rotation deux fois.
+        """
+        regle = self._regle_de_derniere_carte(ticket)
+        if regle is None:
+            return []
+        changements, _ = self._suivante(regle, base_apres_fin=base_apres_fin)
+        return changements
+
+    def _sauter_si_derniere(self, actuel: Ticket) -> list[Changement]:
+        """Carte ouverte supprimée ou archivée sans être faite (3.7.3, repli Q1).
+
+        On passe à l'occurrence suivante : en dates fixes, la date qui suit
+        celle de la carte sautée ; en ``apres_fin``, aujourd'hui plus la
+        période. Le tour passe au suivant, et la carte sautée ne compte pas
+        comme faite (mais consomme son numéro, repli Q2).
+        """
+        if actuel.statut == Statut.FAIT or actuel.archive_le is not None:
+            return []
+        regle = self._regle_de_derniere_carte(actuel)
+        if regle is None:
+            return []
+        changements, _ = self._suivante(
+            regle, base_apres_fin=self._maintenant_local().date()
+        )
+        return changements
 
     def _verifier_recurrence(
         self, regle: RegleRecurrence, actuelle: RegleRecurrence | None = None
@@ -1558,6 +1894,9 @@ class KanbanManager:
         active (``actuelle``) restent permises. Une règle inactive n'est pas
         contrôlée : elle n'empêche pas l'archivage, et le contrôle aura lieu
         à sa réactivation.
+
+        Lot P3-a : le projet du modèle d'une règle active n'est pas archivé
+        (contrôlé quand la règle devient active ou change de projet).
         """
         regle.valider()
         self._verifier_membres_existent(regle.qui.membres, "qui.membres")
@@ -1575,6 +1914,13 @@ class KanbanManager:
                 ancien=deja.modele.groupe if deja is not None else None,
                 champ="modele.groupe",
             )
+            if (
+                deja is None or deja.modele.projet != regle.modele.projet
+            ) and self._projets[regle.modele.projet].archive:
+                raise ErreurValidation(
+                    f"modele.projet : le projet {regle.modele.projet} est archivé",
+                    "modele.projet",
+                )
         return dataclasses.replace(regle, regle=valider_rrule(regle.regle, regle.base))
 
     async def async_creer_recurrence(
@@ -1588,15 +1934,46 @@ class KanbanManager:
         fin: Any = None,
         active: bool = True,
         cree_par: str | None = None,
+        ticket_id: str | None = None,
+        version_attendue: int | None = None,
         origine: Origine | None = None,
     ) -> RegleRecurrence:
-        """Crée une règle de récurrence, sans générer de ticket."""
+        """Crée une règle **et** sa carte n° 1, en une publication (3.6, 3.9).
+
+        - ``debut`` nul : aujourd'hui (date locale de HA) ;
+        - la carte n° 1 est créée en À faire, en fin de colonne, à la
+          première date de la règle, par ``cree_par`` (un parent) ;
+        - avec ``ticket_id`` (et ``version_attendue``), le ticket existant
+          devient la carte n° 1 : il garde son échéance, ou reçoit la
+          première date et l'heure du modèle. Un ticket en idée, fait,
+          archivé ou déjà récurrent est refusé (``ConflitEtat``) ;
+        - une règle créée inactive (appel interne) n'a pas de carte ;
+        - une fin dépassée par la première carte est refusée
+          (``ErreurValidation``, champ ``fin.date``).
+
+        Publication : la règle (créée), puis la carte (créée, ou modifiée
+        pour un ticket rattaché).
+        """
         maintenant = self._maintenant()
+        local = dt_util.as_local(maintenant)
+        rattache: Ticket | None = None
+        if ticket_id is not None:
+            rattache = self._ticket_modifiable(ticket_id, version_attendue)
+            if rattache.recurrence_id is not None:
+                raise ConflitEtat("Ce ticket est déjà une tâche récurrente.")
+            if rattache.statut == Statut.IDEE:
+                raise ConflitEtat("Une idée se répète une fois validée.")
+            if rattache.statut == Statut.FAIT:
+                raise ConflitEtat("Ce ticket est fait.")
+            if not active:
+                raise ErreurValidation(
+                    "active : un ticket ne se rattache qu'à une règle active", "active"
+                )
         recurrence = RegleRecurrence.from_dict(
             {
                 "id": uuid.uuid4().hex,
                 "regle": regle,
-                "debut": debut,
+                "debut": local.date() if debut is None else debut,
                 "base": base,
                 "qui": _en_dict(qui),
                 "fin": _en_dict(fin) if fin is not None else FinRecurrence().as_dict(),
@@ -1606,75 +1983,329 @@ class KanbanManager:
                 "cree_par": cree_par,
                 "cree_le": maintenant,
                 "maj_le": maintenant,
+                "version": 1,
             }
         )
         recurrence = self._verifier_recurrence(recurrence)
         if cree_par is not None and cree_par not in self._membres:
             raise ErreurValidation(f"cree_par : membre inconnu {cree_par}", "cree_par")
+        if not active:
+            self._recurrences[recurrence.id] = recurrence
+            self._publier(
+                [self._changement_regle(Action.CREE, recurrence, None)], origine
+            )
+            await self._async_sauver()
+            return recurrence
+
+        jour = moteur.premiere_date(recurrence, local)
+        if rattache is not None and rattache.echeance is not None:
+            jour = rattache.echeance.date
+        if jour is None:
+            raise ErreurValidation(
+                "regle : aucune date dans les 20 prochaines années", "regle"
+            )
+        if moteur.fin_atteinte(recurrence, 1, jour):
+            raise ErreurValidation(
+                "fin.date : la fin est avant la première carte", "fin.date"
+            )
+        assignes, groupe, membre = moteur.qui_de(recurrence, self._actifs(), None)
+        if (
+            rattache is not None
+            and recurrence.qui.mode == ModeQui.TOUR_DE_ROLE
+            and rattache.assignes
+            and rattache.assignes[0] in recurrence.qui.membres
+        ):
+            membre = rattache.assignes[0]
+        recurrence = dataclasses.replace(
+            recurrence, derniere_occurrence=1, derniere_date=jour, dernier_membre=membre
+        )
+        # La carte référence la règle : elle est insérée d'abord, puis retirée
+        # si la carte est refusée (rien n'est publié entre les deux).
         self._recurrences[recurrence.id] = recurrence
+        try:
+            if rattache is None:
+                carte = self._construire_carte(
+                    recurrence,
+                    1,
+                    jour,
+                    assignes,
+                    groupe,
+                    maintenant,
+                    cree_par=cree_par,
+                    systeme=False,
+                )
+                action = Action.CREE
+            else:
+                echeance = rattache.echeance or Echeance(
+                    date=jour, heure=recurrence.modele.heure
+                )
+                carte = self._remplacer_ticket(
+                    rattache,
+                    recurrence_id=recurrence.id,
+                    occurrence=1,
+                    echeance=echeance,
+                    maj_le=maintenant,
+                )
+                self._verifier_ticket(carte)
+                action = Action.MODIFIE
+        except ErreurValidation:
+            del self._recurrences[recurrence.id]
+            raise
+        self._tickets[carte.id] = carte
         self._publier(
             [
-                Changement(
-                    collection=Collection.RECURRENCE,
-                    action=Action.CREE,
-                    id=recurrence.id,
-                    objet=recurrence,
-                )
+                self._changement_regle(Action.CREE, recurrence, None),
+                self._changement_ticket(action, carte, rattache),
             ],
             origine,
         )
         await self._async_sauver()
         return recurrence
+
+    def _regle_modifiee(
+        self,
+        actuelle: RegleRecurrence,
+        changements: Mapping[str, Any],
+        local: datetime,
+        *,
+        recalculer: bool = False,
+    ) -> RegleRecurrence:
+        """Règle après ``changements`` (non validée), ancres recalées (3.7.1).
+
+        - phase : si ``regle`` ou ``base`` change sans ``debut``, ``debut``
+          devient la date prévue de la carte ouverte ; avec ``recalculer``,
+          aujourd'hui (la carte ouverte suit la nouvelle règle) ;
+        - rotation : si ``qui`` change, l'ancre est recalée
+          (``recaler_rotation``) ;
+        - ``qui``, ``fin`` et ``modele`` sont remplacés en entier.
+        """
+        ancre_date, ancre_membre = self._ancres(actuelle, local.date())
+        donnees = {
+            **actuelle.as_dict(),
+            **{cle: _en_dict(valeur) for cle, valeur in changements.items()},
+            "maj_le": self._maintenant(),
+            "version": actuelle.version + 1,
+        }
+        if donnees.get("fin") is None:
+            donnees["fin"] = {"type": TypeFin.JAMAIS}
+        if "debut" not in changements or changements["debut"] is None:
+            if recalculer:
+                donnees["debut"] = local.date()
+            elif "regle" in changements or "base" in changements:
+                donnees["debut"] = ancre_date
+            elif donnees.get("debut") is None:
+                donnees["debut"] = actuelle.debut
+        regle = RegleRecurrence.from_dict(donnees)
+        if "qui" in changements:
+            regle = dataclasses.replace(
+                regle,
+                dernier_membre=moteur.recaler_rotation(
+                    actuelle.qui.membres, regle.qui.membres, ancre_membre
+                ),
+            )
+        elif regle.dernier_membre is None and ancre_membre is not None:
+            regle = dataclasses.replace(regle, dernier_membre=ancre_membre)
+        if regle.derniere_date is None and regle.derniere_occurrence:
+            regle = dataclasses.replace(regle, derniere_date=ancre_date)
+        return regle
+
+    def _recaler_carte_ouverte(
+        self, regle: RegleRecurrence, carte: Ticket, local: datetime
+    ) -> tuple[RegleRecurrence, Ticket | None]:
+        """Carte ouverte recalée sur la nouvelle règle (``recalculer``, 3.7.1).
+
+        Sa date devient la première date non passée de la règle (en partant
+        d'aujourd'hui), son heure celle du modèle. Ses assignés et son groupe
+        ne sont recalculés que si elle est en À faire et que personne ne l'a
+        prise : une carte commencée garde ses assignés.
+        """
+        jour = moteur.premiere_date(regle, local)
+        if jour is None:
+            return regle, None
+        champs: dict[str, Any] = {
+            "echeance": Echeance(date=jour, heure=regle.modele.heure)
+        }
+        membre = regle.dernier_membre
+        if carte.statut == Statut.A_FAIRE and carte.pris_par is None:
+            actifs = self._actifs()
+            if regle.qui.mode == ModeQui.TOUR_DE_ROLE:
+                if membre not in regle.qui.membres or membre not in actifs:
+                    membre = moteur.membre_suivant(regle.qui.membres, actifs, membre)
+                champs["assignes"] = (membre,) if membre is not None else ()
+                champs["groupe"] = None
+            elif regle.qui.mode == ModeQui.ENSEMBLE:
+                champs["assignes"] = tuple(m for m in regle.qui.membres if m in actifs)
+                champs["groupe"] = None
+            else:
+                champs["assignes"] = ()
+                champs["groupe"] = regle.modele.groupe
+        nouvelle_carte = self._remplacer_ticket(carte, **champs)
+        self._verifier_ticket(nouvelle_carte)
+        self._verifier_references_actives(nouvelle_carte, carte)
+        debut = regle.debut
+        if regle.fin.type != TypeFin.LE or (
+            regle.fin.date is not None and regle.fin.date >= jour
+        ):
+            debut = jour
+        return (
+            dataclasses.replace(
+                regle, debut=debut, derniere_date=jour, dernier_membre=membre
+            ),
+            nouvelle_carte,
+        )
+
+    def _verifier_reprise(self, regle: RegleRecurrence, local: datetime) -> None:
+        """Reprise sans carte ouverte : la carte suivante doit exister (3.7.2)."""
+        if self.carte_ouverte(regle) is not None:
+            return
+        ancre_date, _ = self._ancres(regle, local.date())
+        if regle.derniere_occurrence == 0:
+            jour = moteur.premiere_date(regle, local)
+        else:
+            jour = moteur.date_suivante(
+                regle, ancre=ancre_date, base_apres_fin=local.date(), maintenant=local
+            )
+        if moteur.fin_atteinte(regle, regle.derniere_occurrence + 1, jour):
+            raise ConflitEtat(
+                "La fin de cette répétition est atteinte : changez la fin d'abord."
+            )
+
+    def _lot_reprise(
+        self, regle: RegleRecurrence, avant: RegleRecurrence
+    ) -> list[Changement]:
+        """Règle reprise : carte suivante tout de suite s'il n'y a plus de carte ouverte.
+
+        ``regle`` est la règle active, à la version de ``avant`` + 1 ; si une
+        carte est générée, c'est la génération qui porte la version.
+        """
+        if self.carte_ouverte(regle) is not None:
+            self._recurrences[regle.id] = regle
+            return [self._changement_regle(Action.MODIFIE, regle, avant)]
+        changements, _ = self._suivante(
+            dataclasses.replace(regle, version=avant.version),
+            base_apres_fin=self._maintenant_local().date(),
+            avant=avant,
+        )
+        return changements
 
     async def async_modifier_recurrence(
         self,
         recurrence_id: str,
         *,
+        version_attendue: int | None = None,
+        recalculer_carte_ouverte: bool = False,
         origine: Origine | None = None,
         **changements: Any,
     ) -> RegleRecurrence:
-        """Modifie une règle ; ``qui``, ``fin`` et ``modele`` sont remplacés en entier."""
+        """Modifie une règle ; ``qui``, ``fin`` et ``modele`` sont remplacés en entier.
+
+        La règle s'applique aux cartes **suivantes** : la carte ouverte ne
+        change pas, sauf avec ``recalculer_carte_ouverte`` (3.7.1). Contrôle
+        de version (``ConflitVersion``) si ``version_attendue`` est fourni ;
+        ``version`` augmente de 1.
+
+        ``active`` reste modifiable par les appels internes : le passer à
+        vrai vaut une reprise (``async_activer_recurrence``).
+        """
         _verifier_champs(changements, _CHAMPS_RECURRENCE)
         actuelle = self.recurrence(recurrence_id)
-        donnees = {
-            **actuelle.as_dict(),
-            **{cle: _en_dict(valeur) for cle, valeur in changements.items()},
-            "maj_le": self._maintenant(),
-        }
-        if donnees.get("fin") is None:
-            donnees["fin"] = {"type": TypeFin.JAMAIS}
-        recurrence = self._verifier_recurrence(
-            RegleRecurrence.from_dict(donnees), actuelle
+        if version_attendue is not None and version_attendue != actuelle.version:
+            raise ConflitVersion(actuelle.version, version_attendue)
+        local = self._maintenant_local()
+        regle = self._regle_modifiee(
+            actuelle, changements, local, recalculer=recalculer_carte_ouverte
         )
-        self._recurrences[recurrence_id] = recurrence
-        self._publier(
-            [
-                Changement(
-                    collection=Collection.RECURRENCE,
-                    action=Action.MODIFIE,
-                    id=recurrence_id,
-                    objet=recurrence,
-                    avant=actuelle,
+        reprise = regle.active and not actuelle.active
+        if reprise:
+            regle = dataclasses.replace(regle, terminee_le=None)
+        regle = self._verifier_recurrence(regle, actuelle)
+        if reprise:
+            self._verifier_reprise(regle, local)
+
+        lot: list[Changement] = []
+        carte = self.carte_ouverte(actuelle)
+        if recalculer_carte_ouverte and regle.active and carte is not None:
+            regle, nouvelle_carte = self._recaler_carte_ouverte(regle, carte, local)
+            if nouvelle_carte is not None:
+                self._tickets[carte.id] = nouvelle_carte
+                lot.append(
+                    self._changement_ticket(Action.MODIFIE, nouvelle_carte, carte)
                 )
-            ],
-            origine,
-        )
+        if reprise:
+            lot.extend(self._lot_reprise(regle, actuelle))
+        else:
+            self._recurrences[recurrence_id] = regle
+            lot.append(self._changement_regle(Action.MODIFIE, regle, actuelle))
+        self._publier(lot, origine)
         await self._async_sauver()
-        return recurrence
+        return self._recurrences[recurrence_id]
+
+    async def async_activer_recurrence(
+        self,
+        recurrence_id: str,
+        active: bool,
+        *,
+        version_attendue: int | None = None,
+        origine: Origine | None = None,
+    ) -> RegleRecurrence:
+        """Arrête ou reprend une règle (3.7.2).
+
+        - arrêter : la carte ouverte reste, avec son numéro ; rien ne sera
+          généré à son passage en Fait ;
+        - reprendre : refusé (``ConflitEtat``) si la fin est atteinte ; sinon
+          la règle redevient active (``terminee_le`` effacé) et, s'il n'y a
+          plus de carte ouverte, la suivante est créée tout de suite ;
+        - les contrôles de P2-a s'appliquent à la reprise (ni membre ni
+          groupe archivé, projet actif).
+
+        Arrêter une règle inactive, ou reprendre une règle active, lève
+        ``ConflitEtat``.
+        """
+        actuelle = self.recurrence(recurrence_id)
+        if version_attendue is not None and version_attendue != actuelle.version:
+            raise ConflitVersion(actuelle.version, version_attendue)
+        if active == actuelle.active:
+            raise ConflitEtat(
+                "Cette répétition est déjà active."
+                if active
+                else "Cette répétition est déjà arrêtée."
+            )
+        maintenant = self._maintenant()
+        regle = dataclasses.replace(
+            actuelle,
+            active=active,
+            terminee_le=None if active else actuelle.terminee_le,
+            version=actuelle.version + 1,
+            maj_le=maintenant,
+        )
+        if active:
+            regle = self._verifier_recurrence(regle, actuelle)
+            self._verifier_reprise(regle, self._maintenant_local())
+            lot = self._lot_reprise(regle, actuelle)
+        else:
+            self._recurrences[recurrence_id] = regle
+            lot = [self._changement_regle(Action.MODIFIE, regle, actuelle)]
+        self._publier(lot, origine)
+        await self._async_sauver()
+        return self._recurrences[recurrence_id]
 
     async def async_supprimer_recurrence(
-        self, recurrence_id: str, *, origine: Origine | None = None
+        self,
+        recurrence_id: str,
+        *,
+        version_attendue: int | None = None,
+        origine: Origine | None = None,
     ) -> None:
-        """Supprime une règle et détache ses tickets (recurrence_id, occurrence)."""
+        """Supprime une règle et détache ses tickets (recurrence_id, occurrence).
+
+        La carte ouverte devient un ticket ordinaire (CL9).
+        """
         actuelle = self.recurrence(recurrence_id)
+        if version_attendue is not None and version_attendue != actuelle.version:
+            raise ConflitVersion(actuelle.version, version_attendue)
         maintenant = self._maintenant()
         lot: list[Changement] = [
-            Changement(
-                collection=Collection.RECURRENCE,
-                action=Action.SUPPRIME,
-                id=recurrence_id,
-                avant=actuelle,
-            )
+            self._changement_regle(Action.SUPPRIME, None, actuelle)
         ]
         for ticket in list(self._tickets.values()):
             if ticket.recurrence_id == recurrence_id:
@@ -1686,6 +2317,107 @@ class KanbanManager:
         del self._recurrences[recurrence_id]
         self._publier(lot, origine)
         await self._async_sauver()
+
+    def apercu_recurrence(
+        self,
+        *,
+        recurrence_id: str | None = None,
+        brouillon: Mapping[str, Any] | None = None,
+        nombre: int = APERCU_DEFAUT,
+    ) -> dict[str, Any]:
+        """Prochaines cartes d'une règle enregistrée ou d'un brouillon (3.9).
+
+        - ``recurrence_id`` seul : les cartes après la carte ouverte, en
+          supposant celle-ci finie maintenant ;
+        - brouillon d'édition (``recurrence_id`` et ``brouillon``) : les
+          mêmes, avec les réglages du brouillon et les ancres de la règle ;
+        - brouillon de création : la carte n° 1 et les suivantes.
+
+        Le brouillon contient ``regle``, ``base``, ``qui`` et, facultatifs,
+        ``debut``, ``fin``, ``heure`` et ``groupe`` (« le premier »). Lecture
+        seule : rien n'est écrit. Lève ``ErreurValidation`` (champ fautif)
+        ou ``ElementIntrouvable``.
+        """
+        local = self._maintenant_local()
+        actuelle = None if recurrence_id is None else self.recurrence(recurrence_id)
+        if brouillon is None:
+            if actuelle is None:
+                raise ErreurValidation(
+                    "recurrence_id : règle ou brouillon attendu", "recurrence_id"
+                )
+            regle = actuelle
+        else:
+            modele_base = (
+                actuelle.modele.as_dict()
+                if actuelle is not None
+                else {"titre": "Aperçu", "projet": "_"}
+            )
+            modele = {
+                **modele_base,
+                "heure": brouillon.get("heure"),
+                "groupe": brouillon.get("groupe"),
+            }
+            changements = {
+                "regle": brouillon.get("regle"),
+                "base": brouillon.get("base"),
+                "qui": brouillon.get("qui"),
+                "fin": brouillon.get("fin"),
+                "modele": modele,
+            }
+            if brouillon.get("debut") is not None:
+                changements["debut"] = brouillon["debut"]
+            if actuelle is not None:
+                # Seuls les réglages changés recalent la phase ou la rotation.
+                ancienne = actuelle.as_dict()
+                for cle in ("regle", "base", "qui"):
+                    if _meme_valeur(cle, ancienne[cle], changements[cle]):
+                        del changements[cle]
+                regle = self._regle_modifiee(actuelle, changements, local)
+            else:
+                regle = RegleRecurrence.from_dict(
+                    {
+                        "id": "apercu",
+                        "debut": local.date(),
+                        "cree_le": self._maintenant(),
+                        "maj_le": self._maintenant(),
+                        **changements,
+                        "fin": changements["fin"] or {"type": TypeFin.JAMAIS},
+                    }
+                )
+            regle.valider()
+            regle = dataclasses.replace(
+                regle, regle=valider_rrule(regle.regle, regle.base)
+            )
+            self._verifier_membres_existent(regle.qui.membres, "qui.membres")
+            self._verifier_reference(
+                self._groupes, regle.modele.groupe, "modele.groupe"
+            )
+
+        carte = None if actuelle is None else self.carte_ouverte(actuelle)
+        nb_faites = None if actuelle is None else self.nb_faites(actuelle.id)
+        if actuelle is not None and not actuelle.active:
+            prochaines: list[moteur.Occurrence] = []
+        else:
+            premiere = actuelle is None or regle.derniere_occurrence == 0
+            ancre_date, ancre_membre = (
+                (None, None) if premiere else self._ancres(regle, local.date())
+            )
+            prochaines = moteur.apercu(
+                regle,
+                actifs=self._actifs(),
+                ancre_date=ancre_date,
+                ancre_membre=ancre_membre,
+                prochain_numero=regle.derniere_occurrence + 1,
+                maintenant=local,
+                inclure_premiere=premiere,
+                nombre=nombre,
+            )
+        return {
+            "prochaines": [o.as_dict() for o in prochaines],
+            "terminee": not prochaines,
+            "carte_ouverte": None if carte is None else carte.id,
+            "nb_faites": nb_faites,
+        }
 
     # ------------------------------------------------------------------
     # Écrans partagés (options de l'entrée)

@@ -22,7 +22,9 @@ STORAGE_VERSION = 1
 # 1.4 (lot P2-a) : archivage des membres et des groupes (champ archive).
 # 1.5 (lot P2-b) : cree_par_systeme des tickets, relance_faite de l'attente,
 # notifications_coupees des membres, réglages notifier_*.
-STORAGE_MINOR_VERSION = 5
+# 1.6 (lot P3-a) : version, derniere_date, dernier_membre et terminee_le des
+# règles de récurrence.
+STORAGE_MINOR_VERSION = 6
 
 # Options de l'entrée (flux d'options, réservé aux administrateurs HA) :
 # identifiants des comptes HA des écrans partagés (tablette murale).
@@ -161,6 +163,14 @@ REGLAGES_PAR_DEFAUT: Final[dict[str, Any]] = {
 # le minimum : une valeur déjà stockée au-delà reste lisible.
 LIMITE_EN_COURS_MAX: Final = 20
 JOURS_FAIT_VISIBLES_MAX: Final = 365
+
+# Tâches récurrentes (lot P3-a) : bornes de la rotation, de la fin « après N
+# fois » et de l'aperçu des prochaines cartes ; horizon de calcul des dates.
+RECURRENCE_MEMBRES_MAX: Final = 20
+RECURRENCE_FOIS_MAX: Final = 999
+APERCU_MAX: Final = 5
+APERCU_DEFAUT: Final = 3
+HORIZON_RECURRENCE_ANS: Final = 20
 
 # Longueur maximale d'un picto, en points de code (suites ZWJ comprises).
 PICTO_LONGUEUR_MAX: Final = 32

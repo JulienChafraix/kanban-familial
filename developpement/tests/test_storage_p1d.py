@@ -159,7 +159,7 @@ async def test_fichier_1_2_migre(
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     fichier = hass_storage[STORAGE_KEY]
-    assert (fichier["version"], fichier["minor_version"]) == (1, 5)
+    assert (fichier["version"], fichier["minor_version"]) == (1, 6)
     assert fichier["data"]["tickets"]["t_ecole"]["nature"] == "obligatoire"
     manager = entree.runtime_data
     assert manager.ticket("t_maison").nature.value == "coup_de_main"
@@ -184,17 +184,17 @@ async def test_fichier_1_1_migre_en_deux_etapes(
         "obligatoire",
         None,
     )
-    assert hass_storage[STORAGE_KEY]["minor_version"] == 5
+    assert hass_storage[STORAGE_KEY]["minor_version"] == 6
 
 
-async def test_mineure_1_6_acceptee(
+async def test_mineure_1_7_acceptee(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """CA3 : une mineure plus récente (1.6 depuis P2-b) est acceptée telle quelle."""
-    donnees = storage._migrer_1_5(
-        storage._migrer_1_4(storage._migrer_1_3(_donnees_1_2()))
+    """CA3 : une mineure plus récente (1.7 depuis P3-a) est acceptée telle quelle."""
+    donnees = storage._migrer_1_6(
+        storage._migrer_1_5(storage._migrer_1_4(storage._migrer_1_3(_donnees_1_2())))
     )
-    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 6)
+    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 7)
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     assert entree.runtime_data._serialiser() == donnees

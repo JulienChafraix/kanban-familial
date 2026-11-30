@@ -103,7 +103,7 @@ async def test_lot_d_une_suppression(kanban: Kanban) -> None:
 
 
 async def test_reglages_et_recurrences(kanban: Kanban) -> None:
-    """Réglages publiés avec un id nul ; règles de récurrence non transmises."""
+    """Réglages publiés avec un id nul ; règles de récurrence transmises (P3-a)."""
     parent = await kanban.client("parent_admin")
     abonnement, _ = await parent.abonner()
     await parent.ok("reglages/modifier", enfants_creent_directement=True)
@@ -116,13 +116,21 @@ async def test_reglages_et_recurrences(kanban: Kanban) -> None:
     )
     assert changement["objet"]["enfants_creent_directement"] is True
 
-    await kanban.manager.async_creer_recurrence(
+    regle = await kanban.manager.async_creer_recurrence(
         "FREQ=DAILY",
         "2026-12-01",
-        {"mode": "ensemble"},
-        {"titre": "x", "projet": "maison"},
+        {"mode": "premier"},
+        {"titre": "x", "projet": "maison", "groupe": "enfants"},
     )
-    assert await parent.evenements_en_attente(abonnement) == []
+    # P3-a : la règle et sa carte n° 1, dans un seul événement.
+    (evenement,) = await parent.evenements_en_attente(abonnement)
+    assert [
+        (c["collection"], c["action"], c["id"]) for c in evenement["changements"]
+    ] == [
+        ("recurrence", "cree", regle.id),
+        ("ticket", "cree", kanban.manager.derniere_carte(regle).id),
+    ]
+    assert evenement["changements"][0]["objet"]["version"] == 1
 
 
 async def test_ecriture_refusee_sans_evenement(kanban: Kanban) -> None:

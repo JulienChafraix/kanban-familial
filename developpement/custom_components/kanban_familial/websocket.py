@@ -1,6 +1,6 @@
 """API WebSocket du Kanban familial (lot P1-b, carte d03).
 
-28 commandes ``kanban_familial/...`` : la lecture du tableau, l'abonnement en
+33 commandes ``kanban_familial/...`` : la lecture du tableau, l'abonnement en
 temps réel et les écritures, avec les droits appliqués côté serveur
 (``droits.py``). P1-d ajoute ``utilisateurs`` (comptes HA, pour les
 Paramètres) et ``ecrans/modifier`` (écrans partagés), étend les commandes de
@@ -9,6 +9,10 @@ ticket (picto, nature, fiche complète) et donne le champ fautif des erreurs
 P2-b ajoute ``notifications/destinataires`` et ``notifications/tester``, les
 réglages ``notifier_*`` et les préférences ``notifications_coupees`` d'un
 membre (protocole 1 inchangé : tout est additif).
+P3-a ajoute les tâches récurrentes : la clé ``recurrences`` de l'instantané,
+la collection ``recurrence`` dans les événements, et cinq commandes
+``recurrence/creer``, ``modifier``, ``activer``, ``supprimer`` et ``apercu``
+(protocole 1 inchangé).
 Le désabonnement passe par la commande standard ``unsubscribe_events``.
 
 Le module s'appelle ``websocket.py`` (et non ``websocket_api.py``) pour éviter
@@ -39,6 +43,8 @@ import voluptuous as vol
 
 from .changements import Collection, Origine, Publication
 from .const import (
+    APERCU_DEFAUT,
+    APERCU_MAX,
     DOMAIN,
     ERR_CONFLICT,
     ERR_LIMITE_EN_COURS,
@@ -47,10 +53,15 @@ from .const import (
     JOURS_FAIT_VISIBLES_MAX,
     LIMITE_EN_COURS_MAX,
     OPTION_ECRANS_PARTAGES,
+    RECURRENCE_FOIS_MAX,
+    RECURRENCE_MEMBRES_MAX,
+    BaseRecurrence,
+    ModeQui,
     Nature,
     Priorite,
     Role,
     Statut,
+    TypeFin,
     TypeNotification,
 )
 from .droits import (
@@ -78,7 +89,7 @@ from .exceptions import (
     LimiteEnCours,
     NonAutorise,
 )
-from .models import Ticket, valider_person
+from .models import RegleRecurrence, Ticket, valider_person
 from .notifications import async_tester, cibles
 
 if TYPE_CHECKING:
@@ -417,8 +428,8 @@ def evenement_changements(
 ) -> dict[str, Any] | None:
     """Événement ``changements`` d'une publication, ou None s'il est vide.
 
-    Les règles de récurrence ne sont pas transmises : l'instantané ne les
-    contient pas (commandes de récurrence en P3).
+    Lot P3-a : les règles de récurrence sont transmises comme le reste
+    (l'instantané les contient).
     """
     changements = [
         {
@@ -428,7 +439,6 @@ def evenement_changements(
             "objet": _objet_en_dict(manager, c.collection, c.objet),
         }
         for c in publication.changements
-        if c.collection is not Collection.RECURRENCE
     ]
     if not changements:
         return None
@@ -749,6 +759,210 @@ async def _ticket_supprimer(requete: _Requete) -> None:
         ticket.id, version_attendue=ticket.version, origine=requete.origine(acteur)
     )
     requete.repondre()
+
+
+# ---------------------------------------------------------------------------
+# Tâches récurrentes (lot P3-a)
+# ---------------------------------------------------------------------------
+
+_REGLE = vol.All(str, vol.Length(min=1, max=200))
+_BASE = vol.In([b.value for b in BaseRecurrence])
+# Formats contrôlés par models.py (AAAA-MM-JJ, HH:MM).
+_DATE = vol.All(str, vol.Length(max=10))
+_HEURE = vol.Any(None, vol.All(str, vol.Length(max=5)))
+_QUI = {
+    vol.Required("mode"): vol.In([m.value for m in ModeQui]),
+    vol.Optional("membres", default=list): vol.All(
+        [_ID], vol.Length(max=RECURRENCE_MEMBRES_MAX)
+    ),
+}
+_FIN = vol.Any(
+    None,
+    {
+        vol.Required("type"): vol.In([t.value for t in TypeFin]),
+        vol.Optional("date"): vol.Any(None, _DATE),
+        vol.Optional("nombre"): vol.Any(None, borne(1, RECURRENCE_FOIS_MAX)),
+    },
+)
+_MODELE = {
+    vol.Required("titre"): _TEXTE,
+    vol.Required("projet"): _ID,
+    vol.Optional("description"): _DESCRIPTION,
+    vol.Optional("priorite"): _PRIORITE,
+    vol.Optional("etiquettes"): _ETIQUETTES,
+    vol.Optional("groupe"): _GROUPE,
+    vol.Optional("heure"): _HEURE,
+    vol.Optional("picto"): _PICTO,
+    vol.Optional("nature"): vol.Any(None, _NATURE),
+}
+_REGLE_CIBLE = {
+    vol.Required("recurrence_id"): _ID,
+    vol.Required("version"): _entier_pos,
+}
+# Réglages de la règle (création, modification) et du brouillon d'aperçu.
+_CHAMPS_REGLE = ("regle", "base", "debut", "qui", "fin", "modele")
+_CHAMPS_BROUILLON = ("regle", "base", "debut", "qui", "fin", "heure", "groupe")
+
+
+def _regle_cible(requete: _Requete) -> RegleRecurrence:
+    """Règle visée : existence (``not_found``), puis version."""
+    regle = requete.manager.recurrence(requete.donnees["recurrence_id"])
+    version = requete.donnees["version"]
+    if regle.version != version:
+        raise ConflitVersion(regle.version, version)
+    return regle
+
+
+def _reponse_regle(regle: RegleRecurrence, ticket: Ticket | None) -> dict[str, Any]:
+    return {
+        "recurrence": regle.as_dict(),
+        "ticket": None if ticket is None else ticket.as_dict(),
+    }
+
+
+@_commande(
+    "recurrence/creer",
+    {
+        vol.Required("regle"): _REGLE,
+        vol.Required("base"): _BASE,
+        vol.Optional("debut"): _DATE,
+        vol.Required("qui"): _QUI,
+        vol.Optional("fin"): _FIN,
+        vol.Required("modele"): _MODELE,
+        # Rattacher un ticket existant : il devient la carte n° 1.
+        vol.Inclusive("ticket_id", "rattachement"): _ID,
+        vol.Inclusive("version", "rattachement"): _entier_pos,
+    },
+)
+async def _recurrence_creer(requete: _Requete) -> None:
+    """Crée la règle et sa carte n° 1 (ou rattache un ticket) : parents seulement."""
+    acteur = requete.acteur()
+    manager = requete.manager
+    donnees = requete.donnees
+    ticket_id = donnees.get("ticket_id")
+    if ticket_id is not None:
+        _cible(requete)
+    verifier_parent(acteur, "recurrence")
+    regle = await manager.async_creer_recurrence(
+        donnees["regle"],
+        donnees.get("debut"),
+        donnees["qui"],
+        donnees["modele"],
+        base=donnees["base"],
+        fin=donnees.get("fin"),
+        cree_par=acteur.membre_id,
+        ticket_id=ticket_id,
+        version_attendue=donnees.get("version"),
+        origine=requete.origine(acteur),
+    )
+    requete.repondre(_reponse_regle(regle, manager.derniere_carte(regle)))
+
+
+@_commande(
+    "recurrence/modifier",
+    {
+        **_REGLE_CIBLE,
+        vol.Optional("regle"): _REGLE,
+        vol.Optional("base"): _BASE,
+        vol.Optional("debut"): _DATE,
+        vol.Optional("qui"): _QUI,
+        vol.Optional("fin"): _FIN,
+        vol.Optional("modele"): _MODELE,
+        vol.Optional("recalculer_carte_ouverte", default=False): bool,
+    },
+    au_moins_un=frozenset(_CHAMPS_REGLE),
+)
+async def _recurrence_modifier(requete: _Requete) -> None:
+    """Modifie la règle (cartes suivantes) ; la carte ouverte seulement sur demande."""
+    acteur = requete.acteur()
+    regle = _regle_cible(requete)
+    verifier_parent(acteur, "recurrence")
+    manager = requete.manager
+    recalculer = requete.donnees["recalculer_carte_ouverte"]
+    nouvelle = await manager.async_modifier_recurrence(
+        regle.id,
+        version_attendue=regle.version,
+        recalculer_carte_ouverte=recalculer,
+        origine=requete.origine(acteur),
+        **_extraire(requete.donnees, _CHAMPS_REGLE),
+    )
+    carte = manager.carte_ouverte(nouvelle) if recalculer else None
+    requete.repondre(_reponse_regle(nouvelle, carte))
+
+
+@_commande("recurrence/activer", {**_REGLE_CIBLE, vol.Required("active"): bool})
+async def _recurrence_activer(requete: _Requete) -> None:
+    """Arrête ou reprend la règle ; ``ticket`` : la carte créée à la reprise."""
+    acteur = requete.acteur()
+    regle = _regle_cible(requete)
+    verifier_parent(acteur, "recurrence")
+    manager = requete.manager
+    nouvelle = await manager.async_activer_recurrence(
+        regle.id,
+        requete.donnees["active"],
+        version_attendue=regle.version,
+        origine=requete.origine(acteur),
+    )
+    carte = (
+        manager.derniere_carte(nouvelle)
+        if nouvelle.derniere_occurrence > regle.derniere_occurrence
+        else None
+    )
+    requete.repondre(_reponse_regle(nouvelle, carte))
+
+
+@_commande("recurrence/supprimer", _REGLE_CIBLE)
+async def _recurrence_supprimer(requete: _Requete) -> None:
+    """Supprime la règle ; ses cartes sont détachées (deviennent ordinaires)."""
+    acteur = requete.acteur()
+    regle = _regle_cible(requete)
+    verifier_parent(acteur, "recurrence")
+    await requete.manager.async_supprimer_recurrence(
+        regle.id, version_attendue=regle.version, origine=requete.origine(acteur)
+    )
+    requete.repondre()
+
+
+@_commande(
+    "recurrence/apercu",
+    {
+        vol.Optional("recurrence_id"): _ID,
+        vol.Optional("regle"): _REGLE,
+        vol.Optional("base"): _BASE,
+        vol.Optional("debut"): _DATE,
+        vol.Optional("qui"): _QUI,
+        vol.Optional("fin"): _FIN,
+        vol.Optional("heure"): _HEURE,
+        vol.Optional("groupe"): _GROUPE,
+        vol.Optional("nombre", default=APERCU_DEFAUT): borne(1, APERCU_MAX),
+    },
+    ecriture=False,
+)
+@callback
+def _recurrence_apercu(requete: _Requete) -> None:
+    """Prochaines cartes d'une règle ou d'un brouillon (lecture, comme ``tableau``).
+
+    Soit ``recurrence_id`` seul ; soit un brouillon (``regle``, ``base`` et
+    ``qui`` obligatoires), avec ``recurrence_id`` pour en reprendre les ancres
+    (édition). Rien n'est écrit.
+    """
+    donnees = requete.donnees
+    brouillon = {c: donnees[c] for c in _CHAMPS_BROUILLON if c in donnees}
+    if brouillon:
+        manquants = [c for c in ("regle", "base", "qui") if c not in brouillon]
+        if manquants:
+            raise _MessageMalForme(
+                f"brouillon incomplet ({', '.join(manquants)} manquant)"
+            )
+    elif "recurrence_id" not in donnees:
+        raise _MessageMalForme("recurrence_id ou brouillon attendu")
+    requete.repondre(
+        requete.manager.apercu_recurrence(
+            recurrence_id=donnees.get("recurrence_id"),
+            brouillon=brouillon or None,
+            nombre=donnees["nombre"],
+        )
+    )
 
 
 # ---------------------------------------------------------------------------

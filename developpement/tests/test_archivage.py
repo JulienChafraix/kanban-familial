@@ -244,14 +244,17 @@ async def test_regle_active_vers_un_archive(manager: KanbanManager) -> None:
 
     # Inactive : permise, mais sa réactivation est refusée.
     inactive = await manager.async_creer_recurrence(
-        "FREQ=DAILY", "2026-12-01", qui, avec_groupe, active=False
+        "FREQ=DAILY", "2026-12-01", qui, modele, active=False
     )
     with pytest.raises(ErreurValidation) as erreur:
         await manager.async_modifier_recurrence(inactive.id, active=True)
     assert erreur.value.champ == "qui.membres"
     # Règle active à laquelle on ajoute un archivé : refusé.
     active = await manager.async_creer_recurrence(
-        "FREQ=DAILY", "2026-12-01", {"mode": "premier"}, modele
+        "FREQ=DAILY",
+        "2026-12-01",
+        {"mode": "premier"},
+        {**modele, "groupe": "enfants"},
     )
     with pytest.raises(ErreurValidation) as erreur:
         await manager.async_modifier_recurrence(active.id, modele=avec_groupe)

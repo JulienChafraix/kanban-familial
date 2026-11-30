@@ -21,6 +21,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
+from datetime import date
 import logging
 from typing import TYPE_CHECKING, Any
 
@@ -58,6 +59,8 @@ MESSAGE_TEST = "Les notifications du Kanban arrivent bien sur ce téléphone."
 _TITRES: dict[str, str] = {
     "assignation": "Kanban · Nouvelle tâche",
     "groupe": "Kanban · Tâche à prendre",
+    # Lot P3-a : carte d'une tâche récurrente générée pour un parent.
+    "tour": "Kanban · À votre tour",
     TypeNotification.FAIT_ENFANT: "Kanban · Tâche finie",
     TypeNotification.IDEE: "Kanban · Idée à valider",
     TypeNotification.RELANCE: "Kanban · Relance",
@@ -174,6 +177,47 @@ def _message_assignation(
     return f"Nouvelle tâche pour vous : {sujet}."
 
 
+_JOURS_ABREGES = ("lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim.")
+_MOIS_ABREGES = (
+    "janv.",
+    "févr.",
+    "mars",
+    "avr.",
+    "mai",
+    "juin",
+    "juil.",
+    "août",
+    "sept.",
+    "oct.",
+    "nov.",
+    "déc.",
+)
+
+
+def date_courte(jour: date) -> str:
+    """« jeu. 3 déc. » (français, comme le panneau)."""
+    return (
+        f"{_JOURS_ABREGES[jour.weekday()]} {jour.day} {_MOIS_ABREGES[jour.month - 1]}"
+    )
+
+
+def est_carte_generee(ticket: Ticket) -> bool:
+    """Carte créée par une tâche récurrente, et non par un membre (lot P3-a)."""
+    return ticket.recurrence_id is not None and ticket.cree_par_systeme
+
+
+def _message_tour(manager: KanbanManager, ticket: Ticket) -> str:
+    """« « Sortir les poubelles » (Quotidien), pour le jeu. 3 déc. »
+
+    Personne ne « confie » une carte générée : le membre qui a fini la carte
+    précédente n'a fait que la déclencher.
+    """
+    sujet = f"« {couper(ticket.titre)} » ({_nom_projet(manager, ticket)})"
+    if ticket.echeance is None:
+        return f"{sujet}."
+    return f"{sujet}, pour le {date_courte(ticket.echeance.date)}"
+
+
 def _message_groupe(manager: KanbanManager, ticket: Ticket) -> str:
     groupe = next((g for g in manager.groupes() if g.id == ticket.groupe), None)
     nom = groupe.nom if groupe is not None else str(ticket.groupe)
@@ -267,7 +311,16 @@ def _candidats(
         return resultat
     anciens = set(avant.assignes) if avant is not None else set()
     ajoutes = [p for p in parents if p.id in ticket.assignes and p.id not in anciens]
-    if ajoutes:
+    if ajoutes and action is Action.CREE and est_carte_generee(ticket):
+        resultat.append(
+            (
+                TypeNotification.ASSIGNATION,
+                ajoutes,
+                _TITRES["tour"],
+                _message_tour(manager, ticket),
+            )
+        )
+    elif ajoutes:
         resultat.append(
             (
                 TypeNotification.ASSIGNATION,

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from homeassistant.auth.const import GROUP_ID_ADMIN, GROUP_ID_USER
@@ -87,6 +87,8 @@ class Kanban:
     utilisateurs: dict[str, MockUser]
     tickets: dict[str, str]
     _fabrique: WebSocketGenerator
+    # P3-a : règles de récurrence du jeu de test (nom -> id).
+    regles: dict[str, str] = field(default_factory=dict)
 
     @property
     def manager(self) -> KanbanManager:
@@ -107,6 +109,14 @@ class Kanban:
     def cible(self, nom: str) -> dict[str, Any]:
         """Champs ticket_id et version d'un ticket du jeu de test."""
         return {"ticket_id": self.tickets[nom], "version": self.version(nom)}
+
+    def regle_cible(self, nom: str) -> dict[str, Any]:
+        """Champs recurrence_id et version d'une règle du jeu de test (P3-a)."""
+        ident = self.regles[nom]
+        return {
+            "recurrence_id": ident,
+            "version": self.manager.recurrence(ident).version,
+        }
 
 
 @pytest.fixture

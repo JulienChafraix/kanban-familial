@@ -144,8 +144,8 @@ async def test_version_perimee_apres_nettoyage(kanban: Kanban) -> None:
     regle = await manager.async_creer_recurrence(
         "FREQ=DAILY",
         "2026-12-01",
-        {"mode": "ensemble"},
-        {"titre": "Arroser", "projet": "maison"},
+        {"mode": "premier"},
+        {"titre": "Arroser", "projet": "maison", "groupe": "enfants"},
     )
     ticket = await manager.async_creer_ticket(
         "Arroser", "maison", recurrence_id=regle.id, occurrence=1

@@ -170,6 +170,30 @@ def _migrer_1_5(donnees: dict[str, Any]) -> dict[str, Any]:
     return donnees
 
 
+def _migrer_1_6(donnees: dict[str, Any]) -> dict[str, Any]:
+    """1.5 -> 1.6 (idempotente) : règles de récurrence (lot P3-a).
+
+    Règles : ``version`` (1), ``derniere_date``, ``dernier_membre`` et
+    ``terminee_le`` (null). Avant P3-a, aucune règle ne pouvait être créée par
+    l'interface : la collection est en pratique vide.
+
+    Retour arrière en 1.5 : ces champs sont perdus à la prochaine écriture ;
+    au retour en 1.6, les ancres nulles se recalculent depuis la dernière
+    carte (``KanbanManager._ancres``, risque R6 de l'analyse P3-a).
+    """
+    if not isinstance(donnees, dict):
+        return donnees
+    regles = donnees.get("recurrences")
+    if isinstance(regles, dict):
+        for regle in regles.values():
+            if isinstance(regle, dict):
+                regle.setdefault("version", 1)
+                regle.setdefault("derniere_date", None)
+                regle.setdefault("dernier_membre", None)
+                regle.setdefault("terminee_le", None)
+    return donnees
+
+
 # Version cible (majeure, mineure) -> étape qui y mène depuis la version
 # précédente.
 MIGRATIONS: dict[tuple[int, int], EtapeMigration] = {
@@ -177,6 +201,7 @@ MIGRATIONS: dict[tuple[int, int], EtapeMigration] = {
     (1, 3): _migrer_1_3,
     (1, 4): _migrer_1_4,
     (1, 5): _migrer_1_5,
+    (1, 6): _migrer_1_6,
 }
 
 

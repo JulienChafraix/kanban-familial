@@ -512,6 +512,8 @@ _MESSAGES_PARENT = {
     "ecarter": "Seul un parent peut écarter une idée.",
     "archiver": "Seul un parent peut archiver un ticket.",
     "supprimer": "Seul un parent peut supprimer un ticket.",
+    # Lot P3-a : créer, modifier, arrêter, reprendre ou supprimer une règle.
+    "recurrence": "Seul un parent peut gérer une tâche récurrente.",
 }
 
 

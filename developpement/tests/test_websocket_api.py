@@ -85,6 +85,32 @@ COMMANDES: dict[str, tuple[Champs, tuple[str, ...]]] = {
     # P2-b : notifications aux parents.
     "notifications/destinataires": (lambda k: {}, ()),
     "notifications/tester": (lambda k: {"membre_id": "parent_a"}, ("membre_id",)),
+    # P3-a : tâches récurrentes.
+    "recurrence/creer": (
+        lambda k: {
+            "regle": "FREQ=DAILY",
+            "base": "dates_fixes",
+            "qui": {"mode": "tour_de_role", "membres": ["enfant_1"]},
+            "modele": {"titre": "Arroser", "projet": "maison"},
+        },
+        ("regle", "base", "qui", "modele"),
+    ),
+    "recurrence/modifier": (
+        lambda k: {**k.regle_cible("poubelles"), "regle": "FREQ=DAILY;INTERVAL=2"},
+        ("recurrence_id", "version"),
+    ),
+    "recurrence/activer": (
+        lambda k: {**k.regle_cible("poubelles"), "active": False},
+        ("recurrence_id", "version", "active"),
+    ),
+    "recurrence/supprimer": (
+        lambda k: k.regle_cible("poubelles"),
+        ("recurrence_id", "version"),
+    ),
+    "recurrence/apercu": (
+        lambda k: {"recurrence_id": k.regles["poubelles"]},
+        (),
+    ),
 }
 
 AU_MOINS_UN = {
@@ -93,6 +119,7 @@ AU_MOINS_UN = {
     "groupe/modifier": lambda k: {"groupe_id": "enfants"},
     "projet/modifier": lambda k: {"projet_id": "maison"},
     "reglages/modifier": lambda k: {},
+    "recurrence/modifier": lambda k: k.regle_cible("poubelles"),
 }
 
 
@@ -101,7 +128,7 @@ async def kanban_libre(kanban: Kanban) -> Kanban:
     """Le tableau de test, avec un groupe libre supprimable.
 
     S'y ajoute un ticket du groupe des parents pris par Parent A, qu'il peut
-    rendre (``ticket/rendre``).
+    rendre (``ticket/rendre``), et une tâche récurrente (P3-a).
     """
     manager = kanban.manager
     await manager.async_creer_groupe("Libre")
@@ -109,16 +136,25 @@ async def kanban_libre(kanban: Kanban) -> Kanban:
     pris = await manager.async_creer_ticket("Courrier", "maison", groupe="parents")
     await manager.async_prendre_ticket(pris.id, "parent_a")
     kanban.tickets["pris_parent_a"] = pris.id
+    regle = await manager.async_creer_recurrence(
+        "FREQ=WEEKLY;BYDAY=MO,TH",
+        None,
+        {"mode": "tour_de_role", "membres": ["enfant_1", "enfant_2"]},
+        {"titre": "Sortir les poubelles", "projet": "quotidien", "heure": "20:00"},
+        cree_par="parent_a",
+    )
+    kanban.regles["poubelles"] = regle.id
     return kanban
 
 
-def test_28_commandes_enregistrees(hass: HomeAssistant) -> None:
-    """CA12 : 28 commandes sous le préfixe kanban_familial/ (P1-d : utilisateurs
+def test_33_commandes_enregistrees(hass: HomeAssistant) -> None:
+    """CA12 : 33 commandes sous le préfixe kanban_familial/ (P1-d : utilisateurs
     et ecrans/modifier ; P2-a, CA24 : membre/archiver et groupe/archiver ;
-    P2-b, CA23 : notifications/destinataires et notifications/tester)."""
+    P2-b, CA23 : notifications/destinataires et notifications/tester ; P3-a,
+    CA17 : les cinq commandes recurrence/*)."""
     noms = {g._ws_command for g in websocket._COMMANDES}
     assert noms == {f"kanban_familial/{c}" for c in COMMANDES}
-    assert len(noms) == 28
+    assert len(noms) == 33
 
 
 async def test_commandes_dans_hass(hass: HomeAssistant, kanban: Kanban) -> None:
@@ -168,10 +204,10 @@ async def test_champ_obligatoire_manquant(
 
 
 @pytest.mark.parametrize("commande", sorted(AU_MOINS_UN))
-async def test_aucun_champ_a_modifier(kanban: Kanban, commande: str) -> None:
+async def test_aucun_champ_a_modifier(kanban_libre: Kanban, commande: str) -> None:
     """CA12 : une modification sans aucun champ est mal formée."""
-    client = await kanban.client("parent_admin")
-    erreur = await client.erreur(commande, **AU_MOINS_UN[commande](kanban))
+    client = await kanban_libre.client("parent_admin")
+    erreur = await client.erreur(commande, **AU_MOINS_UN[commande](kanban_libre))
     assert erreur == {
         "code": "invalid_format",
         "message": "Message mal formé : aucun champ à modifier.",
@@ -373,6 +409,7 @@ async def test_tableau(kanban: Kanban) -> None:
         "groupes",
         "projets",
         "tickets",
+        "recurrences",
     }
     assert tableau["protocole"] == 1
     assert tableau["reglages"]["enfants_creent_directement"] is False

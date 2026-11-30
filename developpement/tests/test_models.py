@@ -55,7 +55,7 @@ def _regle(**changements: Any) -> dict[str, Any]:
         "id": "r1",
         "regle": "FREQ=WEEKLY;BYDAY=MO",
         "debut": "2026-12-01",
-        "qui": {"mode": "ensemble"},
+        "qui": {"mode": "ensemble", "membres": ["enfant_1"]},
         "modele": {"titre": "Vider le lave-vaisselle", "projet": "maison"},
         "cree_le": MAINTENANT,
         "maj_le": MAINTENANT,
