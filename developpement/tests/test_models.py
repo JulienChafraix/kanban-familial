@@ -466,6 +466,9 @@ def test_reglages() -> None:
         "notifier_fait_enfant": True,
         "notifier_idee": True,
         "notifier_relance": True,
+        # P3-b : étoiles actives, envie à 5 étoiles.
+        "etoiles_actives": True,
+        "prix_envie": 5,
     }
     for invalide in (
         {"limite_en_cours": 0},

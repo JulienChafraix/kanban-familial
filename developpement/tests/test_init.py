@@ -44,7 +44,7 @@ def test_manifeste() -> None:
         # P3-a : dateutil, présent dans HA mais non déclaré par lui.
         "requirements": ["python-dateutil>=2.8.2"],
         "single_config_entry": True,
-        "version": "0.7.0",
+        "version": "0.8.0",
     }
     for cle, valeur in attendu.items():
         assert manifeste[cle] == valeur, cle

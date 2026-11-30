@@ -34,7 +34,7 @@ import uuid
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util, slugify
 
-from . import recurrence as moteur
+from . import etoiles as calcul_etoiles, recurrence as moteur
 from .changements import Action, Changement, Collection, Origine, Publication
 from .const import (
     APERCU_DEFAUT,
@@ -50,6 +50,7 @@ from .const import (
     Statut,
     TypeFin,
 )
+from .etoiles import CompteEtoiles
 from .exceptions import (
     ConflitEtat,
     ConflitReference,
@@ -62,10 +63,12 @@ from .models import (
     FinRecurrence,
     Groupe,
     Membre,
+    MouvementEtoiles,
     Projet,
     Reglages,
     RegleRecurrence,
     Ticket,
+    valider_avatar_kawaii,
     valider_rrule,
 )
 from .storage import KanbanStore
@@ -108,6 +111,8 @@ _CHAMPS_MEMBRE = frozenset(
         "person",
         "utilisateur_id",
         "notifications_coupees",
+        # Lot P3-b : identifiant du catalogue, contrôlé à l'écriture.
+        "avatar_kawaii",
     }
 )
 _CHAMPS_GROUPE = frozenset({"nom", "membres"})
@@ -214,6 +219,12 @@ class KanbanManager:
         self._tickets: dict[str, Ticket] = {}
         self._recurrences: dict[str, RegleRecurrence] = {}
         self._reglages = Reglages()
+        # Lot P3-b : journal des étoiles (ajout seul) et comptes calculés à
+        # partir de lui, tenus à jour à chaque mouvement.
+        self._mouvements: list[MouvementEtoiles] = []
+        self._disponibles: dict[str, int] = {}
+        self._reserves: dict[str, int] = {}
+        self._credits: calcul_etoiles.Credits = {}
         self._ecouteurs: list[_Ecouteur] = []
         self._sauvegardes: set[asyncio.Task[None]] = set()
 
@@ -339,6 +350,8 @@ class KanbanManager:
         self._tickets = {}
         self._recurrences = {}
         self._reglages = Reglages()
+        self._mouvements = []
+        self._disponibles, self._reserves, self._credits = {}, {}, {}
 
     def _charger(self, donnees: Any) -> bool:
         """Lit les données et les normalise ; renvoie True si elles ont changé.
@@ -416,12 +429,43 @@ class KanbanManager:
             modifie = True
         reglages = Reglages.from_dict(brut if isinstance(brut, Mapping) else None)
 
+        # Lot P3-b : journal des étoiles, lu ligne à ligne ; un mouvement
+        # illisible (type inconnu, champ manquant) refuse tout le fichier.
+        journal = donnees.get("mouvements_etoiles")
+        if journal is None:
+            journal = []
+            modifie = True
+        if not isinstance(journal, list):
+            raise ErreurValidation(
+                "stockage : mouvements_etoiles doit être une liste",
+                "mouvements_etoiles",
+            )
+        mouvements = [MouvementEtoiles.from_dict(brut) for brut in journal]
+        disponibles, reserves, credits = calcul_etoiles.totaux(mouvements)
+        for membre_id in sorted(set(disponibles) | set(reserves)):
+            if disponibles.get(membre_id, 0) < 0 or reserves.get(membre_id, 0) < 0:
+                # Fichier modifié à la main : le compte est gardé tel quel et
+                # affiché à 0 ; le plancher s'applique aux mouvements suivants.
+                _LOGGER.warning(
+                    "Kanban familial : compte d'étoiles négatif pour %s "
+                    "(disponible %s, réservé %s) ; affiché à 0",
+                    membre_id,
+                    disponibles.get(membre_id, 0),
+                    reserves.get(membre_id, 0),
+                )
+
         self._membres = membres
         self._groupes = groupes
         self._projets = projets
         self._tickets = tickets
         self._recurrences = recurrences
         self._reglages = reglages
+        self._mouvements = mouvements
+        self._disponibles, self._reserves, self._credits = (
+            disponibles,
+            reserves,
+            credits,
+        )
         return modifie
 
     def _serialiser(self) -> dict[str, Any]:
@@ -432,6 +476,7 @@ class KanbanManager:
             "tickets": {i: t.as_dict() for i, t in self._tickets.items()},
             "recurrences": {i: r.as_dict() for i, r in self._recurrences.items()},
             "reglages": self._reglages.as_dict(),
+            "mouvements_etoiles": [m.as_dict() for m in self._mouvements],
         }
 
     async def _async_sauver(self) -> None:
@@ -700,6 +745,70 @@ class KanbanManager:
         return self._reglages
 
     # ------------------------------------------------------------------
+    # Étoiles : lecture (lot P3-b)
+    # ------------------------------------------------------------------
+
+    def ids_a_etoiles(self) -> list[str]:
+        """Membres qui ont un compte : les enfants (archivés compris), et tout
+        membre qui a déjà des mouvements (un enfant passé parent garde ses
+        étoiles). Ordre d'insertion des membres."""
+        avec_mouvements = set(self._disponibles) | set(self._reserves)
+        return [
+            m.id
+            for m in self._membres.values()
+            if m.role == Role.ENFANT or m.id in avec_mouvements
+        ]
+
+    def compte_etoiles(
+        self,
+        membre_id: str,
+        maintenant: datetime | None = None,
+        mouvements: Iterable[MouvementEtoiles] = (),
+    ) -> CompteEtoiles:
+        """Compte d'un membre ; ``maintenant`` (local) : l'heure de HA par défaut.
+
+        ``mouvements`` : ceux de la publication en cours (événements).
+        """
+        local = self._maintenant_local() if maintenant is None else maintenant
+        return CompteEtoiles(
+            membre_id=membre_id,
+            disponible=self._disponibles.get(membre_id, 0),
+            reserve=self._reserves.get(membre_id, 0),
+            semaine=calcul_etoiles.semaine(
+                self._mouvements, membre_id, calcul_etoiles.debut_semaine(local)
+            ),
+            semaine_fin=calcul_etoiles.fin_semaine(local),
+            mouvements=tuple(mouvements),
+        )
+
+    def comptes_etoiles(
+        self,
+        membre_ids: Iterable[str] | None = None,
+        maintenant: datetime | None = None,
+    ) -> dict[str, CompteEtoiles]:
+        """Comptes de ``membre_ids`` (par défaut ``ids_a_etoiles``), dans l'ordre."""
+        local = self._maintenant_local() if maintenant is None else maintenant
+        ids = self.ids_a_etoiles() if membre_ids is None else list(membre_ids)
+        return {i: self.compte_etoiles(i, local) for i in ids}
+
+    def journal_etoiles(
+        self, membre_ids: Iterable[str] | None = None, limite: int | None = None
+    ) -> list[MouvementEtoiles]:
+        """Mouvements du plus récent au plus ancien (ordre d'écriture inversé).
+
+        ``membre_ids`` None : tous les membres ; ``limite`` None : tous.
+        """
+        filtre = None if membre_ids is None else set(membre_ids)
+        resultat: list[MouvementEtoiles] = []
+        for mouvement in reversed(self._mouvements):
+            if filtre is not None and mouvement.membre not in filtre:
+                continue
+            resultat.append(mouvement)
+            if limite is not None and len(resultat) >= limite:
+                break
+        return resultat
+
+    # ------------------------------------------------------------------
     # Membres
     # ------------------------------------------------------------------
 
@@ -723,10 +832,14 @@ class KanbanManager:
         person: str | None = None,
         utilisateur_id: str | None = None,
         notifications_coupees: Iterable[str] | None = None,
+        avatar_kawaii: str | None = None,
         *,
         origine: Origine | None = None,
     ) -> Membre:
-        """Ajoute un membre ; son id est le slug du prénom."""
+        """Ajoute un membre ; son id est le slug du prénom.
+
+        ``avatar_kawaii`` (P3-b) doit être un identifiant du catalogue.
+        """
         brouillon = Membre.from_dict(
             {
                 "id": "_",
@@ -739,8 +852,11 @@ class KanbanManager:
                 "notifications_coupees": None
                 if notifications_coupees is None
                 else list(notifications_coupees),
+                "avatar_kawaii": avatar_kawaii,
             }
         )
+        if brouillon.avatar_kawaii is not None:
+            valider_avatar_kawaii(brouillon.avatar_kawaii)
         membre = dataclasses.replace(
             brouillon, id=self._slug_unique(brouillon.prenom, self._ids_membres_pris())
         )
@@ -774,6 +890,13 @@ class KanbanManager:
         _verifier_champs(changements, _CHAMPS_MEMBRE)
         actuel = self.membre(membre_id)
         membre = Membre.from_dict({**actuel.as_dict(), **changements})
+        # P3-b : un avatar kawaii **nouveau** doit être du catalogue ; un
+        # identifiant inconnu déjà stocké (version plus récente) reste permis.
+        if (
+            membre.avatar_kawaii is not None
+            and membre.avatar_kawaii != actuel.avatar_kawaii
+        ):
+            valider_avatar_kawaii(membre.avatar_kawaii)
         if (
             actuel.archive
             and membre.utilisateur_id is not None

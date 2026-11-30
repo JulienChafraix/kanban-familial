@@ -28,11 +28,15 @@ from typing import Any, Self
 from urllib.parse import unquote
 
 from .const import (
+    AVATARS_KAWAII,
+    MOTIF_CORRECTION_MAX,
     PICTO_LONGUEUR_MAX,
     RECURRENCE_FOIS_MAX,
     RECURRENCE_MEMBRES_MAX,
     REGLAGES_PAR_DEFAUT,
     BaseRecurrence,
+    CauseMouvement,
+    EtatEnvie,
     ModeQui,
     Nature,
     Priorite,
@@ -40,6 +44,7 @@ from .const import (
     Role,
     Statut,
     TypeFin,
+    TypeMouvement,
     TypeNotification,
 )
 from .emoji import classe_extended_pictographic
@@ -60,6 +65,9 @@ _INTERVALLE_MAX = 999
 _ENTIER_MAX = 2**53 - 1
 # Ni espace, ni caractère de contrôle, ni guillemet, ni chevron, ni barre
 # oblique inverse, ni parenthèse (qui fermerait un url(...) dans un style).
+# Lot P3-b : identifiant d'un avatar kawaii (le catalogue n'est contrôlé qu'à
+# l'écriture, par ``valider_avatar_kawaii``).
+_RE_AVATAR_KAWAII = re.compile(r"[a-z0-9_-]{1,32}")
 _RE_AVATAR_URL = re.compile(
     r"""(?:https://|/local/|/api/image/)[^\s\x00-\x1f\x7f"'<>\\()]+"""
 )
@@ -160,6 +168,20 @@ def valider_avatar(valeur: Any, champ: str = "avatar") -> str:
         raise ErreurValidation(
             f"{champ} : icône mdi:..., URL https://..., /local/... ou "
             f"/api/image/... attendue, reçu {valeur!r}",
+            champ,
+        )
+    return valeur
+
+
+def valider_avatar_kawaii(valeur: Any, champ: str = "avatar_kawaii") -> str:
+    """Vérifie un avatar kawaii **à l'écriture** : un identifiant du catalogue.
+
+    La lecture (``Membre.from_dict``) n'exige que la forme ``[a-z0-9_-]{1,32}`` :
+    un identifiant ajouté par une version plus récente reste lisible.
+    """
+    if not isinstance(valeur, str) or valeur not in AVATARS_KAWAII:
+        raise ErreurValidation(
+            f"{champ} : avatar inconnu {valeur!r} ({', '.join(AVATARS_KAWAII)})",
             champ,
         )
     return valeur
@@ -348,6 +370,17 @@ def _entier(valeur: Any, champ: str, minimum: int | None = None) -> int:
     return valeur
 
 
+def _entier_signe(valeur: Any, champ: str) -> int:
+    """Entier natif signé, de ``-_ENTIER_MAX`` à ``_ENTIER_MAX`` (lot P3-b)."""
+    if isinstance(valeur, bool) or not isinstance(valeur, int):
+        raise ErreurValidation(f"{champ} : entier attendu, reçu {valeur!r}", champ)
+    if not -_ENTIER_MAX <= valeur <= _ENTIER_MAX:
+        raise ErreurValidation(
+            f"{champ} : entier de {-_ENTIER_MAX} à {_ENTIER_MAX} attendu", champ
+        )
+    return valeur
+
+
 def _nombre(valeur: Any, champ: str) -> float:
     if isinstance(valeur, bool) or not isinstance(valeur, int | float):
         raise ErreurValidation(f"{champ} : nombre attendu", champ)
@@ -500,6 +533,10 @@ class Membre:
     # Lot P2-b : types de notification que ce parent ne veut pas recevoir.
     # Une liste d'exclusions : un type ajouté plus tard arrive activé.
     notifications_coupees: tuple[str, ...] = ()
+    # Lot P3-b : avatar kawaii du catalogue (const.AVATARS_KAWAII), affiché
+    # avant ``avatar`` ; None : ``avatar``, sinon les initiales. Un champ à
+    # part, pour qu'une version antérieure relise encore le membre.
+    avatar_kawaii: str | None = None
 
     def __post_init__(self) -> None:
         """Fige les listes en tuples."""
@@ -511,6 +548,14 @@ class Membre:
         d = _dict(d, "membre")
         person = _texte_facultatif(d.get("person"), "person")
         avatar = _texte_facultatif(d.get("avatar"), "avatar")
+        kawaii = d.get("avatar_kawaii")
+        if kawaii is not None and (
+            not isinstance(kawaii, str) or not _RE_AVATAR_KAWAII.fullmatch(kawaii)
+        ):
+            raise ErreurValidation(
+                f"avatar_kawaii : identifiant attendu ([a-z0-9_-]), reçu {kawaii!r}",
+                "avatar_kawaii",
+            )
         return cls(
             id=_identifiant(d.get("id")),
             prenom=_texte(d.get("prenom"), "prenom"),
@@ -523,6 +568,7 @@ class Membre:
             notifications_coupees=_types_notification(
                 d.get("notifications_coupees"), "notifications_coupees"
             ),
+            avatar_kawaii=kawaii,
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -537,6 +583,7 @@ class Membre:
             "utilisateur_id": self.utilisateur_id,
             "archive": self.archive,
             "notifications_coupees": list(self.notifications_coupees),
+            "avatar_kawaii": self.avatar_kawaii,
         }
 
     def valider(self) -> None:
@@ -701,6 +748,36 @@ class Attente:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Envie:
+    """Envie d'un enfant (lot P3-b) : un ticket en Idées qui coûte des étoiles.
+
+    Gérée par l'intégration : absente des schémas de création et de
+    modification. ``prix`` est celui du jour de la proposition : on débite ou
+    on rembourse exactement ce qui a été réservé.
+    """
+
+    membre: str
+    prix: int
+    etat: EtatEnvie = EtatEnvie.RESERVEE
+
+    @classmethod
+    def lire(cls, valeur: Any, champ: str = "envie") -> Self | None:
+        """Lit une envie (objet, dictionnaire ou None)."""
+        if valeur is None or isinstance(valeur, cls):
+            return valeur
+        d = _dict(valeur, champ)
+        return cls(
+            membre=_identifiant(d.get("membre"), f"{champ}.membre"),
+            prix=_entier(d.get("prix"), f"{champ}.prix", minimum=1),
+            etat=_enum(EtatEnvie, d.get("etat"), f"{champ}.etat"),
+        )
+
+    def as_dict(self) -> dict[str, Any]:
+        """Forme JSON de l'envie."""
+        return {"membre": self.membre, "prix": self.prix, "etat": self.etat.value}
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Ticket:
     """Un ticket du tableau."""
 
@@ -739,6 +816,9 @@ class Ticket:
     # Lot P2-b : créé par une action sans utilisateur (automatisation,
     # script) ; ``cree_par`` est alors nul. Géré par l'intégration.
     cree_par_systeme: bool = False
+    # Lot P3-b : None pour un ticket ordinaire ; une envie sinon (gérée par
+    # l'intégration, jamais par un client).
+    envie: Envie | None = None
 
     def __post_init__(self) -> None:
         """Fige les listes en tuples."""
@@ -780,6 +860,7 @@ class Ticket:
             cree_par_systeme=_booleen(
                 d.get("cree_par_systeme", False), "cree_par_systeme"
             ),
+            envie=Envie.lire(d.get("envie")),
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -809,10 +890,11 @@ class Ticket:
             "picto": self.picto,
             "nature": self.nature.value,
             "cree_par_systeme": self.cree_par_systeme,
+            "envie": None if self.envie is None else self.envie.as_dict(),
         }
 
     def valider(self) -> None:
-        """Règles croisées : motif en attente, occurrence, prise d'un ticket."""
+        """Règles croisées : motif en attente, occurrence, prise, envie réservée."""
         if self.statut == Statut.EN_ATTENTE and self.attente is None:
             raise ErreurValidation(
                 "attente : un motif est obligatoire pour le statut en_attente",
@@ -834,6 +916,15 @@ class Ticket:
                 "pris_par : un ticket pris est un ticket de groupe dont le "
                 "membre qui l'a pris est le seul assigné",
                 "pris_par",
+            )
+        if (
+            self.envie is not None
+            and self.envie.etat == EtatEnvie.RESERVEE
+            and self.statut != Statut.IDEE
+        ):
+            raise ErreurValidation(
+                "envie : une envie dont les étoiles sont réservées reste en idée",
+                "envie",
             )
 
 
@@ -1102,8 +1193,8 @@ class Reglages:
 
     Appliqués en P1-b : ``enfants_creent_directement`` et la limite
     d'en-cours des enfants (``limite_en_cours_active``, active par défaut, et
-    ``limite_en_cours``). L'effet de l'archivage automatique et de la boîte à
-    idées viendra en P2 et P3.
+    ``limite_en_cours``). L'archivage automatique s'applique depuis P2-b ; la
+    boîte à idées, les étoiles et le prix d'une envie depuis P3-b.
     """
 
     boite_a_idees: bool = REGLAGES_PAR_DEFAUT["boite_a_idees"]
@@ -1117,6 +1208,9 @@ class Reglages:
     notifier_fait_enfant: bool = REGLAGES_PAR_DEFAUT["notifier_fait_enfant"]
     notifier_idee: bool = REGLAGES_PAR_DEFAUT["notifier_idee"]
     notifier_relance: bool = REGLAGES_PAR_DEFAUT["notifier_relance"]
+    # Lot P3-b : étoiles du mode enfants (gelées quand faux) et prix d'une envie.
+    etoiles_actives: bool = REGLAGES_PAR_DEFAUT["etoiles_actives"]
+    prix_envie: int = REGLAGES_PAR_DEFAUT["prix_envie"]
 
     @classmethod
     def from_dict(cls, d: Mapping[str, Any] | None) -> Self:
@@ -1143,6 +1237,8 @@ class Reglages:
             ),
             notifier_idee=_booleen(d["notifier_idee"], "notifier_idee"),
             notifier_relance=_booleen(d["notifier_relance"], "notifier_relance"),
+            etoiles_actives=_booleen(d["etoiles_actives"], "etoiles_actives"),
+            prix_envie=_entier(d["prix_envie"], "prix_envie", 1),
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -1158,6 +1254,8 @@ class Reglages:
             "notifier_fait_enfant": self.notifier_fait_enfant,
             "notifier_idee": self.notifier_idee,
             "notifier_relance": self.notifier_relance,
+            "etoiles_actives": self.etoiles_actives,
+            "prix_envie": self.prix_envie,
         }
 
     def notifier(self, type_: TypeNotification | str) -> bool:
@@ -1166,3 +1264,73 @@ class Reglages:
 
     def valider(self) -> None:
         """Aucune règle croisée pour les réglages."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MouvementEtoiles:
+    """Une ligne du journal des étoiles (lot P3-b), en ajout seul.
+
+    ``montant`` est l'effet sur le disponible, ``reserve`` l'effet sur les
+    étoiles mises de côté pour des envies ; les comptes ne sont pas stockés,
+    ils se recalculent à partir du journal. ``titre`` est celui du ticket au
+    moment du mouvement (gardé si le ticket est supprimé ensuite). ``par`` :
+    le membre qui a fait le geste, ou None (automatisation, administrateur
+    non lié, écran sans enfant choisi).
+    """
+
+    id: str
+    membre: str
+    type: TypeMouvement
+    montant: int = 0
+    reserve: int = 0
+    ticket_id: str | None = None
+    titre: str | None = None
+    cause: CauseMouvement
+    motif: str | None = None
+    par: str | None = None
+    # Retrait ramené à 0 parce que le disponible était vide (plancher).
+    plancher: bool = False
+    le: datetime
+
+    @classmethod
+    def from_dict(cls, d: Mapping[str, Any]) -> Self:
+        """Lit un mouvement ; un type ou une cause inconnus sont refusés."""
+        d = _dict(d, "mouvement")
+        return cls(
+            id=_identifiant(d.get("id")),
+            membre=_identifiant(d.get("membre"), "membre"),
+            type=_enum(TypeMouvement, d.get("type"), "type"),
+            montant=_entier_signe(d.get("montant", 0), "montant"),
+            reserve=_entier_signe(d.get("reserve", 0), "reserve"),
+            ticket_id=_identifiant_facultatif(d.get("ticket_id"), "ticket_id"),
+            titre=_texte_facultatif(d.get("titre"), "titre"),
+            cause=_enum(CauseMouvement, d.get("cause"), "cause"),
+            motif=_texte_facultatif(d.get("motif"), "motif"),
+            par=_identifiant_facultatif(d.get("par"), "par"),
+            plancher=_booleen(d.get("plancher", False), "plancher"),
+            le=_horodatage(d.get("le"), "le"),
+        )
+
+    def as_dict(self) -> dict[str, Any]:
+        """Forme JSON du mouvement (stockage et API)."""
+        return {
+            "id": self.id,
+            "membre": self.membre,
+            "type": self.type.value,
+            "montant": self.montant,
+            "reserve": self.reserve,
+            "ticket_id": self.ticket_id,
+            "titre": self.titre,
+            "cause": self.cause.value,
+            "motif": self.motif,
+            "par": self.par,
+            "plancher": self.plancher,
+            "le": _iso(self.le),
+        }
+
+    def valider(self) -> None:
+        """Motif d'une correction : ``MOTIF_CORRECTION_MAX`` caractères au plus."""
+        if self.motif is not None and len(self.motif) > MOTIF_CORRECTION_MAX:
+            raise ErreurValidation(
+                f"motif : {MOTIF_CORRECTION_MAX} caractères au plus", "motif"
+            )

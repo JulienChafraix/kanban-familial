@@ -24,7 +24,9 @@ STORAGE_VERSION = 1
 # notifications_coupees des membres, réglages notifier_*.
 # 1.6 (lot P3-a) : version, derniere_date, dernier_membre et terminee_le des
 # règles de récurrence.
-STORAGE_MINOR_VERSION = 6
+# 1.7 (lot P3-b) : avatar_kawaii des membres, envie des tickets, journal
+# mouvements_etoiles, réglages etoiles_actives et prix_envie.
+STORAGE_MINOR_VERSION = 7
 
 # Options de l'entrée (flux d'options, réservé aux administrateurs HA) :
 # identifiants des comptes HA des écrans partagés (tablette murale).
@@ -41,6 +43,8 @@ ERR_CONFLICT: Final = "conflict"
 ERR_NOT_LOADED: Final = "not_loaded"
 # Limite d'en-cours d'un enfant atteinte (décision Q3 du 28/11/2026).
 ERR_LIMITE_EN_COURS: Final = "limite_en_cours"
+# Lot P3-b : un enfant n'a pas assez d'étoiles pour une envie (clé manque).
+ERR_ETOILES_INSUFFISANTES: Final = "etoiles_insuffisantes"
 
 
 class Statut(StrEnum):
@@ -157,12 +161,17 @@ REGLAGES_PAR_DEFAUT: Final[dict[str, Any]] = {
     "notifier_fait_enfant": True,
     "notifier_idee": True,
     "notifier_relance": True,
+    # Lot P3-b : étoiles du mode enfants et prix d'une envie.
+    "etoiles_actives": True,
+    "prix_envie": 5,
 }
 
 # Bornes des réglages acceptées par l'API (lot P1-d). Le modèle ne borne que
 # le minimum : une valeur déjà stockée au-delà reste lisible.
 LIMITE_EN_COURS_MAX: Final = 20
 JOURS_FAIT_VISIBLES_MAX: Final = 365
+# Lot P3-b : prix d'une envie (1 à 20, comme la maquette Parametres).
+PRIX_ENVIE_MAX: Final = 20
 
 # Tâches récurrentes (lot P3-a) : bornes de la rotation, de la fin « après N
 # fois » et de l'aperçu des prochaines cartes ; horizon de calcul des dates.
@@ -236,3 +245,69 @@ HEURE_TRAVAIL: Final = time(8, 0)
 TITRE_NOTIFICATION_MAX: Final = 80
 GROUPE_NOTIFICATIONS: Final = "kanban_familial"
 TAG_TEST: Final = "kanban_familial_test"
+
+# ---------------------------------------------------------------------------
+# Lot P3-b : étoiles, envies et avatars kawaii
+# ---------------------------------------------------------------------------
+
+# Correction d'un solde par un parent : de -999 à 999, jamais 0 ; motif
+# facultatif. Journal : 200 mouvements au plus par lecture, 50 par défaut.
+CORRECTION_ETOILES_MAX: Final = 999
+MOTIF_CORRECTION_MAX: Final = 200
+JOURNAL_ETOILES_MAX: Final = 200
+JOURNAL_ETOILES_DEFAUT: Final = 50
+
+# Avatars kawaii embarqués dans le panneau (champ avatar_kawaii d'un membre).
+# Contrôlés à l'écriture ; à la lecture, tout identifiant bien formé passe
+# (une version plus récente peut en ajouter).
+AVATARS_KAWAII: Final = (
+    "renard",
+    "ours",
+    "chat",
+    "lapin",
+    "panda",
+    "grenouille",
+    "poussin",
+    "koala",
+    "chien",
+    "souris",
+    "pingouin",
+    "hibou",
+)
+
+# Capteur sensor.kanban_<enfant>_etoiles_semaine (enfants actifs seulement).
+CLE_CAPTEUR_ETOILES: Final = "etoiles_semaine"
+
+
+class TypeMouvement(StrEnum):
+    """Type d'un mouvement du journal des étoiles (champ nouveau en 1.7)."""
+
+    GAIN = "gain"
+    RETRAIT = "retrait"
+    RESERVATION = "reservation"
+    DEBIT = "debit"
+    REMBOURSEMENT = "remboursement"
+    CORRECTION = "correction"
+
+
+class CauseMouvement(StrEnum):
+    """Ce qui a causé un mouvement d'étoiles."""
+
+    FAIT = "fait"
+    SORTIE_FAIT = "sortie_fait"
+    NATURE = "nature"
+    ASSIGNES = "assignes"
+    ENVIE = "envie"
+    VALIDEE = "validee"
+    ECARTEE = "ecartee"
+    ARCHIVEE = "archivee"
+    SUPPRIMEE = "supprimee"
+    CORRECTION = "correction"
+
+
+class EtatEnvie(StrEnum):
+    """État d'une envie : étoiles mises de côté, prises, ou rendues."""
+
+    RESERVEE = "reservee"
+    DEBITEE = "debitee"
+    REMBOURSEE = "remboursee"
