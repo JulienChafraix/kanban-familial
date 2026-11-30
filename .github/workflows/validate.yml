@@ -1,0 +1,39 @@
+name: Validation HACS
+
+# Lot P4 (analyse 3.3.8) : contrôles de HACS (archived, brands, description,
+# hacsjson, images, information, issues, license, topics). L'action lit le
+# dépôt par l'API de GitHub : pas de checkout.
+#
+# Informatif tant que le dépôt est privé : HACS ne lit pas les dépôts privés,
+# et la description et les sujets du dépôt manquent encore. Après le passage
+# en public, retirer « continue-on-error » (guide de mise en service).
+
+on:
+  pull_request:
+    paths:
+      - hacs.json
+      - custom_components/**
+      - README.md
+      - LICENSE
+      - .github/workflows/validate.yml
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "0 5 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  hacs:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      # Épinglée à un commit (main du 08/06/2026) ; l'action lance l'image
+      # ghcr.io/hacs/action:main, comme le veut HACS.
+      - uses: hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa
+        with:
+          category: integration
+          # Aucun droit d'écrire sur les PR : pas de commentaire.
+          comment: "false"
