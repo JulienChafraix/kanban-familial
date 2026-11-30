@@ -4,14 +4,28 @@ Première partie (étape 2, CA4) : les contournements Windows de
 ``developpement/outils/windows/`` ne servent qu'aux tests sur un poste
 Windows. Ils n'entrent jamais dans l'intégration ni dans la CI.
 
-La seconde partie (étape 7, CA21 : adresses, noms d'hôtes, chemins de poste,
-e-mails, jetons, images des guides) complète ce fichier.
+Seconde partie (étape 7, CA21, analyse 3.7) : les fichiers publiés (README,
+journal des versions, guides, intégration, vitrine HACS, workflows) ne
+contiennent ni adresse IP privée, ni nom d'hôte de la maison, ni chemin du
+poste, ni adresse e-mail (sauf ``noreply``), ni jeton. Les images des guides
+sont en WebP ou en PNG, de 1280 px de large et 250 Ko au plus, sans
+métadonnées ; chaque lien relatif des documents publiés mène à un fichier qui
+existe, et chaque image a un texte alternatif.
+
+Les vrais prénoms ne sont pas cherchés ici (ils ne quittent jamais le poste) :
+``test_donnees_neutres.py`` et l'audit local s'en chargent.
 """
 
 from __future__ import annotations
 
+import io
+import ipaddress
 from pathlib import Path
 import re
+import struct
+
+from PIL import Image, PngImagePlugin
+import pytest
 
 DEVELOPPEMENT = Path(__file__).parent.parent
 DEPOT = DEVELOPPEMENT.parent
@@ -74,3 +88,278 @@ def test_aucun_contournement_dans_l_integration() -> None:
     )
     assert fichiers, "aucun fichier de l'intégration trouvé"
     assert _citations(fichiers) == []
+
+
+# ---------------------------------------------------------------------------
+# Seconde partie (étape 7, CA21) : les fichiers publiés.
+
+DOCS = DEPOT / "docs"
+IMAGES_GUIDE = DOCS / "guide" / "images"
+VITRINE = DEPOT / "custom_components"
+
+# Fichiers lus par tout visiteur du dépôt public, ou installés chez lui.
+FICHIERS_PUBLIES_RACINE = ("README.md", "CHANGELOG.md", "LICENSE", "hacs.json")
+FICHIERS_PUBLIES_DEVELOPPEMENT = (
+    "README.md",
+    "mise-en-service.md",
+    "frontend/README.md",
+    "frontend/CREDITS.md",
+)
+
+# Adresses de documentation (RFC 5737) et boucle locale : permises.
+RESEAUX_PERMIS = tuple(
+    ipaddress.ip_network(r)
+    for r in ("127.0.0.0/8", "192.0.2.0/24", "198.51.100.0/24", "203.0.113.0/24")
+)
+MOTIF_IPV4 = re.compile(r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])")
+MOTIFS_INTERDITS: dict[str, re.Pattern[str]] = {
+    "nom d'hôte": re.compile(
+        r"\b[\w-]+(?:\.[\w-]+)*\.(?:local|lan|home|internal)\b"
+        r"|\b[\w-]+\.(?:ui\.)?nabu\.casa\b"
+        r"|\b[\w-]+\.duckdns\.org\b",
+        re.IGNORECASE,
+    ),
+    "chemin du poste": re.compile(
+        r"\b[A-Za-z]:[\\/](?:Users|Dev)\b"
+        r"|\bAppData\b"
+        r"|/home/(?!runner/)[\w.-]+/"
+        r"|/Users/[\w.-]+/"
+    ),
+    # Une adresse e-mail ; « icon@2x.png » n'en est pas une.
+    "adresse e-mail": re.compile(
+        r"[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}\b(?<!\.png)(?<!\.webp)(?<!\.svg)"
+    ),
+    "jeton": re.compile(
+        r"eyJ[\w-]{8,}\.eyJ[\w-]{8,}"
+        r"|\bgh[opsu]_[A-Za-z0-9]{20,}"
+        r"|\bgithub_pat_\w{20,}"
+        r"|-----BEGIN"
+    ),
+}
+
+# Exceptions explicites et commentées : (motif, texte permis). Aucune pour
+# l'instant.
+EXCEPTIONS: tuple[tuple[str, str], ...] = ()
+
+
+def fichiers_publies() -> list[Path]:
+    """README, journal, guides, intégration, vitrine HACS et workflows."""
+    fichiers = [DEPOT / nom for nom in FICHIERS_PUBLIES_RACINE]
+    fichiers += [DEVELOPPEMENT / nom for nom in FICHIERS_PUBLIES_DEVELOPPEMENT]
+    for dossier in (DOCS, VITRINE, INTEGRATION):
+        fichiers += [p for p in dossier.rglob("*") if p.is_file()]
+    fichiers += sorted(WORKFLOWS.glob("*.yml"))
+    return sorted({p for p in fichiers if p.is_file() and "__pycache__" not in p.parts})
+
+
+def problemes(texte: str) -> list[tuple[str, str]]:
+    """(motif, extrait) de chaque élément interdit d'un texte."""
+    trouves: list[tuple[str, str]] = []
+    for brut in MOTIF_IPV4.findall(texte):
+        try:
+            adresse = ipaddress.ip_address(brut)
+        except ValueError:
+            continue  # pas une adresse (numéro de version à quatre nombres)
+        if not any(adresse in reseau for reseau in RESEAUX_PERMIS):
+            trouves.append(("adresse IP", brut))
+    for nom, motif in MOTIFS_INTERDITS.items():
+        for extrait in motif.findall(texte):
+            if nom == "adresse e-mail" and "noreply" in extrait.lower():
+                continue
+            trouves.append((nom, extrait))
+    return [t for t in trouves if t not in EXCEPTIONS]
+
+
+# Exemples écrits en morceaux : ce fichier ne contient aucun vrai motif.
+EXEMPLES_INTERDITS = (
+    ("adresse IP", "Home Assistant est sur " + "192.168" + ".1.20:8123"),
+    ("adresse IP", "le NAS en " + "10.0" + ".0.5"),
+    ("nom d'hôte", "http://" + "homeassistant" + ".local:8123"),
+    ("nom d'hôte", "serveur." + "lan"),
+    ("nom d'hôte", "abcdef123." + "ui.nabu" + ".casa"),
+    ("nom d'hôte", "maison." + "duckdns" + ".org"),
+    ("chemin du poste", "C:" + "\\Users\\" + "quelqu-un\\projet"),
+    ("chemin du poste", "D:" + "\\Dev\\" + "Projets"),
+    ("chemin du poste", "…\\" + "AppData" + "\\Local\\Temp"),
+    ("chemin du poste", "/home/" + "quelqu-un/" + "projet"),
+    ("chemin du poste", "/Users/" + "quelqu-un/" + "projet"),
+    ("adresse e-mail", "écrire à " + "prenom.nom" + "@" + "exemple.fr"),
+    ("jeton", "eyJ" + "hbGciOiJIUzI1" + "." + "eyJ" + "pc3MiOiJhYmMi" + ".sig"),
+    ("jeton", "gh" + "p_" + "A" * 36),
+    ("jeton", "github" + "_pat_" + "B" * 30),
+    ("jeton", "-----" + "BEGIN OPENSSH PRIVATE KEY-----"),
+)
+EXEMPLES_PERMIS = (
+    "http://localhost:8123",
+    "http://" + "127.0.0.1" + ":8123",
+    "par exemple http://" + "192.0.2" + ".10:8123",
+    "Co-Authored-By: Claude <" + "noreply" + "@anthropic.com>",
+    "brand/icon@2x.png",
+    "Home Assistant 2026.11.3",
+    "latitude 48.8566",
+    "/home/runner/work",
+    "config/.storage/kanban_familial",
+    "@JulienChafraix",
+)
+
+
+@pytest.mark.parametrize(("motif", "texte"), EXEMPLES_INTERDITS)
+def test_motif_interdit_trouve(motif: str, texte: str) -> None:
+    """CA21 : chaque motif interdit est trouvé sur un exemple."""
+    assert motif in {nom for nom, _ in problemes(texte)}, texte
+
+
+@pytest.mark.parametrize("texte", EXEMPLES_PERMIS)
+def test_texte_permis_accepte(texte: str) -> None:
+    """Ce qui est permis (boucle locale, adresse de documentation, noreply…) passe."""
+    assert problemes(texte) == []
+
+
+def test_fichiers_publies_trouves() -> None:
+    """La liste des fichiers analysés n'est pas vide par erreur de chemin."""
+    noms = {p.relative_to(DEPOT).as_posix() for p in fichiers_publies()}
+    assert "README.md" in noms
+    assert "hacs.json" in noms
+    assert "custom_components/kanban_familial/manifest.json" in noms
+    assert "developpement/custom_components/kanban_familial/manifest.json" in noms
+    assert ".github/workflows/ci.yml" in noms
+    assert "docs/guide/guide-utilisateur.md" in noms
+    assert "docs/guide/user-guide.md" in noms
+
+
+def test_aucun_motif_interdit_dans_les_fichiers_publies() -> None:
+    """CA21 : ni adresse, ni hôte, ni chemin, ni e-mail, ni jeton."""
+    trouves = []
+    for chemin in fichiers_publies():
+        try:
+            texte = chemin.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue  # binaire (images), vérifié plus bas
+        for numero, ligne in enumerate(texte.splitlines(), start=1):
+            trouves += [
+                f"{chemin.relative_to(DEPOT).as_posix()}:{numero} : {nom}"
+                for nom, _ in problemes(ligne)
+            ]
+    assert trouves == []
+
+
+# Images : format, poids, largeur et métadonnées.
+
+TAILLE_MAX_IMAGE = 250 * 1024
+LARGEUR_MAX_IMAGE = 1280
+BLOCS_WEBP_INTERDITS = frozenset({b"EXIF", b"XMP ", b"ICCP"})
+BLOCS_PNG_INTERDITS = frozenset({b"tEXt", b"iTXt", b"zTXt", b"eXIf", b"iCCP"})
+
+
+def blocs(donnees: bytes) -> list[bytes]:
+    """Noms des blocs d'un WebP (RIFF) ou d'un PNG, lus sans dépendance."""
+    noms: list[bytes] = []
+    if donnees[:4] == b"RIFF" and donnees[8:12] == b"WEBP":
+        position = 12
+        while position + 8 <= len(donnees):
+            noms.append(donnees[position : position + 4])
+            (taille,) = struct.unpack("<I", donnees[position + 4 : position + 8])
+            position += 8 + taille + (taille & 1)
+        return noms
+    if donnees[:8] == b"\x89PNG\r\n\x1a\n":
+        position = 8
+        while position + 8 <= len(donnees):
+            (taille,) = struct.unpack(">I", donnees[position : position + 4])
+            noms.append(donnees[position + 4 : position + 8])
+            position += 12 + taille
+        return noms
+    raise ValueError("ni WebP ni PNG")
+
+
+def metadonnees(donnees: bytes) -> set[bytes]:
+    """Blocs de métadonnées (EXIF, XMP, texte, profil ICC) d'une image."""
+    return set(blocs(donnees)) & (BLOCS_WEBP_INTERDITS | BLOCS_PNG_INTERDITS)
+
+
+def test_detection_des_metadonnees() -> None:
+    """Le contrôle repère un bloc EXIF d'un WebP et un bloc texte d'un PNG."""
+    image = Image.new("RGB", (8, 8), "white")
+    propre, avec_exif = io.BytesIO(), io.BytesIO()
+    image.save(propre, "WEBP", exif=b"")
+    exif = Image.Exif()
+    exif[0x010F] = "Appareil"  # Make
+    image.save(avec_exif, "WEBP", exif=exif.tobytes())
+    assert metadonnees(propre.getvalue()) == set()
+    assert metadonnees(avec_exif.getvalue()) == {b"EXIF"}
+
+    texte = PngImagePlugin.PngInfo()
+    texte.add_text("Author", "quelqu'un")
+    png_propre, png_texte = io.BytesIO(), io.BytesIO()
+    image.save(png_propre, "PNG")
+    image.save(png_texte, "PNG", pnginfo=texte)
+    assert metadonnees(png_propre.getvalue()) == set()
+    assert metadonnees(png_texte.getvalue()) == {b"tEXt"}
+
+
+def test_images_du_guide() -> None:
+    """CA20 : WebP ou PNG, 1280 px de large et 250 Ko au plus, sans métadonnées."""
+    images = sorted(p for p in IMAGES_GUIDE.rglob("*") if p.is_file())
+    assert images, "aucune image dans docs/guide/images/"
+    erreurs = []
+    for chemin in images:
+        nom = chemin.relative_to(DEPOT).as_posix()
+        if chemin.suffix not in {".webp", ".png"}:
+            erreurs.append(f"{nom} : format")
+            continue
+        donnees = chemin.read_bytes()
+        if len(donnees) > TAILLE_MAX_IMAGE:
+            erreurs.append(f"{nom} : {len(donnees) // 1024} Ko")
+        if metadonnees(donnees):
+            erreurs.append(f"{nom} : métadonnées {sorted(metadonnees(donnees))}")
+        with Image.open(chemin) as image:
+            if image.width > LARGEUR_MAX_IMAGE:
+                erreurs.append(f"{nom} : {image.width} px de large")
+    assert erreurs == []
+
+
+# Liens relatifs et textes alternatifs des documents publiés (CA18, CA19).
+
+MOTIF_LIEN_MD = re.compile(r"(!?)\[([^\]]*)\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
+MOTIF_IMG_HTML = re.compile(r"<img\b[^>]*>", re.IGNORECASE)
+MOTIF_ATTRIBUT = re.compile(r'\b(src|alt)="([^"]*)"', re.IGNORECASE)
+
+
+def cibles(texte: str) -> list[tuple[str, str, bool]]:
+    """(cible, texte alternatif, image ?) de chaque lien et image, hors code."""
+    sans_code = re.sub(r"```.*?```", "", texte, flags=re.DOTALL)
+    resultat = [
+        (m.group(3), m.group(2), m.group(1) == "!")
+        for m in MOTIF_LIEN_MD.finditer(sans_code)
+    ]
+    for balise in MOTIF_IMG_HTML.findall(sans_code):
+        attributs = {k.lower(): v for k, v in MOTIF_ATTRIBUT.findall(balise)}
+        resultat.append((attributs.get("src", ""), attributs.get("alt", ""), True))
+    return resultat
+
+
+def test_cibles_des_liens() -> None:
+    """Le relevé trouve liens, images Markdown et balises img, pas le code."""
+    texte = (
+        '[Guide](docs/guide.md) ![Vue globale](images/a.webp) <img src="b.webp" alt="">\n'
+        "```\n[ignoré](nulle-part.md)\n```\n"
+    )
+    assert cibles(texte) == [
+        ("docs/guide.md", "Guide", False),
+        ("images/a.webp", "Vue globale", True),
+        ("b.webp", "", True),
+    ]
+
+
+def test_liens_relatifs_et_textes_alternatifs() -> None:
+    """Chaque lien relatif mène à un fichier ; chaque image a un texte alternatif."""
+    erreurs = []
+    for document in (p for p in fichiers_publies() if p.suffix == ".md"):
+        nom = document.relative_to(DEPOT).as_posix()
+        for cible, alternatif, image in cibles(document.read_text(encoding="utf-8")):
+            if image and not alternatif.strip():
+                erreurs.append(f"{nom} : image sans texte alternatif ({cible})")
+            if re.match(r"^[a-z][a-z0-9+.-]*:", cible) or cible.startswith("#"):
+                continue  # adresse web, ou ancre dans la page
+            if not (document.parent / cible.split("#", 1)[0]).exists():
+                erreurs.append(f"{nom} : lien cassé {cible}")
+    assert erreurs == []
