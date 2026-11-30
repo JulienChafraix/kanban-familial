@@ -80,7 +80,6 @@ export function formaterEcheance(e: Echeance, maintenant: Date): string {
   return e.heure ? `${jour} à ${e.heure}` : jour;
 }
 
-/** Un fait est-il trop ancien pour rester affiché ? (CA27) */
 /**
  * P2-b : la relance d'un ticket en attente est échue. Le serveur l'a
  * relancé (travail quotidien de 8 h), ou sa date est aujourd'hui ou passée.
@@ -90,6 +89,7 @@ export function relanceEchue(t: Ticket, maintenant: Date): boolean {
   return Boolean(t.attente.relance_faite) || t.attente.relance_le <= dateLocaleISO(maintenant);
 }
 
+/** Un fait est-il trop ancien pour rester affiché ? (CA27) */
 export function faitTropAncien(
   t: Ticket,
   maintenant: Date,

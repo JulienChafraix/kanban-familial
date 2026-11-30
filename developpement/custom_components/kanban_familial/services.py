@@ -355,10 +355,12 @@ async def _deplacer(call: ServiceCall) -> None:
                 )
         if statut != ticket.statut:
             changements["statut"] = statut.value
+        # Les droits d'abord : un lecteur, ou un enfant sur le ticket d'un
+        # autre, est refusé même quand le ticket est déjà dans ce statut.
+        verifier_deplacement(acteur, ticket, statut, "attente" in changements)
         if not changements:
             # Même statut, sans motif : rien à écrire (succès silencieux).
             return
-        verifier_deplacement(acteur, ticket, statut, "attente" in changements)
         verifier_limite_en_cours(
             acteur,
             manager.reglages(),

@@ -116,8 +116,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: KanbanConfigEntry) -> b
     écouteurs sont retirés (``fermer`` passe avant l'attente).
 
     Les plateformes (entités, P2-a) sont déchargées d'abord ; si elles ne
-    peuvent pas l'être, le déchargement échoue sans rien fermer. Le panneau
-    est retiré ensuite.
+    peuvent pas l'être, le déchargement échoue sans fermer le relais ni le
+    gestionnaire. Le panneau est retiré ensuite.
 
     Le travail quotidien et la diffusion (P2-b) s'arrêtent en premier, même
     si le déchargement échoue ensuite : plus aucune minuterie, plus aucun

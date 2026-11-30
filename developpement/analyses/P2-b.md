@@ -64,12 +64,12 @@ L'utilisateur veut que la maison **alimente** le Kanban et en **suive** l'activi
 |---|---|
 | Récurrence (génération des cartes, rotation) | P3-a. Le travail quotidien lui laisse une place (section 3.8). |
 | Étoiles, envies, « Avec l'étoile gagnée » dans la notification d'une tâche finie | P3-b |
-| Boutons « Valider » et « Écarter » dans la notification (maquette) | question Q3 (section 13) ; repli : le lien ouvre l'aperçu, qui a ces boutons |
-| Relances élargies de la maquette (échéance demain, ticket en retard, attente longue) | question Q4 ; repli : seulement `relance_le` |
+| Boutons « Valider » et « Écarter » dans la notification (maquette) | confirmé le 30/11/2026 (Q3, section 13) : le lien ouvre l'aperçu, qui a ces boutons |
+| Relances élargies de la maquette (échéance demain, ticket en retard, attente longue) | confirmé le 30/11/2026 (Q4) : seulement `relance_le` |
 | Notifications affichées dans le panneau ou la carte | non demandé (brief) |
 | Entité `event.kanban_*` (recommandation de HA pour les événements) | non retenu dans ce lot (risque R8) |
 | Actions de lecture (`get_tickets`), de modification d'un ticket (`update_ticket`), de prise (« C'est moi ») | non retenues (section 3.3) |
-| Heure du travail quotidien réglable | question Q1 ; repli : constante 08:00 |
+| Heure du travail quotidien réglable | confirmé le 30/11/2026 (Q1) : constante 08:00 |
 
 ---
 
@@ -299,7 +299,7 @@ Vérifié dans le code de HA 2026.11.3 :
 
 1. **Par la personne** (si `membre.person`) : `hass.states.get(person).attributes["device_trackers"]` → pour chaque tracker, l'entrée du registre des entités ; on garde celles dont `platform == "mobile_app"` → leur entrée de configuration (`config_entry_id`, ou à défaut l'entrée `mobile_app` dont `data["device_id"]` vaut le `unique_id`).
 2. **Par le compte** (si `membre.utilisateur_id`) : les entrées `mobile_app` dont `data["user_id"]` vaut ce compte.
-3. Union des deux, sans doublon. Pour chaque entrée : le service `notify.mobile_app_<slug du device_name>` **s'il existe** (`hass.services.has_service`) ; sinon, l'entité `notify` de cette entrée (registre : domaine `notify`, plateforme `mobile_app`, même `config_entry_id`), appelée par `notify.send_message`, **sans lien** ; sinon rien.
+3. Union des deux, sans doublon. Pour chaque entrée : le service `notify.mobile_app_<slug du device_name>` **s'il existe** (`hass.services.has_service`) **et si aucune autre entrée `mobile_app` n'a le même slug** (CL11, correction de la relecture) ; sinon, l'entité `notify` de cette entrée (registre : domaine `notify`, plateforme `mobile_app`, même `config_entry_id`), appelée par `notify.send_message`, **sans lien** ; sinon rien.
 
 **Pourquoi l'union.** La personne est le choix explicite de la famille, et c'est ce que dit le brief. Le compte couvre un parent lié à un compte HA sans `person` renseignée dans sa fiche, et un téléphone dont le tracker aurait été retiré de la personne. Les deux désignent le même adulte. La tablette n'est jamais destinataire : son compte n'est lié à aucun membre (P1-d).
 
@@ -520,7 +520,7 @@ Tous les champs sont facultatifs, avec une valeur par défaut : le contrat de mi
 
 **Notifications**
 
-- **CA16 : destinataires.** Les cibles d'un parent viennent des trackers `mobile_app` de sa `person` et des apps enregistrées par son compte, sans doublon : `notify.mobile_app_<slug>` s'il existe, sinon `notify.send_message` sur l'entité `notify` de l'app (sans lien), sinon rien. Un enfant, un membre archivé, la tablette et un compte non lié ne reçoivent jamais rien.
+- **CA16 : destinataires.** Les cibles d'un parent viennent des trackers `mobile_app` de sa `person` et des apps enregistrées par son compte, sans doublon : `notify.mobile_app_<slug>` s'il existe et qu'aucune autre app n'a le même slug, sinon `notify.send_message` sur l'entité `notify` de l'app (sans lien), sinon rien. Un enfant, un membre archivé, la tablette et un compte non lié ne reçoivent jamais rien.
 - **CA17 : déclencheurs.** Les quatre règles de 3.10 : assignation directe d'un parent et ticket de groupe sans assigné ; ticket avec un enfant assigné passé en Fait ; idée créée par un non-parent ; relance. Rien pour une idée d'un parent ou du système, un ticket confié à un enfant seul, un ticket fait ou en idée assigné à un parent, un archivage (à la main, par `archive_done` ou par le travail quotidien).
 - **CA18 : jamais à l'auteur.** Le parent qui fait l'action n'est pas notifié (par son membre ou par son compte), y compris quand il s'assigne, prend un ticket de son groupe ou passe en Fait le ticket d'un enfant.
 - **CA19 : réglages.** Un type coupé pour la famille n'est envoyé à personne ; un type dans `notifications_coupees` d'un parent ne lui est pas envoyé, l'autre parent le reçoit. Valeurs par défaut : tout activé.
@@ -713,7 +713,7 @@ Fixtures existantes (`kanban`, `utilisateurs`, `famille`, `ClientWS`, `appeler_t
 | CL8 | Relance d'un ticket dont le seul assigné est un parent archivé | aucun parent actif assigné : tous les parents actifs |
 | CL9 | Plusieurs relances le même jour | une notification par ticket et par parent (pas de résumé) ; R5 |
 | CL10 | Ticket fait sans `fait_le` | jamais archivé automatiquement ; `archive_done` l'ignore aussi |
-| CL11 | Téléphone enregistré deux fois (même `device_name`) | HA n'a qu'un service pour ce nom : une seule cible |
+| CL11 | Deux apps au même `device_name` ou au même slug (deux parents qui ont le même modèle, ou une app réinstallée) | le service hérité `notify.mobile_app_<slug>` est indexé par le nom et ne vise qu'une des deux : il n'est pas utilisé ; chaque app est notifiée par sa propre entité `notify` (sans lien), sinon rien. Le service de base de `mobile_app` (cible par `webhook_id`) n'est pas utilisable : HA l'enregistre sous `notify.notify`, nom générique pris par la première plateforme héritée chargée. Corrigé après relecture (`test_deux_parents_meme_appareil`, `test_meme_nom_deux_fois`) |
 | CL12 | Notification pendant le déchargement | la tâche de fond est rattachée à l'entrée ; un envoi en cours peut aboutir ; aucune nouvelle diffusion |
 | CL13 | Lien ouvert par un compte lecteur ou la tablette | l'aperçu s'ouvre en lecture, avec les boutons que permettent ses droits |
 | CL14 | Lien vers un ticket archivé entre-temps | toast « Ce ticket n'est plus sur le tableau. » |
@@ -746,10 +746,10 @@ La notification elle-même (écran verrouillé, ouverture dans l'app) demande un
 
 | # | Risque | Hypothèse et parade |
 |---|---|---|
-| R1 | Le nom du service hérité `notify.mobile_app_<slug>` est un fonctionnement interne de `mobile_app` et du notify hérité, que HA fait évoluer vers des entités `notify` | on vérifie l'existence du service avant l'appel ; repli sur l'entité `notify` (sans lien) ; tests des deux voies ; à revoir à chaque montée de version |
+| R1 | Le nom du service hérité `notify.mobile_app_<slug>` est un fonctionnement interne de `mobile_app` et du notify hérité, que HA fait évoluer vers des entités `notify` | on vérifie l'existence du service avant l'appel, et qu'aucune autre app n'a le même slug (CL11) ; repli sur l'entité `notify` (sans lien) ; tests des deux voies ; à revoir à chaque montée de version |
 | R2 | L'URL relative avec un sous-chemin du panneau n'ouvre pas le ticket dans l'app Companion | documentation Companion (URL relatives) et des panneaux (`route.path`) ; **non vérifié** sans téléphone ; au pire le panneau s'ouvre sur le tableau |
 | R3 | Un parent n'a ni `person` ni compte lié, ou sa `person` n'a pas le tracker de son téléphone | `notifications/destinataires` et la carte des Paramètres le montrent (« Aucun téléphone trouvé ») ; bouton « Envoyer un test » |
-| R4 | L'acteur système agit comme un parent : une automatisation ou un appareil ESPHome autorisé à appeler des actions peut tout faire | décision Q2 du 30/11/2026 ; documenté dans le guide (P4) |
+| R4 | L'acteur système agit comme un parent : une automatisation ou un appareil ESPHome autorisé à appeler des actions peut tout faire. `automation.trigger` n'est pas réservé aux administrateurs : un compte non parent (la tablette par exemple) peut lancer une automatisation écrite par un parent, qui agit en système (contexte sans utilisateur, CL1) | décision Q2 du 30/11/2026 ; ne pas écrire d'automatisation Kanban dont les modèles font confiance aux variables ou au déclencheur quand un compte non parent peut la déclencher : note dans la conception (section 9, Actions), reprise dans le guide (P4) |
 | R5 | Trop de notifications (beaucoup de relances le même jour, tickets « Tout le monde ») | réglages famille et par parent ; `tag` par ticket et par type remplace la précédente ; à revoir à l'usage |
 | R6 | Retour arrière en 0.5.0 puis retour : réglages de notification remis par défaut, une relance en double possible | acceptable ; documenté dans `developpement/README.md` |
 | R7 | Le travail de 08:00 tombe pendant un redémarrage | rattrapage au démarrage, idempotent ; relance seulement après 08:00 |

@@ -217,6 +217,14 @@ async def test_deplacer_parents(kanban: Kanban, nom: str | None) -> None:
 
 async def test_deplacer_enfant(kanban: Kanban) -> None:
     """CA8 : un enfant déplace ses tickets, pas ceux des autres, pas les idées."""
+    # Son ticket vers son statut actuel : succès silencieux.
+    await _appeler(
+        kanban,
+        "enfant_lie",
+        "move_ticket",
+        ticket_id=kanban.tickets["e2"],
+        statut="a_faire",
+    )
     await _appeler(
         kanban,
         "enfant_lie",
@@ -225,14 +233,16 @@ async def test_deplacer_enfant(kanban: Kanban) -> None:
         statut="fait",
     )
     assert kanban.manager.ticket(kanban.tickets["e2"]).statut == "fait"
-    erreur = await _refus(
-        kanban,
-        "enfant_lie",
-        "move_ticket",
-        ticket_id=kanban.tickets["e1"],
-        statut="fait",
-    )
-    assert erreur.translation_key == "non_autorise"
+    # Le ticket d'un autre : refusé, même vers son statut actuel.
+    for statut in ("fait", "a_faire"):
+        erreur = await _refus(
+            kanban,
+            "enfant_lie",
+            "move_ticket",
+            ticket_id=kanban.tickets["e1"],
+            statut=statut,
+        )
+        assert erreur.translation_key == "non_autorise"
     idee = await kanban.manager.async_creer_ticket(
         "Jeu", "maison", statut="idee", assignes=["enfant_2"]
     )
@@ -308,6 +318,8 @@ async def test_tablette_passe_par_le_panneau(
     ("service", "donnees"),
     [
         ("move_ticket", {"statut": "fait"}),
+        # Vers son statut actuel : refusé aussi, pas un succès silencieux.
+        ("move_ticket", {"statut": "a_faire"}),
         ("assign_ticket", {"assignes": []}),
         ("archive_done", {"jours": 0}),
     ],

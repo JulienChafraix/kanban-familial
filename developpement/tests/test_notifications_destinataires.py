@@ -124,14 +124,73 @@ async def test_nom_d_appareil_accentue(hass: HomeAssistant, kanban: Kanban) -> N
     ]
 
 
+async def _telephone_avec_entite(
+    hass: HomeAssistant, nom: str, utilisateur_id: str | None, appareil: str
+) -> str:
+    """Une app sans service hérité propre, avec son entité notify ; son entity_id."""
+    entree, _tracker, _ = await installer_telephone(
+        hass, nom, utilisateur_id, appareil, service=False
+    )
+    return (
+        er.async_get(hass)
+        .async_get_or_create("notify", "mobile_app", appareil, config_entry=entree)
+        .entity_id
+    )
+
+
 async def test_meme_nom_deux_fois(hass: HomeAssistant, kanban: Kanban) -> None:
-    """CL11 : deux apps du même nom n'ont qu'un service : une seule cible."""
-    for appareil in ("x1", "x2"):
-        await installer_telephone(
-            hass, "Telephone A", kanban.utilisateurs["parent_admin"].id, appareil
-        )
+    """CL11 : une app réinstallée (même nom) : chaque entrée par son entité."""
+    utilisateur = kanban.utilisateurs["parent_admin"].id
+    entites = [
+        await _telephone_avec_entite(hass, "Telephone A", utilisateur, appareil)
+        for appareil in ("x1", "x2")
+    ]
+    # Le service hérité existe, mais il ne vise qu'une des deux entrées.
+    async_mock_service(hass, "notify", "mobile_app_telephone_a")
     assert cibles(hass, kanban.manager.membre("parent_a")) == [
-        Cible(service=TELEPHONE_A)
+        Cible(entity_id=entite) for entite in entites
+    ]
+
+
+@pytest.mark.parametrize("noms", [("Pixel 8", "Pixel 8"), ("Pixel 8", "Pixel-8")])
+async def test_deux_parents_meme_appareil(
+    hass: HomeAssistant, kanban: Kanban, noms: tuple[str, str]
+) -> None:
+    """CL11 : deux parents, deux apps au même nom (ou au même slug).
+
+    Le service hérité ``notify.mobile_app_pixel_8`` ne vise qu'un des deux
+    téléphones : chaque parent est notifié par l'entité de sa propre app, et
+    le service partagé n'est jamais appelé.
+    """
+    entite_a = await _telephone_avec_entite(
+        hass, noms[0], kanban.utilisateurs["parent_admin"].id, "pixel_a"
+    )
+    entite_b = await _telephone_avec_entite(
+        hass, noms[1], kanban.utilisateurs["parent"].id, "pixel_b"
+    )
+    partage = async_mock_service(hass, "notify", "mobile_app_pixel_8")
+    envoyes = async_mock_service(hass, "notify", "send_message")
+    manager = kanban.manager
+    assert cibles(hass, manager.membre("parent_a")) == [Cible(entity_id=entite_a)]
+    assert cibles(hass, manager.membre("parent_b")) == [Cible(entity_id=entite_b)]
+
+    await appeler_action(
+        hass,
+        "assign_ticket",
+        ticket_id=kanban.tickets["e1"],
+        assignes=["parent_a", "parent_b"],
+    )
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert partage == []
+    assert sorted(appel.data["entity_id"] for appel in envoyes) == sorted(
+        [entite_a, entite_b]
+    )
+
+    client = await kanban.client("parent")
+    destinataires = await client.ok("notifications/destinataires")
+    assert [d["cibles"] for d in destinataires["destinataires"]] == [
+        [{"service": entite_a, "lien": False}],
+        [{"service": entite_b, "lien": False}],
     ]
 
 

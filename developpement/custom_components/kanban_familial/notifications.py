@@ -19,6 +19,7 @@ le parent. Les messages sont en français, quelle que soit la langue de HA.
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
 import logging
@@ -90,8 +91,9 @@ class Cible:
     """Un téléphone d'un parent.
 
     ``service`` : ``notify.mobile_app_<appareil>`` (service hérité, qui
-    accepte le lien) ; ou, en repli, ``entity_id`` de l'entité ``notify`` de
-    l'app, appelée par ``notify.send_message``, sans lien.
+    accepte le lien), quand il ne peut viser que cette app ; ou, en repli,
+    ``entity_id`` de l'entité ``notify`` de l'app, appelée par
+    ``notify.send_message``, sans lien.
     """
 
     service: str | None = None
@@ -369,24 +371,46 @@ def _entrees_mobile_app(hass: HomeAssistant, membre: Membre) -> list[Any]:
     return list(trouvees.values())
 
 
+def _service_herite(entree: Any) -> str | None:
+    """Nom du service hérité d'une app : ``mobile_app_<slug de l'appareil>``."""
+    nom = entree.data.get("device_name")
+    if not isinstance(nom, str) or not nom:
+        return None
+    return slugify(f"{DOMAINE_MOBILE_APP}_{nom}")
+
+
 def cibles(hass: HomeAssistant, membre: Membre) -> list[Cible]:
     """Téléphones d'un parent actif ; rien pour un enfant ou un archivé.
 
     Pour chaque app : le service ``notify.mobile_app_<appareil>`` s'il
-    existe ; sinon l'entité ``notify`` de l'app (sans lien) ; sinon rien.
-    Sans doublon (deux apps du même nom n'ont qu'un service, CL11).
+    existe et si aucune autre app ``mobile_app`` n'a le même slug ; sinon
+    l'entité ``notify`` de l'app (sans lien) ; sinon rien (CL11).
+
+    Le service hérité est indexé par le nom de l'appareil : deux apps au
+    même nom ou au même slug (deux parents qui ont le même modèle, ou une
+    app réinstallée) le partagent, et il n'en vise qu'une. L'entité
+    ``notify`` est liée à son entrée. Le service de base de ``mobile_app``,
+    qui accepterait le ``webhook_id`` en ``target``, ne convient pas : HA
+    l'enregistre sous le nom générique ``notify.notify``, pris par la
+    première plateforme héritée chargée.
     """
     if membre.archive or membre.role != Role.PARENT:
         return []
     registre = er.async_get(hass)
+    slugs = Counter(
+        _service_herite(e)
+        for e in hass.config_entries.async_entries(DOMAINE_MOBILE_APP)
+    )
     resultat: list[Cible] = []
     for entree in _entrees_mobile_app(hass, membre):
-        nom = entree.data.get("device_name")
+        service = _service_herite(entree)
         cible: Cible | None = None
-        if isinstance(nom, str) and nom:
-            service = slugify(f"{DOMAINE_MOBILE_APP}_{nom}")
-            if hass.services.has_service(DOMAINE_NOTIFY, service):
-                cible = Cible(service=f"{DOMAINE_NOTIFY}.{service}")
+        if (
+            service is not None
+            and slugs[service] == 1
+            and hass.services.has_service(DOMAINE_NOTIFY, service)
+        ):
+            cible = Cible(service=f"{DOMAINE_NOTIFY}.{service}")
         if cible is None:
             entite = next(
                 (

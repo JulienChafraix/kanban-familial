@@ -112,7 +112,7 @@ Tu es l'**orchestrateur de développement** du Kanban familial. Tu développes u
   - les listes `todo` (P2-a) appliquent les mêmes droits. Une automatisation agit en système, avec les droits d'un parent, comme toute intégration qui appelle une action sans utilisateur (ESPHome par exemple ; confirmé le 30/11/2026). Assist ne transmet pas son auteur : il ne peut qu'ajouter une idée (confirmé le 30/11/2026). Le Supervisor, donc les modules complémentaires, ne fait que lire (confirmé le 30/11/2026).
 - **Notifications (lot P2-b)** :
   - destinataires : les parents actifs seulement, sur les téléphones de leur `person` et ceux enregistrés par leur compte (app Companion) ;
-  - déclencheurs : un ticket confié à un parent (ou un ticket de son groupe sans responsable), un ticket d'un enfant passé en Fait, une idée proposée par un enfant, le jour d'une relance. Jamais à l'auteur de l'action ;
+  - déclencheurs : un ticket confié à un parent (ou un ticket de son groupe sans responsable), un ticket d'un enfant passé en Fait, une idée proposée par un enfant, la tablette ou Assist, le jour d'une relance. Jamais à l'auteur de l'action ;
   - réglages : chaque type s'active pour la famille, puis chaque parent coupe ce qu'il ne veut pas, dans les Paramètres ;
   - le lien ouvre le panneau sur le ticket : `/kanban-familial/ticket/<id>` ;
   - travail quotidien à 8 h fixe : archivage des faits après N jours et relance des tickets en attente (confirmé le 30/11/2026) ;
