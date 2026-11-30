@@ -90,7 +90,9 @@ Tu es l'**orchestrateur de développement** du Kanban familial. Tu développes u
   - qui la fait : `tour_de_role` (dans un ordre de membres), `ensemble` ou `premier` ;
   - fin : jamais, à une date, ou après N fois ;
   - une carte en retard le reste, sans doublon ;
-  - stockage : une RRULE (RFC 5545), plus `base`, `qui`, `fin`, un modèle de ticket et un numéro d'occurrence.
+  - stockage : une RRULE (RFC 5545), plus `base`, `qui`, `fin`, un modèle de ticket et un numéro d'occurrence ;
+  - lot P3-a (intégration 0.7.0, stockage 1.6) : la carte suivante naît dans la même écriture que le passage en Fait, par n'importe quelle voie ; une carte supprimée ou archivée sans être faite passe à la suivante ; arrêter garde la carte ouverte ; la fiche montre les 3 prochaines dates calculées par l'intégration (« prochaine » n'est pas stockée) ; `ticket_created` porte `recurrence_id` et `occurrence` ; les dates futures ne vont pas dans le calendrier ; archiver un projet utilisé par une règle active est refusé ; une carte générée pour un parent lui envoie « À votre tour ». Règle : `version`, `derniere_date`, `dernier_membre`, `terminee_le`. API : `recurrence/creer`, `modifier`, `activer`, `supprimer` (parents) et `recurrence/apercu` (lecture), 33 commandes, protocole 1. `python-dateutil>=2.8.2` déclaré au manifeste (présent dans HA, non déclaré par HA) ;
+  - **à confirmer** (replis appliqués en P3-a, questions Q1 à Q3 de la conception) : une carte sautée passe le tour au membre suivant et ne compte pas comme faite (Q1) ; « après N fois » compte les cartes créées (Q2) ; une carte remise de Fait à En cours laisse la suivante déjà créée (Q3).
 - **Mode enfants**, validé : « le tableau des enfants est vraiment super ». Il s'allume quand on choisit le groupe Enfants ou un enfant, ou depuis un écran partagé. Un parent peut l'éteindre. Il apporte de grands avatars, des pictos de projet, les colonnes « Mes idées », « Je m'y mets », « Bravo, fini ! », un « C'est moi » par enfant et une limite d'en-cours de 3 par enfant.
 
 **Décisions du 28/11/2026 :**
