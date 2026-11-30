@@ -9,11 +9,14 @@
  *    longue durée pour Claire ;
  * 4. les écrit dans .auth/comptes.json (ignoré par git, jamais commité).
  *
+ * Une seconde commande sur la même instance (captures du guide) reprend ces
+ * comptes, avec des jetons rafraîchis.
+ *
  * Aucune dépendance : fetch et WebSocket de Node 26. Les mots de passe sont
  * tirés au hasard à chaque exécution ; rien ne sort du runner.
  */
 import { randomBytes } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -227,11 +230,36 @@ export async function attendre<T>(
   throw new Error(`${quoi} : délai dépassé (dernière valeur ${JSON.stringify(derniere)})`);
 }
 
+/** Nouveaux jetons d'accès pour les comptes déjà créés (jeton de rafraîchissement). */
+async function rafraichirComptes(): Promise<void> {
+  const contenu = lireComptes();
+  for (const compte of Object.values(contenu.comptes)) {
+    const reponse = await fetch(`${HA_URL}/auth/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "refresh_token",
+        refresh_token: compte.jetons.refresh_token,
+        client_id: CLIENT_ID,
+      }),
+    });
+    const frais = await json<Omit<Jetons, "refresh_token">>(reponse, "POST /auth/token (rafraîchissement)");
+    compte.jetons = { ...compte.jetons, ...frais };
+  }
+  writeFileSync(FICHIER_COMPTES, JSON.stringify(contenu, null, 2), { mode: 0o600 });
+}
+
 /** globalSetup : assistant de démarrage, comptes et jetons. */
 export default async function miseEnRoute(): Promise<void> {
   await attendre("HA démarrée", () => statut("/api/onboarding"), (s) => s === 200, 180000);
   const etapes = await rest<{ step: string; done: boolean }[]>("/api/onboarding");
   if (etapes.every((e) => e.done)) {
+    // Seconde commande sur la même instance (captures du guide, après le
+    // parcours) : on reprend les comptes déjà créés, jetons rafraîchis.
+    if (existsSync(FICHIER_COMPTES)) {
+      await rafraichirComptes();
+      return;
+    }
     throw new Error("L'assistant de démarrage est déjà passé : il faut une HA neuve.");
   }
 
