@@ -280,6 +280,25 @@ async function preparer(): Promise<void> {
       }),
     );
 
+    // La carte de la tablette en pleine largeur (vue « panneau »), comme sur
+    // une tablette murale en mode kiosque.
+    await essayer("tableau de bord de la tablette", () =>
+      claire.envoyer("lovelace/config/save", {
+        url_path: TABLEAU_TABLETTE,
+        config: {
+          title: "Tablette",
+          views: [
+            {
+              title: "Kanban",
+              path: "kanban",
+              type: "panel",
+              cards: [{ type: "custom:kanban-familial-card", titre: "Nos tâches", retour_auto: 30 }],
+            },
+          ],
+        },
+      }),
+    );
+
     // Tableau de bord d'un parent, avec une carte compacte rangée par projet.
     await essayer("tableau de bord Maison", async () => {
       await claire.envoyer("lovelace/dashboards/create", {
@@ -297,24 +316,17 @@ async function preparer(): Promise<void> {
             {
               title: "Kanban",
               path: "kanban",
-              type: "sections",
-              max_columns: 4,
-              sections: [
+              type: "panel",
+              cards: [
                 {
-                  type: "grid",
-                  column_span: 4,
-                  cards: [
-                    {
-                      type: "custom:kanban-familial-card",
-                      titre: "Maison",
-                      vue: "globale",
-                      projets: ["maison", "quotidien"],
-                      regroupement: "projet",
-                      colonnes: ["a_faire", "en_cours", "fait"],
-                      mode_enfants: "non",
-                      taille: "compacte",
-                    },
-                  ],
+                  type: "custom:kanban-familial-card",
+                  titre: "Maison",
+                  vue: "globale",
+                  projets: ["maison", "quotidien"],
+                  regroupement: "projet",
+                  colonnes: ["a_faire", "en_cours", "fait"],
+                  mode_enfants: "non",
+                  taille: "compacte",
                 },
               ],
             },
@@ -451,9 +463,11 @@ test("01-02 carte murale de la tablette, un enfant à la fois", async ({ browser
   await photographier(page, "01-02-tablette-carte");
 });
 
-test("01-03 téléphone, Mes tâches d'un parent", async ({ browser }) => {
+test("01-03 téléphone d'un parent, colonne En cours", async ({ browser }) => {
   const page = await ouvrir(browser, "claire", { telephone: true });
-  await panneauPret(page);
+  const panneau = await panneauPret(page);
+  await poser(panneau, "_vue", GLOBALE);
+  await poser(panneau, "_onglet", "en_cours");
   await photographier(page, "01-03-telephone-mes-taches");
 });
 
@@ -534,7 +548,7 @@ test("04-02 fiche en création", async ({ browser }) => {
   await poser(panneau, "_vue", GLOBALE);
   await appeler(panneau, "_ouvrirCreation", "a_faire");
   const fiche = panneau.locator("kf-fiche");
-  await expect(fiche).toBeVisible();
+  await expect(fiche.locator('input[name="titre"]')).toBeVisible();
   await fiche.locator('input[name="titre"]').fill("Tailler la haie");
   await fiche.locator("select#kf-fiche-projet").selectOption("jardin");
   await photographier(page, "04-02-fiche-creation");
@@ -544,7 +558,7 @@ test("04-03 glisser une carte", async ({ browser }) => {
   const page = await ouvrir(browser, "claire");
   const panneau = await panneauPret(page);
   await poser(panneau, "_vue", GLOBALE);
-  const id = await idDe("Repeindre le portail");
+  const id = await idDe(TEMOIN);
   const carte = panneau.locator(`section.colonne[data-zone=":a_faire"] [data-ticket="${id}"]`);
   const cible = panneau.locator('section.colonne[data-zone=":en_cours"]');
   await expect(carte).toBeVisible();
@@ -566,7 +580,10 @@ test("04-03 glisser une carte", async ({ browser }) => {
 
 test("04-04 Mes tâches, ticket de groupe à prendre", async ({ browser }) => {
   const page = await ouvrir(browser, "claire");
-  await panneauPret(page);
+  const panneau = await panneauPret(page);
+  const zone = panneau.getByText("À prendre par le groupe Parents").first();
+  await expect(zone).toBeVisible();
+  await zone.evaluate((el) => el.scrollIntoView({ block: "center" }));
   await photographier(page, "04-04-c-est-moi");
 });
 
@@ -579,7 +596,10 @@ test("04-05 mettre en attente", async ({ browser }) => {
     const p = el as unknown as { _etat: { tickets: Map<string, unknown> }; _attente: unknown };
     p._attente = { ticket: p._etat.tickets.get(ticketId), statut: "en_attente" };
   }, id);
-  await expect(panneau.locator("kf-dialogue-attente")).toBeVisible();
+  const dialogue = panneau.locator("kf-dialogue-attente");
+  await expect(dialogue.getByRole("button", { name: "Mettre en attente" })).toBeVisible();
+  await dialogue.locator('input:not([type="date"])').first().fill("Le peintre passe samedi");
+  await dialogue.locator('input[type="date"]').fill(jour(5));
   await photographier(page, "04-05-attente");
 });
 
@@ -587,7 +607,7 @@ test("04-06 téléphone, fiche en plein écran", async ({ browser }) => {
   const page = await ouvrir(browser, "claire", { telephone: true });
   const panneau = await panneauPret(page);
   await appeler(panneau, "_ouvrirTicket", await idDe("Réparer la fuite du lavabo"));
-  await expect(panneau.locator("kf-fiche")).toBeVisible();
+  await expect(panneau.locator('kf-fiche input[name="titre"]')).toBeVisible();
   await photographier(page, "04-06-telephone-fiche");
 });
 
@@ -618,20 +638,23 @@ test("05-02 tableau des enfants", async ({ browser }) => {
 test("05-03 limite atteinte et bravo", async ({ browser }) => {
   const { page, panneau } = await tablettePour(browser, "lea");
   await appeler(panneau, "_feliciter", "lea", await idDe("Plier le linge"), -1);
+  await panneau
+    .locator("kf-vue-enfants .tableau-enfants")
+    .evaluate((el) => el.scrollIntoView({ block: "start" }));
   await photographier(page, "05-03-limite-bravo");
 });
 
 test("05-04 J'ai une idée", async ({ browser }) => {
   const { page, panneau } = await tablettePour(browser, "lea");
   await appeler(panneau, "_ouvrirEcranEnfant", { type: "idee", envie: false });
-  await expect(panneau.locator("kf-idee-enfant")).toBeVisible();
+  await expect(panneau.locator("kf-idee-enfant")).toBeAttached();
   await photographier(page, "05-04-idee-pictos");
 });
 
 test("05-05 Mes étoiles", async ({ browser }) => {
   const { page, panneau } = await tablettePour(browser, "lea");
   await appeler(panneau, "_ouvrirEcranEnfant", { type: "etoiles", membreId: "lea" });
-  await expect(panneau.locator("kf-mes-etoiles")).toBeVisible();
+  await expect(panneau.locator("kf-mes-etoiles")).toBeAttached();
   await photographier(page, "05-05-mes-etoiles");
 });
 
@@ -639,7 +662,7 @@ test("05-06 téléphone d'un parent, idées à valider", async ({ browser }) => 
   const page = await ouvrir(browser, "claire", { telephone: true });
   const panneau = await panneauPret(page);
   await appeler(panneau, "_ouvrirEcranEnfant", { type: "a-valider" });
-  await expect(panneau.locator("kf-idees-a-valider")).toBeVisible();
+  await expect(panneau.locator("kf-idees-a-valider")).toBeAttached();
   await photographier(page, "05-06-idees-a-valider");
 });
 
@@ -667,7 +690,7 @@ test("06-02 aperçu d'une carte récurrente", async ({ browser }) => {
   const panneau = await panneauPret(page);
   await poser(panneau, "_vue", GLOBALE);
   await poser(panneau, "_apercu", await idDe("Sortir les poubelles"));
-  await expect(panneau.locator("kf-apercu")).toBeVisible();
+  await expect(panneau.locator("kf-apercu").getByRole("button", { name: "Fermer" }).last()).toBeVisible();
   await photographier(page, "06-02-carte-recurrente");
 });
 
@@ -729,8 +752,10 @@ test("08-02 liste de tâches Kanban Maison", async ({ browser }) => {
 test("08-03 calendrier des échéances", async ({ browser }) => {
   const page = await ouvrir(browser, "claire");
   await page.goto("/calendar");
-  await expect(page.getByText("Liste des fournitures pour janvier").or(page.getByText("Étendre le linge")).first())
-    .toBeVisible({ timeout: 30000 });
+  await expect(page.getByText("Kanban Échéances").first()).toBeVisible({ timeout: 30000 });
+  // La vue liste, si HA la propose : les échéances à venir, lisibles.
+  const liste = page.getByRole("button", { name: /Liste/ }).first();
+  if (await liste.isVisible().catch(() => false)) await liste.click();
   await photographier(page, "08-03-calendrier");
 });
 
