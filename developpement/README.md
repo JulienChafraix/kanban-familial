@@ -13,6 +13,7 @@ Le code de l'intégration Home Assistant `kanban_familial` et ses tests. Ce fich
 | Suivi du projet (Kanban des tâches de développement et de logistique) | [`kanban-suivi.html`](../kanban-suivi.html) |
 | Analyses des lots (périmètre, critères d'acceptation, plan, tests) | [`analyses/`](analyses/) |
 | Journal des versions | [`CHANGELOG.md`](../CHANGELOG.md) |
+| Guide de mise en service (l'installation à la maison, pas à pas) | [`mise-en-service.md`](mise-en-service.md) |
 
 Les fichiers HTML s'ouvrent dans un navigateur. Les maquettes utilisent la famille fictive des exemples.
 
@@ -47,7 +48,7 @@ Dans `developpement/` :
 | P1 | MVP : intégration, stockage, membres, groupes, projets, tickets, panneau, droits | fait |
 | P2 | Intégration Home Assistant : entités, actions, événements, notifications | fait |
 | P3 | Confort famille : carte murale, mode enfants, boîte à idées, tâches récurrentes | fait |
-| P4 | Mise en service : tests, intégration continue, paquet HACS, guides, installation | en cours |
+| P4 | Mise en service : tests, intégration continue, paquet HACS, guides, installation | livré à la fusion ; l'installation reste à faire ([`mise-en-service.md`](mise-en-service.md)) |
 
 ### HACS, la vitrine et le paquet
 
