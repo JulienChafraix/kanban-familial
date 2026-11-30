@@ -138,7 +138,7 @@ Ce rapprochement donne toutes les règles du brief avec un seul mécanisme :
 - **changement d'assignés après coup** : un parent remplace Enfant 1 par Enfant 2 sur un ticket fait : retrait pour l'un, gain pour l'autre, cause `assignes` ;
 - **retour de Fait** : retrait, cause `sortie_fait` ;
 - **plancher à zéro** : le retrait ne descend jamais le disponible sous zéro, et n'entame jamais le réservé ;
-- **pas de rétroactivité** : un ticket fait avant ce lot n'a pas de crédit ; le sortir de Fait ne retire rien. Le repasser en Fait rapporte une étoile, puisqu'il est refait. Cela règle le risque R15 de P1-d (tickets créés directement par un enfant avant 1.3, dont la nature migrée peut être `coup_de_main`) : seuls les passages en Fait postérieurs à ce lot comptent.
+- **pas de rétroactivité** : un ticket fait avant ce lot n'a pas de crédit ; le sortir de Fait ne retire rien. Le repasser en Fait rapporte une étoile, puisqu'il est refait. Cela règle le risque R15 de P1-d (tickets créés directement par un enfant avant 1.3, dont la nature migrée peut être `coup_de_main`) : seuls les passages en Fait postérieurs à ce lot comptent. Un ticket **créé directement en Fait** (par un parent ou une automatisation : un enfant ou la tablette ne le peuvent pas) compte comme un passage en Fait : le rapprochement part d'un « avant » identique mais à faire, donc non dû (relecture, tour 1, M2).
 
 **Pourquoi un crédit par paire, plutôt que +1 et −1 à chaque passage.** Le brief permet à un enfant de déplacer ses tickets entre En cours et Fait. Sans crédit, un enfant qui a dépensé ses étoiles pourrait faire sortir un ticket de Fait (retrait à 0, au plancher) puis l'y remettre (+1), et gagner une étoile à chaque aller-retour. Avec le crédit, un retrait au plancher laisse la paire créditée, et le retour en Fait ne rapporte rien. Le retrait au plancher est quand même écrit dans le journal (montant 0, `plancher` vrai) : la trace existe, et le parent voit pourquoi rien n'a été retiré.
 
@@ -163,7 +163,7 @@ Ce rapprochement donne toutes les règles du brief avec un seul mécanisme :
 
 #### 3.1.6 La correction par un parent
 
-`etoiles/corriger` ajoute une `correction` de `montant` ±n (1 à 999, jamais 0) au disponible d'un **enfant** (actif ou archivé), avec un `motif` facultatif (200 caractères au plus) et `par` = le parent. Le disponible qui en résulte doit rester ≥ 0, sinon la commande est refusée (`invalid_format`, champ `montant`, « Au plus −N : le solde ne descend pas sous zéro. »). Le réservé ne se corrige pas : il suit les envies.
+`etoiles/corriger` ajoute une `correction` de `montant` ±n (1 à 999, jamais 0) au disponible d'un **enfant** (actif ou archivé), ou de tout membre qui a un compte publié (un enfant passé parent garde ses étoiles ; relecture, tour 1, M4), avec un `motif` facultatif (200 caractères au plus) et `par` = le parent. Un montant positif est toujours accepté ; pour un montant négatif, le disponible affiché (au plancher de 0) qui en résulte doit rester ≥ 0, sinon la commande est refusée (`invalid_format`, champ `montant`, « Au plus −N : le solde ne descend pas sous zéro. » ; relecture, tour 1, M3). Le réservé ne se corrige pas : il suit les envies.
 
 #### 3.1.7 Le chargement
 
@@ -753,7 +753,7 @@ def sur_publication(publication: Publication) -> None:
 - **Invariant de concurrence.** Mouvements calculés et appliqués entre le premier contrôle et `_publier`, sans `await`. `async_proposer_envie` contrôle le disponible dans le même tour que l'écriture.
 - **Ordre du lot publié.** Tickets, puis règle (P3-a), puis étoiles. Les notifications lisent les gains dans la même publication.
 - **Une seule horloge.** `self._maintenant()` et `_maintenant_local()` ; `semaine` et `semaine_fin` au fuseau de HA ; jamais `datetime.now()`.
-- **Pas de rétroactivité.** Ne jamais créditer un ticket sans transition (pas de « rattrapage » au chargement).
+- **Pas de rétroactivité.** Ne jamais créditer un ticket sans transition (pas de « rattrapage » au chargement). La création directe en Fait compte comme une transition (relecture, tour 1, M2).
 - **Tests existants à adapter.** 36 commandes ; mineure 7 dans `test_storage*.py` ; instantané sans étoiles côté gestionnaire ; `test_donnees_neutres.py` (aucun prénom dans les SVG ni dans `CREDITS.md`) ; `kf-param-membres` (le bloc « bientôt » disparaît) ; `afficheEtoile`.
 - **Avatars.** SVG sans script, sans lien externe, sans police : un test le vérifie sur les 12 fichiers.
 - **Langue.** Les textes sont en français ; `hass.config.language` vaut `en` dans les tests (les traductions d'entités existent dans les deux langues).
@@ -957,3 +957,23 @@ Les autres choix de ce document (journal et crédit par ticket, plancher, visibi
 
 **Projet**
 - `developpement/brief-P3-b.md`, `brief-commun.md` ; analyses P1-b (R3, CL24), P1-c (sélecteur, délai), P1-d (picto, nature, avatars, R15), P2-a (membre archivé), P2-b (E6, Q3), P3-a (génération dans la même écriture, ordre du lot) ; `conception/conception.html`, sections 2, 6, 7, 8, 9 et 11 ; maquettes `VueEnfants`, `Tablette`, `IdeeEnfant`, `EtoilesA`, `Parametres` et `Mobile` ; `conception/maquettes/avatars/`.
+
+---
+
+## 16. Décisions de la relecture (tour 1)
+
+Deux relecteurs : le panneau (« à corriger », deux bloquants) et le serveur (« prêt », sept mineurs). Tout est corrigé dans la branche, avec un test qui aurait détecté chaque défaut.
+
+**Serveur**
+- **M1, total de la semaine.** Le journal est en ajout seul, horodaté par l'horloge de HA : il est chronologique, sauf si l'horloge recule ou si le fichier est modifié à la main. `etoiles.OrdreJournal` le vérifie mouvement après mouvement : tant qu'aucun mouvement n'est antérieur de plus d'un jour (`MARGE_ORDRE`) à un mouvement écrit avant lui, `semaine` lit le journal à l'envers et s'arrête au premier mouvement antérieur au lundi moins un jour ; sinon elle le lit en entier (borne sûre). La forme JSON de chaque mouvement est calculée une fois, à son ajout : une sauvegarde ne resérialise plus le journal.
+- **M2, ticket créé directement en Fait.** Décision de l'orchestrateur : il **rapporte** l'étoile à ses enfants assignés si c'est un coup de main, comme un passage en Fait (cause `fait`, `par` l'auteur, rien pour une automatisation). Seuls un parent ou une automatisation créent en Fait (un enfant ou la tablette ne le peuvent pas). Le rapprochement part d'un « avant » identique mais à faire, donc non dû. Une envie ne rapporte toujours rien. Corrigé dans la conception (sections 2 et 11), le brief commun et la section 3.1.3.
+- **M3, correction et disponible négatif.** Un montant positif est toujours accepté ; le plancher ne se contrôle que pour un montant négatif, sur le disponible affiché (`max(0, disponible)`).
+- **M4, enfant passé parent.** `etoiles/corriger` accepte tout membre qui a un compte publié (`ids_a_etoiles`) ; la carte « Tirelires » du panneau le montre.
+- **M5, message de suppression d'un membre.** Seuls les compteurs non nuls, accordés (« 1 mouvement d'étoiles », « 2 tickets, dont 1 archivé »), une virgule entre eux et « et » avant le dernier.
+- **M6, tests.** Changement d'heure à Paris (semaines du 19/10/2026 et du 22/03/2027 : lundi et `semaine_fin` à 0 h locale, avec le bon décalage). Retour arrière : la 0.7.0 n'est pas embarquée dans les tests (trop lourde à figer : gestionnaire, modèles, stockage) ; le test `test_fichier_1_7_relu_par_0_7_0` fige les clés que lit la 0.7.0 et vérifie que la 1.7 n'en ajoute que de nouvelles, que la migration 1.6 -> 1.7 ne change aucune valeur lue par la 0.7.0, et que ce qu'elle garderait se relit en 0.8.0. La lecture réelle par la 0.7.0 reste vérifiée à la main (script du relecteur : la 0.7.0 extraite de l'historique charge un fichier 1.7 sans erreur).
+- **M7, archivage groupé.** `async_archiver_tickets` décompte les réservés au fil de la boucle : avec un fichier incohérent (deux envies réservées pour une seule étoile mise de côté), la seconde rend 0 et le réservé ne passe jamais sous zéro.
+
+**Panneau**
+- **B1, appui maintenu.** Après les 2 secondes, le clic natif qui suit (souris au relâchement, Espace au `keyup`) est ignoré : un drapeau posé quand la minuterie aboutit, consommé par ce clic, remis à zéro au `pointerdown` ou `keydown` suivant. En mode maintenu, Entrée et Espace ne cliquent pas (`preventDefault`) ; leurs répétitions ne cliquent jamais ; l'appui long au doigt n'ouvre pas le menu contextuel.
+- **B2, étoiles réduites à des points.** La classe générique `.vide` du thème (marge intérieure de 10 px, `box-sizing: border-box`) touchait les étoiles manquantes et les places libres de « Mes étoiles ». Classes renommées : `manquante` (étoile), `libre` (case de la grille). Un test interdit `vide` dans la tirelire, « Mes étoiles » et « Une autre envie », et dans les styles du mode enfants. Captures 01, 02, 05, 06, 07, 10 et 11 refaites (en-tête : icônes du mineur 4).
+- **Mineurs.** « C'est une idée » n'est proposé que si la boîte à idées est ouverte (sinon la fiche simplifiée crée directement) ; « Pas maintenant » sur une envie se confirme dans la ligne (« Oui, écarter », en rappelant les étoiles rendues) ; un parent garde ses vues dans l'en-tête du mode enfants et voit « Revenir à l'automatique » quand le choix de l'écran est mémorisé ; l'interrupteur porte un visage et « À valider » une ampoule (noms accessibles inchangés) ; la tirelire n'a plus le texte « Touche ta tête pour voir tes étoiles » (jamais affiché) ; « En pause » dépliée à la main se replie (bouton, et au changement d'enfant) ; l'historique d'une tirelire est relu quand le compte du membre change ; « C'est moi » est grisé pour un enfant à sa limite, avec le même retour doux au toucher ; changer d'enfant par le sélecteur compact ferme les messages en cours ; le README du panneau prévient que les pictos mdi s'affichent « • » dans la démonstration.

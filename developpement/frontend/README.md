@@ -164,6 +164,10 @@ Cibles mesurées avec `mesurerCibles()` : tableau des enfants (tablette, 31 cibl
 
 Sans `<ha-icon>`, les icônes mdi s'affichent par leur nom en petit texte (ou pas du tout pour l'icône de projet d'une carte) ; les émojis dépendent de la police du navigateur.
 
+**À savoir avant de reprendre ces captures dans le guide utilisateur (P4)** : la démonstration n'a pas de `<ha-icon>`, et les pictos mdi du mode enfants (picto d'un ticket ou d'une envie, icône de projet d'une idée à valider, cartes du tableau des enfants) s'y affichent par leur repli, un simple « • ». Dans Home Assistant, ce sont les vraies icônes. Pour le guide, refaire ces captures dans une instance de HA, ou choisir des tickets dont le picto est un émoji.
+
+Relecture P3-b, tour 1 : les captures 01, 02, 05, 06, 07, 10 et 11 ont été refaites, avec les mêmes URL que ci-dessus : en 07, les étoiles manquantes ne sont plus réduites à des points (B2) ; partout, l'interrupteur « Mode enfants » porte un visage et « À valider » une ampoule. Celles du bureau viennent d'Edge sans interface, comme avant ; celles du téléphone (10 et 11), d'Edge sans interface piloté par le protocole DevTools (390 × 844, double densité, émulation d'un téléphone). Les autres (02b, 03 et 04, recadrées sous l'en-tête, refaites à l'identique ; 08, 09, 09b et 11b) n'ont pas changé.
+
 ## Organisation
 
 | Dossier | Contenu |
