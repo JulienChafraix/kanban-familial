@@ -1,0 +1,290 @@
+"""Téléphones des parents et commandes de notification (lot P2-b, 3.9) : CA16, CA21."""
+
+from __future__ import annotations
+
+from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
+import pytest
+from pytest_homeassistant.common import async_mock_service
+
+from custom_components.kanban_familial.notifications import Cible, cibles
+
+from .common import appeler_action
+from .conftest import (
+    TELEPHONE_A,
+    TELEPHONE_B,
+    Kanban,
+    Telephones,
+    installer_telephone,
+)
+
+
+async def test_par_la_personne_et_par_le_compte(
+    hass: HomeAssistant, kanban: Kanban, telephones: Telephones
+) -> None:
+    """CA16 : Parent A par sa personne, Parent B par son compte."""
+    manager = kanban.manager
+    assert cibles(hass, manager.membre("parent_a")) == [Cible(service=TELEPHONE_A)]
+    assert cibles(hass, manager.membre("parent_b")) == [Cible(service=TELEPHONE_B)]
+
+
+async def test_union_sans_doublon(
+    hass: HomeAssistant, kanban: Kanban, telephones: Telephones
+) -> None:
+    """CA16 : la même app trouvée par la personne et par le compte : une cible."""
+    manager = kanban.manager
+    tracker_b = er.async_get(hass).async_get_entity_id(
+        "device_tracker", "mobile_app", "appareil_b"
+    )
+    hass.states.async_set("person.parent_b", "home", {"device_trackers": [tracker_b]})
+    await manager.async_modifier_membre("parent_b", person="person.parent_b")
+    # Un second téléphone enregistré par le compte de Parent B.
+    await installer_telephone(
+        hass, "Tablette perso", kanban.utilisateurs["parent"].id, "appareil_c"
+    )
+    assert cibles(hass, manager.membre("parent_b")) == [
+        Cible(service=TELEPHONE_B),
+        Cible(service="notify.mobile_app_tablette_perso"),
+    ]
+
+
+async def test_tracker_qui_n_est_pas_un_telephone(
+    hass: HomeAssistant, kanban: Kanban
+) -> None:
+    """CA16 : un tracker GPS d'une autre intégration est ignoré."""
+    registre = er.async_get(hass)
+    gps = registre.async_get_or_create("device_tracker", "gpslogger", "gps_a")
+    hass.states.async_set(
+        "person.parent_a", "home", {"device_trackers": [gps.entity_id, "inconnu"]}
+    )
+    await kanban.manager.async_modifier_membre("parent_a", person="person.parent_a")
+    assert cibles(hass, kanban.manager.membre("parent_a")) == []
+
+
+async def test_repli_sur_l_entite_notify(hass: HomeAssistant, kanban: Kanban) -> None:
+    """CA16 : sans service hérité, l'entité notify de l'app, sans lien."""
+    entree, _tracker, _ = await installer_telephone(
+        hass,
+        "Telephone A",
+        kanban.utilisateurs["parent_admin"].id,
+        "appareil_a",
+        service=False,
+    )
+    entite = er.async_get(hass).async_get_or_create(
+        "notify", "mobile_app", "appareil_a", config_entry=entree
+    )
+    envoyes = async_mock_service(hass, "notify", "send_message")
+    membre = kanban.manager.membre("parent_a")
+    assert cibles(hass, membre) == [Cible(entity_id=entite.entity_id)]
+    assert not cibles(hass, membre)[0].lien
+
+    await appeler_action(
+        hass, "assign_ticket", ticket_id=kanban.tickets["e1"], assignes=["parent_a"]
+    )
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert [dict(a.data) for a in envoyes] == [
+        {
+            "entity_id": entite.entity_id,
+            "title": "Kanban · Nouvelle tâche",
+            "message": "Une automatisation vous confie « Ranger la chambre » (Maison).",
+        }
+    ]
+
+
+async def test_aucun_telephone(hass: HomeAssistant, kanban: Kanban) -> None:
+    """CA16 : ni personne ni app : aucune cible, aucune erreur."""
+    assert cibles(hass, kanban.manager.membre("parent_a")) == []
+    await appeler_action(
+        hass, "assign_ticket", ticket_id=kanban.tickets["e1"], assignes=["parent_a"]
+    )
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def test_jamais_un_enfant_ni_un_archive(
+    hass: HomeAssistant, kanban: Kanban, telephones: Telephones
+) -> None:
+    """CA16 : enfant, membre archivé : jamais destinataires, même avec une app."""
+    manager = kanban.manager
+    await installer_telephone(
+        hass, "Telephone enfant", kanban.utilisateurs["enfant_lie"].id, "appareil_e"
+    )
+    assert cibles(hass, manager.membre("enfant_2")) == []
+    await manager.async_archiver_membre("parent_b")
+    assert cibles(hass, manager.membre("parent_b")) == []
+
+
+async def test_nom_d_appareil_accentue(hass: HomeAssistant, kanban: Kanban) -> None:
+    """CA16 : le service vient du slug du nom de l'appareil."""
+    await installer_telephone(
+        hass, "Téléphone de Parent A", kanban.utilisateurs["parent_admin"].id, "x1"
+    )
+    assert cibles(hass, kanban.manager.membre("parent_a")) == [
+        Cible(service="notify.mobile_app_telephone_de_parent_a")
+    ]
+
+
+async def test_meme_nom_deux_fois(hass: HomeAssistant, kanban: Kanban) -> None:
+    """CL11 : deux apps du même nom n'ont qu'un service : une seule cible."""
+    for appareil in ("x1", "x2"):
+        await installer_telephone(
+            hass, "Telephone A", kanban.utilisateurs["parent_admin"].id, appareil
+        )
+    assert cibles(hass, kanban.manager.membre("parent_a")) == [
+        Cible(service=TELEPHONE_A)
+    ]
+
+
+# ---------------------------------------------------------------------------
+# CA21 : commandes WebSocket
+# ---------------------------------------------------------------------------
+
+
+async def test_destinataires(kanban: Kanban, telephones: Telephones) -> None:
+    """CA21 : chaque parent actif, ses cibles et ses préférences."""
+    await kanban.manager.async_modifier_membre(
+        "parent_b", notifications_coupees=["idee"]
+    )
+    client = await kanban.client("parent")
+    assert await client.ok("notifications/destinataires") == {
+        "destinataires": [
+            {
+                "membre_id": "parent_a",
+                "cibles": [{"service": TELEPHONE_A, "lien": True}],
+                "notifications_coupees": [],
+            },
+            {
+                "membre_id": "parent_b",
+                "cibles": [{"service": TELEPHONE_B, "lien": True}],
+                "notifications_coupees": ["idee"],
+            },
+        ]
+    }
+
+
+async def test_tester(
+    hass: HomeAssistant, kanban: Kanban, telephones: Telephones
+) -> None:
+    """CA21 : message de test au parent visé, sans lien ; aucune donnée changée."""
+    versions = {t.id: t.version for t in kanban.manager.tickets()}
+    client = await kanban.client("parent")
+    assert await client.ok("notifications/tester", membre_id="parent_a") == {
+        "envoyees": [TELEPHONE_A],
+        "erreurs": [],
+    }
+    assert telephones.recus(TELEPHONE_A) == [
+        {
+            "title": "Kanban · Test",
+            "message": "Les notifications du Kanban arrivent bien sur ce téléphone.",
+            "data": {"tag": "kanban_familial_test", "group": "kanban_familial"},
+        }
+    ]
+    assert telephones.recus(TELEPHONE_B) == []
+    assert {t.id: t.version for t in kanban.manager.tickets()} == versions
+
+
+async def test_tester_en_erreur(
+    hass: HomeAssistant, kanban: Kanban, telephones: Telephones
+) -> None:
+    """CA21 : un service en échec est rendu dans erreurs."""
+
+    async def casse(_appel: ServiceCall) -> None:
+        raise HomeAssistantError("hors ligne")
+
+    hass.services.async_register("notify", "mobile_app_telephone_b", casse)
+    client = await kanban.client("parent_admin")
+    assert await client.ok("notifications/tester", membre_id="parent_b") == {
+        "envoyees": [],
+        "erreurs": [{"service": TELEPHONE_B, "message": "hors ligne"}],
+    }
+
+
+@pytest.mark.parametrize(
+    ("membre_id", "code"),
+    [("inconnu", "not_found"), ("enfant_1", "invalid_format")],
+)
+async def test_tester_membre_refuse(kanban: Kanban, membre_id: str, code: str) -> None:
+    """CA21 : membre inconnu, ou pas un parent actif."""
+    client = await kanban.client("parent")
+    erreur = await client.erreur("notifications/tester", membre_id=membre_id)
+    assert erreur["code"] == code
+    if code == "invalid_format":
+        assert erreur["champs"] == ["membre_id"]
+
+
+@pytest.mark.parametrize("nom", ["enfant_lie", "tablette", "invite", "supervisor"])
+@pytest.mark.parametrize(
+    ("commande", "champs"),
+    [
+        ("notifications/destinataires", {}),
+        ("notifications/tester", {"membre_id": "parent_a"}),
+    ],
+)
+async def test_reserve_aux_parents(
+    kanban: Kanban,
+    telephones: Telephones,
+    nom: str,
+    commande: str,
+    champs: dict[str, str],
+) -> None:
+    """CA21 : enfant, écran, lecteur, Supervisor : unauthorized, rien d'envoyé."""
+    client = await kanban.client(nom)
+    erreur = await client.erreur(commande, **champs)
+    assert erreur["code"] == "unauthorized"
+    assert telephones.tous() == []
+
+
+async def test_reglages_et_preferences_websocket(kanban: Kanban) -> None:
+    """CA23 : notifier_* et notifications_coupees par l'API ; refus de schéma."""
+    client = await kanban.client("parent")
+    resultat = await client.ok(
+        "reglages/modifier", notifier_idee=False, notifier_relance=False
+    )
+    assert resultat["reglages"]["notifier_idee"] is False
+    assert resultat["reglages"]["notifier_assignation"] is True
+    erreur = await client.erreur("reglages/modifier", notifier_idee="non")
+    assert erreur["code"] == "invalid_format"
+
+    membre = await client.ok(
+        "membre/modifier",
+        membre_id="parent_a",
+        notifications_coupees=["relance", "assignation"],
+    )
+    assert membre["membre"]["notifications_coupees"] == ["assignation", "relance"]
+    for valeur in (["inconnu"], ["idee", "idee"], "idee"):
+        erreur = await client.erreur(
+            "membre/modifier", membre_id="parent_a", notifications_coupees=valeur
+        )
+        assert erreur["code"] == "invalid_format"
+    cree = await client.ok(
+        "membre/creer",
+        prenom="Parent C",
+        role="parent",
+        couleur="#123456",
+        notifications_coupees=["idee"],
+    )
+    assert cree["membre"]["notifications_coupees"] == ["idee"]
+    # Seule notifications_coupees : un champ à modifier suffit.
+    await client.ok("membre/modifier", membre_id="parent_c", notifications_coupees=[])
+
+
+@pytest.mark.parametrize(
+    ("commande", "champs"),
+    [
+        ("ticket/creer", {"titre": "x", "projet": "maison", "cree_par_systeme": True}),
+        ("ticket/modifier", {"cree_par_systeme": True}),
+        (
+            "ticket/modifier",
+            {"attente": {"motif": "m", "relance_le": None, "relance_faite": True}},
+        ),
+    ],
+)
+async def test_champs_geres_refuses(
+    kanban: Kanban, commande: str, champs: dict[str, object]
+) -> None:
+    """CA9, CA23 : cree_par_systeme et relance_faite ne s'envoient pas."""
+    client = await kanban.client("parent_admin")
+    if commande == "ticket/modifier":
+        champs = {**kanban.cible("attente"), **champs}
+    erreur = await client.erreur(commande, **champs)
+    assert erreur["code"] == "invalid_format"

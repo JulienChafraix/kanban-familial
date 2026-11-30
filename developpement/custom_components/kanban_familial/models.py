@@ -440,7 +440,7 @@ def _types_notification(valeur: Any, champ: str) -> tuple[str, ...]:
     """
     if valeur is None:
         return ()
-    if isinstance(valeur, str) or not isinstance(valeur, Iterable):
+    if not isinstance(valeur, list | tuple):
         raise ErreurValidation(f"{champ} : liste attendue", champ)
     lus: set[str] = set()
     for element in valeur:

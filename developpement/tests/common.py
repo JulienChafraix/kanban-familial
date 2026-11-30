@@ -24,6 +24,7 @@ __all__ = [
     "ClientWS",
     "MockConfigEntry",
     "MockUser",
+    "appeler_action",
     "appeler_methode_todo",
     "appeler_todo",
     "entite_todo",
@@ -197,3 +198,27 @@ def entite_todo(hass: HomeAssistant, entity_id: str) -> Any:
     entite = hass.data[TODO_COMPONENT].get_entity(entity_id)
     assert entite is not None
     return entite
+
+
+# ---------------------------------------------------------------------------
+# P2-b : actions kanban_familial.*
+# ---------------------------------------------------------------------------
+
+
+async def appeler_action(
+    hass: HomeAssistant,
+    service: str,
+    utilisateur: User | None = None,
+    *,
+    reponse: bool = False,
+    **donnees: Any,
+) -> Any:
+    """Appelle une action ``kanban_familial.*`` ; sans utilisateur : système."""
+    return await hass.services.async_call(
+        DOMAIN,
+        service,
+        donnees,
+        blocking=True,
+        context=Context(user_id=None if utilisateur is None else utilisateur.id),
+        return_response=reponse,
+    )

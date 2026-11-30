@@ -297,3 +297,26 @@ async def test_echec_du_dechargement_des_plateformes(
     # Le relais n'est pas arrêté : il faudra redémarrer HA (comme P1-b).
     relais = hass.data[f"{DOMAIN}_relais"]
     relais.arreter()
+
+
+async def test_dechargement_arrete_diffusion_et_travail(
+    hass: HomeAssistant, entree_chargee: MockConfigEntry
+) -> None:
+    """CA1, CA13 (P2-b) : actions gardées ; diffusion et travail arrêtés.
+
+    Les actions restent enregistrées (async_setup), la diffusion et le travail
+    quotidien sont retirés en tête du déchargement, et plus aucun écouteur ne
+    reste sur le gestionnaire.
+    """
+    manager: KanbanManager = entree_chargee.runtime_data
+    assert manager.nb_ecouteurs == 2
+    diffusion = hass.data[f"{DOMAIN}_diffusion"]
+    travail = hass.data[f"{DOMAIN}_travail"]
+    assert diffusion.actif and travail.actif
+    assert await hass.config_entries.async_unload(entree_chargee.entry_id)
+    await hass.async_block_till_done()
+    assert f"{DOMAIN}_diffusion" not in hass.data
+    assert f"{DOMAIN}_travail" not in hass.data
+    assert not diffusion.actif and not travail.actif
+    assert manager.nb_ecouteurs == 0
+    assert hass.services.has_service(DOMAIN, "create_ticket")

@@ -192,7 +192,7 @@ async def _remplir(manager: KanbanManager) -> None:
         priorite="basse",
         echeance={"date": "2026-12-24", "heure": "16:15"},
         etiquettes=["cuisine", "école"],
-        attente={"motif": "Plus de pain", "relance_le": "2026-12-20"},
+        attente={"motif": "Plus de pain", "relance_le": "2099-12-20"},
         recurrence_id=regle.id,
         occurrence=1,
         cree_par=enfant.id,
@@ -232,7 +232,7 @@ async def test_aller_retour_types_natifs(
     assert ticket.echeance.date == date(2026, 12, 24)
     assert ticket.echeance.heure == time(16, 15)
     assert ticket.attente is not None
-    assert ticket.attente.relance_le == date(2026, 12, 20)
+    assert ticket.attente.relance_le == date(2099, 12, 20)
     assert ticket.etiquettes == ("cuisine", "école")
     assert ticket.cree_le.tzinfo is not None
     assert nouveau.projet("ecole").nom == "École"
