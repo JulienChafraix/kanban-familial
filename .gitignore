@@ -5,11 +5,15 @@ __pycache__/
 venv/
 .pytest_cache/
 .coverage
+.coverage.*
 htmlcov/
+coverage.xml
 
 # Node (panneau et carte)
 node_modules/
 dist/
+# Rapport de couverture du panneau (npm run test:couverture, lot P4)
+developpement/frontend/coverage/
 
 # Home Assistant de test
 developpement/config/

@@ -46,5 +46,22 @@ export default defineConfig({
     environment: "jsdom",
     include: ["test/**/*.test.ts"],
     restoreMocks: true,
+    // Couverture (lot P4, CA2) : npm run test:couverture. Les seuils sont la
+    // mesure arrondie au point inférieur : la couverture ne baisse plus sans
+    // qu'on le voie.
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.ts"],
+      reporter: ["text-summary", "json-summary", "html"],
+      reportsDirectory: "coverage",
+      // Mesure du 30/11/2026 : lignes 94,43 %, branches 86,29 %,
+      // fonctions 91,64 %, instructions 91,16 %.
+      thresholds: {
+        lines: 94,
+        branches: 86,
+        functions: 91,
+        statements: 91,
+      },
+    },
   },
 });
