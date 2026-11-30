@@ -197,7 +197,7 @@ export class KfParamNotifications extends ElementLeger {
   override render() {
     const t = textes.parametres.notifications;
     const parents = [...this.ctx.etat.membres.values()].filter((m) => m.role === "parent" && !m.archive);
-    return html`<section class="carte-param notifications" aria-labelledby="kf-param-notifications">
+    return html`<section class="carte-param notifications-parents" aria-labelledby="kf-param-notifications">
       <div class="tete-param">
         <h2 id="kf-param-notifications">${t.titre}</h2>
         <span class="espace"></span>

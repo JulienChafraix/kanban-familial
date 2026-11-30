@@ -3477,7 +3477,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
             >${i.message}</span
           >`:E}
       ${a?w`<span class="erreur-champ">${a}</span>`:E}
-    </div>`}render(){let e=A.parametres.notifications,t=[...this.ctx.etat.membres.values()].filter(e=>e.role===`parent`&&!e.archive);return w`<section class="carte-param notifications" aria-labelledby="kf-param-notifications">
+    </div>`}render(){let e=A.parametres.notifications,t=[...this.ctx.etat.membres.values()].filter(e=>e.role===`parent`&&!e.archive);return w`<section class="carte-param notifications-parents" aria-labelledby="kf-param-notifications">
       <div class="tete-param">
         <h2 id="kf-param-notifications">${e.titre}</h2>
         <span class="espace"></span>

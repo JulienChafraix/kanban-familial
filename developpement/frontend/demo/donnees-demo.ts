@@ -213,6 +213,7 @@ export function ticketsDemo(): Ticket[] {
       cree_par_systeme: true,
       echeance: { date: jour(0), heure: null },
       cree_le: horodatage(-0.1),
+      maj_le: horodatage(-0.1),
     }),
     t("chambre", "Ranger la chambre", "quotidien", "a_faire", {
       groupe: "enfants",
@@ -264,7 +265,7 @@ export function ticketsDemo(): Ticket[] {
     // P2-b : relancé ce matin par le travail quotidien, en tête de colonne.
     t("chauffagiste", "Appeler le chauffagiste", "maison", "en_attente", {
       assignes: [CLAIRE],
-      picto: "mdi:radiator",
+      picto: "🔥",
       ordre: -1,
       attente: { motif: "Devis promis pour lundi", relance_le: jour(-1), relance_faite: true },
     }),
