@@ -106,3 +106,20 @@ def test_validation_hacs_informative_et_epinglee() -> None:
     assert action == "hacs/action"
     assert len(reference) == 40 and int(reference, 16) >= 0  # SHA d'un commit
     assert etape["with"] == {"category": "integration", "comment": "false"}
+
+
+def test_captures_du_guide_non_bloquantes_sur_la_reference() -> None:
+    """CA20 : les captures tournent sur la HA de référence seulement, sans bloquer."""
+    (job,) = _charger("e2e.yml")["jobs"].values()
+    etapes = {e.get("name"): e for e in job["steps"]}
+    captures = etapes["Captures du guide"]
+    assert captures["if"] == "matrix.ha == '2026.11.3'"
+    assert captures["continue-on-error"] is True
+    assert "--project=captures" in captures["run"]
+    images = etapes["Images du guide (WebP)"]
+    assert images["continue-on-error"] is True
+    assert "outils/images_guide.py" in images["run"]
+    depot = etapes["Artefact des images du guide"]
+    assert depot["with"]["name"] == "captures-guide"
+    # Le parcours et la fumée restent bloquants.
+    assert "continue-on-error" not in etapes["Parcours et fumée"]
