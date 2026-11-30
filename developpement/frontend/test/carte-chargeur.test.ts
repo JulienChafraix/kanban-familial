@@ -12,7 +12,9 @@ import {
   TYPE_CARTE,
   urlBundle,
 } from "../src/carte/chargeur.ts";
-import { texte } from "./outils/monter.ts";
+
+// Pas d'outil de montage du panneau ici : il importerait le vrai bundle.
+const texte = (el: Element | null | undefined): string => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
 
 /** Fausse carte du bundle : retient ce que le mandataire lui transmet. */
 class FausseCarte extends HTMLElement {

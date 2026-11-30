@@ -53,5 +53,10 @@ export interface Contexte {
   glisse: EtatGlisse | null;
   /** Disposition téléphone. */
   etroit: boolean;
+  /**
+   * P3-c : aucun bouton de création (« + » des colonnes et flottant) : la
+   * carte murale renvoie au panneau pour créer. Absent : comportement du panneau.
+   */
+  sansCreation?: boolean;
   action(action: ActionPanneau): void;
 }

@@ -265,3 +265,13 @@ def test_chargeur_autonome() -> None:
     assert "\r" not in contenu
     for chemin in ("developpement", "node_modules", "/home/", "/Users/", "\\Users\\"):
         assert chemin not in contenu, chemin
+
+
+def test_bundle_definit_la_carte() -> None:
+    """P3-c, CA2 : le bundle définit la carte que le chargeur attend, pas le mandataire."""
+    contenu = BUNDLE.read_text(encoding="utf-8")
+    assert "kf-carte-murale" in contenu
+    # Le mandataire kanban-familial-card n'est défini que par le chargeur.
+    chargeur = CHARGEUR.read_text(encoding="utf-8")
+    assert "kf-carte-murale" in chargeur
+    assert 'define("kanban-familial-card"' not in contenu.replace("`", '"')

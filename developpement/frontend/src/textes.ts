@@ -863,4 +863,27 @@ export const textes = {
       ouiEcarter: "Oui, écarter",
     },
   },
+  /** P3-c : carte Lovelace de la tablette murale (analyse, section 9). */
+  carteMurale: {
+    titre: "Kanban",
+    ouvrirKanban: "Ouvrir le Kanban",
+    modifierDansKanban: "Modifier dans le Kanban",
+    apercuLectureSeule: "Aperçu : lecture seule",
+    referencesIntrouvables:
+      "Un projet, une personne ou un groupe de cette carte n'existe plus : vérifiez sa configuration.",
+  },
+  /** P3-c : disposition « un enfant à la fois » (maquette Tablette). */
+  unEnfant: {
+    mesTaches: "Mes tâches",
+    vide: "Rien à faire pour l'instant. Regarde ce qui est à prendre !",
+    fini: "Fini :",
+    ideesAttendent: (n: number) => (n > 1 ? `${n} idées attendent le oui` : `${n} idée attend le oui`),
+    cestMoi: "C'est moi !",
+    aide: "Sans toucher l'écran un moment, la tablette revient à « Qui es-tu ? ».",
+    etats: {
+      en_cours: "Je m'y mets",
+      a_faire: "À faire",
+      en_attente: "En pause",
+    },
+  },
 } as const;

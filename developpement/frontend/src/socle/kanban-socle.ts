@@ -33,6 +33,7 @@ import type { Connexion, Horloge } from "../api/connexion.ts";
 import { HORLOGE_REELLE } from "../api/connexion.ts";
 import type { MessageErreur } from "../api/erreurs.ts";
 import { codeErreur } from "../api/erreurs.ts";
+import { STATUTS } from "../api/types.ts";
 import type {
   ApercuRecurrence,
   Attente,
@@ -311,6 +312,24 @@ export abstract class KanbanSocle extends LitElement {
 
   /** « + » d'une colonne : rien par défaut (le panneau ouvre la fiche). */
   _ouvrirCreation(_statut: Statut): void {}
+
+  /** Projets proposés en onglets de la vue par projet (null : tous les projets actifs). */
+  protected projetsProposes(): readonly string[] | null {
+    return null;
+  }
+
+  /** Colonnes affichées, dans l'ordre du Kanban (la carte suit sa configuration). */
+  protected statutsAffiches(): readonly Statut[] {
+    return STATUTS;
+  }
+
+  /** Lien « Modifier dans le Kanban » de l'aperçu (la carte, pour qui peut éditer) ; null : aucun. */
+  protected lienEdition(_ticket: Ticket, _ctx: Contexte): string | null {
+    return null;
+  }
+
+  /** Suivi du lien « Modifier dans le Kanban ». */
+  protected surLienEdition(_chemin: string): void {}
 
   // ------------------------------------------------------------------
   // Propriétés de HA
@@ -625,11 +644,18 @@ export abstract class KanbanSocle extends LitElement {
 
   /** « J'ai une idée » : une idée assignée à l'enfant (ticket/creer, au_nom_de). */
   protected _envoyerIdee(champs: ChampsIdee & { statut: "idee"; assignes: string[] }): Promise<unknown> {
+    if (!this.ecritureAutorisee()) return Promise.reject(this._refusLecture());
     return this._exigerClient().creer({ ...champs });
+  }
+
+  /** Refus local d'une écriture interdite par l'hôte (aperçu de l'éditeur). */
+  protected _refusLecture(): MessageErreur & { code: string } {
+    return { code: "unauthorized", titre: textes.erreurs.refusee, texte: textes.carteMurale.apercuLectureSeule };
   }
 
   /** « Je la veux ! », « Une autre envie » : envie/proposer (au_nom_de). */
   protected _envoyerEnvie(champs: ChampsIdee): Promise<unknown> {
+    if (!this.ecritureAutorisee()) return Promise.reject(this._refusLecture());
     return this._exigerClient().proposerEnvie(champs);
   }
 
@@ -759,6 +785,9 @@ export abstract class KanbanSocle extends LitElement {
         this._ouvrirEcranEnfant({ type: "etoiles", membreId: action.membreId });
         return;
     }
+    // P3-c : aucune écriture quand l'hôte l'interdit (aperçu de l'éditeur de
+    // la carte), quel que soit le bouton qui l'a demandée.
+    if (!this.ecritureAutorisee()) return;
     const t = this._ticketServeur(action.ticketId);
     if (!t || !this._client) return;
     const client = this._client;
@@ -844,7 +873,7 @@ export abstract class KanbanSocle extends LitElement {
   _deposer(ticketId: string, cible: Cible | null): void {
     const etat = this._etat;
     const t = this._ticketServeur(ticketId);
-    if (!cible || !etat || !t) return;
+    if (!cible || !etat || !t || !this.ecritureAutorisee()) return;
     const affiches = appliquerSurcouches(etat.tickets, this._deplacements.surcouches);
     const statut = cible.zone.statut;
     let voisins: Ticket[];
@@ -927,7 +956,7 @@ export abstract class KanbanSocle extends LitElement {
         .vue=${vue}
         .compteur=${libelleCompteur(tickets.length, etat.reglages)}
       ></kf-barre-filtres>
-      <kf-tableau .ctx=${ctx} .tickets=${tickets} .couloirs=${couloirs}></kf-tableau>`;
+      <kf-tableau .ctx=${ctx} .tickets=${tickets} .couloirs=${couloirs} .statuts=${this.statutsAffiches()}></kf-tableau>`;
   }
 
   protected _contenu(ctx: Contexte, vue: Vue) {
@@ -940,10 +969,19 @@ export abstract class KanbanSocle extends LitElement {
         .visibles=${visibles}
         .tickets=${tickets}
         .onglet=${this._onglet}
+        .statuts=${this.statutsAffiches()}
+        .projetsProposes=${this.projetsProposes()}
       ></kf-mobile>`;
     }
     if (vue.type === "projet") {
-      return html`<kf-vue-projet .ctx=${ctx} .vue=${vue} .visibles=${visibles} .tickets=${tickets}></kf-vue-projet>`;
+      return html`<kf-vue-projet
+        .ctx=${ctx}
+        .vue=${vue}
+        .visibles=${visibles}
+        .tickets=${tickets}
+        .statuts=${this.statutsAffiches()}
+        .projetsProposes=${this.projetsProposes()}
+      ></kf-vue-projet>`;
     }
     if (vue.type === "personne") {
       return html`<kf-vue-personne
@@ -951,6 +989,7 @@ export abstract class KanbanSocle extends LitElement {
         .vue=${vue}
         .visibles=${visibles}
         .tickets=${tickets}
+        .statuts=${this.statutsAffiches()}
       ></kf-vue-personne>`;
     }
     return this._vueGlobale(ctx, vue, tickets);
@@ -964,6 +1003,8 @@ export abstract class KanbanSocle extends LitElement {
           .ctx=${ctx}
           .ticket=${apercu}
           .lireRegle=${(id: string) => this._apercuRegle(id)}
+          .lienEdition=${this.lienEdition(apercu, ctx)}
+          .surLienEdition=${(chemin: string) => this.surLienEdition(chemin)}
           .surFermer=${() => (this._apercu = null)}
         ></kf-apercu>`
       : nothing}

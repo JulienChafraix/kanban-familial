@@ -43,6 +43,8 @@ export class KfMobile extends ElementLeger {
     visibles: { attribute: false },
     tickets: { attribute: false },
     onglet: { type: String },
+    statuts: { attribute: false },
+    projetsProposes: { attribute: false },
   };
 
   declare ctx: Contexte;
@@ -50,12 +52,18 @@ export class KfMobile extends ElementLeger {
   declare visibles: Ticket[];
   declare tickets: Ticket[];
   declare onglet: Statut;
+  /** P3-c : colonnes affichées (carte murale), dans l'ordre du Kanban. */
+  declare statuts: readonly Statut[];
+  /** P3-c : projets proposés en onglets (null : tous les projets actifs). */
+  declare projetsProposes: readonly string[] | null;
 
   constructor() {
     super();
     this.visibles = [];
     this.tickets = [];
     this.onglet = "en_cours";
+    this.statuts = STATUTS;
+    this.projetsProposes = null;
   }
 
   private _boutonRapide(t: Ticket) {
@@ -94,6 +102,7 @@ export class KfMobile extends ElementLeger {
   /** « + » flottant (P1-d) : un ticket dans l'onglet courant, ou une idée. */
   private _flottant(onglet: Statut) {
     const { ctx } = this;
+    if (ctx.sansCreation) return nothing;
     const permis = statutsCreation(ctx.acteur, ctx.etat, STATUTS);
     if (!permis.length) return nothing;
     const statut = permis.includes(onglet) ? onglet : permis[0];
@@ -115,7 +124,8 @@ export class KfMobile extends ElementLeger {
     const { ctx, vue } = this;
     const { etat, acteur, glisse } = ctx;
     const mesTaches = estMesTaches(vue, acteur);
-    const onglets = ongletsMobile(mesTaches);
+    const proposes = ongletsMobile(mesTaches).filter((s) => this.statuts.includes(s));
+    const onglets = proposes.length ? proposes : [...this.statuts];
     const onglet = onglets.includes(this.onglet) ? this.onglet : onglets[0];
     const colonnes = parStatut(this.tickets);
     const liste = colonnes[onglet];
@@ -132,7 +142,9 @@ export class KfMobile extends ElementLeger {
     return html`${vue.type === "personne" && !mesTaches ? selecteurAfficher(ctx, vue) : nothing}
       ${vue.type === "projet"
         ? html`<div class="onglets-projets" role="tablist" aria-label=${textes.projet.onglets}>
-            ${projetsActifs(etat).map(
+            ${projetsActifs(etat)
+              .filter((p) => !this.projetsProposes || this.projetsProposes.includes(p.id))
+              .map(
               (p) => html`<button
                 type="button"
                 role="tab"

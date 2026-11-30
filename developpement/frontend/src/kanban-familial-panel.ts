@@ -8,7 +8,9 @@
  *
  * P2-b : route.path de la forme /ticket/<id> (lien d'une notification) ouvre
  * l'aperçu du ticket dès que le tableau est chargé, puis l'URL revient au
- * préfixe du panneau.
+ * préfixe du panneau. P3-c : /ticket/<id>/modifier (lien « Modifier dans le
+ * Kanban » de la carte murale) ouvre la fiche si l'acteur peut éditer,
+ * l'aperçu sinon.
  *
  * P3-c : la logique commune au panneau et à la carte murale vit dans le socle
  * (socle/kanban-socle.ts) ; ce fichier ne garde que ce qui est propre au
@@ -62,6 +64,9 @@ import {
   vueProjet,
 } from "./etat/vues.ts";
 import { KanbanSocle } from "./socle/kanban-socle.ts";
+// P3-c : le bundle définit aussi la carte Lovelace (kf-carte-murale), que le
+// chargeur kanban-familial-carte.js importe à la demande.
+import "./carte/kf-carte-murale.ts";
 import { textes } from "./textes.ts";
 
 export type { DemandeAttente, EcranEnfant, Hass } from "./socle/kanban-socle.ts";
@@ -416,7 +421,7 @@ export class KanbanFamilialPanel extends KanbanSocle {
   private _traiterLien(): void {
     const route = this.route as { prefix?: string; path?: string } | undefined;
     const chemin = route?.path ?? "";
-    const trouve = /^\/ticket\/([^/?#]+)\/?$/.exec(chemin);
+    const trouve = /^\/ticket\/([^/?#]+)(\/modifier)?\/?$/.exec(chemin);
     if (!trouve) {
       this._cheminTraite = null;
       return;
@@ -432,7 +437,10 @@ export class KanbanFamilialPanel extends KanbanSocle {
     if (this._etat.tickets.has(id)) {
       this._ecran = "tableau";
       this._fiche = null;
-      this._apercu = id;
+      // /modifier : la fiche pour qui peut éditer, l'aperçu sinon ; sans
+      // /modifier (notification) : toujours l'aperçu (confirmé le 30/11/2026).
+      if (trouve[2]) this._ouvrirTicket(id);
+      else this._apercu = id;
     } else {
       this.notifier({ titre: textes.erreurs.introuvable, texte: textes.lien.absent });
     }

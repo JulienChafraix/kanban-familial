@@ -1,6 +1,7 @@
 import { html, nothing } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
-import type { Ticket } from "../api/types.ts";
+import type { Statut, Ticket } from "../api/types.ts";
+import { STATUTS } from "../api/types.ts";
 import { definir } from "../definir.ts";
 import type { Vue } from "../etat/vues.ts";
 import { couloirsParPersonne, projetsActifs, selection, statsProjet, ticketsOuverts } from "../etat/vues.ts";
@@ -18,6 +19,8 @@ export class KfVueProjet extends ElementLeger {
     vue: { attribute: false },
     visibles: { attribute: false },
     tickets: { attribute: false },
+    statuts: { attribute: false },
+    projetsProposes: { attribute: false },
   };
 
   declare ctx: Contexte;
@@ -26,11 +29,17 @@ export class KfVueProjet extends ElementLeger {
   declare visibles: Ticket[];
   /** Tickets du projet affiché. */
   declare tickets: Ticket[];
+  /** P3-c : colonnes affichées (carte murale). */
+  declare statuts: readonly Statut[];
+  /** P3-c : projets proposés en onglets (null : tous les projets actifs). */
+  declare projetsProposes: readonly string[] | null;
 
   constructor() {
     super();
     this.visibles = [];
     this.tickets = [];
+    this.statuts = STATUTS;
+    this.projetsProposes = null;
   }
 
   private _changer(modif: Partial<Vue>): void {
@@ -39,7 +48,9 @@ export class KfVueProjet extends ElementLeger {
 
   override render() {
     const { etat } = this.ctx;
-    const projets = projetsActifs(etat);
+    const projets = projetsActifs(etat).filter(
+      (p) => !this.projetsProposes || this.projetsProposes.includes(p.id),
+    );
     const projetId = this.vue.projets?.[0] ?? null;
     const projet = projetId ? etat.projets.get(projetId) : undefined;
     if (!projet) {
@@ -108,7 +119,12 @@ export class KfVueProjet extends ElementLeger {
           </button>
         </div>
       </div>
-      <kf-tableau .ctx=${this.ctx} .tickets=${this.tickets} .couloirs=${couloirs}></kf-tableau>`;
+      <kf-tableau
+        .ctx=${this.ctx}
+        .tickets=${this.tickets}
+        .couloirs=${couloirs}
+        .statuts=${this.statuts}
+      ></kf-tableau>`;
   }
 }
 

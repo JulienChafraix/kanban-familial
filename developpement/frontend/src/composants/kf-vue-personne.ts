@@ -1,5 +1,6 @@
 import { html, nothing } from "lit";
-import type { Ticket } from "../api/types.ts";
+import type { Statut, Ticket } from "../api/types.ts";
+import { STATUTS } from "../api/types.ts";
 import { definir } from "../definir.ts";
 import type { Vue } from "../etat/vues.ts";
 import {
@@ -79,17 +80,21 @@ export class KfVuePersonne extends ElementLeger {
     vue: { attribute: false },
     visibles: { attribute: false },
     tickets: { attribute: false },
+    statuts: { attribute: false },
   };
 
   declare ctx: Contexte;
   declare vue: Vue;
   declare visibles: Ticket[];
   declare tickets: Ticket[];
+  /** P3-c : colonnes affichées (carte murale). */
+  declare statuts: readonly Statut[];
 
   constructor() {
     super();
     this.visibles = [];
     this.tickets = [];
+    this.statuts = STATUTS;
   }
 
   override render() {
@@ -116,7 +121,7 @@ export class KfVuePersonne extends ElementLeger {
       ${blocsAPrendre(etat, vue, this.visibles).map(
         (b) => html`<kf-a-prendre .ctx=${ctx} .groupe=${b.groupe} .tickets=${b.tickets}></kf-a-prendre>`,
       )}
-      <kf-tableau .ctx=${ctx} .tickets=${this.tickets} .couloirs=${couloirs}></kf-tableau>`;
+      <kf-tableau .ctx=${ctx} .tickets=${this.tickets} .couloirs=${couloirs} .statuts=${this.statuts}></kf-tableau>`;
   }
 }
 
