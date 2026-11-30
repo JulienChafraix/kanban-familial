@@ -18,6 +18,7 @@ import type { Connexion, Horloge } from "./api/connexion.ts";
 import { HORLOGE_REELLE } from "./api/connexion.ts";
 import type { MessageErreur } from "./api/erreurs.ts";
 import type {
+  ApercuRecurrence,
   Attente,
   Changement,
   Destinataire,
@@ -655,7 +656,22 @@ export class KanbanFamilialPanel extends LitElement {
       ecarter: (t) => client().ecarter(t),
       archiver: (t) => client().archiver(t),
       supprimer: (t) => client().supprimer(t),
+      creerRecurrence: (champs) => client().creerRecurrence(champs),
+      modifierRecurrence: (id, version, champs) => client().modifierRecurrence(id, version, champs),
+      activerRecurrence: (id, version, active) => client().activerRecurrence(id, version, active),
+      apercuRecurrence: (champs) => client().apercuRecurrence(champs),
     };
+  }
+
+  /** P3-a : aperçu d'une règle (lecture), pour l'aperçu d'une carte. */
+  private _apercuRegle(id: string): Promise<ApercuRecurrence> {
+    return this._exigerClient().apercuRecurrence({ recurrence_id: id, nombre: 1 });
+  }
+
+  /** P3-a : « Ouvrir la carte » depuis les Paramètres : retour au tableau, fiche ouverte. */
+  private _ouvrirCarteDepuisParametres(id: string): void {
+    this._ecran = "tableau";
+    this._ouvrirTicket(id);
   }
 
   // ------------------------------------------------------------------
@@ -1045,7 +1061,12 @@ export class KanbanFamilialPanel extends LitElement {
         ></kf-fiche>`
       : nothing}
     ${apercu
-      ? html`<kf-apercu .ctx=${ctx} .ticket=${apercu} .surFermer=${() => (this._apercu = null)}></kf-apercu>`
+      ? html`<kf-apercu
+          .ctx=${ctx}
+          .ticket=${apercu}
+          .lireRegle=${(id: string) => this._apercuRegle(id)}
+          .surFermer=${() => (this._apercu = null)}
+        ></kf-apercu>`
       : nothing}
     ${this._attente
       ? html`<kf-dialogue-attente
@@ -1144,6 +1165,7 @@ export class KanbanFamilialPanel extends LitElement {
               .etats=${this._hass?.states ?? null}
               .appel=${(nom: string, champs?: Record<string, unknown>) => this._exigerClient().appel(nom, champs)}
               .lireComptes=${() => this._chargerUtilisateurs()}
+              .ouvrirCarte=${(id: string) => this._ouvrirCarteDepuisParametres(id)}
               .ouvrir=${this.ouvrirParametres}
               .surRetour=${() => (this._ecran = "tableau")}
             ></kf-parametres>`

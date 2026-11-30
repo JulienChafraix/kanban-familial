@@ -6,6 +6,9 @@
  * avec des refus que l'on peut provoquer.
  * Les onglets ouverts se synchronisent par BroadcastChannel, pour simuler
  * plusieurs écrans (tickets seulement).
+ *
+ * P3-a : les cinq commandes recurrence/* et la génération des cartes, avec
+ * le moteur simplifié de recurrence-demo.ts (propre à la démonstration).
  */
 import type { Connexion, EvenementConnexion } from "../src/api/connexion.ts";
 import type {
@@ -17,6 +20,7 @@ import type {
   Moi,
   Nature,
   Projet,
+  Recurrence,
   Reglages,
   Statut,
   Ticket,
@@ -33,6 +37,15 @@ import {
 } from "../src/etat/droits.ts";
 import { estPictoValide } from "../src/etat/picto.ts";
 import { depuisInstantane } from "../src/etat/tableau.ts";
+import { dateLocaleISO } from "../src/etat/temps.ts";
+import {
+  apercuDe,
+  dateSuivante,
+  finAtteinte,
+  premiereDate,
+  quiDe,
+  recurrencesDemo,
+} from "./recurrence-demo.ts";
 import {
   CLAIRE,
   COMPTE_TABLETTE,
@@ -120,12 +133,17 @@ export class FauxServeur implements Connexion {
   private numero = 0;
   /** P2-b : nombre de messages de test envoyés. */
   private tests = 0;
+  /** P3-a : règles des tâches récurrentes. */
+  private recurrences = new Map<string, Recurrence>();
 
   constructor(
     private readonly profil: ProfilDemo,
     private readonly scenario: ScenarioDemo,
   ) {
     this.tickets = new Map(ticketsDemo().map((t) => [t.id, t]));
+    const { regles, tickets } = recurrencesDemo();
+    for (const r of regles) this.recurrences.set(r.id, r);
+    for (const t of tickets) this.tickets.set(t.id, t);
     if (scenario === "refus") {
       this.refusSuivant = erreur("unauthorized", "Un enfant ne peut déplacer que ses propres tickets.");
     } else if (scenario === "conflit") {
@@ -244,7 +262,264 @@ export class FauxServeur implements Connexion {
       groupes: this.groupes(),
       projets: this.projets,
       tickets: [...this.tickets.values()].filter((t) => !t.archive_le),
+      recurrences: [...this.recurrences.values()],
     };
+  }
+
+  // ------------------------------------------------------------------
+  // P3-a : tâches récurrentes (moteur simplifié de la démonstration)
+
+  private carteGeneree(r: Recurrence, numero: number, iso: string, assignes: string[], groupe: string | null): Ticket {
+    const maintenant = new Date().toISOString();
+    this.numero += 1;
+    return {
+      id: `demo-${Date.now()}-${this.numero}`,
+      titre: r.modele.titre,
+      description: r.modele.description,
+      projet: r.modele.projet,
+      statut: "a_faire",
+      assignes,
+      groupe,
+      priorite: r.modele.priorite,
+      echeance: { date: iso, heure: r.modele.heure },
+      etiquettes: [...r.modele.etiquettes],
+      attente: null,
+      ordre: this.finDeColonne("a_faire", ""),
+      recurrence_id: r.id,
+      occurrence: numero,
+      cree_par: null,
+      cree_le: maintenant,
+      maj_le: maintenant,
+      fait_le: null,
+      version: 1,
+      archive_le: null,
+      pris_par: null,
+      picto: r.modele.picto,
+      nature: r.modele.nature ?? this.natureProjet(r.modele.projet),
+      cree_par_systeme: true,
+    };
+  }
+
+  /** Carte suivante (ou fin) : changements à publier avec le geste. */
+  private suivante(r: Recurrence, base: string): Changement[] {
+    const now = new Date();
+    const numero = r.derniere_occurrence + 1;
+    const ancre = r.derniere_date ?? dateLocaleISO(now);
+    const iso = r.derniere_occurrence === 0 ? premiereDate(r, now) : dateSuivante(r, ancre, base, now);
+    if (!iso || finAtteinte(r, numero, iso)) {
+      const fin = { ...r, active: false, terminee_le: now.toISOString(), version: r.version + 1 };
+      this.recurrences.set(r.id, fin);
+      return [{ collection: "recurrence", action: "modifie", id: r.id, objet: fin }];
+    }
+    const [assignes, groupe, dernier] = quiDe(r, r.dernier_membre);
+    const carte = this.carteGeneree(r, numero, iso, assignes, groupe);
+    this.tickets.set(carte.id, carte);
+    const nouvelle = {
+      ...r,
+      derniere_occurrence: numero,
+      derniere_date: iso,
+      dernier_membre: dernier,
+      version: r.version + 1,
+    };
+    this.recurrences.set(r.id, nouvelle);
+    return [
+      { collection: "ticket", action: "cree", id: carte.id, objet: carte },
+      { collection: "recurrence", action: "modifie", id: r.id, objet: nouvelle },
+    ];
+  }
+
+  /** Dernière carte d'une règle active : la suivante (Fait, ou carte sautée). */
+  private genererSiDerniere(t: Ticket, base: string): Changement[] {
+    const r = t.recurrence_id ? this.recurrences.get(t.recurrence_id) : undefined;
+    if (!r || !r.active || t.occurrence !== r.derniere_occurrence) return [];
+    return this.suivante(r, base);
+  }
+
+  private publierAvec(ticket: Ticket, action: "modifie" | "archive", suite: Changement[]): void {
+    this.publierChangements([{ collection: "ticket", action, id: ticket.id, objet: ticket }, ...suite]);
+    this.canal?.postMessage({ tickets: [ticket], supprimes: [] });
+  }
+
+  private regleCible(m: Record<string, unknown>): Recurrence {
+    const r = this.recurrences.get(String(m.recurrence_id));
+    if (!r) throw erreur("not_found", `recurrence introuvable : ${String(m.recurrence_id)}`);
+    if (m.version !== undefined && m.version !== r.version) {
+      throw erreur("version_conflict", `Cette règle a été modifiée entre-temps (version ${r.version}).`);
+    }
+    return r;
+  }
+
+  private verifierRegle(r: Recurrence): void {
+    if (r.qui.mode !== "premier" && !r.qui.membres.length) {
+      throw erreur("invalid_format", "qui.membres : choisissez au moins un membre", ["qui.membres"]);
+    }
+    if (r.qui.mode === "premier" && !r.modele.groupe) {
+      throw erreur("invalid_format", "modele.groupe : choisissez le groupe qui pourra la prendre", ["modele.groupe"]);
+    }
+    if (!r.modele.titre.trim()) throw erreur("invalid_format", "modele.titre : texte obligatoire", ["modele.titre"]);
+  }
+
+  private lireRegle(m: Record<string, unknown>, base: Recurrence): Recurrence {
+    const vide: Recurrence["fin"] = { type: "jamais", date: null, nombre: null };
+    const lue = m.fin as Partial<Recurrence["fin"]> | null | undefined;
+    const fin: Partial<Recurrence["fin"]> = lue ?? (m.fin === null ? vide : base.fin);
+    return {
+      ...base,
+      regle: (m.regle as string | undefined) ?? base.regle,
+      base: (m.base as Recurrence["base"] | undefined) ?? base.base,
+      debut: (m.debut as string | undefined) ?? base.debut,
+      qui: m.qui ? { mode: (m.qui as Recurrence["qui"]).mode, membres: (m.qui as Recurrence["qui"]).membres ?? [] } : base.qui,
+      fin: { type: fin.type ?? "jamais", date: fin.date ?? null, nombre: fin.nombre ?? null },
+      modele: m.modele ? { ...base.modele, ...(m.modele as Partial<Recurrence["modele"]>) } : base.modele,
+    };
+  }
+
+  private traiterRecurrence(nom: string, m: Record<string, unknown>, acteur: Acteur): unknown {
+    switch (nom) {
+      case "recurrence/creer": {
+        this.numero += 1;
+        const aujourdhui = dateLocaleISO(new Date());
+        const vide: Recurrence = {
+          id: `regle-${Date.now()}-${this.numero}`,
+          regle: "FREQ=DAILY",
+          debut: aujourdhui,
+          base: "dates_fixes",
+          qui: { mode: "tour_de_role", membres: [] },
+          fin: { type: "jamais", date: null, nombre: null },
+          modele: {
+            titre: "",
+            projet: "quotidien",
+            description: "",
+            priorite: "normale",
+            etiquettes: [],
+            groupe: null,
+            heure: null,
+            picto: null,
+            nature: null,
+          },
+          derniere_occurrence: 0,
+          active: true,
+          cree_par: acteur.membreId,
+          cree_le: new Date().toISOString(),
+          maj_le: new Date().toISOString(),
+          version: 1,
+          derniere_date: null,
+          dernier_membre: null,
+          terminee_le: null,
+        };
+        const r = this.lireRegle(m, vide);
+        this.verifierRegle(r);
+        const rattache = m.ticket_id ? this.cible(m) : undefined;
+        const iso = rattache?.echeance?.date ?? premiereDate(r, new Date());
+        if (!iso || finAtteinte(r, 1, iso)) {
+          throw erreur("invalid_format", "fin.date : la fin est avant la première carte", ["fin.date"]);
+        }
+        const [assignes, groupe, dernier] = quiDe(r, null);
+        const regle = { ...r, derniere_occurrence: 1, derniere_date: iso, dernier_membre: dernier };
+        this.recurrences.set(regle.id, regle);
+        const carte = rattache
+          ? this.ecrire(rattache, {
+              recurrence_id: regle.id,
+              occurrence: 1,
+              echeance: rattache.echeance ?? { date: iso, heure: regle.modele.heure },
+            })
+          : { ...this.carteGeneree(regle, 1, iso, assignes, groupe), cree_par: acteur.membreId, cree_par_systeme: false };
+        this.tickets.set(carte.id, carte);
+        this.publierChangements([
+          { collection: "recurrence", action: "cree", id: regle.id, objet: regle },
+          { collection: "ticket", action: rattache ? "modifie" : "cree", id: carte.id, objet: carte },
+        ]);
+        return { recurrence: regle, ticket: carte };
+      }
+      case "recurrence/modifier": {
+        const actuelle = this.regleCible(m);
+        const changeRythme = "regle" in m || "base" in m;
+        let r = this.lireRegle(m, { ...actuelle, version: actuelle.version + 1, maj_le: new Date().toISOString() });
+        if (changeRythme && !("debut" in m)) r = { ...r, debut: actuelle.derniere_date ?? r.debut };
+        this.verifierRegle(r);
+        const changements: Changement[] = [];
+        let carte: Ticket | null = null;
+        const ouverte = [...this.tickets.values()].find(
+          (t) => t.recurrence_id === r.id && t.occurrence === r.derniere_occurrence && !t.archive_le && t.statut !== "fait",
+        );
+        if (m.recalculer_carte_ouverte && ouverte) {
+          const iso = premiereDate({ ...r, debut: dateLocaleISO(new Date()) }, new Date());
+          if (iso) {
+            carte = this.ecrire(ouverte, { echeance: { date: iso, heure: r.modele.heure } });
+            changements.push({ collection: "ticket", action: "modifie", id: carte.id, objet: carte });
+            r = { ...r, debut: iso, derniere_date: iso };
+          }
+        }
+        this.recurrences.set(r.id, r);
+        changements.push({ collection: "recurrence", action: "modifie", id: r.id, objet: r });
+        this.publierChangements(changements);
+        return { recurrence: r, ticket: carte };
+      }
+      case "recurrence/activer": {
+        const actuelle = this.regleCible(m);
+        const active = Boolean(m.active);
+        if (active === actuelle.active) {
+          throw erreur("conflict", active ? "Cette répétition est déjà active." : "Cette répétition est déjà arrêtée.");
+        }
+        let r: Recurrence = { ...actuelle, active, terminee_le: active ? null : actuelle.terminee_le };
+        const ouverte = [...this.tickets.values()].some(
+          (t) => t.recurrence_id === r.id && t.occurrence === r.derniere_occurrence && !t.archive_le && t.statut !== "fait",
+        );
+        if (active && actuelle.terminee_le && !ouverte && finAtteinte(r, r.derniere_occurrence + 1, "9999-12-31")) {
+          throw erreur("conflict", "La fin de cette répétition est atteinte : changez la fin d'abord.");
+        }
+        if (active && !ouverte) {
+          const suite = this.suivante(r, dateLocaleISO(new Date()));
+          this.publierChangements(suite);
+          const cree = suite.find((c) => c.collection === "ticket")?.objet as Ticket | undefined;
+          return { recurrence: this.recurrences.get(r.id), ticket: cree ?? null };
+        }
+        r = { ...r, version: r.version + 1 };
+        this.recurrences.set(r.id, r);
+        this.publierChangements([{ collection: "recurrence", action: "modifie", id: r.id, objet: r }]);
+        return { recurrence: r, ticket: null };
+      }
+      case "recurrence/supprimer": {
+        const r = this.regleCible(m);
+        const changements: Changement[] = [{ collection: "recurrence", action: "supprime", id: r.id, objet: null }];
+        for (const t of [...this.tickets.values()].filter((x) => x.recurrence_id === r.id)) {
+          const detache = this.ecrire(t, { recurrence_id: null, occurrence: null });
+          if (!detache.archive_le) changements.push({ collection: "ticket", action: "modifie", id: t.id, objet: detache });
+        }
+        this.recurrences.delete(r.id);
+        this.publierChangements(changements);
+        return null;
+      }
+      default:
+        throw erreur("unknown_command", `Commande inconnue : ${nom}`);
+    }
+  }
+
+  /** recurrence/apercu : règle enregistrée, ou brouillon (création, édition). */
+  private apercuRecurrence(m: Record<string, unknown>): unknown {
+    const nombre = typeof m.nombre === "number" ? m.nombre : 3;
+    const stockee = m.recurrence_id ? this.recurrences.get(String(m.recurrence_id)) : undefined;
+    if (m.recurrence_id && !stockee) throw erreur("not_found", `recurrence introuvable : ${String(m.recurrence_id)}`);
+    if (!m.regle) {
+      if (!stockee) throw erreur("invalid_format", "Message mal formé : recurrence_id ou brouillon attendu.");
+      return apercuDe(stockee, this.tickets.values(), nombre, false);
+    }
+    const base: Recurrence = stockee ?? {
+      ...([...this.recurrences.values()][0] as Recurrence),
+      id: "apercu",
+      debut: (m.debut as string | undefined) ?? dateLocaleISO(new Date()),
+      derniere_occurrence: 0,
+      derniere_date: null,
+      dernier_membre: null,
+      active: true,
+      terminee_le: null,
+    };
+    const brouillon = this.lireRegle(
+      { ...m, fin: m.fin ?? null, modele: { heure: (m.heure as string | undefined) ?? null, groupe: (m.groupe as string | undefined) ?? null } },
+      base,
+    );
+    this.verifierRegle({ ...brouillon, modele: { ...brouillon.modele, titre: "x" } });
+    return apercuDe(brouillon, stockee ? this.tickets.values() : [], nombre, !stockee);
   }
 
   private publierChangements(changements: Changement[]): void {
@@ -464,9 +739,15 @@ export class FauxServeur implements Connexion {
       return null;
     }
     if (type === "kanban_familial/tableau") return this.instantane();
+    if (type === "kanban_familial/recurrence/apercu") return this.apercuRecurrence(m);
     const acteur = this.acteur(m);
     const nom = type.replace("kanban_familial/", "");
     if (nom.startsWith("ticket/")) return this.traiterTicket(nom, m, acteur);
+    if (nom.startsWith("recurrence/")) {
+      if (acteur.profil === "enfant") throw erreur("unauthorized", "Seul un parent peut gérer une tâche récurrente.");
+      this.exigerParent(acteur);
+      return this.traiterRecurrence(nom, m, acteur);
+    }
     this.exigerParent(acteur);
     return this.traiterGestion(nom, m);
   }
@@ -505,7 +786,9 @@ export class FauxServeur implements Connexion {
           fait_le: statut === "fait" ? (changement ? new Date().toISOString() : t.fait_le) : null,
           nature: t.statut === "idee" && changement ? this.natureProjet(t.projet) : t.nature,
         });
-        this.publier([nouveau]);
+        const suite =
+          t.statut !== "fait" && statut === "fait" ? this.genererSiDerniere(nouveau, dateLocaleISO(new Date())) : [];
+        this.publierAvec(nouveau, "modifie", suite);
         return { ticket: nouveau };
       }
       case "ticket/prendre": {
@@ -527,7 +810,11 @@ export class FauxServeur implements Connexion {
         this.verifierTicket(m);
         this.verifierReferences(m, t);
         const nouveau = this.appliquerModification(t, m);
-        this.publier([nouveau]);
+        const suite =
+          t.statut !== "fait" && nouveau.statut === "fait"
+            ? this.genererSiDerniere(nouveau, dateLocaleISO(new Date()))
+            : [];
+        this.publierAvec(nouveau, "modifie", suite);
         return { ticket: nouveau };
       }
       case "ticket/valider": {
@@ -547,13 +834,18 @@ export class FauxServeur implements Connexion {
         }
         this.exigerParent(acteur);
         const nouveau = this.ecrire(t, { archive_le: new Date().toISOString() });
-        this.publier([nouveau], "archive");
+        // P3-a : la carte ouverte sautée passe à la suivante.
+        const suite =
+          t.statut !== "fait" && !t.archive_le ? this.genererSiDerniere(t, dateLocaleISO(new Date())) : [];
+        this.publierAvec(nouveau, "archive", suite);
         return { ticket: nouveau };
       }
       case "ticket/supprimer": {
         this.exigerParent(acteur);
         this.tickets.delete(t.id);
-        this.publierChangements([{ collection: "ticket", action: "supprime", id: t.id, objet: null }]);
+        const suite =
+          t.statut !== "fait" && !t.archive_le ? this.genererSiDerniere(t, dateLocaleISO(new Date())) : [];
+        this.publierChangements([{ collection: "ticket", action: "supprime", id: t.id, objet: null }, ...suite]);
         return null;
       }
       default:

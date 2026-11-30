@@ -8,6 +8,7 @@ import type {
   Membre,
   Moi,
   Projet,
+  Recurrence,
   Reglages,
   Ticket,
 } from "../../src/api/types.ts";
@@ -131,10 +132,66 @@ export function ticket(champs: Partial<Ticket> = {}): Ticket {
   };
 }
 
+/**
+ * P3-a : règle « Sortir les poubelles », lundi et jeudi à 20 h, à tour de
+ * rôle entre Enfant 1 et Enfant 2 ; carte n° 15 ouverte (Enfant 1).
+ */
+export function regle(champs: Partial<Recurrence> = {}): Recurrence {
+  return {
+    id: "poubelles",
+    regle: "FREQ=WEEKLY;BYDAY=MO,TH",
+    debut: "2026-11-02",
+    base: "dates_fixes",
+    qui: { mode: "tour_de_role", membres: [ENFANT_1, ENFANT_2] },
+    fin: { type: "jamais", date: null, nombre: null },
+    modele: {
+      titre: "Sortir les poubelles",
+      projet: "quotidien",
+      description: "",
+      priorite: "normale",
+      etiquettes: [],
+      groupe: null,
+      heure: "20:00",
+      picto: "🗑️",
+      nature: null,
+    },
+    derniere_occurrence: 15,
+    active: true,
+    cree_par: PARENT_A,
+    cree_le: "2026-11-02T09:00:00+00:00",
+    maj_le: "2026-11-30T09:00:00+00:00",
+    version: 15,
+    derniere_date: "2026-11-30",
+    dernier_membre: ENFANT_1,
+    terminee_le: null,
+    ...champs,
+  };
+}
+
+/** P3-a : la carte n° 15 de la règle (ouverte, pour Enfant 1). */
+export function carteRecurrente(champs: Partial<Ticket> = {}): Ticket {
+  return ticket({
+    id: "carte-15",
+    titre: "Sortir les poubelles",
+    projet: "quotidien",
+    assignes: [ENFANT_1],
+    echeance: { date: "2026-11-30", heure: "20:00" },
+    recurrence_id: "poubelles",
+    occurrence: 15,
+    picto: "🗑️",
+    nature: "coup_de_main",
+    cree_par: null,
+    cree_par_systeme: true,
+    version: 2,
+    ...champs,
+  });
+}
+
 export function instantane(
   options: {
     moi?: Moi;
     tickets?: Ticket[];
+    recurrences?: Recurrence[];
     reglages?: Partial<Reglages>;
     membres?: Membre[];
     groupes?: Groupe[];
@@ -151,5 +208,6 @@ export function instantane(
     groupes: options.groupes ?? groupes(liste),
     projets: options.projets ?? projets(),
     tickets: options.tickets ?? [],
+    recurrences: options.recurrences ?? [],
   };
 }

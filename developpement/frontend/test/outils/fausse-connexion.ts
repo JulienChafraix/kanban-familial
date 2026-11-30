@@ -127,8 +127,14 @@ export class FausseConnexion implements Connexion {
       (m) =>
         String(m.type).startsWith("kanban_familial/") &&
         m.type !== "kanban_familial/tableau" &&
-        m.type !== "kanban_familial/notifications/destinataires",
+        m.type !== "kanban_familial/notifications/destinataires" &&
+        m.type !== "kanban_familial/recurrence/apercu",
     );
+  }
+
+  /** P3-a : lectures recurrence/apercu envoyées. */
+  apercus(): Record<string, unknown>[] {
+    return this.envoyes.filter((m) => m.type === "kanban_familial/recurrence/apercu");
   }
 
   derniere(): CommandeEnAttente | undefined {
