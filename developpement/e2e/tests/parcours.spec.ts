@@ -9,6 +9,7 @@
  * 5. refus d'une action interdite (interface et serveur).
  * L'étape 6 (journal sans erreur de l'intégration) est dans e2e.yml.
  */
+import { appendFileSync } from "node:fs";
 import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import {
   FAMILLE,
@@ -122,14 +123,10 @@ test("2. création des membres et d'un projet dans les Paramètres", async ({ br
   const membres = panneau.locator("kf-param-membres");
   for (const [i, m] of FAMILLE.entries()) {
     const form = membres.locator("form.formulaire-param");
-    // L'instantané qui suit l'enregistrement précédent peut refermer un
-    // formulaire ouvert trop tôt : on le rouvre jusqu'à ce qu'il tienne.
-    await expect(async () => {
-      if (!(await form.isVisible())) {
-        await membres.getByRole("button", { name: "+ Ajouter un membre" }).click();
-      }
-      await expect(form.locator("#kf-membre-prenom")).toBeVisible({ timeout: 2000 });
-    }).toPass({ timeout: 30000 });
+    // Un seul clic : le tour précédent a attendu que son formulaire se
+    // referme (toBeHidden plus bas).
+    await membres.getByRole("button", { name: "+ Ajouter un membre" }).click();
+    await expect(form.locator("#kf-membre-prenom")).toBeVisible();
     await form.locator("#kf-membre-prenom").fill(m.prenom);
     await form.locator(`[role=radio][data-valeur="${m.role}"]`).click();
     await form.locator("button.pastille-couleur").nth(i % 8).click();
@@ -146,6 +143,11 @@ test("2. création des membres et d'un projet dans les Paramètres", async ({ br
     }
     await form.locator("button[type=submit]").click();
     await expect(membres.locator(`.ligne-param[data-membre="${m.id}"]`)).toBeVisible();
+    // La ligne du membre arrive par l'événement, avant la réponse de
+    // membre/creer : le formulaire « nouveau » est alors encore ouvert, et
+    // un clic sur « + Ajouter un membre » le refermait. On attend donc qu'il
+    // se ferme (réponse reçue) avant le membre suivant ; le panneau grise
+    // aussi ce bouton pendant l'envoi.
     await expect(form).toBeHidden();
   }
 
@@ -180,6 +182,13 @@ test("2. création des membres et d'un projet dans les Paramètres", async ({ br
   await attendre("todo.kanban_jardin", () => statut("/api/states/todo.kanban_jardin", lireComptes().longue_duree), (s) => s === 200);
   await page.close();
 });
+
+/** Nombre d'essais du glisser : annotation du test et résumé du job (CI). */
+function noterEssaisGlisser(essais: number): void {
+  test.info().annotations.push({ type: "essais-glisser", description: String(essais) });
+  const resume = process.env.GITHUB_STEP_SUMMARY;
+  if (resume) appendFileSync(resume, `Glisser du parcours : ${essais} essai(s) sur 3 au plus.\n`);
+}
 
 async function glisser(page: Page, carte: Locator, cible: Locator): Promise<void> {
   const depart = await carte.boundingBox();
@@ -228,8 +237,12 @@ test("3. création d'un ticket et déplacement, vu par un second écran", async 
 
   // Vu en CI : un glisser commencé pendant un rendu sélectionne du texte au
   // lieu de prendre la carte. On recommence (trois fois au plus) tant que le
-  // serveur n'a pas reçu le déplacement.
+  // serveur n'a pas reçu le déplacement. Le nombre d'essais est noté
+  // (annotation et résumé du job) pour suivre ce contournement.
   for (let essai = 1; ; essai++) {
+    // La fiche du ticket se referme après l'enregistrement : on mesure les
+    // boîtes une fois qu'elle a disparu.
+    await expect(fiche).toBeHidden();
     await carte.hover();
     await glisser(page, carte, panneau.locator('section.colonne[data-zone=":en_cours"]'));
     try {
@@ -239,9 +252,13 @@ test("3. création d'un ticket et déplacement, vu par un second écran", async 
         (t) => t?.statut === "en_cours",
         8000,
       );
+      noterEssaisGlisser(essai);
       break;
     } catch (erreur) {
-      if (essai >= 3) throw erreur;
+      if (essai >= 3) {
+        noterEssaisGlisser(essai);
+        throw erreur;
+      }
       await page.evaluate(() => window.getSelection()?.removeAllRanges());
     }
   }

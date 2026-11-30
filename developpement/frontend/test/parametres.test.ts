@@ -122,6 +122,27 @@ describe("Paramètres : membres (CA31)", () => {
     });
   });
 
+  it("« + Ajouter un membre » grisé pendant l'envoi : un clic ne referme pas le formulaire (relecture P4)", async () => {
+    const { panneau, racine, connexion } = await parametres();
+    const s = section(racine, "membres");
+    const ajouter = () => bouton(s, "+ Ajouter un membre") as HTMLButtonElement;
+    ajouter().click();
+    await stabiliser(panneau);
+    saisir(s.querySelector("#kf-membre-prenom"), "Enfant 3");
+    (s.querySelector(".formulaire-param button[type=submit]") as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    // La réponse de membre/creer n'est pas encore arrivée.
+    expect(connexion.derniere()?.message.type).toBe("kanban_familial/membre/creer");
+    expect(ajouter().disabled).toBe(true);
+    ajouter().click();
+    await stabiliser(panneau);
+    expect(s.querySelector("#kf-membre-prenom")).not.toBeNull();
+    connexion.resoudre({ membre_id: "enfant_3" });
+    await stabiliser(panneau);
+    expect(s.querySelector(".formulaire-param")).toBeNull();
+    expect(ajouter().disabled).toBe(false);
+  });
+
   it("modification : différence seulement ; enfant sans champ de compte", async () => {
     const { panneau, racine, connexion } = await parametres();
     const s = section(racine, "membres");
