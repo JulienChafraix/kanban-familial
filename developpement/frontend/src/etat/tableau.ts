@@ -91,7 +91,23 @@ function retirerTicket(etat: EtatTableau, id: string, version: number): EtatTabl
   tickets.delete(id);
   const pierresTombales = new Map(etat.pierresTombales);
   pierresTombales.set(id, Math.max(version, pierresTombales.get(id) ?? 0));
-  return { ...etat, tickets, pierresTombales };
+  return { ...etat, tickets, pierresTombales, gains: sansGainsDe(etat.gains, id) };
+}
+
+/**
+ * P3-c : les gains d'un ticket qui quitte l'état (archivé, supprimé) sont
+ * oubliés. Une tablette peut rester connectée des semaines : la table ne
+ * garde que les tickets présents (analyse 3.11).
+ */
+function sansGainsDe(gains: ReadonlyMap<string, number>, ticketId: string): ReadonlyMap<string, number> {
+  const prefixe = `${ticketId}:`;
+  let copie: Map<string, number> | null = null;
+  for (const cle of gains.keys()) {
+    if (!cle.startsWith(prefixe)) continue;
+    copie ??= new Map(gains);
+    copie.delete(cle);
+  }
+  return copie ?? gains;
 }
 
 function remplacerDans<T>(

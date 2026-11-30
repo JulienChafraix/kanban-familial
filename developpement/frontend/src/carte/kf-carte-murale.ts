@@ -15,10 +15,14 @@
  * - « J'ai une idée » et « Mes étoiles » en dialogue plein écran ;
  * - en aperçu de l'éditeur de HA (preview), lecture seule.
  *
- * Points d'extension pour la suite du lot (étape 5 : inactivité, visibilité,
- * version) : `surActivite()`, `delaiEcranPartage()`, `versionAttendue()`,
- * `connectedCallback`/`disconnectedCallback`, et `revenirALaVue()` (la vue de
- * la configuration, l'onglet par défaut, le défilement en haut).
+ * Tablette allumée en permanence (3.9 à 3.13) :
+ * - retour automatique après `retour_auto` minutes sans interaction avec la
+ *   carte (inactivite.ts) : il remplace, sur la carte, les 2 minutes fixes de
+ *   l'écran partagé ; une seule minuterie, et seulement après une interaction ;
+ * - visibilité (visibilite.ts) : cachée, la carte arrête la minuterie de
+ *   « maintenant » et met ses animations en pause (attribut data-cachee) ;
+ * - bandeau « nouvelle version » d'après hass.panels, redessiné quand la
+ *   version annoncée par HA change.
  */
 import type { PropertyDeclarations, PropertyValues } from "lit";
 import { html, nothing } from "lit";
@@ -28,12 +32,14 @@ import { ouvrirDialogue } from "../composants/dialogue.ts";
 import "../composants/kf-entete.ts";
 import "../composants/kf-vue-un-enfant.ts";
 import { definir } from "../definir.ts";
+import type { KfVueEnfants } from "../composants/kf-vue-enfants.ts";
 import type { ChoixModeEnfants } from "../etat/mode-enfants.ts";
 import { enfantsAffiches } from "../etat/mode-enfants.ts";
 import { peutEditer, peutProposerIdee } from "../etat/droits.ts";
 import type { EtatTableau } from "../etat/tableau.ts";
 import type { Bandeau, Vue } from "../etat/vues.ts";
 import { ticketsVisibles, vueDeDepart, vueGlobale } from "../etat/vues.ts";
+import type { Hass } from "../socle/kanban-socle.ts";
 import { KanbanSocle } from "../socle/kanban-socle.ts";
 import { textes } from "../textes.ts";
 import { styles } from "../theme.ts";
@@ -41,11 +47,16 @@ import { stylesCarte } from "../theme-carte.ts";
 import { stylesEnfants } from "../theme-enfants.ts";
 import type { ConfigCarte } from "./config.ts";
 import { choixModeEnfants as choixDeLaConfig, validerConfig } from "./config.ts";
+import { Inactivite } from "./inactivite.ts";
 import { CHEMIN_PANNEAU, cheminModifier, naviguer } from "./navigation.ts";
 import { projetsDeLaCarte, referencesIntrouvables, vueDeLaCarte } from "./vue-carte.ts";
+import { Visibilite } from "./visibilite.ts";
 
 /** Clé du panneau dans hass.panels (bandeau « nouvelle version »). */
 export const CLE_PANNEAU = "kanban-familial";
+
+/** Une minute, en millisecondes (retour_auto est en minutes). */
+export const MINUTE_MS = 60_000;
 
 /** Clés de configuration qui changent la vue affichée. */
 const CLES_VUE = ["vue", "projets", "membres", "groupe", "regroupement"] as const;
@@ -66,10 +77,20 @@ export class KfCarteMurale extends KanbanSocle {
   declare preview: boolean;
   declare _config: ConfigCarte;
 
+  /** Retour automatique (3.10) : exposé pour les tests. */
+  readonly inactivite: Inactivite;
+  /** Visibilité de la carte (3.11) : exposée pour les tests. */
+  readonly visibilite: Visibilite;
+
   constructor() {
     super();
     this.preview = false;
     this._config = validerConfig({});
+    this.inactivite = new Inactivite(this._config.retour_auto * MINUTE_MS, () => this._retourAuto(), {
+      setTimeout: (f, ms) => this.horloge.setTimeout(f, ms),
+      clearTimeout: (p) => this.horloge.clearTimeout(p),
+    });
+    this.visibilite = new Visibilite(this, (visible) => this._surVisibilite(visible));
   }
 
   /** Configuration Lovelace (déjà validée par le mandataire ; revalidée ici). */
@@ -77,8 +98,23 @@ export class KfCarteMurale extends KanbanSocle {
     const config = validerConfig(brute);
     const ancienne = this._config;
     this._config = config;
+    this.inactivite.changerDelai(config.retour_auto * MINUTE_MS);
     const etat = this._etat;
     if (etat && vueChangee(ancienne, config)) this._vue = vueDeLaCarte(config, etat.moi, etat);
+  }
+
+  /**
+   * HA réaffecte hass à chaque changement d'état de la maison : pas de rendu,
+   * sauf si la version annoncée du panneau change (bandeau, 3.13).
+   */
+  override get hass(): Hass | undefined {
+    return super.hass;
+  }
+
+  override set hass(hass: Hass | undefined) {
+    const avant = this.versionAttendue();
+    super.hass = hass;
+    if (this.versionAttendue() !== avant) this.requestUpdate();
   }
 
   get config(): ConfigCarte {
@@ -98,6 +134,16 @@ export class KfCarteMurale extends KanbanSocle {
 
   protected override ecritureAutorisee(): boolean {
     return !this.preview;
+  }
+
+  /** Sur la carte, c'est le retour automatique qui oublie l'enfant choisi (3.10). */
+  protected override delaiEcranPartage(): number | null {
+    return null;
+  }
+
+  /** Une interaction avec la carte repousse le retour automatique (coupé en aperçu). */
+  protected override surActivite(): void {
+    if (!this.preview) this.inactivite.activite();
   }
 
   /** Bandeau « nouvelle version » : la version du panneau tenue à jour par HA (3.13). */
@@ -132,14 +178,65 @@ export class KfCarteMurale extends KanbanSocle {
     return { ...super._contexte(etat), sansCreation: true };
   }
 
+  // ------------------------------------------------------------------
+  // Tablette allumée en permanence
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.visibilite.demarrer();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.visibilite.arreter();
+    this.inactivite.arreter();
+    this.removeAttribute("data-cachee");
+  }
+
   /**
-   * Retour à la vue de la configuration (retour automatique, étape 5) :
-   * vue, onglet du téléphone par défaut, défilement en haut et à gauche.
+   * Cachée (hors de l'écran, page cachée) : plus de minuterie de
+   * « maintenant », animations en pause. Visible de nouveau : « maintenant »
+   * relu, minuterie relancée, retour automatique vérifié (3.11).
+   */
+  private _surVisibilite(visible: boolean): void {
+    if (!visible) {
+      this.setAttribute("data-cachee", "");
+      this._arreterRafraichissement();
+      return;
+    }
+    this.removeAttribute("data-cachee");
+    this._maintenant = new Date();
+    this._demarrerRafraichissement();
+    this.inactivite.verifier();
+  }
+
+  /**
+   * Retour automatique (3.10) : l'enfant choisi est oublié, tout se ferme sans
+   * rien envoyer (glisser, aperçu, attente, confirmation, écrans pleins,
+   * messages, félicitations), puis la carte revient à sa vue et en haut.
+   */
+  private _retourAuto(): void {
+    if (this.preview) return;
+    if (this._ecranPartage.enfantChoisi !== null) this._ecranPartage.oublier();
+    else this._retourSelecteur();
+    this.revenirALaVue();
+  }
+
+  /**
+   * Retour à la vue de la configuration : vue, onglet du téléphone par
+   * défaut, « En pause » repliée, défilement en haut et à gauche.
    */
   revenirALaVue(): void {
     const etat = this._etat;
     if (etat) this._vue = vueDeLaCarte(this._config, etat.moi, etat);
     this._onglet = "en_cours";
+    for (const v of this.renderRoot.querySelectorAll<KfVueEnfants>("kf-vue-enfants")) v._pauseDepliee = false;
+    this._remonter();
+    // Le contenu change au rendu suivant (sélecteur, autre vue) : on remonte encore.
+    void this.updateComplete.then(() => this._remonter());
+  }
+
+  private _remonter(): void {
     for (const el of this.renderRoot.querySelectorAll<HTMLElement>("[data-defile]")) {
       el.scrollTop = 0;
       el.scrollLeft = 0;
@@ -148,6 +245,12 @@ export class KfCarteMurale extends KanbanSocle {
 
   // ------------------------------------------------------------------
   // Rendu
+
+  protected override willUpdate(changes: PropertyValues<this>): void {
+    super.willUpdate(changes);
+    // Aperçu de l'éditeur : pas de retour automatique (CL10).
+    if (changes.has("preview") && this.preview) this.inactivite.arreter();
+  }
 
   protected override updated(changes: PropertyValues<this>): void {
     super.updated(changes);
@@ -286,6 +389,7 @@ export class KfCarteMurale extends KanbanSocle {
                     .ecranPartage=${ecran}
                     .felicitations=${this._felicitations}
                     .statuts=${config.colonnes}
+                    .minutesRetour=${config.retour_auto}
                   ></kf-vue-enfants>`
                 : html`${sansEnfant
                     ? html`<div class="bandeau alerte" role="status">${textes.ecran.aucunEnfant}</div>`

@@ -753,8 +753,9 @@ export const textes = {
       sOccupe: (prenom: string) => `${prenom} s'en occupe`,
       confier: (prenom: string) => `Confier à ${prenom}`,
     },
-    quiEsTuAide: (prenom: string) =>
-      `C'est ${prenom}. On revient à « personne » après 2 minutes sans toucher.`,
+    /** P3-c : le délai suit le retour automatique de la carte (2 minutes dans le panneau). */
+    quiEsTuAide: (prenom: string, minutes = 2) =>
+      `C'est ${prenom}. On revient à « personne » après ${minutes} minute${minutes > 1 ? "s" : ""} sans toucher.`,
     jauge: (n: number, limite: number) =>
       `${n} tâche${n > 1 ? "s" : ""} en cours sur ${limite}`,
     jaugeCourte: (n: number, limite: number) => `${n}/${limite}`,

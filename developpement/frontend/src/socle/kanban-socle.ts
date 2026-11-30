@@ -351,9 +351,7 @@ export abstract class KanbanSocle extends LitElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this._demarrerClient();
-    this._intervalle = setInterval(() => {
-      this._maintenant = new Date();
-    }, RAFRAICHISSEMENT_MS);
+    this._demarrerRafraichissement();
     for (const type of EVENEMENTS_ACTIVITE) {
       this.addEventListener(type, this._surActivite, { passive: true, capture: true });
     }
@@ -375,13 +373,26 @@ export abstract class KanbanSocle extends LitElement {
     this._ecranPartage.arreter();
     this._fermerNotifications();
     this._fermerFelicitations();
-    if (this._intervalle !== null) clearInterval(this._intervalle);
-    this._intervalle = null;
+    this._arreterRafraichissement();
     for (const type of EVENEMENTS_ACTIVITE) {
       this.removeEventListener(type, this._surActivite, { capture: true });
     }
     this._observateurTaille?.disconnect();
     this._observateurTaille = null;
+  }
+
+  /** Minuterie de « maintenant » (minuit, masquage des faits), si elle ne tourne pas déjà. */
+  protected _demarrerRafraichissement(): void {
+    if (this._intervalle !== null) return;
+    this._intervalle = setInterval(() => {
+      this._maintenant = new Date();
+    }, RAFRAICHISSEMENT_MS);
+  }
+
+  /** P3-c : la carte cachée arrête la minuterie de « maintenant ». */
+  protected _arreterRafraichissement(): void {
+    if (this._intervalle !== null) clearInterval(this._intervalle);
+    this._intervalle = null;
   }
 
   protected readonly _surActivite = (): void => {

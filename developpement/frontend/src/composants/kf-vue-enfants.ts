@@ -38,6 +38,7 @@ export class KfVueEnfants extends ElementLeger {
     ecranPartage: { type: Boolean },
     felicitations: { attribute: false },
     statuts: { attribute: false },
+    minutesRetour: { type: Number },
     _pauseDepliee: { state: true },
     _couloirEtroit: { state: true },
   };
@@ -54,6 +55,8 @@ export class KfVueEnfants extends ElementLeger {
   declare felicitations: ReadonlyMap<string, Felicitation>;
   /** P3-c : colonnes affichées (carte murale), dans l'ordre du Kanban. */
   declare statuts: readonly Statut[];
+  /** P3-c : délai du retour à « personne » (aide du sélecteur compact), en minutes. */
+  declare minutesRetour: number;
   declare _pauseDepliee: boolean;
   /** Téléphone d'un parent : couloir affiché. */
   declare _couloirEtroit: string | null;
@@ -66,6 +69,7 @@ export class KfVueEnfants extends ElementLeger {
     this.ecranPartage = false;
     this.felicitations = new Map();
     this.statuts = STATUTS;
+    this.minutesRetour = 2;
     this._pauseDepliee = false;
     this._couloirEtroit = null;
   }
@@ -84,6 +88,7 @@ export class KfVueEnfants extends ElementLeger {
           .compact=${true}
           .etroit=${ctx.etroit}
           .choisi=${this.choisi}
+          .minutesRetour=${this.minutesRetour}
           .surChoisir=${(id: string) => ctx.action({ type: "choisir-enfant", membreId: id })}
         ></kf-qui-es-tu>`
       : nothing;

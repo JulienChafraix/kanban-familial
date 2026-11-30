@@ -21,6 +21,7 @@ export class KfQuiEsTu extends ElementLeger {
     compact: { type: Boolean },
     etroit: { type: Boolean },
     choisi: { attribute: false },
+    minutesRetour: { type: Number },
   };
 
   declare etat: EtatTableau;
@@ -31,6 +32,8 @@ export class KfQuiEsTu extends ElementLeger {
   declare etroit: boolean;
   /** Enfant choisi (variante compacte). */
   declare choisi: string | null;
+  /** P3-c : délai du retour à « personne », en minutes (aide de la variante compacte). */
+  declare minutesRetour: number;
   surChoisir: (membreId: string) => void = () => undefined;
 
   constructor() {
@@ -39,6 +42,7 @@ export class KfQuiEsTu extends ElementLeger {
     this.compact = false;
     this.etroit = false;
     this.choisi = null;
+    this.minutesRetour = 2;
   }
 
   private _compact() {
@@ -63,7 +67,7 @@ export class KfQuiEsTu extends ElementLeger {
           </button>`,
         )}
         ${choisi && !this.etroit
-          ? html`<span class="aide-qui">${textes.enfants.quiEsTuAide(choisi.prenom)}</span>`
+          ? html`<span class="aide-qui">${textes.enfants.quiEsTuAide(choisi.prenom, this.minutesRetour)}</span>`
           : nothing}
       </div>
     </section>`;
