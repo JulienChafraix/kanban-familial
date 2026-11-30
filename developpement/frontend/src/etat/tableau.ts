@@ -86,12 +86,45 @@ export function appliquerTicket(etat: EtatTableau, ticket: Ticket): EtatTableau 
   return { ...etat, tickets };
 }
 
+/**
+ * P3-c : pierres tombales gardées au plus entre deux instantanés. Une
+ * tablette peut rester abonnée des semaines sans reconnexion : on oublie
+ * les plus anciennes. Une pierre ne sert qu'à écarter un résultat ou un
+ * événement en retard de quelques secondes ; il faudrait 256 autres
+ * retraits entre-temps pour qu'un ticket retiré revienne (relecture P3-c,
+ * tour 1).
+ */
+export const PIERRES_TOMBALES_MAX = 256;
+
 function retirerTicket(etat: EtatTableau, id: string, version: number): EtatTableau {
   const tickets = new Map(etat.tickets);
   tickets.delete(id);
   const pierresTombales = new Map(etat.pierresTombales);
-  pierresTombales.set(id, Math.max(version, pierresTombales.get(id) ?? 0));
-  return { ...etat, tickets, pierresTombales };
+  const tombe = Math.max(version, pierresTombales.get(id) ?? 0);
+  // La plus récente en dernier (ordre d'insertion des Map) : on purge par le début.
+  pierresTombales.delete(id);
+  pierresTombales.set(id, tombe);
+  for (const ancienne of pierresTombales.keys()) {
+    if (pierresTombales.size <= PIERRES_TOMBALES_MAX) break;
+    pierresTombales.delete(ancienne);
+  }
+  return { ...etat, tickets, pierresTombales, gains: sansGainsDe(etat.gains, id) };
+}
+
+/**
+ * P3-c : les gains d'un ticket qui quitte l'état (archivé, supprimé) sont
+ * oubliés. Une tablette peut rester connectée des semaines : la table ne
+ * garde que les tickets présents (analyse 3.11).
+ */
+function sansGainsDe(gains: ReadonlyMap<string, number>, ticketId: string): ReadonlyMap<string, number> {
+  const prefixe = `${ticketId}:`;
+  let copie: Map<string, number> | null = null;
+  for (const cle of gains.keys()) {
+    if (!cle.startsWith(prefixe)) continue;
+    copie ??= new Map(gains);
+    copie.delete(cle);
+  }
+  return copie ?? gains;
 }
 
 function remplacerDans<T>(

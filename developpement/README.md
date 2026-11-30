@@ -182,7 +182,96 @@ automation:
 
 **Non vérifié sans instance de HA** (carte l06) : le mode enfants sur la vraie tablette de 10 pouces (cibles, lisibilité, performance) et dans l'app Companion, la notification « Envie à valider » et « (+1 étoile) » sur un vrai téléphone, le capteur `etoiles_semaine` dans un tableau de bord réel.
 
-**Ne pas réserver le panneau aux administrateurs.** Depuis peu, un administrateur peut changer « réservé aux administrateurs » d'un panneau dans l'interface de HA. Pour le Kanban, cela le ferait disparaître de la tablette et des parents non administrateurs.
+**Lot P3-c** (version 0.9.0, stockage 1.7 et API inchangés) : la carte Lovelace `custom:kanban-familial-card`, pour la tablette murale et les tableaux de bord. Voir `analyses/P3-c.md`.
+
+| Fichier | Rôle |
+|---|---|
+| `panneau.py` | `async_enregistrer_carte` : au démarrage, ajoute une seule URL aux modules du frontend (`frontend.add_extra_js_url`) : `/kanban_familial_static/kanban-familial-carte.js?v=<empreinte du chargeur>&b=<empreinte du bundle>`. Sans l'intégration `frontend` (tests) ou sans l'un des deux fichiers : un message au journal, le panneau et l'API restent utilisables |
+| `frontend/kanban-familial-carte.js` | Le chargeur (6 Ko, sans Lit), chargé sur chaque page de HA : il déclare la carte au sélecteur de cartes, valide sa configuration tout de suite, et n'importe le bundle qu'à l'affichage d'une carte ou de son éditeur |
+| `frontend/kanban-familial-panel.js` | Le bundle unique : le panneau, la carte (`kf-carte-murale`) et son éditeur visuel (`kanban-familial-card-editor`). La carte et le panneau l'importent à la même URL : il n'est téléchargé et évalué qu'une fois |
+| `frontend/` (sources) | Socle commun du panneau et de la carte, carte, disposition « un enfant à la fois », éditeur, retour automatique, visibilité. Voir `frontend/README.md` |
+
+La carte n'a besoin d'aucune ressource Lovelace : l'intégration la charge toute seule. Elle se configure dans l'éditeur visuel (en français) ou en YAML. Ses options :
+
+| Clé | Valeurs | Défaut | Rôle |
+|---|---|---|---|
+| `titre` | texte de 0 à 60 caractères ; `""` : pas de titre | `Kanban` | Titre de l'en-tête de la carte |
+| `vue` | `depart`, `globale`, `projet`, `personne` | `depart` | Vue de départ. `depart` : celle du panneau (« Mes tâches » d'un membre lié, le groupe Enfants sur l'écran partagé, la vue globale sinon) |
+| `projets` | liste d'identifiants de projet (1 à 50) | tous | Filtre de projets, dans toutes les vues ; en vue `projet`, les onglets proposés, le premier ouvert |
+| `membres` | liste d'identifiants de membre (1 à 50) | aucun | Vue `personne` : les couloirs |
+| `groupe` | un identifiant de groupe | aucun | Vue `personne` : le groupe (prime sur `membres`) |
+| `regroupement` | `aucun`, `projet`, `personne` | `aucun` | Vue `globale` : couloirs |
+| `colonnes` | liste parmi `idee`, `a_faire`, `en_cours`, `en_attente`, `fait` | les cinq | Colonnes affichées, toujours dans l'ordre du Kanban |
+| `mode_enfants` | `auto`, `oui`, `non` | `auto` | Mode enfants : `auto` l'allume sur l'écran partagé et pour la vue des enfants. La carte n'a pas d'interrupteur : sa configuration en tient lieu |
+| `disposition_enfants` | `un_enfant`, `couloirs` | `un_enfant` (à confirmer, Q1) | Quand un enfant agit : « un enfant à la fois » (maquette Tablette) ou le tableau des enfants en couloirs. Un parent voit toujours les couloirs |
+| `taille` | `confortable`, `compacte` | `confortable` | Densité ; les cibles du mode enfants gardent 48 × 48 px |
+| `retour_auto` | entier, de 1 à 30 minutes | `2` | Sans qu'on touche la carte pendant ce délai, elle revient à sa vue et, sur l'écran partagé, à « Qui es-tu ? ». Sur la carte, il remplace les 2 minutes de l'écran partagé |
+| `vue_enregistree` | texte de 1 à 40 caractères | aucun | Indicatif : le nom de la vue enregistrée dont l'éditeur a recopié les réglages (une copie : changer la vue ensuite ne change pas la carte) |
+
+Les clés gérées par HA (`type`, `grid_options`, `layout_options`, `view_layout`, `visibility`) sont acceptées ; une clé inconnue est ignorée, avec un avertissement dans la console et dans l'éditeur. Une valeur invalide affiche une erreur en français à la place de la carte. Les identifiants sont ceux du Kanban (`maison`, `quotidien`, `enfants`…), stables quand on renomme. La carte se configure aussi dans l'éditeur visuel.
+
+```yaml
+# Tablette murale (compte de l'écran partagé) : le tableau des enfants,
+# un enfant à la fois, retour à « Qui es-tu ? » après 2 minutes sans contact.
+type: custom:kanban-familial-card
+titre: Nos tâches
+vue: depart
+mode_enfants: auto
+disposition_enfants: un_enfant
+retour_auto: 2
+grid_options:
+  columns: 12
+  rows: 11
+```
+
+```yaml
+# Tableau de bord d'un parent : la maison et le quotidien, rangés par projet,
+# sans les colonnes Idées et En attente, en taille compacte.
+type: custom:kanban-familial-card
+titre: Maison
+vue: globale
+projets: [maison, quotidien]
+regroupement: projet
+colonnes: [a_faire, en_cours, fait]
+mode_enfants: non
+taille: compacte
+```
+
+```yaml
+# Une vue « sections » pour la tablette : le Kanban sur deux colonnes,
+# la météo et l'agenda des échéances à côté. (max_columns et column_span se
+# règlent aussi dans l'interface : « nombre de sections en largeur », « largeur
+# de la section » ; à vérifier sur l'instance de test, l06.)
+views:
+  - title: Tablette
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        column_span: 2
+        cards:
+          - type: custom:kanban-familial-card
+            titre: Nos tâches
+      - type: grid
+        cards:
+          - type: weather-forecast
+            entity: weather.maison
+          - type: calendar
+            entities:
+              - calendar.kanban_echeances
+```
+
+Les tableaux de bord « sections » sont recommandés : la carte y prend la taille conseillée (12 colonnes, 10 rangées en confortable, 8 en compacte, réglable) et défile à l'intérieur. En disposition « masonry », elle prend la hauteur de son contenu.
+
+Gestes et droits : les mêmes que dans le panneau (glisser au doigt, « C'est moi », gros boutons du mode enfants), vérifiés par le serveur ; la configuration ne donne aucun droit. Toucher une carte ouvre l'aperçu ; un parent y trouve « Modifier dans le Kanban », qui ouvre la fiche dans le panneau (`/kanban-familial/ticket/<id>/modifier`), et « Ouvrir le Kanban » dans l'en-tête. Pas de création depuis la carte, sauf « J'ai une idée » d'un enfant en mode enfants. Dans l'aperçu de l'éditeur de HA, la carte est en lecture seule. Après une mise à jour de l'intégration, une tablette restée allumée affiche le bandeau « Une nouvelle version du Kanban est disponible » (si HA fournit `hass.panels` à la carte).
+
+**Mode sans échec de HA** : aucun module n'est chargé ; HA affiche son erreur « élément inconnu » à la place de la carte. Le panneau, lui, reste disponible.
+
+**Comportement à confirmer** (question Q1 de l'analyse, repli appliqué) : sur la tablette, quand un enfant a touché sa tête, la carte montre « un enfant à la fois » ; `disposition_enfants: couloirs` remet le tableau des enfants du panneau.
+
+**Non vérifié sans instance de HA** (carte l06) : le chargement par `add_extra_js_url` dans un vrai frontend (sélecteur de cartes, éditeur visuel, aperçu, redimensionnement dans la grille), `hass.panels` et le bandeau après une vraie mise à jour, la carte sur la vraie tablette de 10 pouces (lisibilité, glisser au doigt dans un tableau de bord qui défile, performance) et dans l'app Companion, la mémoire sur plusieurs jours, la coupure de la connexion après 5 minutes d'écran caché puis la reconnexion, les clés `max_columns` et `column_span` de l'exemple.
+
+**Ne pas réserver le panneau aux administrateurs.** Depuis peu, un administrateur peut changer « réservé aux administrateurs » d'un panneau dans l'interface de HA. Pour le Kanban, cela le ferait disparaître de la tablette et des parents non administrateurs. La carte, elle, fonctionnerait toujours, mais son lien « Ouvrir le Kanban » mènerait à une page vide pour un parent non administrateur.
 
 ## Lancer les tests
 

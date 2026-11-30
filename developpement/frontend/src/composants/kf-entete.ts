@@ -50,6 +50,10 @@ const ICONE_ROUE = html`<svg width="20" height="20" viewBox="0 0 24 24" aria-hid
   <path d="M19.4 13.5l1.6 1.2-2 3.4-1.9-.7a7.6 7.6 0 0 1-2 1.2L14.8 21h-3.6l-.3-2.4a7.6 7.6 0 0 1-2-1.2l-1.9.7-2-3.4 1.6-1.2a7.7 7.7 0 0 1 0-2.4L3 9.9l2-3.4 1.9.7a7.6 7.6 0 0 1 2-1.2L9.2 3h3.6l.3 2.4a7.6 7.6 0 0 1 2 1.2l1.9-.7 2 3.4-1.6 1.2a7.7 7.7 0 0 1 0 2.4z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"></path>
 </svg>`;
 
+const ICONE_OUVRIR = html`<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+  <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"></path>
+</svg>`;
+
 /** Choix de la liste déroulante des vues (téléphone). */
 export type ChoixVue = TypeVue | "mes-taches" | `enr:${string}`;
 
@@ -71,6 +75,9 @@ export class KfEntete extends ElementLeger {
     interrupteur: { attribute: false },
     aValider: { type: Number },
     retourAuto: { type: Boolean },
+    titre: { attribute: false },
+    lienPanneau: { type: Boolean },
+    menuHA: { type: Boolean },
     _maintien: { state: true },
   };
 
@@ -98,6 +105,15 @@ export class KfEntete extends ElementLeger {
   declare aValider: number;
   /** P3-b : lien « Revenir à l'automatique » (parent dont le choix est mémorisé). */
   declare retourAuto: boolean;
+  /**
+   * P3-c : titre de la carte murale ('' : pas de titre) ; null : le titre
+   * du panneau (« Kanban familial », ou celui du tableau des enfants).
+   */
+  declare titre: string | null;
+  /** P3-c : bouton « Ouvrir le Kanban » (carte murale, parents). */
+  declare lienPanneau: boolean;
+  /** Bouton du menu de HA sur téléphone (le panneau ; pas la carte). */
+  declare menuHA: boolean;
   /** P3-b : appui maintenu en cours (anneau de progression). */
   declare _maintien: boolean;
   /** Minuterie de l'appui maintenu (injectable pour les tests). */
@@ -125,6 +141,8 @@ export class KfEntete extends ElementLeger {
   surRecherche: (texte: string) => void = () => undefined;
   surMenuVues: () => void = () => undefined;
   surPasMoi: () => void = () => undefined;
+  /** P3-c : ouvre le panneau (navigation de HA). */
+  surLienPanneau: () => void = () => undefined;
 
   constructor() {
     super();
@@ -143,6 +161,9 @@ export class KfEntete extends ElementLeger {
     this.interrupteur = null;
     this.aValider = 0;
     this.retourAuto = false;
+    this.titre = null;
+    this.lienPanneau = false;
+    this.menuHA = true;
     this._maintien = false;
   }
 
@@ -252,9 +273,30 @@ export class KfEntete extends ElementLeger {
     </button>`;
   }
 
+  /** P3-c : « Ouvrir le Kanban » (lien vers le panneau, parents de la carte murale). */
+  private _lienPanneau() {
+    if (!this.lienPanneau) return nothing;
+    return html`<a
+      class="bouton lien-panneau"
+      href="/kanban-familial"
+      @click=${(e: MouseEvent) => {
+        e.preventDefault();
+        this.surLienPanneau();
+      }}
+      ><span class="icone-lien" aria-hidden="true">${ICONE_OUVRIR}</span
+      ><span class="libelle-court">${textes.carteMurale.ouvrirKanban}</span></a
+    >`;
+  }
+
+  /** Titre : celui de la carte murale s'il est donné (vide : aucun). */
+  private _titre(defaut: string) {
+    const titre = this.titre ?? defaut;
+    return titre ? html`<h1>${titre}</h1>` : nothing;
+  }
+
   private _boutonsP1d() {
     const actif = this.ctx?.actif ?? false;
-    return html`${this._interrupteur()}${this.retourAuto
+    return html`${this._lienPanneau()}${this._interrupteur()}${this.retourAuto
       ? html`<button
           type="button"
           class="bouton petit retour-auto"
@@ -382,10 +424,12 @@ export class KfEntete extends ElementLeger {
     const acteur = this.ctx?.acteur;
     const membre = acteur?.membreId ? this.ctx?.etat.membres.get(acteur.membreId) : undefined;
     return html`<header class="entete">
-      <button type="button" class="bouton-icone" aria-label=${textes.mobile.menu} @click=${this._menuHA}>
-        ${ICONE_MENU}
-      </button>
-      <h1>${textes.titre}</h1>
+      ${this.menuHA
+        ? html`<button type="button" class="bouton-icone" aria-label=${textes.mobile.menu} @click=${this._menuHA}>
+            ${ICONE_MENU}
+          </button>`
+        : nothing}
+      ${this._titre(textes.titre)}
       ${this._indicateur()}
       ${membre && !this.enfant ? html`<kf-avatar .membre=${membre} .taille=${36}></kf-avatar>` : nothing}
       ${this.vue && !(this.ecran && !this.enfant) ? this._listeVues() : nothing}
@@ -412,12 +456,12 @@ export class KfEntete extends ElementLeger {
           : this._onglets()
         : nothing;
     return html`<header class="entete entete-enfants">
-      ${this.etroit
+      ${this.etroit && this.menuHA
         ? html`<button type="button" class="bouton-icone" aria-label=${textes.mobile.menu} @click=${this._menuHA}>
             ${ICONE_MENU}
           </button>`
         : nothing}
-      <h1>${textes.enfants.titre}</h1>
+      ${this._titre(textes.enfants.titre)}
       ${vues} ${this._indicateur()}
       <span class="espace"></span>
       ${this._boutonsP1d()} ${this._qui()}
@@ -430,7 +474,7 @@ export class KfEntete extends ElementLeger {
     const vue = this.vue;
     const avecOnglets = vue && !(this.ecran && !this.enfant);
     return html`<header class="entete">
-      <h1>${textes.titre}</h1>
+      ${this._titre(textes.titre)}
       ${avecOnglets ? this._onglets() : nothing}
       ${this._indicateur()}
       <span class="espace"></span>

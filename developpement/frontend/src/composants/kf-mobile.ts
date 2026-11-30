@@ -41,21 +41,40 @@ export class KfMobile extends ElementLeger {
     ctx: { attribute: false },
     vue: { attribute: false },
     visibles: { attribute: false },
+    aPrendre: { attribute: false },
     tickets: { attribute: false },
     onglet: { type: String },
+    statuts: { attribute: false },
+    projetsProposes: { attribute: false },
+    avecAValider: { attribute: false },
   };
 
   declare ctx: Contexte;
   declare vue: Vue;
   declare visibles: Ticket[];
+  /**
+   * P3-c : tickets des projets de l'hôte (la carte : les siens), pour les blocs
+   * « À prendre » et la mention de « Mes tâches » ; null : les visibles.
+   */
+  declare aPrendre: Ticket[] | null;
   declare tickets: Ticket[];
   declare onglet: Statut;
+  /** P3-c : colonnes affichées (carte murale), dans l'ordre du Kanban. */
+  declare statuts: readonly Statut[];
+  /** P3-c : projets proposés en onglets (null : tous les projets actifs). */
+  declare projetsProposes: readonly string[] | null;
+  /** P3-c : bloc « À valider » de « Mes tâches » d'un parent (le panneau ; pas la carte). */
+  declare avecAValider: boolean;
 
   constructor() {
     super();
     this.visibles = [];
+    this.aPrendre = null;
     this.tickets = [];
     this.onglet = "en_cours";
+    this.statuts = STATUTS;
+    this.projetsProposes = null;
+    this.avecAValider = true;
   }
 
   private _boutonRapide(t: Ticket) {
@@ -94,6 +113,7 @@ export class KfMobile extends ElementLeger {
   /** « + » flottant (P1-d) : un ticket dans l'onglet courant, ou une idée. */
   private _flottant(onglet: Statut) {
     const { ctx } = this;
+    if (ctx.sansCreation) return nothing;
     const permis = statutsCreation(ctx.acteur, ctx.etat, STATUTS);
     if (!permis.length) return nothing;
     const statut = permis.includes(onglet) ? onglet : permis[0];
@@ -115,7 +135,8 @@ export class KfMobile extends ElementLeger {
     const { ctx, vue } = this;
     const { etat, acteur, glisse } = ctx;
     const mesTaches = estMesTaches(vue, acteur);
-    const onglets = ongletsMobile(mesTaches);
+    const proposes = ongletsMobile(mesTaches).filter((s) => this.statuts.includes(s));
+    const onglets = proposes.length ? proposes : [...this.statuts];
     const onglet = onglets.includes(this.onglet) ? this.onglet : onglets[0];
     const colonnes = parStatut(this.tickets);
     const liste = colonnes[onglet];
@@ -129,10 +150,12 @@ export class KfMobile extends ElementLeger {
     }
     const idees = this.visibles.filter((t) => t.statut === "idee");
     const projetId = vue.projets?.[0] ?? null;
-    return html`${vue.type === "personne" && !mesTaches ? selecteurAfficher(ctx, vue) : nothing}
+    return html`${vue.type === "personne" && !mesTaches ? selecteurAfficher(ctx, vue, this.projetsProposes) : nothing}
       ${vue.type === "projet"
         ? html`<div class="onglets-projets" role="tablist" aria-label=${textes.projet.onglets}>
-            ${projetsActifs(etat).map(
+            ${projetsActifs(etat)
+              .filter((p) => !this.projetsProposes || this.projetsProposes.includes(p.id))
+              .map(
               (p) => html`<button
                 type="button"
                 role="tab"
@@ -145,18 +168,23 @@ export class KfMobile extends ElementLeger {
             )}
           </div>`
         : nothing}
-      ${mesTaches && acteur.profil === "parent"
+      ${mesTaches && acteur.profil === "parent" && this.avecAValider
         ? html`<kf-a-valider .ctx=${ctx} .idees=${idees}></kf-a-valider>`
         : nothing}
       ${vue.type === "personne"
-        ? blocsAPrendre(etat, vue, this.visibles).map(
+        ? blocsAPrendre(
+            etat,
+            vue,
+            // « À prendre » suit aussi les colonnes affichées (la carte ; toutes pour le panneau).
+            (this.aPrendre ?? this.visibles).filter((t) => this.statuts.includes(t.statut)),
+          ).map(
             (b) => html`<kf-a-prendre .ctx=${ctx} .groupe=${b.groupe} .tickets=${b.tickets}></kf-a-prendre>`,
           )
         : nothing}
       ${mesTaches && acteur.membreId
         ? html`<div class="titre-mes-taches">
             <h2>${textes.vues.mesTaches}</h2>
-            <span class="mention">${resumeMembre(this.visibles, acteur.membreId)}</span>
+            <span class="mention">${resumeMembre(this.aPrendre ?? this.visibles, acteur.membreId, this.statuts)}</span>
           </div>`
         : nothing}
       <div class="onglets-colonnes" role="tablist" aria-label=${textes.mobile.colonnes}>

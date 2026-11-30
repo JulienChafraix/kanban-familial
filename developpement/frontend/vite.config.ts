@@ -35,6 +35,12 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     open: false,
+    fs: {
+      // Le dossier frontend/, plus l'intégration : des tests lisent ses
+      // fichiers en texte (const.py?raw). Sans cette entrée, Vite refuse le
+      // fichier dès que son contenu n'est plus dans son cache (P3-c).
+      allow: [".", "../custom_components/kanban_familial"],
+    },
   },
   test: {
     environment: "jsdom",

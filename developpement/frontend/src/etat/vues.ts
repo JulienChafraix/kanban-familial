@@ -349,17 +349,30 @@ export function badgeEnCours(etat: EtatTableau, membreId: string): BadgeEnCours 
   return { n, limite, atteint: n >= limite };
 }
 
-/** « 2 en cours · 1 à faire · 1 en attente » pour un membre. */
-export function resumeMembre(tickets: readonly Ticket[], membreId: string): string {
+const STATUTS_RESUME = ["en_cours", "a_faire", "en_attente"] as const;
+
+/**
+ * « 2 en cours · 1 à faire · 1 en attente » pour un membre. P3-c : seules les
+ * colonnes `statuts` affichées comptent (la carte) ; toutes par défaut.
+ */
+export function resumeMembre(
+  tickets: readonly Ticket[],
+  membreId: string,
+  statuts: readonly Statut[] = STATUTS,
+): string {
   const siens = tickets.filter((t) => t.assignes.includes(membreId));
-  const n = (s: Statut) => siens.filter((t) => t.statut === s).length;
-  return textes.personne.resume(n("en_cours"), n("a_faire"), n("en_attente"));
+  return STATUTS_RESUME.filter((s) => statuts.includes(s))
+    .map((s) => textes.personne.resumePartie[s](siens.filter((t) => t.statut === s).length))
+    .join(" · ");
 }
 
-/** Tâches d'un enfant pour « Qui es-tu ? » : à faire et en cours, assignées. */
-export function nombreTaches(etat: EtatTableau, membreId: string): number {
+/**
+ * Tâches d'un enfant pour « Qui es-tu ? » : à faire et en cours, assignées.
+ * `tickets` : ceux à compter (la carte : ses projets, P3-c) ; tous ceux de l'état par défaut.
+ */
+export function nombreTaches(etat: EtatTableau, membreId: string, tickets: Iterable<Ticket> = etat.tickets.values()): number {
   let n = 0;
-  for (const t of etat.tickets.values()) {
+  for (const t of tickets) {
     if ((t.statut === "a_faire" || t.statut === "en_cours") && t.assignes.includes(membreId)) {
       n += 1;
     }

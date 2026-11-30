@@ -1,8 +1,8 @@
-# frontend/ : le panneau « Kanban »
+# frontend/ : le panneau « Kanban » et la carte Lovelace
 
-Le panneau de la barre latérale de Home Assistant, en TypeScript et Lit 3 (lot P1-c, voir `../analyses/P1-c.md`). Le lot P1-d y ajoute la fiche ticket, le picto et la nature des tickets, et l'écran Paramètres (voir `../analyses/P1-d.md`). Le lot P2-a y ajoute l'archivage des membres et des groupes (bouton « Archiver », carte « Archivés », archivés retirés de tous les choix) et l'entité `todo.kanban_…` de chaque projet dans les Paramètres (voir `../analyses/P2-a.md`). Le lot P2-b y ajoute la carte « Notifications aux parents » des Paramètres, l'ouverture d'un ticket par le lien d'une notification (`/kanban-familial/ticket/<id>`), la mise en évidence d'une relance échue et la mention « Créé par une automatisation » (voir `../analyses/P2-b.md`). Le lot P3-a y ajoute les tâches récurrentes : la section « Répéter » de la fiche (fréquence, base, jours, qui et ordre de la rotation, fin, résumé en clair et 3 prochaines dates lues au serveur), la fiche d'une carte récurrente (bloc « Cette carte », arrêter et reprendre la répétition), le picto « Ticket récurrent » sur la carte, la ligne « carte n° N · Prochaine » de l'aperçu et la carte « Tâches récurrentes » des Paramètres (voir `../analyses/P3-a.md`). Le lot P3-b y ajoute le mode enfants (tableau des enfants : couloirs, gros boutons, « Qui veut s'en occuper ? » et « C'est moi » par avatar, limite d'en-cours, félicitation, sélecteur « Qui es-tu ? » habillé ; allumé ou éteint par écran), les étoiles (tirelire, « Mes étoiles », envies), « J'ai une idée » par pictos, l'écran « Idées à valider » des parents, les avatars kawaii et, dans les Paramètres, les options des étoiles et la carte « Tirelires » (voir `../analyses/P3-b.md`). L'origine et la licence des illustrations sont dans `CREDITS.md`.
+Le panneau de la barre latérale de Home Assistant, en TypeScript et Lit 3 (lot P1-c, voir `../analyses/P1-c.md`). Le lot P1-d y ajoute la fiche ticket, le picto et la nature des tickets, et l'écran Paramètres (voir `../analyses/P1-d.md`). Le lot P2-a y ajoute l'archivage des membres et des groupes (bouton « Archiver », carte « Archivés », archivés retirés de tous les choix) et l'entité `todo.kanban_…` de chaque projet dans les Paramètres (voir `../analyses/P2-a.md`). Le lot P2-b y ajoute la carte « Notifications aux parents » des Paramètres, l'ouverture d'un ticket par le lien d'une notification (`/kanban-familial/ticket/<id>`), la mise en évidence d'une relance échue et la mention « Créé par une automatisation » (voir `../analyses/P2-b.md`). Le lot P3-a y ajoute les tâches récurrentes : la section « Répéter » de la fiche (fréquence, base, jours, qui et ordre de la rotation, fin, résumé en clair et 3 prochaines dates lues au serveur), la fiche d'une carte récurrente (bloc « Cette carte », arrêter et reprendre la répétition), le picto « Ticket récurrent » sur la carte, la ligne « carte n° N · Prochaine » de l'aperçu et la carte « Tâches récurrentes » des Paramètres (voir `../analyses/P3-a.md`). Le lot P3-b y ajoute le mode enfants (tableau des enfants : couloirs, gros boutons, « Qui veut s'en occuper ? » et « C'est moi » par avatar, limite d'en-cours, félicitation, sélecteur « Qui es-tu ? » habillé ; allumé ou éteint par écran), les étoiles (tirelire, « Mes étoiles », envies), « J'ai une idée » par pictos, l'écran « Idées à valider » des parents, les avatars kawaii et, dans les Paramètres, les options des étoiles et la carte « Tirelires » (voir `../analyses/P3-b.md`). Le lot P3-c y ajoute la carte Lovelace `custom:kanban-familial-card` pour la tablette murale : un socle commun au panneau et à la carte, la carte et sa disposition « un enfant à la fois » (maquette Tablette), son éditeur visuel en français, le retour automatique réglable, la pause quand la carte est cachée, et un petit chargeur (voir `../analyses/P3-c.md`). L'origine et la licence des illustrations sont dans `CREDITS.md`.
 
-Le bundle construit, un module ES unique, est **commité** dans `../custom_components/kanban_familial/frontend/kanban-familial-panel.js` : l'intégration s'installe telle quelle. La CI vérifie qu'il est identique à celui qu'elle construit (job `frontend`).
+Le bundle construit, un module ES unique, est **commité** dans `../custom_components/kanban_familial/frontend/kanban-familial-panel.js` : l'intégration s'installe telle quelle. Depuis P3-c, il contient aussi la carte (`kf-carte-murale`) et son éditeur (`kanban-familial-card-editor`). Une seconde passe (`vite.chargeur.config.ts`) construit le chargeur `kanban-familial-carte.js` (moins de 10 Ko, sans Lit), que l'intégration ajoute à chaque page de HA : il déclare `kanban-familial-card`, valide la configuration et n'importe le bundle, à la même URL que le panneau, qu'à l'affichage d'une carte ou de son éditeur. La CI vérifie que les deux fichiers sont identiques à ceux qu'elle construit (job `frontend`).
 
 ## Prérequis
 
@@ -20,9 +20,9 @@ npm ci
 | `npm run lint` | ESLint (TypeScript et règles Lit ; `innerHTML` et `unsafeHTML` interdits) |
 | `npm run typecheck` | `tsc --noEmit` (mode strict, sans décorateurs) |
 | `npm test` | Vitest dans jsdom (`test/*.test.ts`) |
-| `npm run build` | Construit le bundle dans `../custom_components/kanban_familial/frontend/`. **À committer** après toute modification de `src/`. |
+| `npm run build` | Construit le bundle et le chargeur de la carte dans `../custom_components/kanban_familial/frontend/`. **À committer** après toute modification de `src/`. |
 | `npm run build:dev` | Bundle de débogage avec source map, dans `dist/` (hors dépôt) |
-| `npm run demo` | Page de démonstration sur http://localhost:5173/demo/ |
+| `npm run demo` | Page de démonstration sur http://localhost:5173/demo/ ; P3-c : tableau de bord sur http://localhost:5173/demo/tableau-de-bord.html |
 
 Après `npm run build`, relancer les tests Python : l'empreinte du bundle sert de paramètre `v` dans l'URL du panneau.
 
@@ -31,7 +31,7 @@ Après `npm run build`, relancer les tests Python : l'empreinte du bundle sert d
 Le même bundle doit sortir sous Windows et sous Linux : sources en LF (`.gitattributes`, `.editorconfig`), versions exactes, Node 26, pas de source map, pas de date ni de chemin absolu. Pour vérifier en local, construire deux fois et comparer :
 
 ```sh
-npm run build && sha256sum ../custom_components/kanban_familial/frontend/kanban-familial-panel.js
+npm run build && sha256sum ../custom_components/kanban_familial/frontend/kanban-familial-*.js
 ```
 
 En cas d'écart en CI, le job `frontend` dépose le bundle construit en artefact (`bundle-construit`).
@@ -48,7 +48,7 @@ Paramètres d'URL :
 |---|---|
 | `profil` | `parent` (défaut : le parent de démonstration), `enfant` (un enfant de démonstration), `ecran` (tablette), `lecteur`, `admin` (parent sans membre) |
 | `theme` | `clair` (défaut), `sombre` |
-| `scenario` | `refus`, `conflit`, `limite` (le prochain déplacement est refusé), `deconnexion` (coupure après 3 s, retour après 8 s), `hors-ligne` (coupure après 1 s, sans retour), `lent` (réponses après 2 s) |
+| `scenario` | `refus`, `conflit`, `limite` (le prochain déplacement est refusé), `deconnexion` (coupure après 3 s, retour après 8 s), `hors-ligne` (coupure après 1 s, sans retour), `lent` (réponses après 2 s) ; P3-c : `endurance` (un changement toutes les 2 s, une coupure de 2 s par minute) |
 | `vue` | `globale`, `projet`, `personne` (groupe Enfants), `mes-taches` ; avec `projet=<id>` (défaut `vacances`) et `regrouper=aucun\|projet\|personne` |
 | `enfant` | identifiant d'un enfant de `demo/donnees-demo.ts` : sur l'écran partagé, enfant déjà choisi |
 | `onglet` | colonne affichée sur téléphone : `a_faire`, `en_cours`, `en_attente`, `fait`, `idee` |
@@ -168,6 +168,45 @@ Sans `<ha-icon>`, les icônes mdi s'affichent par leur nom en petit texte (ou pa
 
 Relecture P3-b, tour 1 : les captures 01, 02, 05, 06, 07, 10 et 11 ont été refaites, avec les mêmes URL que ci-dessus : en 07, les étoiles manquantes ne sont plus réduites à des points (B2) ; partout, l'interrupteur « Mode enfants » porte un visage et « À valider » une ampoule. Celles du bureau viennent d'Edge sans interface, comme avant ; celles du téléphone (10 et 11), d'Edge sans interface piloté par le protocole DevTools (390 × 844, double densité, émulation d'un téléphone). Les autres (02b, 03 et 04, recadrées sous l'en-tête, refaites à l'identique ; 08, 09, 09b et 11b) n'ont pas changé.
 
+## Tableau de bord de démonstration (P3-c)
+
+`npm run demo` sert aussi **http://localhost:5173/demo/tableau-de-bord.html** : un faux tableau de bord « sections » de HA à 1280 × 800 (barre de titre « Maison », grille de 12 colonnes, rangées de 56 px). À gauche, la **vraie** carte (`kf-carte-murale`), branchée sur le faux `hass` et le faux serveur de la page du panneau ; à droite, des cartes factices et statiques (météo, agenda, horloge). La carte y prend sa hauteur conseillée (10 rangées, 8 en compacte). Dans la console, `mesurerCibles()` liste les cibles du mode enfants de la carte de moins de 48 × 48 px.
+
+| Paramètre | Valeurs |
+|---|---|
+| `profil` | `ecran` (la tablette, défaut), `parent`, `enfant`, `lecteur` |
+| `enfant` | identifiant d'un enfant de `demo/donnees-demo.ts` : sur l'écran partagé, enfant déjà choisi |
+| `theme` | `clair` (défaut), `sombre` |
+| `config` | configuration complète de la carte, en JSON encodé ; ou ses raccourcis : `titre`, `vue`, `projets` (`maison,quotidien`), `colonnes` (`a_faire,en_cours,fait`), `regroupement`, `mode_enfants`, `disposition` (`un_enfant`, `couloirs`), `taille`, `retour` (minutes). Titre par défaut : « Nos tâches » |
+| `largeur` | colonnes de la carte sur 12 (6 à 12, défaut 8) |
+| `ouvrir` | `apercu:<id>` (aperçu d'un ticket), `idee` (« J'ai une idée »), `etoiles` (« Mes étoiles ») |
+| `editeur` | `1` : l'éditeur visuel dans une fausse fenêtre « Modifier la carte », à côté de l'aperçu en lecture seule ; chaque changement repart vers l'éditeur et l'aperçu, comme dans HA |
+| `scenario` | `deconnexion`, `hors-ligne` (comme la page du panneau), `endurance` (un changement toutes les 2 s, une coupure de 2 s par minute : mesure manuelle de la mémoire) |
+| `version` | `autre` : bandeau « nouvelle version » |
+| `limite`, `felicitation` | `atteinte`, `1` : comme la page du panneau |
+
+**Mesure manuelle de la mémoire** (facultative, analyse 6.3) : ouvrir `/demo/tableau-de-bord.html?profil=ecran&scenario=endurance` dans Edge, regarder 30 minutes le moniteur de performance des outils de développement (tas JS, nœuds du DOM, écouteurs d'événements) : la courbe doit rester plate après les ramasse-miettes. Le test automatique est `test/carte-fuite.test.ts` (200 montages et démontages, une semaine simulée).
+
+Captures du lot P3-c (analyse, section 7), dans `captures/P3-c/`, toutes à 1280 × 800, prises avec Edge sans interface (`msedge --headless=new --window-size=1280,800 --virtual-time-budget=6000 --screenshot=… <URL>`, sur un profil vide). Les URL sont relatives à `/demo/tableau-de-bord.html` ; `<enfant>` est l'identifiant du premier enfant de `demo/donnees-demo.ts` :
+
+| # | Écran | URL |
+|---|---|---|
+| 1 | Tablette : « Qui es-tu ? » à côté de la météo, de l'agenda et de l'horloge | `?profil=ecran` |
+| 2 | Tablette : enfant choisi, « un enfant à la fois » (maquette Tablette) | `?profil=ecran&enfant=<enfant>` |
+| 3 | Tablette : la même, disposition en couloirs | `?profil=ecran&enfant=<enfant>&disposition=couloirs` |
+| 4 | Tablette : à la limite d'en-cours (3/3), « Bravo ! +1 étoile » (`--force-prefers-reduced-motion`, `--virtual-time-budget=2000` : la bulle dure 4 s) | `?profil=ecran&enfant=<enfant>&limite=atteinte&felicitation=1` |
+| 5 | Parent : vue globale classique, sans Idées ni En attente, confortable | `?profil=parent&vue=globale&mode_enfants=non&colonnes=a_faire,en_cours,fait` |
+| 6 | Parent : vue par projet, compacte | `?profil=parent&vue=projet&mode_enfants=non&taille=compacte` |
+| 7 | Parent : aperçu ouvert depuis la carte, avec « Modifier dans le Kanban » | `?profil=parent&vue=globale&mode_enfants=non&ouvrir=apercu:gite` |
+| 8 | Éditeur visuel en français, avec l'aperçu « lecture seule » | `?profil=parent&editeur=1&vue=globale&projets=maison,quotidien&regroupement=projet&mode_enfants=non` |
+| 9 | Tablette, thème sombre (comme 2) | `?profil=ecran&enfant=<enfant>&theme=sombre` |
+| 10 | Connexion perdue (indicateur de l'en-tête) | `?profil=parent&vue=globale&mode_enfants=non&scenario=hors-ligne` |
+| 11 | « J'ai une idée » en plein écran depuis la carte | `?profil=ecran&enfant=<enfant>&ouvrir=idee` |
+
+Cibles mesurées avec `mesurerCibles()` à 1280 × 800 : « Qui es-tu ? » (2 cibles), un enfant à la fois (19), couloirs (29), limite et « Bravo ! » (19), thème sombre (19), « J'ai une idée » (28) : aucune sous 48 × 48 px.
+
+Dans l'aperçu de l'éditeur (capture 8), la carte est étroite (moins de 700 px) : elle prend la disposition du téléphone, avec ses onglets de colonnes. Comme pour P3-b, sans `<ha-icon>` les icônes mdi s'affichent par leur repli : refaire ces captures dans une instance de HA pour le guide utilisateur (P4).
+
 ## Organisation
 
 | Dossier | Contenu |
@@ -178,10 +217,12 @@ Relecture P3-b, tour 1 : les captures 01, 02, 05, 06, 07, 10 et 11 ont été ref
 | `src/avatars/` | P3-b : les 12 avatars kawaii (SVG, voir `CREDITS.md`) |
 | `src/theme.ts`, `src/theme-enfants.ts` | Styles du panneau ; P3-b : mode enfants (cibles de 48 px, `prefers-reduced-motion`) |
 | `src/glisser/` | Glisser-déposer : machine d'états, calcul de la cible, contrôleur Pointer Events |
-| `src/composants/` | Composants `kf-*` (rendus dans la racine d'ombre du panneau) |
-| `src/kanban-familial-panel.ts` | Élément racine enregistré par l'intégration |
-| `test/` | Tests Vitest ; `test/outils/` : faux client WebSocket, données neutres |
-| `demo/` | Page de démonstration |
+| `src/composants/` | Composants `kf-*` (rendus dans la racine d'ombre du panneau ou de la carte) ; P3-c : `kf-vue-un-enfant.ts` (« un enfant à la fois ») |
+| `src/socle/` | P3-c : `kanban-socle.ts`, la classe de base commune au panneau et à la carte (client, état, écran partagé, mode enfants, glisser, aperçu, dialogues) et ses points d'extension |
+| `src/carte/` | P3-c : configuration pure (`config.ts`, aussi dans le chargeur), vue de la carte (`vue-carte.ts`), chargeur (`chargeur.ts`), carte (`kf-carte-murale.ts`), éditeur (`kf-editeur-carte.ts`), retour automatique (`inactivite.ts`), visibilité (`visibilite.ts`), navigation vers le panneau (`navigation.ts`) ; styles dans `src/theme-carte.ts` |
+| `src/kanban-familial-panel.ts` | Élément racine enregistré par l'intégration ; il importe la carte et son éditeur, que le bundle définit |
+| `test/` | Tests Vitest ; `test/outils/` : faux client WebSocket, données neutres ; P3-c : montage de la carte (`monter-carte.ts`), faux observateurs et visibilité de la page (`visibilite.ts`) |
+| `demo/` | Page de démonstration du panneau ; P3-c : tableau de bord (`tableau-de-bord.html`, `tableau-de-bord.ts`), thème sombre partagé (`theme-demo.ts`), scénario `endurance` du faux serveur |
 
 ## Licences
 

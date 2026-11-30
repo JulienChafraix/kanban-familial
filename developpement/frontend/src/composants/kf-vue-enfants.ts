@@ -37,6 +37,8 @@ export class KfVueEnfants extends ElementLeger {
     choisi: { attribute: false },
     ecranPartage: { type: Boolean },
     felicitations: { attribute: false },
+    statuts: { attribute: false },
+    minutesRetour: { type: Number },
     _pauseDepliee: { state: true },
     _couloirEtroit: { state: true },
   };
@@ -51,6 +53,10 @@ export class KfVueEnfants extends ElementLeger {
   /** Écran partagé : sélecteur compact au-dessus. */
   declare ecranPartage: boolean;
   declare felicitations: ReadonlyMap<string, Felicitation>;
+  /** P3-c : colonnes affichées (carte murale), dans l'ordre du Kanban. */
+  declare statuts: readonly Statut[];
+  /** P3-c : délai du retour à « personne » (aide du sélecteur compact), en minutes. */
+  declare minutesRetour: number;
   declare _pauseDepliee: boolean;
   /** Téléphone d'un parent : couloir affiché. */
   declare _couloirEtroit: string | null;
@@ -62,6 +68,8 @@ export class KfVueEnfants extends ElementLeger {
     this.choisi = null;
     this.ecranPartage = false;
     this.felicitations = new Map();
+    this.statuts = STATUTS;
+    this.minutesRetour = 2;
     this._pauseDepliee = false;
     this._couloirEtroit = null;
   }
@@ -80,6 +88,7 @@ export class KfVueEnfants extends ElementLeger {
           .compact=${true}
           .etroit=${ctx.etroit}
           .choisi=${this.choisi}
+          .minutesRetour=${this.minutesRetour}
           .surChoisir=${(id: string) => ctx.action({ type: "choisir-enfant", membreId: id })}
         ></kf-qui-es-tu>`
       : nothing;
@@ -93,7 +102,7 @@ export class KfVueEnfants extends ElementLeger {
 
   private _aPrendre() {
     const p = textes.enfants.prendre;
-    const liste = ticketsAPrendre(this.ctx.etat, this.tickets);
+    const liste = ticketsAPrendre(this.ctx.etat, this.tickets).filter((t) => this.statuts.includes(t.statut));
     return html`<section class="a-prendre-enfants" aria-labelledby="kf-titre-a-prendre-enfants">
       <div class="tete-a-prendre">
         <h2 id="kf-titre-a-prendre-enfants">${p.titre}</h2>
@@ -203,7 +212,7 @@ export class KfVueEnfants extends ElementLeger {
     const vide = enPauseRepliee(affiches);
     const repliee = vide && !this._pauseDepliee;
     const enPause = affiches.filter((t) => t.statut === "en_attente").length;
-    const colonnes = STATUTS.map((s) =>
+    const colonnes = this.statuts.map((s) =>
       s === "en_attente" && repliee ? `${LARGEUR_PAUSE_REPLIEE}px` : "minmax(0, 1fr)",
     ).join(" ");
     const gabarit = { gridTemplateColumns: `170px ${colonnes}` };
@@ -211,7 +220,7 @@ export class KfVueEnfants extends ElementLeger {
       <div class="tableau-enfants" role="table" aria-label=${textes.enfants.titre}>
         <div class="ligne-colonnes-enfants" role="row" style=${styleMap(gabarit)}>
           <span role="columnheader"></span>
-          ${STATUTS.map((s) =>
+          ${this.statuts.map((s) =>
             this._enteteColonne(
               s,
               s === "en_attente" ? enPause : 0,
@@ -239,7 +248,7 @@ export class KfVueEnfants extends ElementLeger {
               })}
             >
               ${this._teteCouloir(m)}
-              ${STATUTS.map((s) => this._cellule(m, s, parColonne[s], s === "en_attente" && repliee))}
+              ${this.statuts.map((s) => this._cellule(m, s, parColonne[s], s === "en_attente" && repliee))}
             </div>`;
           },
         )}
@@ -287,7 +296,7 @@ export class KfVueEnfants extends ElementLeger {
         style=${styleMap({ background: `color-mix(in srgb, ${couleur} 10%, var(--kf-surface))`, borderColor: couleur })}
       >
         ${this._teteCouloir(m)}
-        ${STATUTS.filter((s) => s !== "en_attente" || parColonne[s].length > 0).map(
+        ${this.statuts.filter((s) => s !== "en_attente" || parColonne[s].length > 0).map(
           (s) => html`<div class="colonne-etroite" data-statut=${s}>
             <h3 class="colonne-enfant">
               <span class="icone-colonne" style=${styleMap({ background: COULEURS_COLONNES[s] })}>${iconeColonne(s)}</span

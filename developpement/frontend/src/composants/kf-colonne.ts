@@ -16,6 +16,7 @@ import "./kf-carte.ts";
  * lecteur ou un écran sans enfant choisi. Désactivé hors connexion.
  */
 export function boutonCreer(ctx: Contexte, statut: Statut) {
+  if (ctx.sansCreation) return nothing;
   if (!statutsCreation(ctx.acteur, ctx.etat, [statut]).length) return nothing;
   const libelle =
     ctx.acteur.profil === "parent"

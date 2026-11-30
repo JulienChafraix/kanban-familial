@@ -196,6 +196,9 @@ ICONE_PANNEAU: Final = "mdi:view-column"
 # Dossier frontend/ de l'intégration, servi sans authentification (code seul).
 URL_STATIQUE: Final = "/kanban_familial_static"
 FICHIER_PANNEAU: Final = "kanban-familial-panel.js"
+# Chargeur léger de la carte Lovelace (lot P3-c), ajouté aux modules du
+# frontend : il importe le bundle du panneau à la demande.
+FICHIER_CARTE: Final = "kanban-familial-carte.js"
 
 # Entités (lot P2-a). Un seul appareil « Kanban » (même titre que le panneau)
 # regroupe les listes todo, les capteurs et le calendrier.

@@ -44,6 +44,13 @@ export class KfApercu extends ElementLeger {
   surFermer: () => void = () => undefined;
   /** P3-a : recurrence/apercu d'une règle (lecture, ouverte à tous). */
   lireRegle: ((id: string) => Promise<ApercuRecurrence>) | null = null;
+  /**
+   * P3-c : lien « Modifier dans le Kanban » (carte murale, acteur qui peut
+   * éditer) : chemin du panneau, ou null (pas de lien, comme dans le panneau).
+   */
+  lienEdition: string | null = null;
+  /** P3-c : navigation vers lienEdition (la carte suit la navigation de HA). */
+  surLienEdition: (chemin: string) => void = () => undefined;
 
   constructor() {
     super();
@@ -275,6 +282,17 @@ export class KfApercu extends ElementLeger {
         </div>
         ${this._actions()}
         <div class="boutons">
+          ${this.lienEdition
+            ? html`<a
+                class="bouton primaire lien-edition"
+                href=${this.lienEdition}
+                @click=${(e: MouseEvent) => {
+                  e.preventDefault();
+                  if (this.lienEdition) this.surLienEdition(this.lienEdition);
+                }}
+                >${textes.carteMurale.modifierDansKanban}</a
+              >`
+            : nothing}
           <button type="button" class="bouton fermer" @click=${this._fermer}>${textes.actions.fermer}</button>
         </div>
       </div>

@@ -4,6 +4,11 @@ Le bundle du panneau (``frontend/kanban-familial-panel.js``) est construit
 depuis ``developpement/frontend`` et commité. Il est servi sous
 ``/kanban_familial_static`` avec un paramètre ``v`` (empreinte du fichier)
 qui casse le cache du navigateur et de l'app Companion à chaque construction.
+
+Lot P3-c : le chargeur de la carte Lovelace (``frontend/kanban-familial-carte.js``)
+est ajouté aux modules du frontend (``frontend.add_extra_js_url``), donc
+importé sur chaque page de HA. Il est petit et n'importe le bundle du panneau,
+à la même URL que le panneau, qu'à l'affichage d'une carte ou de son éditeur.
 """
 
 from __future__ import annotations
@@ -18,6 +23,7 @@ from homeassistant.core import HomeAssistant, callback
 
 from .const import (
     COMPOSANT_PANNEAU,
+    FICHIER_CARTE,
     FICHIER_PANNEAU,
     ICONE_PANNEAU,
     TITRE_PANNEAU,
@@ -42,7 +48,7 @@ async def async_enregistrer_statiques(hass: HomeAssistant) -> None:
 
 
 def _empreinte(chemin: Path) -> str | None:
-    """12 premiers caractères du SHA-256 du bundle (dans un exécuteur)."""
+    """12 premiers caractères du SHA-256 d'un fichier construit (dans un exécuteur)."""
     try:
         return hashlib.sha256(chemin.read_bytes()).hexdigest()[:12]
     except FileNotFoundError:
@@ -78,6 +84,39 @@ async def async_enregistrer_panneau(hass: HomeAssistant) -> bool:
         # La tablette (compte non administrateur) et tous les parents le voient.
         require_admin=False,
         config={"version": empreinte},
+    )
+    return True
+
+
+async def async_enregistrer_carte(hass: HomeAssistant) -> bool:
+    """Ajoute le chargeur de la carte aux modules du frontend (lot P3-c).
+
+    Appelé par ``async_setup``, une fois par démarrage de HA, comme la route
+    statique : recharger l'entrée n'ajoute pas l'URL une seconde fois. L'URL
+    porte deux empreintes : ``v``, celle du chargeur (son cache se renouvelle
+    s'il change), et ``b``, celle du bundle, identique au ``v`` du module du
+    panneau : le chargeur importe le bundle à la même URL que le panneau.
+
+    Renvoie faux, sans lever, si un fichier manque (erreur au journal) ou si
+    l'intégration ``frontend`` n'est pas chargée (tests) :
+    le panneau et l'API restent utilisables.
+    """
+    chargeur = DOSSIER_FRONTEND / FICHIER_CARTE
+    bundle = DOSSIER_FRONTEND / FICHIER_PANNEAU
+    e_chargeur = await hass.async_add_executor_job(_empreinte, chargeur)
+    e_bundle = await hass.async_add_executor_job(_empreinte, bundle)
+    if e_chargeur is None or e_bundle is None:
+        _LOGGER.error(
+            "Carte introuvable (%s) : lancez npm run build dans "
+            "developpement/frontend. Le panneau et l'API restent utilisables",
+            chargeur if e_chargeur is None else bundle,
+        )
+        return False
+    if frontend.DATA_EXTRA_MODULE_URL not in hass.data:
+        _LOGGER.debug("Intégration frontend non chargée : carte non enregistrée")
+        return False
+    frontend.add_extra_js_url(
+        hass, f"{URL_STATIQUE}/{FICHIER_CARTE}?v={e_chargeur}&b={e_bundle}"
     )
     return True
 

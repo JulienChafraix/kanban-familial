@@ -57,6 +57,8 @@ export const textes = {
     rechercher: "Rechercher un ticket",
     afficher: "Afficher",
     tousLesProjets: "Tous les projets",
+    /** P3-c : sur une carte limitée à des projets, à la place de « Tous les projets ». */
+    projetsDeLaCarte: (noms: readonly string[]) => `Projet${noms.length > 1 ? "s" : ""} : ${noms.join(", ")}`,
     couloirs: "Couloirs",
     parPersonne: "Par personne",
   },
@@ -136,8 +138,12 @@ export const textes = {
     ideeDe: (prenom: string) =>
       /^[aeiouyàâäéèêëîïôöùûü]/i.test(prenom) ? `Idée d'${prenom}` : `Idée de ${prenom}`,
     enCours: (n: number, limite: number) => `${n} en cours sur ${limite}`,
-    resume: (enCours: number, aFaire: number, enAttente: number) =>
-      `${enCours} en cours · ${aFaire} à faire · ${enAttente} en attente`,
+    /** Une partie de la mention de « Mes tâches » (« 2 en cours »), jointes par « · ». */
+    resumePartie: {
+      en_cours: (n: number) => `${n} en cours`,
+      a_faire: (n: number) => `${n} à faire`,
+      en_attente: (n: number) => `${n} en attente`,
+    },
     aPrendreCouloir: (groupe: string) => `${groupe} · à prendre`,
     sansResponsable: "Sans responsable",
   },
@@ -753,8 +759,9 @@ export const textes = {
       sOccupe: (prenom: string) => `${prenom} s'en occupe`,
       confier: (prenom: string) => `Confier à ${prenom}`,
     },
-    quiEsTuAide: (prenom: string) =>
-      `C'est ${prenom}. On revient à « personne » après 2 minutes sans toucher.`,
+    /** P3-c : le délai suit le retour automatique de la carte (2 minutes dans le panneau). */
+    quiEsTuAide: (prenom: string, minutes = 2) =>
+      `C'est ${prenom}. On revient à « personne » après ${minutes} minute${minutes > 1 ? "s" : ""} sans toucher.`,
     jauge: (n: number, limite: number) =>
       `${n} tâche${n > 1 ? "s" : ""} en cours sur ${limite}`,
     jaugeCourte: (n: number, limite: number) => `${n}/${limite}`,
@@ -861,6 +868,80 @@ export const textes = {
           ? `Écarter cette envie ? ${n > 1 ? `Les ${n} étoiles reviendront` : "L'étoile reviendra"} à ${prenom}.`
           : "Écarter cette envie ?",
       ouiEcarter: "Oui, écarter",
+    },
+  },
+  /** P3-c : carte Lovelace de la tablette murale (analyse, section 9). */
+  carteMurale: {
+    titre: "Kanban",
+    ouvrirKanban: "Ouvrir le Kanban",
+    modifierDansKanban: "Modifier dans le Kanban",
+    apercuLectureSeule: "Aperçu : lecture seule",
+    referencesIntrouvables:
+      "Un projet, une personne ou un groupe de cette carte n'existe plus : vérifiez sa configuration.",
+  },
+  /** P3-c : éditeur visuel de la carte (analyse 3.5 et section 9). */
+  editeurCarte: {
+    titre: "Carte Kanban familial",
+    rubriques: {
+      affichage: "Affichage",
+      vue: "Vue de départ",
+      filtres: "Filtres",
+      colonnes: "Colonnes",
+      modeEnfants: "Mode enfants",
+      tablette: "Tablette",
+    },
+    titreCarte: "Titre",
+    titreAide: "Laisser vide pour une carte sans titre.",
+    taille: "Taille",
+    tailles: { confortable: "Confortable", compacte: "Compacte" },
+    vues: {
+      depart: "Comme le panneau",
+      globale: "Globale",
+      projet: "Par projet",
+      personne: "Par personne ou groupe",
+    },
+    departAide: "« Mes tâches », ou le groupe Enfants sur l'écran partagé.",
+    vueEnregistree: "Partir d'une vue enregistrée",
+    choisirVue: "Choisir une vue…",
+    aucuneVue: "Aucune vue enregistrée sur ce compte.",
+    copiee: (nom: string) =>
+      `Copiée de la vue « ${nom} ». Changer cette vue ensuite ne change pas la carte.`,
+    projets: "Projets",
+    projetsAide: "Aucun projet coché : tous les projets.",
+    personnes: "Personnes",
+    personnesAide: "Pour la vue par personne ; le groupe, s'il est choisi, prime.",
+    groupe: "Groupe",
+    aucunGroupe: "Aucun",
+    regroupement: "Regroupement",
+    regroupements: { aucun: "Aucun", projet: "Par projet", personne: "Par personne" },
+    auMoinsUne: "Au moins une colonne.",
+    modes: { auto: "Automatique", oui: "Oui", non: "Non" },
+    modeAide: "Automatique : allumé sur l'écran partagé et pour la vue des enfants.",
+    disposition: "Disposition",
+    dispositions: { un_enfant: "Un enfant à la fois", couloirs: "Tous les enfants" },
+    dispositionAide: "Quand un enfant agit. Un parent voit toujours tous les enfants.",
+    retour: "Retour automatique (minutes)",
+    retourAide:
+      "Sans qu'on touche la carte pendant ce délai, elle revient à sa vue de départ et, sur l'écran partagé, à « Qui es-tu ? ».",
+    retourInvalide: "Un nombre entier de minutes, de 1 à 30.",
+    introuvable: "(introuvable)",
+    cleInconnue: (cle: string) => `Clé inconnue ignorée : ${cle}`,
+    chargement: "Lecture des projets et des personnes…",
+    injoignable:
+      "Le Kanban n'est pas joignable : les listes de projets et de personnes ne peuvent pas être lues. Le reste se règle ici, ou en YAML.",
+  },
+  /** P3-c : disposition « un enfant à la fois » (maquette Tablette). */
+  unEnfant: {
+    mesTaches: "Mes tâches",
+    vide: "Rien à faire pour l'instant. Regarde ce qui est à prendre !",
+    fini: "Fini :",
+    ideesAttendent: (n: number) => (n > 1 ? `${n} idées attendent le oui` : `${n} idée attend le oui`),
+    cestMoi: "C'est moi !",
+    aide: "Sans toucher l'écran un moment, la tablette revient à « Qui es-tu ? ».",
+    etats: {
+      en_cours: "Je m'y mets",
+      a_faire: "À faire",
+      en_attente: "En pause",
     },
   },
 } as const;

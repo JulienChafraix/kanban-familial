@@ -6,7 +6,8 @@
  * - theme : clair (défaut), sombre ;
  * - scenario : refus, conflit, limite (le prochain déplacement est refusé),
  *   deconnexion (coupure après 3 s, retour après 8 s), hors-ligne (coupure
- *   après 1 s, sans retour), lent (réponses après 2 s) ;
+ *   après 1 s, sans retour), lent (réponses après 2 s) ; P3-c : endurance
+ *   (un changement toutes les 2 s, une coupure de 2 s par minute) ;
  * - vue : globale, projet, personne, mes-taches ; projet : id du projet
  *   (vacances par défaut) ; regrouper : aucun, projet, personne ;
  * - enfant : lea ou ines (écran partagé : enfant déjà choisi) ;
@@ -67,6 +68,7 @@ import { brouillonRecurrenceNouveau } from "../src/etat/recurrence.ts";
 import { dateLocaleISO } from "../src/etat/temps.ts";
 import { ecrireModeEnfants } from "../src/etat/mode-enfants.ts";
 import type { EcranEnfant } from "../src/kanban-familial-panel.ts";
+import { appliquerThemeSombre } from "./theme-demo.ts";
 
 const parametres = new URLSearchParams(location.search);
 const profil = (parametres.get("profil") ?? "parent") as ProfilDemo;
@@ -77,25 +79,7 @@ const scenario = (
 const sombre = parametres.get("theme") === "sombre";
 
 // Thème sombre : variables de HA posées sur <html>, comme le fait HA.
-const THEME_SOMBRE: Record<string, string> = {
-  "--primary-background-color": "#111318",
-  "--secondary-background-color": "#262a33",
-  "--card-background-color": "#1c1f26",
-  "--primary-text-color": "#e6e8eb",
-  "--secondary-text-color": "#9aa4b1",
-  "--divider-color": "#343b47",
-  "--primary-color": "#5b9be8",
-  "--text-primary-color": "#ffffff",
-  "--error-color": "#ef6b86",
-  "--warning-color": "#f0a43c",
-  "--success-color": "#43b97a",
-};
-if (sombre) {
-  for (const [nom, valeur] of Object.entries(THEME_SOMBRE)) {
-    document.documentElement.style.setProperty(nom, valeur);
-  }
-  document.documentElement.style.colorScheme = "dark";
-}
+if (sombre) appliquerThemeSombre();
 
 // P3-b : choix du mode enfants pour cet écran, avant le montage du panneau.
 const mode = parametres.get("mode");

@@ -231,3 +231,49 @@ def test_licences_tiers() -> None:
     assert "BSD 3-Clause License" in texte
     assert "Copyright (c) 2017 Google LLC" in texte
     assert "lit 3.3.3" in texte
+
+
+CHARGEUR = BUNDLE.parent / "kanban-familial-carte.js"
+
+
+def test_chargeur_autonome() -> None:
+    """P3-c, CA2 : chargeur léger, sans Lit, un seul import() vers le bundle."""
+    brut = CHARGEUR.read_bytes()
+    assert len(brut) < 10_000, len(brut)
+    contenu = brut.decode("utf-8")
+    assert "kanban-familial-card" in contenu
+    assert "customCards" in contenu
+    # Un seul import dynamique (le bundle du panneau), aucun import statique.
+    assert len(re.findall(r"\bimport\s*\(", contenu)) == 1
+    # (import{…}from"…", import"…", import * as …, import x from … ; pas
+    # « importer », le nom de la fonction injectable.)
+    statique = r"(^|[;\s}])import(\s*[{*\"']|\s+\w)"
+    assert re.search(statique, contenu) is None
+    # Aucune chaîne propre à Lit (Lit est dans le bundle, pas dans le chargeur).
+    for lit in (
+        "lit-html",
+        "litElement",
+        "_$lit",
+        "reactiveElementVersions",
+        "litHtmlVersions",
+    ):
+        assert lit not in contenu, lit
+    # La seule URL absolue est celle de la documentation (window.customCards).
+    urls = re.findall(r"https?://[^\s`'\"]+", contenu)
+    assert urls == ["https://github.com/JulienChafraix/kanban-familial"], urls
+    assert "sourceMappingURL" not in contenu
+    assert "\r" not in contenu
+    for chemin in ("developpement", "node_modules", "/home/", "/Users/", "\\Users\\"):
+        assert chemin not in contenu, chemin
+
+
+def test_bundle_definit_la_carte() -> None:
+    """P3-c, CA2 : le bundle définit la carte que le chargeur attend, pas le mandataire."""
+    contenu = BUNDLE.read_text(encoding="utf-8")
+    assert "kf-carte-murale" in contenu
+    # Et son éditeur visuel, créé par getConfigElement() du chargeur (CA10).
+    assert "kanban-familial-card-editor" in contenu
+    # Le mandataire kanban-familial-card n'est défini que par le chargeur.
+    chargeur = CHARGEUR.read_text(encoding="utf-8")
+    assert "kf-carte-murale" in chargeur
+    assert 'define("kanban-familial-card"' not in contenu.replace("`", '"')

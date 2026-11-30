@@ -1,9 +1,14 @@
 // CA30 : clavier, aria-label des boutons d'icône, régions aria-live, texte doublant la couleur.
 import { afterEach, describe, expect, it } from "vitest";
 import { vueGlobale } from "../src/etat/vues.ts";
-import { ENFANT_1, instantane, MOI_ENFANT, PARENT_A, ticket } from "./outils/donnees.ts";
+import { ENFANT_1, instantane, MOI_ECRAN, MOI_ENFANT, MOI_PARENT, PARENT_A, ticket } from "./outils/donnees.ts";
 import { carte, monterPanneau, nettoyer, stabiliser, texte, tous } from "./outils/monter.ts";
 import { monterEnfants } from "./outils/enfants.ts";
+import { monterCarte } from "./outils/monter-carte.ts";
+import { stylesCarte } from "../src/theme-carte.ts";
+import type { CSSResult } from "lit";
+import { KfEditeurCarte } from "../src/carte/kf-editeur-carte.ts";
+import { FausseConnexion } from "./outils/fausse-connexion.ts";
 
 afterEach(nettoyer);
 
@@ -143,5 +148,90 @@ describe("accessibilité du mode enfants (P3-b, CA28)", () => {
     await stabiliser(panneau);
     verifier(racine.querySelector("kf-param-options") as Element, "options");
     verifier(racine.querySelector("kf-param-etoiles") as Element, "tirelires");
+  });
+});
+// P3-c (CA20) : les mêmes contrôles sur la carte murale.
+describe("accessibilité de la carte murale (P3-c, CA20)", () => {
+  it("région nommée, boutons sans texte nommés, aria-live, cartes au clavier", async () => {
+    const t = ticket({ id: "a", titre: "Clavier", assignes: [PARENT_A], statut: "en_cours" });
+    const { carte: el, racine } = await monterCarte({ moi: MOI_PARENT, tickets: [t], config: { vue: "globale" }, etroit: true });
+    el.notifier({ titre: "Erreur", texte: "x" });
+    await stabiliser(el);
+    expect(racine.querySelector("ha-card")?.getAttribute("role")).toBe("region");
+    expect(racine.querySelector("ha-card")?.getAttribute("aria-label")).toBeTruthy();
+    const sansTexte = tous<HTMLButtonElement>(racine, "button").filter((b) => !texte(b));
+    expect(sansTexte.length).toBeGreaterThan(0);
+    for (const b of sansTexte) expect(b.getAttribute("aria-label"), b.className).toBeTruthy();
+    expect(racine.querySelector(".notifications")?.getAttribute("aria-live")).toBe("assertive");
+    expect(racine.querySelector(".puce-etat")?.getAttribute("role")).toBe("status");
+    expect(carte(racine, "a")?.getAttribute("tabindex")).toBe("0");
+  });
+
+  it("mode enfants sur la tablette : boutons nommés, dialogue plein écran nommé", async () => {
+    const { carte: el, racine } = await monterCarte({
+      moi: MOI_ECRAN,
+      tickets: [ticket({ id: "a", assignes: [ENFANT_1], statut: "a_faire" }), ticket({ id: "g", groupe: "enfants", assignes: [] })],
+      config: { disposition_enfants: "couloirs" },
+      enfant: ENFANT_1,
+    });
+    for (const b of tous<HTMLButtonElement>(racine, "button").filter((x) => !texte(x))) {
+      expect(b.getAttribute("aria-label"), b.className).toBeTruthy();
+    }
+    (racine.querySelector("kf-entete .creer") as HTMLButtonElement).click();
+    await stabiliser(el);
+    expect(racine.querySelector("dialog.ecran-plein-carte")?.getAttribute("aria-label")).toBeTruthy();
+  });
+
+  it("un enfant à la fois : régions nommées, lignes au clavier, boutons nommés", async () => {
+    const { carte: el, racine } = await monterCarte({
+      moi: MOI_ECRAN,
+      tickets: [
+        ticket({ id: "a", assignes: [ENFANT_1], statut: "a_faire", groupe: "enfants", pris_par: ENFANT_1 }),
+        ticket({ id: "c", assignes: [ENFANT_1], statut: "en_cours" }),
+        ticket({ id: "g", groupe: "enfants", assignes: [] }),
+      ],
+      enfant: ENFANT_1,
+    });
+    expect(racine.querySelector("kf-vue-un-enfant")).not.toBeNull();
+    for (const section of tous(racine, "kf-vue-un-enfant section")) {
+      const id = section.getAttribute("aria-labelledby") ?? "";
+      expect(texte(racine.getElementById(id)), section.className).not.toBe("");
+    }
+    for (const l of tous(racine, ".ligne-enfant")) expect(l.getAttribute("tabindex")).toBe("0");
+    for (const b of tous<HTMLButtonElement>(racine, "kf-vue-un-enfant button")) {
+      expect(texte(b) || b.getAttribute("aria-label"), b.className).toBeTruthy();
+    }
+    const ligne = racine.querySelector('.ligne-enfant[data-ticket="c"]') as HTMLElement;
+    ligne.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await stabiliser(el);
+    expect(racine.querySelector("kf-apercu")).not.toBeNull();
+  });
+
+  it("thème : uniquement des variables de HA (une couleur écrite n'est qu'un repli)", () => {
+    const css = stylesCarte.cssText;
+    const sansRepli = css.replace(/var\(--[\w-]+,\s*#[0-9a-fA-F]{3,8}\)/g, "");
+    expect(sansRepli).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(css).not.toMatch(/rgba?\(/);
+  });
+
+  it("éditeur : champs étiquetés, groupes légendés, thème de HA seulement", async () => {
+    const connexion = new FausseConnexion();
+    connexion.reponses["kanban_familial/tableau"] = () => instantane();
+    const editeur = document.createElement("kanban-familial-card-editor");
+    editeur.setConfig({ type: "custom:kanban-familial-card", vue: "personne" });
+    editeur.hass = { connection: connexion };
+    document.body.appendChild(editeur);
+    await stabiliser(editeur);
+    const racine = editeur.shadowRoot as ShadowRoot;
+    const champs = tous<HTMLInputElement>(racine, "input, select");
+    expect(champs.length).toBeGreaterThan(20);
+    for (const el of champs) {
+      const etiquette = el.closest("label") ?? racine.querySelector(`label[for="${el.id}"]`);
+      expect(texte(etiquette)).not.toBe("");
+    }
+    for (const f of tous(racine, "fieldset")) expect(f.querySelector(":scope > legend")).not.toBeNull();
+    const css = (KfEditeurCarte.styles as CSSResult).cssText;
+    const sansRepli = css.replace(/var\(--[\w-]+,\s*#[0-9a-fA-F]{3,8}\)/g, "");
+    expect(sansRepli).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
   });
 });

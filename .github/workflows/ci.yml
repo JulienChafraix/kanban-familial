@@ -52,8 +52,10 @@ jobs:
           ghcr.io/home-assistant/hassfest
 
 
-  # Panneau (lot P1-c) : lint, typage, tests Vitest et construction. Le
-  # bundle commité doit être identique à celui que construit la CI.
+  # Panneau (lot P1-c) : lint, typage, tests Vitest et construction. Les
+  # fichiers commités doivent être identiques à ceux que construit la CI :
+  # le bundle du panneau et, depuis P3-c, le chargeur de la carte
+  # (kanban-familial-carte.js), tous deux dans le dossier comparé.
   frontend:
     runs-on: ubuntu-latest
     defaults:
@@ -71,7 +73,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      - name: Bundle commité identique à la construction
+      - name: Fichiers construits commités identiques à la construction
         run: |
           git diff --exit-code --stat -- ../custom_components/kanban_familial/frontend
           test -z "$(git status --porcelain -- ../custom_components/kanban_familial/frontend)"

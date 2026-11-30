@@ -9,6 +9,8 @@
 - P2-b : actions ``kanban_familial.*`` (``services.py``), événements du bus
   et notifications aux parents (``diffusion.py``), travail quotidien
   (``travail.py``).
+- P3-c : carte Lovelace ``custom:kanban-familial-card``, chargée
+  automatiquement (``panneau.async_enregistrer_carte``).
 """
 
 from __future__ import annotations
@@ -40,7 +42,7 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Enregistre les commandes WebSocket, les actions et les fichiers du panneau.
+    """Enregistre les commandes WebSocket, les actions, les fichiers du panneau et la carte.
 
     Une fois pour toutes : sans entrée chargée, les commandes répondent
     ``not_loaded``, les actions lèvent ``ServiceValidationError``
@@ -49,6 +51,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     websocket.async_enregistrer_commandes(hass)
     services.async_setup_services(hass)
     await panneau.async_enregistrer_statiques(hass)
+    # P3-c : le chargeur de la carte, une fois par démarrage de HA (il ne se
+    # retire pas au déchargement : la carte affiche alors « indisponible »).
+    await panneau.async_enregistrer_carte(hass)
     return True
 
 
