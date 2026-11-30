@@ -16,7 +16,11 @@ export class EcranPartage {
   constructor(
     private readonly surRetour: () => void,
     private readonly horloge: Horloge = HORLOGE_REELLE,
-    private readonly delai: number = DELAI_INACTIVITE_MS,
+    /**
+     * P3-c : null, pas de minuterie propre (la carte murale a son propre
+     * retour automatique, qui oublie l'enfant choisi).
+     */
+    private readonly delai: number | null = DELAI_INACTIVITE_MS,
   ) {}
 
   get enfantChoisi(): string | null {
@@ -38,12 +42,13 @@ export class EcranPartage {
 
   /** Une interaction relance le délai. */
   activite(): void {
-    if (this._enfant === null) return;
+    const delai = this.delai;
+    if (this._enfant === null || delai === null) return;
     this._arreterMinuterie();
     this._minuterie = this.horloge.setTimeout(() => {
       this._minuterie = null;
       this.oublier();
-    }, this.delai);
+    }, delai);
   }
 
   /**
