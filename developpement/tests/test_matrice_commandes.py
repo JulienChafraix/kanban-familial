@@ -139,15 +139,25 @@ PREUVE: dict[str, tuple[str, dict[str, Any]]] = {
     "envie/proposer": ("tablette", E1),
     "ticket/rendre": ("tablette", E1),
 }
-# Codes qui prouvent que le message a passé le schéma et les droits : le
-# refus éventuel vient de l'état des données (ticket déjà pris, membre avec
-# un historique, étoiles insuffisantes...).
-CODES_APRES_DROITS = {
-    "conflict",
-    "not_found",
-    "version_conflict",
-    "etoiles_insuffisantes",
-    "limite_en_cours",
+# Issue attendue de la preuve, commande par commande : ``None`` pour un
+# succès, sinon le code exact d'un refus qui vient de l'état des données
+# (après le schéma et les droits). Une issue qui change (un ``not_found`` à
+# cause d'une cible mal écrite, par exemple) fait échouer la preuve.
+SUCCES = None
+ISSUE_ATTENDUE: dict[str, str | None] = {
+    **dict.fromkeys(CLASSEES, SUCCES),
+    # L'enfant n'a pas assez d'étoiles pour proposer une envie.
+    "envie/proposer": "etoiles_insuffisantes",
+    # Le ticket du groupe des enfants n'a été pris par personne.
+    "ticket/rendre": "conflict",
+    # Enfant 1 a un historique (tickets, règle) : on l'archive, on ne le
+    # supprime pas.
+    "membre/supprimer": "conflict",
+    # Enfant 2 a encore un ticket ouvert et une règle active.
+    "membre/archiver": "conflict",
+    # « Enfants » est un groupe par défaut : ni supprimé, ni archivé.
+    "groupe/supprimer": "conflict",
+    "groupe/archiver": "conflict",
 }
 
 # Comptes qui ne peuvent rien écrire : (compte, champs ajoutés).
@@ -183,6 +193,11 @@ async def matrice(kanban_poubelles: Kanban) -> Kanban:
     await kanban_poubelles.manager.async_archiver_membre("parent_b")
     kanban_poubelles.utilisateurs["archive"] = kanban_poubelles.utilisateurs["parent"]
     return kanban_poubelles
+
+
+def _issue(reponse: dict[str, Any]) -> str | None:
+    """``None`` pour un succès, sinon le code d'erreur."""
+    return None if reponse["success"] else reponse["error"]["code"]
 
 
 def _etat(k: Kanban) -> Any:
@@ -242,6 +257,11 @@ async def test_une_commande_non_classee_fait_echouer(matrice: Kanban) -> None:
     assert non_classees(_enregistrees(matrice.hass)) == {"factice"}
 
 
+def test_issue_attendue_pour_chaque_commande() -> None:
+    """Chaque commande classée a son issue attendue, et rien d'autre."""
+    assert set(ISSUE_ATTENDUE) == set(CLASSEES)
+
+
 def test_tables_disjointes() -> None:
     """Une commande n'a qu'une place dans la matrice."""
     tables = (
@@ -271,10 +291,7 @@ async def test_ecriture_refusee_aux_lecteurs(matrice: Kanban, commande: str) -> 
     compte, extra = PREUVE.get(commande, ("parent_admin", {}))
     client = await matrice.client(compte)
     reponse = await client.envoyer(commande, **message(matrice), **extra)
-    assert reponse["success"] or reponse["error"]["code"] in CODES_APRES_DROITS, (
-        commande,
-        reponse,
-    )
+    assert _issue(reponse) == ISSUE_ATTENDUE[commande], (commande, reponse)
 
 
 # ---------------------------------------------------------------------------
@@ -301,10 +318,7 @@ async def test_reserve_aux_parents(matrice: Kanban, commande: str) -> None:
     # Preuve par un administrateur HA non lié, traité comme un parent.
     client = await matrice.client("admin")
     reponse = await client.envoyer(commande, **message(matrice))
-    assert reponse["success"] or reponse["error"]["code"] in CODES_APRES_DROITS, (
-        commande,
-        reponse,
-    )
+    assert _issue(reponse) == ISSUE_ATTENDUE[commande], (commande, reponse)
 
 
 # ---------------------------------------------------------------------------
