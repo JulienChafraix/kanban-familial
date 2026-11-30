@@ -97,7 +97,7 @@ describe("« Mes étoiles » (CA24)", () => {
     expect(bouton(carte, "Je la veux !")).toBeUndefined();
     expect(texte(carte)).toContain("Encore 2 étoiles");
     expect(carte.querySelector(".manque-envie")?.getAttribute("aria-label")).toBe("Encore 2 étoiles");
-    expect(carte.querySelectorAll(".manque-envie .etoile-svg.vide")).toHaveLength(2);
+    expect(carte.querySelectorAll(".manque-envie .etoile-svg.manquante")).toHaveLength(2);
   });
 
   it("refus etoiles_insuffisantes : le manque est dit", async () => {

@@ -12,6 +12,7 @@ import { APPUI_MAINTENU_MS } from "../etat/mode-enfants.ts";
 import { textes } from "../textes.ts";
 import type { Contexte } from "./contexte.ts";
 import { ElementLeger } from "./element-leger.ts";
+import { iconeAmpoule, iconeVisage } from "./icones-enfants.ts";
 import "./kf-avatar.ts";
 
 /** Texte de l'indicateur de connexion (vide quand tout va bien). */
@@ -62,6 +63,7 @@ export class KfEntete extends ElementLeger {
     modeEnfants: { type: Boolean },
     interrupteur: { attribute: false },
     aValider: { type: Number },
+    retourAuto: { type: Boolean },
     _maintien: { state: true },
   };
 
@@ -87,17 +89,28 @@ export class KfEntete extends ElementLeger {
   declare interrupteur: "simple" | "maintenu" | null;
   /** P3-b : idées et envies en attente (bouton « À valider (N) » des parents ; 0 : masqué). */
   declare aValider: number;
+  /** P3-b : lien « Revenir à l'automatique » (parent dont le choix est mémorisé). */
+  declare retourAuto: boolean;
   /** P3-b : appui maintenu en cours (anneau de progression). */
   declare _maintien: boolean;
   /** Minuterie de l'appui maintenu (injectable pour les tests). */
   horloge: Horloge = HORLOGE_REELLE;
   private _minuterieMaintien: unknown = null;
+  /**
+   * Un appui maintenu vient d'aboutir : le clic natif qui suit (souris au
+   * relâchement, Espace au `keyup`) ne doit pas rallumer le mode. Consommé
+   * par ce clic, remis à zéro au prochain `pointerdown` ou `keydown`
+   * (relecture P3-b, B1).
+   */
+  private _ignorerClic = false;
   surCreer: () => void = () => undefined;
   surParametres: () => void = () => undefined;
   /** P3-b : bascule le mode enfants (l'appelant mémorise le choix). */
   surModeEnfants: () => void = () => undefined;
   /** P3-b : ouvre l'écran « Idées à valider ». */
   surAValider: () => void = () => undefined;
+  /** P3-b : revient au choix automatique du mode enfants. */
+  surRetourAuto: () => void = () => undefined;
 
   surOnglet: (choix: ChoixVue) => void = () => undefined;
   surRecherche: (texte: string) => void = () => undefined;
@@ -120,6 +133,7 @@ export class KfEntete extends ElementLeger {
     this.modeEnfants = false;
     this.interrupteur = null;
     this.aValider = 0;
+    this.retourAuto = false;
     this._maintien = false;
   }
 
@@ -134,6 +148,7 @@ export class KfEntete extends ElementLeger {
     this._minuterieMaintien = this.horloge.setTimeout(() => {
       this._minuterieMaintien = null;
       this._maintien = false;
+      this._ignorerClic = true;
       this.surModeEnfants();
     }, APPUI_MAINTENU_MS);
   }
@@ -148,6 +163,11 @@ export class KfEntete extends ElementLeger {
    * Interrupteur « Mode enfants » (P3-b, 3.9.1) : un appui simple pour un
    * parent ; sur l'écran partagé, il faut maintenir 2 secondes pour éteindre
    * (un appui bref ne change rien : repli Q2). Ce n'est pas un verrou.
+   *
+   * Relecture P3-b (B1) : le clic natif qui suit un appui maintenu abouti
+   * est ignoré ; Entrée et Espace ne cliquent pas en mode maintenu, et
+   * leurs répétitions (touche gardée enfoncée) ne cliquent jamais ; l'appui
+   * long au doigt n'ouvre pas le menu contextuel.
    */
   private _interrupteur() {
     const type = this.interrupteur;
@@ -161,14 +181,33 @@ export class KfEntete extends ElementLeger {
       aria-checked=${this.modeEnfants ? "true" : "false"}
       data-appui=${type}
       @click=${() => {
+        if (this._ignorerClic) {
+          this._ignorerClic = false;
+          return;
+        }
         if (!maintenu) this.surModeEnfants();
       }}
-      @pointerdown=${() => this._debutMaintien()}
+      @pointerdown=${() => {
+        this._ignorerClic = false;
+        this._debutMaintien();
+      }}
       @pointerup=${() => this._arreterMaintien()}
       @pointerleave=${() => this._arreterMaintien()}
       @pointercancel=${() => this._arreterMaintien()}
+      @contextmenu=${(e: Event) => {
+        if (maintenu || this._minuterieMaintien !== null) e.preventDefault();
+      }}
       @keydown=${(e: KeyboardEvent) => {
-        if (maintenu && touche(e) && !e.repeat) this._debutMaintien();
+        if (!touche(e)) return;
+        if (e.repeat) {
+          e.preventDefault();
+          return;
+        }
+        this._ignorerClic = false;
+        if (maintenu) {
+          e.preventDefault();
+          this._debutMaintien();
+        }
       }}
       @keyup=${(e: KeyboardEvent) => {
         if (touche(e)) this._arreterMaintien();
@@ -176,6 +215,7 @@ export class KfEntete extends ElementLeger {
     >
       <span class="glissiere" aria-hidden="true"><span></span></span>
       <span class="anneau-maintien" aria-hidden="true"></span>
+      <span class="icone-mode" aria-hidden="true">${iconeVisage(18)}</span>
       <span class="libelle-court">${textes.enfants.mode}</span>
       ${maintenu ? html`<span class="visuellement-cache">${textes.enfants.maintenir}</span>` : nothing}
     </button>`;
@@ -183,14 +223,24 @@ export class KfEntete extends ElementLeger {
 
   private _boutonsP1d() {
     const actif = this.ctx?.actif ?? false;
-    return html`${this._interrupteur()}${this.aValider > 0
+    return html`${this._interrupteur()}${this.retourAuto
+      ? html`<button
+          type="button"
+          class="bouton petit retour-auto"
+          title=${textes.enfants.retourAutoAide}
+          @click=${() => this.surRetourAuto()}
+        >
+          ${textes.enfants.retourAuto}
+        </button>`
+      : nothing}${this.aValider > 0
       ? html`<button
           type="button"
           class="bouton a-valider-entete"
           aria-label=${textes.enfants.aValider.boutonNombre(this.aValider)}
           @click=${() => this.surAValider()}
         >
-          <span class="libelle-court">${textes.enfants.aValider.bouton}</span
+          <span class="icone-a-valider" aria-hidden="true">${iconeAmpoule(18)}</span
+          ><span class="libelle-court">${textes.enfants.aValider.bouton}</span
           ><span class="nombre-a-valider" aria-hidden="true">${this.aValider}</span>
         </button>`
       : nothing}${this.creation
@@ -242,10 +292,10 @@ export class KfEntete extends ElementLeger {
       <button type="button" class="bouton" @click=${() => this.surPasMoi()}>${textes.ecran.pasMoi}</button>`;
   }
 
-  private _etroit() {
+  /** Liste déroulante des vues (téléphone). */
+  private _listeVues() {
     const choix = this._choixCourant();
     const acteur = this.ctx?.acteur;
-    const membre = acteur?.membreId ? this.ctx?.etat.membres.get(acteur.membreId) : undefined;
     const options: [ChoixVue, string][] = [
       ...(acteur?.membreId ? ([["mes-taches", textes.vues.mesTaches]] as [ChoixVue, string][]) : []),
       ["globale", textes.vues.globale],
@@ -253,6 +303,53 @@ export class KfEntete extends ElementLeger {
       ["personne", textes.vues.personne],
       ...this.epinglees.map((v) => [`enr:${v.id}`, v.nom] as [ChoixVue, string]),
     ];
+    // .value (live) suit la vue réellement affichée, même après un choix de
+    // l'utilisateur ; ?selected couvre le premier rendu et une option ajoutée
+    // dans le même rendu (la valeur est posée avant les options).
+    return html`<select
+      class="liste-vues"
+      aria-label=${textes.vues.choisir}
+      .value=${live(choix)}
+      @change=${(e: Event) => this.surOnglet((e.target as HTMLSelectElement).value as ChoixVue)}
+    >
+      ${options.map(([v, libelle]) => html`<option value=${v} ?selected=${v === choix}>${libelle}</option>`)}
+    </select>`;
+  }
+
+  /** Onglets des vues (écran large). */
+  private _onglets() {
+    const vue = this.vue;
+    const onglets: [TypeVue, string][] = [
+      ["globale", textes.vues.globale],
+      ["projet", textes.vues.projet],
+      ["personne", textes.vues.personne],
+    ];
+    return html`<nav class="onglets-vues" aria-label=${textes.vues.menu}>
+      ${onglets.map(
+        ([type, libelle]) => html`<button
+          type="button"
+          aria-current=${!this.courante && vue?.type === type ? "page" : "false"}
+          @click=${() => this.surOnglet(type)}
+        >
+          ${libelle}
+        </button>`,
+      )}
+      ${this.epinglees.map(
+        (v) => html`<button
+          type="button"
+          data-vue=${v.id}
+          aria-current=${this.courante === v.id ? "page" : "false"}
+          @click=${() => this.surOnglet(`enr:${v.id}`)}
+        >
+          ${v.nom}
+        </button>`,
+      )}
+    </nav>`;
+  }
+
+  private _etroit() {
+    const acteur = this.ctx?.acteur;
+    const membre = acteur?.membreId ? this.ctx?.etat.membres.get(acteur.membreId) : undefined;
     return html`<header class="entete">
       <button type="button" class="bouton-icone" aria-label=${textes.mobile.menu} @click=${this._menuHA}>
         ${ICONE_MENU}
@@ -260,19 +357,7 @@ export class KfEntete extends ElementLeger {
       <h1>${textes.titre}</h1>
       ${this._indicateur()}
       ${membre && !this.enfant ? html`<kf-avatar .membre=${membre} .taille=${36}></kf-avatar>` : nothing}
-      ${this.vue && !(this.ecran && !this.enfant)
-        ? // .value (live) suit la vue réellement affichée, même après un choix
-          // de l'utilisateur ; ?selected couvre le premier rendu et une option
-          // ajoutée dans le même rendu (la valeur est posée avant les options).
-          html`<select
-            class="liste-vues"
-            aria-label=${textes.vues.choisir}
-            .value=${live(choix)}
-            @change=${(e: Event) => this.surOnglet((e.target as HTMLSelectElement).value as ChoixVue)}
-          >
-            ${options.map(([v, libelle]) => html`<option value=${v} ?selected=${v === choix}>${libelle}</option>`)}
-          </select>`
-        : nothing}
+      ${this.vue && !(this.ecran && !this.enfant) ? this._listeVues() : nothing}
       ${this.menuVues
         ? html`<button type="button" class="bouton petit" @click=${() => this.surMenuVues()}>
             ${textes.vues.menu}
@@ -282,8 +367,19 @@ export class KfEntete extends ElementLeger {
     </header>`;
   }
 
-  /** P3-b : en-tête du tableau des enfants (pas d'onglets ni de recherche). */
+  /**
+   * P3-b : en-tête du tableau des enfants (ni recherche ni onglets pour un
+   * enfant ou la tablette). Un parent garde ses vues : en automatique, le
+   * mode s'est allumé sur la vue des enfants, et il doit pouvoir en sortir
+   * (relecture P3-b, mineur 3).
+   */
   private _enfants() {
+    const vues =
+      this.vue && this.ctx?.acteur.profil === "parent"
+        ? this.etroit
+          ? this._listeVues()
+          : this._onglets()
+        : nothing;
     return html`<header class="entete entete-enfants">
       ${this.etroit
         ? html`<button type="button" class="bouton-icone" aria-label=${textes.mobile.menu} @click=${this._menuHA}>
@@ -291,7 +387,7 @@ export class KfEntete extends ElementLeger {
           </button>`
         : nothing}
       <h1>${textes.enfants.titre}</h1>
-      ${this._indicateur()}
+      ${vues} ${this._indicateur()}
       <span class="espace"></span>
       ${this._boutonsP1d()} ${this._qui()}
     </header>`;
@@ -301,37 +397,10 @@ export class KfEntete extends ElementLeger {
     if (this.modeEnfants) return this._enfants();
     if (this.etroit) return this._etroit();
     const vue = this.vue;
-    const onglets: [TypeVue, string][] = [
-      ["globale", textes.vues.globale],
-      ["projet", textes.vues.projet],
-      ["personne", textes.vues.personne],
-    ];
     const avecOnglets = vue && !(this.ecran && !this.enfant);
     return html`<header class="entete">
       <h1>${textes.titre}</h1>
-      ${avecOnglets
-        ? html`<nav class="onglets-vues" aria-label=${textes.vues.menu}>
-            ${onglets.map(
-              ([type, libelle]) => html`<button
-                type="button"
-                aria-current=${!this.courante && vue?.type === type ? "page" : "false"}
-                @click=${() => this.surOnglet(type)}
-              >
-                ${libelle}
-              </button>`,
-            )}
-            ${this.epinglees.map(
-              (v) => html`<button
-                type="button"
-                data-vue=${v.id}
-                aria-current=${this.courante === v.id ? "page" : "false"}
-                @click=${() => this.surOnglet(`enr:${v.id}`)}
-              >
-                ${v.nom}
-              </button>`,
-            )}
-          </nav>`
-        : nothing}
+      ${avecOnglets ? this._onglets() : nothing}
       ${this._indicateur()}
       <span class="espace"></span>
       ${vue?.type === "globale"

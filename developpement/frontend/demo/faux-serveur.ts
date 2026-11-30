@@ -934,13 +934,15 @@ export class FauxServeur implements Connexion {
         this.exigerParent(acteur);
         const membre = this.membres.find((x) => x.id === m.membre_id);
         if (!membre) throw erreur("not_found", `membre introuvable : ${String(m.membre_id)}`);
-        if (membre.role !== "enfant") throw erreur("invalid_format", "membre_id : seul un enfant a des étoiles", ["membre_id"]);
+        if (membre.role !== "enfant" && !this.etoiles.aDesMouvements(membre.id)) {
+          throw erreur("invalid_format", "membre_id : seul le solde d'un enfant se corrige", ["membre_id"]);
+        }
         const montant = Number(m.montant);
         if (!Number.isInteger(montant) || montant === 0 || Math.abs(montant) > 999) {
           throw erreur("invalid_format", "montant : de −999 à 999, jamais 0", ["montant"]);
         }
-        const dispo = this.etoiles.compteDe(membre.id).disponible;
-        if (dispo + montant < 0) {
+        const dispo = Math.max(0, this.etoiles.compteDe(membre.id).disponible);
+        if (montant < 0 && dispo + montant < 0) {
           throw erreur("invalid_format", `Au plus −${dispo} : le solde ne descend pas sous zéro.`, ["montant"]);
         }
         this.publierChangements(this.etoiles.corriger(membre.id, montant, (m.motif as string | null) ?? null, acteur.membreId));

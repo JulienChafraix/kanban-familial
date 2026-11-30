@@ -177,7 +177,7 @@ describe("« Une autre envie » (CA25, CA24)", () => {
     const manque = racine.querySelector(".raconter-idee .manque-envie") as HTMLElement;
     expect(manque.getAttribute("role")).toBe("img");
     expect(manque.getAttribute("aria-label")).toBe("Il manque 2 étoiles");
-    expect(manque.querySelectorAll(".etoile-svg.vide")).toHaveLength(2);
+    expect(manque.querySelectorAll(".etoile-svg.manquante")).toHaveLength(2);
   });
 
   it("refus etoiles_insuffisantes du serveur : le manque en étoiles", async () => {

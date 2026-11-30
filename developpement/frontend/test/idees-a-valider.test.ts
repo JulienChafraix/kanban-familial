@@ -119,8 +119,35 @@ describe("« Idées à valider » (CA26)", () => {
     await stabiliser(monte.panneau);
     bouton(ligne(monte.racine, "film"), "Pas maintenant")?.click();
     await stabiliser(monte.panneau);
+    // Relecture P3-b (mineur 2) : confirmation légère dans la ligne.
+    bouton(ligne(monte.racine, "film"), "Oui, écarter")?.click();
+    await stabiliser(monte.panneau);
     expect(monte.connexion.commandes().at(-1)).toEqual({ type: "kanban_familial/ticket/ecarter", ticket_id: "film", version: 2 });
     expect(monte.racine.querySelector("kf-confirmation")).toBeNull();
+  });
+
+  it("envie : « Pas maintenant » demande confirmation et rappelle les étoiles rendues ; « Annuler » ne l'écarte pas (relecture P3-b tour 1, mineur 2)", async () => {
+    const monte = await aValider();
+    await ouvrir(monte);
+    const nb = monte.connexion.commandes().length;
+    bouton(ligne(monte.racine, "film"), "Pas maintenant")?.click();
+    await stabiliser(monte.panneau);
+    expect(monte.connexion.commandes()).toHaveLength(nb);
+    const confirmation = ligne(monte.racine, "film").querySelector("kf-confirmation-inline") as HTMLElement;
+    expect(texte(confirmation.querySelector("p"))).toBe("Écarter cette envie ? Les 5 étoiles reviendront à Enfant 2.");
+    expect(monte.racine.activeElement).toBe(bouton(confirmation, "Annuler"));
+    bouton(confirmation, "Annuler")?.click();
+    await stabiliser(monte.panneau);
+    expect(ligne(monte.racine, "film").querySelector("kf-confirmation-inline")).toBeNull();
+    expect(bouton(ligne(monte.racine, "film"), "Pas maintenant")).toBeDefined();
+    expect(monte.connexion.commandes()).toHaveLength(nb);
+    // Une envie déjà débitée (remise en Idées) : rien n'est rendu, et la phrase le dit.
+    nettoyer();
+    const debitee = await aValider({ tickets: [{ ...envie(), envie: { membre: ENFANT_2, prix: 1, etat: "debitee" } }] });
+    await ouvrir(debitee);
+    bouton(ligne(debitee.racine, "film"), "Pas maintenant")?.click();
+    await stabiliser(debitee.panneau);
+    expect(texte(ligne(debitee.racine, "film").querySelector("kf-confirmation-inline p"))).toBe("Écarter cette envie ?");
   });
 
   it("mise à jour par les événements ; « Rien à valider. » quand elle est vide", async () => {

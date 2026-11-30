@@ -31,7 +31,7 @@ export function placesGrille(dispo: number, reserve: number, prix: number): numb
 
 /**
  * Écran « Mes étoiles » (P3-b, analyse 3.9.5 ; maquette EtoilesA) : la
- * tirelire (étoiles pleines : à dépenser ; pâles : mises de côté ; vides :
+ * tirelire (étoiles pleines : à dépenser ; pâles : mises de côté ; libres :
  * places), « Comment j'en gagne », et les envies : « Je la veux ! », le
  * manque en étoiles grises et en texte (E8), ou « Demandée ». Un parent voit
  * les étoiles de chaque enfant, sans « Je la veux ! ».
@@ -82,7 +82,7 @@ export class KfMesEtoiles extends ElementLeger {
     const places = placesGrille(dispo, reserve, prix);
     return html`<span class="grille-etoiles" role="img" aria-label=${m.grille(dispo, reserve)}>
       ${Array.from({ length: places }, (_, i) =>
-        html`<span class="case-etoile ${i < dispo ? "pleine" : i < dispo + reserve ? "reservee" : "vide"}"
+        html`<span class="case-etoile ${i < dispo ? "pleine" : i < dispo + reserve ? "reservee" : "libre"}"
           >${etoile(26, i < dispo + reserve)}</span
         >`,
       )}

@@ -223,10 +223,10 @@ export class KfFiche extends ElementLeger {
         this._brouillon = brouillonNouveau(this.ctx.etat, d.statut, d.projet);
         this._initial = this._brouillon;
         this._initialiserRegle();
+        const r = this.ctx.etat.reglages;
+        // Boîte à idées fermée : pas d'idée possible, la fiche crée directement.
         this._choixIdee =
-          d.statut === "a_faire" && this.ctx.etat.reglages.enfants_creent_directement
-            ? "moi"
-            : "idee";
+          r.enfants_creent_directement && (d.statut === "a_faire" || !r.boite_a_idees) ? "moi" : "idee";
       }
     }
     // Ticket changé ailleurs pendant l'édition : bandeau non bloquant. Une
@@ -472,7 +472,7 @@ export class KfFiche extends ElementLeger {
     }
     if (this.simplifie) {
       const moi = this.ctx.acteur.membreId;
-      const direct = this.ctx.etat.reglages.enfants_creent_directement && this._choixIdee === "moi";
+      const direct = this._creationDirecte();
       const champs: Record<string, unknown> = {
         titre: b.titre.trim(),
         projet: b.projet,
@@ -1370,8 +1370,19 @@ export class KfFiche extends ElementLeger {
       ${this._repeter()} ${this._historique()}`;
   }
 
+  /**
+   * Fiche simplifiée : création directe (À faire, assignée à l'enfant) ou
+   * idée. Boîte à idées fermée : toujours directe (relecture P3-b, mineur 1).
+   */
+  private _creationDirecte(): boolean {
+    const r = this.ctx.etat.reglages;
+    return r.enfants_creent_directement && (this._choixIdee === "moi" || !r.boite_a_idees);
+  }
+
   private _corpsSimplifie(): TemplateResult {
-    const direct = this.ctx.etat.reglages.enfants_creent_directement;
+    const r = this.ctx.etat.reglages;
+    // « C'est une idée » n'est proposé que si la boîte à idées est ouverte.
+    const direct = r.enfants_creent_directement && r.boite_a_idees;
     return html`${this._champTitre()} ${this._champProjet(false)}
       <kf-selecteur-picto
         .valeur=${this._b.picto}

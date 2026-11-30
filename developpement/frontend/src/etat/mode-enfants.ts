@@ -7,7 +7,7 @@
  */
 import type { Groupe, Membre, Moi, Statut, Ticket } from "../api/types.ts";
 import type { Acteur } from "./droits.ts";
-import { limiteAtteinte, peutDeplacer, peutRendre } from "./droits.ts";
+import { limiteAtteinte, peutDeplacer, peutPrendre, peutRendre } from "./droits.ts";
 import type { EtatTableau } from "./tableau.ts";
 import { trierTickets } from "./tableau.ts";
 import type { Vue } from "./vues.ts";
@@ -152,6 +152,17 @@ export function avatarsPrise(acteur: Acteur, t: Ticket, etat: EtatTableau): Memb
     return enfants.filter((m) => m.id === acteur.membreId);
   }
   return enfants;
+}
+
+/**
+ * Un enfant ne peut pas prendre ce ticket à cause de sa limite d'en-cours
+ * (``peutPrendre`` pour lui) ; un parent n'a pas de limite et peut la
+ * dépasser pour un enfant (relecture P3-b, mineur 8).
+ */
+export function priseBloquee(acteur: Acteur, t: Ticket, etat: EtatTableau, membreId: string): boolean {
+  if (acteur.profil === "parent") return false;
+  const enfant: Acteur = { profil: "enfant", membreId, ecranPartage: acteur.ecranPartage };
+  return !peutPrendre(enfant, t, etat);
 }
 
 /** Les quatre gros boutons d'une carte du mode enfants. */

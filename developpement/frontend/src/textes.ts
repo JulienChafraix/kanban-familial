@@ -734,6 +734,9 @@ export const textes = {
       fait: "Bravo, fini !",
     } satisfies Record<Statut, string>,
     deplierPause: (n: number) => `En pause : ${n} tâche${n > 1 ? "s" : ""}. Afficher la colonne`,
+    replierPause: "Replier la colonne « En pause »",
+    retourAuto: "Revenir à l'automatique",
+    retourAutoAide: "Le mode enfants s'allume tout seul sur la tablette et sur la vue des enfants.",
     actions: {
       commencer: "Je m'y mets",
       finir: "Fini !",
@@ -783,7 +786,6 @@ export const textes = {
       proposerLabel: (prix: number, manque: number) =>
         `Proposer une envie : ${prix} étoile${prix > 1 ? "s" : ""}${manque ? `, il en manque ${manque}` : ""}`,
       gratuit: "Une idée, c'est gratuit",
-      toucheTaTete: "Touche ta tête pour voir tes étoiles.",
       enPause: "Les étoiles sont en pause.",
     },
     idee: {
@@ -853,6 +855,12 @@ export const textes = {
         `${n} étoile${n > 1 ? "s" : ""} ser${n > 1 ? "ont" : "a"} prise${n > 1 ? "s" : ""} dans la tirelire ${de(prenom)}`,
       nonAide: (n: number, prenom: string) =>
         `Les ${n} étoile${n > 1 ? "s" : ""} revien${n > 1 ? "nent" : "t"} à ${prenom}`,
+      // Relecture P3-b (mineur 2) : « Pas maintenant » se confirme.
+      confirmerEcart: (n: number, prenom: string, rendues: boolean) =>
+        rendues
+          ? `Écarter cette envie ? ${n > 1 ? `Les ${n} étoiles reviendront` : "L'étoile reviendra"} à ${prenom}.`
+          : "Écarter cette envie ?",
+      ouiEcarter: "Oui, écarter",
     },
   },
 } as const;

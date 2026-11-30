@@ -10,6 +10,7 @@ import type { Contexte } from "./contexte.ts";
 import { ElementLeger } from "./element-leger.ts";
 import { etoile, iconeEpingle } from "./icones-enfants.ts";
 import "./kf-avatar.ts";
+import "./kf-confirmation-inline.ts";
 import "./kf-icone.ts";
 
 /** Idées et envies en attente, la plus ancienne d'abord. */
@@ -30,23 +31,33 @@ function auteur(t: Ticket, etat: EtatTableau): Membre | undefined {
  * auteur, picto en grand, titre, projet. Idée : « Valider » avec le choix
  * étoile ou épingle (prérempli par la nature du projet), « Écarter »
  * (confirmé), « Ouvrir ». Envie : « Oui » et « Pas maintenant », avec ce
- * qu'il advient des étoiles.
+ * qu'il advient des étoiles ; « Pas maintenant » se confirme dans la ligne
+ * (relecture P3-b, mineur 2).
  */
 export class KfLigneAValider extends ElementLeger {
   static override properties = {
     ctx: { attribute: false },
     ticket: { attribute: false },
     _nature: { state: true },
+    _confirmerEcart: { state: true },
   };
 
   declare ctx: Contexte;
   declare ticket: Ticket;
   /** Nature choisie (null : celle du projet). */
   declare _nature: Nature | null;
+  /** Envie : « Pas maintenant » attend sa confirmation. */
+  declare _confirmerEcart: boolean;
 
   constructor() {
     super();
     this._nature = null;
+    this._confirmerEcart = false;
+  }
+
+  private _ecarterEnvie(): void {
+    this._confirmerEcart = false;
+    this.ctx.action({ type: "ecarter", ticketId: this.ticket.id, confirme: true });
   }
 
   private _natureCourante(): Nature {
@@ -112,17 +123,26 @@ export class KfLigneAValider extends ElementLeger {
                 </button>
                 ${reservee ? html`<span class="aide">${a.ouiAide(t.envie.prix, prenom)}</span>` : nothing}
               </span>
-              <span class="choix-envie">
-                <button
-                  type="button"
-                  class="bouton petit pas-maintenant"
-                  ?disabled=${desactive}
-                  @click=${() => this.ctx.action({ type: "ecarter", ticketId: t.id, confirme: true })}
-                >
-                  ${a.pasMaintenant}
-                </button>
-                ${reservee ? html`<span class="aide">${a.nonAide(t.envie.prix, prenom)}</span>` : nothing}
-              </span>
+              ${this._confirmerEcart
+                ? html`<kf-confirmation-inline
+                    class="confirmer-ecart"
+                    .texte=${a.confirmerEcart(t.envie.prix, prenom, reservee)}
+                    .libelle=${a.ouiEcarter}
+                    .occupe=${desactive}
+                    .surConfirmer=${() => this._ecarterEnvie()}
+                    .surAnnuler=${() => (this._confirmerEcart = false)}
+                  ></kf-confirmation-inline>`
+                : html`<span class="choix-envie">
+                    <button
+                      type="button"
+                      class="bouton petit pas-maintenant"
+                      ?disabled=${desactive}
+                      @click=${() => (this._confirmerEcart = true)}
+                    >
+                      ${a.pasMaintenant}
+                    </button>
+                    ${reservee ? html`<span class="aide">${a.nonAide(t.envie.prix, prenom)}</span>` : nothing}
+                  </span>`}
               ${ouvrir}`
           : html`<span class="segment-fiche nature-valider" role="radiogroup" aria-label=${a.nature}>
                 <button

@@ -20,7 +20,8 @@ import { cochon, etoile, iconeCadeau } from "./icones-enfants.ts";
  * « cette semaine » (0 passé semaine_fin), le réservé, et « Proposer une
  * envie » avec la rangée d'étoiles du prix : pleines pour celles que
  * l'enfant a, grises pour celles qui manquent (le manque se voit sans
- * texte). Sans enfant : « Touche ta tête pour voir tes étoiles. »
+ * texte). Sans compte visible : rien (la vue ne la montre qu'avec un enfant
+ * choisi).
  */
 export class KfTirelire extends ElementLeger {
   static override properties = {
@@ -41,12 +42,7 @@ export class KfTirelire extends ElementLeger {
     const { etat, acteur, maintenant } = this.ctx;
     const m = this.membre;
     const compte = m ? compteVisible(acteur, etat, m.id) : null;
-    if (!m || !compte) {
-      return html`<section class="tirelire vide" aria-label=${e.tirelireRegion}>
-        <span class="cadre-cochon">${cochon(54, true)}</span>
-        <span class="tirelire-invite">${e.toucheTaTete}</span>
-      </section>`;
-    }
+    if (!m || !compte) return nothing;
     const prix = etat.reglages.prix_envie;
     const dispo = disponibleAffiche(compte);
     const reserve = reserveAffiche(compte);

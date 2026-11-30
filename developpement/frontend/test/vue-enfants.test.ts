@@ -324,7 +324,7 @@ describe("étoiles à l'écran (CA24)", () => {
     expect(envie.classList.contains("manque")).toBe(true);
     expect(envie.getAttribute("aria-label")).toBe("Proposer une envie : 5 étoiles, il en manque 2");
     expect(envie.querySelectorAll(".etoile-svg.pleine")).toHaveLength(3);
-    expect(envie.querySelectorAll(".etoile-svg.vide")).toHaveLength(2);
+    expect(envie.querySelectorAll(".etoile-svg.manquante")).toHaveLength(2);
     expect(texte(racine.querySelector(".tirelire"))).toContain("Une idée, c'est gratuit");
   });
 

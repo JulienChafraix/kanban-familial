@@ -1,3 +1,4 @@
+import type { PropertyValues } from "lit";
 import { html, nothing } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import { styleMap } from "lit/directives/style-map.js";
@@ -63,6 +64,11 @@ export class KfVueEnfants extends ElementLeger {
     this.felicitations = new Map();
     this._pauseDepliee = false;
     this._couloirEtroit = null;
+  }
+
+  /** « En pause » dépliée à la main se replie quand l'enfant change (relecture P3-b, mineur 6). */
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has("choisi") && changed.get("choisi") !== undefined) this._pauseDepliee = false;
   }
 
   private _haut() {
@@ -154,7 +160,7 @@ export class KfVueEnfants extends ElementLeger {
     </div>`;
   }
 
-  private _enteteColonne(statut: Statut, n: number, repliee: boolean) {
+  private _enteteColonne(statut: Statut, n: number, repliee: boolean, repliable = false) {
     const libelle = textes.enfants.colonnes[statut];
     const pastille = html`<span class="icone-colonne" style=${styleMap({ background: COULEURS_COLONNES[statut] })}
       >${iconeColonne(statut)}</span
@@ -173,13 +179,29 @@ export class KfVueEnfants extends ElementLeger {
         </button>
       </span>`;
     }
+    if (repliable) {
+      // Dépliée à la main et sans tâche : on peut la replier (relecture P3-b, mineur 6).
+      return html`<span role="columnheader" class="colonne-enfant" data-statut=${statut}>
+        <button
+          type="button"
+          class="replier-pause"
+          aria-expanded="true"
+          aria-label=${textes.enfants.replierPause}
+          title=${textes.enfants.replierPause}
+          @click=${() => (this._pauseDepliee = false)}
+        >
+          ${pastille}${libelle}
+        </button>
+      </span>`;
+    }
     return html`<span role="columnheader" class="colonne-enfant" data-statut=${statut}>${pastille}${libelle}</span>`;
   }
 
   private _grille() {
     const couloirs = this.enfants.map((m) => ({ m, tickets: ticketsDuCouloir(this.tickets, m.id) }));
     const affiches = couloirs.flatMap((c) => c.tickets);
-    const repliee = enPauseRepliee(affiches) && !this._pauseDepliee;
+    const vide = enPauseRepliee(affiches);
+    const repliee = vide && !this._pauseDepliee;
     const enPause = affiches.filter((t) => t.statut === "en_attente").length;
     const colonnes = STATUTS.map((s) =>
       s === "en_attente" && repliee ? `${LARGEUR_PAUSE_REPLIEE}px` : "minmax(0, 1fr)",
@@ -189,7 +211,14 @@ export class KfVueEnfants extends ElementLeger {
       <div class="tableau-enfants" role="table" aria-label=${textes.enfants.titre}>
         <div class="ligne-colonnes-enfants" role="row" style=${styleMap(gabarit)}>
           <span role="columnheader"></span>
-          ${STATUTS.map((s) => this._enteteColonne(s, s === "en_attente" ? enPause : 0, s === "en_attente" && repliee))}
+          ${STATUTS.map((s) =>
+            this._enteteColonne(
+              s,
+              s === "en_attente" ? enPause : 0,
+              s === "en_attente" && repliee,
+              s === "en_attente" && vide && this._pauseDepliee,
+            ),
+          )}
         </div>
         ${repeat(
           couloirs,

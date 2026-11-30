@@ -1,3 +1,4 @@
+import type { PropertyValues } from "lit";
 import { html, nothing } from "lit";
 import { live } from "lit/directives/live.js";
 import type { Membre, MouvementEtoiles } from "../api/types.ts";
@@ -35,7 +36,10 @@ type Journal = MouvementEtoiles[] | "chargement" | "erreur";
  * Carte « Tirelires » des Paramètres (P3-b, analyse 3.10 ; E10) : les comptes
  * de chaque enfant, la correction d'un solde avec un motif (aperçu, solde
  * jamais sous zéro), et les 20 derniers mouvements. Les comptes affichés
- * viennent toujours de l'état (événements), jamais d'une réponse.
+ * viennent toujours de l'état (événements), jamais d'une réponse ; un
+ * historique ouvert est relu quand le compte de son membre change
+ * (relecture P3-b, mineur 7). Elle montre tout membre qui a un compte publié :
+ * les enfants, et un enfant passé parent qui garde ses étoiles (M4).
  */
 export class KfParamEtoiles extends ElementLeger {
   static override properties = {
@@ -52,6 +56,8 @@ export class KfParamEtoiles extends ElementLeger {
   declare _erreur: string | null;
   declare _journaux: ReadonlyMap<string, Journal>;
   appel: Appel = () => Promise.resolve();
+  /** Numéro de la dernière lecture de chaque historique : une réponse dépassée est ignorée. */
+  private readonly _lectures = new Map<string, number>();
 
   constructor() {
     super();
@@ -59,6 +65,17 @@ export class KfParamEtoiles extends ElementLeger {
     this._envoi = false;
     this._erreur = null;
     this._journaux = new Map();
+  }
+
+  /** Un compte a changé (événement etoiles) : son historique ouvert est relu. */
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    const avant = changed.get("ctx") as Contexte | undefined;
+    if (!avant || !this._journaux.size) return;
+    for (const membreId of [...this._journaux.keys()]) {
+      if (avant.etat.etoiles.get(membreId) !== this.ctx.etat.etoiles.get(membreId)) {
+        void this._lireJournal(membreId);
+      }
+    }
   }
 
   private _dispo(membreId: string): number {
@@ -124,14 +141,18 @@ export class KfParamEtoiles extends ElementLeger {
   }
 
   private async _lireJournal(membreId: string): Promise<void> {
-    this._poserJournal(membreId, "chargement");
+    const numero = (this._lectures.get(membreId) ?? 0) + 1;
+    this._lectures.set(membreId, numero);
+    // Une relecture garde l'historique affiché jusqu'à la réponse.
+    if (!Array.isArray(this._journaux.get(membreId))) this._poserJournal(membreId, "chargement");
+    const aJour = () => this._journaux.has(membreId) && this._lectures.get(membreId) === numero;
     try {
       const r = (await this.appel("etoiles/journal", { membre_id: membreId, limite: JOURNAL_LIMITE })) as {
         mouvements?: MouvementEtoiles[];
       } | null;
-      if (this._journaux.has(membreId)) this._poserJournal(membreId, r?.mouvements ?? []);
+      if (aJour()) this._poserJournal(membreId, r?.mouvements ?? []);
     } catch {
-      if (this._journaux.has(membreId)) this._poserJournal(membreId, "erreur");
+      if (aJour()) this._poserJournal(membreId, "erreur");
     }
   }
 
@@ -256,7 +277,8 @@ export class KfParamEtoiles extends ElementLeger {
 
   override render() {
     const t = textes.parametres.tirelires;
-    const enfants = [...this.ctx.etat.membres.values()].filter((m) => m.role === "enfant");
+    const { membres, etoiles } = this.ctx.etat;
+    const enfants = [...membres.values()].filter((m) => m.role === "enfant" || etoiles.has(m.id));
     if (!enfants.length) return nothing;
     const actifs = enfants.filter((m) => !m.archive);
     const archives = enfants.filter((m) => m.archive);

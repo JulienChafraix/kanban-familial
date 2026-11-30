@@ -46,8 +46,10 @@ describe("allumage et mémorisation (CA18)", () => {
     expect(racine.querySelector("kf-vue-personne, kf-tableau")).not.toBeNull();
     expect(localStorage.getItem(CLE_MODE_ENFANTS)).toBe("eteint");
     expect(texte(racine.querySelector(".qui"))).toContain("Tu es Enfant 1");
-    // Éteint : un appui simple le rallume.
+    // Éteint : un appui simple (nouveau pointerdown, puis clic) le rallume.
     expect(interrupteur(racine)?.getAttribute("data-appui")).toBe("simple");
+    interrupteur(racine)?.dispatchEvent(new Event("pointerdown"));
+    interrupteur(racine)?.dispatchEvent(new Event("pointerup"));
     interrupteur(racine)?.click();
     await stabiliserFaux(panneau);
     expect(racine.querySelector("kf-vue-enfants")).not.toBeNull();

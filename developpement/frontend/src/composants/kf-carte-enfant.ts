@@ -3,7 +3,7 @@ import { styleMap } from "lit/directives/style-map.js";
 import type { Membre, Ticket } from "../api/types.ts";
 import { definir } from "../definir.ts";
 import { repereNature } from "../etat/etoile.ts";
-import { actionCarte, avatarsPrise, peutDirePasMoi } from "../etat/mode-enfants.ts";
+import { actionCarte, avatarsPrise, peutDirePasMoi, priseBloquee } from "../etat/mode-enfants.ts";
 import { typePicto } from "../etat/picto.ts";
 import { dateLocaleISO, estEnRetard, formaterJour } from "../etat/temps.ts";
 import { textes } from "../textes.ts";
@@ -191,19 +191,23 @@ export class KfCarteEnfant extends ElementLeger {
     const parent = acteur.profil === "parent";
     return html`<span class="preneurs">
       <span class="c-est-moi">${p.cestMoi}</span>
-      ${enfants.map(
-        (m: Membre) => html`<button
+      ${enfants.map((m: Membre) => {
+        // Limite atteinte : l'avatar reste touchable (aria-disabled) pour le
+        // retour doux « Termine d'abord une tâche » (relecture P3-b, mineur 8).
+        const bloque = priseBloquee(acteur, t, etat, m.id);
+        return html`<button
           type="button"
-          class="preneur"
+          class="preneur ${bloque ? "bloque" : ""}"
           data-membre=${m.id}
           aria-label=${parent ? p.confier(m.prenom) : p.sOccupe(m.prenom)}
+          aria-disabled=${bloque ? "true" : "false"}
           title=${m.prenom}
           ?disabled=${!actif || enEnvoi.has(t.id)}
           @click=${() => this.ctx.action({ type: "prendre-pour", ticketId: t.id, membreId: m.id })}
         >
           <kf-avatar .membre=${m} .taille=${54}></kf-avatar>
-        </button>`,
-      )}
+        </button>`;
+      })}
     </span>`;
   }
 

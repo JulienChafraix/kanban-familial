@@ -98,10 +98,15 @@ export class MoteurEtoiles {
     return { membre_id: id, ...c, semaine_fin: iso(lundiSuivant()) };
   }
 
-  /** Comptes visibles : un enfant le sien, un lecteur aucun, sinon tous les enfants. */
+  /** Le membre a des mouvements (un enfant passé parent garde son compte). */
+  aDesMouvements(id: string): boolean {
+    return this.journal.some((m) => m.membre === id);
+  }
+
+  /** Comptes visibles : un enfant le sien, un lecteur aucun, sinon tous les comptes. */
   comptesVisibles(membres: Membre[], profil: string, moi: string | null): Record<string, CompteEtoiles> {
     if (profil === "lecteur") return {};
-    const ids = membres.filter((m) => m.role === "enfant").map((m) => m.id);
+    const ids = membres.filter((m) => m.role === "enfant" || this.aDesMouvements(m.id)).map((m) => m.id);
     const visibles = profil === "enfant" ? ids.filter((id) => id === moi) : ids;
     return Object.fromEntries(visibles.map((id) => [id, this.compteDe(id)]));
   }

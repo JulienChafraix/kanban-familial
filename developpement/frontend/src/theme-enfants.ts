@@ -102,6 +102,14 @@ export const stylesEnfants = css`
     user-select: none;
     -webkit-user-select: none;
   }
+  .icone-mode,
+  .icone-a-valider {
+    display: inline-flex;
+    flex: none;
+  }
+  .retour-auto {
+    font-weight: 700;
+  }
   .interrupteur-enfants .glissiere {
     width: 40px;
     height: 24px;
@@ -254,12 +262,6 @@ export const stylesEnfants = css`
   .cochon .corps {
     fill: #ffd3e0;
   }
-  .cochon.vide {
-    color: var(--kf-texte-2);
-  }
-  .cochon.vide .corps {
-    fill: none;
-  }
   .tirelire-chiffres {
     display: flex;
     flex-direction: column;
@@ -281,10 +283,6 @@ export const stylesEnfants = css`
   .tirelire-reserve {
     font-size: 15px;
     font-weight: 800;
-  }
-  .tirelire-invite {
-    font-size: 20px;
-    font-weight: 700;
   }
   .tirelire-envie {
     margin-left: auto;
@@ -333,7 +331,7 @@ export const stylesEnfants = css`
     fill: #f7c234;
     stroke: #b07a00;
   }
-  .etoile-svg.vide path {
+  .etoile-svg.manquante path {
     fill: #d6d0c0;
     stroke: #b3aa92;
   }
@@ -568,6 +566,11 @@ export const stylesEnfants = css`
     border: 0;
     background: transparent;
   }
+  /* Limite d'en-cours atteinte : grisé, mais touchable pour le retour doux. */
+  .preneur.bloque {
+    opacity: 0.45;
+    filter: grayscale(1);
+  }
 
   /* Couloirs */
   .tableau-enfants {
@@ -618,6 +621,16 @@ export const stylesEnfants = css`
     border: 0;
     border-radius: 14px;
     background: transparent;
+  }
+  .replier-pause {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    color: inherit;
   }
   .deplier-pause .nombre {
     margin: 0;

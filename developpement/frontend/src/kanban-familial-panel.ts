@@ -66,6 +66,7 @@ import {
   enfantsAffiches,
   lireModeEnfants,
   modeEnfantsActif,
+  priseBloquee,
   typeInterrupteur,
 } from "./etat/mode-enfants.ts";
 import { definir } from "./definir.ts";
@@ -621,7 +622,12 @@ export class KanbanFamilialPanel extends LitElement {
 
   private _choisirEnfant(id: string): void {
     this._ecranPartage.choisir(id);
-    // P3-b : un autre enfant ne reprend pas l'écran de l'enfant précédent.
+    // P3-b : un autre enfant ne reprend pas l'écran de l'enfant précédent,
+    // ni ses messages (relecture P3-b, mineur 9 : sélecteur compact).
+    if (this._enfant !== null && this._enfant !== id) {
+      this._fermerNotifications();
+      this._fermerFelicitations();
+    }
     if (this._enfant !== id) this._ecranEnfant = null;
     this._enfant = id;
     if (this._client) this._client.auNomDe = id;
@@ -664,6 +670,12 @@ export class KanbanFamilialPanel extends LitElement {
     const choix = basculerModeEnfants(this._modeEnfantsActif(etat));
     ecrireModeEnfants(stockageLocal(), choix);
     this._choixModeEnfants = choix;
+  }
+
+  /** « Revenir à l'automatique » : le choix mémorisé de cet écran s'efface (relecture P3-b, mineur 3). */
+  _modeEnfantsAuto(): void {
+    ecrireModeEnfants(stockageLocal(), "auto");
+    this._choixModeEnfants = "auto";
   }
 
   /**
@@ -790,6 +802,11 @@ export class KanbanFamilialPanel extends LitElement {
     if (etat.moi.profil === "ecran") {
       if (this._enfant !== membreId) this._choisirEnfant(membreId);
     } else if (acteur.membreId !== membreId) {
+      return;
+    }
+    // Limite d'en-cours atteinte : le même retour doux que le refus du serveur.
+    if (priseBloquee(acteur, t, etat, membreId)) {
+      this.notifier({ titre: "", texte: textes.enfants.limiteDouce, doux: true });
       return;
     }
     void this._deplacements.action(t.id, () => client.prendre(t));
@@ -1396,6 +1413,8 @@ export class KanbanFamilialPanel extends LitElement {
         .interrupteur=${parametres ? null : typeInterrupteur(etat.moi, enfants)}
         .horloge=${this.horloge}
         .surModeEnfants=${() => this._basculerModeEnfants()}
+        .retourAuto=${etat.moi.profil === "parent" && !parametres && this._choixModeEnfants !== "auto"}
+        .surRetourAuto=${() => this._modeEnfantsAuto()}
         .ctx=${ctx}
         .vue=${selecteur || parametres ? null : vue}
         .epinglees=${this._vuesEnregistrees.filter((v) => v.epinglee && vueVisible(v, etat))}
