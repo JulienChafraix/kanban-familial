@@ -82,6 +82,9 @@ COMMANDES: dict[str, tuple[Champs, tuple[str, ...]]] = {
         lambda k: {"ecrans_partages": [k.utilisateurs["tablette"].id]},
         ("ecrans_partages",),
     ),
+    # P2-b : notifications aux parents.
+    "notifications/destinataires": (lambda k: {}, ()),
+    "notifications/tester": (lambda k: {"membre_id": "parent_a"}, ("membre_id",)),
 }
 
 AU_MOINS_UN = {
@@ -109,12 +112,13 @@ async def kanban_libre(kanban: Kanban) -> Kanban:
     return kanban
 
 
-def test_26_commandes_enregistrees(hass: HomeAssistant) -> None:
-    """CA12 : 26 commandes sous le préfixe kanban_familial/ (P1-d : utilisateurs
-    et ecrans/modifier ; P2-a, CA24 : membre/archiver et groupe/archiver)."""
+def test_28_commandes_enregistrees(hass: HomeAssistant) -> None:
+    """CA12 : 28 commandes sous le préfixe kanban_familial/ (P1-d : utilisateurs
+    et ecrans/modifier ; P2-a, CA24 : membre/archiver et groupe/archiver ;
+    P2-b, CA23 : notifications/destinataires et notifications/tester)."""
     noms = {g._ws_command for g in websocket._COMMANDES}
     assert noms == {f"kanban_familial/{c}" for c in COMMANDES}
-    assert len(noms) == 26
+    assert len(noms) == 28
 
 
 async def test_commandes_dans_hass(hass: HomeAssistant, kanban: Kanban) -> None:

@@ -7,8 +7,11 @@ from typing import Any
 
 from homeassistant.auth.const import GROUP_ID_ADMIN, GROUP_ID_USER
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.helpers import entity_registry as er
+from homeassistant.util import slugify
 import pytest
+from pytest_homeassistant.common import async_mock_service
 from pytest_homeassistant.typing import WebSocketGenerator
 
 from custom_components.kanban_familial.const import OPTION_ECRANS_PARTAGES
@@ -176,3 +179,101 @@ async def kanban(
         "fait_groupe": await ticket("Arroser", statut="fait", groupe="enfants"),
     }
     return Kanban(hass, entree, utilisateurs, tickets, hass_ws_client)
+
+
+# ---------------------------------------------------------------------------
+# P2-b : téléphones des parents (app Companion simulée)
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class Telephones:
+    """Apps Companion simulées et appels reçus par leurs services ``notify``."""
+
+    hass: HomeAssistant
+    # Service (notify.mobile_app_...) -> appels reçus.
+    appels: dict[str, list[ServiceCall]]
+    entrees: dict[str, MockConfigEntry]
+
+    def recus(self, service: str) -> list[dict[str, Any]]:
+        """Données des appels reçus par un service."""
+        return [dict(appel.data) for appel in self.appels[service]]
+
+    def tous(self) -> list[tuple[str, dict[str, Any]]]:
+        """(service, données) de tous les appels, service par service."""
+        return [
+            (service, dict(appel.data))
+            for service, appels in self.appels.items()
+            for appel in appels
+        ]
+
+    def vider(self) -> None:
+        """Oublie les appels reçus."""
+        for appels in self.appels.values():
+            appels.clear()
+
+
+TELEPHONE_A = "notify.mobile_app_telephone_a"
+TELEPHONE_B = "notify.mobile_app_telephone_b"
+
+
+async def installer_telephone(
+    hass: HomeAssistant,
+    nom: str,
+    utilisateur_id: str | None,
+    device_id: str,
+    *,
+    service: bool = True,
+) -> tuple[MockConfigEntry, str, list[ServiceCall]]:
+    """Une app Companion : entrée mobile_app, tracker et service notify hérité.
+
+    Renvoie l'entrée, l'entity_id du tracker et les appels du service (vide
+    si ``service`` est faux : seule l'entité notify de repli existe alors).
+    """
+    entree = MockConfigEntry(
+        domain="mobile_app",
+        data={
+            "device_name": nom,
+            "user_id": utilisateur_id,
+            "device_id": device_id,
+            "webhook_id": f"webhook_{device_id}",
+            "app_data": {},
+        },
+    )
+    entree.add_to_hass(hass)
+    registre = er.async_get(hass)
+    tracker = registre.async_get_or_create(
+        "device_tracker",
+        "mobile_app",
+        device_id,
+        config_entry=entree,
+        suggested_object_id=slugify(nom),
+    )
+    appels: list[ServiceCall] = []
+    if service:
+        appels = async_mock_service(hass, "notify", slugify(f"mobile_app_{nom}"))
+    return entree, tracker.entity_id, appels
+
+
+@pytest.fixture
+async def telephones(hass: HomeAssistant, kanban: Kanban) -> Telephones:
+    """Un téléphone par parent lié : Parent A par sa personne, Parent B par son compte.
+
+    Parent A : ``person.parent_a`` (tracker de son téléphone), sans lien de
+    compte pour son téléphone ; Parent B : l'app enregistrée par son compte,
+    sans personne renseignée.
+    """
+    entree_a, tracker_a, appels_a = await installer_telephone(
+        hass, "Telephone A", None, "appareil_a"
+    )
+    entree_b, _tracker_b, appels_b = await installer_telephone(
+        hass, "Telephone B", kanban.utilisateurs["parent"].id, "appareil_b"
+    )
+    hass.states.async_set("person.parent_a", "home", {"device_trackers": [tracker_a]})
+    await kanban.manager.async_modifier_membre("parent_a", person="person.parent_a")
+    await hass.async_block_till_done()
+    return Telephones(
+        hass,
+        {TELEPHONE_A: appels_a, TELEPHONE_B: appels_b},
+        {"parent_a": entree_a, "parent_b": entree_b},
+    )

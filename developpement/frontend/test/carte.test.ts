@@ -84,7 +84,7 @@ describe("carte de ticket", () => {
 
   it("carte en attente avec son motif et sa relance", async () => {
     const c = await rendre(
-      ticket({ statut: "en_attente", attente: { motif: "Plombier le 4 déc.", relance_le: "2026-12-04" } }),
+      ticket({ statut: "en_attente", attente: { motif: "Plombier le 4 déc.", relance_le: "2099-12-04" } }),
     );
     const attente = c.querySelector(".attente") as HTMLElement;
     expect(attente.querySelector("svg")).not.toBeNull();

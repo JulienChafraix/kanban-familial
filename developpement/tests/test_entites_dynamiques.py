@@ -175,7 +175,7 @@ async def test_appareil_unique(
     assert appareil.identifiers == {(DOMAIN, "kanban")}
     assert appareil.name == "Kanban"
     assert appareil.entry_type is dr.DeviceEntryType.SERVICE
-    assert appareil.sw_version == "0.5.0"
+    assert appareil.sw_version == "0.6.0"
     assert appareil.manufacturer == "Kanban familial"
     assert appareil.configuration_url == "homeassistant://kanban-familial"
     entites = er.async_entries_for_device(er.async_get(hass), appareil.id)
@@ -215,7 +215,8 @@ async def test_dechargement_et_rechargement(
 
     nouveau = await recharger_apres_dechargement(hass, entree_chargee)
     assert sorted(hass.states.async_entity_ids()) == avant
-    assert nouveau.nb_ecouteurs == 1
+    # Le relais et la diffusion (P2-b).
+    assert nouveau.nb_ecouteurs == 2
 
 
 async def test_publication_pendant_le_dechargement(

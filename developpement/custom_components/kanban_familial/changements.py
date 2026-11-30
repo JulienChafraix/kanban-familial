@@ -55,8 +55,13 @@ class Origine:
     # Membre au nom duquel on agit (None : admin non lié, écran sans enfant).
     membre_id: str | None
     ecran_partage: bool = False
-    # Contexte HA de la commande ; P2 le passera à hass.bus.async_fire.
+    # Contexte HA de la commande, passé à hass.bus.async_fire (P2-b).
     contexte: Context | None = None
+    # Lot P2-b : profil de l'acteur (parent, enfant, ecran, inconnu) et action
+    # sans utilisateur (automatisation). Ni l'un ni l'autre n'est publié aux
+    # clients WebSocket (as_dict inchangé).
+    profil: str | None = None
+    systeme: bool = False
 
     def as_dict(self) -> dict[str, Any]:
         """Forme publiée aux clients (sans l'identifiant du compte HA)."""

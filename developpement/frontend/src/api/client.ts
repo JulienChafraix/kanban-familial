@@ -9,10 +9,12 @@
 import type {
   Attente,
   Changement,
+  Destinataire,
   EvenementAbonnement,
   Instantane,
   Moi,
   Nature,
+  ResultatTest,
   Statut,
   Ticket,
 } from "./types.ts";
@@ -294,5 +296,23 @@ export class ClientKanban {
   /** P2-a : archive (ou réactive) un groupe libre. */
   async archiverGroupe(id: string, archive = true): Promise<void> {
     await this.appel("groupe/archiver", { groupe_id: id, archive });
+  }
+
+  /**
+   * P2-b : parents actifs, leurs téléphones et leurs préférences (lecture,
+   * sans au_nom_de). La réponse ne touche pas l'état : les préférences
+   * affichées viennent des membres (événements).
+   */
+  async destinatairesNotifications(): Promise<Destinataire[]> {
+    const r = await this.lecture<{ destinataires: Destinataire[] }>("notifications/destinataires");
+    return r?.destinataires ?? [];
+  }
+
+  /** P2-b : message de test aux téléphones d'un parent ; aucune donnée changée. */
+  testerNotification(membreId: string): Promise<ResultatTest> {
+    return this.connexion.sendMessagePromise<ResultatTest>({
+      type: `${PREFIXE}/notifications/tester`,
+      membre_id: membreId,
+    });
   }
 }

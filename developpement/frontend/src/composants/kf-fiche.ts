@@ -799,7 +799,12 @@ export class KfFiche extends ElementLeger {
     if (!t) return nothing;
     const auteur = t.cree_par ? (this.ctx.etat.membres.get(t.cree_par)?.prenom ?? null) : null;
     return html`<p class="historique">
-      ${textes.fiche.historique(auteur, formaterHorodatageLong(t.cree_le), formaterHorodatageLong(t.maj_le))}
+      ${textes.fiche.historique(
+        auteur,
+        formaterHorodatageLong(t.cree_le),
+        formaterHorodatageLong(t.maj_le),
+        Boolean(t.cree_par_systeme),
+      )}
     </p>`;
   }
 

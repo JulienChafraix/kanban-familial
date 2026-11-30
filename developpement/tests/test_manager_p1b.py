@@ -194,6 +194,13 @@ async def _preparer(manager: KanbanManager) -> dict[str, str]:
     ticket_groupe = await manager.async_creer_ticket("Pain", "maison", groupe=groupe.id)
     ticket_pris = await manager.async_creer_ticket("Lait", "maison", groupe=groupe.id)
     await manager.async_prendre_ticket(ticket_pris.id, parent.id)
+    # P2-b : un ticket en attente dont la relance est due.
+    ticket_attente = await manager.async_creer_ticket(
+        "Plombier",
+        "maison",
+        statut="en_attente",
+        attente={"motif": "Rappeler", "relance_le": "2026-01-01"},
+    )
     # P1-d : seuls un membre et un groupe sans historique se suppriment.
     membre_libre = await manager.async_creer_membre("Enfant 3", "enfant", "#334455")
     groupe_libre = await manager.async_creer_groupe("Lessive du dimanche")
@@ -207,6 +214,7 @@ async def _preparer(manager: KanbanManager) -> dict[str, str]:
         "ticket": ticket.id,
         "ticket_groupe": ticket_groupe.id,
         "ticket_pris": ticket_pris.id,
+        "ticket_attente": ticket_attente.id,
     }
 
 
@@ -279,6 +287,10 @@ ECRITURES: dict[str, Any] = {
     ),
     "async_archiver_tickets": lambda m, o: m.async_archiver_tickets(
         [o["ticket"], o["ticket_groupe"]], origine=ORIGINE
+    ),
+    # P2-b : relance des tickets en attente (travail quotidien).
+    "async_relancer_tickets": lambda m, o: m.async_relancer_tickets(
+        [o["ticket_attente"]], origine=ORIGINE
     ),
 }
 

@@ -43,7 +43,7 @@ def test_manifeste() -> None:
         "iot_class": "local_push",
         "requirements": [],
         "single_config_entry": True,
-        "version": "0.5.0",
+        "version": "0.6.0",
     }
     for cle, valeur in attendu.items():
         assert manifeste[cle] == valeur, cle
@@ -272,7 +272,8 @@ async def test_plateformes_dechargees_d_abord(
 
     with patch.object(hass.config_entries, "async_unload_platforms", decharger):
         assert await hass.config_entries.async_unload(entree_chargee.entry_id)
-    # Le relais écoutait encore au moment du déchargement des plateformes.
+    # Le relais écoutait encore au moment du déchargement des plateformes ;
+    # la diffusion (P2-b) est arrêtée en tête du déchargement.
     assert ordre == ["plateformes:1"]
     assert manager.nb_ecouteurs == 0
 
@@ -296,3 +297,26 @@ async def test_echec_du_dechargement_des_plateformes(
     # Le relais n'est pas arrêté : il faudra redémarrer HA (comme P1-b).
     relais = hass.data[f"{DOMAIN}_relais"]
     relais.arreter()
+
+
+async def test_dechargement_arrete_diffusion_et_travail(
+    hass: HomeAssistant, entree_chargee: MockConfigEntry
+) -> None:
+    """CA1, CA13 (P2-b) : actions gardées ; diffusion et travail arrêtés.
+
+    Les actions restent enregistrées (async_setup), la diffusion et le travail
+    quotidien sont retirés en tête du déchargement, et plus aucun écouteur ne
+    reste sur le gestionnaire.
+    """
+    manager: KanbanManager = entree_chargee.runtime_data
+    assert manager.nb_ecouteurs == 2
+    diffusion = hass.data[f"{DOMAIN}_diffusion"]
+    travail = hass.data[f"{DOMAIN}_travail"]
+    assert diffusion.actif and travail.actif
+    assert await hass.config_entries.async_unload(entree_chargee.entry_id)
+    await hass.async_block_till_done()
+    assert f"{DOMAIN}_diffusion" not in hass.data
+    assert f"{DOMAIN}_travail" not in hass.data
+    assert not diffusion.actif and not travail.actif
+    assert manager.nb_ecouteurs == 0
+    assert hass.services.has_service(DOMAIN, "create_ticket")

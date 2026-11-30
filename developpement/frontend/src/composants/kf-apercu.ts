@@ -15,6 +15,7 @@ import {
   formaterDateCourte,
   formaterEcheance,
   formaterHorodatageLong,
+  relanceEchue,
 } from "../etat/temps.ts";
 import { typePicto } from "../etat/picto.ts";
 import { textes } from "../textes.ts";
@@ -185,7 +186,10 @@ export class KfApercu extends ElementLeger {
                 <dd>${t.attente.motif}</dd>
                 ${t.attente.relance_le
                   ? html`<dt>${textes.apercu.relance}</dt>
-                      <dd>${formaterDateCourte(t.attente.relance_le)}</dd>`
+                      <dd class=${relanceEchue(t, maintenant) ? "relance-echue" : ""}>
+                        ${formaterDateCourte(t.attente.relance_le)}
+                        ${relanceEchue(t, maintenant) ? html`· ${textes.apercu.aRelancer}` : nothing}
+                      </dd>`
                   : nothing}`
             : nothing}
           ${t.etiquettes.length
@@ -204,7 +208,9 @@ export class KfApercu extends ElementLeger {
             ? t.statut === "idee"
               ? html`${textes.carte.proposeePar(auteur.prenom)} · `
               : html`${textes.apercu.creePar(auteur.prenom)} · `
-            : nothing}
+            : t.cree_par_systeme
+              ? html`<span class="cree-par-automatisation">${textes.apercu.creeParAutomatisation}</span> · `
+              : nothing}
           ${textes.apercu.creeLe(formaterHorodatageLong(t.cree_le))} ·
           ${textes.apercu.majLe(formaterHorodatageLong(t.maj_le))}
           ${t.statut === "fait" && t.fait_le

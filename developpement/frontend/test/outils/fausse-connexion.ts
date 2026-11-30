@@ -44,6 +44,8 @@ export class FausseConnexion implements Connexion {
   reponses: Record<string, (message: Record<string, unknown>) => unknown> = {
     "frontend/get_user_data": () => ({ value: null }),
     "frontend/set_user_data": () => null,
+    // P2-b : téléphones des parents, lus à l'ouverture des Paramètres.
+    "kanban_familial/notifications/destinataires": () => ({ destinataires: [] }),
   };
   private ecouteurs = new Map<EvenementConnexion, Set<() => void>>();
 
@@ -122,7 +124,10 @@ export class FausseConnexion implements Connexion {
   /** Commandes du Kanban envoyées (hors lectures et vues). */
   commandes(): Record<string, unknown>[] {
     return this.envoyes.filter(
-      (m) => String(m.type).startsWith("kanban_familial/") && m.type !== "kanban_familial/tableau",
+      (m) =>
+        String(m.type).startsWith("kanban_familial/") &&
+        m.type !== "kanban_familial/tableau" &&
+        m.type !== "kanban_familial/notifications/destinataires",
     );
   }
 

@@ -62,6 +62,8 @@ export const textes = {
     proposeePar: (prenom: string) => `Proposée par ${prenom}`,
     ideeProposee: "Idée proposée",
     relance: (date: string) => `relance le ${date}`,
+    /** P2-b : la date de relance est arrivée (travail quotidien de 8 h). */
+    aRelancer: (date: string) => `à relancer depuis le ${date}`,
     faitLe: (date: string) => `fait le ${date}`,
     avec: (prenoms: string) => `avec ${prenoms}`,
     plus: (n: number) => `+${n}`,
@@ -110,6 +112,9 @@ export const textes = {
     etiquettes: "Étiquettes",
     description: "Description",
     creePar: (prenom: string) => `Créé par ${prenom}`,
+    /** P2-b : ticket créé par une action sans utilisateur. */
+    creeParAutomatisation: "Créé par une automatisation",
+    aRelancer: "à relancer",
     creeLe: (date: string) => `Créé le ${date}`,
     majLe: (date: string) => `Modifié le ${date}`,
     faitLe: (date: string) => `Fait le ${date}`,
@@ -257,8 +262,14 @@ export const textes = {
     ajouterEtiquette: "+ Ajouter",
     nouvelleEtiquette: "Nouvelle étiquette",
     retirerEtiquette: (e: string) => `Retirer l'étiquette ${e}`,
-    historique: (auteur: string | null, cree: string, maj: string) =>
-      `${auteur ? `Créé par ${auteur} le ${cree}` : `Créé le ${cree}`} · Modifié le ${maj}`,
+    historique: (auteur: string | null, cree: string, maj: string, automatisation = false) =>
+      `${
+        auteur
+          ? `Créé par ${auteur} le ${cree}`
+          : automatisation
+            ? `Créé par une automatisation le ${cree}`
+            : `Créé le ${cree}`
+      } · Modifié le ${maj}`,
     enregistrer: "Enregistrer",
     annuler: "Annuler",
     supprimer: "Supprimer",
@@ -367,6 +378,9 @@ export const textes = {
       soiArchiver: "C'est votre membre : vous ne pouvez pas l'archiver.",
       confirmerSuppression: (prenom: string) => `Supprimer ${prenom} ?`,
       modifierNom: (prenom: string) => `Modifier ${prenom}`,
+      /** P2-b : téléphones d'un parent pour les notifications. */
+      telephones: (n: number) => `Notifications : ${n} téléphone${n > 1 ? "s" : ""}`,
+      aucunTelephone: "Notifications : aucun téléphone",
       raisons: {
         ecran: "écran partagé",
         desactive: "désactivé",
@@ -453,5 +467,53 @@ export const textes = {
       parEnfant: "par enfant",
       borne: (min: number, max: number) => `Entre ${min} et ${max}.`,
     },
+    /** P2-b : carte « Notifications aux parents » (maquette Paramètres). */
+    notifications: {
+      titre: "Notifications aux parents",
+      companion: "sur l'app Companion",
+      famille: "Pour toute la famille",
+      parents: "Pour chaque parent",
+      types: {
+        assignation: {
+          libelle: "Un ticket confié à un parent",
+          aide: "Ou un ticket de son groupe, s'il n'est encore à personne.",
+          court: "Confié",
+        },
+        fait_enfant: {
+          libelle: "Un enfant a fini une tâche",
+          aide: "Les parents sont prévenus, sauf celui qui l'a passée en Fait.",
+          court: "Fini",
+        },
+        idee: {
+          libelle: "Une idée attend d'être validée",
+          aide: "Le lien ouvre l'idée : la valider ou l'écarter.",
+          court: "Idée",
+        },
+        relance: {
+          libelle: "Relance d'un ticket en attente",
+          aide: "Le jour de sa date de relance, à 8 h.",
+          court: "Relance",
+        },
+      },
+      telephones: (n: number) => `${n} téléphone${n > 1 ? "s" : ""}`,
+      sansLien: "sans lien vers le ticket",
+      aucunTelephone:
+        "Aucun téléphone trouvé : renseignez sa personne (person.*) dans sa fiche, ou liez son compte, puis installez l'app Companion.",
+      chargement: "Recherche des téléphones…",
+      erreurLecture: "Impossible de lire les téléphones des parents.",
+      coupeFamille: "coupé pour toute la famille",
+      choixDe: (prenom: string) => `Notifications de ${prenom}`,
+      caseDe: (type: string, prenom: string) => `${type} : ${prenom}`,
+      tester: "Envoyer un test",
+      testerDe: (prenom: string) => `Envoyer un test à ${prenom}`,
+      envoi: "Envoi…",
+      testEnvoye: (n: number) => `Test envoyé à ${n} téléphone${n > 1 ? "s" : ""}.`,
+      testErreur: (services: string) => `Échec de l'envoi : ${services}.`,
+      aucunParent: "Aucun parent actif.",
+    },
+  },
+  /** P2-b : lien d'une notification vers un ticket. */
+  lien: {
+    absent: "Ce ticket n'est plus sur le tableau.",
   },
 } as const;

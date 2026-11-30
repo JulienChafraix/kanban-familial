@@ -267,7 +267,7 @@ footer .inner{padding-block:40px 40px;color:var(--muted);font-size:13px;border-t
       </figure>
       <div class="rules">
         <div><h3>Idées, la boîte à suggestions</h3><p>Tout le monde peut proposer, enfants compris, et c’est gratuit. Un parent valide (le ticket passe en À faire) ou écarte. Une « envie » est une idée qu’un enfant paie en étoiles (schéma ci-dessous).</p></div>
-        <div><h3>En attente exige un motif</h3><p>« Plombier le 4 décembre », « pièce commandée ». Une date de relance facultative remet le ticket en avant le jour venu.</p></div>
+        <div><h3>En attente exige un motif</h3><p>« Plombier le 4 décembre », « pièce commandée ». Une date de relance facultative remet le ticket en avant le jour venu : à 8 h, le ticket remonte en tête de la colonne En attente, marqué « à relancer », et les parents sont prévenus (lot P2-b ; confirmé le 30/11/2026).</p></div>
         <div><h3>Assigné à un groupe : qui veut le prend</h3><p>Un ticket confié aux « Enfants » apparaît chez chacun ; le premier qui fait « C’est moi » en devient responsable. Il peut le rendre au groupe tant qu’il ne l’a pas commencé.</p></div>
         <div><h3>Fait se vide tout seul</h3><p>Les tickets faits restent visibles 14 jours (réglable), puis passent dans l’historique. Le tableau reste lisible.</p></div>
         <div><h3>Limite d’en-cours pour les enfants</h3><p>Trois tickets En cours au plus par enfant, pour finir avant de commencer. Active par défaut, réglable ou désactivable ; les parents n’ont pas de limite et peuvent la dépasser pour un enfant.</p></div>
@@ -557,13 +557,13 @@ footer .inner{padding-block:40px 40px;color:var(--muted);font-size:13px;border-t
           <tr><td>echeance</td><td>date, heure facultative, à l’heure locale de Home Assistant ; alimente le calendrier</td></tr>
           <tr><td>picto</td><td>émoji ou icône mdi (facultatif) ; affiché en grand en mode enfants, sinon celui du projet</td></tr>
           <tr><td>etiquettes</td><td>liste libre</td></tr>
-          <tr><td>attente</td><td>motif (obligatoire en En attente), relance_le</td></tr>
+          <tr><td>attente</td><td>motif (obligatoire en En attente), relance_le, relance faite (posée par le travail du matin, lot P2-b)</td></tr>
           <tr><td>ordre</td><td>position dans la colonne</td></tr>
           <tr><td>recurrence</td><td>→ Règle de récurrence (facultative), numéro d’occurrence</td></tr>
           <tr><td>nature</td><td>obligatoire · coup_de_main ; seul un coup de main rapporte une étoile à l’enfant qui le finit. Choisie par un parent, avec par défaut celle du projet. L’étoile ne s’affiche que sur un ticket confié à un enfant ou à un groupe qui en compte : une tâche d’adulte du projet Maison n’en montre pas. Un ticket créé par un enfant (idée, ou création directe si l’option est activée) reste obligatoire tant qu’un parent ne l’a pas validé ou changé ; une idée validée prend la valeur du projet (confirmé le 29/11/2026)</td></tr>
           <tr><td>envie</td><td>oui / non : idée payée en étoiles par un enfant (phase 3)</td></tr>
           <tr><td>version</td><td>numéro incrémenté à chaque écriture, pour les écrans concurrents</td></tr>
-          <tr><td>historique</td><td>cree_par (le membre, même depuis la tablette), cree_le, maj_le, fait_le</td></tr>
+          <tr><td>historique</td><td>cree_par (le membre, même depuis la tablette ; nul et « créé par une automatisation » quand une action sans utilisateur le crée, lot P2-b), cree_le, maj_le, fait_le</td></tr>
         </tbody></table></div>
         <div style="display:grid;gap:14px;min-width:0">
           <div class="table-scroll"><h3>Membre</h3><table><tbody>
@@ -571,7 +571,8 @@ footer .inner{padding-block:40px 40px;color:var(--muted);font-size:13px;border-t
             <tr><td>couleur, avatar</td><td>couleur ; avatar kawaii choisi dans un jeu intégré, initiales ou photo</td></tr>
             <tr><td>role</td><td>parent · enfant</td></tr>
             <tr><td>utilisateur</td><td>compte HA, parents seulement ; les enfants n’en ont pas</td></tr>
-            <tr><td>person</td><td><code>person.*</code> facultative (présence, téléphone pour les notifications)</td></tr>
+            <tr><td>person</td><td><code>person.*</code> facultative (présence ; téléphones pour les notifications : ceux de la personne et ceux enregistrés par son compte, lot P2-b)</td></tr>
+            <tr><td>notifications</td><td>types qu’un parent ne veut pas recevoir (lot P2-b) ; tous reçus par défaut</td></tr>
             <tr><td>archive</td><td>oui / non (décidé le 29/11/2026, lot P2-a) : un membre archivé disparaît des choix (assignation, « Qui es-tu ? », capteurs) mais reste dans l’historique, avec ses étoiles ; on peut le réactiver. Archivage refusé tant qu’il a des tickets ouverts ou une place dans une règle active (confirmé le 30/11/2026) ; tant qu’il est archivé, son compte HA lié ne peut que lire, quel que soit son rôle et même s’il est administrateur de Home Assistant (le plus prudent) ; il retrouve son rôle à la réactivation. On ne lui lie pas de nouveau compte tant qu’il est archivé (on le réactive d’abord). On ne l’assigne plus à un ticket, à un groupe ni à une règle active</td></tr>
             <tr><td>suppression</td><td>refusée tant que le membre a un historique (ticket, archivé compris, ou règle de récurrence) : on l’archive alors. Un membre jamais utilisé se supprime</td></tr>
           </tbody></table></div>
@@ -600,10 +601,10 @@ footer .inner{padding-block:40px 40px;color:var(--muted);font-size:13px;border-t
           <div class="table-scroll"><h3>Réglages</h3><table><tbody>
             <tr><td>ecrans_partages</td><td>comptes HA de la tablette, droits d’un enfant ; réglés dans les options de l’intégration ou dans les Paramètres du panneau par tout parent (même réglage, mêmes règles ; confirmé le 29/11/2026)</td></tr>
             <tr><td>enfants_creent_tickets</td><td>non par défaut : leurs tickets arrivent en Idées</td></tr>
-            <tr><td>fait_visible_jours</td><td>14 par défaut (de 1 à 365)</td></tr>
+            <tr><td>fait_visible_jours</td><td>14 par défaut (de 1 à 365), puis archivés chaque matin à 8 h (lot P2-b)</td></tr>
             <tr><td>limite_en_cours</td><td>enfants seulement, active par défaut à 3 (de 1 à 20) ; les parents n’ont pas de limite</td></tr>
             <tr><td>prix_envie</td><td>5 étoiles</td></tr>
-            <tr><td>notifications</td><td>assignation, tâche finie par un enfant, idée ou envie à valider, relance</td></tr>
+            <tr><td>notifications</td><td>assignation (ou ticket de son groupe sans responsable), tâche finie par un enfant, idée à valider (envie en P3-b), relance ; activables pour la famille, puis par parent ; jamais à l’auteur ; lien vers le ticket dans le panneau (lot P2-b) ; si deux téléphones portent le même nom (même modèle, app réinstallée), la notification arrive sans lien ; renommer l’appareil dans l’app Companion, ou supprimer l’ancienne intégration <code>mobile_app</code> de l’app réinstallée, rend le lien</td></tr>
           </tbody></table></div>
           <div class="table-scroll"><h3>Vue enregistrée</h3><table><tbody>
             <tr><td>filtres</td><td>projets, membres ou groupe</td></tr>
@@ -697,8 +698,9 @@ footer .inner{padding-block:40px 40px;color:var(--muted);font-size:13px;border-t
       <h2>Ce que Home Assistant pourra en faire</h2>
       <div class="prose">
         <ul>
-          <li><b>Actions</b> : <code>kanban_familial.create_ticket</code>, <code>move_ticket</code>, <code>assign_ticket</code>, <code>archive_done</code>.</li>
-          <li><b>Événements</b> : <code>kanban_familial_ticket_created</code>, <code>_moved</code>, <code>_assigned</code>, avec le ticket, l’ancien et le nouveau statut.</li>
+          <li><b>Actions</b> (lot P2-b) : <code>kanban_familial.create_ticket</code>, <code>move_ticket</code>, <code>assign_ticket</code>, <code>archive_done</code>. Projet, membre et groupe se désignent par identifiant ou par nom (« quotidien », « enfants ») ; <code>create_ticket</code> renvoie l’identifiant du ticket ; valider une idée revient à la déplacer vers À faire. Sans utilisateur, une action agit en système, avec les droits d’un parent ; le Supervisor ne fait que lire. <b>Attention :</b> lancer une automatisation (<code>automation.trigger</code>) n’est pas réservé aux administrateurs. Un compte non parent, comme celui de la tablette, peut lancer une automatisation écrite par un parent, qui agit alors en système. Une automatisation Kanban qu’un compte non parent peut déclencher ne doit donc pas faire confiance, dans ses modèles, à ses variables ni à son déclencheur (le guide de mise en service le rappellera).</li>
+          <li><b>Événements</b> (lot P2-b) : <code>kanban_familial_ticket_created</code>, <code>_moved</code>, <code>_assigned</code>, <code>_archived</code>, <code>_reminder</code>, avec l’identifiant, le titre, le projet, le statut, les assignés, le groupe et l’acteur ; l’ancien statut pour <code>_moved</code>, les anciens assignés pour <code>_assigned</code>.</li>
+          <li><b>Travail du matin</b> (lot P2-b) : chaque jour à 8 h, les tickets faits depuis plus de 14 jours sont archivés et les tickets en attente arrivés à leur date de relance remontent, avec une notification aux parents.</li>
           <li><b>Entités</b> (lot P2-a) : une liste <code>todo.kanban_&lt;projet&gt;</code> par projet non archivé (ajouter = créer en À faire, ou en Idées selon les droits ; cocher = Fait, décocher = À faire ; retirer = archiver ; pas de réordonnancement depuis la liste) ; des capteurs <code>a_faire</code>, <code>en_cours</code>, <code>en_retard</code> et <code>fait_semaine</code> par membre actif ; un calendrier <code>calendar.kanban_echeances</code> des échéances avec ou sans heure, à l’heure de HA, avec des événements de 30 minutes quand l’heure est donnée. Un seul appareil « Kanban » les regroupe, d’où des noms courts comme « Kanban Maison » ; pour dire « la liste Maison » à Assist, on ajoute l’alias dans ses réglages (confirmé le 30/11/2026).</li>
         </ul>
       </div>
@@ -718,6 +720,7 @@ automation:
           projet: quotidien
           groupe: enfants
           echeance: "{{ now().date() }}"</code></pre>
+      <p class="prose" style="margin-top:8px"><code>echeance</code> accepte une date, ou une date et une heure (lot P2-b). Cet exemple est un test automatique de l’intégration.</p>
     </section>
 
     <section id="feuille-de-route">
@@ -738,7 +741,8 @@ automation:
       <p class="sec-kicker">11 · Questions ouvertes</p>
       <h2>À trancher ensemble</h2>
       <p class="prose">Aucune question ouverte au 30 novembre 2026. Les décisions sont listées ci-dessous.</p>
-      <p class="prose" style="margin-top:14px"><b>Tranché le 30/11/2026 (lot P2-a) :</b> Assist ne fait qu’ajouter une idée ; les modules complémentaires comme Node-RED ne font que lire, alors que les automatisations de Home Assistant ont les droits d’un parent ; on n’archive pas un membre qui a des tickets ouverts, on affiche la liste à réassigner ; les listes s’appellent « Kanban &lt;projet&gt; » et le guide explique comment ajouter un alias pour la voix.</p>
+      <p class="prose" style="margin-top:14px"><b>Confirmé le 30/11/2026 (lot P2-b) :</b> le rangement du matin se fait à 8 h fixe, sans réglage (Q1) ; le jour de la relance, le ticket reste en attente avec son motif, remonte en tête de colonne, s’affiche « à relancer », et les parents sont prévenus (Q2) ; la notification ouvre l’idée dans le Kanban, où « Valider » et « Écarter » sont à portée de doigt, sans boutons dans la notification avant P3-b (Q3) ; seule la date de relance d’un ticket en attente déclenche une notification de relance, pas une échéance proche ni un retard (Q4).</p>
+      <p class="prose" style="margin-top:14px"><b>Confirmé le 30/11/2026 (lot P2-a) :</b> Assist ne fait qu’ajouter une idée ; les modules complémentaires comme Node-RED ne font que lire, alors que les automatisations de Home Assistant ont les droits d’un parent ; on n’archive pas un membre qui a des tickets ouverts, on affiche la liste à réassigner ; les listes s’appellent « Kanban &lt;projet&gt; » et le guide explique comment ajouter un alias pour la voix.</p>
       <p class="prose" style="margin-top:14px"><b>Tranché le 27/11/2026 :</b> on part sur l’intégration maison (option D), avec un dépôt GitHub. Vikunja reste le plan B.</p>
       <p class="prose" style="margin-top:8px"><b>Tranché le 28/11/2026 :</b> le tableau s’affichera sur une tablette murale de 10 pouces et sur les téléphones (app Companion). La carte murale et l’affichage mobile du panneau comptent autant l’un que l’autre, et l’API temps réel doit supporter plusieurs écrans abonnés et des reconnexions fréquentes. Le même jour : la création directe de tickets par un enfant est réglable et désactivée par défaut, un enfant ne fait que déplacer ses tickets, seuls les parents ont un compte HA et la tablette est un écran partagé avec les droits d’un enfant (voir la section Droits). L’installation de la maison est Home Assistant OS 18.5 : add-ons disponibles (le plan B Vikunja reste possible) et HACS utilisable. La famille compte quatre membres : deux parents et deux filles de 7 ans et de 3 ans ½. La plus jeune ne lit pas encore et l’aînée commence : en mode enfants, avatars et pictos passent avant le texte. Les membres auront des avatars kawaii. Les prénoms réels ne sont saisis que dans l’écran Paramètres, à l’installation, et restent hors du dépôt. Le dépôt passera en public pour l’installation par HACS, sous licence MIT. Le cœur de Home Assistant de la maison est en 2026.11 : c’est la version minimale de l’intégration et la référence des tests. Chaque ticket peut porter un picto (émoji ou icône) pour les non-lectrices. Les étoiles se gagnent avec les tâches finies, se cumulent et se dépensent (5 par envie, réglable).</p>
       <p class="prose" style="margin-top:8px"><b>Tranché le 29/11/2026 :</b> pour les enfants, on distingue les tâches <em>obligatoires</em> (devoirs, pratique d’un instrument) des <em>coups de main</em>, choisis pour aider la maison. Seuls les coups de main rapportent des étoiles. La nature se règle par ticket, réservée aux parents, avec une valeur par défaut par projet ; une tâche récurrente la transmet à chaque carte. En mode enfants, un coup de main porte une étoile visible avant d’être pris, pour qu’un enfant qui ne lit pas sache ce qui en rapporte ; une tâche obligatoire porte une épingle « à faire quand même ». Seuls les enfants gagnent des étoiles : l’étoile n’apparaît que sur les tickets confiés à un enfant ou à un groupe qui compte un enfant, pas sur les tâches d’adultes.</p>

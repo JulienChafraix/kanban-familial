@@ -31,7 +31,8 @@ export function membresDemo(): Membre[] {
   });
   return [
     { ...m(CLAIRE, "Claire", "parent", "#c2410c"), person: "person.claire" },
-    { ...m(MARC, "Marc", "parent", "#1d4ed8"), person: "person.marc" },
+    // P2-b : Marc ne veut pas des idées à valider.
+    { ...m(MARC, "Marc", "parent", "#1d4ed8"), person: "person.marc", notifications_coupees: ["idee"] },
     m(LEA, "Léa", "enfant", "#7e22ce"),
     m(INES, "Inès", "enfant", "#be185d"),
     { ...m(TOM, "Tom", "enfant", "#0f766e"), archive: true },
@@ -116,7 +117,35 @@ export const REGLAGES_DEMO: Reglages = {
   limite_en_cours: 3,
   archiver_fait: true,
   archiver_fait_apres_jours: 14,
+  notifier_assignation: true,
+  notifier_fait_enfant: true,
+  notifier_idee: true,
+  notifier_relance: true,
 };
+
+/**
+ * P2-b : téléphones des parents (notifications/destinataires). Claire a
+ * deux téléphones, Marc aucun.
+ */
+export function destinatairesDemo(membres: Membre[]): {
+  membre_id: string;
+  cibles: { service: string; lien: boolean }[];
+  notifications_coupees: string[];
+}[] {
+  const telephones: Record<string, { service: string; lien: boolean }[]> = {
+    [CLAIRE]: [
+      { service: "notify.mobile_app_telephone_de_claire", lien: true },
+      { service: "notify.tablette_de_claire", lien: false },
+    ],
+  };
+  return membres
+    .filter((x) => x.role === "parent" && !x.archive)
+    .map((x) => ({
+      membre_id: x.id,
+      cibles: telephones[x.id] ?? [],
+      notifications_coupees: [...(x.notifications_coupees ?? [])],
+    }));
+}
 
 const JOUR = 86_400_000;
 
@@ -176,6 +205,16 @@ export function ticketsDemo(): Ticket[] {
       description: "Comparer deux ou trois gîtes près de la mer.\nAcompte de 30 %.",
       etiquettes: ["été 2027"],
     }),
+    // P2-b : créé par l'automatisation du lave-linge (conception, section 9).
+    t("linge", "Étendre le linge", "quotidien", "a_faire", {
+      groupe: "enfants",
+      picto: "🧺",
+      cree_par: null,
+      cree_par_systeme: true,
+      echeance: { date: jour(0), heure: null },
+      cree_le: horodatage(-0.1),
+      maj_le: horodatage(-0.1),
+    }),
     t("chambre", "Ranger la chambre", "quotidien", "a_faire", {
       groupe: "enfants",
       picto: "🧸",
@@ -222,6 +261,13 @@ export function ticketsDemo(): Ticket[] {
       description:
         "Le joint sous le lavabo de la **salle de bain** fuit.\n\n- [x] Couper l'arrivée d'eau\n- [ ] Acheter un joint\n\nTuto : https://www.home-assistant.io",
       attente: { motif: "Plombier le 4 déc.", relance_le: jour(6) },
+    }),
+    // P2-b : relancé ce matin par le travail quotidien, en tête de colonne.
+    t("chauffagiste", "Appeler le chauffagiste", "maison", "en_attente", {
+      assignes: [CLAIRE],
+      picto: "🔥",
+      ordre: -1,
+      attente: { motif: "Devis promis pour lundi", relance_le: jour(-1), relance_faite: true },
     }),
     t("passeport", "Passeport de Léa", "vacances", "en_attente", {
       assignes: [CLAIRE],

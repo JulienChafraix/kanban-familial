@@ -131,12 +131,52 @@ def _migrer_1_4(donnees: dict[str, Any]) -> dict[str, Any]:
     return donnees
 
 
+def _migrer_1_5(donnees: dict[str, Any]) -> dict[str, Any]:
+    """1.4 -> 1.5 (idempotente) : notifications et relances (lot P2-b).
+
+    - Tickets : ``cree_par_systeme`` (false) ; ``attente.relance_faite``
+      (false) quand le ticket a une attente.
+    - Membres : ``notifications_coupees`` (liste vide).
+    - Réglages : les quatre ``notifier_*`` (true).
+
+    Retour arrière en 1.4 : ces champs sont perdus à la prochaine écriture ;
+    au retour en 1.5, tout est activé et une relance déjà faite peut être
+    refaite une fois (risque R6 de l'analyse P2-b).
+    """
+    if not isinstance(donnees, dict):
+        return donnees
+    tickets = donnees.get("tickets")
+    if isinstance(tickets, dict):
+        for ticket in tickets.values():
+            if isinstance(ticket, dict):
+                ticket.setdefault("cree_par_systeme", False)
+                attente = ticket.get("attente")
+                if isinstance(attente, dict):
+                    attente.setdefault("relance_faite", False)
+    membres = donnees.get("membres")
+    if isinstance(membres, dict):
+        for membre in membres.values():
+            if isinstance(membre, dict):
+                membre.setdefault("notifications_coupees", [])
+    reglages = donnees.get("reglages")
+    if isinstance(reglages, dict):
+        for cle in (
+            "notifier_assignation",
+            "notifier_fait_enfant",
+            "notifier_idee",
+            "notifier_relance",
+        ):
+            reglages.setdefault(cle, True)
+    return donnees
+
+
 # Version cible (majeure, mineure) -> étape qui y mène depuis la version
 # précédente.
 MIGRATIONS: dict[tuple[int, int], EtapeMigration] = {
     (1, 2): _migrer_1_2,
     (1, 3): _migrer_1_3,
     (1, 4): _migrer_1_4,
+    (1, 5): _migrer_1_5,
 }
 
 

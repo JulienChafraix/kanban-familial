@@ -6,8 +6,9 @@
 - P1-d : fiche ticket, Paramètres, écrans partagés réglables (``ecrans.py``).
 - P2-a : entités ``todo``, ``sensor`` et ``calendar`` (``entites.py``), et
   archivage des membres et des groupes.
-
-Les actions et les événements viendront en P2-b.
+- P2-b : actions ``kanban_familial.*`` (``services.py``), événements du bus
+  et notifications aux parents (``diffusion.py``), travail quotidien
+  (``travail.py``).
 """
 
 from __future__ import annotations
@@ -21,12 +22,14 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
-from . import panneau, websocket
+from . import panneau, services, websocket
 from .const import DOMAIN, PLATEFORMES
+from .diffusion import CLE_DIFFUSION, Diffusion
 from .entites import CLE_RELAIS, RelaisEntites
 from .exceptions import KanbanError
 from .manager import KanbanManager
 from .storage import creer_store
+from .travail import CLE_TRAVAIL, TravailQuotidien
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -37,12 +40,14 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Enregistre les commandes WebSocket et les fichiers du panneau.
+    """Enregistre les commandes WebSocket, les actions et les fichiers du panneau.
 
     Une fois pour toutes : sans entrée chargée, les commandes répondent
-    ``not_loaded``, et une route statique ne se retire pas.
+    ``not_loaded``, les actions lèvent ``ServiceValidationError``
+    (``non_charge``), et une route statique ne se retire pas.
     """
     websocket.async_enregistrer_commandes(hass)
+    services.async_setup_services(hass)
     await panneau.async_enregistrer_statiques(hass)
     return True
 
@@ -68,7 +73,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: KanbanConfigEntry) -> bo
     relais = RelaisEntites(hass, entry, manager, str(integration.version or ""))
     hass.data[CLE_RELAIS] = relais
     relais.demarrer()
+    # Événements et notifications (P2-b) : après le relais, pour que les
+    # entités soient à jour quand l'événement est émis.
+    diffusion = Diffusion(hass, entry, manager)
+    hass.data[CLE_DIFFUSION] = diffusion
+    diffusion.demarrer()
     await hass.config_entries.async_forward_entry_setups(entry, PLATEFORMES)
+    # Travail quotidien (P2-b) : 08:00 et rattrapage au démarrage.
+    travail = TravailQuotidien(hass, entry, manager)
+    hass.data[CLE_TRAVAIL] = travail
+    travail.demarrer()
     # Le panneau n'existe que si l'intégration est chargée.
     await panneau.async_enregistrer_panneau(hass)
     return True
@@ -102,9 +116,17 @@ async def async_unload_entry(hass: HomeAssistant, entry: KanbanConfigEntry) -> b
     écouteurs sont retirés (``fermer`` passe avant l'attente).
 
     Les plateformes (entités, P2-a) sont déchargées d'abord ; si elles ne
-    peuvent pas l'être, le déchargement échoue sans rien fermer. Le panneau
-    est retiré ensuite.
+    peuvent pas l'être, le déchargement échoue sans fermer le relais ni le
+    gestionnaire. Le panneau est retiré ensuite.
+
+    Le travail quotidien et la diffusion (P2-b) s'arrêtent en premier, même
+    si le déchargement échoue ensuite : plus aucune minuterie, plus aucun
+    événement ni notification.
     """
+    if (travail := hass.data.pop(CLE_TRAVAIL, None)) is not None:
+        travail.arreter()
+    if (diffusion := hass.data.pop(CLE_DIFFUSION, None)) is not None:
+        diffusion.arreter()
     if not await hass.config_entries.async_unload_platforms(entry, PLATEFORMES):
         return False
     if (relais := hass.data.pop(CLE_RELAIS, None)) is not None:
