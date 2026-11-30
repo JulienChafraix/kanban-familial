@@ -79,6 +79,7 @@ export class KfVuePersonne extends ElementLeger {
     ctx: { attribute: false },
     vue: { attribute: false },
     visibles: { attribute: false },
+    aPrendre: { attribute: false },
     tickets: { attribute: false },
     statuts: { attribute: false },
   };
@@ -86,6 +87,8 @@ export class KfVuePersonne extends ElementLeger {
   declare ctx: Contexte;
   declare vue: Vue;
   declare visibles: Ticket[];
+  /** P3-c : tickets candidats aux blocs « À prendre » (la carte : ses projets) ; null : les visibles. */
+  declare aPrendre: Ticket[] | null;
   declare tickets: Ticket[];
   /** P3-c : colonnes affichées (carte murale). */
   declare statuts: readonly Statut[];
@@ -93,6 +96,7 @@ export class KfVuePersonne extends ElementLeger {
   constructor() {
     super();
     this.visibles = [];
+    this.aPrendre = null;
     this.tickets = [];
     this.statuts = STATUTS;
   }
@@ -108,6 +112,8 @@ export class KfVuePersonne extends ElementLeger {
       complets: false,
     });
     const idees = this.visibles.filter((t) => t.statut === "idee");
+    // « À prendre » suit aussi les colonnes affichées (la carte ; toutes pour le panneau).
+    const candidats = (this.aPrendre ?? this.visibles).filter((t) => this.statuts.includes(t.statut));
     return html`${selecteurAfficher(ctx, vue)}
       ${mesTaches && acteur.membreId
         ? html`<div class="titre-mes-taches">
@@ -118,7 +124,7 @@ export class KfVuePersonne extends ElementLeger {
       ${mesTaches && acteur.profil === "parent"
         ? html`<kf-a-valider .ctx=${ctx} .idees=${idees}></kf-a-valider>`
         : nothing}
-      ${blocsAPrendre(etat, vue, this.visibles).map(
+      ${blocsAPrendre(etat, vue, candidats).map(
         (b) => html`<kf-a-prendre .ctx=${ctx} .groupe=${b.groupe} .tickets=${b.tickets}></kf-a-prendre>`,
       )}
       <kf-tableau .ctx=${ctx} .tickets=${this.tickets} .couloirs=${couloirs} .statuts=${this.statuts}></kf-tableau>`;

@@ -647,6 +647,7 @@ Une mesure du tas dans jsdom ne dirait rien d'une tablette. Le test compte donc 
    - le nombre de tickets de l'état égal à celui du faux serveur, et `gains` borné par le nombre de tickets présents ;
    - au plus 3 messages et au plus 1 félicitation par enfant en mémoire ;
    - le même nombre de nœuds du DOM de la carte à état égal.
+3. **Une semaine simulée sans reconnexion** (ajouté à la relecture, tour 1 ; section 16). Un seul instantané pour 7 jours : 2 184 tickets retirés (archivés ou supprimés) et un gain par heure. Toutes les 24 heures : un seul abonnement, au plus 2 minuteries, tickets égaux au faux serveur, `gains` borné, pierres tombales au plus `PIERRES_TOMBALES_MAX` (256, atteint dès le premier jour), nœuds du DOM constants ; à la fin, un résultat tardif d'un ticket récemment retiré reste écarté.
 
 **Mesure manuelle (facultative, dans la PR si faite)** : la démonstration a un scénario `endurance` (un changement toutes les 2 s, une coupure par minute). On l'ouvre dans Edge, on regarde 30 minutes le moniteur de performance des outils de développement (tas JS, nœuds du DOM, écouteurs d'événements), et on vérifie que la courbe est plate après les ramasse-miettes. **Non vérifié** sur la vraie tablette pendant plusieurs jours (l06).
 
@@ -881,3 +882,13 @@ La carte n'a rien à faire la nuit : écran caché, elle arrête sa minuterie, e
 
 **Projet**
 - `developpement/brief-P3-c.md`, `brief-commun.md` ; analyses P1-c (client, reconnexion, sélecteur, bandeau de version), P2-b (lien de notification), P3-b (mode enfants, 3.9, E1) ; `conception/conception.html`, sections 5, 7, 10 et 11 ; maquettes `Tablette` et `VueEnfants`.
+
+---
+
+## 16. Décisions de la relecture (tour 1)
+
+Un constat important et deux mineurs, tous corrigés avec un test qui échoue sur le code d'avant (`test/relecture-p3c.test.ts`, `test/etat-tableau.test.ts`, `test/carte-fuite.test.ts`).
+
+- **« À prendre » de la vue par personne (CA6, CA7).** Les blocs « À prendre par le groupe X » recevaient tous les tickets visibles : un ticket d'un autre projet ou d'une colonne masquée s'y montrait. Ils suivent maintenant, sur la carte, les **projets de la configuration** et les **colonnes affichées**, en disposition large (`kf-vue-personne`) comme étroite (`kf-mobile`). Les projets passent par un crochet du socle, `ticketsDesProjets(etat, tickets)` : la carte garde ceux de `projetsDeLaCarte`, **même après une vue choisie à la main** (le sélecteur « Afficher » rend une vue sans filtre de projets) ; le panneau garde tous les tickets. Le même crochet sert au tableau des enfants (3.4.2). Les colonnes : les composants gardent les tickets des `statuts` reçus, les cinq par défaut. Le panneau ne change pas (test de non-régression, large et étroit).
+- **Écrans pleins et rotation de la tablette.** « J'ai une idée » et « Mes étoiles » couvrent la fenêtre : leur disposition étroite (moins de 700 px) se lit par `matchMedia("(max-width: 699px)")`, écouté (`change`) **le seul temps où un écran plein est ouvert**, retiré à sa fermeture et au démontage. Sans `matchMedia` (jsdom), la largeur est lue au rendu, comme avant. Pas de règle CSS en `@media` : la disposition étroite tient à la classe `etroit`, posée sur de nombreux sélecteurs du thème des enfants ; les dupliquer serait fragile.
+- **Pierres tombales bornées.** Entre deux instantanés, l'état garde au plus `PIERRES_TOMBALES_MAX` = 256 pierres tombales ; au-delà, les plus anciennes sont oubliées (une pierre de nouveau posée redevient la plus récente). Une borne en nombre plutôt qu'en durée : les réducteurs restent purs, sans horloge. Pas de ticket fantôme en pratique : une pierre ne sert qu'à écarter un résultat de commande ou un événement en retard de quelques secondes, et il faudrait 256 autres retraits entre-temps (des semaines d'usage familial) ; tout nouvel instantané, à chaque reconnexion, refait l'état depuis le serveur. Le test de non-fuite a un troisième scénario, une semaine **sans reconnexion** (6.3), où la borne est atteinte dès le premier jour.

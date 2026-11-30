@@ -5,6 +5,7 @@ import {
   appliquerChangements,
   appliquerTicket,
   depuisInstantane,
+  PIERRES_TOMBALES_MAX,
   remplacerMoi,
 } from "../src/etat/tableau.ts";
 import { ENFANT_1, ENFANT_2, instantane, MOI_ENFANT, PARENT_A, REGLAGES, ticket } from "./outils/donnees.ts";
@@ -111,6 +112,28 @@ describe("état du tableau", () => {
     e = depuisInstantane(instantane({ tickets: [t] }));
     expect(e.pierresTombales.size).toBe(0);
     expect(e.tickets.has(t.id)).toBe(true);
+  });
+
+  it("P3-c : pierres tombales bornées sans instantané, les plus anciennes oubliées d'abord", () => {
+    const tickets = Array.from({ length: PIERRES_TOMBALES_MAX + 40 }, (_, i) => ticket({ id: `x${i}`, version: 2 }));
+    let e = depuisInstantane(instantane({ tickets }));
+    // Le premier est retiré deux fois : sa pierre redevient la plus récente.
+    e = appliquerChangements(e, [ch({ action: "archive", id: "x0", objet: { ...tickets[0], version: 3 } })]);
+    for (const t of tickets.slice(1)) {
+      e = appliquerChangements(e, [ch({ action: "archive", id: t.id, objet: { ...t, version: 3 } })]);
+      expect(e.pierresTombales.size).toBeLessThanOrEqual(PIERRES_TOMBALES_MAX);
+    }
+    e = appliquerChangements(e, [ch({ action: "supprime", id: "x0" })]);
+    expect(e.pierresTombales.size).toBe(PIERRES_TOMBALES_MAX);
+    expect(e.tickets.size).toBe(0);
+    expect(e.pierresTombales.get("x0")).toBe(Infinity);
+    expect([...e.pierresTombales.keys()].at(-1)).toBe("x0");
+    // Les plus anciennes sont parties ; les récentes écartent toujours un résultat tardif.
+    expect(e.pierresTombales.has("x1")).toBe(false);
+    expect(e.pierresTombales.has(`x${PIERRES_TOMBALES_MAX + 39}`)).toBe(true);
+    for (const t of [tickets[0], ...tickets.slice(-PIERRES_TOMBALES_MAX + 1)]) {
+      expect(appliquerTicket(e, { ...t, version: 3 }).tickets.has(t.id), t.id).toBe(false);
+    }
   });
 
   it("remplace moi", () => {

@@ -6,6 +6,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Changement, Ticket } from "../src/api/types.ts";
 import type { KfCarteMurale } from "../src/carte/kf-carte-murale.ts";
+import { PIERRES_TOMBALES_MAX } from "../src/etat/tableau.ts";
 import { ENFANT_1, ENFANT_2, instantane, MOI_ECRAN, ticket } from "./outils/donnees.ts";
 import { compte, mouvement } from "./outils/etoiles.ts";
 import { FausseConnexion } from "./outils/fausse-connexion.ts";
@@ -214,5 +215,89 @@ describe("non-fuite de la carte murale (CA18)", () => {
     // « maintenant », le retour automatique, la félicitation : 3 au plus.
     expect(maxMinuteries).toBeLessThanOrEqual(3);
     expect(c.inactivite.armee).toBe(false);
+  }, 300_000);
+
+  it("une semaine simulée sans reconnexion : pierres tombales et gains restent bornés", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: false });
+    vi.setSystemTime(new Date("2026-12-01T00:00:00Z"));
+    installerObservateurs();
+    const connexion = new FausseConnexion();
+    const serveur = new Map<string, Ticket>(base().map((t) => [t.id, t]));
+    const etoiles = { [ENFANT_1]: compte(ENFANT_1), [ENFANT_2]: compte(ENFANT_2) };
+    const publier = (changements: Changement[]) => connexion.emettreChangements(changements);
+    const ecrire = (t: Ticket, action: Changement["action"]) => {
+      serveur.set(t.id, t);
+      publier([{ collection: "ticket", action, id: t.id, objet: t }]);
+    };
+    const retirer = (id: string, supprimer: boolean) => {
+      const t = serveur.get(id);
+      if (!t) return;
+      serveur.delete(id);
+      if (supprimer) publier([{ collection: "ticket", action: "supprime", id, objet: null }]);
+      else publier([{ collection: "ticket", action: "archive", id, objet: { ...t, version: t.version + 1, archive_le: new Date().toISOString() } }]);
+    };
+    const { carte, racine } = await monterCarte({
+      instantane: { ...instantane({ moi: MOI_ECRAN, tickets: [...serveur.values()] }), etoiles },
+      connexion,
+      fauxTemps: true,
+    });
+    const c = carte as KfCarteMurale;
+    let retraits = 0;
+    let noeuds: number | null = null;
+
+    for (let m = 0; m < 7 * 24 * 60; m += 1) {
+      vi.advanceTimersByTime(60_000);
+      const h = Math.floor(m / 60);
+      const b = serveur.get(`b${(m % 5) + 1}`) as Ticket;
+      ecrire({ ...b, version: b.version + 1, titre: `Ticket ${m}` }, "modifie");
+      // Toutes les 5 minutes, un ticket créé puis retiré 3 minutes plus tard
+      // (archivé, ou supprimé une fois sur trois) : 2 016 retraits.
+      if (m % 5 === 0) ecrire(ticket({ id: `x${m}`, statut: "a_faire", assignes: [ENFANT_2] }), "cree");
+      if (m % 5 === 3) {
+        retirer(`x${m - 3}`, m % 15 === 3);
+        retraits += 1;
+      }
+      // Chaque heure : un ticket fini par Enfant 1, avec son gain, puis archivé.
+      if (m % 60 === 0) ecrire(ticket({ id: `f${h}`, statut: "en_cours", assignes: [ENFANT_1] }), "cree");
+      if (m % 60 === 1) {
+        const t = serveur.get(`f${h}`) as Ticket;
+        const fait = { ...t, statut: "fait" as const, version: t.version + 1, fait_le: new Date().toISOString() };
+        serveur.set(fait.id, fait);
+        publier([
+          { collection: "ticket", action: "modifie", id: fait.id, objet: fait },
+          { collection: "etoiles", action: "modifie", id: ENFANT_1, objet: compte(ENFANT_1), mouvements: [mouvement({ ticket_id: fait.id, membre: ENFANT_1 })] },
+        ]);
+      }
+      if (m % 60 === 30) {
+        retirer(`f${h}`, false);
+        retraits += 1;
+      }
+
+      // Bilan toutes les 24 heures simulées (aucun ticket temporaire).
+      if (m % 1440 === 1439) {
+        await stabiliserFaux(c);
+        const etat = c["_etat"]!;
+        expect(connexion.abonnements).toHaveLength(1);
+        for (const e of EVENEMENTS) expect(connexion.nombreEcouteurs(e)).toBe(1);
+        expect(vi.getTimerCount()).toBeLessThanOrEqual(2);
+        expect(etat.tickets.size).toBe(serveur.size);
+        expect(serveur.size).toBe(5);
+        expect(etat.gains.size).toBeLessThanOrEqual(etat.tickets.size);
+        for (const cle of etat.gains.keys()) expect(etat.tickets.has(cle.split(":")[0])).toBe(true);
+        expect(etat.pierresTombales.size).toBe(Math.min(retraits, PIERRES_TOMBALES_MAX));
+        const n = racine.querySelectorAll("*").length;
+        if (noeuds === null) noeuds = n;
+        else expect(n).toBe(noeuds);
+      }
+    }
+    // La borne a bien servi : bien plus de retraits que de pierres gardées.
+    expect(retraits).toBe(2016 + 168);
+    const etat = c["_etat"]!;
+    expect(etat.pierresTombales.size).toBe(PIERRES_TOMBALES_MAX);
+    // Un résultat tardif d'un ticket récemment retiré reste écarté.
+    const dernier = ticket({ id: `x${7 * 24 * 60 - 5}`, statut: "a_faire", assignes: [ENFANT_2] });
+    publier([{ collection: "ticket", action: "modifie", id: dernier.id, objet: dernier }]);
+    await stabiliserFaux(c);
+    expect(c["_etat"]!.tickets.has(dernier.id)).toBe(false);
   }, 300_000);
 });

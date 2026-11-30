@@ -65,6 +65,15 @@ function vueChangee(a: ConfigCarte, b: ConfigCarte): boolean {
   return CLES_VUE.some((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
 }
 
+/** Fenêtre étroite (disposition téléphone) des écrans pleins : moins de 700 px. */
+const REQUETE_ETROITE = "(max-width: 699px)";
+
+/** La fenêtre est-elle étroite ? (matchMedia, sinon innerWidth ; faux si inconnu). */
+function fenetreEtroite(): boolean {
+  if (typeof matchMedia === "function") return matchMedia(REQUETE_ETROITE).matches;
+  return typeof innerWidth === "number" && innerWidth > 0 && innerWidth < 700;
+}
+
 export class KfCarteMurale extends KanbanSocle {
   static override styles = [styles, stylesEnfants, stylesCarte];
 
@@ -81,6 +90,12 @@ export class KfCarteMurale extends KanbanSocle {
   readonly inactivite: Inactivite;
   /** Visibilité de la carte (3.11) : exposée pour les tests. */
   readonly visibilite: Visibilite;
+  /**
+   * Largeur de la fenêtre, écoutée le seul temps où un écran plein est
+   * ouvert : la tablette qui tourne change sa disposition.
+   */
+  private _requeteEtroite: MediaQueryList | null = null;
+  private readonly _surRotation = () => this.requestUpdate();
 
   constructor() {
     super();
@@ -159,6 +174,12 @@ export class KfCarteMurale extends KanbanSocle {
     return this._etat ? projetsDeLaCarte(this._config, this._etat) : null;
   }
 
+  /** Les projets de la configuration (3.4.2), quelle que soit la vue choisie ensuite à la main. */
+  protected override ticketsDesProjets(etat: EtatTableau, tickets: Ticket[]): Ticket[] {
+    const projets = projetsDeLaCarte(this._config, etat);
+    return projets ? tickets.filter((t) => projets.includes(t.projet)) : tickets;
+  }
+
   protected override lienEdition(ticket: Ticket, ctx: Contexte): string | null {
     return peutEditer(ctx.acteur) ? cheminModifier(ticket.id) : null;
   }
@@ -190,6 +211,7 @@ export class KfCarteMurale extends KanbanSocle {
     super.disconnectedCallback();
     this.visibilite.arreter();
     this.inactivite.arreter();
+    this._suivreLargeur(false);
     this.removeAttribute("data-cachee");
   }
 
@@ -255,21 +277,32 @@ export class KfCarteMurale extends KanbanSocle {
   protected override updated(changes: PropertyValues<this>): void {
     super.updated(changes);
     ouvrirDialogue(this.renderRoot.querySelector<HTMLDialogElement>("dialog.ecran-plein-carte"));
+    this._suivreLargeur(this.isConnected && this._ecranEnfant !== null);
+  }
+
+  /** Écoute de la largeur de la fenêtre : posée à l'ouverture d'un écran plein, retirée à sa fermeture. */
+  private _suivreLargeur(ecouter: boolean): void {
+    if (ecouter && !this._requeteEtroite && typeof matchMedia === "function") {
+      this._requeteEtroite = matchMedia(REQUETE_ETROITE);
+      this._requeteEtroite.addEventListener("change", this._surRotation);
+    } else if (!ecouter && this._requeteEtroite) {
+      this._requeteEtroite.removeEventListener("change", this._surRotation);
+      this._requeteEtroite = null;
+    }
   }
 
   /** Tickets du tableau des enfants : les visibles, filtrés par les projets de la carte (3.4.2). */
   private _ticketsEnfants(ctx: Contexte): Ticket[] {
-    const tickets = ticketsVisibles(ctx.etat, ctx.maintenant);
-    const projets = projetsDeLaCarte(this._config, ctx.etat);
-    return projets ? tickets.filter((t) => projets.includes(t.projet)) : tickets;
+    return this.ticketsDesProjets(ctx.etat, ticketsVisibles(ctx.etat, ctx.maintenant));
   }
 
   /** « J'ai une idée » et « Mes étoiles » : dialogue plein écran (3.6.3). */
   private _dialoguePlein(ctx: Contexte) {
     const ecran = this._ecranEnfant;
     if (!ecran) return nothing;
-    // Le dialogue couvre la fenêtre : sa disposition suit la fenêtre, pas la carte.
-    const etroit = typeof innerWidth === "number" && innerWidth > 0 && innerWidth < 700;
+    // Le dialogue couvre la fenêtre : sa disposition suit la fenêtre, pas la
+    // carte, et la suit encore quand la tablette tourne (_suivreLargeur).
+    const etroit = fenetreEtroite();
     const fermer = (e: Event) => {
       e.preventDefault();
       this._ecranEnfant = null;

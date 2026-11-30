@@ -41,6 +41,7 @@ export class KfMobile extends ElementLeger {
     ctx: { attribute: false },
     vue: { attribute: false },
     visibles: { attribute: false },
+    aPrendre: { attribute: false },
     tickets: { attribute: false },
     onglet: { type: String },
     statuts: { attribute: false },
@@ -50,6 +51,8 @@ export class KfMobile extends ElementLeger {
   declare ctx: Contexte;
   declare vue: Vue;
   declare visibles: Ticket[];
+  /** P3-c : tickets candidats aux blocs « À prendre » (la carte : ses projets) ; null : les visibles. */
+  declare aPrendre: Ticket[] | null;
   declare tickets: Ticket[];
   declare onglet: Statut;
   /** P3-c : colonnes affichées (carte murale), dans l'ordre du Kanban. */
@@ -60,6 +63,7 @@ export class KfMobile extends ElementLeger {
   constructor() {
     super();
     this.visibles = [];
+    this.aPrendre = null;
     this.tickets = [];
     this.onglet = "en_cours";
     this.statuts = STATUTS;
@@ -161,7 +165,12 @@ export class KfMobile extends ElementLeger {
         ? html`<kf-a-valider .ctx=${ctx} .idees=${idees}></kf-a-valider>`
         : nothing}
       ${vue.type === "personne"
-        ? blocsAPrendre(etat, vue, this.visibles).map(
+        ? blocsAPrendre(
+            etat,
+            vue,
+            // « À prendre » suit aussi les colonnes affichées (la carte ; toutes pour le panneau).
+            (this.aPrendre ?? this.visibles).filter((t) => this.statuts.includes(t.statut)),
+          ).map(
             (b) => html`<kf-a-prendre .ctx=${ctx} .groupe=${b.groupe} .tickets=${b.tickets}></kf-a-prendre>`,
           )
         : nothing}

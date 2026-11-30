@@ -323,6 +323,15 @@ export abstract class KanbanSocle extends LitElement {
     return STATUTS;
   }
 
+  /**
+   * Tickets visibles réduits aux projets de l'hôte : la carte garde ceux de
+   * sa configuration (3.4.2) ; le panneau, tous. Sert aux blocs « À prendre »
+   * de la vue par personne, qui ne passent pas par le filtre de la vue.
+   */
+  protected ticketsDesProjets(_etat: EtatTableau, tickets: Ticket[]): Ticket[] {
+    return tickets;
+  }
+
   /** Lien « Modifier dans le Kanban » de l'aperçu (la carte, pour qui peut éditer) ; null : aucun. */
   protected lienEdition(_ticket: Ticket, _ctx: Contexte): string | null {
     return null;
@@ -973,11 +982,13 @@ export abstract class KanbanSocle extends LitElement {
   protected _contenu(ctx: Contexte, vue: Vue) {
     const visibles = ticketsVisibles(ctx.etat, ctx.maintenant);
     const tickets = filtrer(ctx.etat, vue, ctx.maintenant);
+    const aPrendre = vue.type === "personne" ? this.ticketsDesProjets(ctx.etat, visibles) : null;
     if (ctx.etroit) {
       return html`<kf-mobile
         .ctx=${ctx}
         .vue=${vue}
         .visibles=${visibles}
+        .aPrendre=${aPrendre}
         .tickets=${tickets}
         .onglet=${this._onglet}
         .statuts=${this.statutsAffiches()}
@@ -999,6 +1010,7 @@ export abstract class KanbanSocle extends LitElement {
         .ctx=${ctx}
         .vue=${vue}
         .visibles=${visibles}
+        .aPrendre=${aPrendre}
         .tickets=${tickets}
         .statuts=${this.statutsAffiches()}
       ></kf-vue-personne>`;
