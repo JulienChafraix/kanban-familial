@@ -1,6 +1,6 @@
 # frontend/ : le panneau « Kanban »
 
-Le panneau de la barre latérale de Home Assistant, en TypeScript et Lit 3 (lot P1-c, voir `../analyses/P1-c.md`). Le lot P1-d y ajoute la fiche ticket, le picto et la nature des tickets, et l'écran Paramètres (voir `../analyses/P1-d.md`). Le lot P2-a y ajoute l'archivage des membres et des groupes (bouton « Archiver », carte « Archivés », archivés retirés de tous les choix) et l'entité `todo.kanban_…` de chaque projet dans les Paramètres (voir `../analyses/P2-a.md`). Le lot P2-b y ajoute la carte « Notifications aux parents » des Paramètres, l'ouverture d'un ticket par le lien d'une notification (`/kanban-familial/ticket/<id>`), la mise en évidence d'une relance échue et la mention « Créé par une automatisation » (voir `../analyses/P2-b.md`).
+Le panneau de la barre latérale de Home Assistant, en TypeScript et Lit 3 (lot P1-c, voir `../analyses/P1-c.md`). Le lot P1-d y ajoute la fiche ticket, le picto et la nature des tickets, et l'écran Paramètres (voir `../analyses/P1-d.md`). Le lot P2-a y ajoute l'archivage des membres et des groupes (bouton « Archiver », carte « Archivés », archivés retirés de tous les choix) et l'entité `todo.kanban_…` de chaque projet dans les Paramètres (voir `../analyses/P2-a.md`). Le lot P2-b y ajoute la carte « Notifications aux parents » des Paramètres, l'ouverture d'un ticket par le lien d'une notification (`/kanban-familial/ticket/<id>`), la mise en évidence d'une relance échue et la mention « Créé par une automatisation » (voir `../analyses/P2-b.md`). Le lot P3-a y ajoute les tâches récurrentes : la section « Répéter » de la fiche (fréquence, base, jours, qui et ordre de la rotation, fin, résumé en clair et 3 prochaines dates lues au serveur), la fiche d'une carte récurrente (bloc « Cette carte », arrêter et reprendre la répétition), le picto « Ticket récurrent » sur la carte, la ligne « carte n° N · Prochaine » de l'aperçu et la carte « Tâches récurrentes » des Paramètres (voir `../analyses/P3-a.md`).
 
 Le bundle construit, un module ES unique, est **commité** dans `../custom_components/kanban_familial/frontend/kanban-familial-panel.js` : l'intégration s'installe telle quelle. La CI vérifie qu'il est identique à celui qu'elle construit (job `frontend`).
 
@@ -40,7 +40,7 @@ Si `package-lock.json` doit être régénéré, le faire depuis un dossier propr
 
 ## Page de démonstration
 
-`npm run demo` sert la page sur **http://localhost:5173/demo/** (port fixe, local seulement). Elle monte le panneau avec un faux `hass` (personnes `person.*` comprises) et un faux serveur (`demo/faux-serveur.ts`) qui applique l'essentiel des règles de P1-b, P1-d et P2-a : versions, droits d'un enfant, limite d'en-cours, motif obligatoire, natures, refus des suppressions, comptes HA et écrans partagés, archivage des membres et des groupes, et, depuis P2-b, les téléphones des parents et le message de test (le premier réussit, le suivant échoue sur un téléphone). Le faux `hass` contient aussi les listes `todo.kanban_*` (attribut `projet_id`), et les données comptent un membre et un groupe libre archivés. Les onglets ouverts se synchronisent (BroadcastChannel), comme plusieurs écrans. Les données d'exemple (`demo/donnees-demo.ts`) reprennent la famille fictive des maquettes ; ce sont les seuls endroits du code où figurent ces prénoms.
+`npm run demo` sert la page sur **http://localhost:5173/demo/** (port fixe, local seulement). Elle monte le panneau avec un faux `hass` (personnes `person.*` comprises) et un faux serveur (`demo/faux-serveur.ts`) qui applique l'essentiel des règles de P1-b, P1-d et P2-a : versions, droits d'un enfant, limite d'en-cours, motif obligatoire, natures, refus des suppressions, comptes HA et écrans partagés, archivage des membres et des groupes, et, depuis P2-b, les téléphones des parents et le message de test (le premier réussit, le suivant échoue sur un téléphone). Depuis P3-a, il répond aux cinq commandes `recurrence/*` et génère les cartes, avec un moteur **simplifié** propre à la démonstration (`demo/recurrence-demo.ts`) ; les données comptent « Sortir les poubelles » (lundi et jeudi à 20 h, à tour de rôle, carte n° 15, déjà faite 14 fois), « Changer les draps » (2 semaines après avoir été finie, tous ensemble), une règle arrêtée et une règle terminée. Le faux `hass` contient aussi les listes `todo.kanban_*` (attribut `projet_id`), et les données comptent un membre et un groupe libre archivés. Les onglets ouverts se synchronisent (BroadcastChannel), comme plusieurs écrans. Les données d'exemple (`demo/donnees-demo.ts`) reprennent la famille fictive des maquettes ; ce sont les seuls endroits du code où figurent ces prénoms.
 
 Paramètres d'URL :
 
@@ -52,9 +52,10 @@ Paramètres d'URL :
 | `vue` | `globale`, `projet`, `personne` (groupe Enfants), `mes-taches` ; avec `projet=<id>` (défaut `vacances`) et `regrouper=aucun\|projet\|personne` |
 | `enfant` | identifiant d'un enfant de `demo/donnees-demo.ts` : sur l'écran partagé, enfant déjà choisi |
 | `onglet` | colonne affichée sur téléphone : `a_faire`, `en_cours`, `en_attente`, `fait`, `idee` |
-| `ouvrir` | `attente` (dialogue du motif), `apercu`, `refus` (déplacement refusé au bout de 0,5 s), `menu` (menu Vues). P1-d : `erreur-fiche` (l'enregistrement de la fiche est refusé au champ motif), `conflit-fiche` (le ticket ouvert est modifié sur un autre écran), `confirmer-supprimer`, `confirmer-ecarter`, `icones` (recherche d'icônes ouverte), `membre:<id>`, `projet:<id>`, `refus-membre` (suppression d'un membre refusée), `confirmer-ecran`. P2-a : `archiver-membre:<id>` et `archiver-groupe:<id>` (confirmation « Archiver »), `refus-archivage:<id>` (archivage refusé, tickets ouverts listés), `archives` (carte « Archivés » dépliée). P2-b : `notifications` (avec `ecran=parametres` : carte « Notifications aux parents » amenée à l'écran) |
+| `ouvrir` | `attente` (dialogue du motif), `apercu`, `refus` (déplacement refusé au bout de 0,5 s), `menu` (menu Vues). P1-d : `erreur-fiche` (l'enregistrement de la fiche est refusé au champ motif), `conflit-fiche` (le ticket ouvert est modifié sur un autre écran), `confirmer-supprimer`, `confirmer-ecarter`, `icones` (recherche d'icônes ouverte), `membre:<id>`, `projet:<id>`, `refus-membre` (suppression d'un membre refusée), `confirmer-ecran`. P2-a : `archiver-membre:<id>` et `archiver-groupe:<id>` (confirmation « Archiver »), `refus-archivage:<id>` (archivage refusé, tickets ouverts listés), `archives` (carte « Archivés » dépliée). P2-b : `notifications` (avec `ecran=parametres` : carte « Notifications aux parents » amenée à l'écran). P3-a : `recurrences` (avec `ecran=parametres` : carte « Tâches récurrentes »), `apercu-recurrente` (aperçu de la carte n° 15 des poubelles) |
 | `route` | P2-b : `/ticket/<id>`, comme le lien d'une notification (`route.path` que HA passe au panneau) ; l'aperçu s'ouvre, puis l'URL perd ce paramètre |
-| `fiche` | P1-d : `nouveau`, ou l'identifiant d'un ticket de `demo/donnees-demo.ts` (`lavabo` : en attente, comme la maquette) |
+| `fiche` | P1-d : `nouveau`, ou l'identifiant d'un ticket de `demo/donnees-demo.ts` (`lavabo` : en attente, comme la maquette). P3-a : `recurrente-creation` (chaque semaine, lundi et jeudi, à tour de rôle), `recurrente-apres` (2 semaines après avoir été finie, tous ensemble), `recurrente-edition` (carte n° 15 des poubelles) |
+| `defiler` | P3-a : `repeter` (section « Répéter » de la fiche), `resume` (son encadré), `historique` (bas de la fiche), amenés à l'écran |
 | `statut` | P1-d : colonne préremplie de `fiche=nouveau` (`idee`, `a_faire`…) |
 | `ecran` | P1-d : `parametres` |
 | `narrow` | `1` ou `0` pour forcer la disposition ; sinon téléphone si la largeur est d'au plus 870 px, comme HA |
@@ -120,6 +121,18 @@ Captures du lot P2-b (analyse, section 9), dans `captures/P2-b/` :
 
 La notification elle-même (écran verrouillé, ouverture dans l'app Companion) demande un vrai téléphone.
 
+Captures du lot P3-a (analyse, section 9), dans `captures/P3-a/`. Les captures de bureau viennent d'Edge sans interface (`msedge --headless=new --window-size=1280,800 --screenshot=…`) ; celles du téléphone, du panneau Navigateur de l'application Claude à 390 × 844 (la fenêtre sans interface ne descend pas sous 500 px de large) :
+
+| # | Écran | Taille | URL |
+|---|---|---|---|
+| 1 | Fiche de création : chaque semaine, lundi et jeudi, à tour de rôle, résumé et 3 dates | 1280 × 800 | `/demo/?profil=parent&fiche=recurrente-creation&defiler=resume` |
+| 2 | Téléphone : la même fiche, section « Répéter » | 390 × 844 | `/demo/?profil=parent&fiche=recurrente-creation&narrow=1&defiler=repeter` |
+| 3 | Fiche d'une carte récurrente : « Répéter », historique, « Arrêter la répétition » | 1280 × 800 | `/demo/?profil=parent&fiche=recurrente-edition&defiler=historique` |
+| 4 | Téléphone : « Après avoir été finie », 2 semaines, exemple de date | 390 × 844 | `/demo/?profil=parent&fiche=recurrente-apres&narrow=1&defiler=resume` |
+| 5 | Tableau : carte avec le picto « Ticket récurrent » | 1280 × 800 | `/demo/?profil=parent&vue=projet&projet=quotidien` |
+| 5b | Aperçu « carte n° 15 · Prochaine », « Créée par la répétition » | 1280 × 800 | `/demo/?profil=parent&vue=globale&ouvrir=apercu-recurrente` |
+| 6 | Paramètres : « Tâches récurrentes » (active, arrêtée, terminée) | 1280 × 800 | `/demo/?profil=parent&ecran=parametres&ouvrir=recurrences` |
+
 Sans `<ha-icon>`, les icônes mdi s'affichent par leur nom en petit texte (ou pas du tout pour l'icône de projet d'une carte) ; les émojis dépendent de la police du navigateur.
 
 ## Organisation
@@ -127,7 +140,7 @@ Sans `<ha-icon>`, les icônes mdi s'affichent par leur nom en petit texte (ou pa
 | Dossier | Contenu |
 |---|---|
 | `src/api/` | Types de l'API WebSocket, client (abonnement, reconnexion, commandes), traduction des erreurs |
-| `src/etat/` | Logique pure : réducteurs de l'état, droits, vues, ordre, temps, écran partagé, vues enregistrées, déplacements optimistes ; P1-d : brouillon de la fiche (`fiche.ts`), picto, markdown, étoile, Paramètres |
+| `src/etat/` | Logique pure : réducteurs de l'état, droits, vues, ordre, temps, écran partagé, vues enregistrées, déplacements optimistes ; P1-d : brouillon de la fiche (`fiche.ts`), picto, markdown, étoile, Paramètres ; P3-a : formulaire « Répéter » (`recurrence.ts` : RRULE, résumé en clair, validation, champs envoyés) |
 | `src/donnees/` | P1-d : grille d'émojis (`pictos.ts`) et icônes mdi avec leurs mots-clés français (`icones-mdi.ts`) |
 | `src/glisser/` | Glisser-déposer : machine d'états, calcul de la cible, contrôleur Pointer Events |
 | `src/composants/` | Composants `kf-*` (rendus dans la racine d'ombre du panneau) |

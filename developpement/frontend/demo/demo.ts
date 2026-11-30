@@ -28,6 +28,9 @@
  *   P3-a : recurrente-creation (chaque semaine, lundi et jeudi, à tour de
  *   rôle), recurrente-apres (2 semaines après avoir été finie, tous
  *   ensemble), recurrente-edition (carte n° 15 des poubelles) ;
+ *   defiler : repeter (la section « Répéter » de la fiche amenée à l'écran),
+ *   resume (son encadré : résumé et prochaines dates), historique (le bas
+ *   de la fiche) ;
  *   statut : colonne préremplie de fiche=nouveau (idee, a_faire…) ;
  * - ecran (P1-d) : parametres ;
  * - narrow : 1 ou 0 pour forcer la disposition (sinon : largeur ≤ 870 px,
@@ -213,6 +216,19 @@ quandPret(() => {
     interne._ouvrirTicket(fiche);
   }
   if (parametres.get("ecran") === "parametres") interne._ouvrirParametres();
+  // P3-a : captures de la section « Répéter ».
+  const defiler = parametres.get("defiler");
+  const cibles: Record<string, [string, ScrollLogicalPosition]> = {
+    repeter: ["kf-repeter", "start"],
+    resume: ["kf-repeter .resume-repeter", "end"],
+    historique: ["kf-fiche .historique", "end"],
+  };
+  const cible = defiler ? cibles[defiler] : undefined;
+  if (cible) {
+    setTimeout(() => {
+      interne.renderRoot.querySelector(cible[0])?.scrollIntoView({ block: cible[1] });
+    }, 900);
+  }
   const ficheEl = () => interne.renderRoot.querySelector("kf-fiche") as
     | (HTMLElement & { _confirmation: string | null; updateComplete: Promise<boolean> })
     | null;
