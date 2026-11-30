@@ -121,8 +121,15 @@ test("2. création des membres et d'un projet dans les Paramètres", async ({ br
 
   const membres = panneau.locator("kf-param-membres");
   for (const [i, m] of FAMILLE.entries()) {
-    await membres.getByRole("button", { name: "+ Ajouter un membre" }).click();
     const form = membres.locator("form.formulaire-param");
+    // L'instantané qui suit l'enregistrement précédent peut refermer un
+    // formulaire ouvert trop tôt : on le rouvre jusqu'à ce qu'il tienne.
+    await expect(async () => {
+      if (!(await form.isVisible())) {
+        await membres.getByRole("button", { name: "+ Ajouter un membre" }).click();
+      }
+      await expect(form.locator("#kf-membre-prenom")).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 30000 });
     await form.locator("#kf-membre-prenom").fill(m.prenom);
     await form.locator(`[role=radio][data-valeur="${m.role}"]`).click();
     await form.locator("button.pastille-couleur").nth(i % 8).click();
@@ -139,6 +146,7 @@ test("2. création des membres et d'un projet dans les Paramètres", async ({ br
     }
     await form.locator("button[type=submit]").click();
     await expect(membres.locator(`.ligne-param[data-membre="${m.id}"]`)).toBeVisible();
+    await expect(form).toBeHidden();
   }
 
   const projets = panneau.locator("kf-param-projets");
