@@ -37,6 +37,7 @@ import {
   CLAIRE,
   COMPTE_TABLETTE,
   comptesDemo,
+  destinatairesDemo,
   groupesLibresDemo,
   groupesDemo,
   LEA,
@@ -117,6 +118,8 @@ export class FauxServeur implements Connexion {
   /** Refus à renvoyer au prochain enregistrement de fiche (scénario erreur-fiche). */
   private refusFiche: ErreurDemo | null = null;
   private numero = 0;
+  /** P2-b : nombre de messages de test envoyés. */
+  private tests = 0;
 
   constructor(
     private readonly profil: ProfilDemo,
@@ -632,6 +635,7 @@ export class FauxServeur implements Connexion {
           person: (m.person as string | null) ?? null,
           utilisateur_id: (m.utilisateur_id as string | null) ?? null,
           archive: false,
+          notifications_coupees: (m.notifications_coupees as Membre["notifications_coupees"]) ?? [],
         };
         this.membres = [...this.membres, membre];
         this.publierObjet("membre", "cree", membre.id, membre);
@@ -816,6 +820,26 @@ export class FauxServeur implements Connexion {
         this.reglages = { ...this.reglages, ...(champs as Partial<Reglages>) };
         this.publierObjet("reglages", "modifie", null, this.reglages);
         return { reglages: this.reglages };
+      }
+      // P2-b : téléphones des parents et message de test.
+      case "notifications/destinataires":
+        return { destinataires: destinatairesDemo(this.membres) };
+      case "notifications/tester": {
+        const membre = this.membres.find((x) => x.id === m.membre_id);
+        if (!membre) throw erreur("not_found", `membre introuvable : ${String(m.membre_id)}`);
+        if (membre.role !== "parent" || membre.archive) {
+          throw erreur("invalid_format", "membre_id : seul un parent actif reçoit les notifications", ["membre_id"]);
+        }
+        const cibles = destinatairesDemo(this.membres).find((d) => d.membre_id === membre.id)?.cibles ?? [];
+        // Le premier test réussit, le suivant échoue sur un téléphone.
+        this.tests += 1;
+        if (this.tests > 1 && cibles.length) {
+          return {
+            envoyees: cibles.slice(1).map((c) => c.service),
+            erreurs: [{ service: cibles[0].service, message: "téléphone injoignable" }],
+          };
+        }
+        return { envoyees: cibles.map((c) => c.service), erreurs: [] };
       }
       default:
         throw erreur("unknown_command", `Commande inconnue : ${nom}`);

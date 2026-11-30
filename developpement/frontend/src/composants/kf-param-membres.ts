@@ -1,6 +1,6 @@
 import { html, nothing } from "lit";
 import { live } from "lit/directives/live.js";
-import type { Membre, Role, UtilisateurHA } from "../api/types.ts";
+import type { Destinataire, Membre, Role, UtilisateurHA } from "../api/types.ts";
 import { definir } from "../definir.ts";
 import { codeErreur } from "../api/erreurs.ts";
 import type { PersonneHA } from "../etat/parametres.ts";
@@ -37,6 +37,7 @@ export class KfParamMembres extends ElementLeger {
     ctx: { attribute: false },
     utilisateurs: { attribute: false },
     personnes: { attribute: false },
+    destinataires: { attribute: false },
     _edition: { state: true },
     _form: { state: true },
     _erreurs: { state: true },
@@ -51,6 +52,8 @@ export class KfParamMembres extends ElementLeger {
   declare ctx: Contexte;
   declare utilisateurs: UtilisateurHA[] | null;
   declare personnes: PersonneHA[] | null;
+  /** P2-b : téléphones des parents (null : pas encore lus). */
+  declare destinataires: Destinataire[] | null;
   /** Membre ouvert, « nouveau », ou null. */
   declare _edition: string | null;
   declare _form: FormMembre | null;
@@ -70,6 +73,7 @@ export class KfParamMembres extends ElementLeger {
     super();
     this.utilisateurs = null;
     this.personnes = null;
+    this.destinataires = null;
     this._edition = null;
     this._form = null;
     this._erreurs = {};
@@ -404,6 +408,14 @@ export class KfParamMembres extends ElementLeger {
     </form>`;
   }
 
+  /** P2-b : « Notifications : 2 téléphones » sous un parent (maquette). */
+  private _telephones(m: Membre) {
+    if (m.role !== "parent" || this.destinataires === null) return nothing;
+    const n = this.destinataires.find((d) => d.membre_id === m.id)?.cibles.length ?? 0;
+    const t = textes.parametres.membres;
+    return html`<span class="notif-membre">${n ? t.telephones(n) : t.aucunTelephone}</span>`;
+  }
+
   override render() {
     const t = textes.parametres.membres;
     // P2-a : les archivés sont dans la carte « Archivés ».
@@ -420,7 +432,7 @@ export class KfParamMembres extends ElementLeger {
         (m) => html`<div class="ligne-param" data-membre=${m.id}>
             <kf-avatar .membre=${m} .taille=${36}></kf-avatar>
             <span class="nom-param">${m.prenom}<span class="badge-role ${m.role}">${m.role === "parent" ? t.parent : t.enfant}</span></span>
-            <span class="detail-param ${m.person ? "mono" : ""}">${m.person ?? (m.role === "enfant" && !m.utilisateur_id ? t.sansCompte : "")}</span>
+            <span class="detail-param ${m.person ? "mono" : ""}">${m.person ?? (m.role === "enfant" && !m.utilisateur_id ? t.sansCompte : "")}${this._telephones(m)}</span>
             <button
               type="button"
               class="bouton petit"

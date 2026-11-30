@@ -1595,8 +1595,12 @@ export const styles = css`
   .carte-param.options {
     order: 5;
   }
-  kf-param-archives {
+  /* P2-b : notifications aux parents, dans la colonne des options */
+  kf-param-notifications {
     order: 6;
+  }
+  kf-param-archives {
+    order: 7;
   }
   /* P2-a : archivage des membres et des groupes, entités des projets */
   .refus-param {
@@ -1886,5 +1890,52 @@ export const styles = css`
   }
   .etroit .grille-parametres {
     grid-template-columns: 1fr;
+  }
+  /* P2-b : notifications, relance échue, auteur système */
+  .ligne-notif-parent {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 0;
+    border-top: 1px solid var(--kf-bordure);
+  }
+  .tete-notif-parent {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+  }
+  .cases-notif {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .case-notif {
+    min-height: 44px;
+  }
+  .case-notif:disabled {
+    opacity: 0.6;
+  }
+  .notif-membre {
+    display: block;
+    font-size: 12px;
+    color: var(--kf-texte-2);
+  }
+  .relance-echue {
+    display: inline-flex;
+    align-self: flex-start;
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--kf-texte);
+    background: color-mix(in srgb, var(--kf-alerte) 22%, var(--kf-surface));
+    border: 1px solid var(--kf-alerte);
+  }
+  dd.relance-echue {
+    font-weight: 700;
+  }
+  .cree-par-automatisation {
+    font-style: italic;
   }
 `;

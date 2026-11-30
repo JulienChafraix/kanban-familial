@@ -18,7 +18,10 @@
  *   (recherche d'icônes ouverte), membre:<id>, projet:<id>, refus-membre,
  *   confirmer-ecran ; P2-a : archiver-membre:<id>, archiver-groupe:<id>
  *   (confirmation « Archiver »), refus-archivage:<id> (archivage refusé,
- *   tickets ouverts listés), archives (carte « Archivés » dépliée) ;
+ *   tickets ouverts listés), archives (carte « Archivés » dépliée) ; P2-b :
+ *   notifications (carte « Notifications aux parents », avec ecran=parametres) ;
+ * - route (P2-b) : /ticket/<id>, comme le lien d'une notification (route.path
+ *   que HA passe au panneau) ; l'URL perd ensuite ce paramètre ;
  * - fiche (P1-d) : nouveau, ou l'id d'un ticket (lavabo, gite, cabane…) ;
  *   statut : colonne préremplie de fiche=nouveau (idee, a_faire…) ;
  * - ecran (P1-d) : parametres ;
@@ -85,9 +88,22 @@ panneau.ouvrirIcones = ouvrir === "icones";
 const OUVERTURES_PARAMETRES = ["membre:", "projet:", "archiver-membre:", "archiver-groupe:", "refus-archivage:"];
 if (
   OUVERTURES_PARAMETRES.some((prefixe) => ouvrir.startsWith(prefixe)) ||
-  ["refus-membre", "confirmer-ecran", "archives"].includes(ouvrir)
+  ["refus-membre", "confirmer-ecran", "archives", "notifications"].includes(ouvrir)
 ) {
   panneau.ouvrirParametres = ouvrir;
+}
+// P2-b : lien d'une notification. HA passe route.path au panneau ; ici, le
+// « préfixe » est l'URL de la démonstration sans le paramètre route, pour que
+// le retour au préfixe garde la page.
+const chemin = parametres.get("route");
+if (chemin) {
+  const sansRoute = new URLSearchParams(parametres);
+  sansRoute.delete("route");
+  const prefix = `${location.pathname}${sansRoute.size ? `?${sansRoute.toString()}` : ""}`;
+  panneau.route = { prefix, path: chemin };
+  window.addEventListener("location-changed", () => {
+    panneau.route = { prefix, path: "" };
+  });
 }
 document.getElementById("app")?.appendChild(panneau);
 

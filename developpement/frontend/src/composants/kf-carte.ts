@@ -10,6 +10,7 @@ import {
   formaterDateCourte,
   formaterEcheance,
   formaterHorodatageCourt,
+  relanceEchue,
 } from "../etat/temps.ts";
 import { textes } from "../textes.ts";
 import { couleurSure } from "../theme.ts";
@@ -208,11 +209,14 @@ export class KfCarte extends ElementLeger {
       ${t.statut === "en_attente" && t.attente
         ? html`<span class="attente"
             >${ICONE_PAUSE}<span
-              >${t.attente.motif}${t.attente.relance_le
+              >${t.attente.motif}${t.attente.relance_le && !relanceEchue(t, this.ctx.maintenant)
                 ? ` · ${textes.carte.relance(formaterDateCourte(t.attente.relance_le))}`
                 : ""}</span
             ></span
           >`
+        : nothing}
+      ${t.attente?.relance_le && relanceEchue(t, this.ctx.maintenant)
+        ? html`<span class="relance-echue">${textes.carte.aRelancer(formaterDateCourte(t.attente.relance_le))}</span>`
         : nothing}
       ${idee
         ? html`<span class="mention">

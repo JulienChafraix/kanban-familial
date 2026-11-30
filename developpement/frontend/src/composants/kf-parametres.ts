@@ -1,5 +1,5 @@
 import { html } from "lit";
-import type { UtilisateurHA } from "../api/types.ts";
+import type { Destinataire, ResultatTest, UtilisateurHA } from "../api/types.ts";
 import { definir } from "../definir.ts";
 import type { EtatEntite, PersonneHA } from "../etat/parametres.ts";
 import { historiqueMembre } from "../etat/parametres.ts";
@@ -9,12 +9,14 @@ import { ElementLeger } from "./element-leger.ts";
 import type { KfParamArchives } from "./kf-param-archives.ts";
 import type { KfParamGroupes } from "./kf-param-groupes.ts";
 import type { KfParamMembres } from "./kf-param-membres.ts";
+import type { KfParamNotifications } from "./kf-param-notifications.ts";
 import type { KfParamOptions } from "./kf-param-options.ts";
 import type { KfParamProjets } from "./kf-param-projets.ts";
 import type { Appel } from "./parametres-commun.ts";
 import "./kf-param-archives.ts";
 import "./kf-param-groupes.ts";
 import "./kf-param-membres.ts";
+import "./kf-param-notifications.ts";
 import "./kf-param-options.ts";
 import "./kf-param-projets.ts";
 
@@ -29,6 +31,8 @@ export class KfParametres extends ElementLeger {
     erreurComptes: { type: Boolean },
     personnes: { attribute: false },
     etats: { attribute: false },
+    destinataires: { attribute: false },
+    erreurDestinataires: { type: Boolean },
   };
 
   declare ctx: Contexte;
@@ -37,14 +41,20 @@ export class KfParametres extends ElementLeger {
   declare personnes: PersonneHA[] | null;
   /** P2-a : hass.states (entités todo des projets). */
   declare etats: Readonly<Record<string, EtatEntite>> | null;
+  /** P2-b : téléphones des parents (notifications/destinataires) ; null : en lecture. */
+  declare destinataires: Destinataire[] | null;
+  declare erreurDestinataires: boolean;
   appel: Appel = () => Promise.resolve();
+  /** P2-b : message de test à un parent (puis relecture des téléphones). */
+  tester: (membreId: string) => Promise<ResultatTest> = () =>
+    Promise.resolve({ envoyees: [], erreurs: [] });
   /** Relit les comptes HA (commande utilisateurs) : liste fraîche ou null. */
   lireComptes: () => Promise<UtilisateurHA[] | null> = () => Promise.resolve(this.utilisateurs);
   surRetour: () => void = () => undefined;
   /**
    * Ouverture initiale (page de démonstration) : membre:<id>, projet:<id>…
    * P2-a : archiver-membre:<id>, archiver-groupe:<id>, refus-archivage:<id>,
-   * archives.
+   * archives. P2-b : notifications (la carte est amenée à l'écran).
    */
   ouvrir = "";
 
@@ -54,6 +64,8 @@ export class KfParametres extends ElementLeger {
     this.erreurComptes = false;
     this.personnes = null;
     this.etats = null;
+    this.destinataires = null;
+    this.erreurDestinataires = false;
   }
 
   protected override async firstUpdated(): Promise<void> {
@@ -70,6 +82,10 @@ export class KfParametres extends ElementLeger {
     if (quoi === "archiver-groupe" && id) groupes?.demanderArchivage(id);
     if (quoi === "refus-archivage" && id) void membres?.archiverDirectement(id);
     if (quoi === "archives") archives?.deplier();
+    if (quoi === "notifications") {
+      const carte = this.querySelector<KfParamNotifications>("kf-param-notifications");
+      carte?.scrollIntoView?.({ block: "start" });
+    }
     if (quoi === "projet" && id) projets?.ouvrir(id);
     if (quoi === "refus-membre") {
       const avec = [...this.ctx.etat.membres.values()].find(
@@ -100,6 +116,7 @@ export class KfParametres extends ElementLeger {
           .ctx=${this.ctx}
           .utilisateurs=${this.utilisateurs}
           .personnes=${this.personnes}
+          .destinataires=${this.destinataires}
           .appel=${this.appel}
         ></kf-param-membres>
         <kf-param-options
@@ -109,6 +126,13 @@ export class KfParametres extends ElementLeger {
           .appel=${this.appel}
           .lireComptes=${this.lireComptes}
         ></kf-param-options>
+        <kf-param-notifications
+          .ctx=${this.ctx}
+          .destinataires=${this.destinataires}
+          .erreurDestinataires=${this.erreurDestinataires}
+          .appel=${this.appel}
+          .tester=${this.tester}
+        ></kf-param-notifications>
         <kf-param-groupes .ctx=${this.ctx} .appel=${this.appel}></kf-param-groupes>
         <kf-param-projets .ctx=${this.ctx} .etats=${this.etats} .appel=${this.appel}></kf-param-projets>
         <kf-param-archives .ctx=${this.ctx} .appel=${this.appel}></kf-param-archives>

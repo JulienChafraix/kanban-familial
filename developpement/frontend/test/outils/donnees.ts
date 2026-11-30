@@ -61,6 +61,10 @@ export const REGLAGES: Reglages = {
   limite_en_cours: 3,
   archiver_fait: true,
   archiver_fait_apres_jours: 14,
+  notifier_assignation: true,
+  notifier_fait_enfant: true,
+  notifier_idee: true,
+  notifier_relance: true,
 };
 
 export const MOI_PARENT: Moi = {

@@ -5,7 +5,12 @@
  * panels »). Le panneau n'utilise que hass.connection : il s'abonne à
  * kanban_familial/subscribe et envoie les commandes de P1-b. Le panneau
  * masque, l'intégration refuse.
+ *
+ * P2-b : route.path de la forme /ticket/<id> (lien d'une notification) ouvre
+ * l'aperçu du ticket dès que le tableau est chargé, puis l'URL revient au
+ * préfixe du panneau.
  */
+import type { PropertyValues } from "lit";
 import { html, LitElement, nothing } from "lit";
 import type { EtatClient, ObservateurClient } from "./api/client.ts";
 import { ClientKanban } from "./api/client.ts";
@@ -15,8 +20,10 @@ import type { MessageErreur } from "./api/erreurs.ts";
 import type {
   Attente,
   Changement,
+  Destinataire,
   Instantane,
   Moi,
+  ResultatTest,
   Statut,
   Ticket,
   UtilisateurHA,
@@ -170,6 +177,8 @@ export class KanbanFamilialPanel extends LitElement {
     _ecran: { state: true },
     _utilisateurs: { state: true },
     _erreurComptes: { state: true },
+    _destinataires: { state: true },
+    _erreurDestinataires: { state: true },
   };
 
   declare narrow: boolean;
@@ -198,6 +207,11 @@ export class KanbanFamilialPanel extends LitElement {
   /** Comptes HA pour les Paramètres (commande utilisateurs). */
   declare _utilisateurs: UtilisateurHA[] | null;
   declare _erreurComptes: boolean;
+  /** P2-b : téléphones des parents (notifications/destinataires). */
+  declare _destinataires: Destinataire[] | null;
+  declare _erreurDestinataires: boolean;
+  /** P2-b : chemin /ticket/<id> déjà traité (une seule fois). */
+  private _cheminTraite: string | null = null;
   /** Page de démonstration : recherche d'icônes ouverte, section ouverte. */
   ouvrirIcones = false;
   ouvrirParametres = "";
@@ -253,6 +267,8 @@ export class KanbanFamilialPanel extends LitElement {
     this._ecran = "tableau";
     this._utilisateurs = null;
     this._erreurComptes = false;
+    this._destinataires = null;
+    this._erreurDestinataires = false;
     this._ecranPartage = new EcranPartage(() => this._retourSelecteur(), {
       setTimeout: (f, ms) => this.horloge.setTimeout(f, ms),
       clearTimeout: (p) => this.horloge.clearTimeout(p),
@@ -435,6 +451,10 @@ export class KanbanFamilialPanel extends LitElement {
       changements.some((c) => c.collection === "ecrans" || c.collection === "membre")
     ) {
       void this._chargerUtilisateurs();
+    }
+    // P2-b : personne ou compte d'un membre changé : téléphones relus.
+    if (this._ecran === "parametres" && changements.some((c) => c.collection === "membre")) {
+      void this._chargerDestinataires();
     }
   }
 
@@ -646,6 +666,79 @@ export class KanbanFamilialPanel extends LitElement {
     this._fiche = null;
     this._apercu = null;
     void this._chargerUtilisateurs();
+    void this._chargerDestinataires();
+  }
+
+  /** P2-b : relit les téléphones des parents (lecture, aucun état touché). */
+  private async _chargerDestinataires(): Promise<void> {
+    const client = this._client;
+    if (!client) return;
+    try {
+      this._destinataires = await client.destinatairesNotifications();
+      this._erreurDestinataires = false;
+    } catch {
+      this._erreurDestinataires = true;
+    }
+  }
+
+  /** P2-b : message de test, puis relecture des téléphones. */
+  private async _testerNotification(membreId: string): Promise<ResultatTest> {
+    const resultat = await this._exigerClient().testerNotification(membreId);
+    void this._chargerDestinataires();
+    return resultat;
+  }
+
+  // ------------------------------------------------------------------
+  // P2-b : lien d'une notification (/kanban-familial/ticket/<id>)
+
+  protected override willUpdate(changes: PropertyValues<this>): void {
+    super.willUpdate(changes);
+    if (changes.has("route") || changes.has("_etat")) this._traiterLien();
+  }
+
+  /**
+   * route.path /ticket/<id> : dès que l'instantané est chargé, ouvre
+   * l'aperçu du ticket (ou un message s'il n'est plus sur le tableau), puis
+   * ramène l'URL au préfixe du panneau, pour qu'un rechargement ou un retour
+   * ne le rouvre pas. Le même chemin n'est traité qu'une fois.
+   */
+  private _traiterLien(): void {
+    const route = this.route as { prefix?: string; path?: string } | undefined;
+    const chemin = route?.path ?? "";
+    const trouve = /^\/ticket\/([^/?#]+)\/?$/.exec(chemin);
+    if (!trouve) {
+      this._cheminTraite = null;
+      return;
+    }
+    if (chemin === this._cheminTraite || !this._etat) return;
+    this._cheminTraite = chemin;
+    let id = trouve[1];
+    try {
+      id = decodeURIComponent(id);
+    } catch {
+      // Identifiant mal encodé : cherché tel quel.
+    }
+    if (this._etat.tickets.has(id)) {
+      this._ecran = "tableau";
+      this._fiche = null;
+      this._apercu = id;
+    } else {
+      this.notifier({ titre: textes.erreurs.introuvable, texte: textes.lien.absent });
+    }
+    this._revenirAuPrefixe(route?.prefix);
+  }
+
+  /** Remplace l'URL par celle du panneau, comme la navigation de HA. */
+  private _revenirAuPrefixe(prefixe: string | undefined): void {
+    const cible = prefixe || "/kanban-familial";
+    try {
+      history.replaceState(history.state, "", cible);
+    } catch {
+      // Page isolée (démonstration) : seul l'événement compte.
+    }
+    window.dispatchEvent(
+      new CustomEvent("location-changed", { detail: { replace: true }, bubbles: true, composed: true }),
+    );
   }
 
   /** Relit les comptes HA ; rend la liste fraîche, ou null en cas d'échec. */
@@ -1044,6 +1137,9 @@ export class KanbanFamilialPanel extends LitElement {
               .ctx=${ctx}
               .utilisateurs=${this._utilisateurs}
               .erreurComptes=${this._erreurComptes}
+              .destinataires=${this._destinataires}
+              .erreurDestinataires=${this._erreurDestinataires}
+              .tester=${(id: string) => this._testerNotification(id)}
               .personnes=${personnesHA(this._hass?.states)}
               .etats=${this._hass?.states ?? null}
               .appel=${(nom: string, champs?: Record<string, unknown>) => this._exigerClient().appel(nom, champs)}

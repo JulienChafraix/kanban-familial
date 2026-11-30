@@ -17,6 +17,14 @@ export type Priorite = "basse" | "normale" | "haute";
 export type Nature = "obligatoire" | "coup_de_main";
 export type Role = "parent" | "enfant";
 export type Profil = "parent" | "enfant" | "ecran" | "lecteur";
+/** P2-b : types de notification aux parents. */
+export type TypeNotification = "assignation" | "fait_enfant" | "idee" | "relance";
+export const TYPES_NOTIFICATION: readonly TypeNotification[] = [
+  "assignation",
+  "fait_enfant",
+  "idee",
+  "relance",
+];
 
 export interface Echeance {
   date: string; // AAAA-MM-JJ, date locale sans fuseau
@@ -26,6 +34,11 @@ export interface Echeance {
 export interface Attente {
   motif: string;
   relance_le: string | null; // AAAA-MM-JJ
+  /**
+   * P2-b : le travail quotidien a relancé ce ticket (géré par le serveur,
+   * jamais envoyé). Absent d'un serveur plus ancien.
+   */
+  relance_faite?: boolean;
 }
 
 export interface Ticket {
@@ -53,6 +66,8 @@ export interface Ticket {
   /** Émoji ou icône mdi:nom (P1-d) ; null : aucun. */
   picto: string | null;
   nature: Nature;
+  /** P2-b : créé par une action sans utilisateur (automatisation). */
+  cree_par_systeme?: boolean;
 }
 
 export interface Membre {
@@ -65,6 +80,8 @@ export interface Membre {
   utilisateur_id: string | null;
   /** P2-a : archivé, il disparaît des choix ; son historique reste. */
   archive: boolean;
+  /** P2-b : types de notification que ce parent ne veut pas recevoir. */
+  notifications_coupees?: TypeNotification[];
 }
 
 export interface Groupe {
@@ -93,6 +110,11 @@ export interface Reglages {
   limite_en_cours: number;
   archiver_fait: boolean;
   archiver_fait_apres_jours: number;
+  /** P2-b : notifications aux parents, par type, pour toute la famille. */
+  notifier_assignation: boolean;
+  notifier_fait_enfant: boolean;
+  notifier_idee: boolean;
+  notifier_relance: boolean;
 }
 
 export interface Moi {
@@ -160,4 +182,24 @@ export interface UtilisateurHA {
   membre_id: string | null;
   eligible_ecran: boolean;
   raisons: RaisonCompte[];
+}
+
+/** P2-b : un téléphone d'un parent (commande notifications/destinataires). */
+export interface CibleNotification {
+  /** notify.mobile_app_… (avec lien) ou l'entité notify de repli (sans lien). */
+  service: string;
+  lien: boolean;
+}
+
+/** P2-b : un parent actif, ses téléphones et ses préférences. */
+export interface Destinataire {
+  membre_id: string;
+  cibles: CibleNotification[];
+  notifications_coupees: TypeNotification[];
+}
+
+/** P2-b : réponse de notifications/tester. */
+export interface ResultatTest {
+  envoyees: string[];
+  erreurs: { service: string; message: string }[];
 }
