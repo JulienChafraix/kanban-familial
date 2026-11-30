@@ -8,7 +8,14 @@ from homeassistant.helpers import entity_registry as er
 import pytest
 from pytest_homeassistant.common import async_mock_service
 
-from custom_components.kanban_familial.notifications import Cible, cibles
+from custom_components.kanban_familial.const import TypeNotification
+from custom_components.kanban_familial.notifications import (
+    Cible,
+    Envoi,
+    async_envoyer,
+    async_tester,
+    cibles,
+)
 
 from .common import appeler_action
 from .conftest import (
@@ -192,6 +199,63 @@ async def test_deux_parents_meme_appareil(
         [{"service": entite_a, "lien": False}],
         [{"service": entite_b, "lien": False}],
     ]
+
+
+@pytest.mark.parametrize("commande", ["envoyer", "tester"])
+async def test_app_du_meme_nom_ajoutee_pendant_l_envoi(
+    hass: HomeAssistant, kanban: Kanban, commande: str
+) -> None:
+    """CL11 : chaque cible est résolue juste avant son appel.
+
+    Parent A a deux apps, « Tel A1 » puis « Pixel 8 ». Pendant l'envoi à la
+    première, Parent B enregistre une app « Pixel 8 ». Le service hérité
+    ``notify.mobile_app_pixel_8`` ne vise alors plus sûrement le téléphone de
+    Parent A : il n'est plus appelé, et Parent A est notifié par l'entité de
+    son app.
+    """
+    utilisateur_a = kanban.utilisateurs["parent_admin"].id
+    utilisateur_b = kanban.utilisateurs["parent"].id
+    membre_a = kanban.manager.membre("parent_a")
+    await installer_telephone(hass, "Tel A1", utilisateur_a, "a1", service=False)
+    entree_a2, _tracker, partage = await installer_telephone(
+        hass, "Pixel 8", utilisateur_a, "a2"
+    )
+    entite_a2 = (
+        er.async_get(hass)
+        .async_get_or_create("notify", "mobile_app", "a2", config_entry=entree_a2)
+        .entity_id
+    )
+    envoyes = async_mock_service(hass, "notify", "send_message")
+    premiers: list[ServiceCall] = []
+
+    async def premier(appel: ServiceCall) -> None:
+        # L'app de Parent B s'enregistre pendant le premier envoi.
+        premiers.append(appel)
+        await installer_telephone(hass, "Pixel 8", utilisateur_b, "b1", service=False)
+
+    hass.services.async_register("notify", "mobile_app_tel_a1", premier)
+    assert cibles(hass, membre_a) == [
+        Cible(service="notify.mobile_app_tel_a1"),
+        Cible(service="notify.mobile_app_pixel_8"),
+    ]
+
+    if commande == "envoyer":
+        envoi = Envoi(
+            type=TypeNotification.ASSIGNATION,
+            membre=membre_a,
+            titre="Kanban",
+            message="Un ticket",
+            ticket_id=kanban.tickets["e1"],
+        )
+        assert await async_envoyer(hass, [envoi], None) == []
+    else:
+        assert await async_tester(hass, membre_a, None) == {
+            "envoyees": ["notify.mobile_app_tel_a1", entite_a2],
+            "erreurs": [],
+        }
+    assert len(premiers) == 1
+    assert partage == []
+    assert [appel.data["entity_id"] for appel in envoyes] == [entite_a2]
 
 
 # ---------------------------------------------------------------------------

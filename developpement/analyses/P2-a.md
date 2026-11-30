@@ -902,6 +902,8 @@ La maquette `Parametres.dc.html` montre `todo.kanban_<id>`, avec l'identifiant d
 
 ## 15. Questions pour l'utilisateur
 
+Les quatre replis ont été confirmés par l'utilisateur le 30/11/2026.
+
 L'orchestrateur avance avec les replis indiqués. Aucune n'est bloquante.
 
 - **Q1 : que peut faire Assist ?** Quand on parle à Assist, Home Assistant ne dit pas à l'intégration **qui** parle (téléphone d'un parent, tablette, satellite vocal). Faut-il traiter Assist comme un parent (tout permis : ajouter en À faire, cocher, retirer), ou rester prudent ?

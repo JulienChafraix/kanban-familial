@@ -19,8 +19,7 @@ le parent. Les messages sont en français, quelle que soit la langue de HA.
 
 from __future__ import annotations
 
-from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 import logging
 from typing import TYPE_CHECKING, Any
@@ -379,6 +378,54 @@ def _service_herite(entree: Any) -> str | None:
     return slugify(f"{DOMAINE_MOBILE_APP}_{nom}")
 
 
+def _cible(hass: HomeAssistant, entree: Any) -> Cible | None:
+    """Cible d'une app, lue dans l'état présent de HA (voir ``cibles``)."""
+    service = _service_herite(entree)
+    if (
+        service is not None
+        and hass.services.has_service(DOMAINE_NOTIFY, service)
+        and sum(
+            1
+            for e in hass.config_entries.async_entries(DOMAINE_MOBILE_APP)
+            if _service_herite(e) == service
+        )
+        == 1
+    ):
+        return Cible(service=f"{DOMAINE_NOTIFY}.{service}")
+    entite = next(
+        (
+            r
+            for r in er.async_entries_for_config_entry(
+                er.async_get(hass), entree.entry_id
+            )
+            if r.domain == DOMAINE_NOTIFY
+            and r.platform == DOMAINE_MOBILE_APP
+            and r.disabled_by is None
+        ),
+        None,
+    )
+    return Cible(entity_id=entite.entity_id) if entite is not None else None
+
+
+def _iter_cibles(hass: HomeAssistant, membre: Membre) -> Iterator[Cible]:
+    """Téléphones d'un parent, chacun résolu au moment où on le demande.
+
+    Les envois s'enchaînent avec des ``await`` : pendant l'un, une app peut
+    s'enregistrer ou être renommée. Chaque cible est donc calculée juste
+    avant son appel, et l'appelant n'attend rien entre le ``next`` et
+    ``hass.services.async_call`` : la vérification du slug et l'appel se
+    font dans le même pas de la boucle d'événements.
+    """
+    if membre.archive or membre.role != Role.PARENT:
+        return
+    vues: set[Cible] = set()
+    for entree in _entrees_mobile_app(hass, membre):
+        cible = _cible(hass, entree)
+        if cible is not None and cible not in vues:
+            vues.add(cible)
+            yield cible
+
+
 def cibles(hass: HomeAssistant, membre: Membre) -> list[Cible]:
     """Téléphones d'un parent actif ; rien pour un enfant ou un archivé.
 
@@ -393,42 +440,11 @@ def cibles(hass: HomeAssistant, membre: Membre) -> list[Cible]:
     qui accepterait le ``webhook_id`` en ``target``, ne convient pas : HA
     l'enregistre sous le nom générique ``notify.notify``, pris par la
     première plateforme héritée chargée.
+
+    Pour envoyer, passer par ``_iter_cibles``, qui résout chaque cible
+    juste avant son appel.
     """
-    if membre.archive or membre.role != Role.PARENT:
-        return []
-    registre = er.async_get(hass)
-    slugs = Counter(
-        _service_herite(e)
-        for e in hass.config_entries.async_entries(DOMAINE_MOBILE_APP)
-    )
-    resultat: list[Cible] = []
-    for entree in _entrees_mobile_app(hass, membre):
-        service = _service_herite(entree)
-        cible: Cible | None = None
-        if (
-            service is not None
-            and slugs[service] == 1
-            and hass.services.has_service(DOMAINE_NOTIFY, service)
-        ):
-            cible = Cible(service=f"{DOMAINE_NOTIFY}.{service}")
-        if cible is None:
-            entite = next(
-                (
-                    r
-                    for r in er.async_entries_for_config_entry(
-                        registre, entree.entry_id
-                    )
-                    if r.domain == DOMAINE_NOTIFY
-                    and r.platform == DOMAINE_MOBILE_APP
-                    and r.disabled_by is None
-                ),
-                None,
-            )
-            if entite is not None:
-                cible = Cible(entity_id=entite.entity_id)
-        if cible is not None and cible not in resultat:
-            resultat.append(cible)
-    return resultat
+    return list(_iter_cibles(hass, membre))
 
 
 # ---------------------------------------------------------------------------
@@ -444,7 +460,11 @@ async def _async_appeler(
     data: dict[str, Any] | None,
     contexte: Context | None,
 ) -> None:
-    """Appelle une cible ; lève l'erreur du service."""
+    """Appelle une cible ; lève l'erreur du service.
+
+    Aucun ``await`` avant ``hass.services.async_call`` : la cible, résolue
+    par ``_iter_cibles``, doit l'être dans le même pas (voir ce dernier).
+    """
     if cible.service is not None:
         domaine, service = cible.service.split(".", 1)
         donnees: dict[str, Any] = {"title": titre, "message": message}
@@ -480,7 +500,7 @@ async def async_envoyer(
             "tag": envoi.tag,
             "group": GROUPE_NOTIFICATIONS,
         }
-        for cible in cibles(hass, envoi.membre):
+        for cible in _iter_cibles(hass, envoi.membre):
             try:
                 await _async_appeler(
                     hass, cible, envoi.titre, envoi.message, data, contexte
@@ -505,7 +525,7 @@ async def async_tester(
     """
     envoyees: list[str] = []
     erreurs: list[dict[str, str]] = []
-    for cible in cibles(hass, membre):
+    for cible in _iter_cibles(hass, membre):
         try:
             await _async_appeler(
                 hass,
