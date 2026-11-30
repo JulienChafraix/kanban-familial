@@ -65,6 +65,8 @@ async def test_abonnement_transmet_les_regles(kanban_poubelles: Kanban) -> None:
         ("ticket", "modifie"),
         ("ticket", "cree"),
         ("recurrence", "modifie"),
+        # P3-b : l'étoile d'Enfant 1 (la carte est un coup de main).
+        ("etoiles", "modifie"),
     ]
     regle = evenement["changements"][2]["objet"]
     assert (regle["version"], regle["derniere_occurrence"]) == (2, 2)

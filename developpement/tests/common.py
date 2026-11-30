@@ -267,3 +267,39 @@ def cartes(manager: Any, regle_id: str) -> list[Any]:
         (t for t in manager.tickets() if t.recurrence_id == regle_id),
         key=lambda t: t.occurrence or 0,
     )
+
+
+# ---------------------------------------------------------------------------
+# P3-b : étoiles et envies
+# ---------------------------------------------------------------------------
+
+
+async def coup_de_main(
+    manager: Any, enfant: str, titre: str = "Mettre la table", **surcharge: Any
+) -> Any:
+    """Crée un ticket Maison (coup de main) assigné à un enfant."""
+    return await manager.async_creer_ticket(
+        titre, "maison", **{"assignes": [enfant], **surcharge}
+    )
+
+
+async def donner_etoiles(manager: Any, enfant: str, n: int) -> None:
+    """Donne ``n`` étoiles à un enfant (correction d'un parent, par le gestionnaire)."""
+    await manager.async_corriger_etoiles(enfant, n, "départ du test", par="parent_a")
+
+
+def disponible(manager: Any, enfant: str) -> int:
+    """Étoiles disponibles d'un enfant."""
+    return manager.compte_etoiles(enfant).disponible
+
+
+def reserve(manager: Any, enfant: str) -> int:
+    """Étoiles mises de côté d'un enfant."""
+    return manager.compte_etoiles(enfant).reserve
+
+
+def mouvements(manager: Any, ticket_id: str | None = None) -> list[Any]:
+    """Mouvements du journal (ordre d'écriture), d'un ticket si donné."""
+    return [
+        m for m in manager._mouvements if ticket_id is None or m.ticket_id == ticket_id
+    ]
