@@ -136,8 +136,11 @@ export function statutsCreation(
   const mode = peutCreer(a);
   if (mode === "complet") return [...statuts];
   if (mode === "simplifie") {
+    // P3-b : boîte à idées fermée, plus d'idée (repli Q1) ; la création directe reste.
     return statuts.filter(
-      (s) => s === "idee" || (s === "a_faire" && etat.reglages.enfants_creent_directement),
+      (s) =>
+        (s === "idee" && etat.reglages.boite_a_idees) ||
+        (s === "a_faire" && etat.reglages.enfants_creent_directement),
     );
   }
   return [];

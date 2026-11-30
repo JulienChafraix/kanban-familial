@@ -61,6 +61,7 @@ export class KfEntete extends ElementLeger {
     parametres: { type: Boolean },
     modeEnfants: { type: Boolean },
     interrupteur: { attribute: false },
+    aValider: { type: Number },
     _maintien: { state: true },
   };
 
@@ -84,6 +85,8 @@ export class KfEntete extends ElementLeger {
   declare modeEnfants: boolean;
   /** P3-b : interrupteur « Mode enfants » (appui simple ou maintenu), ou aucun. */
   declare interrupteur: "simple" | "maintenu" | null;
+  /** P3-b : idées et envies en attente (bouton « À valider (N) » des parents ; 0 : masqué). */
+  declare aValider: number;
   /** P3-b : appui maintenu en cours (anneau de progression). */
   declare _maintien: boolean;
   /** Minuterie de l'appui maintenu (injectable pour les tests). */
@@ -93,6 +96,8 @@ export class KfEntete extends ElementLeger {
   surParametres: () => void = () => undefined;
   /** P3-b : bascule le mode enfants (l'appelant mémorise le choix). */
   surModeEnfants: () => void = () => undefined;
+  /** P3-b : ouvre l'écran « Idées à valider ». */
+  surAValider: () => void = () => undefined;
 
   surOnglet: (choix: ChoixVue) => void = () => undefined;
   surRecherche: (texte: string) => void = () => undefined;
@@ -114,6 +119,7 @@ export class KfEntete extends ElementLeger {
     this.parametres = false;
     this.modeEnfants = false;
     this.interrupteur = null;
+    this.aValider = 0;
     this._maintien = false;
   }
 
@@ -177,7 +183,11 @@ export class KfEntete extends ElementLeger {
 
   private _boutonsP1d() {
     const actif = this.ctx?.actif ?? false;
-    return html`${this._interrupteur()}${this.creation
+    return html`${this._interrupteur()}${this.aValider > 0
+      ? html`<button type="button" class="bouton a-valider-entete" @click=${() => this.surAValider()}>
+          ${textes.enfants.aValider.bouton}<span class="nombre-a-valider">${this.aValider}</span>
+        </button>`
+      : nothing}${this.creation
       ? html`<button
           type="button"
           class="bouton primaire creer ${this.modeEnfants && this.creation === "simplifie" ? "idee-enfant" : ""}"

@@ -306,7 +306,7 @@ describe("étoiles à l'écran (CA24)", () => {
       },
     });
     const tirelire = racine.querySelector(".tirelire") as HTMLElement;
-    expect(texte(tirelire)).toContain("La tirelire de Enfant 1");
+    expect(texte(tirelire)).toContain("La tirelire d'Enfant 1");
     expect(texte(tirelire.querySelector(".tirelire-total"))).toBe("9");
     expect(texte(tirelire)).toContain("cette semaine : 4");
     expect(texte(tirelire)).toContain("5 mises de côté");

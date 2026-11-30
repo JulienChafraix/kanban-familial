@@ -14,13 +14,18 @@ import { css } from "lit";
 export const CIBLE_ENFANTS_PX = 48;
 
 export const stylesEnfants = css`
-  .mode-enfants {
+  .panneau {
     --kf-jaune: color-mix(in srgb, #f7c234 18%, var(--kf-surface));
     --kf-jaune-bord: color-mix(in srgb, #e0b43a 45%, var(--kf-surface));
+  }
+  .mode-enfants {
     background: color-mix(in srgb, var(--kf-primaire) 6%, var(--kf-fond));
     font-size: 16px;
   }
-  /* Cibles d'au moins 48 × 48 px (CA19). */
+  /*
+   * Cibles d'au moins 48 × 48 px (CA19). Les cibles plus grandes (tuiles,
+   * « J'envoie », envies) sont préfixées par .panneau pour l'emporter.
+   */
   .mode-enfants button,
   .mode-enfants [role="radio"],
   .mode-enfants a {
@@ -258,7 +263,7 @@ export const stylesEnfants = css`
     align-items: stretch;
     gap: 8px;
   }
-  .bouton-envie {
+  .panneau .bouton-envie {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -740,6 +745,438 @@ export const stylesEnfants = css`
     height: 10px;
     border-radius: 99px;
     background: #b07a00;
+  }
+
+  /* « J'ai une idée » (maquette IdeeEnfant) */
+  kf-idee-enfant,
+  kf-mes-etoiles,
+  kf-idees-a-valider,
+  kf-ligne-a-valider,
+  kf-param-etoiles {
+    display: block;
+    min-width: 0;
+  }
+  .idee-enfant,
+  .mes-etoiles,
+  .idees-a-valider {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 18px 20px 24px;
+    border-radius: 28px;
+    background: var(--kf-surface);
+    border: 2px solid var(--kf-bordure);
+  }
+  .etroit .idee-enfant,
+  .etroit .mes-etoiles,
+  .etroit .idees-a-valider {
+    padding: 12px;
+    border-radius: 20px;
+  }
+  .tete-idee {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+  }
+  .tete-idee h1 {
+    margin: 0;
+    font-size: 30px;
+    font-weight: 800;
+  }
+  .etroit .tete-idee h1 {
+    font-size: 22px;
+  }
+  .idee-enfant h2,
+  .mes-etoiles h2 {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 800;
+  }
+  .etapes-idee {
+    display: inline-flex;
+    gap: 8px;
+  }
+  .point-etape {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--kf-surface-2);
+    border: 2px solid var(--kf-bordure);
+  }
+  .point-etape.fait {
+    background: #6d3fc0;
+    border-color: #6d3fc0;
+  }
+  .tuiles-idee {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .etroit .tuiles-idee {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .panneau .tuile-idee {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 236px;
+    border-radius: 28px;
+    border: 3px solid color-mix(in srgb, #6d3fc0 30%, var(--kf-surface));
+    background: color-mix(in srgb, #6d3fc0 8%, var(--kf-surface));
+    box-shadow: 0 5px 0 color-mix(in srgb, #6d3fc0 30%, var(--kf-surface));
+  }
+  .etroit .tuile-idee {
+    min-height: 130px;
+  }
+  .picto-tuile {
+    font-size: 72px;
+    line-height: 1;
+  }
+  .etroit .picto-tuile {
+    font-size: 48px;
+  }
+  .mot-tuile {
+    font-size: 24px;
+    font-weight: 800;
+  }
+  .raconter-idee {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 760px;
+  }
+  .champ-idee {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .champ-idee .champ {
+    min-height: 56px;
+    font-size: 20px;
+  }
+  .apercu-idee {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 18px;
+    border-radius: 22px;
+    border: 3px dashed;
+    background: var(--kf-surface);
+  }
+  .apercu-idee .picto-tuile {
+    font-size: 52px;
+  }
+  .apercu-idee .titre-enfant {
+    flex: 1;
+    font-size: 22px;
+  }
+  .aide-idee {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--kf-texte-2);
+  }
+  .panneau .envoyer-idee {
+    min-height: 96px;
+    border: 0;
+    border-radius: 28px;
+    background: #1f7a45;
+    color: #ffffff;
+    font-size: 28px;
+    font-weight: 800;
+    box-shadow: 0 6px 0 #145230;
+  }
+  .manque-envie {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .retour-idee {
+    align-self: flex-start;
+  }
+  .idee-partie {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 24px 12px;
+    text-align: center;
+  }
+  .idee-partie .picto-tuile {
+    font-size: 96px;
+  }
+  .idee-partie p {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+  }
+  .boutons-idee {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 14px;
+  }
+  .boutons-idee .bouton {
+    min-height: 56px;
+    padding: 0 24px;
+    border-radius: 99px;
+    font-size: 18px;
+    font-weight: 800;
+  }
+
+  /* « Mes étoiles » (maquette EtoilesA) */
+  .tirelire.grande {
+    height: auto;
+  }
+  .grille-etoiles {
+    flex: 1 1 280px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .case-etoile.reservee svg {
+    opacity: 0.45;
+  }
+  .comment-gagner,
+  .envies {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .comment-gagner h2,
+  .envies h2 {
+    font-size: 22px;
+  }
+  .regle-etoile {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .liste-envies {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 12px;
+  }
+  .etroit .liste-envies {
+    grid-template-columns: 1fr;
+  }
+  .envie-suggeree {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    border-radius: 20px;
+    border: 2px solid var(--kf-jaune-bord, #f1dc8c);
+    background: var(--kf-surface);
+  }
+  .envie-suggeree .picto-enfant {
+    background: color-mix(in srgb, #f7c234 18%, var(--kf-surface));
+  }
+  .action-envie {
+    flex: 1 1 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .encore {
+    font-size: 15px;
+    font-weight: 800;
+  }
+  .panneau .je-la-veux {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 58px;
+    padding: 0 22px;
+    border: 0;
+    border-radius: 20px;
+    background: #c2410c;
+    color: #ffffff;
+    font-size: 18px;
+    font-weight: 800;
+    box-shadow: 0 5px 0 #8a2e08;
+  }
+  .panneau .autre-envie {
+    align-self: flex-start;
+    min-height: 56px;
+    font-size: 17px;
+    font-weight: 800;
+  }
+
+  /* « Idées à valider » (maquette Mobile) */
+  .liste-a-valider {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .ligne-valider-enfant {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    padding: 12px;
+    border-radius: var(--kf-rayon);
+    border: 1px dashed #a98ae0;
+    background: var(--kf-surface);
+  }
+  .ligne-valider-enfant.envie {
+    border-style: solid;
+    border-color: #f1d36b;
+    background: color-mix(in srgb, #f7c234 8%, var(--kf-surface));
+  }
+  .qui-valider {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .picto-valider {
+    font-size: 34px;
+    line-height: 1;
+    --mdc-icon-size: 34px;
+  }
+  .corps-valider {
+    flex: 1 1 180px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .corps-valider .genre {
+    font-size: 13px;
+    font-weight: 700;
+    color: #5b34a3;
+  }
+  .corps-valider .genre-envie {
+    color: #7a5600;
+  }
+  .titre-valider {
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .ligne-valider-enfant .actions-valider {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .etroit .ligne-valider-enfant .actions-valider {
+    flex: 1 1 100%;
+  }
+  .choix-envie {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 2px;
+    max-width: 200px;
+  }
+  .nature-valider button {
+    min-width: 44px;
+  }
+  .a-valider-entete {
+    font-weight: 700;
+  }
+  .nombre-a-valider {
+    min-width: 22px;
+    padding: 1px 7px;
+    border-radius: 99px;
+    background: #6d3fc0;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 800;
+  }
+
+  /* Paramètres : prix d'une envie et tirelires */
+  .prix-envie-param {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    margin-top: 8px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid #f1dc8c;
+    background: color-mix(in srgb, #f7c234 16%, var(--kf-surface));
+  }
+  .stepper-prix {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .valeur-prix {
+    min-width: 84px;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 800;
+  }
+  .chiffres-tirelire {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+    flex: 1;
+  }
+  .dispo-tirelire {
+    font-size: 16px;
+  }
+  .correction-etoiles {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 12px;
+    background: var(--kf-surface-2);
+  }
+  .ligne-correction {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .montant-correction {
+    width: 90px;
+  }
+  .apercu-correction {
+    font-size: 18px;
+    font-weight: 800;
+  }
+  .journal-etoiles {
+    margin: 0;
+    padding: 0 0 0 4px;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .journal-etoiles li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--kf-bordure);
+  }
+  .date-journal {
+    min-width: 64px;
+    color: var(--kf-texte-2);
+    font-weight: 600;
+  }
+  .texte-journal {
+    font-weight: 700;
+  }
+  .tirelires-archives summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    font-weight: 700;
   }
 
   @media (prefers-reduced-motion: reduce) {

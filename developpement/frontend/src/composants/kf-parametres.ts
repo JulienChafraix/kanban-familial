@@ -7,6 +7,7 @@ import { textes } from "../textes.ts";
 import type { Contexte } from "./contexte.ts";
 import { ElementLeger } from "./element-leger.ts";
 import type { KfParamArchives } from "./kf-param-archives.ts";
+import type { KfParamEtoiles } from "./kf-param-etoiles.ts";
 import type { KfParamGroupes } from "./kf-param-groupes.ts";
 import type { KfParamMembres } from "./kf-param-membres.ts";
 import type { KfParamNotifications } from "./kf-param-notifications.ts";
@@ -15,6 +16,7 @@ import type { KfParamProjets } from "./kf-param-projets.ts";
 import type { KfParamRecurrences } from "./kf-param-recurrences.ts";
 import type { Appel } from "./parametres-commun.ts";
 import "./kf-param-archives.ts";
+import "./kf-param-etoiles.ts";
 import "./kf-param-groupes.ts";
 import "./kf-param-membres.ts";
 import "./kf-param-notifications.ts";
@@ -93,6 +95,12 @@ export class KfParametres extends ElementLeger {
       recurrences?.scrollIntoView?.({ block: "start" });
       if (quoi === "reprise" && id) recurrences?.ouvrirReprise(id);
     }
+    // P3-b : tirelires (carte amenée à l'écran) ; tirelire:<id> ouvre la correction et l'historique.
+    if (quoi === "tirelires" || quoi === "tirelire" || quoi === "options") {
+      const carte = this.querySelector<HTMLElement>(quoi === "options" ? "kf-param-options .options" : "kf-param-etoiles");
+      carte?.scrollIntoView?.({ block: "start" });
+      if (quoi === "tirelire" && id) this.querySelector<KfParamEtoiles>("kf-param-etoiles")?.ouvrir(id);
+    }
     if (quoi === "notifications") {
       const carte = this.querySelector<KfParamNotifications>("kf-param-notifications");
       carte?.scrollIntoView?.({ block: "start" });
@@ -137,6 +145,7 @@ export class KfParametres extends ElementLeger {
           .appel=${this.appel}
           .lireComptes=${this.lireComptes}
         ></kf-param-options>
+        <kf-param-etoiles .ctx=${this.ctx} .appel=${this.appel}></kf-param-etoiles>
         <kf-param-notifications
           .ctx=${this.ctx}
           .destinataires=${this.destinataires}

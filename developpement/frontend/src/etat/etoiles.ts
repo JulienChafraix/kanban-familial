@@ -3,8 +3,10 @@
  * calcule les comptes ; le panneau ne prédit aucun gain, il lit ceux qui
  * sont publiés.
  */
-import type { CompteEtoiles, Ticket } from "../api/types.ts";
+import type { CompteEtoiles, MouvementEtoiles, Ticket } from "../api/types.ts";
+import { textes } from "../textes.ts";
 import type { Acteur } from "./droits.ts";
+import { projetParDefaut } from "./fiche.ts";
 import type { EtatTableau } from "./tableau.ts";
 import { cleGain } from "./tableau.ts";
 
@@ -66,6 +68,46 @@ export function compteVisible(
     return etat.etoiles.get(membreId) ?? null;
   }
   return null;
+}
+
+/**
+ * Projet d'une idée ou d'une envie d'enfant (3.2.3, 3.9.6) : celui voulu
+ * s'il existe et n'est pas archivé, sinon le projet par défaut de la fiche.
+ */
+export function projetDevine(etat: EtatTableau, voulu: string): string {
+  const p = etat.projets.get(voulu);
+  return p && !p.archive ? voulu : projetParDefaut(etat, null);
+}
+
+/** Une ligne du journal des étoiles, en clair (Paramètres, carte « Tirelires »). */
+export function ligneJournal(m: MouvementEtoiles): string {
+  const l = textes.parametres.tirelires.lignes;
+  const r = textes.parametres.tirelires.raisons;
+  const titre = m.titre ?? "";
+  switch (m.type) {
+    case "gain":
+      return l.gain(titre);
+    case "retrait": {
+      const raison =
+        m.cause === "sortie_fait" || m.cause === "nature" || m.cause === "assignes" ? r[m.cause] : r.autre;
+      return l.retrait(m.montant, `${raison}${m.plancher ? l.tirelireVide : ""}`, titre);
+    }
+    case "reservation":
+      return l.reservation(Math.abs(m.reserve), titre);
+    case "debit":
+      return l.debit(Math.abs(m.reserve), titre);
+    case "remboursement":
+      return l.remboursement(Math.abs(m.montant), titre);
+    case "correction":
+      return l.correction(m.montant, m.motif ?? "");
+  }
+}
+
+/** Auteur d'un mouvement : « par X », ou une automatisation. */
+export function auteurMouvement(m: MouvementEtoiles, etat: EtatTableau): string {
+  const t = textes.parametres.tirelires;
+  if (!m.par) return t.parAutomatisation;
+  return t.par(etat.membres.get(m.par)?.prenom ?? m.par);
 }
 
 /** Envie réservée de cet enfant, de ce titre (« Demandée »). */
