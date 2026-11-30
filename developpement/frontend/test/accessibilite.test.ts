@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { vueGlobale } from "../src/etat/vues.ts";
 import { ENFANT_1, instantane, MOI_ENFANT, PARENT_A, ticket } from "./outils/donnees.ts";
 import { carte, monterPanneau, nettoyer, stabiliser, texte, tous } from "./outils/monter.ts";
+import { monterEnfants } from "./outils/enfants.ts";
 
 afterEach(nettoyer);
 
@@ -88,5 +89,59 @@ describe("accessibilité de la fiche (P1-d)", () => {
     await stabiliser(panneau);
     expect(f.querySelector("input[name=titre]")?.getAttribute("aria-invalid")).toBe("true");
     expect(texte(f.querySelector("#kf-fiche-erreur-titre"))).toBe("Le titre est obligatoire.");
+  });
+});
+
+describe("accessibilité du mode enfants (P3-b, CA28)", () => {
+  function verifier(racine: ParentNode, ecran: string): void {
+    for (const b of tous<HTMLButtonElement>(racine, "button")) {
+      if (!texte(b)) expect(b.getAttribute("aria-label"), `${ecran} : ${b.className}`).toBeTruthy();
+    }
+    for (const g of tous(racine, "[role=radiogroup], [role=group]")) {
+      expect(g.getAttribute("aria-label") || g.getAttribute("aria-labelledby"), `${ecran} : ${g.className}`).toBeTruthy();
+    }
+    for (const r of tous(racine, "[role=img]")) {
+      expect(r.getAttribute("aria-label"), `${ecran} : ${r.className}`).toBeTruthy();
+    }
+    for (const id of tous(racine, "[aria-labelledby]").map((e) => e.getAttribute("aria-labelledby"))) {
+      expect(racine.querySelector(`#${id}`), `${ecran} : #${id}`).not.toBeNull();
+    }
+  }
+
+  it("tableau des enfants, « J'ai une idée », « Mes étoiles » : noms accessibles, groupes étiquetés", async () => {
+    const tickets = [
+      ticket({ id: "a", assignes: [ENFANT_1], statut: "a_faire", nature: "coup_de_main", recurrence_id: "r" }),
+      ...[1, 2, 3].map((i) => ticket({ id: `c${i}`, assignes: [ENFANT_1], statut: "en_cours" })),
+      ticket({ id: "g", groupe: "enfants" }),
+    ];
+    const { panneau, racine } = await monterEnfants({ enfant: ENFANT_1, tickets });
+    verifier(racine, "tableau");
+    expect(racine.querySelector(".zone-felicitation")?.getAttribute("aria-live")).toBe("polite");
+    expect(racine.querySelector(".action-enfant.bloquee")?.getAttribute("aria-disabled")).toBe("true");
+    (racine.querySelector("kf-entete .creer") as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    verifier(racine, "idée, étape 1");
+    (racine.querySelector(".tuile-idee") as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    verifier(racine, "idée, étape 2");
+    expect(racine.querySelector("input[name=titre-idee]")?.closest("label")).not.toBeNull();
+    (racine.querySelector(".fermer-idee") as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    (racine.querySelector(".pastille-etoiles") as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    verifier(racine, "mes étoiles");
+  });
+
+  it("parent : « Idées à valider » et Paramètres des étoiles", async () => {
+    const idee = ticket({ id: "i", statut: "idee", cree_par: ENFANT_1 });
+    const envie = ticket({ id: "e", statut: "idee", assignes: [ENFANT_1], envie: { membre: ENFANT_1, prix: 5, etat: "reservee" } });
+    const { panneau, racine } = await monterPanneau({ instantane: instantane({ tickets: [idee, envie] }) });
+    (racine.querySelector("kf-entete .a-valider-entete") as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    verifier(racine, "à valider");
+    (racine.querySelector("kf-entete button.roue") as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    verifier(racine.querySelector("kf-param-options") as Element, "options");
+    verifier(racine.querySelector("kf-param-etoiles") as Element, "tirelires");
   });
 });

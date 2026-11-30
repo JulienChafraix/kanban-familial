@@ -194,6 +194,43 @@ def _migrer_1_6(donnees: dict[str, Any]) -> dict[str, Any]:
     return donnees
 
 
+def _migrer_1_7(donnees: dict[str, Any]) -> dict[str, Any]:
+    """1.6 -> 1.7 (idempotente) : étoiles, envies, avatars kawaii (lot P3-b).
+
+    - Membres : ``avatar_kawaii`` (null).
+    - Tickets : ``envie`` (null) : aucun ticket existant n'est une envie.
+    - ``mouvements_etoiles`` : journal vide. Une valeur qui n'est pas une
+      liste est laissée telle quelle (le chargement la refusera, sans
+      réécrire le fichier).
+    - Réglages : ``etoiles_actives`` (true) et ``prix_envie`` (5).
+
+    Aucune étoile rétroactive : les tickets déjà faits n'ont pas de crédit.
+
+    Retour arrière en 1.6 : le journal, l'état des envies et les avatars
+    kawaii sont perdus à la prochaine écriture ; au retour en 1.7, les
+    tirelires repartent de 0 et les envies redeviennent des idées
+    ordinaires (risque R1 de l'analyse P3-b).
+    """
+    if not isinstance(donnees, dict):
+        return donnees
+    membres = donnees.get("membres")
+    if isinstance(membres, dict):
+        for membre in membres.values():
+            if isinstance(membre, dict):
+                membre.setdefault("avatar_kawaii", None)
+    tickets = donnees.get("tickets")
+    if isinstance(tickets, dict):
+        for ticket in tickets.values():
+            if isinstance(ticket, dict):
+                ticket.setdefault("envie", None)
+    donnees.setdefault("mouvements_etoiles", [])
+    reglages = donnees.get("reglages")
+    if isinstance(reglages, dict):
+        reglages.setdefault("etoiles_actives", True)
+        reglages.setdefault("prix_envie", 5)
+    return donnees
+
+
 # Version cible (majeure, mineure) -> étape qui y mène depuis la version
 # précédente.
 MIGRATIONS: dict[tuple[int, int], EtapeMigration] = {
@@ -202,6 +239,7 @@ MIGRATIONS: dict[tuple[int, int], EtapeMigration] = {
     (1, 4): _migrer_1_4,
     (1, 5): _migrer_1_5,
     (1, 6): _migrer_1_6,
+    (1, 7): _migrer_1_7,
 }
 
 

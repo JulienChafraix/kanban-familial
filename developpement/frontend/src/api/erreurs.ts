@@ -7,7 +7,7 @@ export interface MessageErreur {
   texte: string;
 }
 
-function champ(objet: unknown, nom: "code" | "message" | "champs"): unknown {
+function champ(objet: unknown, nom: "code" | "message" | "champs" | "manque"): unknown {
   if (objet && typeof objet === "object" && nom in objet) {
     return (objet as Record<string, unknown>)[nom];
   }
@@ -45,6 +45,19 @@ export function champsErreur(erreur: unknown): string[] {
     if (Array.isArray(champs)) return champs.filter((c): c is string => typeof c === "string");
   }
   return [];
+}
+
+/**
+ * P3-b : étoiles qui manquent (refus etoiles_insuffisantes, clé manque), ou
+ * null pour un autre refus.
+ */
+export function manqueErreur(erreur: unknown): number | null {
+  if (codeErreur(erreur) !== "etoiles_insuffisantes") return null;
+  for (const source of [erreur, imbriquee(erreur)]) {
+    const manque = champ(source, "manque");
+    if (typeof manque === "number" && Number.isInteger(manque) && manque > 0) return manque;
+  }
+  return null;
 }
 
 /** Message du serveur, s'il y en a un. */

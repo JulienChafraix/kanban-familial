@@ -61,5 +61,16 @@ class LimiteEnCours(KanbanError):
     """Un enfant dépasserait sa limite de tickets en cours (code ``limite_en_cours``)."""
 
 
+class EtoilesInsuffisantes(KanbanError):
+    """Pas assez d'étoiles pour une envie (code ``etoiles_insuffisantes``, P3-b)."""
+
+    def __init__(self, manque: int) -> None:
+        """Garde le nombre d'étoiles qui manquent (clé ``manque`` de l'erreur)."""
+        super().__init__(
+            "Il manque 1 étoile." if manque == 1 else f"Il manque {manque} étoiles."
+        )
+        self.manque = manque
+
+
 class VersionStockageIncompatible(KanbanError):
     """Le fichier de stockage ne peut pas être lu par cette version."""

@@ -83,6 +83,14 @@
             "name": "Identifiant du membre"
           }
         }
+      },
+      "etoiles_semaine": {
+        "name": "Étoiles de la semaine de {prenom}",
+        "state_attributes": {
+          "membre_id": {
+            "name": "Identifiant du membre"
+          }
+        }
       }
     },
     "todo": {

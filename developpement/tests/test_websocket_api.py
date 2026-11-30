@@ -111,7 +111,21 @@ COMMANDES: dict[str, tuple[Champs, tuple[str, ...]]] = {
         lambda k: {"recurrence_id": k.regles["poubelles"]},
         (),
     ),
+    # P3-b : étoiles et envies (envie/proposer par Enfant 2, compte lié).
+    "envie/proposer": (
+        lambda k: {"titre": "Choisir le film", "picto": "🎬", "projet": "quotidien"},
+        ("titre", "picto", "projet"),
+    ),
+    "etoiles/corriger": (
+        lambda k: {"membre_id": "enfant_1", "montant": 2},
+        ("membre_id", "montant"),
+    ),
+    "etoiles/journal": (lambda k: {}, ()),
 }
+
+# P3-b : commandes qu'un parent n'a pas le droit d'envoyer (message valide
+# minimal envoyé par un autre compte).
+CLIENT_MINIMAL = {"envie/proposer": "enfant_lie"}
 
 AU_MOINS_UN = {
     "ticket/modifier": lambda k: k.cible("e1"),
@@ -144,17 +158,20 @@ async def kanban_libre(kanban: Kanban) -> Kanban:
         cree_par="parent_a",
     )
     kanban.regles["poubelles"] = regle.id
+    # P3-b : assez d'étoiles à Enfant 2 pour une envie.
+    await manager.async_corriger_etoiles("enfant_2", 5, par="parent_a")
     return kanban
 
 
-def test_33_commandes_enregistrees(hass: HomeAssistant) -> None:
-    """CA12 : 33 commandes sous le préfixe kanban_familial/ (P1-d : utilisateurs
+def test_36_commandes_enregistrees(hass: HomeAssistant) -> None:
+    """CA12 : 36 commandes sous le préfixe kanban_familial/ (P1-d : utilisateurs
     et ecrans/modifier ; P2-a, CA24 : membre/archiver et groupe/archiver ;
     P2-b, CA23 : notifications/destinataires et notifications/tester ; P3-a,
-    CA17 : les cinq commandes recurrence/*)."""
+    CA17 : les cinq commandes recurrence/* ; P3-b, CA16 : envie/proposer,
+    etoiles/corriger et etoiles/journal)."""
     noms = {g._ws_command for g in websocket._COMMANDES}
     assert noms == {f"kanban_familial/{c}" for c in COMMANDES}
-    assert len(noms) == 33
+    assert len(noms) == 36
 
 
 async def test_commandes_dans_hass(hass: HomeAssistant, kanban: Kanban) -> None:
@@ -167,7 +184,7 @@ async def test_commandes_dans_hass(hass: HomeAssistant, kanban: Kanban) -> None:
 @pytest.mark.parametrize("commande", sorted(COMMANDES))
 async def test_message_minimal_valide(kanban_libre: Kanban, commande: str) -> None:
     """CA12 : un message valide minimal passe."""
-    client = await kanban_libre.client("parent_admin")
+    client = await kanban_libre.client(CLIENT_MINIMAL.get(commande, "parent_admin"))
     reponse = await client.envoyer(commande, **COMMANDES[commande][0](kanban_libre))
     assert reponse["success"], reponse
 
@@ -410,6 +427,8 @@ async def test_tableau(kanban: Kanban) -> None:
         "projets",
         "tickets",
         "recurrences",
+        # P3-b : comptes d'étoiles (filtrés par profil).
+        "etoiles",
     }
     assert tableau["protocole"] == 1
     assert tableau["reglages"]["enfants_creent_directement"] is False

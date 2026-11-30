@@ -245,6 +245,8 @@ async def test_passage_en_fait(
         ("ticket", "modifie"),
         ("ticket", "cree"),
         ("recurrence", "modifie"),
+        # P3-b : l'étoile de l'enfant (coup de main), en fin de lot.
+        ("etoiles", "modifie"),
     ]
     assert len(sauvegardes) == 1
     premiere, suivante = cartes(gestion, regle.id)
@@ -447,7 +449,12 @@ async def test_fin_apres_n_fois(gestion: KanbanManager) -> None:
     await _faire(gestion, cartes(gestion, regle.id)[0].id)
     recues = _ecouter(gestion)
     await _faire(gestion, cartes(gestion, regle.id)[1].id)
-    assert _resume(recues[0]) == [("ticket", "modifie"), ("recurrence", "modifie")]
+    assert _resume(recues[0]) == [
+        ("ticket", "modifie"),
+        ("recurrence", "modifie"),
+        # P3-b : l'étoile de l'enfant (coup de main), en fin de lot.
+        ("etoiles", "modifie"),
+    ]
     assert len(cartes(gestion, regle.id)) == 2
     regle = gestion.recurrence(regle.id)
     assert regle.active is False

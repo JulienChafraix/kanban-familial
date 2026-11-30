@@ -9,6 +9,10 @@
  *
  * P3-a : les cinq commandes recurrence/* et la génération des cartes, avec
  * le moteur simplifié de recurrence-demo.ts (propre à la démonstration).
+ *
+ * P3-b : envie/proposer, etoiles/corriger, etoiles/journal et
+ * ticket/assigner ; comptes et journal des étoiles avec le moteur simplifié
+ * de etoiles-demo.ts (propre à la démonstration) ; boîte à idées fermée.
  */
 import type { Connexion, EvenementConnexion } from "../src/api/connexion.ts";
 import type {
@@ -46,6 +50,7 @@ import {
   quiDe,
   recurrencesDemo,
 } from "./recurrence-demo.ts";
+import { MoteurEtoiles } from "./etoiles-demo.ts";
 import {
   CLAIRE,
   COMPTE_TABLETTE,
@@ -90,6 +95,8 @@ interface ErreurDemo {
   code: string | number;
   message: string;
   champs?: string[];
+  /** P3-b : etoiles_insuffisantes. */
+  manque?: number;
 }
 
 const erreur = (code: string | number, message: string, champs?: string[]): ErreurDemo =>
@@ -135,6 +142,8 @@ export class FauxServeur implements Connexion {
   private tests = 0;
   /** P3-a : règles des tâches récurrentes. */
   private recurrences = new Map<string, Recurrence>();
+  /** P3-b : comptes et journal des étoiles (moteur simplifié). */
+  private etoiles = new MoteurEtoiles();
 
   constructor(
     private readonly profil: ProfilDemo,
@@ -254,9 +263,11 @@ export class FauxServeur implements Connexion {
   }
 
   private instantane(): Instantane {
+    const moi = this.moi();
     return {
       protocole: 1,
-      moi: this.moi(),
+      moi,
+      etoiles: this.etoiles.comptesVisibles(this.membres, moi.profil, moi.membre_id),
       reglages: this.reglages,
       membres: this.membres,
       groupes: this.groupes(),
@@ -571,6 +582,20 @@ export class FauxServeur implements Connexion {
     );
   }
 
+  /**
+   * P3-b, page de démonstration (limite=atteinte) : le ticket en attente de
+   * l'enfant passe en cours, qui atteint sa limite (« En pause » repliée).
+   */
+  limiteAtteinte(ticketId: string): void {
+    const t = this.tickets.get(ticketId);
+    if (t) this.tickets.set(t.id, { ...t, statut: "en_cours", attente: null });
+  }
+
+  /** P3-b, page de démonstration (prix=<n>) : prix d'une envie au départ. */
+  prixEnvie(prix: number): void {
+    if (Number.isInteger(prix) && prix >= 1 && prix <= 20) this.reglages = { ...this.reglages, prix_envie: prix };
+  }
+
   /** Page de démonstration : un autre écran modifie ce ticket (conflit). */
   modifierAilleurs(id: string): void {
     const t = this.tickets.get(id);
@@ -749,6 +774,7 @@ export class FauxServeur implements Connexion {
     const acteur = this.acteur(m);
     const nom = type.replace("kanban_familial/", "");
     if (nom.startsWith("ticket/")) return this.traiterTicket(nom, m, acteur);
+    if (nom.startsWith("envie/") || nom.startsWith("etoiles/")) return this.traiterEtoiles(nom, m, acteur);
     if (nom.startsWith("recurrence/")) {
       if (acteur.profil === "enfant") throw erreur("unauthorized", "Seul un parent peut gérer une tâche récurrente.");
       this.exigerParent(acteur);
@@ -794,7 +820,19 @@ export class FauxServeur implements Connexion {
         });
         const suite =
           t.statut !== "fait" && statut === "fait" ? this.genererSiDerniere(nouveau, dateLocaleISO(new Date())) : [];
+        suite.push(...this.etoiles.apresEcriture(t, nouveau, this.membres, this.reglages, acteur.membreId));
         this.publierAvec(nouveau, "modifie", suite);
+        return { ticket: nouveau };
+      }
+      case "ticket/assigner": {
+        this.exigerParent(acteur);
+        this.verifierReferences(m, t);
+        const nouveau = this.ecrire(t, {
+          assignes: m.assignes as string[],
+          groupe: "groupe" in m ? (m.groupe as string | null) : t.groupe,
+          pris_par: null,
+        });
+        this.publierAvec(nouveau, "modifie", this.etoiles.apresEcriture(t, nouveau, this.membres, this.reglages, acteur.membreId));
         return { ticket: nouveau };
       }
       case "ticket/prendre": {
@@ -820,6 +858,7 @@ export class FauxServeur implements Connexion {
           t.statut !== "fait" && nouveau.statut === "fait"
             ? this.genererSiDerniere(nouveau, dateLocaleISO(new Date()))
             : [];
+        suite.push(...this.etoiles.apresEcriture(t, nouveau, this.membres, this.reglages, acteur.membreId));
         this.publierAvec(nouveau, "modifie", suite);
         return { ticket: nouveau };
       }
@@ -830,7 +869,8 @@ export class FauxServeur implements Connexion {
           ordre: this.finDeColonne("a_faire", t.id),
           nature: (m.nature as Nature | undefined) ?? this.natureProjet(t.projet),
         });
-        this.publier([nouveau]);
+        // P3-b : une envie validée est débitée et reste obligatoire.
+        this.publierAvec(nouveau, "modifie", this.etoiles.apresEcriture(t, nouveau, this.membres, this.reglages, acteur.membreId));
         return { ticket: nouveau };
       }
       case "ticket/ecarter":
@@ -843,6 +883,8 @@ export class FauxServeur implements Connexion {
         // P3-a : la carte ouverte sautée passe à la suivante.
         const suite =
           t.statut !== "fait" && !t.archive_le ? this.genererSiDerniere(t, dateLocaleISO(new Date())) : [];
+        // P3-b : une envie réservée écartée ou archivée est remboursée.
+        suite.push(...this.etoiles.rembourser(nouveau, nom === "ticket/ecarter" ? "ecartee" : "archivee", acteur.membreId));
         this.publierAvec(nouveau, "archive", suite);
         return { ticket: nouveau };
       }
@@ -851,12 +893,113 @@ export class FauxServeur implements Connexion {
         this.tickets.delete(t.id);
         const suite =
           t.statut !== "fait" && !t.archive_le ? this.genererSiDerniere(t, dateLocaleISO(new Date())) : [];
+        suite.push(...this.etoiles.rembourser({ ...t }, "supprimee", acteur.membreId));
         this.publierChangements([{ collection: "ticket", action: "supprime", id: t.id, objet: null }, ...suite]);
         return null;
       }
       default:
         throw erreur("unknown_command", `Commande inconnue : ${nom}`);
     }
+  }
+
+  /** P3-b : envie/proposer, etoiles/corriger, etoiles/journal. */
+  private traiterEtoiles(nom: string, m: Record<string, unknown>, acteur: Acteur): unknown {
+    switch (nom) {
+      case "envie/proposer": {
+        if (acteur.profil === "ecran") throw erreur("unauthorized", "Depuis un écran partagé, choisissez d'abord l'enfant (au_nom_de).");
+        if (acteur.profil !== "enfant" || !acteur.membreId) throw erreur("unauthorized", "Une envie se propose par un enfant.");
+        if (!this.reglages.etoiles_actives) throw erreur("conflict", "Les étoiles sont en pause.");
+        if (!this.reglages.boite_a_idees) throw erreur("conflict", "La boîte à idées est fermée.");
+        if (!m.picto) throw erreur("invalid_format", "picto : obligatoire", ["picto"]);
+        this.verifierTicket(m);
+        const prix = this.reglages.prix_envie;
+        const manque = this.etoiles.manque(acteur.membreId, prix);
+        if (manque > 0) {
+          throw { code: "etoiles_insuffisantes", message: `Il manque ${manque} étoile${manque > 1 ? "s" : ""}.`, manque };
+        }
+        const ticket = this.nouveauTicket(m, acteur, "idee", {
+          assignes: [acteur.membreId],
+          nature: "obligatoire",
+          envie: { membre: acteur.membreId, prix, etat: "reservee" },
+        });
+        this.tickets.set(ticket.id, ticket);
+        this.publierChangements([
+          { collection: "ticket", action: "cree", id: ticket.id, objet: ticket },
+          ...this.etoiles.reserver(ticket, prix, acteur.membreId),
+        ]);
+        return { ticket, etoiles: this.etoiles.compteDe(acteur.membreId) };
+      }
+      case "etoiles/corriger": {
+        if (acteur.profil === "enfant") throw erreur("unauthorized", "Seul un parent peut corriger les étoiles.");
+        this.exigerParent(acteur);
+        const membre = this.membres.find((x) => x.id === m.membre_id);
+        if (!membre) throw erreur("not_found", `membre introuvable : ${String(m.membre_id)}`);
+        if (membre.role !== "enfant" && !this.etoiles.aDesMouvements(membre.id)) {
+          throw erreur("invalid_format", "membre_id : seul le solde d'un enfant se corrige", ["membre_id"]);
+        }
+        const montant = Number(m.montant);
+        if (!Number.isInteger(montant) || montant === 0 || Math.abs(montant) > 999) {
+          throw erreur("invalid_format", "montant : de −999 à 999, jamais 0", ["montant"]);
+        }
+        const dispo = Math.max(0, this.etoiles.compteDe(membre.id).disponible);
+        if (montant < 0 && dispo + montant < 0) {
+          throw erreur("invalid_format", `Au plus −${dispo} : le solde ne descend pas sous zéro.`, ["montant"]);
+        }
+        this.publierChangements(this.etoiles.corriger(membre.id, montant, (m.motif as string | null) ?? null, acteur.membreId));
+        return { etoiles: this.etoiles.compteDe(membre.id) };
+      }
+      case "etoiles/journal": {
+        if (acteur.profil === "ecran" || acteur.profil === "lecteur") {
+          throw erreur("unauthorized", "Choisissez d'abord l'enfant.");
+        }
+        const membre = acteur.profil === "enfant" ? acteur.membreId : ((m.membre_id as string | undefined) ?? null);
+        if (acteur.profil === "enfant" && m.membre_id && m.membre_id !== acteur.membreId) {
+          throw erreur("unauthorized", "Chaque enfant ne voit que ses étoiles.");
+        }
+        return { mouvements: this.etoiles.journalDe(membre, Number(m.limite ?? 50)) };
+      }
+      default:
+        throw erreur("unknown_command", `Commande inconnue : ${nom}`);
+    }
+  }
+
+  /** Nouveau ticket (création ou envie). */
+  private nouveauTicket(
+    m: Record<string, unknown>,
+    acteur: Acteur,
+    statut: Statut,
+    champs: Partial<Ticket> = {},
+  ): Ticket {
+    const maintenant = new Date().toISOString();
+    this.numero += 1;
+    const projet = String(m.projet);
+    return {
+      id: `demo-${Date.now()}-${this.numero}`,
+      titre: String(m.titre).trim(),
+      description: String(m.description ?? ""),
+      projet,
+      statut,
+      assignes: (m.assignes as string[]) ?? [],
+      groupe: (m.groupe as string | null) ?? null,
+      priorite: (m.priorite as Ticket["priorite"]) ?? "normale",
+      echeance: (m.echeance as Ticket["echeance"]) ?? null,
+      etiquettes: (m.etiquettes as string[]) ?? [],
+      attente: statut === "en_attente" ? ((m.attente as Ticket["attente"]) ?? null) : null,
+      ordre: this.finDeColonne(statut, ""),
+      recurrence_id: null,
+      occurrence: null,
+      cree_par: acteur.membreId,
+      cree_le: maintenant,
+      maj_le: maintenant,
+      fait_le: statut === "fait" ? maintenant : null,
+      version: 1,
+      archive_le: null,
+      pris_par: null,
+      picto: (m.picto as string | null) ?? null,
+      nature: acteur.profil === "parent" ? ((m.nature as Nature | undefined) ?? this.natureProjet(projet)) : "obligatoire",
+      envie: null,
+      ...champs,
+    };
   }
 
   private creer(m: Record<string, unknown>, acteur: Acteur): unknown {
@@ -870,6 +1013,8 @@ export class FauxServeur implements Connexion {
     if (!parent) {
       const direct = this.reglages.enfants_creent_directement && acteur.profil === "enfant" && statut === "a_faire";
       statut = direct ? "a_faire" : "idee";
+      // P3-b : boîte à idées fermée (repli Q1).
+      if (statut === "idee" && !this.reglages.boite_a_idees) throw erreur("conflict", "La boîte à idées est fermée.");
     }
     if (statut === "en_attente" && !(m.attente as Ticket["attente"])?.motif) {
       throw erreur("invalid_format", "attente : un motif est obligatoire pour le statut en_attente", ["attente"]);
@@ -930,6 +1075,7 @@ export class FauxServeur implements Connexion {
           role: m.role as Membre["role"],
           couleur: String(m.couleur),
           avatar: (m.avatar as string | null) ?? null,
+          avatar_kawaii: (m.avatar_kawaii as string | null) ?? null,
           person: (m.person as string | null) ?? null,
           utilisateur_id: (m.utilisateur_id as string | null) ?? null,
           archive: false,
@@ -1109,6 +1255,7 @@ export class FauxServeur implements Connexion {
         for (const [cle, max] of [
           ["limite_en_cours", 20],
           ["archiver_fait_apres_jours", 365],
+          ["prix_envie", 20],
         ] as const) {
           const v = champs[cle];
           if (v !== undefined && (typeof v !== "number" || v < 1 || v > max)) {

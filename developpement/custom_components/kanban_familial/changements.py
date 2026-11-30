@@ -34,6 +34,10 @@ class Collection(StrEnum):
     # contenu ni identifiant (id et objet nuls), pour que les clients relisent
     # moi. P2 l'ignorera.
     ECRANS = "ecrans"
+    # Lot P3-b : compte d'étoiles d'un enfant (id : le membre, objet : son
+    # CompteEtoiles, avec les mouvements de la publication). Publié en fin de
+    # lot, après les tickets et la règle ; filtré par abonné côté WebSocket.
+    ETOILES = "etoiles"
 
 
 class Action(StrEnum):

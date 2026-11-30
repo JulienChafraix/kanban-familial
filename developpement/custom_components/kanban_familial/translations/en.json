@@ -83,6 +83,14 @@
             "name": "Member ID"
           }
         }
+      },
+      "etoiles_semaine": {
+        "name": "{prenom}'s stars this week",
+        "state_attributes": {
+          "membre_id": {
+            "name": "Member ID"
+          }
+        }
       }
     },
     "todo": {

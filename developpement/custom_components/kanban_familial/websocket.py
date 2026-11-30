@@ -1,6 +1,6 @@
 """API WebSocket du Kanban familial (lot P1-b, carte d03).
 
-33 commandes ``kanban_familial/...`` : la lecture du tableau, l'abonnement en
+36 commandes ``kanban_familial/...`` : la lecture du tableau, l'abonnement en
 temps réel et les écritures, avec les droits appliqués côté serveur
 (``droits.py``). P1-d ajoute ``utilisateurs`` (comptes HA, pour les
 Paramètres) et ``ecrans/modifier`` (écrans partagés), étend les commandes de
@@ -13,6 +13,12 @@ P3-a ajoute les tâches récurrentes : la clé ``recurrences`` de l'instantané,
 la collection ``recurrence`` dans les événements, et cinq commandes
 ``recurrence/creer``, ``modifier``, ``activer``, ``supprimer`` et ``apercu``
 (protocole 1 inchangé).
+P3-b ajoute les étoiles et les envies : la clé ``etoiles`` de l'instantané et
+la collection ``etoiles`` des événements, **filtrées par abonné**
+(``droits.etoiles_visibles``), trois commandes ``envie/proposer``,
+``etoiles/corriger`` et ``etoiles/journal``, le code d'erreur
+``etoiles_insuffisantes`` (clé ``manque``), les réglages ``etoiles_actives``
+et ``prix_envie`` et l'``avatar_kawaii`` d'un membre (protocole 1 inchangé).
 Le désabonnement passe par la commande standard ``unsubscribe_events``.
 
 Le module s'appelle ``websocket.py`` (et non ``websocket_api.py``) pour éviter
@@ -45,14 +51,20 @@ from .changements import Collection, Origine, Publication
 from .const import (
     APERCU_DEFAUT,
     APERCU_MAX,
+    CORRECTION_ETOILES_MAX,
     DOMAIN,
     ERR_CONFLICT,
+    ERR_ETOILES_INSUFFISANTES,
     ERR_LIMITE_EN_COURS,
     ERR_NOT_LOADED,
     ERR_VERSION_CONFLICT,
+    JOURNAL_ETOILES_DEFAUT,
+    JOURNAL_ETOILES_MAX,
     JOURS_FAIT_VISIBLES_MAX,
     LIMITE_EN_COURS_MAX,
+    MOTIF_CORRECTION_MAX,
     OPTION_ECRANS_PARTAGES,
+    PRIX_ENVIE_MAX,
     RECURRENCE_FOIS_MAX,
     RECURRENCE_MEMBRES_MAX,
     BaseRecurrence,
@@ -66,11 +78,15 @@ from .const import (
 )
 from .droits import (
     Acteur,
+    etoiles_visibles,
     resoudre_acteur,
     verifier_administration,
     verifier_archivage_membre,
+    verifier_correction,
     verifier_creation,
     verifier_deplacement,
+    verifier_envie,
+    verifier_journal,
     verifier_liaison,
     verifier_limite_en_cours,
     verifier_membre_cible,
@@ -85,6 +101,7 @@ from .exceptions import (
     ConflitVersion,
     ElementIntrouvable,
     ErreurValidation,
+    EtoilesInsuffisantes,
     KanbanError,
     LimiteEnCours,
     NonAutorise,
@@ -225,6 +242,8 @@ def _traduire(err: Exception) -> tuple[str, str] | None:
             return ERR_CONFLICT, str(err)
         case LimiteEnCours():
             return ERR_LIMITE_EN_COURS, str(err)
+        case EtoilesInsuffisantes():
+            return ERR_ETOILES_INSUFFISANTES, str(err)
         case KanbanError():
             # Aucune autre erreur de l'intégration n'est attendue ici ; elle
             # ne doit pas sortir en home_assistant_error.
@@ -339,6 +358,9 @@ def _envoyer_erreur(connection: ActiveConnection, msg_id: int, err: Exception) -
         # send_error n'accepte pas de clé de plus ; home-assistant-js-websocket
         # rejette la promesse avec tout l'objet error.
         message["error"]["champs"] = champs
+    if isinstance(err, EtoilesInsuffisantes):
+        # P3-b : le panneau montre le manque en étoiles, sans texte.
+        message["error"]["manque"] = err.manque
     connection.send_message(message)
 
 
@@ -410,9 +432,24 @@ def async_enregistrer_commandes(hass: HomeAssistant) -> None:
 # ---------------------------------------------------------------------------
 
 
+def _etoiles_instantane(
+    manager: KanbanManager, visibles: frozenset[str] | None
+) -> dict[str, Any]:
+    """Clé ``etoiles`` : ``{membre_id: compte}``, filtrée (P3-b, 3.3)."""
+    ids = manager.ids_a_etoiles()
+    if visibles is not None:
+        ids = [i for i in ids if i in visibles]
+    return {i: c.as_dict() for i, c in manager.comptes_etoiles(ids).items()}
+
+
 def _instantane(requete: _Requete) -> dict[str, Any]:
     acteur = requete.acteur()
-    return {**requete.manager.instantane(), "moi": acteur.moi()}
+    manager = requete.manager
+    return {
+        **manager.instantane(),
+        "etoiles": _etoiles_instantane(manager, etoiles_visibles(acteur)),
+        "moi": acteur.moi(),
+    }
 
 
 def _objet_en_dict(manager: KanbanManager, collection: Collection, objet: Any) -> Any:
@@ -423,22 +460,40 @@ def _objet_en_dict(manager: KanbanManager, collection: Collection, objet: Any) -
     return objet.as_dict()
 
 
+def _changement_en_dict(manager: KanbanManager, changement: Any) -> dict[str, Any]:
+    resultat = {
+        "collection": changement.collection.value,
+        "action": changement.action.value,
+        "id": changement.id,
+        "objet": _objet_en_dict(manager, changement.collection, changement.objet),
+    }
+    if changement.collection is Collection.ETOILES:
+        # P3-b : les mouvements de cette publication (forme d'etoiles/journal),
+        # pour la félicitation « +1 étoile » du panneau.
+        resultat["mouvements"] = [m.as_dict() for m in changement.objet.mouvements]
+    return resultat
+
+
 def evenement_changements(
-    manager: KanbanManager, publication: Publication
+    manager: KanbanManager,
+    publication: Publication,
+    visibles: frozenset[str] | None = None,
 ) -> dict[str, Any] | None:
     """Événement ``changements`` d'une publication, ou None s'il est vide.
 
     Lot P3-a : les règles de récurrence sont transmises comme le reste
     (l'instantané les contient).
+
+    Lot P3-b : ``visibles`` filtre les changements ``etoiles`` (None : tous
+    les comptes). Un événement dont il ne reste aucun changement n'est pas
+    envoyé.
     """
     changements = [
-        {
-            "collection": c.collection.value,
-            "action": c.action.value,
-            "id": c.id,
-            "objet": _objet_en_dict(manager, c.collection, c.objet),
-        }
+        _changement_en_dict(manager, c)
         for c in publication.changements
+        if c.collection is not Collection.ETOILES
+        or visibles is None
+        or c.id in visibles
     ]
     if not changements:
         return None
@@ -471,9 +526,25 @@ def _subscribe(requete: _Requete) -> None:
     connection = requete.connection
     msg_id = requete.msg["id"]
 
+    def visibles() -> frozenset[str] | None:
+        """Comptes visibles, l'acteur étant recalculé à chaque publication.
+
+        Un changement de rôle, de liaison ou d'écran partagé s'applique sans
+        réabonnement. En cas d'erreur (entrée en déchargement), aucun compte.
+        """
+        try:
+            return etoiles_visibles(requete.acteur())
+        except _ERREURS_TRADUITES:
+            return frozenset()
+
     @callback
     def sur_publication(publication: Publication) -> None:
-        evenement = evenement_changements(manager, publication)
+        filtre = (
+            visibles()
+            if any(c.collection is Collection.ETOILES for c in publication.changements)
+            else None
+        )
+        evenement = evenement_changements(manager, publication, filtre)
         if evenement is not None:
             connection.send_event(msg_id, evenement)
 
@@ -721,13 +792,19 @@ async def _ticket_valider(requete: _Requete) -> None:
 
 
 async def _archiver(
-    requete: _Requete, acteur: Acteur, ticket: Ticket, archive: bool
+    requete: _Requete,
+    acteur: Acteur,
+    ticket: Ticket,
+    archive: bool,
+    *,
+    ecarter: bool = False,
 ) -> None:
     nouveau = await requete.manager.async_archiver_ticket(
         ticket.id,
         archive,
         version_attendue=ticket.version,
         origine=requete.origine(acteur),
+        ecarter=ecarter,
     )
     requete.repondre({"ticket": nouveau.as_dict()})
 
@@ -739,7 +816,7 @@ async def _ticket_ecarter(requete: _Requete) -> None:
     verifier_parent(acteur, "ecarter")
     if ticket.statut != Statut.IDEE:
         raise ConflitEtat("Seule une idée peut être écartée.")
-    await _archiver(requete, acteur, ticket, True)
+    await _archiver(requete, acteur, ticket, True, ecarter=True)
 
 
 @_commande("ticket/archiver", {**_CIBLE, vol.Optional("archive", default=True): bool})
@@ -986,6 +1063,8 @@ _NOTIFICATIONS_COUPEES = vol.All(
 
 _CHAMPS_MEMBRE = {
     vol.Optional("avatar"): vol.Any(None, _URL),
+    # P3-b : identifiant du catalogue, contrôlé par le gestionnaire.
+    vol.Optional("avatar_kawaii"): vol.Any(None, vol.All(str, vol.Length(max=32))),
     vol.Optional("person"): vol.Any(None, _TEXTE),
     vol.Optional("utilisateur_id"): vol.Any(None, _ID),
     vol.Optional("notifications_coupees"): _NOTIFICATIONS_COUPEES,
@@ -998,6 +1077,7 @@ _NOMS_CHAMPS_MEMBRE = (
     "person",
     "utilisateur_id",
     "notifications_coupees",
+    "avatar_kawaii",
 )
 
 
@@ -1285,11 +1365,15 @@ _REGLAGES_BOOLEENS = (
     "notifier_fait_enfant",
     "notifier_idee",
     "notifier_relance",
+    # Lot P3-b : étoiles du mode enfants.
+    "etoiles_actives",
 )
 # Bornes des réglages entiers (P1-d) : hors bornes, invalid_format (range).
 _REGLAGES_ENTIERS = {
     "limite_en_cours": borne(1, LIMITE_EN_COURS_MAX),
     "archiver_fait_apres_jours": borne(1, JOURS_FAIT_VISIBLES_MAX),
+    # Lot P3-b : prix d'une envie, de 1 à 20 étoiles.
+    "prix_envie": borne(1, PRIX_ENVIE_MAX),
 }
 
 
@@ -1308,6 +1392,106 @@ async def _reglages_modifier(requete: _Requete) -> None:
         origine=requete.origine(acteur), **requete.donnees
     )
     requete.repondre({"reglages": reglages.as_dict()})
+
+
+# ---------------------------------------------------------------------------
+# Étoiles et envies (lot P3-b)
+# ---------------------------------------------------------------------------
+
+
+def _non_nul(valeur: int) -> int:
+    """Montant d'une correction : jamais 0 (code ``range``)."""
+    if valeur == 0:
+        raise vol.Invalid("montant nul", code="range")
+    return valeur
+
+
+@_commande(
+    "envie/proposer",
+    {
+        vol.Required("titre"): vol.All(str, vol.Length(min=1, max=200)),
+        # Obligatoire : c'est ce que l'enfant a choisi (format contrôlé par
+        # models.valider_picto).
+        vol.Required("picto"): vol.All(str, vol.Length(min=1, max=64)),
+        vol.Required("projet"): _ID,
+    },
+)
+async def _envie_proposer(requete: _Requete) -> None:
+    """Un enfant propose une envie : idée assignée à lui, étoiles réservées.
+
+    Réponse : le ticket et le compte de l'enfant. Pas assez d'étoiles :
+    ``etoiles_insuffisantes`` (clé ``manque``), et rien n'est écrit.
+    """
+    acteur = requete.acteur()
+    manager = requete.manager
+    verifier_envie(acteur, manager.reglages())
+    assert acteur.membre is not None  # garanti par verifier_envie
+    donnees = requete.donnees
+    ticket, compte = await manager.async_proposer_envie(
+        acteur.membre.id,
+        donnees["titre"],
+        donnees["picto"],
+        donnees["projet"],
+        origine=requete.origine(acteur),
+    )
+    requete.repondre({"ticket": ticket.as_dict(), "etoiles": compte.as_dict()})
+
+
+@_commande(
+    "etoiles/corriger",
+    {
+        vol.Required("membre_id"): _ID,
+        vol.Required("montant"): vol.All(
+            borne(-CORRECTION_ETOILES_MAX, CORRECTION_ETOILES_MAX), _non_nul
+        ),
+        vol.Optional("motif"): vol.Any(
+            None, vol.All(str, vol.Length(max=MOTIF_CORRECTION_MAX))
+        ),
+    },
+)
+async def _etoiles_corriger(requete: _Requete) -> None:
+    """Un parent corrige le disponible d'un enfant, avec une trace."""
+    acteur = requete.acteur()
+    verifier_correction(acteur)
+    donnees = requete.donnees
+    compte = await requete.manager.async_corriger_etoiles(
+        donnees["membre_id"],
+        donnees["montant"],
+        donnees.get("motif"),
+        par=acteur.membre_id,
+        origine=requete.origine(acteur),
+    )
+    requete.repondre({"etoiles": compte.as_dict()})
+
+
+@_commande(
+    "etoiles/journal",
+    {
+        vol.Optional("membre_id"): _ID,
+        vol.Optional("limite", default=JOURNAL_ETOILES_DEFAUT): borne(
+            1, JOURNAL_ETOILES_MAX
+        ),
+        # Lecture, mais au nom d'un enfant depuis la tablette (son journal).
+        **_AU_NOM_DE,
+    },
+    ecriture=False,
+)
+@callback
+def _etoiles_journal(requete: _Requete) -> None:
+    """Mouvements du plus récent au plus ancien (parents ; un enfant, le sien).
+
+    Sans ``membre_id`` : tous les enfants visibles. Le titre d'un ticket
+    supprimé depuis reste dans le mouvement.
+    """
+    acteur = requete.acteur()
+    manager = requete.manager
+    membre_id = verifier_journal(acteur, requete.donnees.get("membre_id"))
+    if membre_id is not None:
+        manager.membre(membre_id)  # not_found pour un membre inconnu
+    mouvements = manager.journal_etoiles(
+        None if membre_id is None else [membre_id], requete.donnees["limite"]
+    )
+    requete.repondre({"mouvements": [m.as_dict() for m in mouvements]})
 
 
 # ---------------------------------------------------------------------------

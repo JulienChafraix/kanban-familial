@@ -36,6 +36,23 @@
  * - ecran (P1-d) : parametres ;
  * - narrow : 1 ou 0 pour forcer la disposition (sinon : largeur ≤ 870 px,
  *   comme HA).
+ *
+ * P3-b (mode enfants, étoiles, envies) :
+ * - mode : auto, allume, eteint (choix de cet écran, mémorisé comme dans le
+ *   panneau ; sans ce paramètre, le choix mémorisé est gardé) ;
+ * - ouvrir : idee (« J'ai une idée »), envie (« Une autre envie »), etoiles
+ *   (« Mes étoiles » de l'enfant choisi, ou du premier enfant pour un
+ *   parent), a-valider (« Idées à valider ») ; avec ecran=parametres :
+ *   tirelires (carte « Tirelires »), tirelire:<id> (correction et historique
+ *   ouverts), options (carte « Options ») ;
+ * - etape : 2 (avec ouvrir=idee : tuile « Sortir » choisie) ;
+ * - limite : atteinte (le ticket en pause de Léa passe en cours : 3/3,
+ *   « En pause » repliée) ;
+ * - felicitation : 1 (bulle « Bravo ! +1 étoile » dans le couloir de
+ *   l'enfant choisi, rendue sans animation si le système le demande) ;
+ * - prix : prix d'une envie au départ (1 à 20) ;
+ * - defiler : couloirs (couloirs du tableau des enfants), tirelires (carte
+ *   des Paramètres), avatars (grille des avatars de la fiche d'un membre).
  */
 import "../src/kanban-familial-panel.ts";
 import type { Statut } from "../src/api/types.ts";
@@ -48,6 +65,8 @@ import { FauxServeur, moiDemo } from "./faux-serveur.ts";
 import { entitesDemo, INES, LEA, personnesDemo } from "./donnees-demo.ts";
 import { brouillonRecurrenceNouveau } from "../src/etat/recurrence.ts";
 import { dateLocaleISO } from "../src/etat/temps.ts";
+import { ecrireModeEnfants } from "../src/etat/mode-enfants.ts";
+import type { EcranEnfant } from "../src/kanban-familial-panel.ts";
 
 const parametres = new URLSearchParams(location.search);
 const profil = (parametres.get("profil") ?? "parent") as ProfilDemo;
@@ -78,7 +97,15 @@ if (sombre) {
   document.documentElement.style.colorScheme = "dark";
 }
 
+// P3-b : choix du mode enfants pour cet écran, avant le montage du panneau.
+const mode = parametres.get("mode");
+if (mode === "auto" || mode === "allume" || mode === "eteint") {
+  ecrireModeEnfants(localStorage, mode);
+}
+
 const serveur = new FauxServeur(profil, scenario);
+if (parametres.get("limite") === "atteinte") serveur.limiteAtteinte("mediatheque");
+if (parametres.get("prix")) serveur.prixEnvie(Number(parametres.get("prix")));
 const panneau = document.createElement("kanban-familial-panel") as KanbanFamilialPanel;
 panneau.versionModule = "demo";
 panneau.panel = { config: { version: "demo" } };
@@ -103,10 +130,11 @@ const OUVERTURES_PARAMETRES = [
   "archiver-groupe:",
   "refus-archivage:",
   "reprise:",
+  "tirelire:",
 ];
 if (
   OUVERTURES_PARAMETRES.some((prefixe) => ouvrir.startsWith(prefixe)) ||
-  ["refus-membre", "confirmer-ecran", "archives", "notifications", "recurrences"].includes(ouvrir)
+  ["refus-membre", "confirmer-ecran", "archives", "notifications", "recurrences", "tirelires", "options"].includes(ouvrir)
 ) {
   panneau.ouvrirParametres = ouvrir;
 }
@@ -125,6 +153,29 @@ if (chemin) {
 }
 document.getElementById("app")?.appendChild(panneau);
 
+/**
+ * P3-b : mesure les cibles du mode enfants (boutons, radios, liens visibles)
+ * et écrit dans la console celles de moins de 48 × 48 px. Appel depuis la
+ * console : mesurerCibles().
+ */
+function mesurerCibles(): { total: number; petites: string[] } {
+  const racine = panneau.shadowRoot;
+  const cibles = [...(racine?.querySelectorAll<HTMLElement>(".mode-enfants button, .mode-enfants [role=radio], .mode-enfants a") ?? [])];
+  const visibles = cibles.filter((c) => {
+    const r = c.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && !c.closest(".visuellement-cache");
+  });
+  const petites = visibles
+    .filter((c) => {
+      const r = c.getBoundingClientRect();
+      return r.width < 48 || r.height < 48;
+    })
+    .map((c) => `${c.className || c.tagName} ${Math.round(c.getBoundingClientRect().width)}×${Math.round(c.getBoundingClientRect().height)}`);
+  console.info(`Cibles du mode enfants : ${visibles.length}, dont ${petites.length} sous 48 px`, petites);
+  return { total: visibles.length, petites };
+}
+(window as unknown as { mesurerCibles: typeof mesurerCibles }).mesurerCibles = mesurerCibles;
+
 // Accès aux réglages internes du panneau, pour forcer l'écran d'une capture.
 interface PanneauInterne {
   _etat: { tickets: Map<string, unknown> } | null;
@@ -138,6 +189,8 @@ interface PanneauInterne {
   _ouvrirTicket(id: string): void;
   _ouvrirCreation(statut: Statut): void;
   _ouvrirParametres(): void;
+  _ouvrirEcranEnfant(ecran: EcranEnfant): void;
+  _feliciter(membreId: string, ticketId: string, gainsAvant: number): void;
   renderRoot: ParentNode;
 }
 const interne = panneau as unknown as PanneauInterne;
@@ -224,12 +277,30 @@ quandPret(() => {
     interne._ouvrirTicket(fiche);
   }
   if (parametres.get("ecran") === "parametres") interne._ouvrirParametres();
+
+  // P3-b : écrans du mode enfants et des parents.
+  const choisi = enfant ?? moiDemo(profil).membre_id ?? LEA;
+  if (ouvrir === "idee" || ouvrir === "envie") {
+    interne._ouvrirEcranEnfant({ type: "idee", envie: ouvrir === "envie" });
+    if (parametres.get("etape") === "2") {
+      setTimeout(() => {
+        interne.renderRoot.querySelector<HTMLButtonElement>('.tuile-idee[data-picto="🌳"]')?.click();
+      }, 150);
+    }
+  }
+  if (ouvrir === "etoiles") interne._ouvrirEcranEnfant({ type: "etoiles", membreId: choisi });
+  if (ouvrir === "a-valider") interne._ouvrirEcranEnfant({ type: "a-valider" });
+  if (parametres.get("felicitation") === "1") interne._feliciter(choisi, "chat-matin", -1);
   // P3-a : captures de la section « Répéter ».
   const defiler = parametres.get("defiler");
   const cibles: Record<string, [string, ScrollLogicalPosition]> = {
     repeter: ["kf-repeter", "start"],
     resume: ["kf-repeter .resume-repeter", "end"],
     historique: ["kf-fiche .historique", "end"],
+    // P3-b : couloirs du tableau des enfants ; carte « Tirelires ».
+    couloirs: ["kf-vue-enfants .tableau-enfants", "start"],
+    tirelires: ["kf-param-etoiles", "start"],
+    avatars: ["kf-choix-avatar", "center"],
   };
   const cible = defiler ? cibles[defiler] : undefined;
   if (cible) {

@@ -169,7 +169,7 @@ async def test_membre_avec_ticket_refuse(
         await manager.async_supprimer_membre("enfant_1")
     assert "Son historique serait perdu" in str(erreur.value)
     if reference == "archive":
-        assert "dont 1 archivé(s)" in str(erreur.value)
+        assert "1 ticket, dont 1 archivé." in str(erreur.value)
     assert manager._serialiser() == avant
     assert recues == []
 

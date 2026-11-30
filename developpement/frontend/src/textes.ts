@@ -1,6 +1,11 @@
 /** Tous les libellés du panneau, repris des maquettes (français). */
 import type { Statut } from "./api/types.ts";
 
+/** P3-b : « de Paul », « d'Anna » (élision devant une voyelle). */
+export function de(prenom: string): string {
+  return /^[aeiouyàâäéèêëîïôöùûü]/i.test(prenom) ? `d'${prenom}` : `de ${prenom}`;
+}
+
 export const textes = {
   titre: "Kanban familial",
   colonnes: {
@@ -357,7 +362,7 @@ export const textes = {
       initiales: "Initiales",
       avatarActuel: "Avatar actuel",
       kawaii: "Avatars kawaii",
-      kawaiiAide: "Le choix d'avatars illustrés arrive bientôt.",
+      kawaiiAide: "Le cercle prend la couleur du membre.",
       personne: "Personne Home Assistant",
       aucune: "Aucune",
       personneTexte: "person.nom (facultatif)",
@@ -464,6 +469,63 @@ export const textes = {
       limiteAide: "Pour les enfants seulement. Un parent peut la dépasser.",
       parEnfant: "par enfant",
       borne: (min: number, max: number) => `Entre ${min} et ${max}.`,
+      /** P3-b : boîte à idées, étoiles, prix d'une envie. */
+      boite: "Boîte à idées",
+      boiteAide: "Tout le monde propose, un parent valide ou écarte.",
+      etoiles: "Étoiles en mode enfants",
+      etoilesAide: "Un coup de main fini rapporte une étoile. Chaque enfant ne voit que les siennes.",
+      prixEnvie: "Prix d'une envie",
+      prixEnvieAide: "Les étoiles sont mises de côté à la demande, prises quand un parent dit oui, rendues sinon.",
+      prixEtoiles: (n: number) => `${n} étoile${n > 1 ? "s" : ""}`,
+      moinsCher: "Moins cher",
+      plusCher: "Plus cher",
+    },
+    /** P3-b : carte « Tirelires » (comptes, journal, correction). */
+    tirelires: {
+      titre: "Tirelires",
+      aide: "Les étoiles se gagnent toutes seules. Un parent corrige un solde, avec un motif : la correction reste dans l'historique.",
+      disponible: (n: number) => `${n} ★`,
+      disponibleLong: (n: number) => `${n} étoile${n > 1 ? "s" : ""} à dépenser`,
+      reserve: (n: number) => `${n} de côté`,
+      semaine: (n: number) => `${n} cette semaine`,
+      corriger: "Corriger",
+      corrigerNom: (prenom: string) => `Corriger les étoiles ${de(prenom)}`,
+      historique: "Historique",
+      historiqueNom: (prenom: string) => `Historique des étoiles ${de(prenom)}`,
+      masquer: "Masquer",
+      montant: "Correction",
+      moins: "Retirer une étoile",
+      plus: "Ajouter une étoile",
+      motif: "Motif (facultatif)",
+      motifExemple: "anniversaire",
+      apercu: (avant: number, apres: number) => `${avant} → ${apres}`,
+      negatif: (n: number) => `Au plus −${n} : le solde ne descend pas sous zéro.`,
+      nul: "Choisissez un nombre d'étoiles à ajouter ou à retirer.",
+      enregistrer: "Enregistrer",
+      annuler: "Annuler",
+      chargement: "Lecture de l'historique…",
+      aucun: "Aucun mouvement.",
+      erreurJournal: "Impossible de lire l'historique.",
+      archives: (n: number) => `Enfants archivés (${n})`,
+      par: (qui: string) => `par ${qui}`,
+      parAutomatisation: "par une automatisation",
+      lignes: {
+        gain: (titre: string) => `+1 · ${titre}`,
+        retrait: (montant: number, raison: string, titre: string) =>
+          `${montant === 0 ? "0" : `−${Math.abs(montant)}`} · ${raison}${titre ? ` · ${titre}` : ""}`,
+        tirelireVide: " (tirelire vide)",
+        reservation: (n: number, titre: string) => `−${n} réservée${n > 1 ? "s" : ""} · ${titre}`,
+        debit: (n: number, titre: string) => `${n} prise${n > 1 ? "s" : ""} · ${titre} (envie acceptée)`,
+        remboursement: (n: number, titre: string) => `+${n} rendue${n > 1 ? "s" : ""} · ${titre}`,
+        correction: (montant: number, motif: string) =>
+          `Correction ${montant > 0 ? "+" : "−"}${Math.abs(montant)}${motif ? ` · ${motif}` : ""}`,
+      },
+      raisons: {
+        sortie_fait: "ressortie de Fait",
+        nature: "plus un coup de main",
+        assignes: "réassignée",
+        autre: "retirée",
+      },
     },
     /** P2-b : carte « Notifications aux parents » (maquette Paramètres). */
     notifications: {
@@ -655,5 +717,150 @@ export const textes = {
     boutonSupprimerRegle: "Supprimer la règle",
     ouvrirCarte: "Ouvrir la carte",
     ouvrirCarteDe: (titre: string) => `Ouvrir la carte « ${titre} »`,
+  },
+
+  // ------------------------------------------------------------------
+  // P3-b : mode enfants, étoiles, envies, boîte à idées
+
+  enfants: {
+    titre: "Le tableau des enfants",
+    mode: "Mode enfants",
+    maintenir: "Maintenir 2 secondes pour éteindre",
+    colonnes: {
+      idee: "Mes idées",
+      a_faire: "À faire",
+      en_cours: "Je m'y mets",
+      en_attente: "En pause",
+      fait: "Bravo, fini !",
+    } satisfies Record<Statut, string>,
+    deplierPause: (n: number) => `En pause : ${n} tâche${n > 1 ? "s" : ""}. Afficher la colonne`,
+    replierPause: "Replier la colonne « En pause »",
+    retourAuto: "Revenir à l'automatique",
+    retourAutoAide: "Le mode enfants s'allume tout seul sur la tablette et sur la vue des enfants.",
+    actions: {
+      commencer: "Je m'y mets",
+      finir: "Fini !",
+      reprendre: "Je reprends",
+      pasMoi: "Pas moi",
+      pasMoiLong: "Pas moi : rendre la tâche au groupe",
+      bloquee: "Finis d'abord une tâche",
+    },
+    prendre: {
+      titre: "Qui veut s'en occuper ?",
+      aide: "Touche ta tête pour prendre la tâche.",
+      vide: "Tout est pris, bravo !",
+      cestMoi: "C'est moi :",
+      sOccupe: (prenom: string) => `${prenom} s'en occupe`,
+      confier: (prenom: string) => `Confier à ${prenom}`,
+    },
+    quiEsTuAide: (prenom: string) =>
+      `C'est ${prenom}. On revient à « personne » après 2 minutes sans toucher.`,
+    jauge: (n: number, limite: number) =>
+      `${n} tâche${n > 1 ? "s" : ""} en cours sur ${limite}`,
+    jaugeCourte: (n: number, limite: number) => `${n}/${limite}`,
+    reperes: {
+      etoile: "Coup de main : rapporte une étoile",
+      plusUneEtoile: "+1 étoile",
+      epingle: "à faire quand même",
+      recurrente: "Tâche qui revient",
+      demandee: "Demandée : papa ou maman va dire oui",
+      prixEnvie: (n: number) => `${n} ★`,
+      prixEnvieLong: (n: number) => `Envie : ${n} étoile${n > 1 ? "s" : ""}`,
+      avec: (prenoms: string) => `avec ${prenoms}`,
+      enRetard: "en retard",
+      ceSoir: "ce soir",
+    },
+    limiteDouce: "Termine d'abord une tâche",
+    felicitation: {
+      etoile: "Bravo ! +1 étoile",
+      sansEtoile: "Bravo, c'est fait !",
+    },
+    etoiles: {
+      pastille: (n: number) => `${n} étoile${n > 1 ? "s" : ""} : voir mes étoiles`,
+      tirelire: (prenom: string) => `La tirelire ${de(prenom)}`,
+      tirelireRegion: "Tirelire d'étoiles",
+      etoiles: "étoiles",
+      semaine: (n: number) => `cette semaine : ${n}`,
+      misesDeCote: (n: number) => `${n} mise${n > 1 ? "s" : ""} de côté`,
+      proposer: "Proposer une envie",
+      proposerLabel: (prix: number, manque: number) =>
+        `Proposer une envie : ${prix} étoile${prix > 1 ? "s" : ""}${manque ? `, il en manque ${manque}` : ""}`,
+      gratuit: "Une idée, c'est gratuit",
+      enPause: "Les étoiles sont en pause.",
+    },
+    idee: {
+      titre: "J'ai une idée",
+      titreEnvie: "Une autre envie",
+      fermer: "Fermer",
+      retour: "Retour",
+      etape: (n: number, libelle: string) => `Étape ${n} sur 3 : ${libelle}`,
+      etapes: ["pour quoi", "la raconter", "c'est parti"],
+      pourQuoi: "C'est une idée pour…",
+      pourQuoiEnvie: "C'est une envie de…",
+      raconter: "Tu veux la raconter ?",
+      ecrire: "Ou écris-la (un grand peut aider)",
+      pasOblige: "Pas obligé : le picto suffit, un parent complète.",
+      envoyer: "J'envoie",
+      envoi: "Envoi…",
+      partie: "Ton idée est partie !",
+      partieEnvie: "Ton envie est partie !",
+      regarder: "Papa ou maman va la regarder.",
+      uneAutre: "Une autre idée",
+      retourTableau: "Retour au tableau",
+      prix: (n: number) => `Elle coûte ${n} étoile${n > 1 ? "s" : ""}`,
+      manque: (n: number) => `Il manque ${n} étoile${n > 1 ? "s" : ""}`,
+      fermee: "La boîte à idées est fermée.",
+    },
+    mesEtoiles: {
+      titre: "Mes étoiles",
+      titreDe: (prenom: string) => `Les étoiles ${de(prenom)}`,
+      retour: "Retour",
+      choisir: "Les étoiles de quel enfant ?",
+      grille: (dispo: number, reserve: number) =>
+        `${dispo} étoile${dispo > 1 ? "s" : ""} à dépenser${reserve ? `, ${reserve} mise${reserve > 1 ? "s" : ""} de côté` : ""}`,
+      semaine: (n: number) => `Cette semaine : +${n}`,
+      reserve: (n: number) => `${n} étoile${n > 1 ? "s" : ""} mise${n > 1 ? "s" : ""} de côté pour ta demande`,
+      commentGagner: "Comment j'en gagne",
+      regleCoup: "Un coup de main fini = 1 étoile",
+      regleOblig: "Devoirs, instrument : à faire quand même, sans étoile",
+      proposer: "Proposer une envie",
+      jeLaVeux: "Je la veux !",
+      encore: (n: number) => `Encore ${n} étoile${n > 1 ? "s" : ""}`,
+      prix: (n: number) => `${n} étoile${n > 1 ? "s" : ""}`,
+      autre: "Une autre envie",
+      parentSansBouton: "Seul un enfant propose une envie, depuis son écran ou la tablette.",
+      insuffisantes: (n: number) => `Il manque ${n} étoile${n > 1 ? "s" : ""}.`,
+    },
+    aValider: {
+      bouton: "À valider",
+      boutonNombre: (n: number) => `À valider (${n})`,
+      titre: "Idées à valider",
+      retour: "Retour",
+      vide: "Rien à valider.",
+      ideeDe: (prenom: string) =>
+        /^[aeiouyàâäéèêëîïôöùûü]/i.test(prenom) ? `Idée d'${prenom}` : `Idée de ${prenom}`,
+      envieDe: (prenom: string, prix: number) =>
+        `${/^[aeiouyàâäéèêëîïôöùûü]/i.test(prenom) ? `Envie d'${prenom}` : `Envie de ${prenom}`} · ${prix} étoile${prix > 1 ? "s" : ""}`,
+      parAutomatisation: "Idée d'une automatisation",
+      ideeProposee: "Idée proposée",
+      valider: "Valider",
+      ecarter: "Écarter",
+      ouvrir: "Ouvrir",
+      nature: "Nature à la validation",
+      natureEtoile: "Coup de main ★",
+      natureEpingle: "À faire quand même",
+      oui: "Oui",
+      pasMaintenant: "Pas maintenant",
+      ouiAide: (n: number, prenom: string) =>
+        `${n} étoile${n > 1 ? "s" : ""} ser${n > 1 ? "ont" : "a"} prise${n > 1 ? "s" : ""} dans la tirelire ${de(prenom)}`,
+      nonAide: (n: number, prenom: string) =>
+        `Les ${n} étoile${n > 1 ? "s" : ""} revien${n > 1 ? "nent" : "t"} à ${prenom}`,
+      // Relecture P3-b (mineur 2) : « Pas maintenant » se confirme.
+      confirmerEcart: (n: number, prenom: string, rendues: boolean) =>
+        rendues
+          ? `Écarter cette envie ? ${n > 1 ? `Les ${n} étoiles reviendront` : "L'étoile reviendra"} à ${prenom}.`
+          : "Écarter cette envie ?",
+      ouiEcarter: "Oui, écarter",
+    },
   },
 } as const;

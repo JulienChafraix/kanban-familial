@@ -27,7 +27,8 @@ export class GestionDeplacements {
 
   constructor(
     private readonly envoyer: (demande: DemandeDeplacement) => Promise<unknown>,
-    private readonly notifier: (message: MessageErreur) => void,
+    /** Refus : message traduit, et l'erreur brute (P3-b : refus doux en mode enfants). */
+    private readonly notifier: (message: MessageErreur, erreur: unknown) => void,
     private readonly changement: () => void,
   ) {}
 
@@ -84,7 +85,7 @@ export class GestionDeplacements {
     this._surcouches.delete(id);
     this._enEnvoi.delete(id);
     this.changement();
-    if (!reussi) this.notifier(traduireErreur(erreur, deplacement));
+    if (!reussi) this.notifier(traduireErreur(erreur, deplacement), erreur);
     return reussi;
   }
 }

@@ -10,10 +10,12 @@ import type {
   ApercuRecurrence,
   Attente,
   Changement,
+  CompteEtoiles,
   Destinataire,
   EvenementAbonnement,
   Instantane,
   Moi,
+  MouvementEtoiles,
   Nature,
   ResultatRecurrence,
   ResultatTest,
@@ -33,6 +35,12 @@ export type EtatClient =
   | "session_expiree";
 
 export const PREFIXE = "kanban_familial";
+
+/** P3-b : réponse de envie/proposer. */
+export interface ResultatEnvie {
+  ticket: Ticket;
+  etoiles: CompteEtoiles;
+}
 
 /** Délais entre deux essais d'abonnement (le dernier se répète). */
 export const DELAIS_REESSAI_MS: readonly number[] = [1000, 2000, 5000, 10000, 30000];
@@ -356,6 +364,40 @@ export class ClientKanban {
       type: `${PREFIXE}/recurrence/apercu`,
       ...champs,
     });
+  }
+
+  // ------------------------------------------------------------------
+  // P3-b : « C'est moi » d'un parent, envies, étoiles.
+
+  /** Un parent confie un ticket (assignés, groupe gardé). */
+  assigner(t: Ticket, assignes: string[], groupe: string | null): Promise<Ticket> {
+    return this.commande("ticket/assigner", { ticket_id: t.id, version: t.version, assignes, groupe });
+  }
+
+  /**
+   * Un enfant propose une envie (au_nom_de sur la tablette) : le ticket
+   * renvoyé est appliqué ; le compte, lui, arrive par les événements.
+   */
+  async proposerEnvie(champs: { titre: string; picto: string; projet: string }): Promise<ResultatEnvie> {
+    const r = await this.appel<ResultatEnvie>("envie/proposer", champs);
+    if (r?.ticket) this.observateur.surTicket(r.ticket);
+    return r;
+  }
+
+  /** Un parent corrige le solde d'un enfant (montant signé, motif facultatif). */
+  async corrigerEtoiles(membreId: string, montant: number, motif: string | null): Promise<CompteEtoiles> {
+    const champs: Record<string, unknown> = { membre_id: membreId, montant };
+    if (motif) champs.motif = motif;
+    const r = await this.appel<{ etoiles: CompteEtoiles }>("etoiles/corriger", champs);
+    return r?.etoiles;
+  }
+
+  /** Journal des étoiles (lecture), du plus récent au plus ancien. */
+  async journalEtoiles(membreId: string | null, limite = 20): Promise<MouvementEtoiles[]> {
+    const champs: Record<string, unknown> = { limite };
+    if (membreId) champs.membre_id = membreId;
+    const r = await this.appel<{ mouvements: MouvementEtoiles[] }>("etoiles/journal", champs);
+    return r?.mouvements ?? [];
   }
 
   /** P2-b : message de test aux téléphones d'un parent ; aucune donnée changée. */

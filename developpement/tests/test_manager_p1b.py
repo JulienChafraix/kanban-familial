@@ -207,7 +207,11 @@ async def _preparer(manager: KanbanManager) -> dict[str, str]:
     # P1-d : seuls un membre et un groupe sans historique se suppriment.
     membre_libre = await manager.async_creer_membre("Enfant 3", "enfant", "#334455")
     groupe_libre = await manager.async_creer_groupe("Lessive du dimanche")
+    # P3-b : un enfant qui a assez d'étoiles pour une envie.
+    enfant = await manager.async_creer_membre("Enfant 4", "enfant", "#556677")
+    await manager.async_corriger_etoiles(enfant.id, 5, par=parent.id)
     return {
+        "enfant": enfant.id,
         "membre": parent.id,
         "membre_libre": membre_libre.id,
         "groupe": groupe.id,
@@ -298,6 +302,13 @@ ECRITURES: dict[str, Any] = {
     # P2-b : relance des tickets en attente (travail quotidien).
     "async_relancer_tickets": lambda m, o: m.async_relancer_tickets(
         [o["ticket_attente"]], origine=ORIGINE
+    ),
+    # P3-b : envie d'un enfant et correction d'un solde.
+    "async_proposer_envie": lambda m, o: m.async_proposer_envie(
+        o["enfant"], "Choisir le film", "🎬", "maison", origine=ORIGINE
+    ),
+    "async_corriger_etoiles": lambda m, o: m.async_corriger_etoiles(
+        o["enfant"], -1, "erreur", par=o["membre"], origine=ORIGINE
     ),
 }
 

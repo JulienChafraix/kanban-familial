@@ -11,6 +11,13 @@ Lot P2-a : les listes ``todo`` appliquent la même matrice
 (``resoudre_acteur_action``). Une automatisation agit en système (profil
 parent, sans membre). Un appel sans contexte frais (Assist) est « inconnu » :
 il ne peut qu'ajouter une idée (Q1 de l'analyse P2-a, confirmé le 30/11/2026).
+
+Lot P3-b : les étoiles ne sont jamais un droit. Ce sont des conséquences,
+calculées par le gestionnaire, de gestes déjà contrôlés ici. Seules trois
+commandes y touchent : proposer une envie (un enfant), corriger un solde (un
+parent) et lire le journal. La boîte à idées fermée (``boite_a_idees`` faux)
+coupe les idées et les envies des enfants, de l'écran partagé et d'Assist
+(repli Q1 de l'analyse P3-b, à confirmer).
 """
 
 from __future__ import annotations
@@ -83,6 +90,12 @@ MSG_ECRAN_TODO = (
 )
 MSG_MEMBRE_ARCHIVE = "Ce membre est archivé."
 MSG_ENFANT_TODO = "Un enfant ne peut que cocher ou décocher ses tickets."
+# Lot P3-b.
+MSG_BOITE_FERMEE = "La boîte à idées est fermée."
+MSG_ETOILES_EN_PAUSE = "Les étoiles sont en pause."
+MSG_ENVIE_PARENT = "Une envie se propose par un enfant."
+MSG_JOURNAL_ENFANT = "Un enfant ne voit que ses étoiles."
+MSG_JOURNAL_LECTEUR = "Les étoiles se lisent par un parent, ou par l'enfant lui-même."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -300,6 +313,11 @@ def verifier_creation(
     est forcée à ``obligatoire`` : aucun parent ne l'a choisie (CL3 de
     P1-d) ; elle prendra celle du projet quand un parent le sortira de
     « Idées ».
+
+    Lot P3-b : boîte à idées fermée, une création d'un enfant, d'un écran
+    partagé ou d'Assist qui finirait en « Idées » est refusée
+    (``ConflitEtat``) ; la création directe d'un enfant (option activée)
+    reste permise. Les parents et les automatisations ne sont pas concernés.
     """
     exiger_ecriture(acteur)
     resultat = dict(champs)
@@ -331,6 +349,8 @@ def verifier_creation(
                 "Depuis un écran partagé sans enfant choisi, on ne propose que "
                 "des idées : choisissez d'abord l'enfant (au_nom_de)."
             )
+        if not reglages.boite_a_idees:
+            raise ConflitEtat(MSG_BOITE_FERMEE)
         resultat["statut"] = Statut.IDEE.value
         resultat["cree_par"] = None
         resultat["nature"] = Nature.OBLIGATOIRE.value
@@ -349,6 +369,8 @@ def verifier_creation(
     if assignes not in ([], [acteur.membre.id]):
         raise NonAutorise("Un enfant ne peut assigner un ticket qu'à lui-même.")
     direct = reglages.enfants_creent_directement and statut in (None, Statut.A_FAIRE)
+    if not direct and not reglages.boite_a_idees:
+        raise ConflitEtat(MSG_BOITE_FERMEE)
     resultat["statut"] = (Statut.A_FAIRE if direct else Statut.IDEE).value
     resultat["cree_par"] = acteur.membre.id
     resultat["nature"] = Nature.OBLIGATOIRE.value
@@ -514,6 +536,8 @@ _MESSAGES_PARENT = {
     "supprimer": "Seul un parent peut supprimer un ticket.",
     # Lot P3-a : créer, modifier, arrêter, reprendre ou supprimer une règle.
     "recurrence": "Seul un parent peut gérer une tâche récurrente.",
+    # Lot P3-b : corriger le solde d'étoiles d'un enfant.
+    "etoiles": "Seul un parent peut corriger les étoiles.",
 }
 
 
@@ -638,3 +662,65 @@ def verifier_retrait_todo(acteur: Acteur) -> None:
     if acteur.profil is Profil.ECRAN:
         raise NonAutorise(MSG_ECRAN_TODO)
     verifier_parent(acteur, "archiver")
+
+
+# ---------------------------------------------------------------------------
+# Étoiles et envies (lot P3-b)
+# ---------------------------------------------------------------------------
+
+
+def verifier_envie(acteur: Acteur, reglages: Reglages) -> None:
+    """``envie/proposer`` : un enfant (compte lié, ou tablette avec un enfant).
+
+    Un parent ne propose pas d'envie (conception, section 8). Puis, une fois
+    les droits passés : étoiles actives et boîte à idées ouverte
+    (``ConflitEtat``).
+    """
+    if acteur.profil is not Profil.ENFANT:
+        _refuser_non_parent(acteur, "")
+        raise NonAutorise(MSG_ENVIE_PARENT)
+    if not reglages.etoiles_actives:
+        raise ConflitEtat(MSG_ETOILES_EN_PAUSE)
+    if not reglages.boite_a_idees:
+        raise ConflitEtat(MSG_BOITE_FERMEE)
+
+
+def verifier_correction(acteur: Acteur) -> None:
+    """``etoiles/corriger`` : parents seulement (lié, admin non lié)."""
+    verifier_parent(acteur, "etoiles")
+
+
+def verifier_journal(acteur: Acteur, membre_id: str | None) -> str | None:
+    """``etoiles/journal`` : renvoie le membre à lire (None : tous les visibles).
+
+    Un parent lit tout ; un enfant (compte lié, ou tablette avec un enfant
+    choisi) ne lit que le sien ; l'écran sans enfant choisi, le lecteur et
+    Assist sont refusés.
+    """
+    if acteur.profil is Profil.PARENT:
+        return membre_id
+    if acteur.profil is Profil.ENFANT:
+        assert acteur.membre is not None
+        if membre_id is not None and membre_id != acteur.membre.id:
+            raise NonAutorise(MSG_JOURNAL_ENFANT)
+        return acteur.membre.id
+    if acteur.profil is Profil.ECRAN:
+        raise NonAutorise(MSG_CHOISIR_ENFANT)
+    if acteur.profil is Profil.INCONNU:
+        raise NonAutorise(MSG_ASSIST)
+    raise NonAutorise(MSG_JOURNAL_LECTEUR)
+
+
+def etoiles_visibles(acteur: Acteur) -> frozenset[str] | None:
+    """Comptes d'étoiles qu'un client reçoit (instantané et événements).
+
+    None : tous. Un parent et l'écran partagé voient tous les enfants : sur
+    la tablette, choisir un avatar n'est pas une authentification, filtrer
+    n'y protégerait rien (3.3.2) ; le panneau n'affiche que l'enfant choisi.
+    Un enfant au compte lié ne reçoit que le sien ; un lecteur, aucun.
+    """
+    if acteur.profil is Profil.PARENT or acteur.ecran_partage:
+        return None
+    if acteur.profil is Profil.ENFANT and acteur.membre is not None:
+        return frozenset({acteur.membre.id})
+    return frozenset()

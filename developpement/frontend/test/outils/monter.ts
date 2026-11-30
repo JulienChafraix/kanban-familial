@@ -4,6 +4,8 @@ import type { Instantane } from "../../src/api/types.ts";
 import "../../src/kanban-familial-panel.ts";
 import type { KanbanFamilialPanel, PanneauHA } from "../../src/kanban-familial-panel.ts";
 import { FausseConnexion } from "./fausse-connexion.ts";
+import type { ChoixModeEnfants } from "../../src/etat/mode-enfants.ts";
+import { ecrireModeEnfants } from "../../src/etat/mode-enfants.ts";
 
 function elementsLit(racine: ParentNode, liste: LitElement[] = []): LitElement[] {
   for (const el of racine.querySelectorAll("*")) {
@@ -50,9 +52,15 @@ export async function monterPanneau(
     panel?: PanneauHA;
     connexion?: FausseConnexion;
     fauxTemps?: boolean;
+    /**
+     * P3-b : mode enfants mémorisé pour cet écran avant le montage. Éteint
+     * par défaut : les tests des lots précédents visent l'interface de P1-c.
+     */
+    modeEnfants?: ChoixModeEnfants;
   } = {},
 ): Promise<Monte> {
   const connexion = options.connexion ?? new FausseConnexion();
+  ecrireModeEnfants(localStorage, options.modeEnfants ?? "eteint");
   const panneau = document.createElement("kanban-familial-panel");
   panneau.versionModule = options.versionModule === undefined ? "essai" : options.versionModule;
   panneau.panel = options.panel ?? { config: { version: "essai" } };
@@ -70,6 +78,7 @@ export async function monterPanneau(
 
 export function nettoyer(): void {
   document.body.replaceChildren();
+  localStorage.clear();
 }
 
 export const texte = (el: Element | null | undefined): string =>

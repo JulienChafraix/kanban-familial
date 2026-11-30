@@ -139,7 +139,8 @@ async def test_a_votre_tour(
         **E1,
     )
     await _attendre(hass)
-    fini = ("Kanban · Tâche finie", "Enfant 1 a fini « Arroser ».")
+    # P3-b : la carte (Maison) est un coup de main : +1 étoile.
+    fini = ("Kanban · Tâche finie", "Enfant 1 a fini « Arroser » (+1 étoile).")
     tour = ("Kanban · À votre tour", "« Arroser » (Maison), pour le jeu. 3 déc.")
     assert [(d["title"], d["message"]) for d in telephones.recus(TELEPHONE_A)] == [fini]
     assert [(d["title"], d["message"]) for d in telephones.recus(TELEPHONE_B)] == [

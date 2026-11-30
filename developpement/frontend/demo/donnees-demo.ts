@@ -30,12 +30,13 @@ export function membresDemo(): Membre[] {
     archive: false,
   });
   return [
-    { ...m(CLAIRE, "Claire", "parent", "#c2410c"), person: "person.claire" },
+    // P3-b : avatars kawaii de la maquette (renard, ours, chat, lapin).
+    { ...m(CLAIRE, "Claire", "parent", "#c2410c"), person: "person.claire", avatar_kawaii: "renard" },
     // P2-b : Marc ne veut pas des idées à valider.
-    { ...m(MARC, "Marc", "parent", "#1d4ed8"), person: "person.marc", notifications_coupees: ["idee"] },
-    m(LEA, "Léa", "enfant", "#7e22ce"),
-    m(INES, "Inès", "enfant", "#be185d"),
-    { ...m(TOM, "Tom", "enfant", "#0f766e"), archive: true },
+    { ...m(MARC, "Marc", "parent", "#1d4ed8"), person: "person.marc", notifications_coupees: ["idee"], avatar_kawaii: "ours" },
+    { ...m(LEA, "Léa", "enfant", "#7e22ce"), avatar_kawaii: "chat" },
+    { ...m(INES, "Inès", "enfant", "#be185d"), avatar_kawaii: "lapin" },
+    { ...m(TOM, "Tom", "enfant", "#0f766e"), archive: true, avatar_kawaii: "koala" },
   ];
 }
 
@@ -121,6 +122,8 @@ export const REGLAGES_DEMO: Reglages = {
   notifier_fait_enfant: true,
   notifier_idee: true,
   notifier_relance: true,
+  etoiles_actives: true,
+  prix_envie: 5,
 };
 
 /**
@@ -274,6 +277,45 @@ export function ticketsDemo(): Ticket[] {
       attente: { motif: "RDV mairie le 12 déc.", relance_le: null },
     }),
     t("table", "Mettre la table", "quotidien", "fait", { assignes: [INES], picto: "🍽️", fait_le: horodatage(-1) }),
+    // P3-b : tickets de la maquette VueEnfants (tableau des enfants).
+    t("piano-jour", "Jouer du piano 10 minutes", "quotidien", "a_faire", {
+      assignes: [LEA],
+      picto: "🎹",
+      nature: "obligatoire",
+      cree_le: horodatage(-2),
+    }),
+    t("mediatheque", "Rendre les DVD à la médiathèque", "quotidien", "en_attente", {
+      assignes: [LEA],
+      picto: "📀",
+      nature: "obligatoire",
+      attente: { motif: "Elle rouvre le 2 déc.", relance_le: null },
+    }),
+    t("chat-matin", "Nourrir le chat ce matin", "quotidien", "fait", {
+      assignes: [LEA],
+      picto: "🐱",
+      fait_le: horodatage(-0.2),
+    }),
+    t("dents", "Se brosser les dents", "quotidien", "a_faire", {
+      assignes: [INES],
+      picto: "🪥",
+      nature: "obligatoire",
+      echeance: { date: jour(0), heure: "20:00" },
+    }),
+    t("couverts", "Ranger les couverts", "quotidien", "a_faire", {
+      groupe: "enfants",
+      picto: "🍴",
+      echeance: { date: jour(0), heure: "19:00" },
+    }),
+    t("jeux-route", "Préparer les jeux pour la route", "vacances", "a_faire", { groupe: "enfants", picto: "🎲" }),
+    // P3-b : une envie en attente (5 étoiles mises de côté).
+    t("film", "Choisir le film du vendredi", "quotidien", "idee", {
+      assignes: [LEA],
+      cree_par: LEA,
+      picto: "🎬",
+      nature: "obligatoire",
+      cree_le: horodatage(-1),
+      envie: { membre: LEA, prix: 5, etat: "reservee" },
+    }),
     t("chaussures", "Commander les chaussures de foot", "quotidien", "fait", {
       assignes: [CLAIRE],
       fait_le: horodatage(-3),

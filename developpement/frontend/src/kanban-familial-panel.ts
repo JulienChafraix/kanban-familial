@@ -17,6 +17,7 @@ import { ClientKanban } from "./api/client.ts";
 import type { Connexion, Horloge } from "./api/connexion.ts";
 import { HORLOGE_REELLE } from "./api/connexion.ts";
 import type { MessageErreur } from "./api/erreurs.ts";
+import { codeErreur } from "./api/erreurs.ts";
 import type {
   ApercuRecurrence,
   Attente,
@@ -48,6 +49,26 @@ import "./composants/kf-qui-es-tu.ts";
 import "./composants/kf-tableau.ts";
 import "./composants/kf-vue-personne.ts";
 import "./composants/kf-vue-projet.ts";
+import "./composants/kf-vue-enfants.ts";
+import "./composants/kf-idee-enfant.ts";
+import "./composants/kf-idees-a-valider.ts";
+import "./composants/kf-mes-etoiles.ts";
+import type { ChampsIdee } from "./composants/kf-idee-enfant.ts";
+import { ideesAValider } from "./composants/kf-idees-a-valider.ts";
+import type { Felicitation } from "./composants/kf-felicitation.ts";
+import { DUREE_FELICITATION_MS } from "./composants/kf-felicitation.ts";
+import { nombreGains } from "./etat/etoiles.ts";
+import type { ChoixModeEnfants } from "./etat/mode-enfants.ts";
+import {
+  basculerModeEnfants,
+  ecrireModeEnfants,
+  enfantsActifs,
+  enfantsAffiches,
+  lireModeEnfants,
+  modeEnfantsActif,
+  priseBloquee,
+  typeInterrupteur,
+} from "./etat/mode-enfants.ts";
 import { definir } from "./definir.ts";
 import { appliquerSurcouches, GestionDeplacements } from "./etat/deplacements.ts";
 import type { Acteur } from "./etat/droits.ts";
@@ -59,6 +80,8 @@ import {
   peutCreer,
   peutDeplacer,
   peutEditer,
+  peutProposerEnvie,
+  peutProposerIdee,
   statutsCreation,
 } from "./etat/droits.ts";
 import { projetParDefaut } from "./etat/fiche.ts";
@@ -105,6 +128,7 @@ import type { DescriptionZone } from "./glisser/controleur.ts";
 import { ControleurGlisser } from "./glisser/controleur.ts";
 import { textes } from "./textes.ts";
 import { styles } from "./theme.ts";
+import { stylesEnfants } from "./theme-enfants.ts";
 
 /** Seul protocole connu de ce panneau (champ protocole de l'instantané). */
 export const PROTOCOLE = 1;
@@ -144,6 +168,15 @@ function stockageLocal(): Storage | null {
   }
 }
 
+/**
+ * P3-b : écran plein du mode enfants et des parents : « J'ai une idée » (ou
+ * « Une autre envie »), « Mes étoiles » d'un enfant, « Idées à valider ».
+ */
+export type EcranEnfant =
+  | { type: "idee"; envie: boolean }
+  | { type: "etoiles"; membreId: string }
+  | { type: "a-valider" };
+
 interface DemandeAttente {
   /** Ticket tel qu'il était à l'ouverture : sa version est envoyée (CL5). */
   ticket: Ticket;
@@ -152,7 +185,7 @@ interface DemandeAttente {
 }
 
 export class KanbanFamilialPanel extends LitElement {
-  static override styles = styles;
+  static override styles = [styles, stylesEnfants];
 
   static override properties = {
     narrow: { type: Boolean },
@@ -180,6 +213,9 @@ export class KanbanFamilialPanel extends LitElement {
     _erreurComptes: { state: true },
     _destinataires: { state: true },
     _erreurDestinataires: { state: true },
+    _choixModeEnfants: { state: true },
+    _felicitations: { state: true },
+    _ecranEnfant: { state: true },
   };
 
   declare narrow: boolean;
@@ -211,6 +247,14 @@ export class KanbanFamilialPanel extends LitElement {
   /** P2-b : téléphones des parents (notifications/destinataires). */
   declare _destinataires: Destinataire[] | null;
   declare _erreurDestinataires: boolean;
+  /** P3-b : mode enfants mémorisé pour cet écran (localStorage). */
+  declare _choixModeEnfants: ChoixModeEnfants;
+  /** P3-b : bulles « Bravo ! » en cours, par enfant. */
+  declare _felicitations: ReadonlyMap<string, Felicitation>;
+  /** P3-b : écran plein ouvert (idée, étoiles, idées à valider), ou null. */
+  declare _ecranEnfant: EcranEnfant | null;
+  private _numeroFelicitation = 0;
+  private readonly _minuteriesFelicitations = new Map<string, unknown>();
   /** P2-b : chemin /ticket/<id> déjà traité (une seule fois). */
   private _cheminTraite: string | null = null;
   /** Page de démonstration : recherche d'icônes ouverte, section ouverte. */
@@ -270,13 +314,16 @@ export class KanbanFamilialPanel extends LitElement {
     this._erreurComptes = false;
     this._destinataires = null;
     this._erreurDestinataires = false;
+    this._choixModeEnfants = lireModeEnfants(stockageLocal());
+    this._felicitations = new Map();
+    this._ecranEnfant = null;
     this._ecranPartage = new EcranPartage(() => this._retourSelecteur(), {
       setTimeout: (f, ms) => this.horloge.setTimeout(f, ms),
       clearTimeout: (p) => this.horloge.clearTimeout(p),
     });
     this._deplacements = new GestionDeplacements(
       (d) => this._exigerClient().deplacer(d.ticket, d.statut, d.ordre, d.attente),
-      (m) => this.notifier(m),
+      (m, erreur) => this._notifierRefus(m, erreur),
       () => this.requestUpdate(),
     );
     this._glisser = new ControleurGlisser(this, {
@@ -342,6 +389,7 @@ export class KanbanFamilialPanel extends LitElement {
     this._ecranPartage.oublier();
     this._ecranPartage.arreter();
     this._fermerNotifications();
+    this._fermerFelicitations();
     if (this._intervalle !== null) clearInterval(this._intervalle);
     this._intervalle = null;
     for (const type of ["pointerdown", "keydown", "wheel", "touchstart"]) {
@@ -506,6 +554,20 @@ export class KanbanFamilialPanel extends LitElement {
       this._fiche = null;
       this.notifier({ titre: textes.erreurs.refusee, texte: textes.fiche.droitsChanges });
     }
+    // P3-b : un écran qui n'a plus lieu d'être se ferme, sans rien envoyer.
+    if (this._ecranEnfant && !this._ecranEnfantPermis(this._ecranEnfant, etat)) this._ecranEnfant = null;
+  }
+
+  /** L'écran plein ouvert correspond-il encore à l'acteur et aux réglages ? */
+  private _ecranEnfantPermis(ecran: EcranEnfant, etat: EtatTableau): boolean {
+    const acteur = this._acteur(etat);
+    if (ecran.type === "a-valider") return acteur.profil === "parent";
+    if (ecran.type === "idee") {
+      return ecran.envie ? peutProposerEnvie(acteur, etat.reglages) : peutProposerIdee(acteur, etat.reglages);
+    }
+    const membre = etat.membres.get(ecran.membreId);
+    if (!membre || membre.role !== "enfant" || etat.reglages.etoiles_actives === false) return false;
+    return acteur.profil === "parent" || acteur.membreId === ecran.membreId;
   }
 
   /** La fiche ouverte correspond-elle encore aux droits de l'acteur ? */
@@ -518,13 +580,25 @@ export class KanbanFamilialPanel extends LitElement {
   // ------------------------------------------------------------------
   // Messages
 
-  notifier(message: MessageErreur): void {
+  notifier(message: MessageErreur & { doux?: boolean }): void {
     const id = ++this._numeroNotification;
     this._notifications = [...this._notifications, { id, ...message }];
     this._minuteriesNotifications.set(
       id,
       this.horloge.setTimeout(() => this._fermerNotification(id), DUREE_NOTIFICATION_MS),
     );
+  }
+
+  /**
+   * Refus d'une commande de ticket. P3-b : en mode enfants, la limite
+   * d'en-cours donne un message doux (« Termine d'abord une tâche »).
+   */
+  private _notifierRefus(message: MessageErreur, erreur: unknown): void {
+    if (this._etat && this._modeEnfantsActif(this._etat) && codeErreur(erreur) === "limite_en_cours") {
+      this.notifier({ titre: "", texte: textes.enfants.limiteDouce, doux: true });
+      return;
+    }
+    this.notifier(message);
   }
 
   private _fermerNotification(id: number): void {
@@ -548,6 +622,13 @@ export class KanbanFamilialPanel extends LitElement {
 
   private _choisirEnfant(id: string): void {
     this._ecranPartage.choisir(id);
+    // P3-b : un autre enfant ne reprend pas l'écran de l'enfant précédent,
+    // ni ses messages (relecture P3-b, mineur 9 : sélecteur compact).
+    if (this._enfant !== null && this._enfant !== id) {
+      this._fermerNotifications();
+      this._fermerFelicitations();
+    }
+    if (this._enfant !== id) this._ecranEnfant = null;
     this._enfant = id;
     if (this._client) this._client.auNomDe = id;
     const etat = this._etat;
@@ -565,10 +646,170 @@ export class KanbanFamilialPanel extends LitElement {
     this._attente = null;
     this._confirmation = null;
     this._menuVues = false;
-    // La fiche se ferme sans rien envoyer (CL6 de P1-c, CL13 de P1-d).
+    // La fiche se ferme sans rien envoyer (CL6 de P1-c, CL13 de P1-d), comme
+    // « J'ai une idée » et « Mes étoiles » (P3-b, CL11).
     this._fiche = null;
+    this._ecranEnfant = null;
     // Les messages de l'enfant précédent ne restent pas à l'écran.
     this._fermerNotifications();
+    this._fermerFelicitations();
+  }
+
+  // ------------------------------------------------------------------
+  // P3-b : mode enfants
+
+  /** Le tableau des enfants est-il affiché ? (choix de cet écran, puis règle automatique) */
+  private _modeEnfantsActif(etat: EtatTableau): boolean {
+    return modeEnfantsActif(this._choixModeEnfants, etat.moi, this._vue, etat);
+  }
+
+  /** Interrupteur : l'inverse de l'état affiché, mémorisé pour cet écran. */
+  _basculerModeEnfants(): void {
+    const etat = this._etat;
+    if (!etat) return;
+    const choix = basculerModeEnfants(this._modeEnfantsActif(etat));
+    ecrireModeEnfants(stockageLocal(), choix);
+    this._choixModeEnfants = choix;
+  }
+
+  /** « Revenir à l'automatique » : le choix mémorisé de cet écran s'efface (relecture P3-b, mineur 3). */
+  _modeEnfantsAuto(): void {
+    ecrireModeEnfants(stockageLocal(), "auto");
+    this._choixModeEnfants = "auto";
+  }
+
+  /**
+   * Bulle « Bravo ! » dans le couloir de l'enfant, avec « +1 étoile » si un
+   * gain sur ce ticket pour cet enfant est arrivé par les événements (la
+   * publication précède toujours la réponse). Elle disparaît après 4 s.
+   */
+  private _feliciter(membreId: string, ticketId: string, gainsAvant: number): void {
+    const etat = this._etat;
+    if (!etat) return;
+    const numero = ++this._numeroFelicitation;
+    const etoile = nombreGains(etat, ticketId, membreId) > gainsAvant;
+    const felicitations = new Map(this._felicitations);
+    felicitations.set(membreId, { numero, etoile });
+    this._felicitations = felicitations;
+    const ancienne = this._minuteriesFelicitations.get(membreId);
+    if (ancienne !== undefined) this.horloge.clearTimeout(ancienne);
+    this._minuteriesFelicitations.set(
+      membreId,
+      this.horloge.setTimeout(() => {
+        this._minuteriesFelicitations.delete(membreId);
+        if (this._felicitations.get(membreId)?.numero !== numero) return;
+        const reste = new Map(this._felicitations);
+        reste.delete(membreId);
+        this._felicitations = reste;
+      }, DUREE_FELICITATION_MS),
+    );
+  }
+
+  private _fermerFelicitations(): void {
+    for (const minuterie of this._minuteriesFelicitations.values()) this.horloge.clearTimeout(minuterie);
+    this._minuteriesFelicitations.clear();
+    if (this._felicitations.size) this._felicitations = new Map();
+  }
+
+  /**
+   * Bouton de création de l'en-tête : « Nouveau ticket » (parent) ; pour un
+   * enfant, « J'ai une idée », masqué si la boîte à idées est fermée et la
+   * création directe coupée (repli Q1).
+   */
+  private _creation(etat: EtatTableau, acteur: Acteur, enfants: boolean): "complet" | "simplifie" | "" {
+    const mode = peutCreer(acteur);
+    if (mode !== "simplifie") return mode ?? "";
+    if (enfants) return peutProposerIdee(acteur, etat.reglages) ? "simplifie" : "";
+    return statutsCreation(acteur, etat, ["idee", "a_faire"]).length ? "simplifie" : "";
+  }
+
+  /** En mode enfants, « J'ai une idée » ouvre le formulaire par pictos ; sinon la fiche. */
+  private _creer(etat: EtatTableau, acteur: Acteur, enfants: boolean): void {
+    if (acteur.profil === "parent") {
+      this._ouvrirCreation("a_faire");
+      return;
+    }
+    if (enfants) {
+      this._ouvrirEcranEnfant({ type: "idee", envie: false });
+      return;
+    }
+    this._ouvrirCreation(statutsCreation(acteur, etat, ["idee", "a_faire"])[0] ?? "idee");
+  }
+
+  /** Ouvre un écran plein (idée, étoiles, idées à valider) s'il est permis. */
+  _ouvrirEcranEnfant(ecran: EcranEnfant): void {
+    const etat = this._etat;
+    if (!etat || !this._ecranEnfantPermis(ecran, etat)) return;
+    this._fiche = null;
+    this._apercu = null;
+    this._ecranEnfant = ecran;
+  }
+
+  /** « J'ai une idée » : une idée assignée à l'enfant (ticket/creer, au_nom_de). */
+  private _envoyerIdee(champs: ChampsIdee & { statut: "idee"; assignes: string[] }): Promise<unknown> {
+    return this._exigerClient().creer({ ...champs });
+  }
+
+  /** « Je la veux ! », « Une autre envie » : envie/proposer (au_nom_de). */
+  private _envoyerEnvie(champs: ChampsIdee): Promise<unknown> {
+    return this._exigerClient().proposerEnvie(champs);
+  }
+
+  /** Écran plein du mode enfants ou des parents (P3-b). */
+  private _ecranPlein(ctx: Contexte, ecran: EcranEnfant) {
+    const fermer = () => (this._ecranEnfant = null);
+    if (ecran.type === "a-valider") {
+      return html`<kf-idees-a-valider .ctx=${ctx} .surRetour=${fermer}></kf-idees-a-valider>`;
+    }
+    const membreId = ecran.type === "etoiles" ? ecran.membreId : ctx.acteur.membreId;
+    const membre = membreId ? ctx.etat.membres.get(membreId) : undefined;
+    if (!membre) return nothing;
+    if (ecran.type === "idee") {
+      return html`<kf-idee-enfant
+        .ctx=${ctx}
+        .membre=${membre}
+        .envie=${ecran.envie}
+        .envoyerIdee=${(c: ChampsIdee & { statut: "idee"; assignes: string[] }) => this._envoyerIdee(c)}
+        .envoyerEnvie=${(c: ChampsIdee) => this._envoyerEnvie(c)}
+        .surFermer=${fermer}
+      ></kf-idee-enfant>`;
+    }
+    return html`<kf-mes-etoiles
+      .ctx=${ctx}
+      .membre=${membre}
+      .enfants=${ctx.acteur.profil === "parent" ? enfantsActifs(ctx.etat) : []}
+      .envoyerEnvie=${(c: ChampsIdee) => this._envoyerEnvie(c)}
+      .surRetour=${fermer}
+      .surChoisir=${(id: string) => this._ouvrirEcranEnfant({ type: "etoiles", membreId: id })}
+      .surAutreEnvie=${() => this._ouvrirEcranEnfant({ type: "idee", envie: true })}
+    ></kf-mes-etoiles>`;
+  }
+
+  /**
+   * « C'est moi » par avatar (3.9.3) : sur la tablette, X devient l'enfant
+   * choisi puis prend le ticket ; un enfant lié prend pour lui ; un parent
+   * confie le ticket à X (groupe gardé), sans agir au nom de personne.
+   */
+  private _prendrePour(t: Ticket, membreId: string): void {
+    const etat = this._etat;
+    const client = this._client;
+    if (!etat || !client) return;
+    const acteur = this._acteur(etat);
+    if (acteur.profil === "parent") {
+      void this._deplacements.action(t.id, () => client.assigner(t, [membreId], t.groupe));
+      return;
+    }
+    if (etat.moi.profil === "ecran") {
+      if (this._enfant !== membreId) this._choisirEnfant(membreId);
+    } else if (acteur.membreId !== membreId) {
+      return;
+    }
+    // Limite d'en-cours atteinte : le même retour doux que le refus du serveur.
+    if (priseBloquee(acteur, t, etat, membreId)) {
+      this.notifier({ titre: "", texte: textes.enfants.limiteDouce, doux: true });
+      return;
+    }
+    void this._deplacements.action(t.id, () => client.prendre(t));
   }
 
   // ------------------------------------------------------------------
@@ -681,6 +922,7 @@ export class KanbanFamilialPanel extends LitElement {
     this._ecran = "parametres";
     this._fiche = null;
     this._apercu = null;
+    this._ecranEnfant = null;
     void this._chargerUtilisateurs();
     void this._chargerDestinataires();
   }
@@ -706,6 +948,12 @@ export class KanbanFamilialPanel extends LitElement {
 
   // ------------------------------------------------------------------
   // P2-b : lien d'une notification (/kanban-familial/ticket/<id>)
+
+  /** P3-b : le fond du mode enfants couvre tout le panneau (hôte compris). */
+  protected override updated(changes: PropertyValues<this>): void {
+    super.updated(changes);
+    this.toggleAttribute("data-mode-enfants", this.renderRoot.querySelector(".panneau.mode-enfants") !== null);
+  }
 
   protected override willUpdate(changes: PropertyValues<this>): void {
     super.willUpdate(changes);
@@ -787,6 +1035,12 @@ export class KanbanFamilialPanel extends LitElement {
       case "onglet-mobile":
         this._onglet = action.statut;
         return;
+      case "choisir-enfant":
+        if (this._etat?.moi.profil === "ecran") this._choisirEnfant(action.membreId);
+        return;
+      case "mes-etoiles":
+        this._ouvrirEcranEnfant({ type: "etoiles", membreId: action.membreId });
+        return;
     }
     const t = this._ticketServeur(action.ticketId);
     if (!t || !this._client) return;
@@ -799,20 +1053,41 @@ export class KanbanFamilialPanel extends LitElement {
         void this._deplacements.action(t.id, () => client.rendre(t));
         return;
       case "valider":
-        void this._deplacements.action(t.id, () => client.valider(t));
+        void this._deplacements.action(t.id, () => client.valider(t, action.nature));
         return;
       case "ecarter":
+        if (action.confirme) {
+          void this._deplacements.action(t.id, () => client.ecarter(t));
+          return;
+        }
         this._confirmation = t;
         return;
       case "deplacer":
-        this._demanderDeplacement(t, action.statut, undefined);
+        this._demanderDeplacement(t, action.statut, undefined, action.felicitation);
+        return;
+      case "prendre-pour":
+        this._prendrePour(t, action.membreId);
         return;
     }
   }
 
-  private _demanderDeplacement(t: Ticket, statut: Statut, ordre: number | undefined): void {
+  private _demanderDeplacement(
+    t: Ticket,
+    statut: Statut,
+    ordre: number | undefined,
+    felicitation?: string,
+  ): void {
     if (statut === "en_attente" && t.statut !== "en_attente") {
       this._attente = { ticket: t, statut, ordre };
+      return;
+    }
+    const etat = this._etat;
+    if (felicitation && etat) {
+      // P3-b : « Fini ! » du mode enfants, demandé depuis cet écran.
+      const avant = nombreGains(etat, t.id, felicitation);
+      void this._deplacements.deplacer({ ticket: t, statut, ordre }).then((ok) => {
+        if (ok) this._feliciter(felicitation, t.id, avant);
+      });
       return;
     }
     void this._deplacements.deplacer({ ticket: t, statut, ordre });
@@ -1129,8 +1404,17 @@ export class KanbanFamilialPanel extends LitElement {
     const selecteur = ecran && !this._enfant && !sansEnfant;
     const vue = sansEnfant && !this._enfant ? vueGlobale() : (this._vue ?? vueGlobale());
     const parametres = this._ecran === "parametres" && peutAdministrer(etat.moi);
-    return html`<div class=${classes}>
+    // P3-b : tableau des enfants (et sélecteur habillé sur la tablette).
+    const enfants = this._modeEnfantsActif(etat) && !sansEnfant;
+    const tableauEnfants = enfants && !parametres && !selecteur;
+    return html`<div class="${classes} ${enfants && !parametres ? "mode-enfants" : ""}">
       <kf-entete
+        .modeEnfants=${enfants && !parametres}
+        .interrupteur=${parametres ? null : typeInterrupteur(etat.moi, enfants)}
+        .horloge=${this.horloge}
+        .surModeEnfants=${() => this._basculerModeEnfants()}
+        .retourAuto=${etat.moi.profil === "parent" && !parametres && this._choixModeEnfants !== "auto"}
+        .surRetourAuto=${() => this._modeEnfantsAuto()}
         .ctx=${ctx}
         .vue=${selecteur || parametres ? null : vue}
         .epinglees=${this._vuesEnregistrees.filter((v) => v.epinglee && vueVisible(v, etat))}
@@ -1146,14 +1430,18 @@ export class KanbanFamilialPanel extends LitElement {
         }}
         .surMenuVues=${() => (this._menuVues = true)}
         .surPasMoi=${() => this._ecranPartage.oublier()}
-        .creation=${selecteur || parametres ? "" : (peutCreer(acteur) ?? "")}
+        .creation=${selecteur || parametres ? "" : this._creation(etat, acteur, enfants)}
         .parametres=${peutAdministrer(etat.moi) && !parametres}
-        .surCreer=${() => this._ouvrirCreation(acteur.profil === "parent" ? "a_faire" : "idee")}
+        .surCreer=${() => this._creer(etat, acteur, enfants)}
         .surParametres=${() => this._ouvrirParametres()}
+        .aValider=${acteur.profil === "parent" && !parametres ? ideesAValider(etat.tickets.values()).length : 0}
+        .surAValider=${() => this._ouvrirEcranEnfant({ type: "a-valider" })}
       ></kf-entete>
       ${this._bandeaux(etat, acteur)}
       <div class="contenu">
-        ${parametres
+        ${!parametres && !selecteur && this._ecranEnfant
+          ? this._ecranPlein(ctx, this._ecranEnfant)
+          : parametres
           ? html`<kf-parametres
               .ctx=${ctx}
               .utilisateurs=${this._utilisateurs}
@@ -1170,11 +1458,25 @@ export class KanbanFamilialPanel extends LitElement {
               .surRetour=${() => (this._ecran = "tableau")}
             ></kf-parametres>`
           : selecteur
-            ? html`<kf-qui-es-tu .etat=${etat} .surChoisir=${(id: string) => this._choisirEnfant(id)}></kf-qui-es-tu>`
-            : html`${sansEnfant
-                ? html`<div class="bandeau alerte" role="status">${textes.ecran.aucunEnfant}</div>`
-                : nothing}
-              ${this._contenu(ctx, vue)}`}
+            ? html`<kf-qui-es-tu
+                .etat=${etat}
+                .enfants=${enfants}
+                .etroit=${etroit}
+                .surChoisir=${(id: string) => this._choisirEnfant(id)}
+              ></kf-qui-es-tu>`
+            : tableauEnfants
+              ? html`<kf-vue-enfants
+                  .ctx=${ctx}
+                  .tickets=${ticketsVisibles(ctx.etat, ctx.maintenant)}
+                  .enfants=${enfantsAffiches(etat, vue)}
+                  .choisi=${acteur.profil === "enfant" ? acteur.membreId : null}
+                  .ecranPartage=${ecran}
+                  .felicitations=${this._felicitations}
+                ></kf-vue-enfants>`
+              : html`${sansEnfant
+                  ? html`<div class="bandeau alerte" role="status">${textes.ecran.aucunEnfant}</div>`
+                  : nothing}
+                ${this._contenu(ctx, vue)}`}
       </div>
       ${selecteur || parametres ? nothing : this._dialogues(ctx)}
       ${this._notificationsHtml()}

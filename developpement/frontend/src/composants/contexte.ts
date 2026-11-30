@@ -5,7 +5,7 @@
  * l'acteur et les permissions, et le transmet à chaque composant. Les
  * composants n'appellent jamais le serveur : ils remontent des actions.
  */
-import type { Statut } from "../api/types.ts";
+import type { Nature, Statut } from "../api/types.ts";
 import type { Acteur } from "../etat/droits.ts";
 import type { EtatTableau } from "../etat/tableau.ts";
 import type { Vue } from "../etat/vues.ts";
@@ -14,10 +14,21 @@ export type ActionPanneau =
   | { type: "apercu"; ticketId: string }
   | { type: "prendre"; ticketId: string }
   | { type: "rendre"; ticketId: string }
-  | { type: "valider"; ticketId: string }
-  | { type: "ecarter"; ticketId: string }
-  /** « Déplacer vers… », « Go », « Fini » : en fin de la colonne cible. */
-  | { type: "deplacer"; ticketId: string; statut: Statut }
+  /** P3-b : nature choisie à la validation d'une idée (« Idées à valider »). */
+  | { type: "valider"; ticketId: string; nature?: Nature }
+  /** P3-b : confirme, sans la confirmation de P1-c (« Pas maintenant » d'une envie). */
+  | { type: "ecarter"; ticketId: string; confirme?: boolean }
+  /**
+   * « Déplacer vers… », « Go », « Fini » : en fin de la colonne cible.
+   * P3-b : felicitation, l'enfant du couloir à féliciter si c'est réussi.
+   */
+  | { type: "deplacer"; ticketId: string; statut: Statut; felicitation?: string }
+  /** P3-b : « C'est moi » par avatar (prendre, ou confier pour un parent). */
+  | { type: "prendre-pour"; ticketId: string; membreId: string }
+  /** P3-b : sélecteur compact de la tablette (changer d'enfant). */
+  | { type: "choisir-enfant"; membreId: string }
+  /** P3-b : écran « Mes étoiles » d'un enfant. */
+  | { type: "mes-etoiles"; membreId: string }
   /** « + » d'une colonne, de l'en-tête ou flottant (P1-d) : ouvre la fiche. */
   | { type: "creer"; statut: Statut }
   | { type: "vue"; vue: Vue }

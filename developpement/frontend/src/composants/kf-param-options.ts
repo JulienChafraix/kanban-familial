@@ -12,10 +12,17 @@ import "./kf-confirmation-inline.ts";
 export const BORNES = {
   limite_en_cours: [1, 20],
   archiver_fait_apres_jours: [1, 365],
+  /** P3-b : prix d'une envie (const.PRIX_ENVIE_MAX). */
+  prix_envie: [1, 20],
 } as const;
 
 type ReglageEntier = keyof typeof BORNES;
-type ReglageBooleen = "enfants_creent_directement" | "archiver_fait" | "limite_en_cours_active";
+type ReglageBooleen =
+  | "enfants_creent_directement"
+  | "archiver_fait"
+  | "limite_en_cours_active"
+  | "boite_a_idees"
+  | "etoiles_actives";
 
 /**
  * Écrans partagés et options (P1-d, 8.5). Un interrupteur envoie sa commande
@@ -240,12 +247,50 @@ export class KfParamOptions extends ElementLeger {
     </section>`;
   }
 
+  /** P3-b : encadré « Prix d'une envie » (− et +, de 1 à 20). */
+  private _prixEnvie() {
+    const t = textes.parametres.options;
+    const prix = this.ctx.etat.reglages.prix_envie;
+    const [min, max] = BORNES.prix_envie;
+    const changer = (n: number) => {
+      if (n < min || n > max || n === prix) return;
+      void this._reglage({ prix_envie: n }, "prix_envie");
+    };
+    return html`<span class="prix-envie-param" role="group" aria-labelledby="kf-lbl-prix-envie">
+      <span id="kf-lbl-prix-envie" class="etiquette-champ">${t.prixEnvie}</span>
+      <span class="stepper-prix">
+        <button
+          type="button"
+          class="bouton-icone"
+          aria-label=${t.moinsCher}
+          ?disabled=${!this.ctx.actif || prix <= min}
+          @click=${() => changer(prix - 1)}
+        >
+          −
+        </button>
+        <output class="valeur-prix" aria-live="polite">${t.prixEtoiles(prix)}</output>
+        <button
+          type="button"
+          class="bouton-icone"
+          aria-label=${t.plusCher}
+          ?disabled=${!this.ctx.actif || prix >= max}
+          @click=${() => changer(prix + 1)}
+        >
+          +
+        </button>
+      </span>
+      <span class="aide">${t.prixEnvieAide}</span>
+      ${this._erreurs.prix_envie ? html`<span class="erreur-champ">${this._erreurs.prix_envie}</span>` : nothing}
+    </span>`;
+  }
+
   override render() {
     const t = textes.parametres.options;
     const r = this.ctx.etat.reglages;
     return html`${this._ecrans()}
       <section class="carte-param options" aria-labelledby="kf-param-options">
         <div class="tete-param"><h2 id="kf-param-options">${t.titre}</h2></div>
+        ${this._interrupteur("boite_a_idees", t.boite, t.boiteAide)}
         ${this._interrupteur("enfants_creent_directement", t.enfantsCreent, t.enfantsCreentAide)}
         ${this._interrupteur(
           "archiver_fait",
@@ -258,6 +303,12 @@ export class KfParamOptions extends ElementLeger {
           t.limite,
           t.limiteAide,
           this._champNombre("limite_en_cours", t.limite, t.parEnfant, r.limite_en_cours_active),
+        )}
+        ${this._interrupteur(
+          "etoiles_actives",
+          t.etoiles,
+          t.etoilesAide,
+          r.etoiles_actives ? this._prixEnvie() : nothing,
         )}
       </section>`;
   }

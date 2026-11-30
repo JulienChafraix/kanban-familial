@@ -1,0 +1,236 @@
+/**
+ * P3-b : moteur d'étoiles **simplifié, propre à la démonstration** (le vrai
+ * est custom_components/kanban_familial/etoiles.py). Il tient les comptes en
+ * mémoire et suit les règles principales : une étoile par coup de main fini
+ * par un enfant, un crédit par ticket et par enfant, un retrait jamais sous
+ * zéro, la réservation, le débit et le remboursement d'une envie, et la
+ * correction par un parent.
+ */
+import type {
+  Changement,
+  CompteEtoiles,
+  Membre,
+  MouvementEtoiles,
+  Reglages,
+  Ticket,
+  TypeMouvement,
+  CauseMouvement,
+} from "../src/api/types.ts";
+import { CLAIRE, INES, LEA } from "./donnees-demo.ts";
+
+const JOUR = 86_400_000;
+
+/** Lundi suivant, 0 h (heure locale du navigateur). */
+function lundiSuivant(maintenant = new Date()): Date {
+  const d = new Date(maintenant);
+  d.setHours(0, 0, 0, 0);
+  const ecart = (8 - d.getDay()) % 7 || 7;
+  return new Date(d.getTime() + ecart * JOUR);
+}
+
+function iso(d: Date): string {
+  return d.toISOString();
+}
+
+interface Compte {
+  disponible: number;
+  reserve: number;
+  semaine: number;
+}
+
+export class MoteurEtoiles {
+  private comptes = new Map<string, Compte>();
+  private journal: MouvementEtoiles[] = [];
+  /** Crédit par paire « ticket:enfant » (somme des gains et retraits). */
+  private credits = new Map<string, number>();
+  private numero = 0;
+
+  constructor() {
+    // Comptes de départ de la maquette VueEnfants (5 étoiles réservées pour le film).
+    this.comptes.set(LEA, { disponible: 9, reserve: 5, semaine: 4 });
+    this.comptes.set(INES, { disponible: 4, reserve: 0, semaine: 3 });
+    const passe = (jours: number) => iso(new Date(Date.now() - jours * JOUR));
+    const m = (
+      membre: string,
+      type: TypeMouvement,
+      montant: number,
+      reserve: number,
+      titre: string | null,
+      cause: CauseMouvement,
+      le: string,
+      champs: Partial<MouvementEtoiles> = {},
+    ): MouvementEtoiles => ({
+      id: `depart-${(this.numero += 1)}`,
+      membre,
+      type,
+      montant,
+      reserve,
+      ticket_id: null,
+      titre,
+      cause,
+      motif: null,
+      par: membre,
+      plancher: false,
+      le,
+      ...champs,
+    });
+    this.journal = [
+      m(LEA, "gain", 1, 0, "Nourrir le chat", "fait", passe(6)),
+      m(LEA, "correction", 2, 0, null, "correction", passe(5), { motif: "anniversaire", par: CLAIRE }),
+      m(LEA, "gain", 1, 0, "Trier les jouets", "fait", passe(2)),
+      m(LEA, "retrait", 0, 0, "Mettre la table", "sortie_fait", passe(1.5), { plancher: true }),
+      m(LEA, "reservation", -5, 5, "Choisir le film du vendredi", "envie", passe(1)),
+      m(INES, "gain", 1, 0, "Mettre la table", "fait", passe(1)),
+    ];
+  }
+
+  private compte(id: string): Compte {
+    let c = this.comptes.get(id);
+    if (!c) {
+      c = { disponible: 0, reserve: 0, semaine: 0 };
+      this.comptes.set(id, c);
+    }
+    return c;
+  }
+
+  compteDe(id: string): CompteEtoiles {
+    const c = this.compte(id);
+    return { membre_id: id, ...c, semaine_fin: iso(lundiSuivant()) };
+  }
+
+  /** Le membre a des mouvements (un enfant passé parent garde son compte). */
+  aDesMouvements(id: string): boolean {
+    return this.journal.some((m) => m.membre === id);
+  }
+
+  /** Comptes visibles : un enfant le sien, un lecteur aucun, sinon tous les comptes. */
+  comptesVisibles(membres: Membre[], profil: string, moi: string | null): Record<string, CompteEtoiles> {
+    if (profil === "lecteur") return {};
+    const ids = membres.filter((m) => m.role === "enfant" || this.aDesMouvements(m.id)).map((m) => m.id);
+    const visibles = profil === "enfant" ? ids.filter((id) => id === moi) : ids;
+    return Object.fromEntries(visibles.map((id) => [id, this.compteDe(id)]));
+  }
+
+  private mouvement(
+    membre: string,
+    type: TypeMouvement,
+    montant: number,
+    reserve: number,
+    t: Ticket | null,
+    cause: CauseMouvement,
+    par: string | null,
+    champs: Partial<MouvementEtoiles> = {},
+  ): MouvementEtoiles {
+    const c = this.compte(membre);
+    c.disponible += montant;
+    c.reserve += reserve;
+    if (type === "gain" || type === "retrait") c.semaine = Math.max(0, c.semaine + montant);
+    const m: MouvementEtoiles = {
+      id: `demo-etoile-${(this.numero += 1)}`,
+      membre,
+      type,
+      montant,
+      reserve,
+      ticket_id: t?.id ?? null,
+      titre: t?.titre ?? null,
+      cause,
+      motif: null,
+      par,
+      plancher: false,
+      le: iso(new Date()),
+      ...champs,
+    };
+    this.journal.push(m);
+    return m;
+  }
+
+  /** Changements « etoiles » d'une publication (un par enfant touché). */
+  private changements(mouvements: MouvementEtoiles[]): Changement[] {
+    const parMembre = new Map<string, MouvementEtoiles[]>();
+    for (const m of mouvements) parMembre.set(m.membre, [...(parMembre.get(m.membre) ?? []), m]);
+    return [...parMembre].map(([id, mvts]) => ({
+      collection: "etoiles",
+      action: "modifie",
+      id,
+      objet: this.compteDe(id),
+      mouvements: mvts,
+    }));
+  }
+
+  private due(t: Ticket, id: string, membres: Membre[], reglages: Reglages): boolean {
+    const m = membres.find((x) => x.id === id);
+    return (
+      reglages.etoiles_actives &&
+      t.statut === "fait" &&
+      !t.archive_le &&
+      t.nature === "coup_de_main" &&
+      !t.envie &&
+      t.assignes.includes(id) &&
+      m?.role === "enfant" &&
+      !m.archive
+    );
+  }
+
+  /**
+   * Écriture d'un ticket : débit d'une envie qui quitte Idées, puis gains et
+   * retraits par enfant (crédit par paire, retrait au plancher).
+   */
+  apresEcriture(avant: Ticket, apres: Ticket, membres: Membre[], reglages: Reglages, par: string | null): Changement[] {
+    const mvts: MouvementEtoiles[] = [];
+    if (avant.statut === "idee" && apres.statut !== "idee" && apres.envie?.etat === "reservee") {
+      mvts.push(this.mouvement(apres.envie.membre, "debit", 0, -apres.envie.prix, apres, "validee", par));
+      apres.envie = { ...apres.envie, etat: "debitee" };
+      apres.nature = "obligatoire";
+    }
+    const enfants = new Set([...avant.assignes, ...apres.assignes]);
+    for (const id of enfants) {
+      const avantDue = this.due(avant, id, membres, reglages);
+      const apresDue = this.due(apres, id, membres, reglages);
+      if (avantDue === apresDue) continue;
+      const cle = `${apres.id}:${id}`;
+      const credit = this.credits.get(cle) ?? 0;
+      const cause: CauseMouvement =
+        avant.statut !== apres.statut ? (apresDue ? "fait" : "sortie_fait") : avant.nature !== apres.nature ? "nature" : "assignes";
+      if (apresDue && credit < 1) {
+        mvts.push(this.mouvement(id, "gain", 1, 0, apres, cause, par));
+        this.credits.set(cle, credit + 1);
+      } else if (!apresDue && credit >= 1) {
+        const plancher = this.compte(id).disponible < 1;
+        mvts.push(this.mouvement(id, "retrait", plancher ? 0 : -1, 0, apres, cause, par, { plancher }));
+        if (!plancher) this.credits.set(cle, credit - 1);
+      }
+    }
+    return this.changements(mvts);
+  }
+
+  /** Écart, archivage ou suppression d'une envie réservée : remboursement. */
+  rembourser(t: Ticket, cause: CauseMouvement, par: string | null): Changement[] {
+    if (t.envie?.etat !== "reservee") return [];
+    const m = this.mouvement(t.envie.membre, "remboursement", t.envie.prix, -t.envie.prix, t, cause, par);
+    t.envie = { ...t.envie, etat: "remboursee" };
+    return this.changements([m]);
+  }
+
+  /** Étoiles qui manquent pour une envie (0 : assez). */
+  manque(membre: string, prix: number): number {
+    return Math.max(0, prix - Math.max(0, this.compte(membre).disponible));
+  }
+
+  reserver(t: Ticket, prix: number, par: string): Changement[] {
+    return this.changements([this.mouvement(t.envie?.membre ?? par, "reservation", -prix, prix, t, "envie", par)]);
+  }
+
+  corriger(membre: string, montant: number, motif: string | null, par: string | null): Changement[] {
+    return this.changements([
+      this.mouvement(membre, "correction", montant, 0, null, "correction", par, { motif }),
+    ]);
+  }
+
+  journalDe(membre: string | null, limite: number): MouvementEtoiles[] {
+    return this.journal
+      .filter((m) => !membre || m.membre === membre)
+      .slice()
+      .reverse()
+      .slice(0, limite);
+  }
+}

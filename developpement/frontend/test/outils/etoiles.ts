@@ -1,0 +1,32 @@
+/** P3-b : comptes et mouvements d'étoiles de test. */
+import type { CompteEtoiles, MouvementEtoiles } from "../../src/api/types.ts";
+import { ENFANT_1 } from "./donnees.ts";
+
+export function compte(membre: string, champs: Partial<CompteEtoiles> = {}): CompteEtoiles {
+  return {
+    membre_id: membre,
+    disponible: 9,
+    reserve: 0,
+    semaine: 4,
+    semaine_fin: "2026-12-07T00:00:00+01:00",
+    ...champs,
+  };
+}
+
+export function mouvement(champs: Partial<MouvementEtoiles> = {}): MouvementEtoiles {
+  return {
+    id: "m1",
+    membre: ENFANT_1,
+    type: "gain",
+    montant: 1,
+    reserve: 0,
+    ticket_id: "t",
+    titre: "Mettre la table",
+    cause: "fait",
+    motif: null,
+    par: ENFANT_1,
+    plancher: false,
+    le: "2026-11-30T17:02:11+00:00",
+    ...champs,
+  };
+}

@@ -61,6 +61,8 @@ async def test_membre_champs(manager: KanbanManager) -> None:
         "archive": False,
         # P2-b : aucune notification coupée.
         "notifications_coupees": [],
+        # P3-b : pas d'avatar kawaii.
+        "avatar_kawaii": None,
     }
 
 
@@ -830,6 +832,9 @@ async def test_reglages(manager: KanbanManager, hass_storage: dict[str, Any]) ->
         "notifier_fait_enfant": True,
         "notifier_idee": True,
         "notifier_relance": True,
+        # P3-b : étoiles actives, envie à 5 étoiles.
+        "etoiles_actives": True,
+        "prix_envie": 5,
     }
     for invalide in (
         {"limite_en_cours": 0},

@@ -15,6 +15,10 @@ Trois étapes :
 Seuls les parents actifs reçoivent quelque chose, jamais l'auteur de
 l'action, et seulement les types activés pour la famille et non coupés par
 le parent. Les messages sont en français, quelle que soit la langue de HA.
+
+Lot P3-b : une envie est une idée (type ``idee``, même réglage), avec son
+titre et son message ; « Tâche finie » annonce « +1 étoile » quand un gain
+sur ce ticket figure dans la même publication.
 """
 
 from __future__ import annotations
@@ -38,6 +42,7 @@ from .const import (
     URL_PANNEAU,
     Role,
     Statut,
+    TypeMouvement,
     TypeNotification,
 )
 from .evenements import relance_vient_d_etre_faite
@@ -64,6 +69,8 @@ _TITRES: dict[str, str] = {
     TypeNotification.FAIT_ENFANT: "Kanban · Tâche finie",
     TypeNotification.IDEE: "Kanban · Idée à valider",
     TypeNotification.RELANCE: "Kanban · Relance",
+    # Lot P3-b : une envie d'un enfant (type idee).
+    "envie": "Kanban · Envie à valider",
 }
 
 
@@ -236,10 +243,24 @@ def _enfants_assignes(manager: KanbanManager, ticket: Ticket) -> list[Membre]:
     ]
 
 
-def _message_fait(enfants: list[Membre], ticket: Ticket) -> str:
+def _message_fait(
+    enfants: list[Membre], ticket: Ticket, gagnants: frozenset[str] = frozenset()
+) -> str:
+    """« Enfant 1 a fini « … » », avec l'étoile gagnée dans cette publication.
+
+    « (+1 étoile) » pour un enfant, « (+1 étoile chacun) » quand tous les
+    enfants nommés en gagnent une ; sinon les gagnants sont nommés.
+    """
     noms = [e.prenom for e in enfants]
     verbe = "a fini" if len(noms) == 1 else "ont fini"
-    return f"{enumerer(noms)} {verbe} « {couper(ticket.titre)} »."
+    recompenses = [e.prenom for e in enfants if e.id in gagnants]
+    if not recompenses:
+        etoile = ""
+    elif len(recompenses) == len(noms):
+        etoile = " (+1 étoile)" if len(noms) == 1 else " (+1 étoile chacun)"
+    else:
+        etoile = f" (+1 étoile pour {enumerer(recompenses)})"
+    return f"{enumerer(noms)} {verbe} « {couper(ticket.titre)} »{etoile}."
 
 
 def _message_idee(
@@ -249,6 +270,19 @@ def _message_idee(
     if auteur is not None:
         return f"{auteur.prenom} propose « {couper(ticket.titre)} »."
     return f"Nouvelle idée à valider : « {couper(ticket.titre)} »."
+
+
+def _message_envie(manager: KanbanManager, ticket: Ticket) -> str:
+    """« Enfant 1 a envie de « … » (5 étoiles mises de côté). » (lot P3-b)."""
+    assert ticket.envie is not None
+    prix = ticket.envie.prix
+    reserve = (
+        f"{prix} étoile mise de côté" if prix == 1 else f"{prix} étoiles mises de côté"
+    )
+    enfant = _membre(manager, ticket.envie.membre)
+    if enfant is not None:
+        return f"{enfant.prenom} a envie de « {couper(ticket.titre)} » ({reserve})."
+    return f"Nouvelle envie à valider : « {couper(ticket.titre)} » ({reserve})."
 
 
 def _message_relance(ticket: Ticket) -> str:
@@ -262,22 +296,26 @@ def _candidats(
     avant: Ticket | None,
     action: Action,
     origine: Origine | None,
+    gagnants: frozenset[str] = frozenset(),
 ) -> list[tuple[TypeNotification, list[Membre], str, str]]:
-    """Déclencheurs de 3.10 : (type, destinataires bruts, titre, message)."""
+    """Déclencheurs de 3.10 : (type, destinataires bruts, titre, message).
+
+    ``gagnants`` (P3-b) : enfants qui gagnent une étoile sur ce ticket dans
+    cette publication.
+    """
     parents = _parents_actifs(manager)
     resultat: list[tuple[TypeNotification, list[Membre], str, str]] = []
 
     if action is Action.CREE and ticket.statut == Statut.IDEE:
-        # Une idée proposée par un non-parent : enfant, écran, Assist.
+        # Une idée proposée par un non-parent : enfant, écran, Assist. Une
+        # envie (P3-b) passe par le même type et le même réglage.
         if origine is not None and origine.profil not in (None, Role.PARENT.value):
-            resultat.append(
-                (
-                    TypeNotification.IDEE,
-                    parents,
-                    _TITRES[TypeNotification.IDEE],
-                    _message_idee(manager, ticket, origine),
-                )
-            )
+            if ticket.envie is not None:
+                titre, message = _TITRES["envie"], _message_envie(manager, ticket)
+            else:
+                titre = _TITRES[TypeNotification.IDEE]
+                message = _message_idee(manager, ticket, origine)
+            resultat.append((TypeNotification.IDEE, parents, titre, message))
         return resultat
 
     if action is Action.MODIFIE and avant is not None:
@@ -289,7 +327,7 @@ def _candidats(
                         TypeNotification.FAIT_ENFANT,
                         parents,
                         _TITRES[TypeNotification.FAIT_ENFANT],
-                        _message_fait(enfants, ticket),
+                        _message_fait(enfants, ticket, gagnants),
                     )
                 )
             return resultat
@@ -359,6 +397,13 @@ def envois_de(manager: KanbanManager, publication: Publication) -> list[Envoi]:
     reglages = manager.reglages()
     envois: list[Envoi] = []
     vus: set[tuple[str, str]] = set()
+    # P3-b : gains de cette publication, par ticket (changements etoiles).
+    gains: dict[str, set[str]] = {}
+    for changement in publication.changements:
+        if changement.collection is Collection.ETOILES and changement.objet:
+            for mouvement in changement.objet.mouvements:
+                if mouvement.type is TypeMouvement.GAIN and mouvement.ticket_id:
+                    gains.setdefault(mouvement.ticket_id, set()).add(mouvement.membre)
     for changement in publication.changements:
         if changement.collection is not Collection.TICKET:
             continue
@@ -367,7 +412,12 @@ def envois_de(manager: KanbanManager, publication: Publication) -> list[Envoi]:
             continue
         avant = changement.avant if isinstance(changement.avant, Ticket) else None
         for type_, destinataires, titre, message in _candidats(
-            manager, ticket, avant, changement.action, origine
+            manager,
+            ticket,
+            avant,
+            changement.action,
+            origine,
+            frozenset(gains.get(ticket.id, ())),
         ):
             if not reglages.notifier(type_):
                 continue
