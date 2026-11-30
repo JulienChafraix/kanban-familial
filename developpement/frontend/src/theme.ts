@@ -2197,6 +2197,26 @@ export const styles = css`
     display: flex;
     gap: 6px;
   }
+  /* Reprise d'une règle terminée : éditeur de la fin, sous la ligne. */
+  .reprise-fin {
+    flex: 1 1 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    border: 1px dashed var(--kf-bordure);
+    border-radius: var(--kf-rayon);
+  }
+  .reprise-fin .aide {
+    margin: 0;
+  }
+  .reprise-fin .boutons-regle {
+    flex-wrap: wrap;
+  }
+  .reprise-fin .segment-fiche.fins button {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
   .lien {
     align-self: flex-start;
     min-height: 32px;

@@ -21,7 +21,8 @@
  *   tickets ouverts listés), archives (carte « Archivés » dépliée) ; P2-b :
  *   notifications (carte « Notifications aux parents », avec ecran=parametres) ;
  *   P3-a : recurrences (carte « Tâches récurrentes », avec ecran=parametres),
- *   apercu-recurrente (aperçu de la carte n° 15 des poubelles) ;
+ *   apercu-recurrente (aperçu de la carte n° 15 des poubelles) ; reprise:<id>
+ *   (éditeur de la fin d'une règle terminée, par exemple reprise:piano) ;
  * - route (P2-b) : /ticket/<id>, comme le lien d'une notification (route.path
  *   que HA passe au panneau) ; l'URL perd ensuite ce paramètre ;
  * - fiche (P1-d) : nouveau, ou l'id d'un ticket (lavabo, gite, cabane…) ;
@@ -95,7 +96,14 @@ panneau.hass = {
   states: { ...personnesDemo(), ...entitesDemo() },
 };
 panneau.ouvrirIcones = ouvrir === "icones";
-const OUVERTURES_PARAMETRES = ["membre:", "projet:", "archiver-membre:", "archiver-groupe:", "refus-archivage:"];
+const OUVERTURES_PARAMETRES = [
+  "membre:",
+  "projet:",
+  "archiver-membre:",
+  "archiver-groupe:",
+  "refus-archivage:",
+  "reprise:",
+];
 if (
   OUVERTURES_PARAMETRES.some((prefixe) => ouvrir.startsWith(prefixe)) ||
   ["refus-membre", "confirmer-ecran", "archives", "notifications", "recurrences"].includes(ouvrir)

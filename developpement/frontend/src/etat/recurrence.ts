@@ -182,10 +182,36 @@ function qui(r: BrouillonRecurrence): { mode: ModeQui; membres: string[] } {
   return { mode: r.mode, membres: r.mode === "premier" ? [] : [...r.membres] };
 }
 
-function fin(r: BrouillonRecurrence): { type: TypeFin; date?: string; nombre?: number } {
+/** La fin seule d'un brouillon (fiche, ou reprise d'une règle terminée). */
+export type BrouillonFin = Pick<BrouillonRecurrence, "fin" | "finDate" | "finNombre">;
+
+/** Champ ``fin`` des commandes recurrence/* (sans les valeurs inutiles). */
+export function champFin(r: BrouillonFin): { type: TypeFin; date?: string; nombre?: number } {
   if (r.fin === "le") return { type: "le", date: r.finDate };
   if (r.fin === "apres") return { type: "apres", nombre: r.finNombre };
   return { type: "jamais" };
+}
+
+const fin = champFin;
+
+/** Fin d'une règle enregistrée, comme la fiche la montre. */
+export function brouillonFin(regle: Recurrence): BrouillonFin {
+  return { fin: regle.fin.type, finDate: regle.fin.date ?? "", finNombre: regle.fin.nombre ?? 10 };
+}
+
+/** La fin du brouillon diffère de celle de la règle enregistrée. */
+export function finChangee(regle: Recurrence, r: BrouillonFin): boolean {
+  return JSON.stringify(champFin(r)) !== JSON.stringify(champFin(brouillonFin(regle)));
+}
+
+/** Contrôles évidents de la fin (les mêmes dans la fiche et à la reprise). */
+export function validerFin(r: BrouillonFin): string | undefined {
+  const t = textes.recurrence.erreurs;
+  if (r.fin === "le" && !r.finDate) return t.finDate;
+  if (r.fin === "apres" && (!Number.isInteger(r.finNombre) || r.finNombre < 1 || r.finNombre > FOIS_MAX)) {
+    return t.finNombre;
+  }
+  return undefined;
 }
 
 /** Le rythme ou « qui » a changé par rapport à la règle enregistrée. */
@@ -342,10 +368,8 @@ export function validerRecurrence(r: BrouillonRecurrence, avecDebut = false): Er
   } else if (!r.membres.length) {
     e.qui = t.membres;
   }
-  if (r.fin === "le" && !r.finDate) e.fin = t.finDate;
-  if (r.fin === "apres" && (!Number.isInteger(r.finNombre) || r.finNombre < 1 || r.finNombre > FOIS_MAX)) {
-    e.fin = t.finNombre;
-  }
+  const erreurFin = validerFin(r);
+  if (erreurFin) e.fin = erreurFin;
   return e;
 }
 

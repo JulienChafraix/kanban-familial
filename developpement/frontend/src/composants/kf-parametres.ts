@@ -59,7 +59,8 @@ export class KfParametres extends ElementLeger {
    * Ouverture initiale (page de démonstration) : membre:<id>, projet:<id>…
    * P2-a : archiver-membre:<id>, archiver-groupe:<id>, refus-archivage:<id>,
    * archives. P2-b : notifications (la carte est amenée à l'écran). P3-a :
-   * recurrences (carte « Tâches récurrentes » amenée à l'écran).
+   * recurrences (carte « Tâches récurrentes » amenée à l'écran) ;
+   * reprise:<id> (éditeur de la fin d'une règle terminée ouvert).
    */
   ouvrir = "";
 
@@ -87,8 +88,10 @@ export class KfParametres extends ElementLeger {
     if (quoi === "archiver-groupe" && id) groupes?.demanderArchivage(id);
     if (quoi === "refus-archivage" && id) void membres?.archiverDirectement(id);
     if (quoi === "archives") archives?.deplier();
-    if (quoi === "recurrences") {
-      this.querySelector<KfParamRecurrences>("kf-param-recurrences")?.scrollIntoView?.({ block: "start" });
+    if (quoi === "recurrences" || quoi === "reprise") {
+      const recurrences = this.querySelector<KfParamRecurrences>("kf-param-recurrences");
+      recurrences?.scrollIntoView?.({ block: "start" });
+      if (quoi === "reprise" && id) recurrences?.ouvrirReprise(id);
     }
     if (quoi === "notifications") {
       const carte = this.querySelector<KfParamNotifications>("kf-param-notifications");

@@ -395,6 +395,36 @@ describe("fiche : carte d'une tâche récurrente (3.10.2 c)", () => {
     expect(bouton(f, "Recharger")).toBeDefined();
   });
 
+  it("recalcul refusé (la carte tomberait après la fin) : le message du serveur s'affiche (tour 2, M-3)", async () => {
+    const message =
+      "La carte ouverte tomberait après la fin de la répétition : décochez « Recalculer aussi la carte ouverte » ou changez la fin.";
+    const { panneau, racine, connexion, f } = await ouvrirEdition(carteRecurrente(), [
+      regle({ fin: { type: "le", date: "2026-12-01", nombre: null } }),
+    ]);
+    jours(f, [4]);
+    await stabiliser(panneau);
+    const caseRecalcul = f.querySelector("input[name=recalculer]") as HTMLInputElement;
+    caseRecalcul.checked = true;
+    caseRecalcul.dispatchEvent(new Event("change"));
+    await stabiliser(panneau);
+    enregistrer(racine);
+    await stabiliser(panneau);
+    expect(connexion.commandes()).toEqual([
+      {
+        type: "kanban_familial/recurrence/modifier",
+        recurrence_id: "poubelles",
+        version: 15,
+        regle: "FREQ=WEEKLY;BYDAY=FR",
+        recalculer_carte_ouverte: true,
+      },
+    ]);
+    connexion.rejeter({ code: "conflict", message });
+    await stabiliser(panneau);
+    expect(racine.querySelector("kf-fiche")).not.toBeNull();
+    expect(texte(f)).toContain(message);
+    expect(f.querySelector(".conflit-fiche")).toBeNull();
+  });
+
   it("« Arrêter la répétition » avec confirmation ; « Reprendre » ; terminée sans bouton", async () => {
     const { panneau, racine, connexion, f } = await ouvrirEdition(carteRecurrente(), [regle()]);
     bouton(f, "Arrêter la répétition")?.click();

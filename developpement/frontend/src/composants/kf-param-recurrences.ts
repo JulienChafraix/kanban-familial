@@ -1,8 +1,20 @@
-import { html, nothing } from "lit";
-import type { Recurrence } from "../api/types.ts";
+import { html, nothing, type PropertyValues } from "lit";
+import { live } from "lit/directives/live.js";
+import { codeErreur } from "../api/erreurs.ts";
+import type { Recurrence, TypeFin } from "../api/types.ts";
 import { definir } from "../definir.ts";
 import { typePicto } from "../etat/picto.ts";
-import { carteOuverte, resumeRegle } from "../etat/recurrence.ts";
+import type { BrouillonFin } from "../etat/recurrence.ts";
+import {
+  brouillonFin,
+  carteOuverte,
+  champFin,
+  finChangee,
+  FINS,
+  FOIS_MAX,
+  resumeRegle,
+  validerFin,
+} from "../etat/recurrence.ts";
 import { formaterHorodatageCourt } from "../etat/temps.ts";
 import { textes } from "../textes.ts";
 import type { Contexte } from "./contexte.ts";
@@ -14,11 +26,29 @@ import { erreursFormulaire } from "./parametres-commun.ts";
 import { ICONE_REPETER } from "./kf-repeter.ts";
 
 /**
+ * Reprise d'une règle terminée (relecture P3-a, tour 2) : sa fin est
+ * atteinte, et sa dernière carte a souvent quitté le tableau. Le parent
+ * choisit une nouvelle fin ici même : recurrence/modifier (la fin seule),
+ * puis recurrence/activer.
+ */
+interface Reprise {
+  id: string;
+  /** La règle connue : à l'ouverture, puis après une fin enregistrée (version). */
+  base: Recurrence;
+  brouillon: BrouillonFin;
+  /** Message sous le champ de la fin. */
+  erreurFin: string | null;
+  /** Message en tête de l'éditeur (fin toujours atteinte, conflit, coupure). */
+  erreur: string | null;
+}
+
+/**
  * Carte « Tâches récurrentes » des Paramètres (lot P3-a, 3.10.5, écart E9) :
  * chaque règle avec son résumé et son état ; arrêter, reprendre, supprimer
  * (avec confirmation). Elle garde visible une règle arrêtée ou terminée
- * dont la dernière carte a été archivée. La liste vient de l'état et se met
- * à jour par les événements ; les résultats ne sont pas appliqués.
+ * dont la dernière carte a été archivée. « Reprendre » une règle terminée
+ * ouvre un petit éditeur de la fin. La liste vient de l'état et se met à
+ * jour par les événements ; les résultats ne sont pas appliqués.
  */
 export class KfParamRecurrences extends ElementLeger {
   static override properties = {
@@ -26,6 +56,7 @@ export class KfParamRecurrences extends ElementLeger {
     _confirmation: { state: true },
     _erreur: { state: true },
     _envoi: { state: true },
+    _reprise: { state: true },
   };
 
   declare ctx: Contexte;
@@ -33,6 +64,8 @@ export class KfParamRecurrences extends ElementLeger {
   declare _confirmation: string | null;
   declare _erreur: string | null;
   declare _envoi: string | null;
+  /** Règle terminée dont la nouvelle fin est en cours de saisie. */
+  declare _reprise: Reprise | null;
   appel: Appel = () => Promise.resolve();
   /** Ouvre la fiche de la carte ouverte (retour au tableau). */
   ouvrirCarte: (ticketId: string) => void = () => undefined;
@@ -42,6 +75,17 @@ export class KfParamRecurrences extends ElementLeger {
     this._confirmation = null;
     this._erreur = null;
     this._envoi = null;
+    this._reprise = null;
+  }
+
+  protected override willUpdate(changements: PropertyValues<this>): void {
+    super.willUpdate(changements);
+    // Règle reprise ou supprimée ailleurs : l'éditeur n'a plus lieu d'être.
+    const r = this._reprise;
+    if (r && this._envoi !== r.id) {
+      const regle = this.ctx.etat.recurrences.get(r.id);
+      if (!regle || regle.active) this._reprise = null;
+    }
   }
 
   private async _envoyer(regle: Recurrence, commande: string, champs: Record<string, unknown> = {}): Promise<void> {
@@ -55,6 +99,178 @@ export class KfParamRecurrences extends ElementLeger {
     } finally {
       this._envoi = null;
     }
+  }
+
+  private _focaliser(selecteur: string): void {
+    void this.updateComplete.then(() => (this.querySelector(selecteur) as HTMLElement | null)?.focus());
+  }
+
+  /** Page de démonstration : éditeur de la fin d'une règle terminée ouvert. */
+  ouvrirReprise(id: string): void {
+    const regle = this.ctx.etat.recurrences.get(id);
+    if (!regle || regle.active || !regle.terminee_le) return;
+    this._ouvrirReprise(regle);
+    void this.updateComplete.then(() =>
+      this.querySelector(`[data-regle="${id}"]`)?.scrollIntoView?.({ block: "nearest" }),
+    );
+  }
+
+  private _ouvrirReprise(regle: Recurrence): void {
+    this._erreur = null;
+    this._confirmation = null;
+    this._reprise = { id: regle.id, base: regle, brouillon: brouillonFin(regle), erreurFin: null, erreur: null };
+    this._focaliser(`[data-regle="${regle.id}"] .reprise-fin [role=radio][aria-checked=true]`);
+  }
+
+  private _fermerReprise(regle: Recurrence): void {
+    this._reprise = null;
+    this._focaliser(`[data-regle="${regle.id}"] button.reprendre`);
+  }
+
+  private _majReprise(changements: Partial<BrouillonFin>): void {
+    const r = this._reprise;
+    if (!r) return;
+    this._reprise = { ...r, brouillon: { ...r.brouillon, ...changements }, erreurFin: null };
+  }
+
+  /** Nouvelle fin (si elle a changé), puis reprise. */
+  private async _reprendre(regle: Recurrence): Promise<void> {
+    const r = this._reprise;
+    if (!r || r.id !== regle.id || this._envoi !== null) return;
+    const local = validerFin(r.brouillon);
+    if (local) {
+      this._reprise = { ...r, erreurFin: local, erreur: null };
+      this._focaliser(`[data-regle="${regle.id}"] .reprise-fin [data-champ=reprise-fin]`);
+      return;
+    }
+    this._envoi = regle.id;
+    this._reprise = { ...r, erreurFin: null, erreur: null };
+    let base = r.base;
+    try {
+      if (finChangee(base, r.brouillon)) {
+        const reponse = (await this.appel("recurrence/modifier", {
+          recurrence_id: regle.id,
+          version: base.version,
+          fin: champFin(r.brouillon),
+        })) as { recurrence?: Recurrence } | null | undefined;
+        base = reponse?.recurrence ?? this.ctx.etat.recurrences.get(regle.id) ?? base;
+        // Un nouvel essai (fin toujours atteinte) ne renvoie pas la même fin.
+        if (this._reprise?.id === regle.id) this._reprise = { ...this._reprise, base };
+      }
+      await this.appel("recurrence/activer", { recurrence_id: regle.id, version: base.version, active: true });
+      this._reprise = null;
+      this._focaliser(`[data-regle="${regle.id}"] .boutons-regle button`);
+    } catch (erreur) {
+      const courante = this._reprise;
+      if (courante?.id !== regle.id) return;
+      if (codeErreur(erreur) === "version_conflict") {
+        // La règle a changé ailleurs : le prochain essai part de sa version actuelle.
+        const actuelle = this.ctx.etat.recurrences.get(regle.id) ?? base;
+        this._reprise = { ...courante, base: actuelle, erreur: textes.recurrence.repriseConflitVersion };
+      } else {
+        const { champs, global } = erreursFormulaire(erreur, ["fin"]);
+        this._reprise = { ...courante, erreurFin: champs.fin ?? null, erreur: global };
+      }
+    } finally {
+      this._envoi = null;
+    }
+  }
+
+  private _editeurFin(regle: Recurrence, r: Reprise) {
+    const t = textes.recurrence;
+    const b = r.brouillon;
+    const id = regle.id;
+    const occupe = this._envoi !== null || !this.ctx.actif;
+    const idErreur = `kf-reprise-erreur-${id}`;
+    const idAide = `kf-reprise-aide-${id}`;
+    const invalide = r.erreurFin ? "true" : "false";
+    const decrit = r.erreurFin ? idErreur : nothing;
+    return html`<form
+      class="reprise-fin"
+      aria-label=${t.reprendreRegle(regle.modele.titre)}
+      novalidate
+      @submit=${(e: Event) => {
+        e.preventDefault();
+        void this._reprendre(regle);
+      }}
+      @keydown=${(e: KeyboardEvent) => {
+        if (e.key === "Escape" && this._envoi !== id) {
+          e.preventDefault();
+          e.stopPropagation();
+          this._fermerReprise(regle);
+        }
+      }}
+    >
+      <p class="aide" id=${idAide}>${t.repriseAide}</p>
+      <div class="champ-fiche">
+        <span id=${`kf-reprise-lbl-${id}`} class="etiquette-champ">${t.sarrete}</span>
+        <div
+          class="segment-fiche fins"
+          role="radiogroup"
+          aria-labelledby=${`kf-reprise-lbl-${id}`}
+          aria-describedby=${idAide}
+        >
+          ${FINS.map(
+            (f: TypeFin) => html`<button
+              type="button"
+              role="radio"
+              data-valeur=${f}
+              aria-checked=${f === b.fin ? "true" : "false"}
+              ?disabled=${occupe}
+              @click=${() => this._majReprise({ fin: f })}
+            >
+              ${t.fins[f]}
+            </button>`,
+          )}
+        </div>
+        ${b.fin === "le"
+          ? html`<input
+              class="champ court"
+              type="date"
+              data-champ="reprise-fin"
+              aria-label=${t.dateFin}
+              min=${regle.debut}
+              aria-invalid=${invalide}
+              aria-describedby=${decrit}
+              .value=${live(b.finDate)}
+              @input=${(e: Event) => this._majReprise({ finDate: (e.target as HTMLInputElement).value })}
+            />`
+          : nothing}
+        ${b.fin === "apres"
+          ? html`<div class="ligne-intervalle">
+              <input
+                class="champ court"
+                type="number"
+                inputmode="numeric"
+                data-champ="reprise-fin"
+                min="1"
+                max=${FOIS_MAX}
+                aria-label=${t.nombreFois}
+                aria-invalid=${invalide}
+                aria-describedby=${decrit}
+                .value=${live(String(b.finNombre))}
+                @input=${(e: Event) => this._majReprise({ finNombre: Number((e.target as HTMLInputElement).value) })}
+              />
+              <span>${t.fois}</span>
+            </div>`
+          : nothing}
+        ${r.erreurFin ? html`<span class="erreur-champ" id=${idErreur}>${r.erreurFin}</span>` : nothing}
+      </div>
+      ${r.erreur ? html`<div class="bandeau erreur" role="alert">${r.erreur}</div>` : nothing}
+      <div class="boutons-regle">
+        <button type="submit" class="bouton petit primaire valider-reprise" ?disabled=${occupe}>
+          ${t.reprendreCourt}
+        </button>
+        <button
+          type="button"
+          class="bouton petit annuler-reprise"
+          ?disabled=${this._envoi === id}
+          @click=${() => this._fermerReprise(regle)}
+        >
+          ${t.annuler}
+        </button>
+      </div>
+    </form>`;
   }
 
   private _etat(regle: Recurrence): string {
@@ -72,10 +288,55 @@ export class KfParamRecurrences extends ElementLeger {
     >`;
   }
 
+  private _boutons(regle: Recurrence) {
+    const t = textes.recurrence;
+    const occupe = this._envoi !== null || !this.ctx.actif;
+    if (this._confirmation === regle.id) {
+      return html`<kf-confirmation-inline
+        .texte=${t.confirmerSupprimerRegle}
+        .libelle=${t.boutonSupprimerRegle}
+        .danger=${true}
+        .occupe=${this._envoi === regle.id}
+        .surConfirmer=${() => void this._envoyer(regle, "recurrence/supprimer")}
+        .surAnnuler=${() => (this._confirmation = null)}
+      ></kf-confirmation-inline>`;
+    }
+    if (!regle.active && this._reprise?.id === regle.id) return this._editeurFin(regle, this._reprise);
+    return html`<div class="boutons-regle">
+      ${regle.active
+        ? html`<button
+            type="button"
+            class="bouton petit arreter"
+            ?disabled=${occupe}
+            @click=${() => void this._envoyer(regle, "recurrence/activer", { active: false })}
+          >
+            ${t.arreterCourt}
+          </button>`
+        : html`<button
+            type="button"
+            class="bouton petit reprendre"
+            ?disabled=${occupe}
+            @click=${() =>
+              regle.terminee_le
+                ? this._ouvrirReprise(regle)
+                : void this._envoyer(regle, "recurrence/activer", { active: true })}
+          >
+            ${t.reprendreCourt}
+          </button>`}
+      <button
+        type="button"
+        class="bouton petit texte-erreur supprimer"
+        ?disabled=${occupe}
+        @click=${() => (this._confirmation = regle.id)}
+      >
+        ${t.supprimer}
+      </button>
+    </div>`;
+  }
+
   private _ligne(regle: Recurrence) {
     const t = textes.recurrence;
-    const { etat, actif } = this.ctx;
-    const occupe = this._envoi !== null || !actif;
+    const { etat } = this.ctx;
     const carte = regle.active ? carteOuverte(regle, etat) : undefined;
     const etatRegle = this._etat(regle);
     return html`<li class="ligne-param ligne-regle ${regle.active ? "" : "archive-grise"}" data-regle=${regle.id}>
@@ -98,46 +359,7 @@ export class KfParamRecurrences extends ElementLeger {
             </button>`
           : nothing}
       </div>
-      ${this._confirmation === regle.id
-        ? html`<kf-confirmation-inline
-            .texte=${t.confirmerSupprimerRegle}
-            .libelle=${t.boutonSupprimerRegle}
-            .danger=${true}
-            .occupe=${this._envoi === regle.id}
-            .surConfirmer=${() => void this._envoyer(regle, "recurrence/supprimer")}
-            .surAnnuler=${() => (this._confirmation = null)}
-          ></kf-confirmation-inline>`
-        : html`<div class="boutons-regle">
-            ${regle.active
-              ? html`<button
-                  type="button"
-                  class="bouton petit arreter"
-                  ?disabled=${occupe}
-                  @click=${() => void this._envoyer(regle, "recurrence/activer", { active: false })}
-                >
-                  ${t.arreterCourt}
-                </button>`
-              : html`<button
-                    type="button"
-                    class="bouton petit reprendre"
-                    ?disabled=${occupe}
-                    aria-describedby=${regle.terminee_le ? `kf-regle-fin-${regle.id}` : nothing}
-                    @click=${() => void this._envoyer(regle, "recurrence/activer", { active: true })}
-                  >
-                    ${t.reprendreCourt}
-                  </button>
-                  ${regle.terminee_le
-                    ? html`<span class="aide aide-reprendre" id=${`kf-regle-fin-${regle.id}`}>${t.reprendreTerminee}</span>`
-                    : nothing}`}
-            <button
-              type="button"
-              class="bouton petit texte-erreur supprimer"
-              ?disabled=${occupe}
-              @click=${() => (this._confirmation = regle.id)}
-            >
-              ${t.supprimer}
-            </button>
-          </div>`}
+      ${this._boutons(regle)}
     </li>`;
   }
 

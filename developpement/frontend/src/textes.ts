@@ -645,7 +645,11 @@ export const textes = {
     },
     arreterCourt: "Arrêter",
     reprendreCourt: "Reprendre",
-    reprendreTerminee: "Fin atteinte : changez d'abord la fin dans la fiche d'une de ses cartes.",
+    // Reprise d'une règle terminée depuis les Paramètres (relecture, tour 2).
+    reprendreRegle: (titre: string) => `Reprendre « ${titre} »`,
+    repriseAide: "Sa fin est atteinte : choisissez une nouvelle fin pour la reprendre.",
+    repriseConflitVersion: "Cette répétition a changé entre-temps. Vérifiez la fin, puis réessayez.",
+    annuler: "Annuler",
     supprimer: "Supprimer",
     confirmerSupprimerRegle: "Supprimer la règle ? Les cartes déjà créées restent, sans la répétition.",
     boutonSupprimerRegle: "Supprimer la règle",

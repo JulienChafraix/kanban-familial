@@ -444,6 +444,12 @@ export class FauxServeur implements Connexion {
         );
         if (m.recalculer_carte_ouverte && ouverte) {
           const iso = premiereDate({ ...r, debut: dateLocaleISO(new Date()) }, new Date());
+          if (iso && r.fin.type === "le" && r.fin.date && iso > r.fin.date) {
+            throw erreur(
+              "conflict",
+              "La carte ouverte tomberait après la fin de la répétition : décochez « Recalculer aussi la carte ouverte » ou changez la fin.",
+            );
+          }
           if (iso) {
             carte = this.ecrire(ouverte, { echeance: { date: iso, heure: r.modele.heure } });
             changements.push({ collection: "ticket", action: "modifie", id: carte.id, objet: carte });
