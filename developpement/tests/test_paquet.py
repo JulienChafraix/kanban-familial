@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import json
 from pathlib import Path
 import shutil
 import sys
@@ -45,6 +46,12 @@ def copie(tmp_path: Path) -> Path:
     return cible
 
 
+def _version_du_manifeste() -> str:
+    """Version lue dans le manifeste du dépôt (aucune version en dur ici)."""
+    manifeste = paquet.INTEGRATION / "manifest.json"
+    return json.loads(manifeste.read_text(encoding="utf-8"))["version"]
+
+
 def _construire(copie: Path, sortie: Path, **options: object) -> object:
     return paquet.construire(sortie, integration=copie, **options)
 
@@ -58,7 +65,8 @@ def test_zip_avec_les_fichiers_a_sa_racine(copie: Path, tmp_path: Path) -> None:
         for info in archive.infolist():
             assert info.date_time == (1980, 1, 1, 0, 0, 0)
             assert info.external_attr >> 16 == 0o100644
-            assert info.compress_type == zipfile.ZIP_DEFLATED
+            # Sans compression : la somme ne dépend pas de zlib (local = CI).
+            assert info.compress_type == zipfile.ZIP_STORED
         assert archive.testzip() is None
     assert "manifest.json" in noms
     assert "__init__.py" in noms
@@ -112,7 +120,7 @@ def test_version_verifiee(copie: Path, tmp_path: Path) -> None:
     """CA13 : manifeste = package.json, et = la version attendue (le tag)."""
     sortie = tmp_path / "kanban_familial.zip"
     version = _construire(copie, sortie).version
-    assert version == "1.0.0"
+    assert version == _version_du_manifeste()
     assert _construire(copie, sortie, version_attendue=version).version == version
     with pytest.raises(paquet.ErreurPaquet, match="attendue"):
         _construire(copie, sortie, version_attendue="9.9.9")
@@ -184,7 +192,7 @@ def test_paquet_du_depot(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
     assert paquet._main(["construire", "--sortie", str(sortie)]) == 0
     sortie_texte = capsys.readouterr().out
     assert "manifest.json" in sortie_texte
-    assert "version 1.0.0" in sortie_texte
+    assert f"version {_version_du_manifeste()}" in sortie_texte
     assert sortie.with_name("kanban_familial.zip.sha256").is_file()
     assert (
         paquet._main(

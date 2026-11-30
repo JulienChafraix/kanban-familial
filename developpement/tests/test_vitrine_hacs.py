@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import re
 import struct
 
 DEVELOPPEMENT = Path(__file__).parent.parent
@@ -57,13 +58,18 @@ def test_vitrine_identique_a_l_integration() -> None:
     assert "kanban_familial.zip" in lisezmoi
 
 
-def test_manifeste_en_1_0_0() -> None:
-    """CA12 : version 1.0.0, la même dans package.json ; les clés exigées par HACS."""
+def test_manifeste_versionne() -> None:
+    """CA12 : version X.Y.Z, la même dans package.json ; les clés exigées par HACS.
+
+    La version est lue dans le manifeste : une montée de version ne casse pas
+    ce test, seul un écart entre les deux fichiers le fait.
+    """
     manifeste = json.loads((INTEGRATION / "manifest.json").read_text(encoding="utf-8"))
     panneau = json.loads(
         (DEVELOPPEMENT / "frontend" / "package.json").read_text(encoding="utf-8")
     )
-    assert manifeste["version"] == panneau["version"] == "1.0.0"
+    assert re.fullmatch(r"\d+\.\d+\.\d+", manifeste["version"])
+    assert manifeste["version"] == panneau["version"]
     for cle in ("domain", "documentation", "issue_tracker", "codeowners", "name"):
         assert manifeste[cle], cle
     assert manifeste["domain"] == "kanban_familial"

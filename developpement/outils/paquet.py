@@ -11,8 +11,11 @@ bout en bout, qui installent tous le même zip.
 Le zip contient les fichiers de l'intégration **à sa racine** (manifest.json,
 __init__.py...) : HACS l'extrait tel quel dans
 config/custom_components/kanban_familial/ (``zip_release``). Il est
-déterministe : chemins triés, date fixe (SOURCE_DATE_EPOCH, sinon
-1980-01-01), droits 0644, compression ``ZIP_DEFLATED``.
+déterministe partout : chemins triés, date fixe (SOURCE_DATE_EPOCH, sinon
+1980-01-01), droits 0644, et sans compression (``ZIP_STORED``). Compressé, le
+zip dépendrait de la version de zlib du poste, et la somme SHA-256 changerait
+entre le local et la CI. Non compressé, il pèse environ 1 Mo, bien sous la
+limite de 5 Mo.
 
 Les chemins par défaut se calculent depuis l'emplacement de ce fichier
 (``developpement/outils/``) : le script se lance depuis n'importe quel
@@ -194,10 +197,10 @@ def construire(
     with zipfile.ZipFile(sortie, "w") as archive:
         for nom, source in entrees:
             info = zipfile.ZipInfo(nom, date_time=date)
-            info.compress_type = zipfile.ZIP_DEFLATED
+            info.compress_type = zipfile.ZIP_STORED
             info.external_attr = DROITS << 16
             info.create_system = 3  # Unix : les droits ci-dessus sont lus
-            archive.writestr(info, source.read_bytes(), compresslevel=9)
+            archive.writestr(info, source.read_bytes())
 
     taille = sortie.stat().st_size
     if taille > TAILLE_MAX:
