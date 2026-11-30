@@ -7,6 +7,7 @@ CA15 (fuseau et heure d'été). Le lundi 30/11/2026 sert de référence.
 from __future__ import annotations
 
 from datetime import date, datetime, time
+import time as time_module
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -99,6 +100,131 @@ def test_construire_rrule_borne_a_20_ans() -> None:
     regles = moteur.construire_rrule("FREQ=DAILY", date(2026, 11, 30))
     assert regles[-1] == datetime(2046, 11, 30)
     assert moteur.horizon(date(2026, 11, 30)) == date(2046, 11, 30)
+
+
+@pytest.mark.parametrize(
+    "regle",
+    [
+        "FREQ=DAILY;INTERVAL=3",
+        "FREQ=WEEKLY;INTERVAL=3",
+        "FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TH",
+        "FREQ=MONTHLY;INTERVAL=5",
+        "FREQ=MONTHLY;INTERVAL=2;BYMONTHDAY=31",
+        "FREQ=MONTHLY;BYMONTHDAY=-1",
+    ],
+)
+def test_construire_rrule_depuis_garde_la_phase(regle: str) -> None:
+    """Relecture P3-a : le dtstart recalé donne exactement les mêmes dates."""
+    debut = date(2019, 1, 31)
+    complete = moteur.construire_rrule(regle, debut, date(2040, 1, 1))
+    for vers in (
+        date(2019, 1, 1),
+        date(2019, 3, 1),
+        date(2026, 11, 30),
+        date(2027, 2, 28),
+    ):
+        recalee = moteur.construire_rrule(regle, debut, date(2040, 1, 1), depuis=vers)
+        depuis = datetime.combine(vers, time(0))
+        attendu = [d for d in complete.xafter(depuis, count=8, inc=True)]
+        assert list(recalee.xafter(depuis, count=8, inc=True)) == attendu
+        assert recalee._dtstart.date() <= vers or recalee._dtstart.date() == debut
+
+
+def test_recaler_debut() -> None:
+    """Un nombre entier de périodes, jamais après la date visée."""
+    assert moteur.recaler_debut(
+        "FREQ=DAILY;INTERVAL=3", date(2026, 1, 1), date(2026, 1, 8)
+    ) == date(2026, 1, 7)
+    assert moteur.recaler_debut(
+        "FREQ=WEEKLY;INTERVAL=2", date(2026, 11, 23), date(2026, 12, 2)
+    ) == date(2026, 11, 23)
+    assert moteur.recaler_debut(
+        "FREQ=WEEKLY;INTERVAL=2", date(2026, 11, 23), date(2026, 12, 9)
+    ) == date(2026, 12, 7)
+    assert moteur.recaler_debut(
+        "FREQ=MONTHLY;INTERVAL=5", date(2026, 1, 31), date(2026, 12, 2)
+    ) == date(2026, 11, 1)
+    assert moteur.recaler_debut(
+        "FREQ=MONTHLY", date(2026, 11, 30), date(2026, 11, 2)
+    ) == date(2026, 11, 30)
+
+
+@pytest.mark.parametrize(
+    "regle", ["FREQ=DAILY", "FREQ=WEEKLY;BYDAY=MO,TH", "FREQ=MONTHLY;BYMONTHDAY=-1"]
+)
+def test_debut_tres_ancien_reste_rapide(regle: str) -> None:
+    """Relecture P3-a : un début en l'an 1 ne fait pas parcourir 2 000 ans.
+
+    Avant, ``after`` énumérait chaque date depuis ``dtstart`` (7 s par appel
+    pour FREQ=DAILY). Une règle déjà stockée avec un tel début reste
+    rapide : on compte les dates produites par dateutil.
+    """
+    ancienne = _regle(regle, debut="0001-01-01")
+    produites = 0
+    origine = moteur.rrule._iter
+
+    def compter(self: Any) -> Any:
+        nonlocal produites
+        for instant in origine(self):
+            produites += 1
+            yield instant
+
+    debut = time_module.perf_counter()
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(moteur.rrule, "_iter", compter)
+        premiere = moteur.premiere_date(ancienne, LUNDI_10H)
+        suivante = moteur.date_suivante(
+            ancienne,
+            ancre=date(2026, 11, 30),
+            base_apres_fin=date(2026, 11, 30),
+            maintenant=LUNDI_10H,
+        )
+        apercu = moteur.apercu(
+            ancienne,
+            actifs={"enfant_1", "enfant_2"},
+            ancre_date=date(2026, 11, 30),
+            ancre_membre="enfant_1",
+            prochain_numero=2,
+            maintenant=LUNDI_10H,
+            inclure_premiere=False,
+            nombre=5,
+        )
+    assert time_module.perf_counter() - debut < 1
+    assert produites < 200
+    assert premiere is not None and premiere >= date(2026, 11, 30)
+    assert suivante is not None and suivante > date(2026, 11, 30)
+    assert len(apercu) == 5
+
+
+def test_debut_ancien_dates_justes() -> None:
+    """Une règle de 2001 donne les mêmes dates qu'une règle en phase de 2026."""
+    ancienne = _regle("FREQ=WEEKLY;INTERVAL=2;BYDAY=MO", debut="2001-01-08")
+    recente = _regle("FREQ=WEEKLY;INTERVAL=2;BYDAY=MO", debut="2026-11-23")
+    # Le 8/1/2001 et le 23/11/2026 sont des lundis séparés d'un nombre pair
+    # de semaines : même phase.
+    assert (date(2026, 11, 23) - date(2001, 1, 8)).days % 14 == 0
+    assert (
+        _suite(ancienne, 4)
+        == _suite(recente, 4)
+        == [
+            date(2026, 12, 7),
+            date(2026, 12, 21),
+            date(2027, 1, 4),
+            date(2027, 1, 18),
+        ]
+    )
+
+
+def test_bornes_saisie() -> None:
+    """D'un an avant à 5 ans après ; le 29 février recule au 28."""
+    assert moteur.bornes_saisie(date(2026, 11, 30)) == (
+        date(2025, 11, 30),
+        date(2031, 11, 30),
+    )
+    assert moteur.bornes_saisie(date(2028, 2, 29)) == (
+        date(2027, 2, 28),
+        date(2033, 2, 28),
+    )
 
 
 @pytest.mark.parametrize(

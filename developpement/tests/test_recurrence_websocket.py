@@ -190,6 +190,54 @@ async def test_creer_invalide(
 
 
 @pytest.mark.parametrize(
+    ("changement", "champ"),
+    [
+        ({"debut": "0001-01-01"}, "debut"),
+        ({"debut": "9990-01-01"}, "debut"),
+        ({"fin": {"type": "le", "date": "9999-12-31"}}, "fin.date"),
+    ],
+)
+async def test_dates_hors_bornes(
+    kanban_poubelles: Kanban, changement: dict[str, Any], champ: str
+) -> None:
+    """Relecture P3-a : creer, modifier et apercu refusent une date hors bornes.
+
+    Erreur de validation lisible (``invalid_format``, champ fautif), jamais
+    ``unknown_error`` (an 9979 et plus) ni un calcul de plusieurs secondes
+    (an 1).
+    """
+    parent = await kanban_poubelles.client("parent_admin")
+    avant = kanban_poubelles.manager._serialiser()
+    message = "entre le 30/11/2025 et le 30/11/2031"
+    for commande, champs in (
+        ("recurrence/creer", {**CREATION, **changement}),
+        (
+            "recurrence/modifier",
+            {**kanban_poubelles.regle_cible("poubelles"), **changement},
+        ),
+        ("recurrence/apercu", {**changement, **_sans_modele(CREATION)}),
+        (
+            "recurrence/apercu",
+            {
+                "recurrence_id": _regle(kanban_poubelles),
+                **_sans_modele(CREATION),
+                **changement,
+            },
+        ),
+    ):
+        erreur = await parent.erreur(commande, **champs)
+        assert erreur["code"] == "invalid_format", commande
+        assert erreur["champs"] == [champ], commande
+        assert message in erreur["message"], commande
+    assert kanban_poubelles.manager._serialiser() == avant
+
+
+def _sans_modele(champs: dict[str, Any]) -> dict[str, Any]:
+    """Brouillon d'aperçu : les réglages, sans le modèle."""
+    return {cle: valeur for cle, valeur in champs.items() if cle != "modele"}
+
+
+@pytest.mark.parametrize(
     ("changement", "chemin"),
     [
         ({"qui": {"mode": "tour_de_role", "membres": [], "x": 1}}, "qui.x"),
@@ -234,12 +282,13 @@ async def test_modifier(kanban_poubelles: Kanban) -> None:
     resultat = await parent.ok(
         "recurrence/modifier",
         **kanban_poubelles.regle_cible("poubelles"),
+        regle="FREQ=WEEKLY;BYDAY=FR",
         modele={"titre": "Sortir le bac", "projet": "quotidien", "heure": "19:00"},
         recalculer_carte_ouverte=True,
     )
     ticket = resultat["ticket"]
     assert ticket["id"] == kanban_poubelles.tickets["carte_1"]
-    assert ticket["echeance"] == {"date": "2026-12-02", "heure": "19:00"}
+    assert ticket["echeance"] == {"date": "2026-12-04", "heure": "19:00"}
     # Le titre de la carte ne change pas : seul ticket/modifier le change.
     assert ticket["titre"] == "Sortir les poubelles"
 

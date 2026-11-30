@@ -26,7 +26,7 @@ import asyncio
 from collections.abc import Callable, Iterable, Mapping
 import contextlib
 import dataclasses
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 import logging
 from typing import Any, Protocol
 import uuid
@@ -185,6 +185,15 @@ def _meme_valeur(cle: str, ancienne: Any, nouvelle: Any) -> bool:
             == ancienne
         )
     return bool(nouvelle == ancienne)
+
+
+def _rythme_change(actuelle: RegleRecurrence, changements: Mapping[str, Any]) -> bool:
+    """La RRULE ou la base change vraiment (valeur canonique, pas la seule clé)."""
+    ancienne = actuelle.as_dict()
+    return any(
+        cle in changements and not _meme_valeur(cle, ancienne[cle], changements[cle])
+        for cle in ("regle", "base")
+    )
 
 
 class KanbanManager:
@@ -1883,6 +1892,40 @@ class KanbanManager:
         )
         return changements
 
+    @staticmethod
+    def _verifier_dates_saisies(
+        regle: RegleRecurrence,
+        aujourd_hui: date,
+        *,
+        debut_saisi: bool,
+        actuelle: RegleRecurrence | None = None,
+    ) -> None:
+        """Début et date de fin saisis : d'un an avant aujourd'hui à 5 ans après.
+
+        Seules les dates **saisies** sont contrôlées : un début saisi
+        (``debut_saisi``) différent de celui de la règle ``actuelle``, une
+        date de fin nouvelle. Un début recalé par le gestionnaire, ou la date
+        d'une règle ancienne renvoyée telle quelle, reste permis. Lève
+        ``ErreurValidation`` (champ ``debut`` ou ``fin.date``).
+        """
+        mini, maxi = moteur.bornes_saisie(aujourd_hui)
+        bornes = f"entre le {mini:%d/%m/%Y} et le {maxi:%d/%m/%Y}"
+        if (
+            debut_saisi
+            and (actuelle is None or regle.debut != actuelle.debut)
+            and not mini <= regle.debut <= maxi
+        ):
+            raise ErreurValidation(f"debut : choisissez un début {bornes}", "debut")
+        fin = regle.fin.date if regle.fin.type == TypeFin.LE else None
+        if (
+            fin is not None
+            and (actuelle is None or fin != actuelle.fin.date)
+            and not mini <= fin <= maxi
+        ):
+            raise ErreurValidation(
+                f"fin.date : choisissez une fin {bornes}", "fin.date"
+            )
+
     def _verifier_recurrence(
         self, regle: RegleRecurrence, actuelle: RegleRecurrence | None = None
     ) -> RegleRecurrence:
@@ -1986,6 +2029,7 @@ class KanbanManager:
                 "version": 1,
             }
         )
+        self._verifier_dates_saisies(recurrence, local.date(), debut_saisi=True)
         recurrence = self._verifier_recurrence(recurrence)
         if cree_par is not None and cree_par not in self._membres:
             raise ErreurValidation(f"cree_par : membre inconnu {cree_par}", "cree_par")
@@ -2067,14 +2111,12 @@ class KanbanManager:
         actuelle: RegleRecurrence,
         changements: Mapping[str, Any],
         local: datetime,
-        *,
-        recalculer: bool = False,
     ) -> RegleRecurrence:
         """Règle après ``changements`` (non validée), ancres recalées (3.7.1).
 
-        - phase : si ``regle`` ou ``base`` change sans ``debut``, ``debut``
-          devient la date prévue de la carte ouverte ; avec ``recalculer``,
-          aujourd'hui (la carte ouverte suit la nouvelle règle) ;
+        - phase : si ``regle`` ou ``base`` change vraiment sans ``debut``,
+          ``debut`` devient la date prévue de la carte ouverte (le recalcul
+          de la carte ouverte la déplace ensuite, ``_recaler_carte_ouverte``) ;
         - rotation : si ``qui`` change, l'ancre est recalée
           (``recaler_rotation``) ;
         - ``qui``, ``fin`` et ``modele`` sont remplacés en entier.
@@ -2089,11 +2131,9 @@ class KanbanManager:
         if donnees.get("fin") is None:
             donnees["fin"] = {"type": TypeFin.JAMAIS}
         if "debut" not in changements or changements["debut"] is None:
-            if recalculer:
-                donnees["debut"] = local.date()
-            elif "regle" in changements or "base" in changements:
+            if _rythme_change(actuelle, changements):
                 donnees["debut"] = ancre_date
-            elif donnees.get("debut") is None:
+            else:
                 donnees["debut"] = actuelle.debut
         regle = RegleRecurrence.from_dict(donnees)
         if "qui" in changements:
@@ -2109,22 +2149,64 @@ class KanbanManager:
             regle = dataclasses.replace(regle, derniere_date=ancre_date)
         return regle
 
+    def _date_carte_precedente(self, regle: RegleRecurrence) -> date | None:
+        """Échéance de la carte qui précède la carte ouverte, si elle existe encore."""
+        numero = regle.derniere_occurrence - 1
+        precedente = next(
+            (
+                t
+                for t in self._tickets.values()
+                if t.recurrence_id == regle.id and t.occurrence == numero
+            ),
+            None,
+        )
+        if precedente is None or precedente.echeance is None:
+            return None
+        return precedente.echeance.date
+
     def _recaler_carte_ouverte(
-        self, regle: RegleRecurrence, carte: Ticket, local: datetime
+        self,
+        regle: RegleRecurrence,
+        carte: Ticket,
+        local: datetime,
+        *,
+        rythme: bool,
+        heure_changee: bool,
+        debut_saisi: bool,
     ) -> tuple[RegleRecurrence, Ticket | None]:
         """Carte ouverte recalée sur la nouvelle règle (``recalculer``, 3.7.1).
 
-        Sa date devient la première date non passée de la règle (en partant
-        d'aujourd'hui), son heure celle du modèle. Ses assignés et son groupe
-        ne sont recalculés que si elle est en À faire et que personne ne l'a
-        prise : une carte commencée garde ses assignés.
+        - ``rythme`` (la RRULE ou la base a changé) : sa date devient la
+          première date non passée de la nouvelle règle, en partant du plus
+          tard d'aujourd'hui et du lendemain de la carte précédente (une
+          occurrence déjà faite en avance n'est pas reprise) ; son heure
+          devient celle du modèle. ``derniere_date`` et ``debut`` prennent
+          la nouvelle date (un ``debut`` saisi reste) ;
+        - sinon (« qui » seul, par exemple), ni sa date ni ``debut`` ne
+          changent : la phase de la règle est gardée. Seule son heure suit
+          celle du modèle, si elle a changé (``heure_changee``).
+
+        Ses assignés et son groupe ne sont recalculés que si elle est en À
+        faire et que personne ne l'a prise : une carte commencée garde ses
+        assignés. La carte renvoyée est None si rien ne change.
         """
-        jour = moteur.premiere_date(regle, local)
-        if jour is None:
-            return regle, None
-        champs: dict[str, Any] = {
-            "echeance": Echeance(date=jour, heure=regle.modele.heure)
-        }
+        champs: dict[str, Any] = {}
+        jour: date | None = None
+        if rythme:
+            depart = local.date()
+            precedente = self._date_carte_precedente(regle)
+            if precedente is not None:
+                depart = max(depart, precedente + timedelta(days=1))
+            if debut_saisi:
+                depart = max(depart, regle.debut)
+            jour = moteur.premiere_date(dataclasses.replace(regle, debut=depart), local)
+            if jour is None:
+                return regle, None
+            champs["echeance"] = Echeance(date=jour, heure=regle.modele.heure)
+        elif heure_changee and carte.echeance is not None:
+            champs["echeance"] = Echeance(
+                date=carte.echeance.date, heure=regle.modele.heure
+            )
         membre = regle.dernier_membre
         if carte.statut == Statut.A_FAIRE and carte.pris_par is None:
             actifs = self._actifs()
@@ -2139,20 +2221,20 @@ class KanbanManager:
             else:
                 champs["assignes"] = ()
                 champs["groupe"] = regle.modele.groupe
+        regle = dataclasses.replace(regle, dernier_membre=membre)
+        if jour is not None:
+            regle = dataclasses.replace(regle, derniere_date=jour)
+            if not debut_saisi and (
+                regle.fin.type != TypeFin.LE
+                or (regle.fin.date is not None and regle.fin.date >= jour)
+            ):
+                regle = dataclasses.replace(regle, debut=jour)
+        if all(getattr(carte, cle) == valeur for cle, valeur in champs.items()):
+            return regle, None
         nouvelle_carte = self._remplacer_ticket(carte, **champs)
         self._verifier_ticket(nouvelle_carte)
         self._verifier_references_actives(nouvelle_carte, carte)
-        debut = regle.debut
-        if regle.fin.type != TypeFin.LE or (
-            regle.fin.date is not None and regle.fin.date >= jour
-        ):
-            debut = jour
-        return (
-            dataclasses.replace(
-                regle, debut=debut, derniere_date=jour, dernier_membre=membre
-            ),
-            nouvelle_carte,
-        )
+        return regle, nouvelle_carte
 
     def _verifier_reprise(self, regle: RegleRecurrence, local: datetime) -> None:
         """Reprise sans carte ouverte : la carte suivante doit exister (3.7.2)."""
@@ -2212,8 +2294,10 @@ class KanbanManager:
         if version_attendue is not None and version_attendue != actuelle.version:
             raise ConflitVersion(actuelle.version, version_attendue)
         local = self._maintenant_local()
-        regle = self._regle_modifiee(
-            actuelle, changements, local, recalculer=recalculer_carte_ouverte
+        regle = self._regle_modifiee(actuelle, changements, local)
+        debut_saisi = changements.get("debut") is not None
+        self._verifier_dates_saisies(
+            regle, local.date(), debut_saisi=debut_saisi, actuelle=actuelle
         )
         reprise = regle.active and not actuelle.active
         if reprise:
@@ -2225,7 +2309,14 @@ class KanbanManager:
         lot: list[Changement] = []
         carte = self.carte_ouverte(actuelle)
         if recalculer_carte_ouverte and regle.active and carte is not None:
-            regle, nouvelle_carte = self._recaler_carte_ouverte(regle, carte, local)
+            regle, nouvelle_carte = self._recaler_carte_ouverte(
+                regle,
+                carte,
+                local,
+                rythme=_rythme_change(actuelle, changements),
+                heure_changee=regle.modele.heure != actuelle.modele.heure,
+                debut_saisi=debut_saisi,
+            )
             if nouvelle_carte is not None:
                 self._tickets[carte.id] = nouvelle_carte
                 lot.append(
@@ -2373,6 +2464,12 @@ class KanbanManager:
                     if _meme_valeur(cle, ancienne[cle], changements[cle]):
                         del changements[cle]
                 regle = self._regle_modifiee(actuelle, changements, local)
+                self._verifier_dates_saisies(
+                    regle,
+                    local.date(),
+                    debut_saisi=brouillon.get("debut") is not None,
+                    actuelle=actuelle,
+                )
             else:
                 regle = RegleRecurrence.from_dict(
                     {
@@ -2384,6 +2481,7 @@ class KanbanManager:
                         "fin": changements["fin"] or {"type": TypeFin.JAMAIS},
                     }
                 )
+                self._verifier_dates_saisies(regle, local.date(), debut_saisi=True)
             regle.valider()
             regle = dataclasses.replace(
                 regle, regle=valider_rrule(regle.regle, regle.base)

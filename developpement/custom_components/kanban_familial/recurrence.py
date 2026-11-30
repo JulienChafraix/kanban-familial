@@ -23,7 +23,14 @@ from datetime import date, datetime, time, timedelta
 from dateutil.relativedelta import relativedelta
 from dateutil.rrule import DAILY, FR, MO, MONTHLY, SA, SU, TH, TU, WE, WEEKLY, rrule
 
-from .const import HORIZON_RECURRENCE_ANS, BaseRecurrence, ModeQui, TypeFin
+from .const import (
+    HORIZON_RECURRENCE_ANS,
+    RECURRENCE_SAISIE_FUTUR_ANS,
+    RECURRENCE_SAISIE_PASSE_ANS,
+    BaseRecurrence,
+    ModeQui,
+    TypeFin,
+)
 from .models import RegleRecurrence
 
 _FREQUENCES = {"DAILY": DAILY, "WEEKLY": WEEKLY, "MONTHLY": MONTHLY}
@@ -81,26 +88,82 @@ def horizon(depart: date) -> date:
     return depart + relativedelta(years=HORIZON_RECURRENCE_ANS)
 
 
-def construire_rrule(regle: str, debut: date, jusqu_a: date | None = None) -> rrule:
+def bornes_saisie(aujourd_hui: date) -> tuple[date, date]:
+    """Dates de début et de fin acceptées à la saisie : un an avant, 5 ans après.
+
+    Une date hors de ces bornes est une faute de frappe (« 0001 », « 9999 ») ;
+    plus loin que l'an 9979, l'horizon de 20 ans dépasserait l'an 9999.
+    """
+    return (
+        aujourd_hui - relativedelta(years=RECURRENCE_SAISIE_PASSE_ANS),
+        aujourd_hui + relativedelta(years=RECURRENCE_SAISIE_FUTUR_ANS),
+    )
+
+
+def recaler_debut(regle: str, debut: date, vers: date) -> date:
+    """Début équivalent à ``debut``, au plus tard ``vers``, de même phase.
+
+    dateutil parcourt la RRULE depuis son ``dtstart`` : partir d'un début
+    ancien ferait énumérer toutes les dates passées. On avance donc le début
+    d'un nombre entier de périodes : N jours (``DAILY``), 7 × N jours
+    (``WEEKLY`` : même jour de la semaine, même semaine du cycle) ou N mois
+    (``MONTHLY`` : le 1er du mois, le jour du mois étant fixé à part par
+    ``construire_rrule``). Les dates de la règle à partir de ``vers`` ne
+    changent pas.
+    """
+    if vers <= debut:
+        return debut
+    parties = lire_rrule(regle)
+    nombre = int(parties.get("INTERVAL", "1"))
+    match parties["FREQ"]:
+        case "DAILY" | "WEEKLY":
+            pas = timedelta(days=nombre if parties["FREQ"] == "DAILY" else 7 * nombre)
+            return debut + ((vers - debut) // pas) * pas
+        case _:
+            mois = (vers.year - debut.year) * 12 + vers.month - debut.month
+            periodes = mois // nombre
+            if periodes == 0:
+                return debut
+            return debut.replace(day=1) + relativedelta(months=periodes * nombre)
+
+
+def construire_rrule(
+    regle: str,
+    debut: date,
+    jusqu_a: date | None = None,
+    *,
+    depuis: date | None = None,
+) -> rrule:
     """``dateutil.rrule`` d'une RRULE canonique, à partir de ``debut``.
 
     ``wkst=MO`` est explicite : le défaut de dateutil est
     ``calendar.firstweekday()``. Les dates invalides (le 31 d'un mois de 30
     jours) sont ignorées, comme le veut la RFC 5545. ``jusqu_a`` borne le
-    calcul (par défaut ``debut`` plus 20 ans).
+    calcul (par défaut le départ du parcours plus 20 ans).
+
+    ``depuis`` : seules les dates à partir de ce jour seront lues. Le
+    ``dtstart`` est alors recalé juste avant (``recaler_debut``), pour ne
+    pas parcourir les années passées. Le jour de la semaine (``WEEKLY``) ou
+    du mois (``MONTHLY``) que dateutil déduirait du ``dtstart`` est donné
+    explicitement : il reste celui de ``debut``.
     """
     parties = lire_rrule(regle)
     options: dict[str, object] = {}
     if "BYDAY" in parties:
         options["byweekday"] = [_JOURS[j] for j in parties["BYDAY"].split(",")]
+    elif parties["FREQ"] == "WEEKLY":
+        options["byweekday"] = [debut.weekday()]
     if "BYMONTHDAY" in parties:
         options["bymonthday"] = [int(j) for j in parties["BYMONTHDAY"].split(",")]
+    elif parties["FREQ"] == "MONTHLY":
+        options["bymonthday"] = [debut.day]
+    depart = debut if depuis is None else recaler_debut(regle, debut, depuis)
     return rrule(
         _FREQUENCES[parties["FREQ"]],
-        dtstart=datetime.combine(debut, _MINUIT),
+        dtstart=datetime.combine(depart, _MINUIT),
         interval=int(parties.get("INTERVAL", "1")),
         wkst=MO,
-        until=datetime.combine(jusqu_a or horizon(debut), _MINUIT),
+        until=datetime.combine(jusqu_a or horizon(depart), _MINUIT),
         **options,  # type: ignore[arg-type]
     )
 
@@ -142,9 +205,13 @@ def ajouter_periode(jour: date, regle: str) -> date:
 def _premiere_rrule_non_passee(
     regle: RegleRecurrence, apres: date, inclus: bool, maintenant: datetime
 ) -> date | None:
-    """Première date de la RRULE à partir de ``apres`` qui n'est pas passée."""
+    """Première date de la RRULE à partir de ``apres`` qui n'est pas passée.
+
+    La RRULE est parcourue à partir de ``apres`` (``dtstart`` recalé) : le
+    coût ne dépend pas de l'ancienneté de ``debut``.
+    """
     regles = construire_rrule(
-        regle.regle, regle.debut, horizon(max(apres, regle.debut))
+        regle.regle, regle.debut, horizon(max(apres, regle.debut)), depuis=apres
     )
     heure = regle.modele.heure
     instant = regles.after(datetime.combine(apres, _MINUIT), inc=inclus)
@@ -181,9 +248,10 @@ def date_suivante(
     """Date de la carte suivante.
 
     - ``dates_fixes`` : la première date de la RRULE **strictement après**
-      ``ancre`` (la date prévue de la carte précédente) et non passée. Le
-      calcul part de ``max(ancre, aujourd'hui - 1 jour)`` : on ne parcourt pas
-      des années de dates passées ;
+      ``ancre`` (la date prévue de la carte précédente) et non passée. La
+      recherche part de ``max(ancre, aujourd'hui - 1 jour)``, et la RRULE
+      n'est parcourue qu'à partir de là (``dtstart`` recalé, même phase) :
+      une ancre ou un début anciens ne font pas énumérer les dates passées ;
     - ``apres_fin`` : ``base_apres_fin`` (date locale du passage en Fait, ou
       aujourd'hui) plus la période ; jamais dans le passé.
     """

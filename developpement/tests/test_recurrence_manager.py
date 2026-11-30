@@ -655,6 +655,204 @@ async def test_recalculer_garde_les_assignes_d_une_carte_commencee(
     assert _echeance(recalee)[0] == date(2026, 12, 2)
 
 
+async def test_recalculer_qui_seul_garde_la_date_d_une_carte_finie_en_avance(
+    gestion: KanbanManager, paris: FrozenDateTimeFactory
+) -> None:
+    """Relecture P3-a : « qui » seul ne ramène pas la carte sur une date déjà faite.
+
+    Lundi et jeudi ; la carte du lundi 30/11 est finie en avance le dimanche
+    29/11 (la suivante est celle du jeudi 3/12). Le même dimanche, un parent
+    change « qui » en cochant « Recalculer aussi la carte ouverte » : la
+    carte reste au jeudi, et le début de la règle ne bouge pas.
+    """
+    paris.move_to("2026-11-29T10:00:00+01:00")
+    regle = await creer_regle(gestion)
+    await _faire(gestion, cartes(gestion, regle.id)[0].id)
+    ouverte = cartes(gestion, regle.id)[1]
+    assert _echeance(ouverte) == (date(2026, 12, 3), time(20, 0))
+    regle = await gestion.async_modifier_recurrence(
+        regle.id,
+        qui={"mode": "ensemble", "membres": ["enfant_1", "enfant_2"]},
+        recalculer_carte_ouverte=True,
+    )
+    recalee = gestion.ticket(ouverte.id)
+    assert _echeance(recalee) == (date(2026, 12, 3), time(20, 0))
+    assert recalee.assignes == ("enfant_1", "enfant_2")
+    assert (regle.debut, regle.derniere_date) == (
+        date(2026, 11, 30),
+        date(2026, 12, 3),
+    )
+
+
+async def test_recalculer_rythme_ne_reprend_pas_une_date_deja_faite(
+    gestion: KanbanManager, paris: FrozenDateTimeFactory
+) -> None:
+    """Relecture P3-a : le recalcul part du lendemain de la carte précédente.
+
+    Même dimanche que ci-dessus, mais la règle passe à « lundi et
+    mercredi » : la carte ouverte va au mercredi 2/12, pas au lundi 30/11
+    (déjà fait en avance).
+    """
+    paris.move_to("2026-11-29T10:00:00+01:00")
+    regle = await creer_regle(gestion)
+    await _faire(gestion, cartes(gestion, regle.id)[0].id)
+    ouverte = cartes(gestion, regle.id)[1]
+    regle = await gestion.async_modifier_recurrence(
+        regle.id, regle="FREQ=WEEKLY;BYDAY=MO,WE", recalculer_carte_ouverte=True
+    )
+    assert _echeance(gestion.ticket(ouverte.id)) == (date(2026, 12, 2), time(20, 0))
+    assert (regle.debut, regle.derniere_date) == (date(2026, 12, 2), date(2026, 12, 2))
+
+
+async def test_recalculer_qui_seul_garde_la_phase(
+    gestion: KanbanManager, paris: FrozenDateTimeFactory
+) -> None:
+    """Relecture P3-a : toutes les 2 semaines, « qui » changé un mercredi.
+
+    Début le lundi 23/11, carte ouverte le 7/12. Le mercredi 2/12, seul
+    « qui » change, avec le recalcul : la carte reste au 7/12, le début au
+    23/11, et la suivante tombe le 21/12.
+    """
+    paris.move_to("2026-11-23T10:00:00+01:00")
+    regle = await creer_regle(
+        gestion, regle="FREQ=WEEKLY;INTERVAL=2;BYDAY=MO", debut="2026-11-23"
+    )
+    await _faire(gestion, cartes(gestion, regle.id)[0].id)
+    ouverte = cartes(gestion, regle.id)[1]
+    assert _echeance(ouverte)[0] == date(2026, 12, 7)
+    paris.move_to("2026-12-02T10:00:00+01:00")
+    regle = await gestion.async_modifier_recurrence(
+        regle.id,
+        qui={"mode": "tour_de_role", "membres": ["enfant_2", "parent_b"]},
+        recalculer_carte_ouverte=True,
+    )
+    recalee = gestion.ticket(ouverte.id)
+    assert _echeance(recalee)[0] == date(2026, 12, 7)
+    assert recalee.assignes == ("enfant_2",)
+    assert regle.debut == date(2026, 11, 23)
+    await _faire(gestion, ouverte.id)
+    suivante = cartes(gestion, regle.id)[2]
+    assert _echeance(suivante)[0] == date(2026, 12, 21)
+    assert suivante.assignes == ("parent_b",)
+
+
+async def test_recalculer_heure_seule(gestion: KanbanManager) -> None:
+    """Sans changement de rythme, seule l'heure du modèle suit ; la date reste."""
+    regle = await creer_regle(gestion, debut="2026-11-26")
+    (carte,) = cartes(gestion, regle.id)
+    regle = await gestion.async_modifier_recurrence(
+        regle.id,
+        modele={
+            "titre": "Sortir les poubelles",
+            "projet": "quotidien",
+            "heure": "19:00",
+        },
+        recalculer_carte_ouverte=True,
+    )
+    assert _echeance(gestion.ticket(carte.id)) == (date(2026, 11, 30), time(19, 0))
+    assert regle.debut == date(2026, 11, 26)
+
+
+async def test_recalculer_sur_regle_arretee_ne_change_pas_le_debut(
+    gestion: KanbanManager,
+) -> None:
+    """Relecture P3-a : sans recalcul effectif (règle arrêtée), le début reste."""
+    regle = await creer_regle(gestion, debut="2026-11-26")
+    (carte,) = cartes(gestion, regle.id)
+    await gestion.async_activer_recurrence(regle.id, False)
+    regle = await gestion.async_modifier_recurrence(
+        regle.id,
+        regle="FREQ=WEEKLY;BYDAY=TU",
+        recalculer_carte_ouverte=True,
+    )
+    # Le rythme change : la phase se cale sur la carte ouverte, pas sur
+    # aujourd'hui, et la carte ne bouge pas.
+    assert regle.debut == date(2026, 11, 30)
+    regle = await gestion.async_modifier_recurrence(
+        regle.id,
+        qui={"mode": "ensemble", "membres": ["enfant_1", "enfant_2"]},
+        recalculer_carte_ouverte=True,
+    )
+    assert regle.debut == date(2026, 11, 30)
+    assert gestion.ticket(carte.id) == carte
+
+
+async def test_recalculer_sur_regle_arretee_debut_ancien(
+    gestion: KanbanManager,
+) -> None:
+    """Relecture P3-a : « qui » seul sur une règle arrêtée, début du 26/11 gardé."""
+    regle = await creer_regle(gestion, debut="2026-11-26")
+    await gestion.async_activer_recurrence(regle.id, False)
+    regle = await gestion.async_modifier_recurrence(
+        regle.id,
+        qui={"mode": "ensemble", "membres": ["enfant_1", "enfant_2"]},
+        recalculer_carte_ouverte=True,
+    )
+    assert regle.debut == date(2026, 11, 26)
+
+
+async def test_meme_regle_renvoyee_ne_recale_pas_la_phase(
+    gestion: KanbanManager,
+) -> None:
+    """Une RRULE renvoyée à l'identique (autre écriture) ne change pas le début."""
+    regle = await creer_regle(gestion, debut="2026-11-26")
+    regle = await gestion.async_modifier_recurrence(
+        regle.id, regle="freq=weekly; byday=TH,MO"
+    )
+    assert regle.debut == date(2026, 11, 26)
+
+
+@pytest.mark.parametrize(
+    ("champs", "champ"),
+    [
+        ({"debut": "0001-01-01"}, "debut"),
+        ({"debut": "2025-11-29"}, "debut"),
+        ({"debut": "2031-12-01"}, "debut"),
+        ({"debut": "9990-01-01"}, "debut"),
+        ({"fin": {"type": "le", "date": "2031-12-01"}}, "fin.date"),
+        ({"fin": {"type": "le", "date": "9999-12-31"}}, "fin.date"),
+    ],
+)
+async def test_dates_saisies_bornees(
+    gestion: KanbanManager, champs: dict[str, Any], champ: str
+) -> None:
+    """Relecture P3-a : début et fin d'un an avant à 5 ans après.
+
+    À la création comme à la modification ; rien n'est écrit.
+    """
+    avant = gestion._serialiser()
+    with pytest.raises(ErreurValidation) as erreur:
+        await creer_regle(gestion, **champs)
+    assert erreur.value.champ == champ
+    assert "entre le 30/11/2025 et le 30/11/2031" in str(erreur.value)
+    assert gestion._serialiser() == avant
+    regle = await creer_regle(gestion)
+    avant = gestion._serialiser()
+    with pytest.raises(ErreurValidation) as erreur:
+        await gestion.async_modifier_recurrence(regle.id, **champs)
+    assert erreur.value.champ == champ
+    assert gestion._serialiser() == avant
+
+
+async def test_dates_saisies_bornes_incluses(gestion: KanbanManager) -> None:
+    """Les bornes elles-mêmes sont permises ; une règle ancienne reste modifiable."""
+    regle = await creer_regle(
+        gestion, debut="2025-11-30", fin={"type": "le", "date": "2031-11-30"}
+    )
+    assert (regle.debut, regle.fin.date) == (date(2025, 11, 30), date(2031, 11, 30))
+    # Une règle plus ancienne (fichier d'il y a des années) : son début et sa
+    # fin renvoyés tels quels restent permis.
+    ancienne = dataclasses.replace(regle, debut=date(2020, 1, 6))
+    gestion._recurrences[regle.id] = ancienne
+    regle = await gestion.async_modifier_recurrence(
+        regle.id,
+        debut="2020-01-06",
+        fin={"type": "le", "date": "2031-11-30"},
+        qui={"mode": "ensemble", "membres": ["enfant_1"]},
+    )
+    assert regle.debut == date(2020, 1, 6)
+
+
 async def test_version_de_regle_perimee(gestion: KanbanManager) -> None:
     """CA11 : une génération avance la version ; une modification périmée est refusée."""
     regle = await creer_regle(gestion)

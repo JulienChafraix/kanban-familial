@@ -171,6 +171,10 @@ RECURRENCE_FOIS_MAX: Final = 999
 APERCU_MAX: Final = 5
 APERCU_DEFAUT: Final = 3
 HORIZON_RECURRENCE_ANS: Final = 20
+# Début et date de fin d'une règle acceptés à la saisie (création,
+# modification, aperçu) : d'un an avant aujourd'hui à 5 ans après.
+RECURRENCE_SAISIE_PASSE_ANS: Final = 1
+RECURRENCE_SAISIE_FUTUR_ANS: Final = 5
 
 # Longueur maximale d'un picto, en points de code (suites ZWJ comprises).
 PICTO_LONGUEUR_MAX: Final = 32
