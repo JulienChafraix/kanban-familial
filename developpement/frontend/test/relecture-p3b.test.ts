@@ -80,6 +80,24 @@ describe("B1 : l'appui maintenu éteint, le relâchement ne rallume pas", () => 
     expect(racine.querySelector("kf-vue-enfants")).toBeNull();
   });
 
+  it("tour 2 : pointerup sans clic, puis plus tard un clic seul (lecteur d'écran) agit", async () => {
+    const { panneau, racine } = await eteintParAppuiMaintenu((b) => b.dispatchEvent(new Event("pointerdown")));
+    interrupteur(racine).dispatchEvent(new Event("pointerup"));
+    vi.advanceTimersByTime(1000);
+    interrupteur(racine).click();
+    await stabiliserFaux(panneau);
+    expect(localStorage.getItem(CLE_MODE_ENFANTS)).toBe("allume");
+  });
+
+  it("tour 2 : appui long au doigt annulé (pointercancel), puis un clic seul agit", async () => {
+    const { panneau, racine } = await eteintParAppuiMaintenu((b) => b.dispatchEvent(new Event("pointerdown")));
+    interrupteur(racine).dispatchEvent(new Event("pointercancel"));
+    vi.advanceTimersByTime(1000);
+    interrupteur(racine).click();
+    await stabiliserFaux(panneau);
+    expect(localStorage.getItem(CLE_MODE_ENFANTS)).toBe("allume");
+  });
+
   it("appui long au doigt : pas de menu contextuel sur l'interrupteur maintenu", async () => {
     const { racine } = await monterEnfants({ enfant: ENFANT_1 });
     const menu = new Event("contextmenu", { cancelable: true });

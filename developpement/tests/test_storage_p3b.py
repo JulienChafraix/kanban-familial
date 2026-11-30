@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+from datetime import UTC, datetime
 import logging
 from typing import Any
 
@@ -509,3 +510,46 @@ async def test_fichier_1_7_relu_par_0_7_0(
     relu: KanbanManager = entree.runtime_data
     assert {t.id for t in relu.tickets()} == set(ecrit["tickets"])
     assert relu.compte_etoiles("enfant_1").disponible == 0
+
+
+# ---------------------------------------------------------------------------
+# Relecture P3-b (tour 2) : journal hors de l'ordre chronologique
+# ---------------------------------------------------------------------------
+
+
+async def test_journal_desordonne_charge(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """M1 : un journal dont un mouvement précède de plus d'un jour le mouvement
+    écrit avant lui est chargé tel quel ; le total de la semaine le relit en
+    entier (un parcours à rebours s'arrêterait sur ce mouvement ancien)."""
+    donnees = _donnees_1_7()
+    donnees["mouvements_etoiles"].append(
+        _mouvement(
+            id="m4",
+            ticket_id="t_vieux",
+            titre="Arroser",
+            le="2026-11-10T09:00:00+00:00",
+        )
+    )
+    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 7)
+    with caplog.at_level(logging.INFO):
+        entree = await _setup(hass)
+    assert entree.state is ConfigEntryState.LOADED
+    manager: KanbanManager = entree.runtime_data
+    assert manager._ordre_journal.ordonne is False
+    assert "journal des étoiles hors de l'ordre chronologique" in caplog.text
+    # Mercredi 2/12/2026 : semaine du lundi 30/11 ; m1 et m2 comptent, la
+    # réservation (m3) et le gain du 10/11 (m4) non.
+    mercredi = datetime(2026, 12, 2, 12, tzinfo=UTC)
+    compte = manager.compte_etoiles("enfant_1", maintenant=mercredi)
+    assert compte.semaine == 2
+    assert (compte.disponible, compte.reserve) == (2, 1)
+    # Le journal n'est ni trié ni corrigé : il reprend le fichier.
+    assert manager._serialiser()["mouvements_etoiles"] == donnees["mouvements_etoiles"]
+    assert (
+        hass_storage[STORAGE_KEY]["data"]["mouvements_etoiles"]
+        == donnees["mouvements_etoiles"]
+    )

@@ -15,6 +15,13 @@ import { ElementLeger } from "./element-leger.ts";
 import { iconeAmpoule, iconeVisage } from "./icones-enfants.ts";
 import "./kf-avatar.ts";
 
+/**
+ * Après le relâchement d'un appui maintenu abouti, délai au bout duquel le
+ * clic natif n'est plus attendu (relecture P3-b, tour 2). Le clic d'un doigt
+ * peut arriver dans une tâche après `pointerup` : un délai nul ne suffit pas.
+ */
+const DELAI_CLIC_APRES_MAINTIEN_MS = 300;
+
 /** Texte de l'indicateur de connexion (vide quand tout va bien). */
 export function texteIndicateur(etat: EtatClient): string {
   switch (etat) {
@@ -100,9 +107,11 @@ export class KfEntete extends ElementLeger {
    * Un appui maintenu vient d'aboutir : le clic natif qui suit (souris au
    * relâchement, Espace au `keyup`) ne doit pas rallumer le mode. Consommé
    * par ce clic, remis à zéro au prochain `pointerdown` ou `keydown`
-   * (relecture P3-b, B1).
+   * (relecture P3-b, B1), et peu après le relâchement si aucun clic ne
+   * suit : un clic seul plus tard (lecteur d'écran) agit (tour 2).
    */
   private _ignorerClic = false;
+  private _minuterieClic: unknown = null;
   surCreer: () => void = () => undefined;
   surParametres: () => void = () => undefined;
   /** P3-b : bascule le mode enfants (l'appelant mémorise le choix). */
@@ -140,6 +149,8 @@ export class KfEntete extends ElementLeger {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this._arreterMaintien();
+    this._annulerOubliClic();
+    this._ignorerClic = false;
   }
 
   private _debutMaintien(): void {
@@ -157,6 +168,26 @@ export class KfEntete extends ElementLeger {
     if (this._minuterieMaintien !== null) this.horloge.clearTimeout(this._minuterieMaintien);
     this._minuterieMaintien = null;
     this._maintien = false;
+  }
+
+  private _annulerOubliClic(): void {
+    if (this._minuterieClic !== null) this.horloge.clearTimeout(this._minuterieClic);
+    this._minuterieClic = null;
+  }
+
+  /**
+   * Fin de l'appui (doigt ou souris relâchés, sortis ou annulés ; touche
+   * relâchée). Si l'appui maintenu a abouti, le clic natif qui le suit est
+   * encore ignoré pendant un court délai, puis le drapeau retombe.
+   */
+  private _relachement(): void {
+    this._arreterMaintien();
+    if (!this._ignorerClic) return;
+    this._annulerOubliClic();
+    this._minuterieClic = this.horloge.setTimeout(() => {
+      this._minuterieClic = null;
+      this._ignorerClic = false;
+    }, DELAI_CLIC_APRES_MAINTIEN_MS);
   }
 
   /**
@@ -191,9 +222,9 @@ export class KfEntete extends ElementLeger {
         this._ignorerClic = false;
         this._debutMaintien();
       }}
-      @pointerup=${() => this._arreterMaintien()}
-      @pointerleave=${() => this._arreterMaintien()}
-      @pointercancel=${() => this._arreterMaintien()}
+      @pointerup=${() => this._relachement()}
+      @pointerleave=${() => this._relachement()}
+      @pointercancel=${() => this._relachement()}
       @contextmenu=${(e: Event) => {
         if (maintenu || this._minuterieMaintien !== null) e.preventDefault();
       }}
@@ -210,7 +241,7 @@ export class KfEntete extends ElementLeger {
         }
       }}
       @keyup=${(e: KeyboardEvent) => {
-        if (touche(e)) this._arreterMaintien();
+        if (touche(e)) this._relachement();
       }}
     >
       <span class="glissiere" aria-hidden="true"><span></span></span>
