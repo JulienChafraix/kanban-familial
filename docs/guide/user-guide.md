@@ -56,7 +56,7 @@ Kanban familial is a task board for the whole family, inside Home Assistant.
 3. Paste the address `https://github.com/JulienChafraix/kanban-familial`. Choose the **Integration** type. Confirm with **Add**.
 4. Search for **Kanban familial** in HACS and open it.
 5. Select **Download**. Choose a version: HACS only offers published releases.
-6. Restart Home Assistant (Settings › System › ⋮ › **Restart Home Assistant**).
+6. Restart Home Assistant (Settings, ⋮ menu at the top right, **Restart Home Assistant**).
 
 ### Install by hand
 
@@ -124,7 +124,7 @@ Each project has its own Home Assistant list: `todo.kanban_<project>` (section 8
 
 ### 3.5 The shared screen (the wall tablet)
 
-1. Create a Home Assistant account for the tablet: Settings › People › **Add person**, with login allowed. This account must **not** be an administrator. Tick “Can only log in from the local network”: it is safer.
+1. Create a Home Assistant account for the tablet: Settings › People › **Add person**, with login allowed. This account must **not** be an administrator. Restrict its login to the local network: it is safer.
 2. In the Kanban settings, **Écrans partagés** (*Shared screens*) card: tick this account, then **Confirmer** (*Confirm*).
 
 ![The confirmation: “Declare this account a shared screen? It will have a child's permissions”](images/03-04-ecran-partage.webp)
