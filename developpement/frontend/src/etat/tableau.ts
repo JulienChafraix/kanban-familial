@@ -11,6 +11,7 @@ import type {
   Membre,
   Moi,
   Projet,
+  Recurrence,
   Reglages,
   Ticket,
 } from "../api/types.ts";
@@ -23,6 +24,8 @@ export interface EtatTableau {
   readonly groupes: ReadonlyMap<string, Groupe>;
   readonly projets: ReadonlyMap<string, Projet>;
   readonly tickets: ReadonlyMap<string, Ticket>;
+  /** P3-a : règles des tâches récurrentes (versionnées, comme les tickets). */
+  readonly recurrences: ReadonlyMap<string, Recurrence>;
   /** Tickets retirés : id -> version au retrait (Infinity si supprimé). */
   readonly pierresTombales: ReadonlyMap<string, number>;
 }
@@ -41,6 +44,7 @@ export function depuisInstantane(instantane: Instantane): EtatTableau {
     groupes: parId(instantane.groupes),
     projets: parId(instantane.projets),
     tickets: parId(instantane.tickets),
+    recurrences: parId(instantane.recurrences ?? []),
     pierresTombales: new Map(),
   };
 }
@@ -112,9 +116,28 @@ function appliquerUn(etat: EtatTableau, c: Changement): EtatTableau {
     }
     case "reglages":
       return c.objet ? { ...etat, reglages: c.objet as Reglages } : etat;
+    case "recurrence":
+      return appliquerRecurrence(etat, c);
     default:
       return etat;
   }
+}
+
+/**
+ * P3-a : une règle n'est remplacée que par une version plus récente (un
+ * événement en retard n'écrase pas une génération) ; supprimée, elle part.
+ */
+function appliquerRecurrence(etat: EtatTableau, c: Changement): EtatTableau {
+  const regle = c.objet as Recurrence | null;
+  const id = c.id ?? regle?.id;
+  if (!id) return etat;
+  if (c.action === "supprime" || !regle) {
+    if (!etat.recurrences.has(id)) return etat;
+    return { ...etat, recurrences: remplacerDans(etat.recurrences, id, null) };
+  }
+  const connue = etat.recurrences.get(id);
+  if (connue && connue.version >= regle.version) return etat;
+  return { ...etat, recurrences: remplacerDans(etat.recurrences, id, regle) };
 }
 
 /** Applique les changements d'un événement, dans l'ordre. */

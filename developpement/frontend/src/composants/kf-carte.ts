@@ -34,6 +34,11 @@ const ICONE_ALERTE = html`<svg width="12" height="12" viewBox="0 0 12 12" aria-h
   <path d="M6 5v2.2M6 8.6v.1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"></path>
 </svg>`;
 
+/** P3-a : picto « Ticket récurrent » (même tracé que la maquette). */
+const ICONE_RECURRENT = html`<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true">
+  <path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"></path>
+</svg>`;
+
 /** Nombre d'avatars affichés avant « +N ». */
 export const AVATARS_MAX = 3;
 
@@ -180,7 +185,20 @@ export class KfCarte extends ElementLeger {
     const prendre = this.prendre && peutPrendre(acteur, t, etat);
     const avatars = idee && t.assignes.length === 0 ? nothing : this._avatars();
     const echeance = this._echeance();
-    const pied = avatars === nothing && echeance === nothing ? null : html`${avatars} ${echeance}`;
+    // P3-a : picto de répétition, avant l'échéance ; pas de numéro (brief).
+    const recurrent = t.recurrence_id
+      ? html`<span
+          class="recurrent"
+          role="img"
+          aria-label=${textes.recurrence.ticketRecurrent}
+          title=${textes.recurrence.ticketRecurrent}
+          >${ICONE_RECURRENT}</span
+        >`
+      : nothing;
+    const pied =
+      avatars === nothing && echeance === nothing && recurrent === nothing
+        ? null
+        : html`${avatars} ${recurrent}${echeance}`;
     return html`<article
       class=${classes}
       tabindex="0"

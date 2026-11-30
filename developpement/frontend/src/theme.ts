@@ -1318,16 +1318,6 @@ export const styles = css`
   .ou-groupe {
     margin: 0 4px;
   }
-  .ligne-repeter {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-  .bouton.repeter[aria-disabled="true"] {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
   .tete-description {
     display: flex;
     align-items: center;
@@ -1937,5 +1927,318 @@ export const styles = css`
   }
   .cree-par-automatisation {
     font-style: italic;
+  }
+  /* P3-a : tâches récurrentes (section « Répéter », carte, aperçu, Paramètres) */
+  .repeter {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .segment-fiche.frequences button svg,
+  .titre-recurrent svg,
+  .arreter-repetition svg,
+  .reprendre-repetition svg {
+    flex: none;
+    vertical-align: -3px;
+    margin-right: 4px;
+  }
+  .section-repeter {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 14px;
+    border: 1px solid var(--kf-bordure);
+    border-radius: var(--kf-rayon);
+    background: color-mix(in srgb, var(--kf-primaire) 4%, var(--kf-surface));
+  }
+  .choix-bases {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .choix-base {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--kf-bordure);
+    border-radius: 10px;
+    background: var(--kf-surface);
+    text-align: left;
+  }
+  .choix-base[aria-checked="true"] {
+    border: 2px solid var(--kf-primaire);
+    padding: 7px 11px;
+  }
+  .ligne-intervalle {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+  }
+  .ligne-intervalle[aria-invalid="true"] {
+    outline: 2px solid var(--kf-erreur);
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+  .bouton-rond {
+    display: inline-grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--kf-bordure);
+    border-radius: 50%;
+    background: var(--kf-surface);
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .bouton-rond.petit {
+    width: 36px;
+    height: 36px;
+    font-size: 16px;
+  }
+  .valeur-intervalle {
+    min-width: 24px;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .champ.court {
+    width: auto;
+    max-width: 160px;
+  }
+  .jours-semaine {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .jours-semaine[aria-invalid="true"] {
+    outline: 2px solid var(--kf-erreur);
+    outline-offset: 2px;
+    border-radius: 99px;
+  }
+  .jour {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--kf-bordure);
+    border-radius: 50%;
+    background: var(--kf-surface);
+    color: var(--kf-texte-2);
+    font-weight: 700;
+  }
+  .jour[aria-pressed="true"] {
+    border-color: var(--kf-primaire);
+    background: var(--kf-primaire);
+    color: var(--kf-sur-primaire);
+  }
+  .rang-fiche.deux-egaux {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ordre {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .ordre-rotation {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .rang-rotation {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 99px;
+    background: var(--kf-surface);
+    border: 1px solid var(--kf-bordure);
+  }
+  .rang-rotation .qui {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 4px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .resume-repeter {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--kf-surface);
+    border: 1px solid var(--kf-bordure);
+  }
+  .resume-en-clair {
+    margin: 0;
+    font-weight: 700;
+  }
+  .prochaines {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    min-height: 32px;
+    transition: opacity 0.2s;
+  }
+  .prochaines.calcul {
+    opacity: 0.5;
+  }
+  .puce-date {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 2px 10px 2px 4px;
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--kf-primaire) 10%, var(--kf-surface));
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .ligne-regle {
+    margin: 0;
+  }
+  .case-recalcul {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    min-height: 44px;
+  }
+  .case-recalcul input {
+    width: 20px;
+    height: 20px;
+    margin-top: 2px;
+  }
+  .mention-partages {
+    margin: 0;
+  }
+  .colonne-fixee {
+    margin-top: -2px;
+  }
+  fieldset.cette-carte {
+    gap: 12px;
+    padding: 12px;
+    border: 1px dashed var(--kf-bordure);
+    border-radius: var(--kf-rayon);
+  }
+  fieldset.cette-carte > legend {
+    padding: 0 6px;
+  }
+  .repetition-terminee {
+    align-self: center;
+  }
+  .carte .recurrent {
+    display: inline-flex;
+    align-items: center;
+    color: var(--kf-texte-2);
+  }
+  .ligne-recurrence {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--kf-texte-2);
+  }
+  .liste-regles {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ligne-regle.ligne-param {
+    align-items: flex-start;
+  }
+  .picto-regle {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--kf-surface-2);
+    font-size: 20px;
+  }
+  .texte-regle {
+    flex: 1;
+    min-width: 180px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .badge-etat {
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--kf-surface-2);
+    color: var(--kf-texte-2);
+  }
+  .badge-etat.active {
+    background: color-mix(in srgb, var(--kf-succes) 16%, var(--kf-surface));
+    color: var(--kf-succes);
+  }
+  .boutons-regle {
+    display: flex;
+    gap: 6px;
+  }
+  /* Reprise d'une règle terminée : éditeur de la fin, sous la ligne. */
+  .reprise-fin {
+    flex: 1 1 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    border: 1px dashed var(--kf-bordure);
+    border-radius: var(--kf-rayon);
+  }
+  .reprise-fin .aide {
+    margin: 0;
+  }
+  .reprise-fin .boutons-regle {
+    flex-wrap: wrap;
+  }
+  .reprise-fin .segment-fiche.fins button {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .lien {
+    align-self: flex-start;
+    min-height: 32px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--kf-primaire);
+    font-weight: 600;
+    text-decoration: underline;
+  }
+  /* Téléphone : une colonne, sélecteurs à la ligne (2 × 2), 7 jours sur une ligne. */
+  dialog.plein-ecran .segment-fiche.frequences button,
+  dialog.plein-ecran .segment-fiche.modes-qui button,
+  dialog.plein-ecran .segment-fiche.fins button {
+    flex: 1 1 calc(50% - 4px);
+    justify-content: center;
+  }
+  dialog.plein-ecran .choix-bases,
+  dialog.plein-ecran .rang-fiche.deux-egaux {
+    grid-template-columns: 1fr;
+  }
+  dialog.plein-ecran .section-repeter {
+    padding: 12px 10px;
   }
 `;

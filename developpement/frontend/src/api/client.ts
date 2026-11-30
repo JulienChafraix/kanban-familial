@@ -7,6 +7,7 @@
  * avec un délai croissant quand l'intégration répond not_loaded.
  */
 import type {
+  ApercuRecurrence,
   Attente,
   Changement,
   Destinataire,
@@ -14,6 +15,7 @@ import type {
   Instantane,
   Moi,
   Nature,
+  ResultatRecurrence,
   ResultatTest,
   Statut,
   Ticket,
@@ -306,6 +308,54 @@ export class ClientKanban {
   async destinatairesNotifications(): Promise<Destinataire[]> {
     const r = await this.lecture<{ destinataires: Destinataire[] }>("notifications/destinataires");
     return r?.destinataires ?? [];
+  }
+
+  // ------------------------------------------------------------------
+  // P3-a : tâches récurrentes. La règle renvoyée n'est pas appliquée (les
+  // événements font foi) ; la carte renvoyée l'est, comme tout ticket.
+
+  private async _recurrence(
+    nom: string,
+    champs: Record<string, unknown>,
+  ): Promise<ResultatRecurrence> {
+    const r = await this.appel<ResultatRecurrence>(`recurrence/${nom}`, champs);
+    if (r?.ticket) this.observateur.surTicket(r.ticket);
+    return r;
+  }
+
+  /** Crée une règle et sa carte n° 1 (ou rattache un ticket : ticket_id, version). */
+  creerRecurrence(champs: Record<string, unknown>): Promise<ResultatRecurrence> {
+    return this._recurrence("creer", champs);
+  }
+
+  /** Modifie une règle (cartes suivantes) avec la version connue. */
+  modifierRecurrence(
+    id: string,
+    version: number,
+    champs: Record<string, unknown>,
+  ): Promise<ResultatRecurrence> {
+    return this._recurrence("modifier", { recurrence_id: id, version, ...champs });
+  }
+
+  /** Arrête (false) ou reprend (true) une règle. */
+  activerRecurrence(id: string, version: number, active: boolean): Promise<ResultatRecurrence> {
+    return this._recurrence("activer", { recurrence_id: id, version, active });
+  }
+
+  /** Supprime une règle ; ses cartes restent, sans la répétition. */
+  async supprimerRecurrence(id: string, version: number): Promise<void> {
+    await this.appel("recurrence/supprimer", { recurrence_id: id, version });
+  }
+
+  /**
+   * Prochaines cartes d'une règle ou d'un brouillon : une lecture, sans
+   * au_nom_de (son schéma ne l'accepte pas). Aucun état touché.
+   */
+  apercuRecurrence(champs: Record<string, unknown>): Promise<ApercuRecurrence> {
+    return this.connexion.sendMessagePromise<ApercuRecurrence>({
+      type: `${PREFIXE}/recurrence/apercu`,
+      ...champs,
+    });
   }
 
   /** P2-b : message de test aux téléphones d'un parent ; aucune donnée changée. */

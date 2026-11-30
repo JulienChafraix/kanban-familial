@@ -29,6 +29,8 @@ from urllib.parse import unquote
 
 from .const import (
     PICTO_LONGUEUR_MAX,
+    RECURRENCE_FOIS_MAX,
+    RECURRENCE_MEMBRES_MAX,
     REGLAGES_PAR_DEFAUT,
     BaseRecurrence,
     ModeQui,
@@ -955,7 +957,12 @@ class ModeleTicket:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RegleRecurrence:
-    """Règle d'une tâche récurrente. Aucune occurrence n'est générée en P1-a."""
+    """Règle d'une tâche récurrente (cartes générées par le lot P3-a).
+
+    ``active`` vaut faux pour une règle arrêtée **ou** terminée ; une règle
+    terminée a en plus ``terminee_le``. « Prochaine » n'est pas stockée : elle
+    dépend de l'instant présent (``recurrence.apercu``).
+    """
 
     id: str
     regle: str
@@ -964,11 +971,23 @@ class RegleRecurrence:
     qui: QuiRecurrence
     fin: FinRecurrence = field(default_factory=FinRecurrence)
     modele: ModeleTicket
+    # Numéro de la dernière carte générée (0 : aucune).
     derniere_occurrence: int = 0
     active: bool = True
     cree_par: str | None = None
     cree_le: datetime
     maj_le: datetime
+    # Lot P3-a. Version (concurrence), comme les tickets : + 1 à chaque
+    # changement, génération comprise. Gérée par le gestionnaire.
+    version: int = 1
+    # Date **prévue** de la dernière carte générée : l'ancre de dates_fixes
+    # (une échéance repoussée à la main ne décale pas la règle).
+    derniere_date: date | None = None
+    # Membre **prévu** de la dernière carte, pour le tour de rôle (un échange
+    # ponctuel ne décale pas la rotation).
+    dernier_membre: str | None = None
+    # La fin est atteinte : règle « terminée » (distincte d'« arrêtée »).
+    terminee_le: datetime | None = None
 
     @classmethod
     def from_dict(cls, d: Mapping[str, Any]) -> Self:
@@ -994,6 +1013,12 @@ class RegleRecurrence:
             cree_par=_identifiant_facultatif(d.get("cree_par"), "cree_par"),
             cree_le=_horodatage(d.get("cree_le"), "cree_le"),
             maj_le=_horodatage(d.get("maj_le"), "maj_le"),
+            version=_entier(d.get("version", 1), "version", minimum=1),
+            derniere_date=_date_facultative(d.get("derniere_date"), "derniere_date"),
+            dernier_membre=_identifiant_facultatif(
+                d.get("dernier_membre"), "dernier_membre"
+            ),
+            terminee_le=_horodatage_facultatif(d.get("terminee_le"), "terminee_le"),
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -1011,21 +1036,63 @@ class RegleRecurrence:
             "cree_par": self.cree_par,
             "cree_le": _iso(self.cree_le),
             "maj_le": _iso(self.maj_le),
+            "version": self.version,
+            "derniere_date": _iso(self.derniere_date),
+            "dernier_membre": self.dernier_membre,
+            "terminee_le": _iso(self.terminee_le),
         }
 
     def valider(self) -> None:
-        """Règles croisées : RRULE selon la base, rotation, fin."""
+        """Règles croisées : RRULE selon la base, qui, fin (lot P3-a, 3.2).
+
+        - ``tour_de_role`` et ``ensemble`` : de 1 à 20 membres, sans groupe
+          dans le modèle (un ticket qui a des assignés et un groupe passe
+          pour « pris ») ;
+        - ``premier`` : un groupe dans le modèle, aucun membre ;
+        - fin : une date au plus tôt au début, un nombre de 1 à 999.
+        """
         valider_rrule(self.regle, self.base)
-        if self.qui.mode == ModeQui.TOUR_DE_ROLE and not self.qui.membres:
+        if self.qui.mode in (ModeQui.TOUR_DE_ROLE, ModeQui.ENSEMBLE):
+            if not self.qui.membres:
+                raise ErreurValidation(
+                    "qui.membres : choisissez au moins un membre", "qui.membres"
+                )
+            if len(self.qui.membres) > RECURRENCE_MEMBRES_MAX:
+                raise ErreurValidation(
+                    f"qui.membres : {RECURRENCE_MEMBRES_MAX} membres au plus",
+                    "qui.membres",
+                )
+            if self.modele.groupe is not None:
+                raise ErreurValidation(
+                    "modele.groupe : un groupe ne va qu'avec « le premier qui la "
+                    "prend »",
+                    "modele.groupe",
+                )
+        elif self.qui.mode == ModeQui.PREMIER:
+            if self.modele.groupe is None:
+                raise ErreurValidation(
+                    "modele.groupe : choisissez le groupe qui pourra la prendre",
+                    "modele.groupe",
+                )
+            if self.qui.membres:
+                raise ErreurValidation(
+                    "qui.membres : « le premier qui la prend » vise un groupe, "
+                    "pas des membres",
+                    "qui.membres",
+                )
+        if self.fin.type == TypeFin.LE:
+            if self.fin.date is None:
+                raise ErreurValidation("fin.date : date de fin obligatoire", "fin.date")
+            if self.fin.date < self.debut:
+                raise ErreurValidation(
+                    "fin.date : la fin ne peut pas précéder le début", "fin.date"
+                )
+        if self.fin.type == TypeFin.APRES and (
+            self.fin.nombre is None or not 1 <= self.fin.nombre <= RECURRENCE_FOIS_MAX
+        ):
             raise ErreurValidation(
-                "qui.membres : le tour de rôle demande au moins un membre",
-                "qui.membres",
-            )
-        if self.fin.type == TypeFin.LE and self.fin.date is None:
-            raise ErreurValidation("fin.date : date de fin obligatoire", "fin.date")
-        if self.fin.type == TypeFin.APRES and self.fin.nombre is None:
-            raise ErreurValidation(
-                "fin.nombre : nombre de fois obligatoire (>= 1)", "fin.nombre"
+                f"fin.nombre : nombre de fois de 1 à {RECURRENCE_FOIS_MAX}",
+                "fin.nombre",
             )
 
 

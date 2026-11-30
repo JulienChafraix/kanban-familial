@@ -202,7 +202,7 @@ footer .inner{padding-block:40px 40px;color:var(--muted);font-size:13px;border-t
       <div><b>Constat</b><p>Aucune solution existante ne couvre à la fois les colonnes, les personnes, les projets et les vues filtrées.</p></div>
       <div><b>Décision</b><p>Une intégration Home Assistant maison, <code>kanban_familial</code>, avec son panneau et sa carte. Validée le 27/11/2026.</p></div>
       <div><b>Process</b><p>Idées, À faire, En cours, En attente (avec motif), Fait.</p></div>
-      <div><b>Prochaine étape</b><p>Développement par lots dans le <a href="https://github.com/JulienChafraix/kanban-familial" target="_blank" rel="noopener">dépôt GitHub</a> : Le MVP (P1-a à P1-d) est livré : stockage, droits, API temps réel, panneau, vues, fiche ticket et Paramètres. P2-a (entités Home Assistant) est livré le 30/11/2026 ; P2-b (actions, événements, notifications) est en cours.</p></div>
+      <div><b>Prochaine étape</b><p>Développement par lots dans le <a href="https://github.com/JulienChafraix/kanban-familial" target="_blank" rel="noopener">dépôt GitHub</a> : Le MVP (P1-a à P1-d) est livré : stockage, droits, API temps réel, panneau, vues, fiche ticket et Paramètres. P2-a (entités Home Assistant) et P2-b (actions, événements, notifications) sont livrés le 30/11/2026 ; P3-a (tâches récurrentes avec rotation) est en cours.</p></div>
     </div>
     <nav class="toc" aria-label="Sommaire">
       <a href="#besoin">Besoin</a><a href="#process">Process</a><a href="#existant">Existant</a><a href="#options">Options</a><a href="#architecture">Architecture</a><a href="#donnees">Données</a><a href="#vues">Vues</a><a href="#droits">Droits</a><a href="#automatisations">Automatisations</a><a href="#feuille-de-route">Feuille de route</a><a href="#questions">Questions ouvertes</a><a href="#sources">Sources</a>
@@ -419,7 +419,7 @@ footer .inner{padding-block:40px 40px;color:var(--muted);font-size:13px;border-t
             <text class="lbl" x="415" y="196" text-anchor="middle">arrive en À faire et devient la carte ouverte</text>
           </svg>
         </div>
-        <figcaption>Une carte en retard le reste : la suivante n’est créée qu’une fois celle-ci finie, donc jamais de doublon. Quand la fin est atteinte (une date, ou un nombre de fois), plus aucune carte n’est créée et la règle reste visible comme terminée.</figcaption>
+        <figcaption>Une carte en retard le reste : la suivante n’est créée qu’une fois celle-ci finie, donc jamais de doublon. Quand la fin est atteinte (une date, ou un nombre de fois), plus aucune carte n’est créée et la règle reste visible comme terminée. Lot P3-a : la carte suivante naît dans la même écriture que le passage en Fait, par n’importe quelle voie (tableau, fiche, liste <code>todo</code>, action) ; supprimer ou archiver la carte ouverte sans la faire passe à la suivante ; arrêter la répétition garde la carte ouverte ; repasser une carte faite en cours ne crée rien de plus. À confirmer (questions Q1 à Q3, section 11) : la carte sautée passe le tour au membre suivant et ne compte pas comme faite ; « après N fois » compte les cartes créées ; la suivante déjà créée reste quand on remet une carte de Fait à En cours.</figcaption>
       </figure>
     </section>
 
@@ -584,15 +584,17 @@ footer .inner{padding-block:40px 40px;color:var(--muted);font-size:13px;border-t
           <div class="table-scroll"><h3>Projet</h3><table><tbody>
             <tr><td>nom, icone, couleur</td><td>ex. Vacances, <code>mdi:beach</code>, sarcelle</td></tr>
             <tr><td>nature_par_defaut</td><td>obligatoire · coup_de_main, proposée aux nouveaux tickets (ex. École : obligatoire, Maison : coup de main)</td></tr>
-            <tr><td>archive</td><td>oui / non</td></tr>
+            <tr><td>archive</td><td>oui / non ; refusé tant qu’une tâche récurrente active l’utilise (lot P3-a)</td></tr>
           </tbody></table></div>
           <div class="table-scroll"><h3>Règle de récurrence <small>une carte ouverte à la fois</small></h3><table><tbody>
             <tr><td>regle</td><td>RRULE (RFC 5545) : jour, semaine (avec les jours), mois ; intervalle</td></tr>
-            <tr><td>base</td><td>dates_fixes · apres_fin (N jours après « Fait »)</td></tr>
-            <tr><td>qui</td><td>tour_de_role (ordre des membres) · ensemble · premier</td></tr>
-            <tr><td>fin</td><td>jamais · le (date) · apres (nombre de fois)</td></tr>
-            <tr><td>modele</td><td>titre, projet, nature, picto, description et échéance horaire copiés à chaque carte</td></tr>
-            <tr><td>prochaine</td><td>date et membre de la prochaine carte, calculés par l’intégration</td></tr>
+            <tr><td>debut</td><td>date de départ de la règle (sa phase) ; début et date de fin se saisissent d’un an avant aujourd’hui à 5 ans après (lot P3-a)</td></tr>
+            <tr><td>base</td><td>dates_fixes (date suivante de la règle après la date <em>prévue</em> de la carte précédente, dates passées sautées) · apres_fin (N jours, semaines ou mois civils après « Fait »)</td></tr>
+            <tr><td>qui</td><td>tour_de_role (ordre des membres) · ensemble · premier (la carte est confiée au groupe du modèle)</td></tr>
+            <tr><td>fin</td><td>jamais · le (date) · apres (nombre de fois : les cartes créées, à confirmer)</td></tr>
+            <tr><td>modele</td><td>titre, projet, nature, picto, description, priorité, étiquettes et heure d’échéance copiés à chaque carte</td></tr>
+            <tr><td>prochaine</td><td>date et membre de la prochaine carte, calculés à la demande par l’intégration, non stockés (lot P3-a)</td></tr>
+            <tr><td>état</td><td>active · arrêtée · terminée (date) ; une version (concurrence), la date et le membre prévus de la dernière carte (lot P3-a, stockage 1.6)</td></tr>
           </tbody></table></div>
           <div class="table-scroll"><h3>Étoiles <small>par enfant, phase 3</small></h3><table><tbody>
             <tr><td>tirelire</td><td>solde cumulé ; total de la semaine en appui</td></tr>
@@ -699,9 +701,9 @@ footer .inner{padding-block:40px 40px;color:var(--muted);font-size:13px;border-t
       <div class="prose">
         <ul>
           <li><b>Actions</b> (lot P2-b) : <code>kanban_familial.create_ticket</code>, <code>move_ticket</code>, <code>assign_ticket</code>, <code>archive_done</code>. Projet, membre et groupe se désignent par identifiant ou par nom (« quotidien », « enfants ») ; <code>create_ticket</code> renvoie l’identifiant du ticket ; valider une idée revient à la déplacer vers À faire. Sans utilisateur, une action agit en système, avec les droits d’un parent ; le Supervisor ne fait que lire. <b>Attention :</b> lancer une automatisation (<code>automation.trigger</code>) n’est pas réservé aux administrateurs. Un compte non parent, comme celui de la tablette, peut lancer une automatisation écrite par un parent, qui agit alors en système. Une automatisation Kanban qu’un compte non parent peut déclencher ne doit donc pas faire confiance, dans ses modèles, à ses variables ni à son déclencheur (le guide de mise en service le rappellera).</li>
-          <li><b>Événements</b> (lot P2-b) : <code>kanban_familial_ticket_created</code>, <code>_moved</code>, <code>_assigned</code>, <code>_archived</code>, <code>_reminder</code>, avec l’identifiant, le titre, le projet, le statut, les assignés, le groupe et l’acteur ; l’ancien statut pour <code>_moved</code>, les anciens assignés pour <code>_assigned</code>.</li>
+          <li><b>Événements</b> (lot P2-b) : <code>kanban_familial_ticket_created</code>, <code>_moved</code>, <code>_assigned</code>, <code>_archived</code>, <code>_reminder</code>, avec l’identifiant, le titre, le projet, le statut, les assignés, le groupe et l’acteur ; l’ancien statut pour <code>_moved</code>, les anciens assignés pour <code>_assigned</code>. <code>_created</code> porte aussi <code>recurrence_id</code> et <code>occurrence</code> (lot P3-a) : une carte générée par une tâche récurrente a en plus <code>cree_par_systeme</code>.</li>
           <li><b>Travail du matin</b> (lot P2-b) : chaque jour à 8 h, les tickets faits depuis plus de 14 jours sont archivés et les tickets en attente arrivés à leur date de relance remontent, avec une notification aux parents.</li>
-          <li><b>Entités</b> (lot P2-a) : une liste <code>todo.kanban_&lt;projet&gt;</code> par projet non archivé (ajouter = créer en À faire, ou en Idées selon les droits ; cocher = Fait, décocher = À faire ; retirer = archiver ; pas de réordonnancement depuis la liste) ; des capteurs <code>a_faire</code>, <code>en_cours</code>, <code>en_retard</code> et <code>fait_semaine</code> par membre actif ; un calendrier <code>calendar.kanban_echeances</code> des échéances avec ou sans heure, à l’heure de HA, avec des événements de 30 minutes quand l’heure est donnée. Un seul appareil « Kanban » les regroupe, d’où des noms courts comme « Kanban Maison » ; pour dire « la liste Maison » à Assist, on ajoute l’alias dans ses réglages (confirmé le 30/11/2026).</li>
+          <li><b>Entités</b> (lot P2-a) : une liste <code>todo.kanban_&lt;projet&gt;</code> par projet non archivé (ajouter = créer en À faire, ou en Idées selon les droits ; cocher = Fait, décocher = À faire ; retirer = archiver ; pas de réordonnancement depuis la liste) ; des capteurs <code>a_faire</code>, <code>en_cours</code>, <code>en_retard</code> et <code>fait_semaine</code> par membre actif ; un calendrier <code>calendar.kanban_echeances</code> des échéances avec ou sans heure, à l’heure de HA, avec des événements de 30 minutes quand l’heure est donnée ; les dates futures des tâches récurrentes n’y figurent pas, seule la carte ouverte (lot P3-a). Un seul appareil « Kanban » les regroupe, d’où des noms courts comme « Kanban Maison » ; pour dire « la liste Maison » à Assist, on ajoute l’alias dans ses réglages (confirmé le 30/11/2026).</li>
         </ul>
       </div>
 <pre><code><span class="c"># Les poubelles sont une tâche récurrente, sans automatisation.</span>
@@ -740,7 +742,13 @@ automation:
     <section id="questions">
       <p class="sec-kicker">11 · Questions ouvertes</p>
       <h2>À trancher ensemble</h2>
-      <p class="prose">Aucune question ouverte au 30 novembre 2026. Les décisions sont listées ci-dessous.</p>
+      <p class="prose">Trois questions du lot P3-a (tâches récurrentes) attendent une confirmation. Un repli prudent est appliqué en attendant ; chacun se change ensuite sans migration ni perte de données.</p>
+      <ul class="prose">
+        <li><b>Q1 · Une carte supprimée sans être faite</b> (vacances, tâche faite autrement). <em>Repli, à confirmer :</em> la carte suivante est créée tout de suite, et c’est le tour du membre suivant (chaque date a son membre, comme dans l’aperçu) ; la carte supprimée ne compte pas comme faite. L’autre choix : laisser son tour au même membre.</li>
+        <li><b>Q2 · « S’arrête après 10 fois »</b>. <em>Repli, à confirmer :</em> on compte les cartes créées, comme le standard des calendriers ; une carte sautée compte. L’autre choix : ne compter que les cartes faites.</li>
+        <li><b>Q3 · Une carte passée en Fait par erreur, puis remise en En cours</b>. <em>Repli, à confirmer :</em> la carte suivante, déjà créée, reste, et rien n’est recréé quand la première repasse en Fait ; un parent peut en supprimer une. L’autre choix : retirer la suivante si personne n’y a touché.</li>
+      </ul>
+      <p class="prose" style="margin-top:14px"><b>Décidé dans le lot P3-a (30/11/2026) :</b> les dates futures ne vont pas dans le calendrier ; « prochaine » est calculée, pas stockée ; archiver un projet qu’utilise une tâche récurrente active est refusé ; une carte générée pour un parent lui envoie « À votre tour » ; <code>python-dateutil</code>, présent dans Home Assistant mais non déclaré par lui, est déclaré au manifeste (intégration 0.7.0). Après relecture : le début et la date de fin d’une tâche récurrente se saisissent d’un an avant aujourd’hui à 5 ans après (au-delà, c’est une faute de frappe) ; « Recalculer aussi la carte ouverte » ne change sa date que si le rythme change, et jamais vers une date déjà faite. Si seul « qui » change, la carte garde sa date et la règle sa phase. Un recalcul qui placerait la carte ouverte après la date de fin est refusé, avec un message qui propose de décocher la case ou de changer la fin. Une tâche terminée se reprend depuis les Paramètres : « Reprendre » demande d’abord une nouvelle fin, même quand aucune de ses cartes n’est plus au tableau.</p>
       <p class="prose" style="margin-top:14px"><b>Confirmé le 30/11/2026 (lot P2-b) :</b> le rangement du matin se fait à 8 h fixe, sans réglage (Q1) ; le jour de la relance, le ticket reste en attente avec son motif, remonte en tête de colonne, s’affiche « à relancer », et les parents sont prévenus (Q2) ; la notification ouvre l’idée dans le Kanban, où « Valider » et « Écarter » sont à portée de doigt, sans boutons dans la notification avant P3-b (Q3) ; seule la date de relance d’un ticket en attente déclenche une notification de relance, pas une échéance proche ni un retard (Q4).</p>
       <p class="prose" style="margin-top:14px"><b>Confirmé le 30/11/2026 (lot P2-a) :</b> Assist ne fait qu’ajouter une idée ; les modules complémentaires comme Node-RED ne font que lire, alors que les automatisations de Home Assistant ont les droits d’un parent ; on n’archive pas un membre qui a des tickets ouverts, on affiche la liste à réassigner ; les listes s’appellent « Kanban &lt;projet&gt; » et le guide explique comment ajouter un alias pour la voix.</p>
       <p class="prose" style="margin-top:14px"><b>Tranché le 27/11/2026 :</b> on part sur l’intégration maison (option D), avec un dépôt GitHub. Vikunja reste le plan B.</p>

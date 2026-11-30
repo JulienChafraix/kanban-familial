@@ -229,8 +229,8 @@ async def test_projet_reference_par_une_regle(manager: KanbanManager) -> None:
     await manager.async_creer_recurrence(
         "FREQ=DAILY",
         "2026-12-01",
-        {"mode": "ensemble"},
-        {"titre": "Faire son lit", "projet": "vacances"},
+        {"mode": "premier"},
+        {"titre": "Faire son lit", "projet": "vacances", "groupe": "enfants"},
     )
     with pytest.raises(ConflitReference):
         await manager.async_supprimer_projet("vacances")
@@ -464,10 +464,11 @@ async def test_supprimer_ticket(manager: KanbanManager) -> None:
 # ---------------------------------------------------------------------------
 
 
-async def test_creer_regle_sans_generer(
-    manager: KanbanManager, famille: dict[str, Any]
+async def test_creer_regle_genere_la_premiere_carte(
+    manager: KanbanManager, famille: dict[str, Any], freezer: FrozenDateTimeFactory
 ) -> None:
-    """CA15 : une règle complète est créée ; aucun ticket n'est généré."""
+    """CA15, complété en P3-a : la règle est créée avec sa carte n° 1."""
+    freezer.move_to(INSTANT)
     regle = await manager.async_creer_recurrence(
         "FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,TH",
         date(2026, 12, 1),
@@ -478,10 +479,15 @@ async def test_creer_regle_sans_generer(
     )
     assert len(regle.id) == 32
     assert regle.qui.membres == ("enfant_2", "enfant_1")
-    assert regle.derniere_occurrence == 0
+    assert regle.derniere_occurrence == 1
     assert regle.active is True
     assert regle.fin.date == date(2027, 6, 30)
-    assert manager.tickets() == []
+    (carte,) = manager.tickets()
+    assert (carte.recurrence_id, carte.occurrence) == (regle.id, 1)
+    assert carte.assignes == ("enfant_2",)
+    # Jeudi 3 décembre 2026 : première date de la règle après le début.
+    assert carte.echeance is not None
+    assert carte.echeance.date == date(2026, 12, 3)
 
     ticket = await manager.async_creer_ticket(
         "Sortir le chien", "quotidien", recurrence_id=regle.id, occurrence=1
@@ -497,8 +503,8 @@ async def test_regle_stockee_sous_forme_canonique(
     regle = await manager.async_creer_recurrence(
         "FREQ = DAILY ; INTERVAL = 2",
         "2026-12-01",
-        {"mode": "ensemble"},
-        {"titre": "Arroser", "projet": "maison"},
+        {"mode": "premier"},
+        {"titre": "Arroser", "projet": "maison", "groupe": "enfants"},
     )
     assert regle.regle == "FREQ=DAILY;INTERVAL=2"
     stockee = hass_storage[STORAGE_KEY]["data"]["recurrences"][regle.id]
@@ -516,10 +522,28 @@ async def test_regle_stockee_sous_forme_canonique(
 @pytest.mark.parametrize(
     ("arguments", "options"),
     [
-        (("FREQ=YEARLY", "2026-12-01", {"mode": "ensemble"}), {}),
-        (("FREQ=WEEKLY;COUNT=3", "2026-12-01", {"mode": "ensemble"}), {}),
         (
-            ("FREQ=WEEKLY;BYDAY=MO", "2026-12-01", {"mode": "ensemble"}),
+            (
+                "FREQ=YEARLY",
+                "2026-12-01",
+                {"mode": "ensemble", "membres": ["enfant_1"]},
+            ),
+            {},
+        ),
+        (
+            (
+                "FREQ=WEEKLY;COUNT=3",
+                "2026-12-01",
+                {"mode": "ensemble", "membres": ["enfant_1"]},
+            ),
+            {},
+        ),
+        (
+            (
+                "FREQ=WEEKLY;BYDAY=MO",
+                "2026-12-01",
+                {"mode": "ensemble", "membres": ["enfant_1"]},
+            ),
             {"base": "apres_fin"},
         ),
         (("FREQ=DAILY", "2026-12-01", {"mode": "tour_de_role", "membres": []}), {}),
@@ -531,13 +555,22 @@ async def test_regle_stockee_sous_forme_canonique(
             ),
             {},
         ),
-        (("FREQ=DAILY", "2026-12-01", {"mode": "ensemble"}), {"fin": {"type": "le"}}),
         (
-            ("FREQ=DAILY", "2026-12-01", {"mode": "ensemble"}),
+            ("FREQ=DAILY", "2026-12-01", {"mode": "ensemble", "membres": ["enfant_1"]}),
+            {"fin": {"type": "le"}},
+        ),
+        (
+            ("FREQ=DAILY", "2026-12-01", {"mode": "ensemble", "membres": ["enfant_1"]}),
             {"fin": {"type": "apres", "nombre": 0}},
         ),
-        (("FREQ=DAILY", "01/12/2026", {"mode": "ensemble"}), {}),
-        (("FREQ=DAILY", "2026-12-01", {"mode": "ensemble"}), {"cree_par": "inconnu"}),
+        (
+            ("FREQ=DAILY", "01/12/2026", {"mode": "ensemble", "membres": ["enfant_1"]}),
+            {},
+        ),
+        (
+            ("FREQ=DAILY", "2026-12-01", {"mode": "ensemble", "membres": ["enfant_1"]}),
+            {"cree_par": "inconnu"},
+        ),
     ],
 )
 async def test_regle_invalide(
@@ -558,9 +591,9 @@ async def test_regle_invalide(
 @pytest.mark.parametrize(
     "modele",
     [
-        {"titre": "Tâche", "projet": "inconnu"},
+        {"titre": "Tâche", "projet": "inconnu", "groupe": "enfants"},
         {"titre": "Tâche", "projet": "maison", "groupe": "inconnu"},
-        {"titre": "", "projet": "maison"},
+        {"titre": "", "projet": "maison", "groupe": "enfants"},
     ],
 )
 async def test_regle_modele_invalide(
@@ -584,7 +617,7 @@ async def test_modifier_regle(
         "FREQ=DAILY",
         "2026-12-01",
         {"mode": "premier"},
-        {"titre": "Arroser", "projet": "maison"},
+        {"titre": "Arroser", "projet": "maison", "groupe": "enfants"},
     )
     freezer.tick(timedelta(minutes=1))
     modifiee = await manager.async_modifier_recurrence(
@@ -611,7 +644,7 @@ async def test_occurrence_sans_regle_refusee(manager: KanbanManager) -> None:
         "FREQ=DAILY",
         "2026-12-01",
         {"mode": "premier"},
-        {"titre": "X", "projet": "maison"},
+        {"titre": "X", "projet": "maison", "groupe": "enfants"},
     )
     with pytest.raises(ErreurValidation):
         await manager.async_creer_ticket(
@@ -670,8 +703,8 @@ async def test_id_de_membre_supprime_non_reattribue(
         cree = await manager.async_creer_recurrence(
             "FREQ=DAILY",
             "2026-12-01",
-            {"mode": "ensemble"},
-            {"titre": "Ranger", "projet": "maison"},
+            {"mode": "premier"},
+            {"titre": "Ranger", "projet": "maison", "groupe": "enfants"},
             cree_par="enfant_1",
         )
         auteur = lambda: manager.recurrence(cree.id).cree_par  # noqa: E731
@@ -765,8 +798,8 @@ async def test_supprimer_regle_detache_les_tickets(manager: KanbanManager) -> No
     regle = await manager.async_creer_recurrence(
         "FREQ=DAILY",
         "2026-12-01",
-        {"mode": "ensemble"},
-        {"titre": "Brosser les dents", "projet": "quotidien"},
+        {"mode": "premier"},
+        {"titre": "Brosser les dents", "projet": "quotidien", "groupe": "enfants"},
     )
     ticket = await manager.async_creer_ticket(
         "Brosser les dents", "quotidien", recurrence_id=regle.id, occurrence=2

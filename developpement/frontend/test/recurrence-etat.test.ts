@@ -1,0 +1,291 @@
+// P3-a, CA20, CA21 : logique pure du formulaire « Répéter » (etat/recurrence.ts).
+import { describe, expect, it } from "vitest";
+import type { BrouillonRecurrence } from "../src/etat/recurrence.ts";
+import {
+  brouillonDepuisRegle,
+  brouillonRecurrenceNouveau,
+  champsApercu,
+  champsCreationRegle,
+  choisirFrequence,
+  datePuce,
+  deplacerMembre,
+  depuisRrule,
+  differenceRegle,
+  enumerer,
+  erreursRegleDepuisServeur,
+  heureEnClair,
+  modeleDepuisFiche,
+  modeleEdite,
+  prochaineEnClair,
+  resumeEnClair,
+  rythmeChange,
+  validerRecurrence,
+  versRrule,
+} from "../src/etat/recurrence.ts";
+import { brouillonDepuisTicket } from "../src/etat/fiche.ts";
+import { depuisInstantane } from "../src/etat/tableau.ts";
+import { carteRecurrente, ENFANT_1, ENFANT_2, instantane, membres, regle } from "./outils/donnees.ts";
+
+const etat = depuisInstantane(instantane());
+
+function b(champs: Partial<BrouillonRecurrence> = {}): BrouillonRecurrence {
+  return {
+    ...brouillonRecurrenceNouveau("2026-11-30", "semaine"),
+    jours: [0, 3],
+    membres: [ENFANT_1, ENFANT_2],
+    ...champs,
+  };
+}
+
+describe("RRULE", () => {
+  it.each([
+    [b({ frequence: "jour" }), "FREQ=DAILY"],
+    [b({ frequence: "jour", intervalle: 2 }), "FREQ=DAILY;INTERVAL=2"],
+    [b(), "FREQ=WEEKLY;BYDAY=MO,TH"],
+    [b({ jours: [3, 0, 6] }), "FREQ=WEEKLY;BYDAY=MO,TH,SU"],
+    [b({ intervalle: 2, jours: [0] }), "FREQ=WEEKLY;INTERVAL=2;BYDAY=MO"],
+    [b({ frequence: "mois", jourMois: 5 }), "FREQ=MONTHLY;BYMONTHDAY=5"],
+    [b({ frequence: "mois", jourMois: -1, intervalle: 3 }), "FREQ=MONTHLY;INTERVAL=3;BYMONTHDAY=-1"],
+    // Après avoir été finie : ni jours ni jour du mois.
+    [b({ base: "apres_fin", intervalle: 2 }), "FREQ=WEEKLY;INTERVAL=2"],
+    [b({ base: "apres_fin", frequence: "mois" }), "FREQ=MONTHLY"],
+  ])("versRrule %#", (brouillon, attendu) => {
+    expect(versRrule(brouillon)).toBe(attendu);
+    // Aller-retour.
+    const relu = depuisRrule(attendu);
+    expect(versRrule({ ...brouillon, ...relu })).toBe(attendu);
+  });
+
+  it("depuisRrule lit la forme canonique du serveur (INTERVAL=1, jours dans l'ordre)", () => {
+    expect(depuisRrule("FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,TH")).toEqual({
+      frequence: "semaine",
+      intervalle: 1,
+      jours: [0, 3],
+      jourMois: 1,
+    });
+    expect(depuisRrule("FREQ=MONTHLY;BYMONTHDAY=-1").jourMois).toBe(-1);
+  });
+
+  it("brouillon depuis une règle enregistrée", () => {
+    const r = brouillonDepuisRegle(regle());
+    expect(r).toMatchObject({
+      frequence: "semaine",
+      base: "dates_fixes",
+      jours: [0, 3],
+      heure: "20:00",
+      mode: "tour_de_role",
+      membres: [ENFANT_1, ENFANT_2],
+      fin: "jamais",
+    });
+  });
+});
+
+describe("résumé en clair (3.10.3)", () => {
+  const t = (champs: Partial<BrouillonRecurrence>) => resumeEnClair(b(champs), etat);
+
+  it.each([
+    [{ frequence: "jour" as const, membres: [] }, "Tous les jours"],
+    [{ frequence: "jour" as const, intervalle: 2, membres: [] }, "Tous les 2 jours"],
+    [{ membres: [] }, "Toutes les semaines le lundi et le jeudi"],
+    [{ intervalle: 2, jours: [0], membres: [] }, "Toutes les 2 semaines le lundi"],
+    [{ frequence: "mois" as const, jourMois: 5, membres: [] }, "Tous les mois le 5"],
+    [{ frequence: "mois" as const, jourMois: 1, membres: [] }, "Tous les mois le 1er"],
+    [{ frequence: "mois" as const, intervalle: 3, jourMois: -1, membres: [] }, "Tous les 3 mois le dernier jour"],
+    [{ base: "apres_fin" as const, frequence: "jour" as const, membres: [] }, "1 jour après avoir été finie"],
+    [{ base: "apres_fin" as const, intervalle: 2, membres: [] }, "2 semaines après avoir été finie"],
+    [{ base: "apres_fin" as const, frequence: "mois" as const, membres: [] }, "1 mois après avoir été finie"],
+    [{ membres: [], heure: "20:00" }, "Toutes les semaines le lundi et le jeudi, avant 20 h"],
+    [{ membres: [], heure: "07:30" }, "Toutes les semaines le lundi et le jeudi, avant 7 h 30"],
+    [{ jours: [0, 2, 4], membres: [] }, "Toutes les semaines le lundi, le mercredi et le vendredi"],
+    [{ mode: "ensemble" as const }, "Toutes les semaines le lundi et le jeudi, tous ensemble : Enfant 1 et Enfant 2"],
+    [{ mode: "premier" as const, groupe: "enfants" }, "Toutes les semaines le lundi et le jeudi, pour le premier du groupe Enfants qui la prend"],
+    [{ membres: [], fin: "le" as const, finDate: "2027-01-31" }, "Toutes les semaines le lundi et le jeudi, jusqu'au 31 janv. 2027"],
+    [{ membres: [], fin: "apres" as const, finNombre: 10 }, "Toutes les semaines le lundi et le jeudi, 10 fois"],
+  ])("%#", (champs, attendu) => {
+    expect(t(champs)).toBe(attendu);
+  });
+
+  it("exemple du brief (jeu neutre) : jours, rotation dans l'ordre choisi", () => {
+    expect(t({})).toBe("Toutes les semaines le lundi et le jeudi, à tour de rôle : Enfant 1, Enfant 2");
+    expect(t({ membres: [ENFANT_2, ENFANT_1] })).toBe(
+      "Toutes les semaines le lundi et le jeudi, à tour de rôle : Enfant 2, Enfant 1",
+    );
+  });
+
+  it("un membre archivé porte la mention d'archive", () => {
+    const liste = membres().map((m) => (m.id === ENFANT_2 ? { ...m, archive: true } : m));
+    const avecArchive = depuisInstantane(instantane({ membres: liste }));
+    expect(resumeEnClair(b(), avecArchive)).toBe(
+      "Toutes les semaines le lundi et le jeudi, à tour de rôle : Enfant 1, Enfant 2 (archivé)",
+    );
+  });
+
+  it("une fois : rien ; outils de mise en forme", () => {
+    expect(t({ frequence: "une_fois" })).toBe("");
+    expect(enumerer(["A"])).toBe("A");
+    expect(enumerer(["A", "B", "C"])).toBe("A, B et C");
+    expect(heureEnClair("09:05")).toBe("9 h 05");
+    expect(datePuce("2026-12-03")).toBe("jeu. 3 déc.");
+    expect(
+      prochaineEnClair(
+        { occurrence: 2, date: "2026-12-03", heure: null, assignes: [ENFANT_2], groupe: null, estimee: false },
+        etat,
+      ),
+    ).toBe("jeu. 3 déc., Enfant 2");
+    expect(
+      prochaineEnClair(
+        { occurrence: 2, date: "2026-12-03", heure: null, assignes: [], groupe: "enfants", estimee: false },
+        etat,
+      ),
+    ).toBe("jeu. 3 déc., le premier qui la prend");
+  });
+});
+
+describe("validation locale", () => {
+  it.each([
+    [{ jours: [] }, "jours", "Choisis au moins un jour."],
+    [{ membres: [] }, "qui", "Choisis au moins une personne."],
+    [{ mode: "ensemble" as const, membres: [] }, "qui", "Choisis au moins une personne."],
+    [{ mode: "premier" as const, groupe: null }, "qui", "Choisis le groupe qui pourra la prendre."],
+    [{ fin: "le" as const, finDate: "" }, "fin", "Choisis la date de fin."],
+    [{ fin: "apres" as const, finNombre: 0 }, "fin", "De 1 à 999 fois."],
+    [{ fin: "apres" as const, finNombre: 1000 }, "fin", "De 1 à 999 fois."],
+    [{ intervalle: 100 }, "rythme", "De 1 à 99."],
+  ])("%#", (champs, partie, message) => {
+    expect(validerRecurrence(b(champs))).toEqual({ [partie]: message });
+  });
+
+  it("une semaine après la fin n'a pas de jours ; une fois : rien à valider", () => {
+    expect(validerRecurrence(b({ base: "apres_fin", jours: [] }))).toEqual({});
+    expect(validerRecurrence(b({ frequence: "une_fois", membres: [] }))).toEqual({});
+    expect(validerRecurrence(b({ debut: "" }), true)).toEqual({ debut: "Choisis la date de début." });
+  });
+});
+
+describe("champs envoyés", () => {
+  it("création : RRULE, base, début, qui, fin et modèle de la fiche", () => {
+    const fiche = {
+      ...brouillonDepuisTicket(carteRecurrente({ titre: " Sortir les poubelles " }), etat),
+      natureTouchee: false,
+    };
+    const r = b({ heure: "20:00", fin: "apres", finNombre: 10 });
+    expect(champsCreationRegle(r, modeleDepuisFiche(fiche, r))).toEqual({
+      regle: "FREQ=WEEKLY;BYDAY=MO,TH",
+      base: "dates_fixes",
+      debut: "2026-11-30",
+      qui: { mode: "tour_de_role", membres: [ENFANT_1, ENFANT_2] },
+      fin: { type: "apres", nombre: 10 },
+      modele: {
+        titre: "Sortir les poubelles",
+        projet: "quotidien",
+        description: "",
+        priorite: "normale",
+        etiquettes: [],
+        groupe: null,
+        heure: "20:00",
+        picto: "🗑️",
+        nature: null,
+      },
+    });
+    // Premier : pas de membres, le groupe va au modèle.
+    const premier = b({ mode: "premier", groupe: "enfants" });
+    expect(champsCreationRegle(premier, modeleDepuisFiche(fiche, premier))).toMatchObject({
+      qui: { mode: "premier", membres: [] },
+      modele: { groupe: "enfants", heure: null },
+    });
+  });
+
+  it("aperçu : brouillon de création (début) ou d'édition (règle)", () => {
+    expect(champsApercu(b({ heure: "20:00" }), null)).toEqual({
+      regle: "FREQ=WEEKLY;BYDAY=MO,TH",
+      base: "dates_fixes",
+      qui: { mode: "tour_de_role", membres: [ENFANT_1, ENFANT_2] },
+      nombre: 3,
+      debut: "2026-11-30",
+      heure: "20:00",
+    });
+    expect(champsApercu(b({ mode: "premier", groupe: "enfants", fin: "le", finDate: "2027-01-31" }), "poubelles")).toEqual({
+      regle: "FREQ=WEEKLY;BYDAY=MO,TH",
+      base: "dates_fixes",
+      qui: { mode: "premier", membres: [] },
+      nombre: 3,
+      recurrence_id: "poubelles",
+      fin: { type: "le", date: "2027-01-31" },
+      groupe: "enfants",
+    });
+  });
+
+  it("differenceRegle : rien, le rythme, qui, la fin, le modèle", () => {
+    const r = regle();
+    const brouillon = brouillonDepuisRegle(r);
+    expect(differenceRegle(r, brouillon, r.modele)).toEqual({});
+    expect(rythmeChange(r, brouillon)).toBe(false);
+    expect(differenceRegle(r, { ...brouillon, jours: [0] }, r.modele)).toEqual({ regle: "FREQ=WEEKLY;BYDAY=MO" });
+    expect(rythmeChange(r, { ...brouillon, jours: [0] })).toBe(true);
+    expect(differenceRegle(r, { ...brouillon, base: "apres_fin" }, r.modele)).toEqual({
+      base: "apres_fin",
+      regle: "FREQ=WEEKLY",
+    });
+    expect(differenceRegle(r, { ...brouillon, membres: [ENFANT_2, ENFANT_1] }, r.modele)).toEqual({
+      qui: { mode: "tour_de_role", membres: [ENFANT_2, ENFANT_1] },
+    });
+    expect(rythmeChange(r, { ...brouillon, membres: [ENFANT_2] })).toBe(true);
+    expect(differenceRegle(r, { ...brouillon, fin: "apres", finNombre: 5 }, r.modele)).toEqual({
+      fin: { type: "apres", nombre: 5 },
+    });
+    expect(differenceRegle(r, brouillon, { ...r.modele, titre: "Sortir le bac" })).toEqual({
+      modele: { ...r.modele, titre: "Sortir le bac" },
+    });
+  });
+
+  it("modeleEdite : seuls les champs partagés changés dans la fiche passent au modèle", () => {
+    const r = regle();
+    const carte = carteRecurrente({ titre: "Sortir les poubelles (exception)", priorite: "haute" });
+    const fiche = brouillonDepuisTicket(carte, etat);
+    const brouillon = brouillonDepuisRegle(r);
+    // Rien de changé : le modèle reste tel quel, même si la carte diffère.
+    expect(modeleEdite(r.modele, carte, fiche, brouillon)).toEqual(r.modele);
+    const edite = modeleEdite(r.modele, carte, { ...fiche, titre: "Sortir le bac", nature: "obligatoire" }, {
+      ...brouillon,
+      heure: "19:00",
+    });
+    expect(edite).toEqual({ ...r.modele, titre: "Sortir le bac", nature: "obligatoire", heure: "19:00" });
+  });
+});
+
+describe("outils", () => {
+  it("choisir une fréquence reprend les assignés (ordre) ou le groupe de la fiche", () => {
+    const une = brouillonRecurrenceNouveau("2026-11-30");
+    expect(une.jours).toEqual([0]);
+    expect(choisirFrequence(une, "semaine", { assignes: [ENFANT_2, ENFANT_1], groupe: null })).toMatchObject({
+      frequence: "semaine",
+      mode: "tour_de_role",
+      membres: [ENFANT_2, ENFANT_1],
+    });
+    expect(choisirFrequence(une, "jour", { assignes: [], groupe: "enfants" })).toMatchObject({
+      mode: "premier",
+      groupe: "enfants",
+    });
+  });
+
+  it("Avancer et Reculer échangent deux membres, sans sortir de la liste", () => {
+    expect(deplacerMembre(["a", "b", "c"], "b", -1)).toEqual(["b", "a", "c"]);
+    expect(deplacerMembre(["a", "b", "c"], "b", 1)).toEqual(["a", "c", "b"]);
+    expect(deplacerMembre(["a", "b"], "a", -1)).toEqual(["a", "b"]);
+  });
+
+  it("erreurs du serveur : sous la partie fautive de « Répéter » ou du modèle", () => {
+    const e = { code: "invalid_format", message: "qui.membres : choisissez au moins un membre", champs: ["qui.membres"] };
+    expect(erreursRegleDepuisServeur(e)).toEqual({
+      repeter: { qui: "qui.membres : choisissez au moins un membre" },
+      fiche: {},
+      global: null,
+    });
+    expect(erreursRegleDepuisServeur({ ...e, champs: ["fin.date"] }).repeter).toEqual({ fin: e.message });
+    expect(erreursRegleDepuisServeur({ ...e, champs: ["regle"] }).repeter).toEqual({ rythme: e.message });
+    expect(erreursRegleDepuisServeur({ ...e, champs: ["modele.titre"] }).fiche).toEqual({ titre: e.message });
+    const conflit = erreursRegleDepuisServeur({ code: "conflict", message: "La fin est atteinte." });
+    expect(conflit.repeter).toEqual({});
+    expect(conflit.global).not.toBeNull();
+  });
+});

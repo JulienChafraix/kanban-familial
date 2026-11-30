@@ -20,9 +20,18 @@
  *   (confirmation « Archiver »), refus-archivage:<id> (archivage refusé,
  *   tickets ouverts listés), archives (carte « Archivés » dépliée) ; P2-b :
  *   notifications (carte « Notifications aux parents », avec ecran=parametres) ;
+ *   P3-a : recurrences (carte « Tâches récurrentes », avec ecran=parametres),
+ *   apercu-recurrente (aperçu de la carte n° 15 des poubelles) ; reprise:<id>
+ *   (éditeur de la fin d'une règle terminée, par exemple reprise:piano) ;
  * - route (P2-b) : /ticket/<id>, comme le lien d'une notification (route.path
  *   que HA passe au panneau) ; l'URL perd ensuite ce paramètre ;
  * - fiche (P1-d) : nouveau, ou l'id d'un ticket (lavabo, gite, cabane…) ;
+ *   P3-a : recurrente-creation (chaque semaine, lundi et jeudi, à tour de
+ *   rôle), recurrente-apres (2 semaines après avoir été finie, tous
+ *   ensemble), recurrente-edition (carte n° 15 des poubelles) ;
+ *   defiler : repeter (la section « Répéter » de la fiche amenée à l'écran),
+ *   resume (son encadré : résumé et prochaines dates), historique (le bas
+ *   de la fiche) ;
  *   statut : colonne préremplie de fiche=nouveau (idee, a_faire…) ;
  * - ecran (P1-d) : parametres ;
  * - narrow : 1 ou 0 pour forcer la disposition (sinon : largeur ≤ 870 px,
@@ -36,7 +45,9 @@ import { vueGlobale, vueGroupe, vueMesTaches, vueProjet } from "../src/etat/vues
 import type { KanbanFamilialPanel } from "../src/kanban-familial-panel.ts";
 import type { ProfilDemo, ScenarioDemo } from "./faux-serveur.ts";
 import { FauxServeur, moiDemo } from "./faux-serveur.ts";
-import { entitesDemo, personnesDemo } from "./donnees-demo.ts";
+import { entitesDemo, INES, LEA, personnesDemo } from "./donnees-demo.ts";
+import { brouillonRecurrenceNouveau } from "../src/etat/recurrence.ts";
+import { dateLocaleISO } from "../src/etat/temps.ts";
 
 const parametres = new URLSearchParams(location.search);
 const profil = (parametres.get("profil") ?? "parent") as ProfilDemo;
@@ -85,10 +96,17 @@ panneau.hass = {
   states: { ...personnesDemo(), ...entitesDemo() },
 };
 panneau.ouvrirIcones = ouvrir === "icones";
-const OUVERTURES_PARAMETRES = ["membre:", "projet:", "archiver-membre:", "archiver-groupe:", "refus-archivage:"];
+const OUVERTURES_PARAMETRES = [
+  "membre:",
+  "projet:",
+  "archiver-membre:",
+  "archiver-groupe:",
+  "refus-archivage:",
+  "reprise:",
+];
 if (
   OUVERTURES_PARAMETRES.some((prefixe) => ouvrir.startsWith(prefixe)) ||
-  ["refus-membre", "confirmer-ecran", "archives", "notifications"].includes(ouvrir)
+  ["refus-membre", "confirmer-ecran", "archives", "notifications", "recurrences"].includes(ouvrir)
 ) {
   panneau.ouvrirParametres = ouvrir;
 }
@@ -166,12 +184,59 @@ quandPret(() => {
 
   // P1-d : fiche ticket et Paramètres.
   const fiche = parametres.get("fiche");
+  if (ouvrir === "apercu-recurrente") interne._apercu = "poubelles-15";
   if (fiche === "nouveau") {
     interne._ouvrirCreation((parametres.get("statut") as Statut | null) ?? "a_faire");
+  } else if (fiche === "recurrente-creation" || fiche === "recurrente-apres") {
+    // P3-a : fiche de création avec la section « Répéter » remplie.
+    interne._ouvrirCreation("a_faire");
+    setTimeout(() => {
+      const el = interne.renderRoot.querySelector("kf-fiche") as
+        | (HTMLElement & { _brouillon: Record<string, unknown>; _regle: unknown })
+        | null;
+      if (!el) return;
+      const aujourdhui = dateLocaleISO(new Date());
+      const apres = fiche === "recurrente-apres";
+      el._brouillon = {
+        ...el._brouillon,
+        titre: apres ? "Changer les draps" : "Sortir les poubelles",
+        projet: apres ? "maison" : "quotidien",
+        picto: apres ? "🛏️" : "🗑️",
+      };
+      el._regle = apres
+        ? {
+            ...brouillonRecurrenceNouveau(aujourdhui, "semaine"),
+            base: "apres_fin",
+            intervalle: 2,
+            mode: "ensemble",
+            membres: [LEA, INES],
+          }
+        : {
+            ...brouillonRecurrenceNouveau(aujourdhui, "semaine"),
+            jours: [0, 3],
+            heure: "20:00",
+            membres: [LEA, INES],
+          };
+    }, 150);
+  } else if (fiche === "recurrente-edition") {
+    interne._ouvrirTicket("poubelles-15");
   } else if (fiche) {
     interne._ouvrirTicket(fiche);
   }
   if (parametres.get("ecran") === "parametres") interne._ouvrirParametres();
+  // P3-a : captures de la section « Répéter ».
+  const defiler = parametres.get("defiler");
+  const cibles: Record<string, [string, ScrollLogicalPosition]> = {
+    repeter: ["kf-repeter", "start"],
+    resume: ["kf-repeter .resume-repeter", "end"],
+    historique: ["kf-fiche .historique", "end"],
+  };
+  const cible = defiler ? cibles[defiler] : undefined;
+  if (cible) {
+    setTimeout(() => {
+      interne.renderRoot.querySelector(cible[0])?.scrollIntoView({ block: cible[1] });
+    }, 900);
+  }
   const ficheEl = () => interne.renderRoot.querySelector("kf-fiche") as
     | (HTMLElement & { _confirmation: string | null; updateComplete: Promise<boolean> })
     | null;

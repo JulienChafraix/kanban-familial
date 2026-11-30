@@ -96,6 +96,9 @@ async def test_created(
         },
         "cree_par": "parent_a",
         "cree_par_systeme": False,
+        # P3-a : nuls hors récurrence.
+        "recurrence_id": None,
+        "occurrence": None,
     }
     # Contexte de la commande : le journal attribue l'événement au compte.
     assert bus[0].context.user_id == kanban.utilisateurs["parent_admin"].id

@@ -41,10 +41,10 @@ describe("fiche : création", () => {
     panneau._ouvrirCreation("a_faire");
     await stabiliser(panneau);
     const f = fiche(racine);
-    // « Répéter » montré, désactivé, avec « bientôt ».
-    const repeter = f.querySelector("button.repeter") as HTMLButtonElement;
-    expect(repeter.getAttribute("aria-disabled")).toBe("true");
-    expect(texte(f.querySelector(".badge-bientot"))).toBe("bientôt");
+    // P3-a : « Répéter » propose quatre choix, « Une fois » choisi.
+    const choisi = f.querySelector('[aria-labelledby="kf-fiche-lbl-repeter"] [aria-checked="true"]');
+    expect(choisi?.getAttribute("data-valeur")).toBe("une_fois");
+    expect(f.querySelector(".section-repeter")).toBeNull();
     // Suggestions des étiquettes déjà utilisées.
     expect([...f.querySelectorAll("datalist option")].map((o) => o.getAttribute("value"))).toEqual(["jardin"]);
 

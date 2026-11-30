@@ -1,6 +1,6 @@
 import { html, nothing } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
-import type { Ticket } from "../api/types.ts";
+import type { ApercuRecurrence, Ticket } from "../api/types.ts";
 import { STATUTS } from "../api/types.ts";
 import { definir } from "../definir.ts";
 import {
@@ -18,6 +18,7 @@ import {
   relanceEchue,
 } from "../etat/temps.ts";
 import { typePicto } from "../etat/picto.ts";
+import { datePuce, quiPrevu } from "../etat/recurrence.ts";
 import { textes } from "../textes.ts";
 import { COULEURS_COLONNES, couleurSure } from "../theme.ts";
 import type { Contexte } from "./contexte.ts";
@@ -26,21 +27,70 @@ import { ElementLeger } from "./element-leger.ts";
 import "./kf-avatar.ts";
 import "./kf-icone.ts";
 import "./kf-markdown.ts";
+import { ICONE_REPETER } from "./kf-repeter.ts";
 
 /** Aperçu en lecture d'un ticket (analyse, 4.10) : rien n'y est modifiable. */
 export class KfApercu extends ElementLeger {
   static override properties = {
     ctx: { attribute: false },
     ticket: { attribute: false },
+    _regle: { state: true },
   };
 
   declare ctx: Contexte;
   declare ticket: Ticket;
+  /** P3-a : prochaines cartes de la règle de ce ticket (lues à l'ouverture). */
+  declare _regle: ApercuRecurrence | null;
   surFermer: () => void = () => undefined;
+  /** P3-a : recurrence/apercu d'une règle (lecture, ouverte à tous). */
+  lireRegle: ((id: string) => Promise<ApercuRecurrence>) | null = null;
+
+  constructor() {
+    super();
+    this._regle = null;
+  }
 
   protected override firstUpdated(): void {
     ouvrirDialogue(this.querySelector("dialog"));
     this.querySelector<HTMLButtonElement>("button.fermer")?.focus();
+    void this._lireRegle();
+  }
+
+  private async _lireRegle(): Promise<void> {
+    const id = this.ticket.recurrence_id;
+    if (!id || !this.lireRegle || !this.ctx.etat.recurrences.has(id)) return;
+    try {
+      const apercu = await this.lireRegle(id);
+      if (this.isConnected) this._regle = apercu;
+    } catch {
+      // La ligne s'affiche sans « Prochaine ».
+    }
+  }
+
+  /**
+   * P3-a : « Ticket récurrent · carte n° 15 · Prochaine : jeu. 3 déc., Enfant 2 »
+   * (ou « Répétition arrêtée », « Dernière fois »). Une lecture : l'aperçu
+   * d'un enfant la montre aussi.
+   */
+  private _ligneRecurrence() {
+    const t = this.ticket;
+    const regle = t.recurrence_id ? this.ctx.etat.recurrences.get(t.recurrence_id) : undefined;
+    if (!regle) return nothing;
+    const r = textes.recurrence;
+    const parties: string[] = [r.ticketRecurrent];
+    if (t.occurrence) parties.push(r.carteNumeroCourt(t.occurrence));
+    const apercu = this._regle;
+    // « Prochaine » et « Dernière fois » ne valent que pour la carte ouverte.
+    const ouverte = apercu?.carte_ouverte === t.id;
+    if (!regle.active) {
+      parties.push(regle.terminee_le ? r.terminee : r.arretee);
+    } else if (ouverte && apercu?.prochaines[0]) {
+      const o = apercu.prochaines[0];
+      parties.push(r.prochaine(datePuce(o.date), quiPrevu(o, this.ctx.etat)));
+    } else if (ouverte && apercu?.terminee) {
+      parties.push(r.derniereFois);
+    }
+    return html`<p class="ligne-recurrence">${ICONE_REPETER}<span>${parties.join(" · ")}</span></p>`;
   }
 
   private _fermer = (e?: Event): void => {
@@ -197,6 +247,7 @@ export class KfApercu extends ElementLeger {
                 <dd>${t.etiquettes.map((e) => html`<span class="groupe-a-prendre">${e}</span>`)}</dd>`
             : nothing}
         </dl>
+        ${this._ligneRecurrence()}
         ${t.description
           ? html`<div>
               <span class="etiquette-filtre">${textes.apercu.description}</span>
@@ -209,7 +260,12 @@ export class KfApercu extends ElementLeger {
               ? html`${textes.carte.proposeePar(auteur.prenom)} · `
               : html`${textes.apercu.creePar(auteur.prenom)} · `
             : t.cree_par_systeme
-              ? html`<span class="cree-par-automatisation">${textes.apercu.creeParAutomatisation}</span> · `
+              ? html`<span class="cree-par-automatisation"
+                    >${t.recurrence_id
+                      ? textes.recurrence.creeeParLaRepetition
+                      : textes.apercu.creeParAutomatisation}</span
+                  >
+                  · `
               : nothing}
           ${textes.apercu.creeLe(formaterHorodatageLong(t.cree_le))} ·
           ${textes.apercu.majLe(formaterHorodatageLong(t.maj_le))}

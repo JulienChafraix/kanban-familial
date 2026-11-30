@@ -12,6 +12,7 @@ import type { KfParamMembres } from "./kf-param-membres.ts";
 import type { KfParamNotifications } from "./kf-param-notifications.ts";
 import type { KfParamOptions } from "./kf-param-options.ts";
 import type { KfParamProjets } from "./kf-param-projets.ts";
+import type { KfParamRecurrences } from "./kf-param-recurrences.ts";
 import type { Appel } from "./parametres-commun.ts";
 import "./kf-param-archives.ts";
 import "./kf-param-groupes.ts";
@@ -19,6 +20,7 @@ import "./kf-param-membres.ts";
 import "./kf-param-notifications.ts";
 import "./kf-param-options.ts";
 import "./kf-param-projets.ts";
+import "./kf-param-recurrences.ts";
 
 /**
  * Écran Paramètres (P1-d, section 8), réservé aux parents : le serveur refuse
@@ -51,10 +53,14 @@ export class KfParametres extends ElementLeger {
   /** Relit les comptes HA (commande utilisateurs) : liste fraîche ou null. */
   lireComptes: () => Promise<UtilisateurHA[] | null> = () => Promise.resolve(this.utilisateurs);
   surRetour: () => void = () => undefined;
+  /** P3-a : « Ouvrir la carte » d'une tâche récurrente (retour au tableau). */
+  ouvrirCarte: (ticketId: string) => void = () => undefined;
   /**
    * Ouverture initiale (page de démonstration) : membre:<id>, projet:<id>…
    * P2-a : archiver-membre:<id>, archiver-groupe:<id>, refus-archivage:<id>,
-   * archives. P2-b : notifications (la carte est amenée à l'écran).
+   * archives. P2-b : notifications (la carte est amenée à l'écran). P3-a :
+   * recurrences (carte « Tâches récurrentes » amenée à l'écran) ;
+   * reprise:<id> (éditeur de la fin d'une règle terminée ouvert).
    */
   ouvrir = "";
 
@@ -82,6 +88,11 @@ export class KfParametres extends ElementLeger {
     if (quoi === "archiver-groupe" && id) groupes?.demanderArchivage(id);
     if (quoi === "refus-archivage" && id) void membres?.archiverDirectement(id);
     if (quoi === "archives") archives?.deplier();
+    if (quoi === "recurrences" || quoi === "reprise") {
+      const recurrences = this.querySelector<KfParamRecurrences>("kf-param-recurrences");
+      recurrences?.scrollIntoView?.({ block: "start" });
+      if (quoi === "reprise" && id) recurrences?.ouvrirReprise(id);
+    }
     if (quoi === "notifications") {
       const carte = this.querySelector<KfParamNotifications>("kf-param-notifications");
       carte?.scrollIntoView?.({ block: "start" });
@@ -135,6 +146,11 @@ export class KfParametres extends ElementLeger {
         ></kf-param-notifications>
         <kf-param-groupes .ctx=${this.ctx} .appel=${this.appel}></kf-param-groupes>
         <kf-param-projets .ctx=${this.ctx} .etats=${this.etats} .appel=${this.appel}></kf-param-projets>
+        <kf-param-recurrences
+          .ctx=${this.ctx}
+          .appel=${this.appel}
+          .ouvrirCarte=${this.ouvrirCarte}
+        ></kf-param-recurrences>
         <kf-param-archives .ctx=${this.ctx} .appel=${this.appel}></kf-param-archives>
       </div>
     </div>`;

@@ -124,6 +124,47 @@ Données des événements : `ticket_id`, `titre`, `projet`, `statut`, `assignes`
 
 **Non vérifié sans instance de HA ni téléphone** (carte l06) : la réception des notifications sur iOS et Android et l'ouverture du ticket depuis la notification, la découverte des téléphones sur une vraie installation, les actions dans l'éditeur d'automatisations (sélecteurs, traductions, réponse), l'exemple du linge avec un vrai capteur, les événements dans le journal.
 
+**Lot P3-a** (version 0.7.0, stockage 1.6) : les tâches récurrentes avec rotation. Voir `analyses/P3-a.md`.
+
+| Fichier | Rôle |
+|---|---|
+| `recurrence.py` | Moteur pur (sans `hass`) : RRULE calculée avec `dateutil.rrule` (semaine commençant le lundi), dates locales de HA sans fuseau, base « à dates fixes » (date suivante de la règle après la date **prévue** de la carte précédente, dates passées sautées) ou « après avoir été finie » (date locale du passage en Fait plus N jours, semaines ou mois civils), tour de rôle, fin, aperçu des prochaines cartes |
+| `manager.py` | La règle et sa carte n° 1 sont créées ensemble (ou un ticket existant devient la carte n° 1). Quand la dernière carte d'une règle active passe en Fait, par n'importe quelle voie (glisser, fiche, case `todo`, `move_ticket`), la suivante est créée en À faire **dans la même écriture et la même publication**. Supprimer ou archiver la carte ouverte sans la faire passe à la suivante. Arrêter garde la carte ouverte ; reprendre crée la suivante s'il n'y a plus de carte ouverte. Un projet utilisé par une règle active ne s'archive pas |
+| `websocket.py` | 33 commandes : `recurrence/creer`, `modifier`, `activer`, `supprimer` (parents seulement, version de la règle) et `recurrence/apercu` (lecture) ; les règles sont dans l'instantané (`recurrences`) et dans les événements |
+| `notifications.py` | « Kanban · À votre tour » : une carte générée confiée à un parent (jamais à l'auteur du geste qui l'a déclenchée) |
+| `manifest.json` | `python-dateutil>=2.8.2` : présent dans HA (le calendrier du cœur s'en sert) mais pas déclaré par HA ; aucune installation n'a lieu |
+
+Le calendrier `calendar.kanban_echeances` montre l'échéance de la carte ouverte, pas les dates futures prévues. Une automatisation reconnaît une carte générée à `recurrence_id` et `cree_par_systeme` :
+
+```yaml
+# Une carte de tâche récurrente vient d'être créée : une annonce sur l'enceinte.
+automation:
+  - alias: "Kanban – à ton tour"
+    triggers:
+      - trigger: event
+        event_type: kanban_familial_ticket_created
+    conditions:
+      - condition: template
+        value_template: >
+          {{ trigger.event.data.recurrence_id is not none
+             and trigger.event.data.cree_par_systeme }}
+    actions:
+      - action: tts.speak
+        target:
+          entity_id: tts.google_translate_fr_fr
+        data:
+          media_player_entity_id: media_player.cuisine
+          message: "Nouvelle carte : {{ trigger.event.data.titre }}"
+```
+
+`_created` porte aussi `recurrence_id` et `occurrence` (nuls hors récurrence).
+
+**Comportements à confirmer** (questions Q1 à Q3 de l'analyse, replis appliqués) : une carte supprimée ou archivée sans être faite passe à la suivante, le tour passe au membre suivant et elle ne compte pas comme faite ; « après N fois » compte les cartes créées ; une carte remise de Fait à En cours laisse la suivante déjà créée.
+
+**Retour arrière en 0.6.0** : le stockage 1.5 relit un fichier 1.6 et perd à sa prochaine écriture la version, les ancres et la date de fin des règles ; 0.6.0 ne génère rien. Au retour en 0.7.0, les ancres se recalculent depuis la dernière carte (risque R6 de l'analyse).
+
+**Non vérifié sans instance de HA** (carte l06) : l'installation avec l'exigence `python-dateutil>=2.8.2` sur HA OS, la carte récurrente dans l'app Companion et sur la tablette, la notification « À votre tour » sur un vrai téléphone.
+
 **Ne pas réserver le panneau aux administrateurs.** Depuis peu, un administrateur peut changer « réservé aux administrateurs » d'un panneau dans l'interface de HA. Pour le Kanban, cela le ferait disparaître de la tablette et des parents non administrateurs.
 
 ## Lancer les tests

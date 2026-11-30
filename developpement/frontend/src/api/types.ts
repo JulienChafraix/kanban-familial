@@ -126,6 +126,77 @@ export interface Moi {
   membre_archive?: boolean;
 }
 
+/** P3-a : base du calcul de la carte suivante. */
+export type BaseRecurrence = "dates_fixes" | "apres_fin";
+/** P3-a : qui fait une tâche récurrente. */
+export type ModeQui = "tour_de_role" | "ensemble" | "premier";
+/** P3-a : fin d'une règle. */
+export type TypeFin = "jamais" | "le" | "apres";
+
+/** P3-a : modèle copié à chaque carte d'une tâche récurrente. */
+export interface ModeleRecurrence {
+  titre: string;
+  projet: string;
+  description: string;
+  priorite: Priorite;
+  etiquettes: string[];
+  /** Groupe de « le premier qui la prend » ; null sinon. */
+  groupe: string | null;
+  heure: string | null; // HH:MM
+  picto: string | null;
+  /** null : la nature du projet au moment de la génération. */
+  nature: Nature | null;
+}
+
+/** P3-a : règle d'une tâche récurrente (RRULE RFC 5545 et réglages). */
+export interface Recurrence {
+  id: string;
+  regle: string;
+  debut: string; // AAAA-MM-JJ
+  base: BaseRecurrence;
+  qui: { mode: ModeQui; membres: string[] };
+  fin: { type: TypeFin; date: string | null; nombre: number | null };
+  modele: ModeleRecurrence;
+  derniere_occurrence: number;
+  /** Faux pour une règle arrêtée ou terminée. */
+  active: boolean;
+  cree_par: string | null;
+  cree_le: string;
+  maj_le: string;
+  version: number;
+  derniere_date: string | null;
+  dernier_membre: string | null;
+  /** Fin atteinte : règle « terminée » (et non « arrêtée »). */
+  terminee_le: string | null;
+}
+
+/** P3-a : une carte à venir (recurrence/apercu). */
+export interface OccurrencePrevue {
+  occurrence: number;
+  date: string;
+  heure: string | null;
+  assignes: string[];
+  groupe: string | null;
+  /** Après avoir été finie : date supposée. */
+  estimee: boolean;
+}
+
+/** P3-a : réponse de recurrence/apercu. */
+export interface ApercuRecurrence {
+  prochaines: OccurrencePrevue[];
+  /** Plus aucune carte après la carte ouverte (ou règle arrêtée, terminée). */
+  terminee: boolean;
+  carte_ouverte: string | null;
+  /** Cartes passées en Fait, archivées comprises ; null pour un brouillon. */
+  nb_faites: number | null;
+}
+
+/** P3-a : réponse des commandes recurrence/creer, modifier et activer. */
+export interface ResultatRecurrence {
+  recurrence: Recurrence;
+  ticket: Ticket | null;
+}
+
 export interface Instantane {
   protocole: number;
   moi: Moi;
@@ -134,10 +205,22 @@ export interface Instantane {
   groupes: Groupe[];
   projets: Projet[];
   tickets: Ticket[];
+  /** P3-a : toutes les règles (actives, arrêtées, terminées). */
+  recurrences?: Recurrence[];
 }
 
-/** « ecrans » (P1-d) : écrans partagés changés, sans contenu : relire moi. */
-export type Collection = "ticket" | "membre" | "groupe" | "projet" | "reglages" | "ecrans";
+/**
+ * « ecrans » (P1-d) : écrans partagés changés, sans contenu : relire moi.
+ * « recurrence » (P3-a) : règles des tâches récurrentes.
+ */
+export type Collection =
+  | "ticket"
+  | "membre"
+  | "groupe"
+  | "projet"
+  | "reglages"
+  | "ecrans"
+  | "recurrence";
 export type ActionChangement =
   | "cree"
   | "modifie"

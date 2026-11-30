@@ -81,7 +81,7 @@ async def test_fichier_1_4_migre(
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     fichier = hass_storage[STORAGE_KEY]
-    assert (fichier["version"], fichier["minor_version"]) == (1, 5)
+    assert (fichier["version"], fichier["minor_version"]) == (1, 6)
     assert fichier["data"]["tickets"]["t_attente"]["attente"]["relance_faite"] is False
     assert fichier["data"]["membres"]["enfant_1"]["notifications_coupees"] == []
     manager = entree.runtime_data
@@ -105,33 +105,33 @@ async def test_fichier_1_1_migre_jusqu_a_1_5(
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     fichier = hass_storage[STORAGE_KEY]
-    assert fichier["minor_version"] == 5
+    assert fichier["minor_version"] == 6
     assert fichier["data"]["reglages"]["notifier_assignation"] is True
     assert {t["cree_par_systeme"] for t in fichier["data"]["tickets"].values()} == {
         False
     }
 
 
-async def test_mineure_1_6_acceptee(
+async def test_mineure_1_7_acceptee(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """CA22 : une mineure 1.6 est acceptée telle quelle (valeurs P2-b gardées)."""
-    donnees = storage._migrer_1_5(_donnees_1_4())
+    """CA22 : une mineure 1.7 est acceptée telle quelle (valeurs P2-b gardées)."""
+    donnees = storage._migrer_1_6(storage._migrer_1_5(_donnees_1_4()))
     donnees["membres"]["enfant_1"]["notifications_coupees"] = ["idee"]
     donnees["reglages"]["notifier_relance"] = False
-    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 6)
+    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 7)
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     assert entree.runtime_data._serialiser() == donnees
 
 
-async def test_premier_demarrage_en_1_5(
+async def test_premier_demarrage_en_1_6(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """CA22 : le premier démarrage écrit en 1.5, notifications activées."""
+    """CA22 : le premier démarrage écrit en 1.6 (P3-a), notifications activées."""
     await _setup(hass)
     fichier = hass_storage[STORAGE_KEY]
-    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 5
+    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 6
     for cle in NOTIFIER:
         assert fichier["data"]["reglages"][cle] is True
 

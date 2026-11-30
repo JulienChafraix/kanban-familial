@@ -222,3 +222,48 @@ async def appeler_action(
         context=Context(user_id=None if utilisateur is None else utilisateur.id),
         return_response=reponse,
     )
+
+
+# ---------------------------------------------------------------------------
+# P3-a : tâches récurrentes
+# ---------------------------------------------------------------------------
+
+# Lundi 30 novembre 2026, 10 h, heure de Paris : l'horloge des tests P3-a.
+LUNDI_10H = "2026-11-30T10:00:00+01:00"
+
+# « Sortir les poubelles », lundi et jeudi à 20 h, à tour de rôle entre
+# Enfant 1 et Enfant 2 (jeu neutre).
+POUBELLES: dict[str, Any] = {
+    "regle": "FREQ=WEEKLY;BYDAY=MO,TH",
+    "debut": "2026-11-30",
+    "qui": {"mode": "tour_de_role", "membres": ["enfant_1", "enfant_2"]},
+    "modele": {
+        "titre": "Sortir les poubelles",
+        "projet": "quotidien",
+        "heure": "20:00",
+        "picto": "mdi:delete",
+        "description": "Le bac jaune aussi",
+        "etiquettes": ["maison"],
+        "priorite": "haute",
+    },
+}
+
+
+async def creer_regle(manager: Any, **surcharge: Any) -> Any:
+    """Crée par le gestionnaire la règle « Sortir les poubelles » (surchargeable)."""
+    champs = {**POUBELLES, "cree_par": "parent_a", **surcharge}
+    return await manager.async_creer_recurrence(
+        champs.pop("regle"),
+        champs.pop("debut"),
+        champs.pop("qui"),
+        champs.pop("modele"),
+        **champs,
+    )
+
+
+def cartes(manager: Any, regle_id: str) -> list[Any]:
+    """Cartes d'une règle, par numéro d'occurrence."""
+    return sorted(
+        (t for t in manager.tickets() if t.recurrence_id == regle_id),
+        key=lambda t: t.occurrence or 0,
+    )

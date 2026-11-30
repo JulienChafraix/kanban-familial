@@ -69,7 +69,7 @@ async def test_fichier_1_3_migre(
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     fichier = hass_storage[STORAGE_KEY]
-    assert (fichier["version"], fichier["minor_version"]) == (1, 5)
+    assert (fichier["version"], fichier["minor_version"]) == (1, 6)
     assert fichier["data"]["membres"]["enfant_1"]["archive"] is False
     assert fichier["data"]["groupes"]["les_grands"]["archive"] is False
     manager = entree.runtime_data
@@ -90,31 +90,33 @@ async def test_fichier_1_1_migre_jusqu_a_1_4(
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     fichier = hass_storage[STORAGE_KEY]
-    assert fichier["minor_version"] == 5
+    assert fichier["minor_version"] == 6
     assert fichier["data"]["tickets"]["t_ecole"]["nature"] == "obligatoire"
     assert fichier["data"]["membres"]["enfant_1"]["archive"] is False
 
 
-async def test_mineure_1_6_acceptee(
+async def test_mineure_1_7_acceptee(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """CA19 : une mineure 1.6 (depuis P2-b) est acceptée telle quelle (archivé gardé)."""
-    donnees = storage._migrer_1_5(storage._migrer_1_4(_donnees_1_3()))
+    """CA19 : une mineure 1.7 (depuis P3-a) est acceptée telle quelle (archivé gardé)."""
+    donnees = storage._migrer_1_6(
+        storage._migrer_1_5(storage._migrer_1_4(_donnees_1_3()))
+    )
     donnees["membres"]["enfant_1"]["archive"] = True
-    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 6)
+    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 7)
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     assert entree.runtime_data.membre("enfant_1").archive
     assert entree.runtime_data._serialiser() == donnees
 
 
-async def test_premier_demarrage_en_1_5(
+async def test_premier_demarrage_en_1_6(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """CA19 : le premier démarrage écrit en 1.5 (P2-b), groupes par défaut actifs."""
+    """CA19 : le premier démarrage écrit en 1.6 (P3-a), groupes par défaut actifs."""
     await _setup(hass)
     fichier = hass_storage[STORAGE_KEY]
-    assert fichier["minor_version"] == 5
+    assert fichier["minor_version"] == 6
     assert {g["archive"] for g in fichier["data"]["groupes"].values()} == {False}
 
 
