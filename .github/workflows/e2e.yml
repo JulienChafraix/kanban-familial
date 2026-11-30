@@ -103,6 +103,36 @@ jobs:
           fi
           echo "Journal de HA : aucune erreur de l'intégration." >> "$GITHUB_STEP_SUMMARY"
 
+      # Captures du guide utilisateur (analyse 3.2.7) : job de référence
+      # seulement, après le parcours, sur la même instance. Non bloquant : une
+      # capture ratée ne bloque pas la CI. Rapport en liste seulement et
+      # dossier de sortie à part, pour garder ceux du parcours.
+      - name: Captures du guide
+        id: captures
+        if: matrix.ha == '2026.11.3'
+        continue-on-error: true
+        working-directory: developpement/e2e
+        run: npx playwright test --project=captures --reporter=list --output=test-results-captures
+      - name: Python pour les images du guide
+        if: steps.captures.outcome == 'success' || steps.captures.outcome == 'failure'
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - name: Images du guide (WebP)
+        if: steps.captures.outcome == 'success' || steps.captures.outcome == 'failure'
+        continue-on-error: true
+        run: |
+          python -m pip install --quiet pillow==13.0.0
+          python developpement/outils/images_guide.py developpement/e2e/captures "$RUNNER_TEMP/captures-guide"
+      - name: Artefact des images du guide
+        if: steps.captures.outcome == 'success' || steps.captures.outcome == 'failure'
+        uses: actions/upload-artifact@v5
+        with:
+          name: captures-guide
+          retention-days: 7
+          if-no-files-found: ignore
+          path: ${{ runner.temp }}/captures-guide/
+
       # Diagnostic, toujours déposé (même en cas d'échec).
       - name: Journaux de HA
         if: always()
@@ -119,6 +149,7 @@ jobs:
           path: |
             developpement/e2e/playwright-report/
             developpement/e2e/test-results/
+            developpement/e2e/test-results-captures/
             ${{ runner.temp }}/home-assistant.log
             ${{ runner.temp }}/ha-docker.log
       - name: Arrêter HA

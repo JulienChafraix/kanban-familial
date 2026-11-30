@@ -42,5 +42,9 @@ export default defineConfig({
   projects: [
     { name: "parcours", testMatch: "parcours.spec.ts" },
     { name: "fumee", testMatch: "fumee.spec.ts", dependencies: ["parcours"] },
+    // Captures du guide (analyse 3.2.7, section 7) : lancées à part, après le
+    // parcours et la fumée, sur la même instance (job de référence seulement).
+    // Pas de dépendance déclarée : elle relancerait le parcours.
+    { name: "captures", testMatch: "captures.spec.ts" },
   ],
 });

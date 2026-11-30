@@ -19,6 +19,7 @@ developpement/e2e/.auth/
 developpement/e2e/test-results/
 developpement/e2e/playwright-report/
 developpement/e2e/captures/
+developpement/e2e/test-results-captures/
 
 # Home Assistant de test
 developpement/config/

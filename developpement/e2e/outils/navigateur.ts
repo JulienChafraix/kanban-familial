@@ -12,15 +12,35 @@ import { CLIENT_ID, HA_URL, lireComptes, type NomCompte } from "./ha.ts";
 
 export const TABLETTE = { width: 1280, height: 800 };
 
-export async function contexte(browser: Browser, nom: NomCompte): Promise<BrowserContext> {
+/** Téléphone des captures du guide (390 × 844, double densité). */
+export const TELEPHONE = { width: 390, height: 844 };
+
+export interface OptionsContexte {
+  /** Téléphone : 390 × 844 en double densité, tactile. */
+  telephone?: boolean;
+  /** Barre latérale de HA masquée (comme sur une tablette en mode kiosque). */
+  sansBarreLaterale?: boolean;
+}
+
+export async function contexte(
+  browser: Browser,
+  nom: NomCompte,
+  options: OptionsContexte = {},
+): Promise<BrowserContext> {
   const { jetons } = lireComptes().comptes[nom];
   const context = await browser.newContext({
     baseURL: HA_URL,
-    viewport: TABLETTE,
+    viewport: options.telephone ? TELEPHONE : TABLETTE,
+    ...(options.telephone ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {}),
     locale: "fr-FR",
     timezoneId: "Europe/Paris",
     reducedMotion: "reduce",
   });
+  if (options.sansBarreLaterale) {
+    await context.addInitScript(() => {
+      window.localStorage.setItem("dockedSidebar", JSON.stringify("always_hidden"));
+    });
+  }
   await context.addInitScript(
     ({ jetons, hassUrl, clientId }) => {
       // Seulement au premier chargement : le frontend rafraîchit ensuite
