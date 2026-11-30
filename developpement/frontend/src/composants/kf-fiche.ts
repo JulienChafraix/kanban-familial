@@ -261,9 +261,13 @@ export class KfFiche extends ElementLeger {
     return this._regleOrigine ? "edition" : "conversion";
   }
 
-  /** Une fréquence est choisie (création ou conversion) : la fiche crée une règle. */
+  /**
+   * Une fréquence est choisie (création ou conversion) : la fiche crée une
+   * règle. Pas si « Répéter » est désactivé (colonne Fait ou Idées choisie
+   * dans la même saisie).
+   */
   private get _repete(): boolean {
-    return Boolean(this._regle && this._regle.frequence !== "une_fois");
+    return Boolean(this._regle && this._regle.frequence !== "une_fois" && this._repeterDesactive() === null);
   }
 
   private _initialiserRegle(): void {
@@ -290,12 +294,19 @@ export class KfFiche extends ElementLeger {
     }
   }
 
-  /** Raison qui empêche de rendre ce ticket récurrent (idée, fait), ou null. */
+  /**
+   * Raison qui empêche de rendre ce ticket récurrent (idée, fait), ou null.
+   * La colonne choisie dans la fiche compte aussi : le ticket serait d'abord
+   * enregistré en Fait (ou en idée), puis le serveur refuserait la règle.
+   */
   private _repeterDesactive(): string | null {
     if (this.demande.mode !== "edition" || this._regleOrigine) return null;
     const statut = this._origine?.statut;
     if (statut === "idee") return textes.recurrence.desactiveIdee;
     if (statut === "fait") return textes.recurrence.desactiveFait;
+    const colonne = this._brouillon?.statut;
+    if (colonne === "fait") return textes.recurrence.desactiveColonneFait;
+    if (colonne === "idee") return textes.recurrence.desactiveColonneIdee;
     return null;
   }
 
@@ -540,6 +551,11 @@ export class KfFiche extends ElementLeger {
    * compris), puis recurrence/modifier si la règle ou le modèle change, avec
    * la version de la règle à l'ouverture. Si la seconde échoue, la première
    * reste enregistrée (l'origine est recalée).
+   *
+   * Si la carte passe en Fait, l'ordre s'inverse : la règle d'abord (sans
+   * recalcul de la carte, qui va être finie), puis la carte. Sinon le passage
+   * en Fait générerait la suivante avec l'ancienne règle et changerait la
+   * version de la règle (faux « modifiée ailleurs »).
    */
   private async _enregistrerCarteRecurrente(api: ApiFiche): Promise<void> {
     const regleOrigine = this._regleOrigine as Recurrence;
@@ -562,21 +578,38 @@ export class KfFiche extends ElementLeger {
       this.surFermer();
       return;
     }
-    if (Object.keys(diff).length) {
+    const envoyerCarte = async (): Promise<boolean> => {
+      if (!Object.keys(diff).length) return true;
       let courant = origine;
       const ok = await this._executer(async () => {
         courant = await api.modifier(origine.id, origine.version, diff);
       });
-      if (!ok) return;
-      this._recalerOrigine(courant);
-    }
-    if (Object.keys(diffRegle).length) {
-      const ok = await this._executerRegle(() =>
-        api.modifierRecurrence(regleOrigine.id, regleOrigine.version, diffRegle),
-      );
-      if (!ok) return;
+      if (ok) this._recalerOrigine(courant);
+      return ok;
+    };
+    const envoyerRegle = async (): Promise<boolean> => {
+      if (!Object.keys(diffRegle).length) return true;
+      const recu: { resultat?: ResultatRecurrence } = {};
+      const ok = await this._executerRegle(async () => {
+        recu.resultat = await api.modifierRecurrence(regleOrigine.id, regleOrigine.version, diffRegle);
+      });
+      // Règle enregistrée : un nouvel essai ne la renvoie pas.
+      if (ok && recu.resultat) this._recalerRegle(recu.resultat.recurrence);
+      return ok;
+    };
+    if (diff.statut === "fait") {
+      delete diffRegle.recalculer_carte_ouverte;
+      if (!(await envoyerRegle()) || !(await envoyerCarte())) return;
+    } else if (!(await envoyerCarte()) || !(await envoyerRegle())) {
+      return;
     }
     this._fermerApresEnvoi();
+  }
+
+  /** Règle enregistrée (fiche encore ouverte) : la version d'envoi suit. */
+  private _recalerRegle(regle: Recurrence): void {
+    this._regleOrigine = regle;
+    this._regleInitiale = this._regle;
   }
 
   /**
@@ -1098,12 +1131,15 @@ export class KfFiche extends ElementLeger {
     if (apercu?.nb_faites !== null && apercu?.nb_faites !== undefined) parties.push(t.dejaFaite(apercu.nb_faites));
     if (carte.occurrence) parties.push(t.carteNumero(carte.occurrence));
     const actuelle = this._regleEditee ?? regle;
+    // « Prochaine » et « Dernière fois » parlent de la carte ouverte : pas
+    // d'une ancienne carte, déjà faite.
+    const ouverte = apercu?.carte_ouverte === carte.id;
     if (!actuelle.active) {
       parties.push(actuelle.terminee_le ? t.termineeLe(formaterHorodatageCourt(actuelle.terminee_le)) : t.arretee);
-    } else if (apercu?.prochaines[0]) {
+    } else if (ouverte && apercu?.prochaines[0]) {
       const o = apercu.prochaines[0];
       parties.push(t.prochaine(datePuce(o.date), quiPrevu(o, etat)));
-    } else if (apercu?.terminee) {
+    } else if (ouverte && apercu?.terminee) {
       parties.push(t.derniereFois);
     }
     return html`<p class="historique historique-recurrente">${parties.join(" · ")}</p>`;

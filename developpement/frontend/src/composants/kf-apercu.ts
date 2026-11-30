@@ -80,12 +80,14 @@ export class KfApercu extends ElementLeger {
     const parties: string[] = [r.ticketRecurrent];
     if (t.occurrence) parties.push(r.carteNumeroCourt(t.occurrence));
     const apercu = this._regle;
+    // « Prochaine » et « Dernière fois » ne valent que pour la carte ouverte.
+    const ouverte = apercu?.carte_ouverte === t.id;
     if (!regle.active) {
       parties.push(regle.terminee_le ? r.terminee : r.arretee);
-    } else if (apercu?.prochaines[0]) {
+    } else if (ouverte && apercu?.prochaines[0]) {
       const o = apercu.prochaines[0];
       parties.push(r.prochaine(datePuce(o.date), quiPrevu(o, this.ctx.etat)));
-    } else if (apercu?.terminee) {
+    } else if (ouverte && apercu?.terminee) {
       parties.push(r.derniereFois);
     }
     return html`<p class="ligne-recurrence">${ICONE_REPETER}<span>${parties.join(" · ")}</span></p>`;

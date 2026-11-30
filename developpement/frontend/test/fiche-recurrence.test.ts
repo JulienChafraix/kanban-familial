@@ -242,6 +242,30 @@ describe("fiche : rendre récurrent un ticket existant (3.10.2 b)", () => {
     expect(connexion.commandes()[2]).toMatchObject({ ticket_id: "vaisselle", version: 5 });
   });
 
+  it("désactivé si la colonne choisie dans la fiche est Fait ou Idées : seul ticket/modifier part", async () => {
+    const { panneau, racine, connexion, f } = await ouvrirEdition(vaisselle());
+    radio(f, "kf-fiche-lbl-repeter", "jour").click();
+    await stabiliser(panneau);
+    for (const [colonne, aide] of [
+      ["idee", "Une idée se répète une fois validée : choisissez une autre colonne."],
+      ["fait", "Une carte mise dans « Fait » ne se répète pas : choisissez une autre colonne."],
+    ] as const) {
+      radio(f, "kf-fiche-lbl-colonne", colonne).click();
+      await stabiliser(panneau);
+      expect(radio(f, "kf-fiche-lbl-repeter", "semaine").disabled).toBe(true);
+      expect([...f.querySelectorAll("kf-repeter .aide")].map((e) => texte(e))).toContain(aide);
+    }
+    enregistrer(racine);
+    await stabiliser(panneau);
+    expect(connexion.commandes()).toEqual([
+      expect.objectContaining({ type: "kanban_familial/ticket/modifier", ticket_id: "vaisselle", statut: "fait" }),
+    ]);
+    connexion.resoudre({ ticket: { ...vaisselle(), statut: "fait", version: 5 } });
+    await stabiliser(panneau);
+    expect(connexion.commandes()).toHaveLength(1);
+    expect(racine.querySelector("kf-fiche")).toBeNull();
+  });
+
   it("désactivé sur une idée et sur un ticket fait, avec l'aide", async () => {
     for (const [statut, aide] of [
       ["idee", "Une idée se répète une fois validée."],
@@ -306,6 +330,53 @@ describe("fiche : carte d'une tâche récurrente (3.10.2 c)", () => {
     connexion.resoudre({ recurrence: regle({ version: 16 }), ticket: null });
     await stabiliser(panneau);
     expect(racine.querySelector("kf-fiche")).toBeNull();
+  });
+
+  it("passer la carte en Fait et changer la règle : la règle d'abord (sans recalcul), puis la carte", async () => {
+    const { panneau, racine, connexion, f } = await ouvrirEdition(carteRecurrente(), [regle()]);
+    jours(f, [1]);
+    await stabiliser(panneau);
+    const caseRecalcul = f.querySelector("input[name=recalculer]") as HTMLInputElement;
+    caseRecalcul.checked = true;
+    caseRecalcul.dispatchEvent(new Event("change"));
+    radio(f, "kf-fiche-lbl-colonne", "fait").click();
+    await stabiliser(panneau);
+    enregistrer(racine);
+    await stabiliser(panneau);
+    expect(connexion.commandes()).toEqual([
+      { type: "kanban_familial/recurrence/modifier", recurrence_id: "poubelles", version: 15, regle: "FREQ=WEEKLY;BYDAY=TU" },
+    ]);
+    connexion.resoudre({ recurrence: regle({ regle: "FREQ=WEEKLY;BYDAY=TU", version: 16 }), ticket: null });
+    await stabiliser(panneau);
+    expect(connexion.commandes()[1]).toMatchObject({
+      type: "kanban_familial/ticket/modifier",
+      ticket_id: "carte-15",
+      version: 2,
+      statut: "fait",
+    });
+    // La carte échoue : la règle est déjà enregistrée, un nouvel essai ne
+    // renvoie que la carte (pas de faux « modifiée ailleurs »).
+    connexion.rejeter({ code: "conflict", message: "Refusé." });
+    await stabiliser(panneau);
+    expect(f.querySelector(".conflit-fiche")).toBeNull();
+    enregistrer(racine);
+    await stabiliser(panneau);
+    expect(connexion.commandes().map((c) => c.type)).toEqual([
+      "kanban_familial/recurrence/modifier",
+      "kanban_familial/ticket/modifier",
+      "kanban_familial/ticket/modifier",
+    ]);
+    connexion.resoudre({ ticket: carteRecurrente({ statut: "fait", version: 3 }) });
+    await stabiliser(panneau);
+    expect(racine.querySelector("kf-fiche")).toBeNull();
+  });
+
+  it("une ancienne carte (pas la carte ouverte) : l'historique n'annonce pas « Prochaine »", async () => {
+    const ancienne = carteRecurrente({ id: "carte-14", occurrence: 14, statut: "fait", fait_le: "2026-11-27T19:00:00+00:00" });
+    const { f } = await ouvrirEdition(ancienne, [regle()]);
+    expect(texte(f.querySelector(".historique-recurrente"))).toBe(
+      "Créée par Parent A le 2 nov. · Déjà faite 14 fois · Carte n° 14",
+    );
   });
 
   it("une règle changée ailleurs : version_conflict, bandeau « Recharger »", async () => {

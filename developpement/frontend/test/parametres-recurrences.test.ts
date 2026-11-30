@@ -57,6 +57,16 @@ describe("Paramètres : tâches récurrentes", () => {
     expect(ligne("draps").querySelector(".ouvrir-carte")).toBeNull();
   });
 
+  it("une règle terminée : « Reprendre » accompagné de l'aide « changez d'abord la fin »", async () => {
+    const { ligne, bouton } = await parametres();
+    const aide = ligne("piano").querySelector(".aide-reprendre") as HTMLElement;
+    expect(texte(aide)).toBe("Fin atteinte : changez d'abord la fin dans la fiche d'une de ses cartes.");
+    expect(bouton("piano", "reprendre").getAttribute("aria-describedby")).toBe(aide.id);
+    // Une règle seulement arrêtée n'a pas cette aide.
+    expect(ligne("draps").querySelector(".aide-reprendre")).toBeNull();
+    expect(bouton("draps", "reprendre").hasAttribute("aria-describedby")).toBe(false);
+  });
+
   it("arrêter, reprendre, supprimer avec confirmation ; versions envoyées", async () => {
     const { panneau, connexion, bouton, ligne } = await parametres();
     bouton("poubelles", "arreter").click();

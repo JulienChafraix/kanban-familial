@@ -132,6 +132,30 @@ describe("carte et aperçu d'une carte récurrente", () => {
     ]);
   });
 
+  it("aperçu d'une ancienne carte (pas la carte ouverte) : ni « Prochaine » ni « Dernière fois »", async () => {
+    for (const reponse of [apercuServeur, { ...apercuServeur, prochaines: [], terminee: true }]) {
+      const monte = await monterPanneau({
+        instantane: instantane({
+          moi: MOI_ENFANT,
+          tickets: [
+            carteRecurrente(),
+            carteRecurrente({ id: "carte-14", occurrence: 14, statut: "fait", fait_le: "2026-11-27T19:00:00+00:00" }),
+          ],
+          recurrences: [regle()],
+        }),
+      });
+      monte.connexion.reponses["kanban_familial/recurrence/apercu"] = () => reponse;
+      monte.panneau["_vue"] = vueGlobale();
+      await stabiliser(monte.panneau);
+      (carte(monte.racine, "carte-14") as HTMLElement).dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+      );
+      await stabiliser(monte.panneau);
+      expect(texte(monte.racine.querySelector("kf-apercu .ligne-recurrence"))).toBe("Ticket récurrent · carte n° 14");
+      nettoyer();
+    }
+  });
+
   it("aperçu : « Répétition arrêtée », « Répétition terminée », « Dernière fois »", async () => {
     const cas: [Parameters<typeof monter>[0], string][] = [
       [{ regles: [regle({ active: false })] }, "Ticket récurrent · carte n° 15 · Répétition arrêtée"],

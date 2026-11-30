@@ -528,6 +528,8 @@ export const textes = {
     },
     desactiveIdee: "Une idée se répète une fois validée.",
     desactiveFait: "Ce ticket est fait.",
+    desactiveColonneFait: "Une carte mise dans « Fait » ne se répète pas : choisissez une autre colonne.",
+    desactiveColonneIdee: "Une idée se répète une fois validée : choisissez une autre colonne.",
     elleRevient: "Elle revient",
     bases: {
       dates_fixes: "À dates fixes",
@@ -643,6 +645,7 @@ export const textes = {
     },
     arreterCourt: "Arrêter",
     reprendreCourt: "Reprendre",
+    reprendreTerminee: "Fin atteinte : changez d'abord la fin dans la fiche d'une de ses cartes.",
     supprimer: "Supprimer",
     confirmerSupprimerRegle: "Supprimer la règle ? Les cartes déjà créées restent, sans la répétition.",
     boutonSupprimerRegle: "Supprimer la règle",

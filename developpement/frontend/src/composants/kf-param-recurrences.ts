@@ -118,13 +118,17 @@ export class KfParamRecurrences extends ElementLeger {
                   ${t.arreterCourt}
                 </button>`
               : html`<button
-                  type="button"
-                  class="bouton petit reprendre"
-                  ?disabled=${occupe}
-                  @click=${() => void this._envoyer(regle, "recurrence/activer", { active: true })}
-                >
-                  ${t.reprendreCourt}
-                </button>`}
+                    type="button"
+                    class="bouton petit reprendre"
+                    ?disabled=${occupe}
+                    aria-describedby=${regle.terminee_le ? `kf-regle-fin-${regle.id}` : nothing}
+                    @click=${() => void this._envoyer(regle, "recurrence/activer", { active: true })}
+                  >
+                    ${t.reprendreCourt}
+                  </button>
+                  ${regle.terminee_le
+                    ? html`<span class="aide aide-reprendre" id=${`kf-regle-fin-${regle.id}`}>${t.reprendreTerminee}</span>`
+                    : nothing}`}
             <button
               type="button"
               class="bouton petit texte-erreur supprimer"
