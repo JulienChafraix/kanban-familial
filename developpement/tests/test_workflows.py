@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from pathlib import Path
+import re
 from typing import Any
 
 import pytest
@@ -188,15 +189,20 @@ def test_publier_epingle_et_sans_jeton_persistant() -> None:
                 continue
             _, _, reference = etape["uses"].partition("@")
             assert len(reference) == 40 and int(reference, 16) >= 0, etape["uses"]
-    (checkout,) = [
-        e
-        for e in jobs["publier"]["steps"]
-        if e.get("uses", "").startswith("actions/checkout@")
-    ]
-    assert checkout["with"]["persist-credentials"] is False
-    assert checkout["with"]["fetch-depth"] == 0
+    for nom in ("publier", "publier-a-blanc"):
+        (checkout,) = [
+            e
+            for e in jobs[nom]["steps"]
+            if e.get("uses", "").startswith("actions/checkout@")
+        ]
+        assert checkout["with"]["persist-credentials"] is False, nom
+        assert checkout["with"]["fetch-depth"] == 0, nom
     texte = " ".join(e.get("run", "") for e in jobs["publier"]["steps"])
     assert "git fetch" not in texte
+
+
+# Donnée de l'événement interpolée, espaces ou non : ``${{github.event.x}}``.
+RE_INJECTION = re.compile(r"\$\{\{\s*(github\.event\.|inputs\.|github\.head_ref)")
 
 
 def _runs(donnees: Any) -> Iterator[str]:
@@ -220,6 +226,10 @@ def test_regles_communes_des_workflows(nom: str) -> None:
     assert "pull_request_target" not in declencheurs
     assert "workflow_run" not in declencheurs
 
+    # Des droits déclarés au niveau du workflow (sinon, ceux du dépôt).
+    assert "permissions" in donnees, nom
+    assert donnees["permissions"], nom
+
     # Aucun droit d'écrire, sauf le job « publier » de release.yml.
     def droits(permissions: Any) -> list[str]:
         if isinstance(permissions, str):
@@ -234,5 +244,25 @@ def test_regles_communes_des_workflows(nom: str) -> None:
 
     # Aucune donnée de l'événement interpolée dans un script.
     for commande in _runs(donnees):
-        for motif in ("${{ github.event.", "${{ inputs.", "${{ github.head_ref"):
-            assert motif not in commande, (nom, motif)
+        assert not RE_INJECTION.search(commande), (nom, commande)
+
+    # Aucun checkout ne garde le jeton dans .git/config : aucun job ne pousse.
+    for job_nom, job in donnees["jobs"].items():
+        for etape in job.get("steps", []):
+            if etape.get("uses", "").startswith("actions/checkout@"):
+                assert etape["with"]["persist-credentials"] is False, (nom, job_nom)
+
+
+@pytest.mark.parametrize(
+    "commande",
+    [
+        'echo "${{ github.event.pull_request.title }}"',
+        'echo "${{github.event.issue.body}}"',
+        "echo ${{inputs.ha}}",
+        "git checkout ${{   github.head_ref }}",
+    ],
+)
+def test_motif_d_injection(commande: str) -> None:
+    """Le motif attrape les interpolations avec ou sans espaces."""
+    assert RE_INJECTION.search(commande)
+    assert not RE_INJECTION.search("echo ${{ github.sha }} ${{ matrix.ha }}")

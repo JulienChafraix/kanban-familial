@@ -124,9 +124,12 @@ def test_archives_avec_secret_supprimees(
     capture = depot / "test-results" / "parcours" / "test-failed-1.png"
     capture.write_bytes(b"\x89PNG pas de secret")
 
-    supprimees, restants = purge.purger([depot], purge.lire_secrets(comptes))
+    supprimees, illisibles, restants = purge.purger(
+        [depot], purge.lire_secrets(comptes)
+    )
 
     assert sorted(supprimees) == sorted([trace, copie, imbrique])
+    assert illisibles == []
     assert restants == []
     for chemin in (trace, copie, imbrique):
         assert not chemin.exists()
@@ -165,13 +168,15 @@ def test_rapport_html_avec_zip_en_base64(comptes: Path, tmp_path: Path) -> None:
         + interne
         + b"</template>"
     )
-    supprimees, restants = purge.purger([rapport.parent], purge.lire_secrets(comptes))
+    supprimees, _, restants = purge.purger(
+        [rapport.parent], purge.lire_secrets(comptes)
+    )
     assert supprimees == []
     assert restants == [rapport]
 
     interne = base64.b64encode(_zip_en_octets({"report.json": b"{}"}))
     rapport.write_bytes(b"data:application/zip;base64," + interne)
-    assert purge.purger([rapport.parent], purge.lire_secrets(comptes)) == ([], [])
+    assert purge.purger([rapport.parent], purge.lire_secrets(comptes)) == ([], [], [])
 
 
 def test_sans_secret_rien_ne_bouge(
@@ -202,3 +207,77 @@ def test_sans_comptes_rien_a_purger(tmp_path: Path) -> None:
     trace = _zip(tmp_path / "trace.zip", {"trace.trace": b"x"})
     assert purge._main(["--comptes", str(tmp_path / "absent.json"), str(tmp_path)]) == 0
     assert trace.exists()
+
+
+# ---------------------------------------------------------------------------
+# Relecture P4 (tour 2)
+# ---------------------------------------------------------------------------
+
+
+def _tronque(membres: dict[str, bytes]) -> bytes:
+    """Un zip coupé au milieu, comme une trace écrite par un job annulé."""
+    entier = _zip_en_octets(membres)
+    return entier[: len(entier) // 2]
+
+
+def test_archive_tronquee_supprimee_comme_un_secret(
+    comptes: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Une archive qu'on ne relit pas peut cacher un jeton : supprimée, annoncée."""
+    depot = tmp_path / "depot"
+    # Membre compressé : le jeton n'apparaît pas en clair dans les octets.
+    source = json.dumps({"jetons": {"access_token": ACCES}}).encode() * 200
+    octets = _tronque({"trace.trace": source})
+    assert ACCES.encode() not in octets
+    with pytest.raises(zipfile.BadZipFile):
+        zipfile.ZipFile(io.BytesIO(octets))
+    tronquee = depot / "test-results" / "parcours" / "trace.zip"
+    tronquee.parent.mkdir(parents=True)
+    tronquee.write_bytes(octets)
+    # Sans suffixe .zip mais avec l'en-tête PK.
+    sans_suffixe = depot / "playwright-report" / "data" / "abc"
+    sans_suffixe.parent.mkdir(parents=True)
+    sans_suffixe.write_bytes(octets)
+    # Un .zip vide (écriture interrompue tout de suite).
+    vide = depot / "test-results" / "autre" / "trace.zip"
+    vide.parent.mkdir(parents=True)
+    vide.write_bytes(b"")
+    # Une archive lisible qui en contient une tronquée.
+    englobante = _zip(
+        depot / "test-results" / "imbrique" / "trace.zip",
+        {"resources/x.zip": _tronque({"y.txt": b"rien " * 500})},
+    )
+    saine = _zip(depot / "test-results" / "sain" / "trace.zip", {"trace.trace": b"{}"})
+
+    code = purge._main(["--comptes", str(comptes), str(depot)])
+
+    assert code == 0
+    for chemin in (tronquee, sans_suffixe, vide, englobante):
+        assert not chemin.exists(), chemin
+    assert saine.exists()
+    sortie = capsys.readouterr()
+    for chemin in (tronquee, sans_suffixe, vide, englobante):
+        assert (
+            f"Supprimé (archive illisible, traitée comme un secret) : {chemin}"
+            in sortie.out
+        )
+    assert "4 archive(s) supprimée(s) (dont 4 illisible(s))." in sortie.out
+    for secret in SECRETS:
+        assert secret not in sortie.out
+        assert secret not in sortie.err
+
+
+def test_rapport_html_avec_zip_illisible_fait_echouer(
+    comptes: Path, tmp_path: Path
+) -> None:
+    """Un zip en base64 illisible dans le rapport HTML : rien n'est déposé."""
+    rapport = tmp_path / "playwright-report" / "index.html"
+    rapport.parent.mkdir()
+    interne = base64.b64encode(_tronque({"report.json": ACCES.encode() * 50}))
+    rapport.write_bytes(b"data:application/zip;base64," + interne)
+    assert purge.purger([rapport.parent], purge.lire_secrets(comptes)) == (
+        [],
+        [],
+        [rapport],
+    )
+    assert rapport.exists()

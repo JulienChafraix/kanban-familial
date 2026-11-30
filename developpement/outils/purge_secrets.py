@@ -14,6 +14,9 @@ va déposer :
   de Playwright) ;
 - une **archive** qui contient un secret (``trace.zip``,
   ``playwright-report/data/*.zip``) est supprimée ;
+- une archive (suffixe ``.zip`` ou en-tête ``PK``) qu'on ne peut pas relire
+  en entier (tronquée par un job annulé, corrompue, chiffrée) est supprimée
+  elle aussi, comme si elle contenait un secret (relecture P4, tour 2) ;
 - s'il reste un fichier qui en contient (un fichier ordinaire, qu'on ne
   supprime pas à l'aveugle), le script échoue : le workflow ne dépose alors
   rien.
@@ -39,6 +42,7 @@ from pathlib import Path
 import re
 import sys
 import zipfile
+import zlib
 
 # Clés de comptes.json dont les valeurs sont des secrets.
 CLES_SECRETES = frozenset(
@@ -58,6 +62,22 @@ LONGUEUR_MIN = 16
 RE_ZIP_BASE64 = re.compile(rb"data:application/zip;base64,([A-Za-z0-9+/=]+)")
 # Garde-fou contre une archive piégée (zips imbriqués).
 PROFONDEUR_MAX = 4
+# Signatures d'une archive zip (membre, archive vide, archive découpée).
+SIGNATURES_ZIP = (b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08")
+# Ce que lève zipfile sur une archive tronquée, corrompue ou chiffrée.
+ERREURS_ZIP = (
+    zipfile.BadZipFile,
+    zlib.error,
+    EOFError,
+    OSError,
+    ValueError,
+    NotImplementedError,
+    RuntimeError,
+)
+
+
+class ArchiveIllisible(Exception):
+    """Une archive qu'on ne peut pas relire en entier : on la tient pour suspecte."""
 
 
 def lire_secrets(comptes: Path) -> list[str]:
@@ -91,24 +111,30 @@ def _zip_contient(donnees: bytes, motifs: Sequence[bytes], profondeur: int) -> b
         # Trop profond pour être honnête : on le traite comme suspect.
         return True
     try:
-        archive = zipfile.ZipFile(io.BytesIO(donnees))
-    except zipfile.BadZipFile:
-        return False
-    with archive:
-        for info in archive.infolist():
-            if info.is_dir():
-                continue
-            membre = archive.read(info)
-            if _contenu_contient(membre, motifs, profondeur + 1):
-                return True
+        with zipfile.ZipFile(io.BytesIO(donnees)) as archive:
+            for info in archive.infolist():
+                if info.is_dir():
+                    continue
+                membre = archive.read(info)
+                if _contenu_contient(membre, motifs, profondeur + 1):
+                    return True
+    except ERREURS_ZIP as erreur:
+        # Tronquée (job annulé pendant l'écriture d'une trace), corrompue ou
+        # chiffrée : un membre qu'on ne lit pas peut contenir un jeton.
+        raise ArchiveIllisible from erreur
     return False
 
 
 def _contenu_contient(donnees: bytes, motifs: Sequence[bytes], profondeur: int) -> bool:
-    """Le contenu brut, une archive zip ou un zip en base64 contient un secret."""
+    """Le contenu brut, une archive zip ou un zip en base64 contient un secret.
+
+    Lève ``ArchiveIllisible`` si une archive qu'il contient ne se relit pas.
+    """
     if _contient(donnees, motifs):
         return True
-    if donnees[:4] == b"PK\x03\x04" and _zip_contient(donnees, motifs, profondeur):
+    if donnees.startswith(SIGNATURES_ZIP) and _zip_contient(
+        donnees, motifs, profondeur
+    ):
         return True
     for trouve in RE_ZIP_BASE64.finditer(donnees):
         try:
@@ -129,32 +155,54 @@ def fichiers(chemins: Iterable[Path]) -> Iterator[Path]:
             yield from sorted(p for p in chemin.rglob("*") if p.is_file())
 
 
-def _est_archive(chemin: Path) -> bool:
-    return chemin.suffix.lower() == ".zip" or zipfile.is_zipfile(chemin)
+def _est_archive(chemin: Path, donnees: bytes) -> bool:
+    return (
+        chemin.suffix.lower() == ".zip"
+        or donnees.startswith(SIGNATURES_ZIP)
+        or zipfile.is_zipfile(io.BytesIO(donnees))
+    )
+
+
+def _suspect(donnees: bytes, motifs: Sequence[bytes]) -> bool:
+    """Contient un secret, ou une archive illisible (qui pourrait en contenir)."""
+    try:
+        return _contenu_contient(donnees, motifs, 0)
+    except ArchiveIllisible:
+        return True
 
 
 def purger(
     chemins: Sequence[Path], secrets: Sequence[str]
-) -> tuple[list[Path], list[Path]]:
-    """Supprime les archives qui contiennent un secret.
+) -> tuple[list[Path], list[Path], list[Path]]:
+    """Supprime les archives qui contiennent un secret ou qu'on ne relit pas.
 
-    Renvoie (archives supprimées, fichiers qui en contiennent encore). La
-    seconde liste vient d'une relecture complète après la suppression.
+    Renvoie (archives supprimées, dont illisibles, fichiers qui contiennent
+    encore un secret). Les illisibles sont comptées parmi les supprimées. La
+    dernière liste vient d'une relecture complète après la suppression.
     """
     motifs = [s.encode("utf-8") for s in secrets]
     if not motifs:
-        return [], []
+        return [], [], []
     supprimees: list[Path] = []
+    illisibles: list[Path] = []
     for chemin in fichiers(chemins):
-        if _est_archive(chemin) and _contenu_contient(chemin.read_bytes(), motifs, 0):
+        donnees = chemin.read_bytes()
+        if not _est_archive(chemin, donnees):
+            continue
+        try:
+            # L'archive elle-même, puis chacun de ses membres (même un
+            # « .zip » sans en-tête PK, qui ne s'ouvre pas : illisible).
+            suspecte = _contient(donnees, motifs) or _zip_contient(donnees, motifs, 0)
+        except ArchiveIllisible:
+            suspecte = True
+            illisibles.append(chemin)
+        if suspecte:
             chemin.unlink()
             supprimees.append(chemin)
     restants = [
-        chemin
-        for chemin in fichiers(chemins)
-        if _contenu_contient(chemin.read_bytes(), motifs, 0)
+        chemin for chemin in fichiers(chemins) if _suspect(chemin.read_bytes(), motifs)
     ]
-    return supprimees, restants
+    return supprimees, illisibles, restants
 
 
 def _main(arguments: Sequence[str] | None = None) -> int:
@@ -173,11 +221,15 @@ def _main(arguments: Sequence[str] | None = None) -> int:
     if os.environ.get("GITHUB_ACTIONS") == "true":
         for secret in secrets:
             print(f"::add-mask::{secret}")
-    supprimees, restants = purger(args.chemins, secrets)
+    supprimees, illisibles, restants = purger(args.chemins, secrets)
     for chemin in supprimees:
-        print(f"Supprimé (contenait un secret) : {chemin}")
+        if chemin in illisibles:
+            print(f"Supprimé (archive illisible, traitée comme un secret) : {chemin}")
+        else:
+            print(f"Supprimé (contenait un secret) : {chemin}")
     print(
-        f"{len(secrets)} secrets cherchés, {len(supprimees)} archive(s) supprimée(s)."
+        f"{len(secrets)} secrets cherchés, {len(supprimees)} archive(s) supprimée(s)"
+        f" (dont {len(illisibles)} illisible(s))."
     )
     if restants:
         for chemin in restants:

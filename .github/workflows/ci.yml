@@ -21,6 +21,8 @@ jobs:
         working-directory: developpement
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v6
         with:
           python-version: "3.14"
@@ -58,6 +60,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - name: Copie de custom_components/
         run: |
           mkdir -p "$RUNNER_TEMP/hassfest"
@@ -80,6 +84,8 @@ jobs:
         working-directory: developpement/frontend
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v6
         with:
           node-version-file: developpement/frontend/.nvmrc
