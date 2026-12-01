@@ -1,0 +1,268 @@
+"""Workflows de version et de validation (lot P4, CA4, CA14, CA16).
+
+Ces règles ne se voient qu'en relisant les workflows : on les fige ici pour
+qu'un changement futur ne publie rien par mégarde.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from pathlib import Path
+import re
+from typing import Any
+
+import pytest
+import yaml
+
+WORKFLOWS = Path(__file__).parent.parent.parent / ".github" / "workflows"
+
+
+def _charger(nom: str) -> dict[str, Any]:
+    donnees = yaml.safe_load((WORKFLOWS / nom).read_text(encoding="utf-8"))
+    # PyYAML lit la clé « on » comme le booléen True.
+    donnees["on"] = donnees.pop(True)
+    return donnees
+
+
+def test_ci_reutilisable() -> None:
+    """CA4 : ci.yml se lance aussi par workflow_call, en lecture seule."""
+    ci = _charger("ci.yml")
+    assert "workflow_call" in ci["on"]
+    assert ci["permissions"] == {"contents": "read"}
+    assert set(ci["jobs"]) == {"tests", "hassfest", "frontend"}
+    for job in ci["jobs"].values():
+        assert "continue-on-error" not in job
+
+
+def test_version_ne_publie_qu_un_brouillon_sur_tag() -> None:
+    """CA14 : seul « publier » écrit, sur un tag, en brouillon ; rien d'autre ne publie."""
+    texte = (WORKFLOWS / "release.yml").read_text(encoding="utf-8")
+    assert "git tag" not in texte
+    assert "git push" not in texte
+    version = _charger("release.yml")
+    assert version["on"]["push"] == {"tags": ["v[0-9]+.[0-9]+.[0-9]+"]}
+    assert "branches" not in version["on"]["push"]
+    assert version["permissions"] == {"contents": "read"}
+
+    jobs = version["jobs"]
+    assert jobs["ci"]["uses"] == "./.github/workflows/ci.yml"
+    assert jobs["ci"]["if"] == "startsWith(github.ref, 'refs/tags/v')"
+    ecrivains = [nom for nom, job in jobs.items() if job.get("permissions")]
+    assert ecrivains == ["publier"]
+    assert jobs["publier"]["permissions"] == {"contents": "write"}
+    assert jobs["publier"]["if"] == (
+        "always() && needs.paquet.result == 'success' "
+        "&& startsWith(github.ref, 'refs/tags/v')"
+    )
+    assert jobs["publier"]["needs"] == "paquet"
+
+    commandes = [
+        (nom, etape["run"])
+        for nom, job in jobs.items()
+        for etape in job.get("steps", [])
+        if "run" in etape and "gh release create" in etape["run"]
+    ]
+    # Une seule création, dans « publier » : à blanc, la commande n'est
+    # qu'affichée (echo).
+    assert sorted(nom for nom, _ in commandes) == ["publier", "publier-a-blanc"]
+    affichee = dict(commandes)["publier-a-blanc"]
+    for ligne in affichee.splitlines():
+        if "gh release create" in ligne:
+            assert ligne.strip().startswith('echo "gh release create'), ligne
+    creation = dict(commandes)["publier"]
+    assert "--draft" in creation
+    assert "--verify-tag" in creation
+    assert "--notes-file" in creation
+    etapes = " ".join(e.get("run", "") for e in jobs["publier"]["steps"])
+    assert "git merge-base --is-ancestor" in etapes
+    assert "gh release view" in etapes
+
+    a_blanc = jobs["publier-a-blanc"]
+    assert a_blanc["if"] == (
+        "${{ always() && needs.paquet.result == 'success' "
+        "&& !startsWith(github.ref, 'refs/tags/') }}"
+    )
+    assert "permissions" not in a_blanc
+    assert "À blanc : aucune release, aucun tag" in texte
+
+
+def test_paquet_construit_et_verifie_la_version_sur_tag() -> None:
+    """CA14 : version du tag et notes datées exigées sur un tag."""
+    paquet = _charger("release.yml")["jobs"]["paquet"]
+    assert paquet["needs"] == "ci"
+    assert "needs.ci.result == 'skipped'" in paquet["if"]
+    etapes = " ".join(e.get("run", "") for e in paquet["steps"])
+    assert '--version-attendue "${GITHUB_REF_NAME#v}"' in etapes
+    assert "--exiger-date" in etapes
+    depot = next(e for e in paquet["steps"] if "upload-artifact" in e.get("uses", ""))
+    assert "dist/kanban_familial.zip" in depot["with"]["path"]
+
+
+def test_validation_hacs_informative_et_epinglee() -> None:
+    """CA16 : hacs/action épinglée à un commit, sans commentaire, informative."""
+    validation = _charger("validate.yml")
+    assert validation["permissions"] == {"contents": "read"}
+    (job,) = validation["jobs"].values()
+    assert job["continue-on-error"] is True
+    (etape,) = job["steps"]
+    action, _, reference = etape["uses"].partition("@")
+    assert action == "hacs/action"
+    assert len(reference) == 40 and int(reference, 16) >= 0  # SHA d'un commit
+    assert etape["with"] == {"category": "integration", "comment": "false"}
+
+
+def test_captures_du_guide_non_bloquantes_sur_la_reference() -> None:
+    """CA20 : les captures tournent sur la HA de référence seulement, sans bloquer."""
+    (job,) = _charger("e2e.yml")["jobs"].values()
+    etapes = {e.get("name"): e for e in job["steps"]}
+    captures = etapes["Captures du guide"]
+    assert captures["if"] == "matrix.ha == '2026.11.3'"
+    assert captures["continue-on-error"] is True
+    assert "--project=captures" in captures["run"]
+    images = etapes["Images du guide (WebP)"]
+    assert images["continue-on-error"] is True
+    assert "outils/images_guide.py" in images["run"]
+    depot = etapes["Artefact des images du guide"]
+    assert depot["with"]["name"] == "captures-guide"
+    # Le parcours et la fumée restent bloquants.
+    assert "continue-on-error" not in etapes["Parcours et fumée"]
+
+
+# ---------------------------------------------------------------------------
+# Relecture P4 (tour 1)
+# ---------------------------------------------------------------------------
+
+
+def _etapes_e2e() -> list[dict[str, Any]]:
+    (job,) = _charger("e2e.yml")["jobs"].values()
+    return job["steps"]
+
+
+def test_jetons_revoques_et_traces_purgees_avant_tout_depot() -> None:
+    """Jetons de la HA de test : révoqués, HA arrêtée, archives purgées, puis dépôts."""
+    etapes = _etapes_e2e()
+
+    def indice(predicat: Any) -> int:
+        (trouve,) = [i for i, e in enumerate(etapes) if predicat(e)]
+        return trouve
+
+    revocation = indice(lambda e: "outils/revoquer.ts" in e.get("run", ""))
+    arret = indice(lambda e: "docker rm -f ha" in e.get("run", ""))
+    purge = indice(lambda e: e.get("id") == "purge")
+    depots = [i for i, e in enumerate(etapes) if "upload-artifact" in e.get("uses", "")]
+    assert depots, "aucun dépôt d'artefact trouvé"
+    assert revocation < arret < purge < min(depots)
+
+    for i in (revocation, arret, purge):
+        assert etapes[i]["if"] == "always()", etapes[i]["name"]
+    assert etapes[revocation]["working-directory"] == "developpement/e2e"
+    commande = etapes[purge]["run"]
+    assert "developpement/outils/purge_secrets.py" in commande
+    assert "--comptes developpement/e2e/.auth/comptes.json" in commande
+    # Ni la révocation ni la purge ne sont « continue-on-error ».
+    for i in (revocation, purge):
+        assert "continue-on-error" not in etapes[i]
+
+    # Chaque dépôt attend le succès de la purge, et chacun de ses chemins
+    # est purgé.
+    for i in depots:
+        depot = etapes[i]
+        assert "steps.purge.outcome == 'success'" in depot["if"], depot["name"]
+        chemins = depot["with"]["path"].replace("${{ runner.temp }}", "$RUNNER_TEMP")
+        purges = commande.replace('"', "").split()
+        for chemin in chemins.split():
+            assert chemin.rstrip("/") in purges, (depot["name"], chemin)
+
+
+def test_journal_cherche_les_erreurs_d_autres_loggers() -> None:
+    """« Setup failed for custom integration 'kanban_familial' » est vu aussi."""
+    (journal,) = [e for e in _etapes_e2e() if e.get("name", "").startswith("Journal")]
+    assert "grep -nE '(ERROR|CRITICAL) .*kanban_familial'" in journal["run"]
+
+
+def test_publier_epingle_et_sans_jeton_persistant() -> None:
+    """Le job qui écrit n'utilise que des actions épinglées à un commit."""
+    jobs = _charger("release.yml")["jobs"]
+    for nom in ("paquet", "publier", "publier-a-blanc"):
+        for etape in jobs[nom]["steps"]:
+            if "uses" not in etape:
+                continue
+            _, _, reference = etape["uses"].partition("@")
+            assert len(reference) == 40 and int(reference, 16) >= 0, etape["uses"]
+    for nom in ("publier", "publier-a-blanc"):
+        (checkout,) = [
+            e
+            for e in jobs[nom]["steps"]
+            if e.get("uses", "").startswith("actions/checkout@")
+        ]
+        assert checkout["with"]["persist-credentials"] is False, nom
+        assert checkout["with"]["fetch-depth"] == 0, nom
+    texte = " ".join(e.get("run", "") for e in jobs["publier"]["steps"])
+    assert "git fetch" not in texte
+
+
+# Donnée de l'événement interpolée, espaces ou non : ``${{github.event.x}}``.
+RE_INJECTION = re.compile(r"\$\{\{\s*(github\.event\.|inputs\.|github\.head_ref)")
+
+
+def _runs(donnees: Any) -> Iterator[str]:
+    """Toutes les commandes ``run:`` des étapes d'un workflow."""
+    for job in donnees.get("jobs", {}).values():
+        for etape in job.get("steps", []):
+            if "run" in etape:
+                yield etape["run"]
+
+
+@pytest.mark.parametrize(
+    "nom", sorted(p.name for p in WORKFLOWS.glob("*.yml")), ids=str
+)
+def test_regles_communes_des_workflows(nom: str) -> None:
+    """Déclencheurs, droits et injections : les mêmes règles pour tous."""
+    donnees = _charger(nom)
+    declencheurs = donnees["on"]
+    if isinstance(declencheurs, str):
+        declencheurs = [declencheurs]
+    # Pas de déclencheur qui lance du code d'une PR avec des droits.
+    assert "pull_request_target" not in declencheurs
+    assert "workflow_run" not in declencheurs
+
+    # Des droits déclarés au niveau du workflow (sinon, ceux du dépôt).
+    assert "permissions" in donnees, nom
+    assert donnees["permissions"], nom
+
+    # Aucun droit d'écrire, sauf le job « publier » de release.yml.
+    def droits(permissions: Any) -> list[str]:
+        if isinstance(permissions, str):
+            return [permissions]
+        return [str(v) for v in (permissions or {}).values()]
+
+    assert "write" not in " ".join(droits(donnees.get("permissions")))
+    for job_nom, job in donnees["jobs"].items():
+        if (nom, job_nom) == ("release.yml", "publier"):
+            continue
+        assert "write" not in " ".join(droits(job.get("permissions"))), job_nom
+
+    # Aucune donnée de l'événement interpolée dans un script.
+    for commande in _runs(donnees):
+        assert not RE_INJECTION.search(commande), (nom, commande)
+
+    # Aucun checkout ne garde le jeton dans .git/config : aucun job ne pousse.
+    for job_nom, job in donnees["jobs"].items():
+        for etape in job.get("steps", []):
+            if etape.get("uses", "").startswith("actions/checkout@"):
+                assert etape["with"]["persist-credentials"] is False, (nom, job_nom)
+
+
+@pytest.mark.parametrize(
+    "commande",
+    [
+        'echo "${{ github.event.pull_request.title }}"',
+        'echo "${{github.event.issue.body}}"',
+        "echo ${{inputs.ha}}",
+        "git checkout ${{   github.head_ref }}",
+    ],
+)
+def test_motif_d_injection(commande: str) -> None:
+    """Le motif attrape les interpolations avec ou sans espaces."""
+    assert RE_INJECTION.search(commande)
+    assert not RE_INJECTION.search("echo ${{ github.sha }} ${{ matrix.ha }}")

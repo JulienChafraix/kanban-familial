@@ -1,6 +1,7 @@
 * text=auto eol=lf
 *.png binary
 *.jpg binary
+*.webp binary
 # Bundle du panneau : construit par npm run build (developpement/frontend),
 # vérifié par la CI. Fins de ligne LF comme le reste (règle ci-dessus).
 developpement/custom_components/kanban_familial/frontend/*.js -diff linguist-generated=true

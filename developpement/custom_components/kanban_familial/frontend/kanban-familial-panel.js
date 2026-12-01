@@ -3755,7 +3755,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         <h2 id="kf-param-membres">${e.titre}</h2>
         <span class="nombre">${t.length}</span>
         <span class="espace"></span>
-        <button type="button" class="bouton petit" ?disabled=${!this.ctx.actif} @click=${()=>this.ouvrir(`nouveau`)}>${e.ajouter}</button>
+        <button type="button" class="bouton petit" ?disabled=${this._envoi||!this.ctx.actif} @click=${()=>this.ouvrir(`nouveau`)}>${e.ajouter}</button>
       </div>
       ${this._edition===`nouveau`?b`<div class="ligne-param ouverte"><strong>${e.nouveau}</strong></div>${this._formulaire()}`:S}
       ${t.map(t=>b`<div class="ligne-param" data-membre=${t.id}>

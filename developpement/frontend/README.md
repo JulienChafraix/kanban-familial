@@ -20,6 +20,7 @@ npm ci
 | `npm run lint` | ESLint (TypeScript et règles Lit ; `innerHTML` et `unsafeHTML` interdits) |
 | `npm run typecheck` | `tsc --noEmit` (mode strict, sans décorateurs) |
 | `npm test` | Vitest dans jsdom (`test/*.test.ts`) |
+| `npm run test:couverture` | P4 : Vitest avec la couverture de `src/` (rapport dans `coverage/`, ignoré par git) ; échoue sous les seuils de `vite.config.ts` (lignes 94 %, branches 86 %, fonctions 91 %, instructions 91 %). La CI lance cette commande |
 | `npm run build` | Construit le bundle et le chargeur de la carte dans `../custom_components/kanban_familial/frontend/`. **À committer** après toute modification de `src/`. |
 | `npm run build:dev` | Bundle de débogage avec source map, dans `dist/` (hors dépôt) |
 | `npm run demo` | Page de démonstration sur http://localhost:5173/demo/ ; P3-c : tableau de bord sur http://localhost:5173/demo/tableau-de-bord.html |
@@ -40,7 +41,7 @@ Si `package-lock.json` doit être régénéré, le faire depuis un dossier propr
 
 ## Page de démonstration
 
-`npm run demo` sert la page sur **http://localhost:5173/demo/** (port fixe, local seulement). Elle monte le panneau avec un faux `hass` (personnes `person.*` comprises) et un faux serveur (`demo/faux-serveur.ts`) qui applique l'essentiel des règles de P1-b, P1-d et P2-a : versions, droits d'un enfant, limite d'en-cours, motif obligatoire, natures, refus des suppressions, comptes HA et écrans partagés, archivage des membres et des groupes, et, depuis P2-b, les téléphones des parents et le message de test (le premier réussit, le suivant échoue sur un téléphone). Depuis P3-a, il répond aux cinq commandes `recurrence/*` et génère les cartes, avec un moteur **simplifié** propre à la démonstration (`demo/recurrence-demo.ts`) ; les données comptent « Sortir les poubelles » (lundi et jeudi à 20 h, à tour de rôle, carte n° 15, déjà faite 14 fois), « Changer les draps » (2 semaines après avoir été finie, tous ensemble), une règle arrêtée et une règle terminée. Le faux `hass` contient aussi les listes `todo.kanban_*` (attribut `projet_id`), et les données comptent un membre et un groupe libre archivés. Depuis P3-b, il répond à `envie/proposer`, `etoiles/corriger`, `etoiles/journal` et `ticket/assigner`, et tient les comptes et le journal des étoiles avec un moteur **simplifié** propre à la démonstration (`demo/etoiles-demo.ts`) ; les données comptent les tickets de la maquette VueEnfants, une envie en attente et des avatars kawaii. Dans la console, `mesurerCibles()` liste les cibles du mode enfants de moins de 48 px. Les onglets ouverts se synchronisent (BroadcastChannel), comme plusieurs écrans. Les données d'exemple (`demo/donnees-demo.ts`) reprennent la famille fictive des maquettes ; ce sont les seuls endroits du code où figurent ces prénoms.
+`npm run demo` sert la page sur **http://localhost:5173/demo/** (port fixe, local seulement). Elle monte le panneau avec un faux `hass` (personnes `person.*` comprises) et un faux serveur (`demo/faux-serveur.ts`) qui applique l'essentiel des règles de P1-b, P1-d et P2-a : versions, droits d'un enfant, limite d'en-cours, motif obligatoire, natures, refus des suppressions, comptes HA et écrans partagés, archivage des membres et des groupes, et, depuis P2-b, les téléphones des parents et le message de test (le premier réussit, le suivant échoue sur un téléphone). Depuis P3-a, il répond aux cinq commandes `recurrence/*` et génère les cartes, avec un moteur **simplifié** propre à la démonstration (`demo/recurrence-demo.ts`) ; les données comptent « Sortir les poubelles » (lundi et jeudi à 20 h, à tour de rôle, carte n° 15, déjà faite 14 fois), « Changer les draps » (2 semaines après avoir été finie, tous ensemble), une règle arrêtée et une règle terminée. Le faux `hass` contient aussi les listes `todo.kanban_*` (attribut `projet_id`), et les données comptent un membre et un groupe libre archivés. Depuis P3-b, il répond à `envie/proposer`, `etoiles/corriger`, `etoiles/journal` et `ticket/assigner`, et tient les comptes et le journal des étoiles avec un moteur **simplifié** propre à la démonstration (`demo/etoiles-demo.ts`) ; les données comptent les tickets de la maquette VueEnfants, une envie en attente et des avatars kawaii. Dans la console, `mesurerCibles()` liste les cibles du mode enfants de moins de 48 px. Les onglets ouverts se synchronisent (BroadcastChannel), comme plusieurs écrans. Les données d'exemple (`demo/donnees-demo.ts`) reprennent la famille fictive des maquettes ; avec les tests de bout en bout (`../e2e/`, lot P4), ce sont les seuls endroits du code où figurent ces prénoms.
 
 Paramètres d'URL :
 
@@ -207,6 +208,10 @@ Cibles mesurées avec `mesurerCibles()` à 1280 × 800 : « Qui es-tu ? » (2 ci
 
 Dans l'aperçu de l'éditeur (capture 8), la carte est étroite (moins de 700 px) : elle prend la disposition du téléphone, avec ses onglets de colonnes. Comme pour P3-b, sans `<ha-icon>` les icônes mdi s'affichent par leur repli : refaire ces captures dans une instance de HA pour le guide utilisateur (P4).
 
+## Captures du guide utilisateur (P4)
+
+Les images du guide (`docs/guide/images/` à la racine du dépôt) ne viennent plus de cette page : elles sont prises dans une vraie Home Assistant, par le bout en bout (`../e2e/tests/captures.spec.ts`, job de référence de `e2e.yml`, artefact `captures-guide`), où les icônes mdi s'affichent vraiment. La page de démonstration reste le repli pour un écran que la vraie HA ne sait pas montrer. Voir `../README.md`, section « Bout en bout ».
+
 ## Organisation
 
 | Dossier | Contenu |
@@ -215,6 +220,7 @@ Dans l'aperçu de l'éditeur (capture 8), la carte est étroite (moins de 700 px
 | `src/etat/` | Logique pure : réducteurs de l'état, droits, vues, ordre, temps, écran partagé, vues enregistrées, déplacements optimistes ; P1-d : brouillon de la fiche (`fiche.ts`), picto, markdown, étoile, Paramètres ; P3-a : formulaire « Répéter » (`recurrence.ts` : RRULE, résumé en clair, validation, champs envoyés) ; P3-b : mode enfants (`mode-enfants.ts` : allumage, couloirs, boutons, « C'est moi »), étoiles (`etoiles.ts` : semaine, manque, visibilité, journal en clair) |
 | `src/donnees/` | P1-d : grille d'émojis (`pictos.ts`) et icônes mdi avec leurs mots-clés français (`icones-mdi.ts`) ; P3-b : avatars kawaii (`avatars.ts`), tuiles de « J'ai une idée » (`idees.ts`), envies suggérées (`envies.ts`) |
 | `src/avatars/` | P3-b : les 12 avatars kawaii (SVG, voir `CREDITS.md`) |
+| `src/marque/` | P4 : `icone.svg`, la source de l'icône de marque (`brand/icon.png` et `icon@2x.png` de l'intégration), hors bundle |
 | `src/theme.ts`, `src/theme-enfants.ts` | Styles du panneau ; P3-b : mode enfants (cibles de 48 px, `prefers-reduced-motion`) |
 | `src/glisser/` | Glisser-déposer : machine d'états, calcul de la cible, contrôleur Pointer Events |
 | `src/composants/` | Composants `kf-*` (rendus dans la racine d'ombre du panneau ou de la carte) ; P3-c : `kf-vue-un-enfant.ts` (« un enfant à la fois ») |

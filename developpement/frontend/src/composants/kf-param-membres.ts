@@ -423,12 +423,15 @@ export class KfParamMembres extends ElementLeger {
     const t = textes.parametres.membres;
     // P2-a : les archivés sont dans la carte « Archivés ».
     const membres = membresActifs(this.ctx.etat);
+    // « + Ajouter un membre » est grisé pendant un envoi : la ligne du nouveau
+    // membre peut arriver (événement) avant la réponse, et un clic refermerait
+    // alors le formulaire encore ouvert (relecture P4).
     return html`<section class="carte-param" aria-labelledby="kf-param-membres">
       <div class="tete-param">
         <h2 id="kf-param-membres">${t.titre}</h2>
         <span class="nombre">${membres.length}</span>
         <span class="espace"></span>
-        <button type="button" class="bouton petit" ?disabled=${!this.ctx.actif} @click=${() => this.ouvrir("nouveau")}>${t.ajouter}</button>
+        <button type="button" class="bouton petit" ?disabled=${this._envoi || !this.ctx.actif} @click=${() => this.ouvrir("nouveau")}>${t.ajouter}</button>
       </div>
       ${this._edition === "nouveau" ? html`<div class="ligne-param ouverte"><strong>${t.nouveau}</strong></div>${this._formulaire()}` : nothing}
       ${membres.map(

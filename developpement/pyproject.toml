@@ -23,3 +23,17 @@ ignore = [
 force-sort-within-sections = true
 known-first-party = ["custom_components"]
 combine-as-imports = true
+
+# Couverture (lot P4) : lignes et branches de l'intégration seulement. Les
+# contournements de outils/windows/ ne sont ni mesurés ni cités en CI.
+[tool.coverage.run]
+branch = true
+source = ["custom_components/kanban_familial"]
+
+[tool.coverage.report]
+# Seuil : la mesure du 30/11/2026 (97,74 % : lignes 98,65 %, branches
+# 94,89 %), arrondie au point inférieur. Il vaut en local comme en CI.
+fail_under = 97
+exclude_also = [
+    "if TYPE_CHECKING:",
+]

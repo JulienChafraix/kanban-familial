@@ -5,7 +5,8 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["node_modules/", "dist/", "captures/"] },
+  // coverage/ : rapport de npm run test:couverture (lot P4).
+  { ignores: ["node_modules/", "dist/", "captures/", "coverage/"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   lit.configs["flat/recommended"],

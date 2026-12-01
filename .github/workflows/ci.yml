@@ -5,6 +5,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Lot P4 : réutilisé par le workflow de version (release.yml) sur un tag.
+  workflow_call:
 
 permissions:
   contents: read
@@ -19,6 +21,8 @@ jobs:
         working-directory: developpement
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v6
         with:
           python-version: "3.14"
@@ -30,8 +34,23 @@ jobs:
         run: |
           ruff check .
           ruff format --check .
-      - name: Tests
-        run: pytest -v
+      # Lot P4 : couverture des lignes et des branches de l'intégration
+      # (configuration et seuil dans pyproject.toml, [tool.coverage.*]).
+      - name: Tests et couverture
+        run: >-
+          pytest -n auto
+          --cov=custom_components/kanban_familial --cov-branch
+          --cov-report=term-missing:skip-covered
+          --cov-report=xml
+          --cov-report=markdown-append:"$GITHUB_STEP_SUMMARY"
+      - name: Rapport de couverture (Python)
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: couverture-python
+          path: developpement/coverage.xml
+          retention-days: 14
+          if-no-files-found: ignore
 
   # hassfest valide developpement/custom_components/kanban_familial sans
   # déplacer le code. On ne lui monte qu'une copie de custom_components/ :
@@ -41,6 +60,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - name: Copie de custom_components/
         run: |
           mkdir -p "$RUNNER_TEMP/hassfest"
@@ -63,6 +84,8 @@ jobs:
         working-directory: developpement/frontend
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v6
         with:
           node-version-file: developpement/frontend/.nvmrc
@@ -71,7 +94,30 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm test
+      # Lot P4 : Vitest avec la couverture de src/ (seuils dans vite.config.ts).
+      - run: npm run test:couverture
+      - name: Résumé de la couverture (frontend)
+        if: always()
+        run: |
+          test -f coverage/coverage-summary.json || exit 0
+          node -e '
+            const t = require("./coverage/coverage-summary.json").total;
+            const ligne = (nom, c) => `| ${nom} | ${c.pct} % | ${c.covered} / ${c.total} |`;
+            console.log([
+              "### Couverture du panneau (src/)", "",
+              "| Mesure | Couverture | Couvert / total |", "|---|---|---|",
+              ligne("Lignes", t.lines), ligne("Branches", t.branches),
+              ligne("Fonctions", t.functions), ligne("Instructions", t.statements),
+            ].join("\n"));
+          ' >> "$GITHUB_STEP_SUMMARY"
+      - name: Rapport de couverture (frontend)
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: couverture-frontend
+          path: developpement/frontend/coverage/
+          retention-days: 14
+          if-no-files-found: ignore
       - run: npm run build
       - name: Fichiers construits commités identiques à la construction
         run: |
@@ -79,7 +125,7 @@ jobs:
           test -z "$(git status --porcelain -- ../custom_components/kanban_familial/frontend)"
       - name: Bundle construit (en cas d'écart)
         if: failure()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: bundle-construit
           path: developpement/custom_components/kanban_familial/frontend/

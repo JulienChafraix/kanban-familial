@@ -1,0 +1,15 @@
+{
+  "domain": "kanban_familial",
+  "name": "Kanban familial",
+  "after_dependencies": ["frontend", "panel_custom"],
+  "codeowners": ["@JulienChafraix"],
+  "config_flow": true,
+  "dependencies": ["http"],
+  "documentation": "https://github.com/JulienChafraix/kanban-familial",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/JulienChafraix/kanban-familial/issues",
+  "requirements": ["python-dateutil>=2.8.2"],
+  "single_config_entry": true,
+  "version": "1.0.0"
+}
