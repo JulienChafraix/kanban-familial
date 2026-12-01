@@ -279,7 +279,7 @@ Forme d'un mouvement :
 
 - **Proposer une idée** reste `ticket/creer` : depuis le formulaire enfant (3.9.6), le panneau envoie `statut: "idee"`, `titre`, `picto`, `projet` et `assignes: [enfant]` (pour que l'idée apparaisse dans la colonne « Mes idées » de son couloir), avec `au_nom_de`. Tout cela est déjà permis à un enfant (`CHAMPS_CREATION_ENFANT`). La nature est forcée à `obligatoire`, et l'idée validée prend celle du projet (inchangé).
 - **`enfants_creent_directement` garde son effet** : le formulaire envoie toujours `statut: "idee"`, donc une idée reste une idée ; la fiche simplifiée de P1-d continue de créer en À faire si l'option est activée.
-- **Le réglage `boite_a_idees`** (vrai par défaut, sans effet depuis P1-b, CL24) prend effet. *Repli, à confirmer (question Q1)* : quand il est faux,
+- **Le réglage `boite_a_idees`** (vrai par défaut, sans effet depuis P1-b, CL24) prend effet. *Repli confirmé le 01/12/2026 (question Q1)* : quand il est faux,
   - le serveur refuse, à un enfant, à l'écran partagé et à Assist, toute création qui finirait en Idées, et toute envie (`conflict`, « La boîte à idées est fermée. ») ;
   - la création directe d'un enfant (option activée, statut À faire) reste permise ;
   - les parents et les automatisations ne sont pas concernés ;
@@ -356,7 +356,7 @@ Module pur `etat/mode-enfants.ts`. Une valeur par écran, dans `localStorage` (c
 - « Par écran » veut dire par navigateur ou par application : chaque téléphone et la tablette ont leur propre choix. Rien ne va au serveur : le mode enfants ne change **aucun droit**, il ne fait qu'habiller.
 - **L'interrupteur « Mode enfants »** (maquette) est dans l'en-tête :
   - pour un **parent**, un simple appui bascule et mémorise ;
-  - sur un **écran partagé**, il faut **maintenir l'appui 2 secondes** (anneau de progression, « Maintenir pour éteindre ») : un enfant qui touche l'interrupteur par mégarde ne l'éteint pas. Ce n'est pas une sécurité : éteint, l'écran garde les droits d'un enfant. *Repli, à confirmer (question Q2).* ;
+  - sur un **écran partagé**, il faut **maintenir l'appui 2 secondes** (anneau de progression, « Maintenir pour éteindre ») : un enfant qui touche l'interrupteur par mégarde ne l'éteint pas. Ce n'est pas une sécurité : éteint, l'écran garde les droits d'un enfant. *Repli confirmé le 01/12/2026 (question Q2).* ;
   - pour un **enfant lié** (compte d'enfant, cas théorique), il n'est pas affiché.
 - Mode allumé, le tableau affiché est le **tableau des enfants** (3.9.2) : tous les enfants actifs, ou le seul enfant de la vue si elle n'en vise qu'un.
 - Mode éteint sur l'écran partagé : l'interface de P1-c, inchangée (sélecteur puis tableau).
@@ -928,16 +928,16 @@ Captures de bureau avec Edge sans interface (`--window-size=1280,800`), comme P3
 
 ## 14. Questions pour l'utilisateur
 
-Quatre comportements ne sont pas dans les règles validées. Chacun a un **repli prudent**, appliqué par défaut, qui se change ensuite sans migration ni perte de données. Ils sont **à confirmer**.
+Quatre comportements ne sont pas dans les règles validées. Chacun a un **repli prudent**, appliqué par défaut, qui se change ensuite sans migration ni perte de données. L'utilisateur a **confirmé les quatre replis le 01/12/2026**, sans changement de code.
 
 - **Q1 : que fait l'option « Boîte à idées » quand on la coupe ?**
-  *Repli, à confirmer :* les enfants, la tablette et Assist ne peuvent plus proposer d'idée ni d'envie ; le bouton « J'ai une idée » disparaît. La création directe d'un enfant (si l'option est activée) et tout ce que font les parents et les automatisations restent permis. L'option est active par défaut, donc rien ne change tant qu'un parent ne la coupe pas. L'autre choix : la retirer des Paramètres, puisqu'elle n'a jamais eu d'effet.
+  *Repli confirmé le 01/12/2026 :* les enfants, la tablette et Assist ne peuvent plus proposer d'idée ni d'envie ; le bouton « J'ai une idée » disparaît. La création directe d'un enfant (si l'option est activée) et tout ce que font les parents et les automatisations restent permis. L'option est active par défaut, donc rien ne change tant qu'un parent ne la coupe pas. L'autre choix : la retirer des Paramètres, puisqu'elle n'a jamais eu d'effet.
 - **Q2 : comment un parent éteint-il le mode enfants sur la tablette ?**
-  *Repli, à confirmer :* en maintenant l'interrupteur 2 secondes ; un appui bref ne fait rien, pour qu'un enfant ne l'éteigne pas par mégarde. Ce n'est pas un verrou : éteint, l'écran garde les droits d'un enfant. L'autre choix : un petit calcul à résoudre, ou ne l'éteindre que depuis les Paramètres d'un téléphone de parent.
+  *Repli confirmé le 01/12/2026 :* en maintenant l'interrupteur 2 secondes ; un appui bref ne fait rien, pour qu'un enfant ne l'éteigne pas par mégarde. Ce n'est pas un verrou : éteint, l'écran garde les droits d'un enfant. L'autre choix : un petit calcul à résoudre, ou ne l'éteindre que depuis les Paramètres d'un téléphone de parent.
 - **Q3 : une envie déjà acceptée, puis annulée par un parent (remise dans Idées et écartée), rend-elle les étoiles ?**
-  *Repli, à confirmer :* non, une fois débitées, les étoiles ne reviennent pas toutes seules ; le parent peut corriger le solde dans les Paramètres, avec un motif. L'autre choix : rembourser automatiquement.
+  *Repli confirmé le 01/12/2026 :* non, une fois débitées, les étoiles ne reviennent pas toutes seules ; le parent peut corriger le solde dans les Paramètres, avec un motif. L'autre choix : rembourser automatiquement.
 - **Q4 : la liste des envies proposées à l'enfant est-elle fixe ?**
-  *Repli, à confirmer :* quatre suggestions fixes (histoire en plus, dessert, film du vendredi, parc), au même prix, plus « Une autre envie » libre avec un picto. L'autre choix : une liste que les parents composent dans les Paramètres, avec un prix par envie (un lot ultérieur, sans migration du journal).
+  *Repli confirmé le 01/12/2026 :* quatre suggestions fixes (histoire en plus, dessert, film du vendredi, parc), au même prix, plus « Une autre envie » libre avec un picto. L'autre choix : une liste que les parents composent dans les Paramètres, avec un prix par envie (un lot ultérieur, sans migration du journal).
 
 Les autres choix de ce document (journal et crédit par ticket, plancher, visibilité sur la tablette, avatar dans un champ à part, « En pause » repliée, capteur, notifications sans boutons, pas de son) sont tranchés ici et ne demandent pas l'avis de l'utilisateur.
 
