@@ -39,9 +39,9 @@ const swap = (text) => text.replace(re, (m, before, fake) => {
 
 // Les phrases qui disent que les prénoms sont fictifs.
 const notes = [
-  ['Prénoms fictifs. La famille compte deux parents et deux filles de 7 ans et de 3 ans ½ ; les vrais prénoms ne sont saisis que dans Paramètres, à l\'installation.',
+  ['Prénoms fictifs. La famille compte des parents et des enfants, dont certains ne lisent pas encore ; les vrais prénoms ne sont saisis que dans Paramètres, à l\'installation.',
    'Vrais prénoms : cette version du canevas reste privée. Le dépôt garde les mêmes maquettes avec des prénoms fictifs.'],
-  ['3 ans ½, avec des prénoms fictifs.', '3 ans ½, avec leurs vrais prénoms.']
+  ['Les parents et les enfants, avec des prénoms fictifs.', 'Les parents et les enfants, avec leurs vrais prénoms.']
 ];
 
 fs.mkdirSync(out, { recursive: true });

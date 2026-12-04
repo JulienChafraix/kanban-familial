@@ -196,7 +196,7 @@ Le test `tests/test_donnees_neutres.py` (CA20 de P1-a) interdit les cinq prénom
 **Choix :**
 - **Code et tests frontend** (`frontend/src/`, `frontend/test/`) : le jeu neutre déjà en place côté Python, **Parent A**, **Parent B**, **Enfant 1** et **Enfant 2**. Le test est **étendu** à `frontend/src` et `frontend/test` (pas à `node_modules`), avec les mêmes extensions plus `.html` et `.css`. Le code frontend suit ainsi la même règle que le code Python.
 - **Bundle :** il est dans `custom_components/kanban_familial/frontend/`, donc déjà contrôlé (`.js`). Il est construit depuis `src/` seul et ne contient aucune donnée de démonstration.
-- **Page de démonstration** (`frontend/demo/`), **hors des dossiers contrôlés** : on y met les prénoms d'exemple de l'utilisateur, une famille de deux parents (Claire, Marc) et deux filles (Léa, Inès), comme dans les maquettes. Les captures ressemblent ainsi aux maquettes validées. Ces prénoms sont fictifs (`Main.dc.html` : « avec des prénoms fictifs »).
+- **Page de démonstration** (`frontend/demo/`), **hors des dossiers contrôlés** : on y met les prénoms d'exemple de l'utilisateur, une famille d'exemple avec des parents (Claire, Marc) et des enfants (Léa, Inès), comme dans les maquettes. Les captures ressemblent ainsi aux maquettes validées. Ces prénoms sont fictifs (`Main.dc.html` : « avec des prénoms fictifs »).
 - La contradiction entre le test et la décision du 28/11 est remontée à l'utilisateur (Q2), avec ce repli.
 
 ---

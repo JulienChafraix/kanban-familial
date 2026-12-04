@@ -21,7 +21,7 @@ Analyse rédigée le 30/11/2026 sur la branche `p3b-mode-enfants`, tirée de `ma
 
 ## 1. Contexte
 
-L'utilisateur veut que ses deux filles (7 ans, lectrice débutante ; 3 ans ½, non-lectrice) se servent du Kanban **seules, sur la tablette murale**, sans savoir lire : de grands avatars, de grands pictos, peu de texte, de gros boutons. Elles doivent pouvoir proposer une idée, prendre une tâche du groupe, l'avancer jusqu'à « Bravo, fini ! », et gagner des étoiles qu'elles dépensent pour une « envie » qu'un parent accepte depuis son téléphone. Les membres reçoivent des avatars kawaii.
+L'utilisateur veut que ses enfants, dont certains ne lisent pas encore, se servent du Kanban **seuls, sur la tablette murale**, sans savoir lire : de grands avatars, de grands pictos, peu de texte, de gros boutons. Ils doivent pouvoir proposer une idée, prendre une tâche du groupe, l'avancer jusqu'à « Bravo, fini ! », et gagner des étoiles qu'ils dépensent pour une « envie » qu'un parent accepte depuis son téléphone. Les membres reçoivent des avatars kawaii.
 
 | Décision qui s'applique | Source |
 |---|---|
