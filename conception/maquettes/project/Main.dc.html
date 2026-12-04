@@ -22,7 +22,7 @@ a{color:#1f62c4}a:hover{color:#174a94}
     </div>
     <h1 style="margin: 0; font-family: 'Bricolage Grotesque', Figtree, sans-serif; font-size: 60px; line-height: 1; letter-spacing: -0.03em">Kanban familial</h1>
     <p style="margin: 0; font-size: 18px; line-height: 1.5; color: #3d4955">Le tableau de toute la famille, dans Home Assistant. Plusieurs projets, des tickets confiés à une personne ou à un groupe, trois façons de regarder.</p>
-    <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #566373">Deux parents et deux filles de 7 ans et de 3 ans ½, avec des prénoms fictifs. Les enfants n’ont pas de compte : elles agissent sur la tablette murale, en touchant leur avatar. Clique sur un écran pour l’ouvrir ; dans chaque écran, les onglets et les boutons mènent aux autres.</p>
+    <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #566373">Les parents et les enfants, avec des prénoms fictifs. Les enfants n’ont pas de compte : ils agissent sur la tablette murale, en touchant leur avatar. Clique sur un écran pour l’ouvrir ; dans chaque écran, les onglets et les boutons mènent aux autres.</p>
     <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 8px">
       <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #566373">Les autres artefacts du projet</span>
       <a href="https://claude.ai/artifact/X9XaEjsCCTt4DqNCjSER6v" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; background: #ffffff; border: 1px solid #d7dde5; border-radius: 12px; text-decoration: none; color: #17212c"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 700; font-size: 16px">Conception</span><span style="font-size: 13px; color: #566373">Besoin, existant, architecture, feuille de route</span></span><span style="color: #1f62c4; font-weight: 700">Ouvrir</span></a>
@@ -66,7 +66,7 @@ class Component extends DCLogic {
       screens: [
         sc('VueGlobale.dc.html', 'Vue globale', 'Tous les projets et toutes les personnes, une pastille par projet.', [40, 62, 50, 24, 56]),
         sc('VueProjet.dc.html', 'Vue par projet', 'Un projet, son avancement, des couloirs par personne.', [18, 44, 30, 18, 30]),
-        sc('VuePersonne.dc.html', 'Vue par personne', 'Le groupe Enfants, un couloir par fille et les tickets à prendre.', [24, 36, 30, 14, 40]),
+        sc('VuePersonne.dc.html', 'Vue par personne', 'Le groupe Enfants, un couloir par enfant et les tickets à prendre.', [24, 36, 30, 14, 40]),
         sc('VueEnfants.dc.html', 'Mode enfants', 'Gros pictos, gros boutons, une étoile sur les coups de main.', [30, 40, 50, 14, 44], { kids: true }),
         sc('Tablette.dc.html', 'Tablette murale', 'La tablette cuisine, écran partagé : « Qui es-tu ? », puis ses tâches et celles à prendre.', [20, 50, 56, 10, 30], { isNew: true, kids: true }),
         sc('IdeeEnfant.dc.html', 'J’ai une idée', 'Proposer une idée sans savoir lire : qui, un picto, la voix.', [64, 14, 14, 14, 14], { isNew: true, kids: true }),

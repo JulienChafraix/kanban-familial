@@ -18,7 +18,7 @@ Les étoiles et le picto par ticket ont été tranchés le 28/11/2026 (voir plus
 
 ## Le lot
 
-Le public : deux filles de 7 ans (lectrice débutante) et 3 ans ½ (non-lectrice). Elles utilisent surtout la **tablette murale**, un écran partagé avec les droits d'un enfant. La règle d'or : **on doit pouvoir tout faire sans savoir lire**. Les mots sont un appoint, les avatars, pictos et couleurs portent le sens.
+Le public : des enfants, dont certains ne lisent pas encore et d'autres commencent tout juste. Ils utilisent surtout la **tablette murale**, un écran partagé avec les droits d'un enfant. La règle d'or : **on doit pouvoir tout faire sans savoir lire**. Les mots sont un appoint, les avatars, pictos et couleurs portent le sens.
 
 ### Le mode enfants (d18)
 

@@ -47,7 +47,7 @@ Tiens-les à jour au fil du projet :
 ## Où en est le projet
 
 - **Développement terminé (P1 à P4).** Les lots P1-a à P3-c sont fusionnés. P4 (bout en bout, paquet HACS, guides, guide de mise en service) est fusionné le 01/12/2026 (PR #12) ; l'intégration y passe en 1.0.0.
-- **Reste à l'utilisateur, dans l'ordre :** confirmer Q4 de P4 (conception, section 11 ; Q1 à Q3 tranchées le 01/12/2026), passer le dépôt en public, pousser le tag `v1.0.0` et publier le brouillon de release, puis suivre `developpement/mise-en-service.md` (carte d17, avec l05 et l06).
+- **Reste à l'utilisateur, dans l'ordre :** passer le dépôt en public (les questions Q1 à Q4 de P4 sont tranchées : Q1 à Q3 le 01/12/2026, Q4 le 04/12/2026, informations sur la famille rendues neutres), pousser le tag `v1.0.0` et publier le brouillon de release, puis suivre `developpement/mise-en-service.md` (carte d17, avec l05 et l06).
 - **Cadrage (P0) terminé.** La conception et les maquettes sont publiées. Les maquettes comprennent le mode enfants et la tâche récurrente.
 - **Décidé le 27/11/2026 :** l'option D, une intégration maison `kanban_familial`.
   - Données dans `.storage`, API WebSocket, panneau Lit et carte Lovelace.
