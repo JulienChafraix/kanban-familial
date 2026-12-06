@@ -285,7 +285,11 @@ def test_notes_de_la_version_du_manifeste() -> None:
     """P3-d, CA3 : la version du manifeste a sa section datée dans le journal."""
     version = _version_du_manifeste()
     texte = paquet.notes(version, exiger_date=True)
-    for sous_titre in ("### Nouveautés", "### Changements", "### À savoir avant de mettre à jour"):
+    for sous_titre in (
+        "### Nouveautés",
+        "### Changements",
+        "### À savoir avant de mettre à jour",
+    ):
         assert sous_titre in texte
 
 
