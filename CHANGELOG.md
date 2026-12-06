@@ -8,6 +8,24 @@ Toutes les versions de l'intégration Kanban familial sont notées ici, de la pl
 
 **Faites une sauvegarde de Home Assistant avant toute mise à jour.** Lisez aussi la rubrique « À savoir avant de mettre à jour » de la version visée. Les guides expliquent comment revenir en arrière : [guide utilisateur](docs/guide/guide-utilisateur.md), [user guide](docs/guide/user-guide.md).
 
+## [1.1.0] - 2026-12-06
+
+### Nouveautés
+
+- Tâches récurrentes : la carte suivante n'apparaît que le jour prévu, à minuit (option « Le jour prévu, pas avant », par défaut). On ne peut plus la faire en avance. L'autre choix, « Dès que la précédente est faite », garde l'ancien comportement.
+- « Prochaine : …, … (apparaît ce jour-là) » dans la fiche, l'aperçu et les Paramètres.
+- Mode enfants : le couloir de l'enfant choisi (sur la tablette, ou l'enfant lié au compte) passe en premier, dans le panneau et sur la carte murale en couloirs.
+
+### Changements
+
+- Toutes les tâches récurrentes existantes passent à « Le jour prévu, pas avant ». Une carte déjà créée pour plus tard reste au tableau.
+- Une carte née la nuit est annoncée aux parents à 8 h (« À votre tour »). L'événement `kanban_familial_ticket_created` part, lui, à minuit.
+
+### À savoir avant de mettre à jour
+
+- Stockage en version **1.8** (migration automatique depuis 1.7).
+- Revenir en 1.0.0 perd l'option et les dates attendues : les tâches qui attendaient leur carte restent sans carte jusqu'au retour en 1.1.0, qui recalcule leur date ; une tâche réglée sur « Dès que la précédente est faite » revient alors à « Le jour prévu, pas avant ».
+
 ## [1.0.0] - 2026-12-06
 
 Première version publique.

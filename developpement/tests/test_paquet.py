@@ -279,3 +279,19 @@ def test_notes_du_journal_du_depot(
     journal = (DEPOT / "CHANGELOG.md").read_text(encoding="utf-8")
     assert journal.startswith("# Journal des versions")
     assert "sauvegarde" in journal
+
+
+def test_notes_de_la_version_du_manifeste() -> None:
+    """P3-d, CA3 : la version du manifeste a sa section datée dans le journal."""
+    version = _version_du_manifeste()
+    texte = paquet.notes(version, exiger_date=True)
+    for sous_titre in ("### Nouveautés", "### Changements", "### À savoir avant de mettre à jour"):
+        assert sous_titre in texte
+
+
+def test_notes_1_1_0_du_journal() -> None:
+    """P3-d, CA3 : la section 1.1.0, datée, dit l'option et le stockage 1.8."""
+    texte = paquet.notes("1.1.0", exiger_date=True)
+    assert "Le jour prévu, pas avant" in texte
+    assert "**1.8**" in texte
+    assert "1.0.0" in texte
