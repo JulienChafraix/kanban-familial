@@ -79,6 +79,19 @@ Applique-les et signale-les dans la PR. Ils restent à confirmer par l'utilisate
 - La concurrence entre minuit et un geste.
 - Le formulaire : le choix, le résumé et l'aperçu.
 
+## Ajout du 06/12/2026 : le couloir de l'enfant choisi en premier
+
+L'utilisateur a demandé cet ajout pendant le lot, pour la même version 1.1.0.
+
+- En mode enfants, le couloir de l'**enfant choisi** passe en tête du tableau des enfants. C'est l'enfant touché sur la tablette (« Qui es-tu ? », « C'est moi ») ou l'enfant lié au compte.
+- Les autres couloirs gardent leur ordre actuel, à la suite.
+- Sans enfant choisi (un parent, par exemple), l'ordre ne change pas.
+- C'est valable dans le panneau et dans la carte murale avec la disposition `couloirs`.
+- Quand l'enfant choisi change, ou qu'on revient à « Qui es-tu ? », l'ordre suit.
+- Le point de départ est `kf-vue-enfants.ts`, où les couloirs suivent `this.enfants`.
+- Tests : l'ordre avec et sans enfant choisi, puis après un changement d'enfant. Ajoute une capture tablette dans `developpement/frontend/captures/P3-d/`.
+- Ajoute une ligne au `CHANGELOG.md` de la 1.1.0. Mets à jour le guide si une capture du tableau des enfants le montre.
+
 ## Après la PR
 
 L'orchestrateur **ne fusionne pas** et ne crée **ni tag ni release**. Il rend la main avec le lien de la PR. La session de pilotage, mandatée par l'utilisateur le 06/12/2026, fusionne, pousse le tag `v1.1.0` et publie la release.
