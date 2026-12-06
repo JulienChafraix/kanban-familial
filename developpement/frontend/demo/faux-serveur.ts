@@ -513,7 +513,11 @@ export class FauxServeur implements Connexion {
         const ouverte = [...this.tickets.values()].find(
           (t) => t.recurrence_id === r.id && t.occurrence === r.derniere_occurrence && !t.archive_le && t.statut !== "fait",
         );
-        if (m.recalculer_carte_ouverte && ouverte) {
+        if (m.recalculer_carte_ouverte && r.attendue_le) {
+          // P3-d : la date attendue suit la nouvelle règle ; une ancienne
+          // carte rouverte ne bouge pas (relecture).
+          if (changeRythme) r = this.recalerAttendue(r);
+        } else if (m.recalculer_carte_ouverte && ouverte) {
           const iso = premiereDate({ ...r, debut: dateLocaleISO(new Date()) }, new Date());
           if (iso && r.fin.type === "le" && r.fin.date && iso > r.fin.date) {
             throw erreur(
@@ -526,18 +530,6 @@ export class FauxServeur implements Connexion {
             changements.push({ collection: "ticket", action: "modifie", id: carte.id, objet: carte });
             r = { ...r, debut: iso, derniere_date: iso };
           }
-        } else if (m.recalculer_carte_ouverte && r.attendue_le && changeRythme) {
-          // P3-d : la date attendue suit la nouvelle règle.
-          const aujourdhui = dateLocaleISO(new Date());
-          const lendemain = r.derniere_date ? ajouterJours(r.derniere_date, 1) : aujourdhui;
-          const iso = premiereDate({ ...r, debut: lendemain > aujourdhui ? lendemain : aujourdhui }, new Date());
-          if (iso && r.fin.type === "le" && r.fin.date && iso > r.fin.date) {
-            throw erreur(
-              "conflict",
-              "La prochaine carte tomberait après la fin de la répétition : décochez « Recalculer aussi la prochaine carte » ou changez la fin.",
-            );
-          }
-          if (iso) r = { ...r, attendue_le: iso };
         }
         if (r.attendue_le && (r.apparition === "des_que_faite" || r.attendue_le <= dateLocaleISO(new Date()))) {
           // P3-d : passer à « Dès que la précédente est faite » crée la carte attendue.
@@ -621,7 +613,26 @@ export class FauxServeur implements Connexion {
       base,
     );
     this.verifierRegle({ ...brouillon, modele: { ...brouillon.modele, titre: "x" } });
-    return apercuDe(brouillon, stockee ? this.tickets.values() : [], nombre, !stockee);
+    const recale =
+      m.recalculer && stockee?.attendue_le && ("regle" in m || "base" in m)
+        ? this.recalerAttendue(brouillon, "invalid_format")
+        : brouillon;
+    return apercuDe(recale, stockee ? this.tickets.values() : [], nombre, !stockee);
+  }
+
+  /** P3-d : date attendue recalée (simplifiée : à partir d'aujourd'hui ou du lendemain de la dernière carte). */
+  private recalerAttendue(r: Recurrence, code = "conflict"): Recurrence {
+    const aujourdhui = dateLocaleISO(new Date());
+    const lendemain = r.derniere_date ? ajouterJours(r.derniere_date, 1) : aujourdhui;
+    const iso = premiereDate({ ...r, debut: lendemain > aujourdhui ? lendemain : aujourdhui }, new Date());
+    if (iso && r.fin.type === "le" && r.fin.date && iso > r.fin.date) {
+      throw erreur(
+        code,
+        "La prochaine carte tomberait après la fin de la répétition : décochez « Recalculer aussi la prochaine carte » ou changez la fin.",
+        code === "invalid_format" ? ["fin"] : undefined,
+      );
+    }
+    return iso ? { ...r, attendue_le: iso } : r;
   }
 
   private publierChangements(changements: Changement[]): void {

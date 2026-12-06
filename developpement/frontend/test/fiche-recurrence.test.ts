@@ -690,6 +690,53 @@ describe("fiche : quand la carte apparaît (P3-d)", () => {
     expect(texte(f)).toContain(message);
   });
 
+  it("dernière carte remise en cours d'une règle qui attend : la case parle de la prochaine carte (relecture)", async () => {
+    const rouverte = derniereFaite({ statut: "en_cours", fait_le: null });
+    const monte = await ouvrirAttente(rouverte);
+    const { f } = monte;
+    jours(f, [1, 4]);
+    await stabiliser(monte.panneau);
+    const caseRecalcul = f.querySelector("input[name=recalculer]") as HTMLInputElement;
+    expect(texte(caseRecalcul.closest("label"))).toBe(
+      "Recalculer aussi la prochaine carte Elle n'est pas encore créée : sa date suit la nouvelle règle.",
+    );
+  });
+
+  it("ancienne carte encore ouverte d'une règle qui attend : la case parle aussi de la prochaine carte", async () => {
+    const ancienne = derniereFaite({ id: "carte-14", occurrence: 14, statut: "a_faire", fait_le: null });
+    const monte = await ouvrirAttente(ancienne);
+    const { f } = monte;
+    jours(f, [4]);
+    await stabiliser(monte.panneau);
+    const caseRecalcul = f.querySelector("input[name=recalculer]") as HTMLInputElement;
+    expect(texte(caseRecalcul.closest("label"))).toMatch(/^Recalculer aussi la prochaine carte /);
+  });
+
+  it("la case « Recalculer » relit l'aperçu avec recalculer (relecture)", async () => {
+    const monte = await ouvrirAttente();
+    const { f, connexion, panneau } = monte;
+    jours(f, [4]);
+    await new Promise((r) => setTimeout(r, 320));
+    await stabiliser(panneau);
+    const avant = connexion.apercus().filter((m) => m.regle);
+    expect(avant.at(-1)).not.toHaveProperty("recalculer");
+    const caseRecalcul = f.querySelector("input[name=recalculer]") as HTMLInputElement;
+    caseRecalcul.checked = true;
+    caseRecalcul.dispatchEvent(new Event("change"));
+    await stabiliser(panneau);
+    await new Promise((r) => setTimeout(r, 320));
+    await stabiliser(panneau);
+    const apres = connexion.apercus().filter((m) => m.regle);
+    expect(apres).toHaveLength(avant.length + 1);
+    expect(apres.at(-1)).toMatchObject({ recurrence_id: "poubelles", regle: "FREQ=WEEKLY;BYDAY=FR", recalculer: true });
+    caseRecalcul.checked = false;
+    caseRecalcul.dispatchEvent(new Event("change"));
+    await stabiliser(panneau);
+    await new Promise((r) => setTimeout(r, 320));
+    await stabiliser(panneau);
+    expect(connexion.apercus().filter((m) => m.regle).at(-1)).not.toHaveProperty("recalculer");
+  });
+
   it("une ancienne carte d'une règle qui attend : ni « Prochaine » ni case de recalcul", async () => {
     const ancienne = derniereFaite({ id: "carte-14", occurrence: 14 });
     const { panneau, f } = await ouvrirAttente(ancienne);

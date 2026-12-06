@@ -340,11 +340,15 @@ export function differenceRegle(
 /**
  * Champs de recurrence/apercu pour un brouillon : création (avec le début)
  * ou édition (avec la règle, dont le serveur reprend les ancres).
+ * `recalculer` (édition, relecture P3-d) : la case « Recalculer aussi la
+ * prochaine carte » est cochée ; le serveur recale la date attendue comme
+ * à l'enregistrement.
  */
 export function champsApercu(
   r: BrouillonRecurrence,
   recurrenceId: string | null,
   nombre = 3,
+  recalculer = false,
 ): Record<string, unknown> {
   const champs: Record<string, unknown> = {
     regle: versRrule(r),
@@ -352,8 +356,10 @@ export function champsApercu(
     qui: qui(r),
     nombre,
   };
-  if (recurrenceId) champs.recurrence_id = recurrenceId;
-  else if (r.debut) champs.debut = r.debut;
+  if (recurrenceId) {
+    champs.recurrence_id = recurrenceId;
+    if (recalculer) champs.recalculer = true;
+  } else if (r.debut) champs.debut = r.debut;
   if (r.fin !== "jamais") champs.fin = fin(r);
   if (r.heure) champs.heure = r.heure;
   if (r.mode === "premier" && r.groupe) champs.groupe = r.groupe;

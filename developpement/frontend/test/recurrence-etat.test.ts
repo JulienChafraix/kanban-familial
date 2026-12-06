@@ -221,6 +221,10 @@ describe("champs envoyés", () => {
       fin: { type: "le", date: "2027-01-31" },
       groupe: "enfants",
     });
+    // Relecture P3-d : la case « Recalculer » (édition seulement).
+    expect(champsApercu(b(), "poubelles", 3, true)).toMatchObject({ recurrence_id: "poubelles", recalculer: true });
+    expect(champsApercu(b(), null, 3, true)).not.toHaveProperty("recalculer");
+    expect(champsApercu(b(), "poubelles", 3, false)).not.toHaveProperty("recalculer");
   });
 
   it("differenceRegle : rien, le rythme, qui, la fin, le modèle", () => {

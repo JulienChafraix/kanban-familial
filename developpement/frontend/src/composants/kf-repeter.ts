@@ -129,7 +129,8 @@ export class KfRepeter extends ElementLeger {
   }
 
   protected override updated(changes: PropertyValues<this>): void {
-    if (changes.has("brouillon")) this._planifier();
+    // P3-d (relecture) : la case « Recalculer » change aussi l'aperçu.
+    if (changes.has("brouillon") || changes.has("recalculer") || changes.has("proposerRecalcul")) this._planifier();
   }
 
   private _annuler(): void {
@@ -157,7 +158,8 @@ export class KfRepeter extends ElementLeger {
       this._erreursApercu = {};
       return;
     }
-    const champs = champsApercu(b, this.recurrenceId);
+    const recalculer = this.situation === "edition" && this.proposerRecalcul && this.recalculer;
+    const champs = champsApercu(b, this.recurrenceId, 3, recalculer);
     const cle = JSON.stringify(champs);
     if (cle === this._cle) return;
     this._minuterie = setTimeout(() => {

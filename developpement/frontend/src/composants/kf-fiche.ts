@@ -335,8 +335,9 @@ export class KfFiche extends ElementLeger {
   }
 
   /**
-   * P3-d : la carte est la dernière carte (faite) d'une règle qui attend sa
-   * prochaine carte. Elle porte « Prochaine » et la case de recalcul.
+   * P3-d : la carte est la dernière carte (faite, ou remise en cours) d'une
+   * règle qui attend sa prochaine carte. Elle porte « Prochaine » et la case
+   * de recalcul, même faite.
    */
   private _derniereDeRegleQuiAttend(regle: Recurrence | null | undefined): boolean {
     return Boolean(regle && regleAttend(regle) && this._origine?.occurrence === regle.derniere_occurrence);
@@ -1111,6 +1112,9 @@ export class KfFiche extends ElementLeger {
     const origine = this._regleOrigine;
     const api = this.api;
     const derniere = this._derniereDeRegleQuiAttend(origine);
+    // Une règle qui attend recale sa date attendue, jamais une ancienne carte
+    // rouverte (relecture P3-d) : la case parle alors de la prochaine carte.
+    const prochaine = Boolean(origine && regleAttend(origine));
     return html`<kf-repeter
       .ctx=${this.ctx}
       .brouillon=${regle}
@@ -1122,7 +1126,7 @@ export class KfFiche extends ElementLeger {
         origine && rythmeChange(origine, regle) && (this.ticket?.statut !== "fait" || derniere),
       )}
       .recalculer=${this._recalculer}
-      .recalculerProchaine=${derniere}
+      .recalculerProchaine=${prochaine}
       .attendueLe=${origine && regleAttend(origine) ? (origine.attendue_le ?? null) : null}
       .aujourdhui=${this.aujourdhui}
       .apercu=${(champs: Record<string, unknown>) =>
