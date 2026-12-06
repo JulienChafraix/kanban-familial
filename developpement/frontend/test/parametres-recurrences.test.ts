@@ -1,7 +1,7 @@
 // P3-a, CA24 : carte « Tâches récurrentes » des Paramètres.
 import { afterEach, describe, expect, it } from "vitest";
-import type { Recurrence } from "../src/api/types.ts";
-import { carteRecurrente, ENFANT_1, instantane, regle } from "./outils/donnees.ts";
+import type { ApercuRecurrence, Recurrence, Ticket } from "../src/api/types.ts";
+import { carteRecurrente, ENFANT_1, ENFANT_2, instantane, regle } from "./outils/donnees.ts";
 import { saisir } from "./outils/fiche.ts";
 import { monterPanneau, nettoyer, stabiliser, texte } from "./outils/monter.ts";
 
@@ -58,7 +58,7 @@ describe("Paramètres : tâches récurrentes", () => {
     ]);
     expect(texte(ligne("poubelles").querySelector(".nom-param"))).toBe("Sortir les poubelles active");
     expect(texte(ligne("poubelles").querySelector(".resume-regle"))).toBe(
-      "Toutes les semaines le lundi et le jeudi, avant 20 h, à tour de rôle : Enfant 1, Enfant 2",
+      "Toutes les semaines le lundi et le jeudi, avant 20 h, à tour de rôle : Enfant 1, Enfant 2 ; la suivante apparaît dès que la précédente est faite",
     );
     expect(texte(ligne("draps").querySelector(".badge-etat"))).toBe("arrêtée");
     expect(texte(ligne("piano").querySelector(".badge-etat"))).toBe("terminée le 10 déc.");
@@ -315,5 +315,149 @@ describe("Paramètres : tâches récurrentes", () => {
     await stabiliser(panneau);
     expect(racine.querySelector("kf-parametres")).toBeNull();
     expect((racine.querySelector("kf-fiche input[name=titre]") as HTMLInputElement).value).toBe("Sortir les poubelles");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// P3-d, CA23 : une règle qui attend sa carte.
+
+/** « Arroser les plantes » : sa carte n° 3 est faite, la n° 4 attend le 10 déc. */
+const arroser = (champs: Partial<Recurrence> = {}) =>
+  regle({
+    id: "arroser",
+    regle: "FREQ=WEEKLY;BYDAY=TH",
+    apparition: "le_jour_meme",
+    attendue_le: "2026-12-10",
+    modele: { ...regle().modele, titre: "Arroser les plantes", heure: null, picto: null },
+    derniere_occurrence: 3,
+    version: 4,
+    ...champs,
+  });
+const derniereArroser = (champs: Partial<Ticket> = {}) =>
+  carteRecurrente({
+    id: "arroser-3",
+    titre: "Arroser les plantes",
+    recurrence_id: "arroser",
+    occurrence: 3,
+    statut: "fait",
+    fait_le: "2026-12-03T17:00:00+00:00",
+    ...champs,
+  });
+const apercuArroser = (date = "2026-12-10"): ApercuRecurrence => ({
+  prochaines: [{ occurrence: 4, date, heure: null, assignes: [ENFANT_2], groupe: null, estimee: false, attendue: true }],
+  terminee: false,
+  carte_ouverte: null,
+  nb_faites: 3,
+});
+
+async function parametresAttente(options: { tickets?: Ticket[]; reponse?: (() => unknown) | null } = {}) {
+  const monte = await monterPanneau({
+    instantane: instantane({
+      tickets: options.tickets ?? [carteRecurrente(), derniereArroser()],
+      recurrences: [regle(), arroser()],
+    }),
+  });
+  // null : les lectures attendent une réponse donnée par le test.
+  if (options.reponse !== null) {
+    monte.connexion.reponses["kanban_familial/recurrence/apercu"] = options.reponse ?? (() => apercuArroser());
+  }
+  monte.panneau["_ouvrirParametres"]();
+  await stabiliser(monte.panneau);
+  const section = monte.racine.querySelector("kf-param-recurrences") as HTMLElement;
+  const ligne = (id: string) => section.querySelector(`[data-regle="${id}"]`) as HTMLElement;
+  return { ...monte, section, ligne };
+}
+
+describe("Paramètres : une règle qui attend sa carte (P3-d)", () => {
+  it("« Prochaine : jeu. 10 déc., Enfant 2 (apparaît ce jour-là) », lue une fois par version", async () => {
+    const { panneau, connexion, ligne } = await parametresAttente();
+    expect(texte(ligne("arroser").querySelector(".prochaine-regle"))).toBe(
+      "Prochaine : jeu. 10 déc., Enfant 2 (apparaît ce jour-là)",
+    );
+    expect(texte(ligne("arroser").querySelector(".resume-regle"))).toBe(
+      "Toutes les semaines le jeudi, à tour de rôle : Enfant 1, Enfant 2 ; la carte apparaît le jour même",
+    );
+    // La règle avec une carte ouverte : pas de ligne « Prochaine », pas de lecture.
+    expect(ligne("poubelles").querySelector(".prochaine-regle")).toBeNull();
+    expect(connexion.apercus()).toEqual([
+      { type: "kanban_familial/recurrence/apercu", recurrence_id: "arroser", nombre: 1 },
+    ]);
+    // Une autre règle change : pas de nouvelle lecture.
+    connexion.emettreChangements([
+      { collection: "recurrence", action: "modifie", id: "poubelles", objet: regle({ version: 16 }) },
+    ]);
+    await stabiliser(panneau);
+    expect(connexion.apercus()).toHaveLength(1);
+    // La règle change : relue.
+    connexion.reponses["kanban_familial/recurrence/apercu"] = () => apercuArroser("2026-12-17");
+    connexion.emettreChangements([
+      { collection: "recurrence", action: "modifie", id: "arroser", objet: arroser({ attendue_le: "2026-12-17", version: 5 }) },
+    ]);
+    await stabiliser(panneau);
+    expect(connexion.apercus()).toHaveLength(2);
+    expect(texte(ligne("arroser").querySelector(".prochaine-regle"))).toBe(
+      "Prochaine : jeu. 17 déc., Enfant 2 (apparaît ce jour-là)",
+    );
+  });
+
+  it("sans aperçu (refus) : la date attendue seule", async () => {
+    const { ligne } = await parametresAttente({
+      reponse: () => {
+        throw { code: "unknown_error", message: "Panne" };
+      },
+    });
+    expect(texte(ligne("arroser").querySelector(".prochaine-regle"))).toBe(
+      "Prochaine : jeu. 10 déc. (apparaît ce jour-là)",
+    );
+  });
+
+  it("une réponse dépassée (règle changée entre-temps) est ignorée", async () => {
+    const { panneau, connexion, ligne } = await parametresAttente({ reponse: null });
+    // Pendant la lecture : la date attendue seule.
+    expect(texte(ligne("arroser").querySelector(".prochaine-regle"))).toBe(
+      "Prochaine : jeu. 10 déc. (apparaît ce jour-là)",
+    );
+    connexion.emettreChangements([
+      { collection: "recurrence", action: "modifie", id: "arroser", objet: arroser({ attendue_le: "2026-12-17", version: 5 }) },
+    ]);
+    await stabiliser(panneau);
+    expect(connexion.apercus()).toHaveLength(2);
+    // La lecture de la version 5 répond d'abord, puis celle de la version 4.
+    const lectures = connexion.enAttente
+      .map((c, i) => [c, i] as const)
+      .filter(([c]) => c.message.type === "kanban_familial/recurrence/apercu")
+      .map(([, i]) => i);
+    expect(lectures).toHaveLength(2);
+    connexion.resoudre(apercuArroser("2026-12-17"), lectures[1]);
+    await stabiliser(panneau);
+    connexion.resoudre(apercuArroser("2026-12-10"), lectures[0]);
+    await stabiliser(panneau);
+    expect(texte(ligne("arroser").querySelector(".prochaine-regle"))).toBe(
+      "Prochaine : jeu. 17 déc., Enfant 2 (apparaît ce jour-là)",
+    );
+  });
+
+  it("« Ouvrir la dernière carte » ouvre sa fiche ; absent si elle est archivée ou partie", async () => {
+    const { panneau, racine, connexion, ligne } = await parametresAttente();
+    const lien = ligne("arroser").querySelector(".ouvrir-derniere-carte") as HTMLButtonElement;
+    expect(texte(lien)).toBe("Ouvrir la dernière carte");
+    expect(lien.getAttribute("aria-label")).toBe("Ouvrir la dernière carte « Arroser les plantes »");
+    expect(ligne("arroser").querySelectorAll(".ouvrir-carte")).toHaveLength(1);
+    lien.click();
+    connexion.reponses["kanban_familial/recurrence/apercu"] = () => apercuArroser();
+    await stabiliser(panneau);
+    expect(racine.querySelector("kf-parametres")).toBeNull();
+    expect((racine.querySelector("kf-fiche input[name=titre]") as HTMLInputElement).value).toBe("Arroser les plantes");
+    nettoyer();
+
+    const archivee = await parametresAttente({
+      tickets: [carteRecurrente(), derniereArroser({ archive_le: "2026-12-05T08:00:00+00:00" })],
+    });
+    expect(archivee.ligne("arroser").querySelector(".ouvrir-derniere-carte")).toBeNull();
+    expect(archivee.ligne("arroser").querySelector(".prochaine-regle")).not.toBeNull();
+    nettoyer();
+
+    const partie = await parametresAttente({ tickets: [carteRecurrente()] });
+    expect(partie.ligne("arroser").querySelector(".ouvrir-derniere-carte")).toBeNull();
   });
 });

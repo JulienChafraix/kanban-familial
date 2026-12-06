@@ -171,3 +171,69 @@ describe("carte et aperçu d'une carte récurrente", () => {
     }
   });
 });
+
+// ---------------------------------------------------------------------------
+// P3-d, CA18 et CA22 : l'état porte le mode et la date attendue ; l'aperçu
+// de la dernière carte d'une règle qui attend annonce la prochaine.
+
+describe("état et aperçu : règle qui attend sa carte (P3-d)", () => {
+  it("apparition et attendue_le viennent de l'instantané et des événements", () => {
+    let etat = depuisInstantane(instantane({ recurrences: [regle({ apparition: "le_jour_meme", attendue_le: null })] }));
+    expect(etat.recurrences.get("poubelles")).toMatchObject({ apparition: "le_jour_meme", attendue_le: null });
+    etat = appliquerChangements(etat, [
+      {
+        collection: "recurrence",
+        action: "modifie",
+        id: "poubelles",
+        objet: regle({ apparition: "le_jour_meme", attendue_le: "2026-12-03", version: 16 }),
+      },
+    ]);
+    expect(etat.recurrences.get("poubelles")?.attendue_le).toBe("2026-12-03");
+    etat = appliquerChangements(etat, [
+      {
+        collection: "recurrence",
+        action: "modifie",
+        id: "poubelles",
+        objet: regle({ apparition: "des_que_faite", attendue_le: null, derniere_occurrence: 16, version: 17 }),
+      },
+    ]);
+    expect(etat.recurrences.get("poubelles")).toMatchObject({ apparition: "des_que_faite", attendue_le: null });
+  });
+
+  const attente: ApercuRecurrence = {
+    prochaines: [
+      { occurrence: 16, date: "2026-12-03", heure: "20:00", assignes: [ENFANT_2], groupe: null, estimee: false, attendue: true },
+    ],
+    terminee: false,
+    carte_ouverte: null,
+    nb_faites: 15,
+  };
+
+  async function apercuDe(id: string, tickets: ReturnType<typeof carteRecurrente>[], reponse: ApercuRecurrence, r = regle()) {
+    const monte = await monterPanneau({ instantane: instantane({ moi: MOI_ENFANT, tickets, recurrences: [r] }) });
+    monte.connexion.reponses["kanban_familial/recurrence/apercu"] = () => reponse;
+    monte.panneau["_vue"] = vueGlobale();
+    await stabiliser(monte.panneau);
+    (carte(monte.racine, id) as HTMLElement).dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await stabiliser(monte.panneau);
+    return texte(monte.racine.querySelector("kf-apercu .ligne-recurrence"));
+  }
+
+  it("dernière carte faite : « Prochaine … (apparaît ce jour-là) » ; une plus ancienne : rien", async () => {
+    const jm = regle({ apparition: "le_jour_meme", attendue_le: "2026-12-03" });
+    const faite = carteRecurrente({ statut: "fait", fait_le: "2026-11-30T19:00:00+00:00" });
+    const ancienne = carteRecurrente({ id: "carte-14", occurrence: 14, statut: "fait", fait_le: "2026-11-27T19:00:00+00:00" });
+    expect(await apercuDe("carte-15", [faite, ancienne], attente, jm)).toBe(
+      "Ticket récurrent · carte n° 15 · Prochaine : jeu. 3 déc., Enfant 2 (apparaît ce jour-là)",
+    );
+    nettoyer();
+    expect(await apercuDe("carte-14", [faite, ancienne], attente, jm)).toBe("Ticket récurrent · carte n° 14");
+  });
+
+  it("carte ouverte d'une règle « le jour même » : « (apparaît ce jour-là) » aussi", async () => {
+    const ouverte: ApercuRecurrence = { ...attente, prochaines: [{ ...attente.prochaines[0]!, attendue: false }], carte_ouverte: "carte-15" };
+    expect(await apercuDe("carte-15", [carteRecurrente()], ouverte, regle({ apparition: "le_jour_meme" }))).toBe(
+      "Ticket récurrent · carte n° 15 · Prochaine : jeu. 3 déc., Enfant 2 (apparaît ce jour-là)",
+    );
+  });
+});

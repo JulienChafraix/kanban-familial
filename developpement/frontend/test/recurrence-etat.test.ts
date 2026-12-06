@@ -2,6 +2,8 @@
 import { describe, expect, it } from "vitest";
 import type { BrouillonRecurrence } from "../src/etat/recurrence.ts";
 import {
+  APPARITIONS,
+  apparitionDe,
   brouillonDepuisRegle,
   brouillonRecurrenceNouveau,
   champsApercu,
@@ -16,7 +18,9 @@ import {
   heureEnClair,
   modeleDepuisFiche,
   modeleEdite,
+  prochaineDeCarte,
   prochaineEnClair,
+  regleAttend,
   resumeEnClair,
   rythmeChange,
   validerRecurrence,
@@ -80,6 +84,9 @@ describe("RRULE", () => {
   });
 });
 
+/** P3-d : suffixe du mode par défaut, « le jour même ». */
+const JM = " ; la carte apparaît le jour même";
+
 describe("résumé en clair (3.10.3)", () => {
   const t = (champs: Partial<BrouillonRecurrence>) => resumeEnClair(b(champs), etat);
 
@@ -102,13 +109,13 @@ describe("résumé en clair (3.10.3)", () => {
     [{ membres: [], fin: "le" as const, finDate: "2027-01-31" }, "Toutes les semaines le lundi et le jeudi, jusqu'au 31 janv. 2027"],
     [{ membres: [], fin: "apres" as const, finNombre: 10 }, "Toutes les semaines le lundi et le jeudi, 10 fois"],
   ])("%#", (champs, attendu) => {
-    expect(t(champs)).toBe(attendu);
+    expect(t(champs)).toBe(`${attendu}${JM}`);
   });
 
   it("exemple du brief (jeu neutre) : jours, rotation dans l'ordre choisi", () => {
-    expect(t({})).toBe("Toutes les semaines le lundi et le jeudi, à tour de rôle : Enfant 1, Enfant 2");
+    expect(t({})).toBe(`Toutes les semaines le lundi et le jeudi, à tour de rôle : Enfant 1, Enfant 2${JM}`);
     expect(t({ membres: [ENFANT_2, ENFANT_1] })).toBe(
-      "Toutes les semaines le lundi et le jeudi, à tour de rôle : Enfant 2, Enfant 1",
+      `Toutes les semaines le lundi et le jeudi, à tour de rôle : Enfant 2, Enfant 1${JM}`,
     );
   });
 
@@ -116,7 +123,7 @@ describe("résumé en clair (3.10.3)", () => {
     const liste = membres().map((m) => (m.id === ENFANT_2 ? { ...m, archive: true } : m));
     const avecArchive = depuisInstantane(instantane({ membres: liste }));
     expect(resumeEnClair(b(), avecArchive)).toBe(
-      "Toutes les semaines le lundi et le jeudi, à tour de rôle : Enfant 1, Enfant 2 (archivé)",
+      `Toutes les semaines le lundi et le jeudi, à tour de rôle : Enfant 1, Enfant 2 (archivé)${JM}`,
     );
   });
 
@@ -172,6 +179,7 @@ describe("champs envoyés", () => {
     expect(champsCreationRegle(r, modeleDepuisFiche(fiche, r))).toEqual({
       regle: "FREQ=WEEKLY;BYDAY=MO,TH",
       base: "dates_fixes",
+      apparition: "le_jour_meme",
       debut: "2026-11-30",
       qui: { mode: "tour_de_role", membres: [ENFANT_1, ENFANT_2] },
       fin: { type: "apres", nombre: 10 },
@@ -287,5 +295,79 @@ describe("outils", () => {
     const conflit = erreursRegleDepuisServeur({ code: "conflict", message: "La fin est atteinte." });
     expect(conflit.repeter).toEqual({});
     expect(conflit.global).not.toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// P3-d, CA20 et CA21 : le mode d'apparition dans le brouillon et le résumé.
+
+describe("quand la carte apparaît (P3-d)", () => {
+  it("brouillon nouveau « le jour même » ; une règle sans le champ (serveur 1.0.0) aussi", () => {
+    expect(APPARITIONS).toEqual(["le_jour_meme", "des_que_faite"]);
+    expect(brouillonRecurrenceNouveau("2026-11-30", "semaine").apparition).toBe("le_jour_meme");
+    expect(brouillonDepuisRegle(regle()).apparition).toBe("des_que_faite");
+    const { apparition: _a, ...ancienne } = regle();
+    expect(brouillonDepuisRegle(ancienne).apparition).toBe("le_jour_meme");
+    expect(apparitionDe(ancienne)).toBe("le_jour_meme");
+    expect(apparitionDe(regle())).toBe("des_que_faite");
+  });
+
+  it("création : apparition toujours envoyée ; édition : seulement si elle change ; le rythme l'ignore", () => {
+    const fiche = { ...brouillonDepuisTicket(carteRecurrente(), etat), natureTouchee: false };
+    const r = b({ apparition: "des_que_faite" });
+    expect(champsCreationRegle(r, modeleDepuisFiche(fiche, r)).apparition).toBe("des_que_faite");
+    const enregistree = regle();
+    const meme = brouillonDepuisRegle(enregistree);
+    expect(differenceRegle(enregistree, meme, enregistree.modele)).toEqual({});
+    const change = { ...meme, apparition: "le_jour_meme" as const };
+    expect(differenceRegle(enregistree, change, enregistree.modele)).toEqual({ apparition: "le_jour_meme" });
+    expect(rythmeChange(enregistree, change)).toBe(false);
+    // Règle sans le champ : « le jour même » n'est pas un changement.
+    const { apparition: _a, ...ancienne } = regle();
+    expect(differenceRegle(ancienne, brouillonDepuisRegle(ancienne), ancienne.modele)).toEqual({});
+    // L'aperçu ne dépend pas du mode.
+    expect(champsApercu(change, "poubelles")).toEqual(champsApercu(meme, "poubelles"));
+  });
+
+  it("résumé : les deux suffixes (jeu neutre)", () => {
+    expect(resumeEnClair(b({ heure: "20:00" }), etat)).toBe(
+      "Toutes les semaines le lundi et le jeudi, avant 20 h, à tour de rôle : Enfant 1, Enfant 2 ; la carte apparaît le jour même",
+    );
+    expect(resumeEnClair(b({ apparition: "des_que_faite" }), etat)).toBe(
+      "Toutes les semaines le lundi et le jeudi, à tour de rôle : Enfant 1, Enfant 2 ; la suivante apparaît dès que la précédente est faite",
+    );
+  });
+
+  it("regleAttend : active et date attendue", () => {
+    expect(regleAttend(regle())).toBe(false);
+    expect(regleAttend(regle({ attendue_le: "2026-12-10" }))).toBe(true);
+    expect(regleAttend(regle({ attendue_le: "2026-12-10", active: false }))).toBe(false);
+    const { attendue_le: _x, ...ancienne } = regle();
+    expect(regleAttend(ancienne)).toBe(false);
+  });
+
+  it("prochaine en clair : « (apparaît ce jour-là) » pour une règle « le jour même »", () => {
+    const o = { occurrence: 16, date: "2026-12-10", heure: null, assignes: [ENFANT_2], groupe: null, estimee: false };
+    expect(prochaineEnClair(o, etat)).toBe("jeu. 10 déc., Enfant 2");
+    expect(prochaineEnClair(o, etat, "des_que_faite")).toBe("jeu. 10 déc., Enfant 2");
+    expect(prochaineEnClair(o, etat, "le_jour_meme")).toBe("jeu. 10 déc., Enfant 2 (apparaît ce jour-là)");
+  });
+
+  it("prochaineDeCarte : carte ouverte, dernière carte d'une règle qui attend, rien ailleurs", () => {
+    const o = { occurrence: 16, date: "2026-12-10", heure: null, assignes: [ENFANT_2], groupe: null, estimee: false };
+    const ouverte = { prochaines: [o], terminee: false, carte_ouverte: "carte-15", nb_faites: 14 };
+    const attente = { prochaines: [{ ...o, attendue: true }], terminee: false, carte_ouverte: null, nb_faites: 15 };
+    const jm = regle({ apparition: "le_jour_meme", attendue_le: "2026-12-10" });
+    expect(prochaineDeCarte(regle(), { id: "carte-15", occurrence: 15 }, ouverte, etat)).toBe(
+      "Prochaine : jeu. 10 déc., Enfant 2",
+    );
+    expect(prochaineDeCarte(jm, { id: "carte-15", occurrence: 15 }, attente, etat)).toBe(
+      "Prochaine : jeu. 10 déc., Enfant 2 (apparaît ce jour-là)",
+    );
+    expect(prochaineDeCarte(jm, { id: "carte-14", occurrence: 14 }, attente, etat)).toBeNull();
+    expect(prochaineDeCarte(jm, { id: "carte-15", occurrence: 15 }, null, etat)).toBeNull();
+    expect(prochaineDeCarte({ ...jm, active: false }, { id: "carte-15", occurrence: 15 }, attente, etat)).toBeNull();
+    // Sans « attendue », une carte qui n'est pas la carte ouverte n'a rien.
+    expect(prochaineDeCarte(jm, { id: "carte-15", occurrence: 15 }, { ...ouverte, carte_ouverte: null }, etat)).toBeNull();
   });
 });

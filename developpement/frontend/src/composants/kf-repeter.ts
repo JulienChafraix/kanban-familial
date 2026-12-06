@@ -1,7 +1,7 @@
 import { html, nothing } from "lit";
 import type { PropertyValues, TemplateResult } from "lit";
 import { live } from "lit/directives/live.js";
-import type { ApercuRecurrence, BaseRecurrence, ModeQui, TypeFin } from "../api/types.ts";
+import type { ApercuRecurrence, Apparition, BaseRecurrence, ModeQui, TypeFin } from "../api/types.ts";
 import { definir } from "../definir.ts";
 import type {
   BrouillonRecurrence,
@@ -10,6 +10,7 @@ import type {
   Frequence,
 } from "../etat/recurrence.ts";
 import {
+  APPARITIONS,
   BASES,
   basculerMembre,
   champsApercu,
@@ -55,6 +56,9 @@ export class KfRepeter extends ElementLeger {
     recurrenceId: { type: String },
     proposerRecalcul: { type: Boolean },
     recalculer: { type: Boolean },
+    recalculerProchaine: { type: Boolean },
+    attendueLe: { type: String },
+    aujourdhui: { type: String },
     _apercu: { state: true },
     _calcul: { state: true },
     _erreursApercu: { state: true },
@@ -72,6 +76,15 @@ export class KfRepeter extends ElementLeger {
   /** Édition : le rythme ou « qui » a changé, la case est proposée. */
   declare proposerRecalcul: boolean;
   declare recalculer: boolean;
+  /**
+   * P3-d : la carte éditée est la dernière carte (faite) d'une règle qui
+   * attend ; la case parle alors de « la prochaine carte ».
+   */
+  declare recalculerProchaine: boolean;
+  /** P3-d : date attendue de la règle éditée (« le jour même »), ou null. */
+  declare attendueLe: string | null;
+  /** AAAA-MM-JJ : pour « La première carte apparaîtra le … ». */
+  declare aujourdhui: string;
   declare _apercu: ApercuRecurrence | null;
   declare _calcul: boolean;
   declare _erreursApercu: ErreursRepeter;
@@ -84,6 +97,11 @@ export class KfRepeter extends ElementLeger {
 
   /** Numéro de la dernière demande d'aperçu : seule sa réponse compte. */
   private _numero = 0;
+  /**
+   * Champs (JSON) de la dernière lecture lancée : un changement qui ne les
+   * touche pas (P3-d : le mode d'apparition) ne relit pas l'aperçu.
+   */
+  private _cle: string | null = null;
   private _minuterie: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
@@ -94,6 +112,9 @@ export class KfRepeter extends ElementLeger {
     this.recurrenceId = null;
     this.proposerRecalcul = false;
     this.recalculer = false;
+    this.recalculerProchaine = false;
+    this.attendueLe = null;
+    this.aujourdhui = "";
     this._apercu = null;
     this._calcul = false;
     this._erreursApercu = {};
@@ -104,6 +125,7 @@ export class KfRepeter extends ElementLeger {
     this._annuler();
     // Une réponse tardive d'une fiche fermée est ignorée.
     this._numero += 1;
+    this._cle = null;
   }
 
   protected override updated(changes: PropertyValues<this>): void {
@@ -120,6 +142,7 @@ export class KfRepeter extends ElementLeger {
     this._annuler();
     const b = this.brouillon;
     if (!b || b.frequence === "une_fois") {
+      this._cle = null;
       this._numero += 1;
       this._apercu = null;
       this._calcul = false;
@@ -127,28 +150,35 @@ export class KfRepeter extends ElementLeger {
     }
     if (Object.keys(this._locales()).length) {
       // Contrôles évidents : aucun appel, pas de puces.
+      this._cle = null;
       this._numero += 1;
       this._apercu = null;
       this._calcul = false;
       this._erreursApercu = {};
       return;
     }
+    const champs = champsApercu(b, this.recurrenceId);
+    const cle = JSON.stringify(champs);
+    if (cle === this._cle) return;
     this._minuterie = setTimeout(() => {
       this._minuterie = null;
-      void this._lire();
+      void this._lire(champs, cle);
     }, DELAI_APERCU_MS);
   }
 
-  private async _lire(): Promise<void> {
+  private async _lire(champs: Record<string, unknown>, cle: string): Promise<void> {
     const numero = ++this._numero;
+    this._cle = cle;
     this._calcul = true;
     try {
-      const r = await this.apercu(champsApercu(this.brouillon, this.recurrenceId));
+      const r = await this.apercu(champs);
       if (numero !== this._numero || !this.isConnected) return;
       this._apercu = r;
       this._erreursApercu = {};
     } catch (erreur) {
       if (numero !== this._numero || !this.isConnected) return;
+      // Un nouvel essai, même sans changement, relira l'aperçu.
+      this._cle = null;
       this._apercu = null;
       const { repeter } = erreursRegleDepuisServeur(erreur);
       this._erreursApercu = Object.keys(repeter).length ? repeter : { rythme: textes.erreurs.inattendue };
@@ -265,6 +295,46 @@ export class KfRepeter extends ElementLeger {
           </button>`,
         )}
       </div>
+    </div>`;
+  }
+
+  /**
+   * « Quand la carte apparaît-elle ? » (lot P3-d, 3.9.2), dans le style de
+   * « Elle revient ». En édition d'une règle qui attend, passer à « Dès que
+   * la précédente est faite » annonce la carte créée tout de suite.
+   */
+  private _apparitions(): TemplateResult {
+    const t = textes.recurrence;
+    const b = this.brouillon;
+    const changement =
+      this.situation === "edition" && this.attendueLe && b.apparition === "des_que_faite"
+        ? t.changementModeAide(datePuce(this.attendueLe))
+        : null;
+    return html`<div class="champ-fiche">
+      <span id="kf-repeter-lbl-apparition" class="etiquette-champ">${t.apparition}</span>
+      <div
+        class="choix-bases choix-apparitions"
+        role="radiogroup"
+        aria-labelledby="kf-repeter-lbl-apparition"
+        aria-describedby=${changement ? "kf-repeter-aide-apparition" : nothing}
+      >
+        ${APPARITIONS.map(
+          (apparition: Apparition) => html`<button
+            type="button"
+            role="radio"
+            class="choix-base"
+            data-valeur=${apparition}
+            aria-checked=${b.apparition === apparition ? "true" : "false"}
+            @click=${() => this._maj({ apparition })}
+          >
+            <strong>${t.apparitions[apparition]}</strong>
+            <span class="aide">${t.apparitionsAide[apparition]}</span>
+          </button>`,
+        )}
+      </div>
+      ${changement
+        ? html`<span class="aide aide-apparition" id="kf-repeter-aide-apparition">${changement}</span>`
+        : nothing}
     </div>`;
   }
 
@@ -580,12 +650,28 @@ export class KfRepeter extends ElementLeger {
             })}
             ${apercu && !apercu.prochaines.length ? html`<li class="aide">${t.plusAucune}</li>` : nothing}
           </ul>`}
+      ${premiere ? nothing : this._premiereApparaitra()}
       ${b.base === "dates_fixes"
         ? html`<p class="aide ligne-regle">${t.ligneDatesFixes}</p>`
         : exemple
           ? html`<p class="aide ligne-regle exemple-apres-fin">${t.exempleApresFin(datePuce(exemple.date))}</p>`
           : nothing}
     </div>`;
+  }
+
+  /** Création « le jour même » plus tard qu'aujourd'hui : aucune carte tout de suite. */
+  private _premiereApparaitra(): TemplateResult | typeof nothing {
+    const premiere = this._apercu?.prochaines[0];
+    if (
+      this.situation !== "creation" ||
+      this.brouillon.apparition !== "le_jour_meme" ||
+      !premiere ||
+      !this.aujourdhui ||
+      premiere.date <= this.aujourdhui
+    ) {
+      return nothing;
+    }
+    return html`<p class="aide premiere-apparaitra">${textes.recurrence.premiereApparaitra(datePuce(premiere.date))}</p>`;
   }
 
   override render() {
@@ -600,7 +686,7 @@ export class KfRepeter extends ElementLeger {
             ${this._bases()} ${this._intervalle()}
             ${b.frequence === "semaine" && b.base === "dates_fixes" ? this._jours() : nothing}
             ${b.frequence === "mois" && b.base === "dates_fixes" ? this._jourDuMois() : nothing}
-            ${this._debutEtHeure()} ${this._qui()} ${this._fin()} ${this._resume()}
+            ${this._apparitions()} ${this._debutEtHeure()} ${this._qui()} ${this._fin()} ${this._resume()}
             ${this.situation === "edition" && this.proposerRecalcul
               ? html`<label class="case-recalcul">
                   <input
@@ -609,7 +695,12 @@ export class KfRepeter extends ElementLeger {
                     .checked=${live(this.recalculer)}
                     @change=${(e: Event) => this.surRecalculer((e.target as HTMLInputElement).checked)}
                   />
-                  <span><strong>${t.recalculer}</strong> <span class="aide">${t.recalculerAide}</span></span>
+                  <span
+                    ><strong>${this.recalculerProchaine ? t.recalculerProchaine : t.recalculer}</strong>
+                    <span class="aide"
+                      >${this.recalculerProchaine ? t.recalculerProchaineAide : t.recalculerAide}</span
+                    ></span
+                  >
                 </label>`
               : nothing}
             ${this.situation === "edition" ? html`<p class="aide mention-partages">${t.mentionPartages}</p>` : nothing}

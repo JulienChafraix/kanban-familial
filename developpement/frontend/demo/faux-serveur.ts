@@ -43,6 +43,7 @@ import { estPictoValide } from "../src/etat/picto.ts";
 import { depuisInstantane } from "../src/etat/tableau.ts";
 import { dateLocaleISO } from "../src/etat/temps.ts";
 import {
+  ajouterJours,
   apercuDe,
   dateSuivante,
   finAtteinte,
@@ -338,14 +339,34 @@ export class FauxServeur implements Connexion {
     };
   }
 
-  /** Carte suivante (ou fin) : changements à publier avec le geste. */
+  /**
+   * Carte suivante (ou fin) : changements à publier avec le geste. P3-d : en
+   * « le jour même », une date plus tard qu'aujourd'hui devient la date
+   * attendue de la règle, sans carte.
+   */
   private suivante(r: Recurrence, base: string): Changement[] {
     const now = new Date();
     const numero = r.derniere_occurrence + 1;
     const ancre = r.derniere_date ?? dateLocaleISO(now);
     const iso = r.derniere_occurrence === 0 ? premiereDate(r, now) : dateSuivante(r, ancre, base, now);
     if (!iso || finAtteinte(r, numero, iso)) {
-      const fin = { ...r, active: false, terminee_le: now.toISOString(), version: r.version + 1 };
+      const fin = { ...r, active: false, terminee_le: now.toISOString(), attendue_le: null, version: r.version + 1 };
+      this.recurrences.set(r.id, fin);
+      return [{ collection: "recurrence", action: "modifie", id: r.id, objet: fin }];
+    }
+    if ((r.apparition ?? "le_jour_meme") === "le_jour_meme" && iso > dateLocaleISO(now)) {
+      const attend = { ...r, attendue_le: iso, version: r.version + 1 };
+      this.recurrences.set(r.id, attend);
+      return [{ collection: "recurrence", action: "modifie", id: r.id, objet: attend }];
+    }
+    return this.naissance(r, iso);
+  }
+
+  /** P3-d : la carte suivante naît, datée de ``iso`` ; la date attendue s'efface. */
+  private naissance(r: Recurrence, iso: string): Changement[] {
+    const numero = r.derniere_occurrence + 1;
+    if (finAtteinte(r, numero, iso)) {
+      const fin = { ...r, active: false, terminee_le: new Date().toISOString(), attendue_le: null, version: r.version + 1 };
       this.recurrences.set(r.id, fin);
       return [{ collection: "recurrence", action: "modifie", id: r.id, objet: fin }];
     }
@@ -357,6 +378,7 @@ export class FauxServeur implements Connexion {
       derniere_occurrence: numero,
       derniere_date: iso,
       dernier_membre: dernier,
+      attendue_le: null,
       version: r.version + 1,
     };
     this.recurrences.set(r.id, nouvelle);
@@ -369,7 +391,8 @@ export class FauxServeur implements Connexion {
   /** Dernière carte d'une règle active : la suivante (Fait, ou carte sautée). */
   private genererSiDerniere(t: Ticket, base: string): Changement[] {
     const r = t.recurrence_id ? this.recurrences.get(t.recurrence_id) : undefined;
-    if (!r || !r.active || t.occurrence !== r.derniere_occurrence) return [];
+    // P3-d : une date déjà attendue (carte refaite après un retour) ne change pas.
+    if (!r || !r.active || t.occurrence !== r.derniere_occurrence || r.attendue_le) return [];
     return this.suivante(r, base);
   }
 
@@ -405,6 +428,7 @@ export class FauxServeur implements Connexion {
       ...base,
       regle: (m.regle as string | undefined) ?? base.regle,
       base: (m.base as Recurrence["base"] | undefined) ?? base.base,
+      apparition: (m.apparition as Recurrence["apparition"] | undefined) ?? base.apparition ?? "le_jour_meme",
       debut: (m.debut as string | undefined) ?? base.debut,
       qui: m.qui ? { mode: (m.qui as Recurrence["qui"]).mode, membres: (m.qui as Recurrence["qui"]).membres ?? [] } : base.qui,
       fin: { type: fin.type ?? "jamais", date: fin.date ?? null, nombre: fin.nombre ?? null },
@@ -444,6 +468,8 @@ export class FauxServeur implements Connexion {
           derniere_date: null,
           dernier_membre: null,
           terminee_le: null,
+          apparition: "le_jour_meme",
+          attendue_le: null,
         };
         const r = this.lireRegle(m, vide);
         this.verifierRegle(r);
@@ -451,6 +477,13 @@ export class FauxServeur implements Connexion {
         const iso = rattache?.echeance?.date ?? premiereDate(r, new Date());
         if (!iso || finAtteinte(r, 1, iso)) {
           throw erreur("invalid_format", "fin.date : la fin est avant la première carte", ["fin.date"]);
+        }
+        if (!rattache && r.apparition === "le_jour_meme" && iso > aujourdhui) {
+          // P3-d : la carte n° 1 apparaîtra le jour prévu.
+          const attend = { ...r, attendue_le: iso };
+          this.recurrences.set(attend.id, attend);
+          this.publierChangements([{ collection: "recurrence", action: "cree", id: attend.id, objet: attend }]);
+          return { recurrence: attend, ticket: null };
         }
         const [assignes, groupe, dernier] = quiDe(r, null);
         const regle = { ...r, derniere_occurrence: 1, derniere_date: iso, dernier_membre: dernier };
@@ -473,7 +506,7 @@ export class FauxServeur implements Connexion {
         const actuelle = this.regleCible(m);
         const changeRythme = "regle" in m || "base" in m;
         let r = this.lireRegle(m, { ...actuelle, version: actuelle.version + 1, maj_le: new Date().toISOString() });
-        if (changeRythme && !("debut" in m)) r = { ...r, debut: actuelle.derniere_date ?? r.debut };
+        if (changeRythme && !("debut" in m)) r = { ...r, debut: actuelle.attendue_le ?? actuelle.derniere_date ?? r.debut };
         this.verifierRegle(r);
         const changements: Changement[] = [];
         let carte: Ticket | null = null;
@@ -493,6 +526,25 @@ export class FauxServeur implements Connexion {
             changements.push({ collection: "ticket", action: "modifie", id: carte.id, objet: carte });
             r = { ...r, debut: iso, derniere_date: iso };
           }
+        } else if (m.recalculer_carte_ouverte && r.attendue_le && changeRythme) {
+          // P3-d : la date attendue suit la nouvelle règle.
+          const aujourdhui = dateLocaleISO(new Date());
+          const lendemain = r.derniere_date ? ajouterJours(r.derniere_date, 1) : aujourdhui;
+          const iso = premiereDate({ ...r, debut: lendemain > aujourdhui ? lendemain : aujourdhui }, new Date());
+          if (iso && r.fin.type === "le" && r.fin.date && iso > r.fin.date) {
+            throw erreur(
+              "conflict",
+              "La prochaine carte tomberait après la fin de la répétition : décochez « Recalculer aussi la prochaine carte » ou changez la fin.",
+            );
+          }
+          if (iso) r = { ...r, attendue_le: iso };
+        }
+        if (r.attendue_le && (r.apparition === "des_que_faite" || r.attendue_le <= dateLocaleISO(new Date()))) {
+          // P3-d : passer à « Dès que la précédente est faite » crée la carte attendue.
+          const suite = this.naissance({ ...r, version: actuelle.version }, r.attendue_le);
+          this.publierChangements(suite);
+          const cree = suite.find((c) => c.collection === "ticket")?.objet as Ticket | undefined;
+          return { recurrence: this.recurrences.get(r.id), ticket: cree ?? null };
         }
         this.recurrences.set(r.id, r);
         changements.push({ collection: "recurrence", action: "modifie", id: r.id, objet: r });
@@ -505,7 +557,13 @@ export class FauxServeur implements Connexion {
         if (active === actuelle.active) {
           throw erreur("conflict", active ? "Cette répétition est déjà active." : "Cette répétition est déjà arrêtée.");
         }
-        let r: Recurrence = { ...actuelle, active, terminee_le: active ? null : actuelle.terminee_le };
+        let r: Recurrence = {
+          ...actuelle,
+          active,
+          terminee_le: active ? null : actuelle.terminee_le,
+          // P3-d : arrêter annule la date attendue ; reprendre la recalcule.
+          attendue_le: null,
+        };
         const ouverte = [...this.tickets.values()].some(
           (t) => t.recurrence_id === r.id && t.occurrence === r.derniere_occurrence && !t.archive_le && t.statut !== "fait",
         );
