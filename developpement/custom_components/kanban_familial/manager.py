@@ -53,6 +53,7 @@ from .const import (
     PROTOCOLE_WS,
     REGLAGES_PAR_DEFAUT,
     Apparition,
+    BaseRecurrence,
     CauseMouvement,
     EtatEnvie,
     ModeQui,
@@ -2425,13 +2426,23 @@ class KanbanManager:
                 try:
                     regle.valider()
                 except ErreurValidation as err:
-                    # Fichier modifié à la main : rien n'est calculé.
+                    # Fichier modifié à la main : rien n'est calculé ; la
+                    # règle est arrêtée, comme une génération impossible
+                    # (3.6.4), pour ne pas avertir à chaque passage.
                     _LOGGER.warning(
-                        "Kanban familial : tâche récurrente « %s » invalide, "
-                        "laissée telle quelle : %s",
+                        "Kanban familial : tâche récurrente « %s » arrêtée : %s",
                         regle.modele.titre,
                         err,
                     )
+                    arretee = dataclasses.replace(
+                        regle,
+                        active=False,
+                        attendue_le=None,
+                        version=regle.version + 1,
+                        maj_le=self._maintenant(),
+                    )
+                    self._recurrences[regle.id] = arretee
+                    lot.append(self._changement_regle(Action.MODIFIE, arretee, regle))
                     continue
                 derniere = self.derniere_carte(regle)
                 base = (
@@ -2896,9 +2907,13 @@ class KanbanManager:
         self._verifier_references_actives(nouvelle_carte, carte)
         return regle, nouvelle_carte
 
-    @staticmethod
     def _recaler_attendue(
-        regle: RegleRecurrence, local: datetime, *, debut_saisi: bool
+        self,
+        regle: RegleRecurrence,
+        local: datetime,
+        *,
+        debut_saisi: bool,
+        apercu: bool = False,
     ) -> RegleRecurrence:
         """Date attendue recalée sur un nouveau rythme (``recalculer``, P3-d).
 
@@ -2906,16 +2921,44 @@ class KanbanManager:
         première date non passée de la nouvelle règle, à partir du plus tard
         d'aujourd'hui et du lendemain de la date prévue de la dernière carte
         créée ; dans la phase d'un début saisi, sinon ``debut`` prend la
-        nouvelle date. Une date après la fin « le … » est refusée
-        (``ConflitEtat``), sans rien écrire.
+        nouvelle date.
+
+        Base « après avoir été finie » (relecture P3-d) : si la dernière
+        carte a été faite, la date part de son passage en Fait (date locale)
+        plus la nouvelle période, jamais dans le passé, comme
+        ``date_suivante`` ; un début saisi plus tard l'emporte. Sinon (carte
+        sautée, supprimée, règle qui attend sa carte n° 1), la règle
+        ci-dessus.
+
+        Une date après la fin « le … » est refusée, sans rien écrire :
+        ``ConflitEtat`` à l'enregistrement, ``ErreurValidation`` du champ
+        ``fin`` dans l'aperçu (``apercu``).
         """
-        depart = local.date()
-        if regle.derniere_date is not None:
-            depart = max(depart, regle.derniere_date + timedelta(days=1))
-        if debut_saisi:
-            jour = moteur.premiere_date(regle, local, depuis=depart)
+        derniere = self.derniere_carte(regle) if regle.derniere_occurrence else None
+        jour: date | None
+        if (
+            regle.base == BaseRecurrence.APRES_FIN
+            and derniere is not None
+            and derniere.fait_le is not None
+        ):
+            jour = moteur.date_suivante(
+                regle,
+                ancre=regle.derniere_date or local.date(),
+                base_apres_fin=dt_util.as_local(derniere.fait_le).date(),
+                maintenant=local,
+            )
+            if debut_saisi:
+                jour = max(jour, regle.debut)
         else:
-            jour = moteur.premiere_date(dataclasses.replace(regle, debut=depart), local)
+            depart = local.date()
+            if regle.derniere_date is not None:
+                depart = max(depart, regle.derniere_date + timedelta(days=1))
+            if debut_saisi:
+                jour = moteur.premiere_date(regle, local, depuis=depart)
+            else:
+                jour = moteur.premiere_date(
+                    dataclasses.replace(regle, debut=depart), local
+                )
         if jour is None:
             return regle
         if (
@@ -2923,6 +2966,8 @@ class KanbanManager:
             and regle.fin.date is not None
             and jour > regle.fin.date
         ):
+            if apercu:
+                raise ErreurValidation(_PROCHAINE_APRES_FIN, "fin")
             raise ConflitEtat(_PROCHAINE_APRES_FIN)
         regle = dataclasses.replace(regle, attendue_le=jour)
         if not debut_saisi:
@@ -2984,7 +3029,8 @@ class KanbanManager:
 
         Lot P3-d, pour une règle qui attend sa carte (``attendue_le``) :
         ``recalculer_carte_ouverte`` recale la date attendue sur un nouveau
-        rythme ; la carte naît dans la même écriture si cette date est
+        rythme, et seulement elle : une ancienne carte remise de Fait à En
+        cours (3.6.6) reste où elle est (relecture P3-d) ; la carte naît dans la même écriture si cette date est
         aujourd'hui, ou si la règle passe à « dès que la précédente est
         faite » (repli Q3, datée de la date attendue) ; une fin que la carte
         attendue dépasse termine la règle.
@@ -3010,7 +3056,13 @@ class KanbanManager:
 
         lot: list[Changement] = []
         carte = self.carte_ouverte(actuelle)
-        if recalculer_carte_ouverte and regle.active and carte is not None:
+        if recalculer_carte_ouverte and regle.attendue_le is not None:
+            # P3-d : la règle attend ; la prochaine carte est la carte
+            # attendue. Une ancienne carte rouverte (remise de Fait à En
+            # cours, 3.6.6) n'est pas la prochaine : elle ne bouge pas.
+            if _rythme_change(actuelle, changements):
+                regle = self._recaler_attendue(regle, local, debut_saisi=debut_saisi)
+        elif recalculer_carte_ouverte and regle.active and carte is not None:
             regle, nouvelle_carte = self._recaler_carte_ouverte(
                 regle,
                 carte,
@@ -3024,12 +3076,6 @@ class KanbanManager:
                 lot.append(
                     self._changement_ticket(Action.MODIFIE, nouvelle_carte, carte)
                 )
-        elif (
-            recalculer_carte_ouverte
-            and regle.attendue_le is not None
-            and _rythme_change(actuelle, changements)
-        ):
-            regle = self._recaler_attendue(regle, local, debut_saisi=debut_saisi)
         if reprise:
             lot.extend(self._lot_reprise(regle, actuelle))
         elif regle.attendue_le is not None and (
@@ -3141,6 +3187,7 @@ class KanbanManager:
         recurrence_id: str | None = None,
         brouillon: Mapping[str, Any] | None = None,
         nombre: int = APERCU_DEFAUT,
+        recalculer: bool = False,
     ) -> dict[str, Any]:
         """Prochaines cartes d'une règle enregistrée ou d'un brouillon (3.9).
 
@@ -3152,6 +3199,11 @@ class KanbanManager:
 
         Lot P3-d : la carte attendue d'une règle qui attend est la première
         (``attendue``), avec son membre estimé ; les suivantes partent d'elle.
+        Brouillon d'édition avec ``recalculer`` (case « Recalculer aussi la
+        prochaine carte », relecture P3-d) : la date attendue est recalée
+        comme à l'enregistrement (``_recaler_attendue``) si le rythme change ;
+        une date après la fin « le … » lève ``ErreurValidation`` (``fin``).
+        Sans effet sur une règle qui n'attend pas.
 
         Le brouillon contient ``regle``, ``base``, ``qui`` et, facultatifs,
         ``debut``, ``fin``, ``heure`` et ``groupe`` (« le premier »). Lecture
@@ -3219,6 +3271,19 @@ class KanbanManager:
             self._verifier_reference(
                 self._groupes, regle.modele.groupe, "modele.groupe"
             )
+            if (
+                recalculer
+                and actuelle is not None
+                and actuelle.active
+                and regle.attendue_le is not None
+                and _rythme_change(actuelle, changements)
+            ):
+                regle = self._recaler_attendue(
+                    regle,
+                    local,
+                    debut_saisi=brouillon.get("debut") is not None,
+                    apercu=True,
+                )
 
         carte = None if actuelle is None else self.carte_ouverte(actuelle)
         nb_faites = None if actuelle is None else self.nb_faites(actuelle.id)

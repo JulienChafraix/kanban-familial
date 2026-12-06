@@ -21,13 +21,14 @@ from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
 import pytest
 
+from custom_components.kanban_familial import recurrence as moteur
 from custom_components.kanban_familial.changements import (
     Action,
     Collection,
     Publication,
 )
 from custom_components.kanban_familial.const import Apparition, Statut, TypeFin
-from custom_components.kanban_familial.exceptions import ConflitEtat
+from custom_components.kanban_familial.exceptions import ConflitEtat, ErreurValidation
 from custom_components.kanban_familial.manager import KanbanManager
 
 from .common import JOUR_MEME, LUNDI_10H, cartes, creer_regle
@@ -655,14 +656,34 @@ async def test_reparation_d_une_regle_jamais_generee(jm: KanbanManager) -> None:
 async def test_reparation_regle_invalide(
     jm: KanbanManager, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """Une règle invalide (fichier modifié à la main) est laissée telle quelle."""
+    """Règle invalide (fichier modifié à la main) : arrêtée, un avertissement.
+
+    Relecture P3-d (constat 4) : laissée telle quelle, elle avertissait à
+    chaque passage (minuit, 8 h, démarrage) ; elle est arrêtée comme une
+    génération impossible (3.6.4).
+    """
     regle = await _attendre_jeudi(jm)
-    jm._recurrences[regle.id] = dataclasses.replace(
+    invalide = dataclasses.replace(
         jm.recurrence(regle.id), attendue_le=None, regle="FREQ=YEARLY"
     )
+    jm._recurrences[regle.id] = invalide
+    recues = _publications(jm)
     assert await jm.async_faire_naitre_cartes(differer_annonce=True) == []
-    assert jm.recurrence(regle.id).attendue_le is None
-    assert "invalide" in caplog.text
+    apres = jm.recurrence(regle.id)
+    assert (apres.active, apres.attendue_le, apres.terminee_le, apres.version) == (
+        False,
+        None,
+        None,
+        invalide.version + 1,
+    )
+    assert caplog.text.count("arrêtée") == 1
+    (publication,) = recues
+    assert _resume(publication) == [(Collection.RECURRENCE, Action.MODIFIE)]
+    # Le passage suivant ne la voit plus : ni écriture ni avertissement.
+    caplog.clear()
+    assert await jm.async_faire_naitre_cartes(differer_annonce=True) == []
+    assert len(recues) == 1
+    assert "arrêtée" not in caplog.text
 
 
 async def test_naissance_impossible_arrete_la_regle(
@@ -733,3 +754,197 @@ async def test_apercu_carte_n1_attendue(jm: KanbanManager) -> None:
         (1, "2026-12-03", True),
         (2, "2026-12-10", False),
     ]
+
+
+# ---------------------------------------------------------------------------
+# Après relecture (constats 1, 2, 3 et 5)
+# ---------------------------------------------------------------------------
+
+
+async def test_recalcul_apres_retour_de_fait(
+    jm: KanbanManager, freezer: FrozenDateTimeFactory
+) -> None:
+    """Constat 1 : carte remise de Fait à En cours, puis « Recalculer ».
+
+    La règle attend sa carte n° 2 (jeudi) : c'est elle, la prochaine. La
+    date attendue suit le nouveau rythme (mardi) ; l'ancienne carte rouverte
+    ne bouge pas.
+    """
+    regle = await _attendre_jeudi(jm)
+    (carte,) = cartes(jm, regle.id)
+    await jm.async_modifier_ticket(carte.id, statut="en_cours")
+    rouverte = jm.ticket(carte.id)
+    recues = _publications(jm)
+    apres = await jm.async_modifier_recurrence(
+        regle.id, regle="FREQ=WEEKLY;BYDAY=TU,FR", recalculer_carte_ouverte=True
+    )
+    (publication,) = recues
+    assert _resume(publication) == [(Collection.RECURRENCE, Action.MODIFIE)]
+    assert jm.ticket(carte.id) == rouverte
+    assert (
+        apres.attendue_le,
+        apres.debut,
+        apres.derniere_date,
+        apres.derniere_occurrence,
+    ) == (date(2026, 12, 1), date(2026, 12, 1), date(2026, 11, 30), 1)
+    freezer.move_to("2026-11-30T23:00:00+00:00")  # minuit du mardi 1/12
+    (carte_2,) = await jm.async_faire_naitre_cartes(differer_annonce=True)
+    assert (carte_2.occurrence, carte_2.echeance.date) == (2, date(2026, 12, 1))
+
+
+async def test_recalcul_apres_retour_de_fait_qui_seul(jm: KanbanManager) -> None:
+    """Constat 1 : sans changement de rythme, ni la date ni l'ancienne carte."""
+    regle = await _attendre_jeudi(jm)
+    (carte,) = cartes(jm, regle.id)
+    await jm.async_modifier_ticket(carte.id, statut="a_faire")
+    rouverte = jm.ticket(carte.id)
+    apres = await jm.async_modifier_recurrence(
+        regle.id,
+        qui={"mode": "tour_de_role", "membres": ["enfant_2", "enfant_1"]},
+        recalculer_carte_ouverte=True,
+    )
+    assert apres.attendue_le == JEUDI
+    assert jm.ticket(carte.id) == rouverte
+
+
+async def test_apercu_avec_recalcul(jm: KanbanManager) -> None:
+    """Constat 2 : l'aperçu d'un brouillon suit la case « Recalculer »."""
+    regle = await _attendre_jeudi(jm)
+    brouillon = {
+        "regle": "FREQ=WEEKLY;BYDAY=WE",
+        "base": "dates_fixes",
+        "qui": JOUR_MEME["qui"],
+        "heure": "20:00",
+    }
+    apercu = jm.apercu_recurrence(
+        recurrence_id=regle.id, brouillon=brouillon, nombre=2, recalculer=True
+    )
+    assert [(o["date"], o["attendue"]) for o in apercu["prochaines"]] == [
+        ("2026-12-02", True),
+        ("2026-12-09", False),
+    ]
+    # Même date que l'enregistrement.
+    apres = await jm.async_modifier_recurrence(
+        regle.id, regle="FREQ=WEEKLY;BYDAY=WE", recalculer_carte_ouverte=True
+    )
+    assert apres.attendue_le == date(2026, 12, 2)
+
+
+async def test_apercu_avec_recalcul_rythme_inchange(jm: KanbanManager) -> None:
+    """Constat 2 : rythme inchangé, la case ne change rien à l'aperçu."""
+    regle = await _attendre_jeudi(jm)
+    brouillon = {
+        "regle": JOUR_MEME["regle"],
+        "base": "dates_fixes",
+        "qui": JOUR_MEME["qui"],
+        "heure": "19:00",
+    }
+    avec = jm.apercu_recurrence(
+        recurrence_id=regle.id, brouillon=brouillon, nombre=2, recalculer=True
+    )
+    sans = jm.apercu_recurrence(recurrence_id=regle.id, brouillon=brouillon, nombre=2)
+    assert avec == sans
+    assert avec["prochaines"][0]["date"] == "2026-12-03"
+
+
+async def test_apercu_avec_recalcul_apres_la_fin(jm: KanbanManager) -> None:
+    """Constat 2 : recalculée après la fin « le … » : erreur du champ fin."""
+    regle = await _attendre_jeudi(jm)
+    brouillon = {
+        "regle": "FREQ=WEEKLY;BYDAY=FR",
+        "base": "dates_fixes",
+        "qui": JOUR_MEME["qui"],
+        "fin": {"type": "le", "date": "2026-12-03"},
+        "heure": "20:00",
+    }
+    with pytest.raises(ErreurValidation, match="prochaine carte tomberait") as err:
+        jm.apercu_recurrence(
+            recurrence_id=regle.id, brouillon=brouillon, recalculer=True
+        )
+    assert err.value.champ == "fin"
+
+
+async def test_apercu_avec_recalcul_sans_attente(jm: KanbanManager) -> None:
+    """Constat 2 : une règle qui n'attend pas (carte ouverte) : la case est ignorée."""
+    regle = await _regle(jm)
+    brouillon = {
+        "regle": "FREQ=WEEKLY;BYDAY=WE",
+        "base": "dates_fixes",
+        "qui": JOUR_MEME["qui"],
+        "heure": "20:00",
+    }
+    avec = jm.apercu_recurrence(
+        recurrence_id=regle.id, brouillon=brouillon, nombre=2, recalculer=True
+    )
+    sans = jm.apercu_recurrence(recurrence_id=regle.id, brouillon=brouillon, nombre=2)
+    assert avec == sans
+
+
+@pytest.mark.parametrize(
+    ("debut", "attendue"),
+    [(None, date(2026, 12, 6)), ("2026-12-08", date(2026, 12, 8))],
+)
+async def test_recalcul_apres_fin_part_du_fait(
+    jm: KanbanManager,
+    freezer: FrozenDateTimeFactory,
+    debut: str | None,
+    attendue: date,
+) -> None:
+    """Constat 3 : « après avoir été finie », la date part du passage en Fait.
+
+    Carte n° 1 prévue lundi 30/11, faite jeudi 3/12 : attendue le 10/12.
+    Passage à « tous les 3 jours » avec la case : le 6/12 (3/12 + 3 jours),
+    pas aujourd'hui ; un début saisi plus tard l'emporte.
+    """
+    regle = await _regle(jm, regle="FREQ=WEEKLY", base="apres_fin")
+    freezer.move_to("2026-12-03T10:00:00+01:00")
+    await _faire(jm, cartes(jm, regle.id)[0].id)
+    assert jm.recurrence(regle.id).attendue_le == date(2026, 12, 10)
+    freezer.move_to("2026-12-04T10:00:00+01:00")
+    changements: dict[str, Any] = {"regle": "FREQ=DAILY;INTERVAL=3"}
+    if debut is not None:
+        changements["debut"] = debut
+    apres = await jm.async_modifier_recurrence(
+        regle.id, recalculer_carte_ouverte=True, **changements
+    )
+    assert (apres.attendue_le, apres.derniere_occurrence) == (attendue, 1)
+    assert apres.debut == (attendue if debut is None else date(2026, 12, 8))
+    assert len(cartes(jm, regle.id)) == 1
+
+
+async def test_recalcul_apres_fin_jamais_dans_le_passe(
+    jm: KanbanManager, freezer: FrozenDateTimeFactory
+) -> None:
+    """Constat 3 : faite il y a longtemps, la date ne descend pas sous aujourd'hui."""
+    regle = await _regle(jm, regle="FREQ=MONTHLY", base="apres_fin")
+    await _faire(jm, cartes(jm, regle.id)[0].id)
+    assert jm.recurrence(regle.id).attendue_le == date(2026, 12, 30)
+    freezer.move_to("2026-12-20T10:00:00+01:00")
+    apres = await jm.async_modifier_recurrence(
+        regle.id, regle="FREQ=WEEKLY", recalculer_carte_ouverte=True
+    )
+    # 30/11 + 7 jours est passé : la période s'ajoute jusqu'au 21/12.
+    assert apres.attendue_le == date(2026, 12, 21)
+
+
+async def test_recalcul_carte_n1_attendue(jm: KanbanManager) -> None:
+    """Constat 5 : une règle qui attend sa carte n° 1 (pas de dernière date)."""
+    regle = await _regle(jm, regle="FREQ=WEEKLY;BYDAY=TH")
+    assert (regle.attendue_le, regle.derniere_date) == (JEUDI, None)
+    apres = await jm.async_modifier_recurrence(
+        regle.id, regle="FREQ=WEEKLY;BYDAY=WE", recalculer_carte_ouverte=True
+    )
+    assert (apres.attendue_le, apres.derniere_occurrence) == (date(2026, 12, 2), 0)
+    assert cartes(jm, regle.id) == []
+
+
+async def test_recalcul_sans_date_trouvee(
+    jm: KanbanManager, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Constat 5 : aucune date dans l'horizon (cas théorique) : la date reste."""
+    regle = await _attendre_jeudi(jm)
+    monkeypatch.setattr(moteur, "premiere_date", lambda *_args, **_kw: None)
+    apres = await jm.async_modifier_recurrence(
+        regle.id, regle="FREQ=WEEKLY;BYDAY=WE", recalculer_carte_ouverte=True
+    )
+    assert apres.attendue_le == JEUDI

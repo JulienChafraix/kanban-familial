@@ -978,9 +978,12 @@ async def _recurrence_modifier(requete: _Requete) -> None:
         **_extraire(requete.donnees, _CHAMPS_REGLE),
     )
     # P3-d : la carte recalée, ou celle que la modification a fait naître.
+    # Une règle qui attendait ne recale que sa date attendue : une ancienne
+    # carte rouverte n'a pas bougé (relecture P3-d).
+    recalee = recalculer and regle.attendue_le is None
     carte = (
         manager.carte_ouverte(nouvelle)
-        if recalculer or nouvelle.derniere_occurrence > regle.derniere_occurrence
+        if recalee or nouvelle.derniere_occurrence > regle.derniere_occurrence
         else None
     )
     requete.repondre(_reponse_regle(nouvelle, carte))
@@ -1031,6 +1034,7 @@ async def _recurrence_supprimer(requete: _Requete) -> None:
         vol.Optional("heure"): _HEURE,
         vol.Optional("groupe"): _GROUPE,
         vol.Optional("nombre", default=APERCU_DEFAUT): borne(1, APERCU_MAX),
+        vol.Optional("recalculer", default=False): bool,
     },
     ecriture=False,
 )
@@ -1040,7 +1044,8 @@ def _recurrence_apercu(requete: _Requete) -> None:
 
     Soit ``recurrence_id`` seul ; soit un brouillon (``regle``, ``base`` et
     ``qui`` obligatoires), avec ``recurrence_id`` pour en reprendre les ancres
-    (édition). Rien n'est écrit.
+    (édition). Rien n'est écrit. ``recalculer`` (facultatif, relecture P3-d) :
+    la case « Recalculer aussi la prochaine carte » du brouillon d'édition.
     """
     donnees = requete.donnees
     brouillon = {c: donnees[c] for c in _CHAMPS_BROUILLON if c in donnees}
@@ -1057,6 +1062,7 @@ def _recurrence_apercu(requete: _Requete) -> None:
             recurrence_id=donnees.get("recurrence_id"),
             brouillon=brouillon or None,
             nombre=donnees["nombre"],
+            recalculer=donnees["recalculer"],
         )
     )
 

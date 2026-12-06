@@ -95,7 +95,10 @@ def _donnees_1_2() -> dict[str, Any]:
                     "heure": None,
                 },
                 "derniere_occurrence": 0,
-                "active": True,
+                # Arrêtée : « ensemble » sans membre est invalide, et une règle
+                # active invalide est arrêtée au démarrage (relecture P3-d) ;
+                # ces tests ne portent que sur la migration.
+                "active": False,
                 "cree_par": None,
                 "cree_le": HORODATAGE,
                 "maj_le": HORODATAGE,

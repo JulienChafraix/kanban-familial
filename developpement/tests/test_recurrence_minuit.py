@@ -216,6 +216,30 @@ async def test_etapes_dans_l_ordre_malgre_les_erreurs(
     assert appels == ["naissance"]
 
 
+async def test_dechargee_pendant_la_relance(
+    hass: HomeAssistant, lundi: MockConfigEntry, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Entrée déchargée pendant la relance : pas d'annonce ensuite (garde ``actif``)."""
+    manager: KanbanManager = lundi.runtime_data
+    ticket = await manager.async_creer_ticket("Ranger", "maison")
+    travail = hass.data[CLE_TRAVAIL]
+    appels: list[str] = []
+
+    async def relancer(*_args: Any, **_kwargs: Any) -> None:
+        appels.append("relance")
+        travail.arreter()
+
+    async def annoncer(*_args: Any, **_kwargs: Any) -> None:
+        appels.append("annonce")
+
+    monkeypatch.setattr(module_travail, "tickets_a_relancer", lambda *_: [ticket])
+    monkeypatch.setattr(manager, "async_relancer_tickets", relancer)
+    monkeypatch.setattr(manager, "async_annoncer_cartes", annoncer)
+    await travail.async_passer(relancer=True)
+    assert appels == ["relance"]
+    assert not travail.actif
+
+
 async def test_minuit_inexistant(
     hass: HomeAssistant, hass_storage: dict[str, Any], freezer: FrozenDateTimeFactory
 ) -> None:

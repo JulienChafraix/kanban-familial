@@ -151,6 +151,57 @@ async def test_apercu_d_une_regle_qui_attend(kanban_poubelles: Kanban) -> None:
     ] == [(2, "2026-12-03", ["enfant_2"], True), (3, "2026-12-07", ["enfant_1"], False)]
 
 
+async def test_recalcul_apres_retour_de_fait(kanban_poubelles: Kanban) -> None:
+    """Relecture P3-d (constat 1) : carte remise de Fait à En cours, puis recalcul.
+
+    La date attendue suit le nouveau rythme ; l'ancienne carte ne bouge pas
+    et la réponse n'a pas de ``ticket`` (aucune carte recalée ni créée).
+    """
+    regle = await _attendre(kanban_poubelles)
+    manager = kanban_poubelles.manager
+    carte = kanban_poubelles.tickets["carte_1"]
+    await manager.async_modifier_ticket(carte, statut="en_cours")
+    rouverte = manager.ticket(carte)
+    parent = await kanban_poubelles.client("parent_admin")
+    resultat = await parent.ok(
+        "recurrence/modifier",
+        **kanban_poubelles.regle_cible("poubelles"),
+        regle="FREQ=WEEKLY;BYDAY=TU,FR",
+        recalculer_carte_ouverte=True,
+    )
+    assert resultat["ticket"] is None
+    assert resultat["recurrence"]["attendue_le"] == "2026-12-01"
+    assert manager.ticket(carte) == rouverte
+    assert len(cartes(manager, regle)) == 1
+
+
+async def test_apercu_avec_recalcul(kanban_poubelles: Kanban) -> None:
+    """Relecture P3-d (constat 2) : ``recalculer`` dans l'aperçu (lecture)."""
+    regle = await _attendre(kanban_poubelles)
+    client = await kanban_poubelles.client("enfant_lie")
+    brouillon = {
+        "recurrence_id": regle,
+        "regle": "FREQ=WEEKLY;BYDAY=WE",
+        "base": "dates_fixes",
+        "qui": {"mode": "tour_de_role", "membres": ["enfant_1", "enfant_2"]},
+        "heure": "20:00",
+        "nombre": 1,
+    }
+    sans = await client.ok("recurrence/apercu", **brouillon)
+    avec = await client.ok("recurrence/apercu", **brouillon, recalculer=True)
+    assert [o["date"] for o in sans["prochaines"]] == ["2026-12-03"]
+    assert [o["date"] for o in avec["prochaines"]] == ["2026-12-02"]
+    erreur = await client.erreur("recurrence/apercu", **brouillon, recalculer="oui")
+    assert (erreur["code"], erreur["champs"]) == ("invalid_format", ["recalculer"])
+    fin = await client.erreur(
+        "recurrence/apercu",
+        **{**brouillon, "regle": "FREQ=WEEKLY;BYDAY=FR"},
+        fin={"type": "le", "date": "2026-12-03"},
+        recalculer=True,
+    )
+    assert (fin["code"], fin["champs"]) == ("invalid_format", ["fin"])
+
+
 # ---------------------------------------------------------------------------
 # CA19 : droits
 # ---------------------------------------------------------------------------
