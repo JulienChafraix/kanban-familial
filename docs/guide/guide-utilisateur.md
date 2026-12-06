@@ -237,6 +237,8 @@ L'enfant voit ses tâches en gros, colonne par colonne, et les tâches de ses gr
 - **Fini !** la passe dans Fait.
 - **Pas moi** rend une tâche de groupe pas encore commencée.
 
+Le couloir de l'enfant choisi (celui qui a touché son avatar, ou l'enfant lié au compte) est le premier ; ceux des autres enfants suivent, dans l'ordre habituel. Sur la carte murale en couloirs, c'est pareil.
+
 ![Le tableau des enfants sur la tablette, avec les gros boutons](images/05-02-tableau-enfants.webp)
 
 À la limite d'en-cours, les boutons affichent **Finis d'abord une tâche**. Un coup de main fini fait apparaître « Bravo ! +1 étoile ».
@@ -277,7 +279,7 @@ Dans les Paramètres, la carte **Tirelires** montre le solde de chaque enfant et
 
 ## 6. Les tâches récurrentes
 
-Une tâche qui revient (sortir les poubelles, changer les draps) se règle une fois. Le Kanban crée la carte suivante dès que la précédente est faite.
+Une tâche qui revient (sortir les poubelles, changer les draps) se règle une fois. Quand une carte est faite, le Kanban prépare la suivante. Par défaut, elle n'apparaît que le jour prévu, à minuit : personne ne peut la faire en avance.
 
 1. Dans la fiche d'un ticket, section **Répéter**, choisissez **Chaque jour**, **Chaque semaine** ou **Chaque mois**.
 2. Réglez l'intervalle et les jours (par exemple le lundi et le jeudi).
@@ -285,8 +287,11 @@ Une tâche qui revient (sortir les poubelles, changer les draps) se règle une f
    - **À dates fixes** : la carte revient aux dates prévues, même si la précédente a été faite en retard ;
    - **Après avoir été finie** : la carte revient N jours, semaines ou mois après avoir été faite.
 4. Choisissez **Qui la fait à chaque fois** : **À tour de rôle**, **Tous ensemble** ou **Le premier qui la prend** (un groupe).
-5. Choisissez quand elle **S'arrête** : jamais, à une date, ou après un nombre de fois.
-6. Le résumé et les trois prochaines dates s'affichent. Touchez **Enregistrer**.
+5. Choisissez **Quand la carte apparaît-elle ?** :
+   - **Le jour prévu, pas avant** (par défaut) : la carte suivante n'existe pas avant son jour ;
+   - **Dès que la précédente est faite** : la carte suivante est créée tout de suite et attend au tableau jusqu'à son jour.
+6. Choisissez quand elle **S'arrête** : jamais, à une date, ou après un nombre de fois.
+7. Le résumé et les trois prochaines dates s'affichent. Touchez **Enregistrer**. Si la première date est plus tard, la fiche l'indique : « La première carte apparaîtra le … ».
 
 ![La section « Répéter » de la fiche : le résumé et les prochaines dates](images/06-01-repeter.webp)
 
@@ -294,7 +299,11 @@ Une carte récurrente porte le picto « Tâche qui revient ». Son aperçu indiq
 
 ![L'aperçu d'une carte récurrente : « carte n° 1 · Prochaine »](images/06-02-carte-recurrente.webp)
 
-- Supprimer ou archiver la carte ouverte crée la suivante. Pour ne plus répéter la tâche, choisissez **Arrêter la répétition**.
+Avec **Le jour prévu, pas avant**, la carte suivante n'est nulle part avant son jour : ni au tableau, ni sur la tablette, ni dans les listes et le calendrier de Home Assistant. Elle naît à minuit, avec la personne dont c'est le tour ce jour-là. En attendant, la dernière carte faite, l'aperçu et les Paramètres indiquent « Prochaine : jeu. 10 déc., Léa (apparaît ce jour-là) ». Pour modifier la tâche pendant ce temps, ouvrez sa dernière carte (colonne Fait, ou **Ouvrir la dernière carte** dans les Paramètres) ; **Recalculer aussi la prochaine carte** applique la nouvelle règle à sa date.
+
+- Si Home Assistant était arrêté le jour prévu, la carte naît au redémarrage, avec sa date prévue : elle est donc en retard. Il n'y en a qu'une, même après plusieurs jours d'arrêt.
+- Passer à **Dès que la précédente est faite** crée tout de suite la carte attendue. Passer à **Le jour prévu, pas avant** laisse en place une carte déjà créée pour plus tard.
+- Supprimer ou archiver la carte ouverte crée la suivante, ou la prévoit pour son jour. Pour ne plus répéter la tâche, choisissez **Arrêter la répétition**.
 - **Arrêter la répétition** garde la carte ouverte. Les suivantes ne sont plus créées.
 - **Reprendre la répétition** recrée une carte s'il n'y en a plus.
 - La carte **Tâches récurrentes** des Paramètres liste toutes les règles, actives, arrêtées ou terminées.
@@ -414,6 +423,8 @@ Projets, membres et groupes se désignent par leur identifiant ou par leur nom (
 
 Chaque événement porte `ticket_id`, `titre`, `projet`, `statut`, `assignes`, `groupe` et `acteur` (qui a fait le geste). `_moved` ajoute `ancien_statut` ; `_assigned` ajoute `anciens_assignes`, `ancien_groupe` et `pris_par` ; `_reminder` ajoute `motif` et `relance_le` ; `_created` ajoute `cree_par`, `cree_par_systeme`, `recurrence_id` et `occurrence`.
 
+La carte d'une tâche récurrente réglée sur « Le jour prévu, pas avant » naît à minuit : son `_created` part donc la nuit. Une automatisation qui l'annonce à voix haute doit ajouter une condition d'heure, ou se déclencher sur le capteur `sensor.kanban_<membre>_a_faire`.
+
 ### 8.4 Les notifications aux parents
 
 Les parents reçoivent des notifications sur leur téléphone, par l'application Companion de Home Assistant :
@@ -422,7 +433,7 @@ Les parents reçoivent des notifications sur leur téléphone, par l'application
 - un enfant a fini une tâche ;
 - une idée attend d'être validée ;
 - un ticket en attente arrive à sa date de relance ;
-- une tâche récurrente leur revient.
+- une tâche récurrente leur revient. Une carte née la nuit est annoncée à 8 h, pas à minuit.
 
 Dans les Paramètres, la carte **Notifications aux parents** règle chaque type pour toute la famille, puis pour chaque parent. **Envoyer un test** vérifie qu'un téléphone reçoit bien. Le Kanban trouve les téléphones par la personne (`person.…`) du parent et par son compte.
 
