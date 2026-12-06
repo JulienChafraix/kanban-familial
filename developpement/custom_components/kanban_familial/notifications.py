@@ -290,6 +290,44 @@ def _message_relance(ticket: Ticket) -> str:
     return f"« {couper(ticket.titre)} » est à relancer{motif}."
 
 
+def _annonce(
+    manager: KanbanManager, ticket: Ticket, parents: list[Membre]
+) -> list[tuple[TypeNotification, list[Membre], str, str]]:
+    """Annonce différée d'une carte née la nuit (lot P3-d, 3.5).
+
+    Carte encore ouverte : « À votre tour » aux parents assignés, sauf celui
+    qui l'a prise lui-même ; carte de groupe sans assigné : « Tâche à
+    prendre » aux parents du groupe. Faite entre-temps : rien.
+    """
+    if ticket.statut not in STATUTS_OUVERTS:
+        return []
+    assignes = [
+        p for p in parents if p.id in ticket.assignes and p.id != ticket.pris_par
+    ]
+    if assignes:
+        return [
+            (
+                TypeNotification.ASSIGNATION,
+                assignes,
+                _TITRES["tour"],
+                _message_tour(manager, ticket),
+            )
+        ]
+    if ticket.groupe is not None and not ticket.assignes:
+        membres_groupe = {m.id for m in manager.membres_du_groupe(ticket.groupe)}
+        du_groupe = [p for p in parents if p.id in membres_groupe]
+        if du_groupe:
+            return [
+                (
+                    TypeNotification.ASSIGNATION,
+                    du_groupe,
+                    _TITRES["groupe"],
+                    _message_groupe(manager, ticket),
+                )
+            ]
+    return []
+
+
 def _candidats(
     manager: KanbanManager,
     ticket: Ticket,
@@ -317,6 +355,18 @@ def _candidats(
                 message = _message_idee(manager, ticket, origine)
             resultat.append((TypeNotification.IDEE, parents, titre, message))
         return resultat
+
+    # Lot P3-d (repli Q1) : une carte née la nuit n'est pas annoncée à sa
+    # création ; elle l'est au passage de 8 h, quand son drapeau s'efface.
+    if action is Action.CREE and ticket.annonce_differee:
+        return resultat
+    if (
+        action is Action.MODIFIE
+        and avant is not None
+        and avant.annonce_differee
+        and not ticket.annonce_differee
+    ):
+        return _annonce(manager, ticket, parents)
 
     if action is Action.MODIFIE and avant is not None:
         if ticket.statut == Statut.FAIT and avant.statut != Statut.FAIT:

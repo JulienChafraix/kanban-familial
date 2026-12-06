@@ -144,6 +144,10 @@ export function regle(champs: Partial<Recurrence> = {}): Recurrence {
     regle: "FREQ=WEEKLY;BYDAY=MO,TH",
     debut: "2026-11-02",
     base: "dates_fixes",
+    // P3-d : les tests de P3-a gardent l'ancien comportement (carte suivante
+    // créée au passage en Fait) ; ceux de P3-d choisissent « le jour même ».
+    apparition: "des_que_faite",
+    attendue_le: null,
     qui: { mode: "tour_de_role", membres: [ENFANT_1, ENFANT_2] },
     fin: { type: "jamais", date: null, nombre: null },
     modele: {

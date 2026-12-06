@@ -58,12 +58,14 @@ Le zip d'une version (`kanban_familial.zip`) est construit par `outils/paquet.py
 
 ```sh
 python outils/paquet.py construire --sortie dist/kanban_familial.zip
-python outils/paquet.py notes --version 1.0.0
+python outils/paquet.py notes --version 1.1.0
 ```
 
 Les exemples de prénoms (la famille fictive des maquettes) ne sont permis que dans `frontend/demo/`, dans `e2e/` et dans `docs/guide/` (les guides et leurs captures). `tests/test_donnees_neutres.py` les refuse dans le code de l'intégration, les tests et la documentation du panneau. Les vrais prénoms ne vont nulle part dans le dépôt.
 
 ## Où en est le code
+
+**Version 1.1.0** (lot P3-d, stockage 1.8, API inchangée : 36 commandes, protocole 1) : une tâche récurrente n'apparaît que le jour prévu, et le couloir de l'enfant choisi passe en premier en mode enfants. Voir le lot P3-d plus bas et `analyses/P3-d.md`.
 
 **Version 1.0.0** (lot P4, stockage 1.7 et API inchangés) : la première version publique. Le lot P4 ajoute la couverture des tests, le bout en bout dans une vraie Home Assistant, le paquet HACS, le workflow de version et les guides utilisateur. Voir `analyses/P4.md`.
 
@@ -134,7 +136,7 @@ Les `entity_id` sont posés à la création (slug du nom, sans pièce ni langue)
 | `references.py` | Un projet, un membre ou un groupe se désigne par son identifiant ou par son nom, sans tenir compte de la casse ni des accents ; l'identifiant l'emporte ; un nom partagé par plusieurs objets actifs est une erreur qui les cite |
 | `evenements.py`, `diffusion.py` | Événements `kanban_familial_ticket_created`, `_moved`, `_assigned`, `_archived` et `_reminder`, émis après la mise à jour des entités, avec le contexte de l'écriture |
 | `notifications.py` | Notifications aux parents par l'app Companion : à l'assignation d'un parent (ou à un ticket de son groupe sans responsable), quand un ticket d'un enfant passe en Fait, quand un enfant, la tablette ou Assist propose une idée, le jour d'une relance. Jamais à l'auteur. Téléphones : ceux de la `person` du parent et ceux enregistrés par son compte (`notify.mobile_app_…` si aucune autre app n'a le même nom, sinon l'entité `notify` de l'app, sans lien). Si deux téléphones portent le même nom (même modèle, app réinstallée), la notification arrive sans lien ; renommer l'appareil dans l'app Companion, ou supprimer l'ancienne intégration `mobile_app` de l'app réinstallée, rend le lien. Envoi en tâche de fond |
-| `travail.py` | Chaque jour à 8 h (heure de HA), et au démarrage : archivage des faits plus anciens que le réglage, relance des tickets en attente arrivés à leur date (ils restent en attente, remontent en tête et sont marqués « à relancer ») |
+| `travail.py` | Chaque jour à 8 h (heure de HA), et au démarrage (P3-d : aussi à minuit, voir plus bas) : archivage des faits plus anciens que le réglage, relance des tickets en attente arrivés à leur date (ils restent en attente, remontent en tête et sont marqués « à relancer ») |
 | `websocket.py` | 28 commandes : `notifications/destinataires` et `notifications/tester` (parents seulement), réglages `notifier_*`, préférences `notifications_coupees` d'un membre |
 
 **Qui agit ?** Une action appelée depuis l'interface ou les outils de développement applique les droits de l'utilisateur (P1-b). Une action sans utilisateur (automatisation, script lancé par une automatisation, appareil autorisé à appeler des actions) agit en système, avec les droits d'un parent : le ticket créé est marqué « Créé par une automatisation » (`cree_par_systeme`). Le Supervisor, donc les modules complémentaires, ne fait que lire. La tablette ne fait que proposer une idée hors du panneau.
@@ -212,6 +214,8 @@ automation:
           message: "Nouvelle carte : {{ trigger.event.data.titre }}"
 ```
 
+Depuis la version 1.1.0 (lot P3-d), la carte d'une règle « le jour même » naît à minuit : `_created` part donc la nuit. Pour une annonce vocale, ajoutez une condition d'heure (par exemple `condition: time` avec `after: "07:30:00"`), ou déclenchez sur le capteur `sensor.kanban_<membre>_a_faire`.
+
 `_created` porte aussi `recurrence_id` et `occurrence` (nuls hors récurrence).
 
 **Comportements à confirmer** (questions Q1 à Q3 de l'analyse, replis appliqués) : une carte supprimée ou archivée sans être faite passe à la suivante, le tour passe au membre suivant et elle ne compte pas comme faite ; « après N fois » compte les cartes créées ; une carte remise de Fait à En cours laisse la suivante déjà créée.
@@ -236,6 +240,23 @@ automation:
 **Retour arrière en 0.7.0** : le stockage 1.6 relit un fichier 1.7 et perd à sa prochaine écriture le journal des étoiles, l'état des envies et les avatars kawaii. Au retour en 0.8.0, les tirelires repartent de 0 et les envies redeviennent des idées ordinaires (risque R1 de l'analyse). Faire une sauvegarde de HA avant une mise à jour.
 
 **Non vérifié sans instance de HA** (carte l06) : le mode enfants sur la vraie tablette de 10 pouces (cibles, lisibilité, performance) et dans l'app Companion, la notification « Envie à valider » et « (+1 étoile) » sur un vrai téléphone, le capteur `etoiles_semaine` dans un tableau de bord réel.
+
+**Lot P3-d** (version 1.1.0, stockage 1.8) : une tâche récurrente visible le jour même seulement, et le couloir de l'enfant choisi en premier. Voir `analyses/P3-d.md`.
+
+| Fichier | Rôle |
+|---|---|
+| `const.py`, `models.py`, `storage.py` | Store 1.8 : `apparition` (`le_jour_meme` par défaut, ou `des_que_faite`) et `attendue_le` des règles, `annonce_differee` des tickets. Migration 1.7 → 1.8 : toutes les règles passent en `le_jour_meme`, une carte déjà créée pour plus tard reste en place |
+| `manager.py` | En `le_jour_meme`, le passage en Fait (ou une carte ouverte sautée) calcule la date suivante : aujourd'hui, la carte naît tout de suite ; plus tard, la règle **retient la date attendue** et ne crée rien. `async_faire_naitre_cartes` crée les cartes attendues dont la date est arrivée (qui la fait est calculé ce jour-là), répare une règle sans carte ni date, en une publication ; `async_annoncer_cartes` lève le drapeau d'annonce. Changer de mode, recalculer, arrêter, reprendre suivent la date attendue |
+| `travail.py` | Trois déclencheurs : **minuit** (naissances seules, annonce différée), **8 h** (naissances, archivage, relances, puis annonces) et le **démarrage** (même passage que 8 h ; avant 8 h, l'annonce attend 8 h). Un minuit qui n'existe pas (passage à l'heure d'été à minuit) est rattrapé à 8 h |
+| `notifications.py` | « À votre tour » d'une carte née la nuit part à 8 h, quand le drapeau `annonce_differee` tombe ; une carte née au démarrage après 8 h est annoncée tout de suite |
+| `websocket.py` | `recurrence/creer` et `recurrence/modifier` acceptent `apparition` (parents seulement) ; l'aperçu d'une règle qui attend renvoie d'abord la carte attendue (`attendue: true`) |
+| `frontend/` | « Quand la carte apparaît-elle ? » dans la fiche, « Prochaine … (apparaît ce jour-là) » dans la fiche, l'aperçu et les Paramètres ; en mode enfants, le couloir de l'enfant choisi d'abord. Voir `frontend/README.md` |
+
+**Comportements à confirmer** (questions Q1 à Q4 de l'analyse, replis appliqués) : l'annonce d'une carte née la nuit part à 8 h ; HA arrêté le jour prévu, la carte naît au redémarrage avec sa date prévue (en retard), une seule ; passer à `des_que_faite` crée la carte attendue ; une règle qui attend ne se modifie que depuis sa dernière carte.
+
+**Retour arrière en 1.0.0** : le stockage 1.7 relit un fichier 1.8 et perd à sa prochaine écriture l'option et les dates attendues. Les tâches qui attendaient leur carte restent sans carte jusqu'au retour en 1.1.0, qui recalcule leur date (réparation au premier passage) ; une tâche réglée sur `des_que_faite` revient alors à `le_jour_meme`.
+
+**Non vérifié sans instance de HA** (carte l06) : la naissance réelle à minuit sur HA OS, l'annonce de 8 h sur un vrai téléphone, le bout en bout P3-d (Docker absent du poste de développement : relu, pas lancé).
 
 **Lot P3-c** (version 0.9.0, stockage 1.7 et API inchangés) : la carte Lovelace `custom:kanban-familial-card`, pour la tablette murale et les tableaux de bord. Voir `analyses/P3-c.md`.
 

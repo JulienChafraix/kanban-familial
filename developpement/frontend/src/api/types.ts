@@ -73,6 +73,8 @@ export interface Ticket {
    * ou absent : ticket ordinaire.
    */
   envie?: Envie | null;
+  /** P3-d : « À votre tour » à envoyer à 8 h (géré par l'intégration, jamais envoyé). */
+  annonce_differee?: boolean;
 }
 
 /** P3-b : état d'une envie (étoiles réservées, débitées ou rendues). */
@@ -211,6 +213,8 @@ export type BaseRecurrence = "dates_fixes" | "apres_fin";
 export type ModeQui = "tour_de_role" | "ensemble" | "premier";
 /** P3-a : fin d'une règle. */
 export type TypeFin = "jamais" | "le" | "apres";
+/** P3-d : quand naît la carte suivante (le jour prévu, ou dès que la précédente est faite). */
+export type Apparition = "le_jour_meme" | "des_que_faite";
 
 /** P3-a : modèle copié à chaque carte d'une tâche récurrente. */
 export interface ModeleRecurrence {
@@ -247,6 +251,10 @@ export interface Recurrence {
   dernier_membre: string | null;
   /** Fin atteinte : règle « terminée » (et non « arrêtée »). */
   terminee_le: string | null;
+  /** P3-d : absent d'un serveur 1.0.0 (vaut alors « le_jour_meme »). */
+  apparition?: Apparition;
+  /** P3-d : date de la prochaine carte, pas encore créée (AAAA-MM-JJ). */
+  attendue_le?: string | null;
 }
 
 /** P3-a : une carte à venir (recurrence/apercu). */
@@ -258,6 +266,8 @@ export interface OccurrencePrevue {
   groupe: string | null;
   /** Après avoir été finie : date supposée. */
   estimee: boolean;
+  /** P3-d : la carte attendue d'une règle « le jour même », pas encore créée. */
+  attendue?: boolean;
 }
 
 /** P3-a : réponse de recurrence/apercu. */

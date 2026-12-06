@@ -18,7 +18,7 @@ import {
   relanceEchue,
 } from "../etat/temps.ts";
 import { typePicto } from "../etat/picto.ts";
-import { datePuce, quiPrevu } from "../etat/recurrence.ts";
+import { prochaineDeCarte } from "../etat/recurrence.ts";
 import { textes } from "../textes.ts";
 import { COULEURS_COLONNES, couleurSure } from "../theme.ts";
 import type { Contexte } from "./contexte.ts";
@@ -87,13 +87,14 @@ export class KfApercu extends ElementLeger {
     const parties: string[] = [r.ticketRecurrent];
     if (t.occurrence) parties.push(r.carteNumeroCourt(t.occurrence));
     const apercu = this._regle;
-    // « Prochaine » et « Dernière fois » ne valent que pour la carte ouverte.
+    // « Prochaine » et « Dernière fois » ne valent que pour la carte ouverte
+    // (P3-d : ou pour la dernière carte d'une règle qui attend sa carte).
     const ouverte = apercu?.carte_ouverte === t.id;
+    const prochaine = prochaineDeCarte(regle, t, apercu, this.ctx.etat);
     if (!regle.active) {
       parties.push(regle.terminee_le ? r.terminee : r.arretee);
-    } else if (ouverte && apercu?.prochaines[0]) {
-      const o = apercu.prochaines[0];
-      parties.push(r.prochaine(datePuce(o.date), quiPrevu(o, this.ctx.etat)));
+    } else if (prochaine) {
+      parties.push(prochaine);
     } else if (ouverte && apercu?.terminee) {
       parties.push(r.derniereFois);
     }

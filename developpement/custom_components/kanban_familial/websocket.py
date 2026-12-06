@@ -13,6 +13,11 @@ P3-a ajoute les tâches récurrentes : la clé ``recurrences`` de l'instantané,
 la collection ``recurrence`` dans les événements, et cinq commandes
 ``recurrence/creer``, ``modifier``, ``activer``, ``supprimer`` et ``apercu``
 (protocole 1 inchangé).
+P3-d ajoute ``apparition`` (« le_jour_meme » par défaut, ou
+« des_que_faite ») à ``recurrence/creer`` et ``recurrence/modifier`` ; les
+règles portent ``apparition`` et ``attendue_le``, les tickets
+``annonce_differee`` (géré par l'intégration), les occurrences de l'aperçu
+``attendue`` (protocole 1 inchangé : tout est additif).
 P3-b ajoute les étoiles et les envies : la clé ``etoiles`` de l'instantané et
 la collection ``etoiles`` des événements, **filtrées par abonné**
 (``droits.etoiles_visibles``), trois commandes ``envie/proposer``,
@@ -67,6 +72,7 @@ from .const import (
     PRIX_ENVIE_MAX,
     RECURRENCE_FOIS_MAX,
     RECURRENCE_MEMBRES_MAX,
+    Apparition,
     BaseRecurrence,
     ModeQui,
     Nature,
@@ -844,6 +850,8 @@ async def _ticket_supprimer(requete: _Requete) -> None:
 
 _REGLE = vol.All(str, vol.Length(min=1, max=200))
 _BASE = vol.In([b.value for b in BaseRecurrence])
+# Lot P3-d : quand naît la carte suivante (null refusé).
+_APPARITION = vol.In([a.value for a in Apparition])
 # Formats contrôlés par models.py (AAAA-MM-JJ, HH:MM).
 _DATE = vol.All(str, vol.Length(max=10))
 _HEURE = vol.Any(None, vol.All(str, vol.Length(max=5)))
@@ -877,7 +885,7 @@ _REGLE_CIBLE = {
     vol.Required("version"): _entier_pos,
 }
 # Réglages de la règle (création, modification) et du brouillon d'aperçu.
-_CHAMPS_REGLE = ("regle", "base", "debut", "qui", "fin", "modele")
+_CHAMPS_REGLE = ("regle", "base", "debut", "qui", "fin", "modele", "apparition")
 _CHAMPS_BROUILLON = ("regle", "base", "debut", "qui", "fin", "heure", "groupe")
 
 
@@ -906,13 +914,17 @@ def _reponse_regle(regle: RegleRecurrence, ticket: Ticket | None) -> dict[str, A
         vol.Required("qui"): _QUI,
         vol.Optional("fin"): _FIN,
         vol.Required("modele"): _MODELE,
+        vol.Optional("apparition", default=Apparition.LE_JOUR_MEME.value): _APPARITION,
         # Rattacher un ticket existant : il devient la carte n° 1.
         vol.Inclusive("ticket_id", "rattachement"): _ID,
         vol.Inclusive("version", "rattachement"): _entier_pos,
     },
 )
 async def _recurrence_creer(requete: _Requete) -> None:
-    """Crée la règle et sa carte n° 1 (ou rattache un ticket) : parents seulement."""
+    """Crée la règle et sa carte n° 1 (ou rattache un ticket) : parents seulement.
+
+    Lot P3-d : ``ticket`` est null quand la carte n° 1 est seulement attendue.
+    """
     acteur = requete.acteur()
     manager = requete.manager
     donnees = requete.donnees
@@ -927,6 +939,7 @@ async def _recurrence_creer(requete: _Requete) -> None:
         donnees["modele"],
         base=donnees["base"],
         fin=donnees.get("fin"),
+        apparition=donnees["apparition"],
         cree_par=acteur.membre_id,
         ticket_id=ticket_id,
         version_attendue=donnees.get("version"),
@@ -945,6 +958,7 @@ async def _recurrence_creer(requete: _Requete) -> None:
         vol.Optional("qui"): _QUI,
         vol.Optional("fin"): _FIN,
         vol.Optional("modele"): _MODELE,
+        vol.Optional("apparition"): _APPARITION,
         vol.Optional("recalculer_carte_ouverte", default=False): bool,
     },
     au_moins_un=frozenset(_CHAMPS_REGLE),
@@ -963,7 +977,15 @@ async def _recurrence_modifier(requete: _Requete) -> None:
         origine=requete.origine(acteur),
         **_extraire(requete.donnees, _CHAMPS_REGLE),
     )
-    carte = manager.carte_ouverte(nouvelle) if recalculer else None
+    # P3-d : la carte recalée, ou celle que la modification a fait naître.
+    # Une règle qui attendait ne recale que sa date attendue : une ancienne
+    # carte rouverte n'a pas bougé (relecture P3-d).
+    recalee = recalculer and regle.attendue_le is None
+    carte = (
+        manager.carte_ouverte(nouvelle)
+        if recalee or nouvelle.derniere_occurrence > regle.derniere_occurrence
+        else None
+    )
     requete.repondre(_reponse_regle(nouvelle, carte))
 
 
@@ -1012,6 +1034,7 @@ async def _recurrence_supprimer(requete: _Requete) -> None:
         vol.Optional("heure"): _HEURE,
         vol.Optional("groupe"): _GROUPE,
         vol.Optional("nombre", default=APERCU_DEFAUT): borne(1, APERCU_MAX),
+        vol.Optional("recalculer", default=False): bool,
     },
     ecriture=False,
 )
@@ -1021,7 +1044,8 @@ def _recurrence_apercu(requete: _Requete) -> None:
 
     Soit ``recurrence_id`` seul ; soit un brouillon (``regle``, ``base`` et
     ``qui`` obligatoires), avec ``recurrence_id`` pour en reprendre les ancres
-    (édition). Rien n'est écrit.
+    (édition). Rien n'est écrit. ``recalculer`` (facultatif, relecture P3-d) :
+    la case « Recalculer aussi la prochaine carte » du brouillon d'édition.
     """
     donnees = requete.donnees
     brouillon = {c: donnees[c] for c in _CHAMPS_BROUILLON if c in donnees}
@@ -1038,6 +1062,7 @@ def _recurrence_apercu(requete: _Requete) -> None:
             recurrence_id=donnees.get("recurrence_id"),
             brouillon=brouillon or None,
             nombre=donnees["nombre"],
+            recalculer=donnees["recalculer"],
         )
     )
 

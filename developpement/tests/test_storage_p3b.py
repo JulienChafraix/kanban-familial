@@ -142,7 +142,7 @@ async def test_fichier_1_6_migre(
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     fichier = hass_storage[STORAGE_KEY]
-    assert (fichier["version"], fichier["minor_version"]) == (1, 7)
+    assert (fichier["version"], fichier["minor_version"]) == (1, 8)
     donnees = fichier["data"]
     assert donnees["mouvements_etoiles"] == []
     assert donnees["membres"]["enfant_1"]["avatar_kawaii"] is None
@@ -168,20 +168,20 @@ async def test_fichier_1_1_migre_jusqu_a_1_7(
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     fichier = hass_storage[STORAGE_KEY]
-    assert fichier["minor_version"] == 7
+    assert fichier["minor_version"] == 8
     assert fichier["data"]["mouvements_etoiles"] == []
     for ticket in fichier["data"]["tickets"].values():
         assert ticket["envie"] is None
 
 
-async def test_mineure_1_8_acceptee(
+async def test_mineure_1_9_acceptee(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """CA1 : une mineure 1.8 est acceptée telle quelle (journal, envie, avatar)."""
-    donnees = _donnees_1_7()
+    """CA1 : une mineure 1.9 est acceptée telle quelle (journal, envie, avatar)."""
+    donnees = storage._migrer_1_8(_donnees_1_7())
     # Un avatar inconnu (ajouté par une version plus récente) reste lisible.
     donnees["membres"]["enfant_1"]["avatar_kawaii"] = "licorne"
-    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 8)
+    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 9)
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     manager: KanbanManager = entree.runtime_data
@@ -201,7 +201,7 @@ async def test_premier_demarrage_en_1_7(
     """CA1 : le premier démarrage écrit en 1.7, journal vide."""
     await _setup(hass)
     fichier = hass_storage[STORAGE_KEY]
-    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 7
+    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 8
     assert fichier["data"]["mouvements_etoiles"] == []
     assert fichier["data"]["reglages"]["etoiles_actives"] is True
     assert fichier["data"]["reglages"]["prix_envie"] == 5
@@ -302,7 +302,7 @@ async def test_retour_arriere_simule(
     assert manager.compte_etoiles("enfant_1").disponible == 0
     assert manager.ticket("t_envie").envie is None
     assert manager.membre("enfant_1").avatar_kawaii is None
-    assert hass_storage[STORAGE_KEY]["minor_version"] == 7
+    assert hass_storage[STORAGE_KEY]["minor_version"] == 8
 
 
 # ---------------------------------------------------------------------------
@@ -432,11 +432,12 @@ CLES_0_7_0: dict[str, frozenset[str]] = {
     ),
 }
 
-# Ce que la 1.7 ajoute, et rien d'autre.
+# Ce que la 1.7 ajoute (puis la 1.8, lot P3-d), et rien d'autre.
 NOUVELLES_CLES_1_7 = {
     "racine": {"mouvements_etoiles"},
     "membres": {"avatar_kawaii"},
-    "tickets": {"envie"},
+    "tickets": {"envie", "annonce_differee"},
+    "recurrences": {"apparition", "attendue_le"},
     "reglages": {"etoiles_actives", "prix_envie"},
 }
 

@@ -9,7 +9,7 @@ Cochez chaque case au fur et à mesure. Le détail des écrans est dans le [guid
 ## Avant de commencer
 
 - [ ] Le dépôt est public : HACS ne lit pas les dépôts privés.
-- [ ] La version 1.0.0 est publiée sur GitHub, avec `kanban_familial.zip` (voir [Publier une version](README.md#publier-une-version)).
+- [ ] La dernière version (1.1.0 ou plus récente) est publiée sur GitHub, avec `kanban_familial.zip` (voir [Publier une version](README.md#publier-une-version)).
 - [ ] Home Assistant est en **2026.11** ou plus récent (Paramètres › À propos).
 - [ ] Vous avez une heure devant vous, la tablette et les téléphones des parents à portée de main.
 
@@ -37,12 +37,12 @@ Sans instance de test, les tests de bout en bout du dépôt tiennent lieu d'essa
 **Par HACS (conseillé)**
 
 - [ ] Ajoutez le dépôt `https://github.com/JulienChafraix/kanban-familial` comme dépôt personnalisé de type **Intégration**, comme l'explique le [README](../README.md#installation-par-hacs-conseillée).
-- [ ] Ouvrez **Kanban familial** dans HACS, **Télécharger**, version **1.0.0**.
+- [ ] Ouvrez **Kanban familial** dans HACS, **Télécharger**, la dernière version (**1.1.0** ou plus récente).
 - [ ] Redémarrez Home Assistant.
 
 **À la main (si HACS pose problème)**
 
-- [ ] Téléchargez `kanban_familial.zip` dans la release 1.0.0.
+- [ ] Téléchargez `kanban_familial.zip` dans la release de la dernière version (1.1.0 ou plus récente).
 - [ ] Décompressez-le dans `config/custom_components/kanban_familial/` : `manifest.json` doit être directement dans ce dossier.
 - [ ] Redémarrez Home Assistant.
 

@@ -1,7 +1,7 @@
 import { html, nothing, type PropertyValues } from "lit";
 import { live } from "lit/directives/live.js";
 import { codeErreur } from "../api/erreurs.ts";
-import type { Recurrence, TypeFin } from "../api/types.ts";
+import type { ApercuRecurrence, Recurrence, Ticket, TypeFin } from "../api/types.ts";
 import { definir } from "../definir.ts";
 import { typePicto } from "../etat/picto.ts";
 import type { BrouillonFin } from "../etat/recurrence.ts";
@@ -9,9 +9,12 @@ import {
   brouillonFin,
   carteOuverte,
   champFin,
+  datePuce,
   finChangee,
   FINS,
   FOIS_MAX,
+  quiPrevu,
+  regleAttend,
   resumeRegle,
   validerFin,
 } from "../etat/recurrence.ts";
@@ -69,6 +72,18 @@ export class KfParamRecurrences extends ElementLeger {
   appel: Appel = () => Promise.resolve();
   /** Ouvre la fiche de la carte ouverte (retour au tableau). */
   ouvrirCarte: (ticketId: string) => void = () => undefined;
+  /**
+   * P3-d : recurrence/apercu (lecture, sans au_nom_de). Rejet : la ligne
+   * « Prochaine » montre la date attendue seule.
+   */
+  lireApercu: (champs: Record<string, unknown>) => Promise<ApercuRecurrence> = () =>
+    Promise.reject(new Error("aperçu indisponible"));
+
+  /**
+   * P3-d : prochaine carte des règles qui attendent, lue une fois par
+   * version de règle. ``apercu`` null : lecture en cours ou échouée.
+   */
+  private _prochaines = new Map<string, { version: number; apercu: ApercuRecurrence | null }>();
 
   constructor() {
     super();
@@ -86,6 +101,48 @@ export class KfParamRecurrences extends ElementLeger {
       const regle = this.ctx.etat.recurrences.get(r.id);
       if (!regle || regle.active) this._reprise = null;
     }
+  }
+
+  protected override updated(changements: PropertyValues<this>): void {
+    super.updated(changements);
+    for (const regle of this.ctx.etat.recurrences.values()) {
+      if (!regleAttend(regle) || this._prochaines.get(regle.id)?.version === regle.version) continue;
+      void this._lireProchaine(regle);
+    }
+  }
+
+  /** Une lecture par règle qui attend et par version (relue si la règle change). */
+  private async _lireProchaine(regle: Recurrence): Promise<void> {
+    const { id, version } = regle;
+    this._prochaines.set(id, { version, apercu: null });
+    let apercu: ApercuRecurrence | null = null;
+    try {
+      apercu = await this.lireApercu({ recurrence_id: id, nombre: 1 });
+    } catch {
+      // Repli : la date attendue seule.
+    }
+    if (this._prochaines.get(id)?.version !== version || !apercu) return;
+    this._prochaines.set(id, { version, apercu });
+    this.requestUpdate();
+  }
+
+  /** « Prochaine : jeu. 10 déc., Enfant 2 (apparaît ce jour-là) » d'une règle qui attend. */
+  private _prochaine(regle: Recurrence): string {
+    const t = textes.recurrence;
+    const lu = this._prochaines.get(regle.id);
+    const o = lu?.version === regle.version ? lu.apercu?.prochaines[0] : undefined;
+    const texte = o
+      ? t.prochaine(datePuce(o.date), quiPrevu(o, this.ctx.etat))
+      : t.prochaine(datePuce(regle.attendue_le as string), "");
+    return `${texte} ${t.apparaitCeJourLa}`;
+  }
+
+  /** La dernière carte d'une règle qui attend, si elle est encore au tableau. */
+  private _derniereCarte(regle: Recurrence): Ticket | undefined {
+    for (const t of this.ctx.etat.tickets.values()) {
+      if (t.recurrence_id === regle.id && t.occurrence === regle.derniere_occurrence && !t.archive_le) return t;
+    }
+    return undefined;
   }
 
   private async _envoyer(regle: Recurrence, commande: string, champs: Record<string, unknown> = {}): Promise<void> {
@@ -338,6 +395,8 @@ export class KfParamRecurrences extends ElementLeger {
     const t = textes.recurrence;
     const { etat } = this.ctx;
     const carte = regle.active ? carteOuverte(regle, etat) : undefined;
+    const attend = !carte && regleAttend(regle);
+    const derniere = attend ? this._derniereCarte(regle) : undefined;
     const etatRegle = this._etat(regle);
     return html`<li class="ligne-param ligne-regle ${regle.active ? "" : "archive-grise"}" data-regle=${regle.id}>
       ${this._picto(regle)}
@@ -356,6 +415,17 @@ export class KfParamRecurrences extends ElementLeger {
               @click=${() => this.ouvrirCarte(carte.id)}
             >
               ${t.ouvrirCarte}
+            </button>`
+          : nothing}
+        ${attend ? html`<span class="aide prochaine-regle">${this._prochaine(regle)}</span>` : nothing}
+        ${derniere
+          ? html`<button
+              type="button"
+              class="lien ouvrir-carte ouvrir-derniere-carte"
+              aria-label=${t.ouvrirDerniereCarteDe(regle.modele.titre)}
+              @click=${() => this.ouvrirCarte(derniere.id)}
+            >
+              ${t.ouvrirDerniereCarte}
             </button>`
           : nothing}
       </div>

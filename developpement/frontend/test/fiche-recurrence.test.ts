@@ -102,7 +102,7 @@ describe("fiche : créer une tâche récurrente (3.10.2 a)", () => {
     saisir(f.querySelector('input[type=number][data-champ="repeter-fin"]'), "10");
     await stabiliser(panneau);
     expect(texte(f.querySelector(".resume-en-clair"))).toBe(
-      "Toutes les semaines le lundi et le jeudi, avant 20 h, à tour de rôle : Enfant 1, Enfant 2, 10 fois",
+      "Toutes les semaines le lundi et le jeudi, avant 20 h, à tour de rôle : Enfant 1, Enfant 2, 10 fois ; la carte apparaît le jour même",
     );
     enregistrer(racine);
     await stabiliser(panneau);
@@ -111,6 +111,7 @@ describe("fiche : créer une tâche récurrente (3.10.2 a)", () => {
         type: "kanban_familial/recurrence/creer",
         regle: "FREQ=WEEKLY;BYDAY=MO,TH",
         base: "dates_fixes",
+        apparition: "le_jour_meme",
         debut: dateLocaleISO(new Date()),
         qui: { mode: "tour_de_role", membres: [ENFANT_1, ENFANT_2] },
         fin: { type: "apres", nombre: 10 },
@@ -142,7 +143,7 @@ describe("fiche : créer une tâche récurrente (3.10.2 a)", () => {
     (f.querySelector('[aria-label="Plus"]') as HTMLButtonElement).click();
     await stabiliser(panneau);
     expect(texte(f.querySelector(".ligne-intervalle"))).toContain("Tous les − 2 + mois");
-    expect(texte(f.querySelector(".resume-en-clair"))).toBe("Tous les 2 mois le dernier jour");
+    expect(texte(f.querySelector(".resume-en-clair"))).toBe("Tous les 2 mois le dernier jour ; la carte apparaît le jour même");
     radio(f, "kf-repeter-lbl-base", "apres_fin").click();
     radio(f, "kf-repeter-lbl-qui", "premier").click();
     await stabiliser(panneau);
@@ -479,5 +480,269 @@ describe("fiche : carte d'une tâche récurrente (3.10.2 c)", () => {
     await stabiliser(panneau);
     expect(texte(f.querySelector("kf-confirmation-inline"))).toContain("Supprimer définitivement ce ticket ?");
     expect(PARENT_A).toBeTruthy();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// P3-d, CA20 à CA22 : « Quand la carte apparaît-elle ? », la prochaine carte
+// d'une règle qui attend, le recalcul et les confirmations.
+
+/** AAAA-MM-JJ, dans n jours (heure locale). */
+const dansJours = (n: number) => dateLocaleISO(new Date(Date.now() + n * 86_400_000));
+
+const APERCU_ATTENTE: ApercuRecurrence = {
+  prochaines: [
+    { occurrence: 16, date: "2026-12-10", heure: "20:00", assignes: [ENFANT_2], groupe: null, estimee: false, attendue: true },
+  ],
+  terminee: false,
+  carte_ouverte: null,
+  nb_faites: 15,
+};
+
+/** Règle « le jour même » qui attend sa carte n° 16 (la n° 15 est faite). */
+const regleQuiAttend = (champs: Partial<Recurrence> = {}) =>
+  regle({ apparition: "le_jour_meme", attendue_le: "2026-12-10", ...champs });
+const derniereFaite = (champs: Partial<Ticket> = {}) =>
+  carteRecurrente({ statut: "fait", fait_le: "2026-12-07T18:00:00+00:00", ...champs });
+
+/** Fiche d'une carte d'une règle qui attend (aperçu : la carte attendue). */
+async function ouvrirAttente(t: Ticket = derniereFaite()) {
+  const monte = await tableauGlobal(instantane({ tickets: [t], recurrences: [regleQuiAttend()] }));
+  repondreApercu(monte.connexion, APERCU_ATTENTE);
+  (carte(monte.racine, t.id) as HTMLElement).dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  await stabiliser(monte.panneau);
+  return { ...monte, f: fiche(monte.racine) };
+}
+
+const choixApparition = (f: HTMLElement) =>
+  [...f.querySelectorAll('[aria-labelledby="kf-repeter-lbl-apparition"] [role=radio]')].map((b) => [
+    b.getAttribute("data-valeur"),
+    b.getAttribute("aria-checked"),
+  ]);
+
+describe("fiche : quand la carte apparaît (P3-d)", () => {
+  it("création : « Le jour prévu, pas avant » par défaut ; l'autre choix ; résumé et recurrence/creer", async () => {
+    const { panneau, racine, connexion, f } = await ouvrirCreation();
+    saisir(f.querySelector("input[name=titre]"), "Arroser");
+    radio(f, "kf-fiche-lbl-repeter", "semaine").click();
+    await stabiliser(panneau);
+    membre(f, ENFANT_1).click();
+    await stabiliser(panneau);
+    expect(texte(f.querySelector("#kf-repeter-lbl-apparition"))).toBe("Quand la carte apparaît-elle ?");
+    expect(choixApparition(f)).toEqual([
+      ["le_jour_meme", "true"],
+      ["des_que_faite", "false"],
+    ]);
+    expect(texte(radio(f, "kf-repeter-lbl-apparition", "le_jour_meme"))).toBe(
+      "Le jour prévu, pas avant Personne ne peut la faire en avance.",
+    );
+    expect(texte(radio(f, "kf-repeter-lbl-apparition", "des_que_faite"))).toBe(
+      "Dès que la précédente est faite Elle attend au tableau jusqu'à son jour.",
+    );
+    expect(texte(f.querySelector(".resume-en-clair"))).toMatch(/ ; la carte apparaît le jour même$/);
+    radio(f, "kf-repeter-lbl-apparition", "des_que_faite").click();
+    await stabiliser(panneau);
+    expect(choixApparition(f)).toEqual([
+      ["le_jour_meme", "false"],
+      ["des_que_faite", "true"],
+    ]);
+    expect(texte(f.querySelector(".resume-en-clair"))).toMatch(
+      / ; la suivante apparaît dès que la précédente est faite$/,
+    );
+    enregistrer(racine);
+    await stabiliser(panneau);
+    expect(connexion.commandes()[0]).toMatchObject({
+      type: "kanban_familial/recurrence/creer",
+      apparition: "des_que_faite",
+    });
+  });
+
+  it("création : « La première carte apparaîtra le … » seulement plus tard et « le jour même »", async () => {
+    const { panneau, connexion, f } = await ouvrirCreation();
+    const plusTard = dansJours(3);
+    const apercuDe = (date: string): ApercuRecurrence => ({
+      ...APERCU,
+      carte_ouverte: null,
+      prochaines: [{ ...APERCU.prochaines[0]!, date }],
+    });
+    repondreApercu(connexion, apercuDe(plusTard));
+    radio(f, "kf-fiche-lbl-repeter", "jour").click();
+    await stabiliser(panneau);
+    membre(f, ENFANT_1).click();
+    await new Promise((r) => setTimeout(r, 320));
+    await stabiliser(panneau);
+    const datePlusTard = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short" }).format(
+      new Date(`${plusTard}T12:00:00`),
+    );
+    expect(texte(f.querySelector(".premiere-apparaitra"))).toBe(
+      `La première carte apparaîtra le ${datePlusTard}${datePlusTard.endsWith(".") ? "" : "."}`,
+    );
+    // L'autre mode : la carte n° 1 naît de toute façon à sa date ; pas d'information.
+    radio(f, "kf-repeter-lbl-apparition", "des_que_faite").click();
+    await stabiliser(panneau);
+    expect(f.querySelector(".premiere-apparaitra")).toBeNull();
+    // Le mode seul ne relit pas l'aperçu (mêmes dates).
+    await new Promise((r) => setTimeout(r, 320));
+    await stabiliser(panneau);
+    expect(connexion.apercus()).toHaveLength(1);
+    radio(f, "kf-repeter-lbl-apparition", "le_jour_meme").click();
+    // Première date aujourd'hui : la carte naît tout de suite.
+    repondreApercu(connexion, apercuDe(dansJours(0)));
+    membre(f, ENFANT_2).click();
+    await new Promise((r) => setTimeout(r, 320));
+    await stabiliser(panneau);
+    expect(connexion.apercus()).toHaveLength(2);
+    expect(f.querySelector(".premiere-apparaitra")).toBeNull();
+  });
+
+  it("édition : le choix reprend la règle (absent : le jour prévu) ; recurrence/modifier ne l'envoie que s'il change", async () => {
+    const { apparition: _a, ...ancienne } = regle({ apparition: undefined });
+    const sans = await ouvrirEdition(carteRecurrente(), [ancienne as Recurrence]);
+    expect(choixApparition(sans.f)[0]).toEqual(["le_jour_meme", "true"]);
+    nettoyer();
+
+    const { panneau, racine, connexion, f } = await ouvrirEdition(carteRecurrente(), [regle()]);
+    expect(choixApparition(f)).toEqual([
+      ["le_jour_meme", "false"],
+      ["des_que_faite", "true"],
+    ]);
+    radio(f, "kf-repeter-lbl-apparition", "le_jour_meme").click();
+    await stabiliser(panneau);
+    // Le mode n'est pas le rythme : pas de case « Recalculer ».
+    expect(f.querySelector("input[name=recalculer]")).toBeNull();
+    // Une carte ouverte : pas d'aide du changement de mode.
+    expect(f.querySelector(".aide-apparition")).toBeNull();
+    enregistrer(racine);
+    await stabiliser(panneau);
+    expect(connexion.commandes()).toEqual([
+      { type: "kanban_familial/recurrence/modifier", recurrence_id: "poubelles", version: 15, apparition: "le_jour_meme" },
+    ]);
+  });
+
+  it("carte ouverte d'une règle « le jour même » : « (apparaît ce jour-là) », confirmations du jour prévu", async () => {
+    const { panneau, f } = await ouvrirEdition(carteRecurrente(), [regle({ apparition: "le_jour_meme" })]);
+    expect(texte(f.querySelector(".historique-recurrente"))).toBe(
+      "Créée par Parent A le 2 nov. · Déjà faite 14 fois · Carte n° 15 · Prochaine : jeu. 3 déc., Enfant 2 (apparaît ce jour-là)",
+    );
+    bouton(f, "Supprimer")?.click();
+    await stabiliser(panneau);
+    expect(texte(f.querySelector("kf-confirmation-inline"))).toContain(
+      "Supprimer cette carte ? La suivante apparaîtra le jour prévu : jeu. 3 déc., Enfant 2. Pour ne plus répéter la tâche, choisissez « Arrêter la répétition ».",
+    );
+    bouton(f, "Annuler")?.click();
+    await stabiliser(panneau);
+    bouton(f, "Archiver")?.click();
+    await stabiliser(panneau);
+    expect(texte(f.querySelector("kf-confirmation-inline"))).toContain(
+      "Archiver cette carte ? La suivante apparaîtra le jour prévu : jeu. 3 déc., Enfant 2",
+    );
+  });
+
+  it("dernière carte faite d'une règle qui attend : « Prochaine … (apparaît ce jour-là) », aide du changement de mode", async () => {
+    const monte = await ouvrirAttente();
+    const { f } = monte;
+    expect(texte(f.querySelector(".historique-recurrente"))).toBe(
+      "Créée par Parent A le 2 nov. · Déjà faite 15 fois · Carte n° 15 · Prochaine : jeu. 10 déc., Enfant 2 (apparaît ce jour-là)",
+    );
+    expect(f.querySelector(".aide-apparition")).toBeNull();
+    radio(f, "kf-repeter-lbl-apparition", "des_que_faite").click();
+    await stabiliser(monte.panneau);
+    expect(texte(f.querySelector(".aide-apparition"))).toBe("La prochaine carte (jeu. 10 déc.) sera créée tout de suite.");
+    expect(f.querySelector('[aria-labelledby="kf-repeter-lbl-apparition"]')?.getAttribute("aria-describedby")).toBe(
+      "kf-repeter-aide-apparition",
+    );
+    enregistrer(monte.racine);
+    await stabiliser(monte.panneau);
+    expect(monte.connexion.commandes()).toEqual([
+      { type: "kanban_familial/recurrence/modifier", recurrence_id: "poubelles", version: 15, apparition: "des_que_faite" },
+    ]);
+  });
+
+  it("dernière carte d'une règle qui attend : « Recalculer aussi la prochaine carte », refus en tête", async () => {
+    const message =
+      "La prochaine carte tomberait après la fin de la répétition : décochez « Recalculer aussi la prochaine carte » ou changez la fin.";
+    const monte = await ouvrirAttente();
+    const { f } = monte;
+    expect(f.querySelector("input[name=recalculer]")).toBeNull();
+    jours(f, [4]);
+    await stabiliser(monte.panneau);
+    const caseRecalcul = f.querySelector("input[name=recalculer]") as HTMLInputElement;
+    expect(texte(caseRecalcul.closest("label"))).toBe(
+      "Recalculer aussi la prochaine carte Elle n'est pas encore créée : sa date suit la nouvelle règle.",
+    );
+    caseRecalcul.checked = true;
+    caseRecalcul.dispatchEvent(new Event("change"));
+    await stabiliser(monte.panneau);
+    enregistrer(monte.racine);
+    await stabiliser(monte.panneau);
+    expect(monte.connexion.commandes()).toEqual([
+      {
+        type: "kanban_familial/recurrence/modifier",
+        recurrence_id: "poubelles",
+        version: 15,
+        regle: "FREQ=WEEKLY;BYDAY=FR",
+        recalculer_carte_ouverte: true,
+      },
+    ]);
+    monte.connexion.rejeter({ code: "conflict", message });
+    await stabiliser(monte.panneau);
+    expect(monte.racine.querySelector("kf-fiche")).not.toBeNull();
+    expect(texte(f)).toContain(message);
+  });
+
+  it("dernière carte remise en cours d'une règle qui attend : la case parle de la prochaine carte (relecture)", async () => {
+    const rouverte = derniereFaite({ statut: "en_cours", fait_le: null });
+    const monte = await ouvrirAttente(rouverte);
+    const { f } = monte;
+    jours(f, [1, 4]);
+    await stabiliser(monte.panneau);
+    const caseRecalcul = f.querySelector("input[name=recalculer]") as HTMLInputElement;
+    expect(texte(caseRecalcul.closest("label"))).toBe(
+      "Recalculer aussi la prochaine carte Elle n'est pas encore créée : sa date suit la nouvelle règle.",
+    );
+  });
+
+  it("ancienne carte encore ouverte d'une règle qui attend : la case parle aussi de la prochaine carte", async () => {
+    const ancienne = derniereFaite({ id: "carte-14", occurrence: 14, statut: "a_faire", fait_le: null });
+    const monte = await ouvrirAttente(ancienne);
+    const { f } = monte;
+    jours(f, [4]);
+    await stabiliser(monte.panneau);
+    const caseRecalcul = f.querySelector("input[name=recalculer]") as HTMLInputElement;
+    expect(texte(caseRecalcul.closest("label"))).toMatch(/^Recalculer aussi la prochaine carte /);
+  });
+
+  it("la case « Recalculer » relit l'aperçu avec recalculer (relecture)", async () => {
+    const monte = await ouvrirAttente();
+    const { f, connexion, panneau } = monte;
+    jours(f, [4]);
+    await new Promise((r) => setTimeout(r, 320));
+    await stabiliser(panneau);
+    const avant = connexion.apercus().filter((m) => m.regle);
+    expect(avant.at(-1)).not.toHaveProperty("recalculer");
+    const caseRecalcul = f.querySelector("input[name=recalculer]") as HTMLInputElement;
+    caseRecalcul.checked = true;
+    caseRecalcul.dispatchEvent(new Event("change"));
+    await stabiliser(panneau);
+    await new Promise((r) => setTimeout(r, 320));
+    await stabiliser(panneau);
+    const apres = connexion.apercus().filter((m) => m.regle);
+    expect(apres).toHaveLength(avant.length + 1);
+    expect(apres.at(-1)).toMatchObject({ recurrence_id: "poubelles", regle: "FREQ=WEEKLY;BYDAY=FR", recalculer: true });
+    caseRecalcul.checked = false;
+    caseRecalcul.dispatchEvent(new Event("change"));
+    await stabiliser(panneau);
+    await new Promise((r) => setTimeout(r, 320));
+    await stabiliser(panneau);
+    expect(connexion.apercus().filter((m) => m.regle).at(-1)).not.toHaveProperty("recalculer");
+  });
+
+  it("une ancienne carte d'une règle qui attend : ni « Prochaine » ni case de recalcul", async () => {
+    const ancienne = derniereFaite({ id: "carte-14", occurrence: 14 });
+    const { panneau, f } = await ouvrirAttente(ancienne);
+    expect(texte(f.querySelector(".historique-recurrente"))).not.toContain("Prochaine");
+    jours(f, [4]);
+    await stabiliser(panneau);
+    expect(f.querySelector("input[name=recalculer]")).toBeNull();
   });
 });

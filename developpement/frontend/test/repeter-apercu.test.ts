@@ -118,6 +118,38 @@ describe("aperçu des prochaines dates", () => {
     expect(f.querySelector(".jours-semaine")).toBeNull();
   });
 
+  it("P3-d : changer seulement le mode d'apparition ne relit pas l'aperçu (mêmes dates)", async () => {
+    const { panneau, connexion, f } = await creationFauxTemps();
+    radio(f, "kf-fiche-lbl-repeter", "jour").click();
+    await stabiliserFaux(panneau);
+    (f.querySelector('kf-repeter button.puce[data-membre="enfant_1"]') as HTMLButtonElement).click();
+    await stabiliserFaux(panneau);
+    vi.advanceTimersByTime(300);
+    await stabiliserFaux(panneau);
+    connexion.resoudre(apercu(["2026-12-03"]));
+    await stabiliserFaux(panneau);
+    radio(f, "kf-repeter-lbl-apparition", "des_que_faite").click();
+    await stabiliserFaux(panneau);
+    vi.advanceTimersByTime(300);
+    await stabiliserFaux(panneau);
+    expect(connexion.apercus()).toHaveLength(1);
+    expect([...f.querySelectorAll(".puce-date")].map((li) => li.getAttribute("data-date"))).toEqual(["2026-12-03"]);
+    // Un autre changement : une lecture de plus.
+    (f.querySelector('[aria-label="Plus"]') as HTMLButtonElement).click();
+    await stabiliserFaux(panneau);
+    vi.advanceTimersByTime(300);
+    await stabiliserFaux(panneau);
+    expect(connexion.apercus()).toHaveLength(2);
+    // Une erreur : le même brouillon se relit au changement suivant.
+    connexion.rejeter({ code: "unknown_error", message: "Panne" });
+    await stabiliserFaux(panneau);
+    radio(f, "kf-repeter-lbl-apparition", "le_jour_meme").click();
+    await stabiliserFaux(panneau);
+    vi.advanceTimersByTime(300);
+    await stabiliserFaux(panneau);
+    expect(connexion.apercus()).toHaveLength(3);
+  });
+
   it("erreur du serveur : sous la partie fautive, sans puces", async () => {
     const { panneau, connexion, f } = await creationFauxTemps();
     radio(f, "kf-fiche-lbl-repeter", "jour").click();
@@ -148,7 +180,13 @@ describe("accessibilité et téléphone", () => {
     await stabiliser(panneau);
     (f.querySelector('kf-repeter button.puce[data-membre="enfant_2"]') as HTMLButtonElement).click();
     await stabiliser(panneau);
-    for (const id of ["kf-fiche-lbl-repeter", "kf-repeter-lbl-base", "kf-repeter-lbl-qui", "kf-repeter-lbl-fin"]) {
+    for (const id of [
+      "kf-fiche-lbl-repeter",
+      "kf-repeter-lbl-base",
+      "kf-repeter-lbl-apparition",
+      "kf-repeter-lbl-qui",
+      "kf-repeter-lbl-fin",
+    ]) {
       const groupe = f.querySelector(`[aria-labelledby="${id}"]`);
       expect(groupe?.getAttribute("role"), id).toBe("radiogroup");
       expect(f.querySelector(`#${id}`), id).not.toBeNull();
@@ -187,6 +225,8 @@ describe("accessibilité et téléphone", () => {
     await stabiliser(monte.panneau);
     expect(f.querySelector("dialog")?.classList.contains("plein-ecran")).toBe(true);
     expect(f.querySelectorAll(".jours-semaine .jour")).toHaveLength(7);
+    // P3-d : le choix de l'apparition suit « Elle revient » (une colonne).
+    expect(f.querySelector('[aria-labelledby="kf-repeter-lbl-apparition"]')?.classList.contains("choix-bases")).toBe(true);
     // Les règles de style : 7 × 36 px + 6 × 6 px = 288 px, sans retour à la ligne ;
     // sélecteurs 2 × 2 ; bases et début/heure sur une colonne.
     const { styles } = await import("../src/theme.ts");

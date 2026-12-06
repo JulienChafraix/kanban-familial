@@ -8,7 +8,9 @@ export function compte(membre: string, champs: Partial<CompteEtoiles> = {}): Com
     disponible: 9,
     reserve: 0,
     semaine: 4,
-    semaine_fin: "2026-12-07T00:00:00+01:00",
+    // Lundi lointain : le total de la semaine reste affiché quel que soit le
+    // jour où la suite tourne (la date fixe du 7/12/2026 a expiré).
+    semaine_fin: "2099-12-07T00:00:00+01:00",
     ...champs,
   };
 }

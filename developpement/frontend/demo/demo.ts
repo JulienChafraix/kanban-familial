@@ -29,7 +29,9 @@
  * - fiche (P1-d) : nouveau, ou l'id d'un ticket (lavabo, gite, cabane…) ;
  *   P3-a : recurrente-creation (chaque semaine, lundi et jeudi, à tour de
  *   rôle), recurrente-apres (2 semaines après avoir été finie, tous
- *   ensemble), recurrente-edition (carte n° 15 des poubelles) ;
+ *   ensemble), recurrente-edition (carte n° 15 des poubelles) ; P3-d :
+ *   recurrente-attente (carte n° 5, faite, de « Nourrir le poisson », dont la
+ *   carte n° 6 attend son jour) ;
  *   defiler : repeter (la section « Répéter » de la fiche amenée à l'écran),
  *   resume (son encadré : résumé et prochaines dates), historique (le bas
  *   de la fiche) ;
@@ -257,6 +259,8 @@ quandPret(() => {
     }, 150);
   } else if (fiche === "recurrente-edition") {
     interne._ouvrirTicket("poubelles-15");
+  } else if (fiche === "recurrente-attente") {
+    interne._ouvrirTicket("poisson-5");
   } else if (fiche) {
     interne._ouvrirTicket(fiche);
   }

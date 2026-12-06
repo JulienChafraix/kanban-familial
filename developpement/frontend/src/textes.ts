@@ -607,6 +607,23 @@ export const textes = {
       dates_fixes: "Les poubelles, le lundi et le jeudi",
       apres_fin: "Changer les draps, 2 semaines après",
     },
+    // Quand la carte apparaît (lot P3-d, 3.9.2).
+    apparition: "Quand la carte apparaît-elle ?",
+    apparitions: {
+      le_jour_meme: "Le jour prévu, pas avant",
+      des_que_faite: "Dès que la précédente est faite",
+    },
+    apparitionsAide: {
+      le_jour_meme: "Personne ne peut la faire en avance.",
+      des_que_faite: "Elle attend au tableau jusqu'à son jour.",
+    },
+    changementModeAide: (date: string) => `La prochaine carte (${date}) sera créée tout de suite.`,
+    premiereApparaitra: (date: string) => `La première carte apparaîtra le ${date}${date.endsWith(".") ? "" : "."}`,
+    apparaitCeJourLa: "(apparaît ce jour-là)",
+    resumeApparition: {
+      le_jour_meme: " ; la carte apparaît le jour même",
+      des_que_faite: " ; la suivante apparaît dès que la précédente est faite",
+    },
     intervalle: "Intervalle",
     tousLes: (frequence: "jour" | "semaine" | "mois") => (frequence === "semaine" ? "Toutes les" : "Tous les"),
     unite: (frequence: "jour" | "semaine" | "mois", n: number) =>
@@ -651,6 +668,8 @@ export const textes = {
     plusAucune: "Plus aucune carte : la fin est atteinte.",
     recalculer: "Recalculer aussi la carte ouverte",
     recalculerAide: "Sa date suit la nouvelle règle ; qui la fait aussi, si elle n'est pas commencée.",
+    recalculerProchaine: "Recalculer aussi la prochaine carte",
+    recalculerProchaineAide: "Elle n'est pas encore créée : sa date suit la nouvelle règle.",
     mentionPartages:
       "Les changements du titre, du picto, du projet, de la nature et de la description valent aussi pour les prochaines cartes.",
     colonneFixee: "Une tâche récurrente commence dans « À faire ».",
@@ -701,6 +720,10 @@ export const textes = {
       `Supprimer cette carte ? La suivante sera créée : ${suivante}. Pour ne plus répéter la tâche, choisissez « Arrêter la répétition ».`,
     confirmerArchiver: (suivante: string) =>
       `Archiver cette carte ? La suivante sera créée : ${suivante}. Pour ne plus répéter la tâche, choisissez « Arrêter la répétition ».`,
+    confirmerSupprimerJourMeme: (suivante: string) =>
+      `Supprimer cette carte ? La suivante apparaîtra le jour prévu : ${suivante}. Pour ne plus répéter la tâche, choisissez « Arrêter la répétition ».`,
+    confirmerArchiverJourMeme: (suivante: string) =>
+      `Archiver cette carte ? La suivante apparaîtra le jour prévu : ${suivante}. Pour ne plus répéter la tâche, choisissez « Arrêter la répétition ».`,
     lesDeux: (n: number) => (n === 2 ? "les deux" : `les ${n}`),
     premierQuiLaPrend: "le premier qui la prend",
     // Paramètres.
@@ -723,6 +746,8 @@ export const textes = {
     boutonSupprimerRegle: "Supprimer la règle",
     ouvrirCarte: "Ouvrir la carte",
     ouvrirCarteDe: (titre: string) => `Ouvrir la carte « ${titre} »`,
+    ouvrirDerniereCarte: "Ouvrir la dernière carte",
+    ouvrirDerniereCarteDe: (titre: string) => `Ouvrir la dernière carte « ${titre} »`,
   },
 
   // ------------------------------------------------------------------

@@ -239,6 +239,8 @@ The child sees their tasks in large print, column by column, and their groups' t
 - **Fini !** (*Done!*) moves it to Done.
 - **Pas moi** (*Not me*) gives back a group task that has not been started.
 
+The chosen child's lane (the child who touched their avatar, or the child linked to the account) comes first; the other children's lanes follow, in the usual order. The wall card in lanes does the same.
+
 ![The children's board on the tablet, with the big buttons](images/05-02-tableau-enfants.webp)
 
 At the work-in-progress limit, the buttons say **Finis d'abord une tâche** (*Finish a task first*). A finished helping hand shows “Bravo ! +1 étoile” (*Well done! +1 star*).
@@ -279,7 +281,7 @@ In the settings, the **Tirelires** (*Piggy banks*) card shows each child's balan
 
 ## 6. Recurring tasks
 
-A task that comes back (taking out the bins, changing the sheets) is set up once. The Kanban creates the next card as soon as the previous one is done.
+A task that comes back (taking out the bins, changing the sheets) is set up once. When a card is done, the Kanban prepares the next one. By default, it only appears on the planned day, at midnight: nobody can do it ahead of time.
 
 1. In a ticket's form, **Répéter** (*Repeat*) section, choose **Chaque jour** (*Every day*), **Chaque semaine** (*Every week*) or **Chaque mois** (*Every month*).
 2. Set the interval and the days (for example Monday and Thursday).
@@ -287,8 +289,11 @@ A task that comes back (taking out the bins, changing the sheets) is set up once
    - **À dates fixes** (*On fixed dates*): the card comes back on the planned dates, even if the previous one was done late;
    - **Après avoir été finie** (*After being done*): the card comes back N days, weeks or months after it was done.
 4. Choose **Qui la fait à chaque fois** (*Who does it each time*): **À tour de rôle** (*Taking turns*), **Tous ensemble** (*All together*) or **Le premier qui la prend** (*Whoever takes it first*, a group).
-5. Choose when it **S'arrête** (*Stops*): never, on a date, or after a number of times.
-6. The summary and the next three dates appear. Select **Enregistrer** (*Save*).
+5. Choose **Quand la carte apparaît-elle ?** (*When does the card appear?*):
+   - **Le jour prévu, pas avant** (*On the planned day, not before*, the default): the next card does not exist before its day;
+   - **Dès que la précédente est faite** (*As soon as the previous one is done*): the next card is created at once and waits on the board until its day.
+6. Choose when it **S'arrête** (*Stops*): never, on a date, or after a number of times.
+7. The summary and the next three dates appear. Select **Enregistrer** (*Save*). If the first date is later, the form says so: “La première carte apparaîtra le …” (*The first card will appear on …*).
 
 ![The form's “Répéter” (Repeat) section: the summary and the next dates](images/06-01-repeter.webp)
 
@@ -296,7 +301,11 @@ A recurring card carries the “Tâche qui revient” (*Recurring task*) picto. 
 
 ![A recurring card's preview: “carte n° 1 · Prochaine” (card no. 1 · Next)](images/06-02-carte-recurrente.webp)
 
-- Deleting or archiving the open card creates the next one. To stop repeating the task, choose **Arrêter la répétition** (*Stop repeating*).
+With **Le jour prévu, pas avant** (*On the planned day, not before*), the next card is nowhere before its day: not on the board, not on the tablet, not in Home Assistant's lists and calendar. It is born at midnight, for whoever's turn it is that day. Meanwhile, the last card done, the preview and the settings show “Prochaine : jeu. 10 déc., Léa (apparaît ce jour-là)” (*Next: Thu 10 Dec, Léa (appears that day)*). To change the task in the meantime, open its last card (Done column, or **Ouvrir la dernière carte** (*Open the last card*) in the settings); **Recalculer aussi la prochaine carte** (*Also recalculate the next card*) applies the new rule to its date, and the preview shows that new date as soon as the box is ticked. For a task repeated “after being finished”, the date counts from the day the last card was done. If the last card was moved back to in progress, it is still the next card whose date changes, not that one.
+
+- If Home Assistant was stopped on the planned day, the card is born at restart, with its planned date: it is therefore late. There is only one, even after several days off.
+- Switching to **Dès que la précédente est faite** (*As soon as the previous one is done*) creates the expected card at once. Switching to **Le jour prévu, pas avant** (*On the planned day, not before*) leaves in place a card already created for later.
+- Deleting or archiving the open card creates the next one, or schedules it for its day. To stop repeating the task, choose **Arrêter la répétition** (*Stop repeating*).
 - **Arrêter la répétition** (*Stop repeating*) keeps the open card. No further cards are created.
 - **Reprendre la répétition** (*Resume repeating*) creates a card again if there is none left.
 - The **Tâches récurrentes** (*Recurring tasks*) settings card lists every rule: active, stopped or finished.
@@ -416,6 +425,8 @@ Projects, members and groups can be named by their ID or by their name (`quotidi
 
 Each event carries `ticket_id`, `titre`, `projet`, `statut`, `assignes`, `groupe` and `acteur` (*who did it*). `_moved` adds `ancien_statut` (*previous status*); `_assigned` adds `anciens_assignes`, `ancien_groupe` and `pris_par` (*taken by*); `_reminder` adds `motif` and `relance_le`; `_created` adds `cree_par`, `cree_par_systeme`, `recurrence_id` and `occurrence`.
 
+The card of a recurring task set to “Le jour prévu, pas avant” (*On the planned day, not before*) is born at midnight: its `_created` is therefore fired at night. An automation that announces it out loud should add a time condition, or trigger on the `sensor.kanban_<member>_a_faire` sensor.
+
 ### 8.4 Notifications to parents
 
 Parents get notifications on their phone, through the Home Assistant Companion app:
@@ -424,7 +435,7 @@ Parents get notifications on their phone, through the Home Assistant Companion a
 - a child has finished a task;
 - an idea is waiting for approval;
 - a waiting ticket reaches its follow-up date;
-- a recurring task comes back to them.
+- a recurring task comes back to them. A card born at night is announced at 8 am, not at midnight.
 
 In the settings, the **Notifications aux parents** (*Notifications to parents*) card sets each type for the whole family, then for each parent. **Envoyer un test** (*Send a test*) checks that a phone receives them. The Kanban finds the phones through the parent's person (`person.…`) and account.
 

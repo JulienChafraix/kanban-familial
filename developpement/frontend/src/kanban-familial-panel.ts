@@ -668,6 +668,7 @@ export class KanbanFamilialPanel extends KanbanSocle {
               .appel=${(nom: string, champs?: Record<string, unknown>) => this._exigerClient().appel(nom, champs)}
               .lireComptes=${() => this._chargerUtilisateurs()}
               .ouvrirCarte=${(id: string) => this._ouvrirCarteDepuisParametres(id)}
+              .lireApercu=${(champs: Record<string, unknown>) => this._exigerClient().apercuRecurrence(champs)}
               .ouvrir=${this.ouvrirParametres}
               .surRetour=${() => (this._ecran = "tableau")}
             ></kf-parametres>`

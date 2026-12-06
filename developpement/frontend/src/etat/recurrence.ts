@@ -10,6 +10,8 @@ import type { MessageErreur } from "../api/erreurs.ts";
 import { champsErreur, codeErreur, messageServeur, traduireErreur } from "../api/erreurs.ts";
 import { ERR_CONNECTION_LOST } from "../api/connexion.ts";
 import type {
+  ApercuRecurrence,
+  Apparition,
   BaseRecurrence,
   ModeleRecurrence,
   ModeQui,
@@ -28,6 +30,8 @@ export type Frequence = "une_fois" | "jour" | "semaine" | "mois";
 export const FREQUENCES: readonly Frequence[] = ["une_fois", "jour", "semaine", "mois"];
 export const BASES: readonly BaseRecurrence[] = ["dates_fixes", "apres_fin"];
 export const MODES: readonly ModeQui[] = ["tour_de_role", "ensemble", "premier"];
+/** Quand naît la carte suivante (lot P3-d) : le jour prévu, par défaut. */
+export const APPARITIONS: readonly Apparition[] = ["le_jour_meme", "des_que_faite"];
 export const FINS: readonly TypeFin[] = ["jamais", "le", "apres"];
 
 export const INTERVALLE_MAX = 99;
@@ -48,6 +52,8 @@ export interface BrouillonRecurrence {
   /** « Une fois » : pas de répétition. */
   frequence: Frequence;
   base: BaseRecurrence;
+  /** Quand naît la carte suivante (lot P3-d). */
+  apparition: Apparition;
   intervalle: number;
   /** Jours de la semaine choisis : 0 = lundi … 6 = dimanche, triés. */
   jours: number[];
@@ -85,6 +91,7 @@ export function brouillonRecurrenceNouveau(
   return {
     frequence,
     base: "dates_fixes",
+    apparition: "le_jour_meme",
     intervalle: 1,
     jours: aujourdhui ? [jourSemaine(aujourdhui)] : [0],
     jourMois: Math.min(jour, JOUR_MOIS_MAX),
@@ -161,6 +168,7 @@ export function brouillonDepuisRegle(r: Recurrence): BrouillonRecurrence {
     jours,
     jourMois: rythme.frequence === "mois" && r.base === "dates_fixes" ? rythme.jourMois : Math.min(lireDate(r.debut).getDate(), JOUR_MOIS_MAX),
     base: r.base,
+    apparition: r.apparition ?? "le_jour_meme",
     debut: r.debut,
     heure: r.modele.heure ?? "",
     mode: r.qui.mode,
@@ -287,6 +295,7 @@ export function champsCreationRegle(
   const champs: Record<string, unknown> = {
     regle: versRrule(r),
     base: r.base,
+    apparition: r.apparition,
     qui: qui(r),
     modele,
   };
@@ -308,6 +317,7 @@ export function differenceRegle(
   const d: Record<string, unknown> = {};
   const rrule = versRrule(r);
   if (r.base !== regle.base) d.base = r.base;
+  if (r.apparition !== (regle.apparition ?? "le_jour_meme")) d.apparition = r.apparition;
   if (r.base !== regle.base || rrule !== normaliserRrule(regle.regle, regle.base)) d.regle = rrule;
   const nouveauQui = qui(r);
   if (JSON.stringify(nouveauQui) !== JSON.stringify({ mode: regle.qui.mode, membres: regle.qui.mode === "premier" ? [] : regle.qui.membres })) {
@@ -330,11 +340,15 @@ export function differenceRegle(
 /**
  * Champs de recurrence/apercu pour un brouillon : création (avec le début)
  * ou édition (avec la règle, dont le serveur reprend les ancres).
+ * `recalculer` (édition, relecture P3-d) : la case « Recalculer aussi la
+ * prochaine carte » est cochée ; le serveur recale la date attendue comme
+ * à l'enregistrement.
  */
 export function champsApercu(
   r: BrouillonRecurrence,
   recurrenceId: string | null,
   nombre = 3,
+  recalculer = false,
 ): Record<string, unknown> {
   const champs: Record<string, unknown> = {
     regle: versRrule(r),
@@ -342,8 +356,10 @@ export function champsApercu(
     qui: qui(r),
     nombre,
   };
-  if (recurrenceId) champs.recurrence_id = recurrenceId;
-  else if (r.debut) champs.debut = r.debut;
+  if (recurrenceId) {
+    champs.recurrence_id = recurrenceId;
+    if (recalculer) champs.recalculer = true;
+  } else if (r.debut) champs.debut = r.debut;
   if (r.fin !== "jamais") champs.fin = fin(r);
   if (r.heure) champs.heure = r.heure;
   if (r.mode === "premier" && r.groupe) champs.groupe = r.groupe;
@@ -487,7 +503,7 @@ export function resumeEnClair(r: BrouillonRecurrence, etat: EtatTableau): string
   let finTexte = "";
   if (r.fin === "le" && r.finDate) finTexte = t.jusquau(FORMAT_FIN.format(lireDate(r.finDate)));
   if (r.fin === "apres") finTexte = t.nFois(r.finNombre);
-  return `${rythme}${heure}${quiTexte}${finTexte}`;
+  return `${rythme}${heure}${quiTexte}${finTexte}${t.resumeApparition[r.apparition]}`;
 }
 
 /** Brouillon d'une règle enregistrée, pour son résumé (Paramètres). */
@@ -501,10 +517,49 @@ export function quiPrevu(o: OccurrencePrevue, etat: EtatTableau): string {
   return o.groupe ? textes.recurrence.premierQuiLaPrend : "";
 }
 
-/** « jeu. 3 déc., Enfant 2 » (fiche, aperçu, confirmations). */
-export function prochaineEnClair(o: OccurrencePrevue, etat: EtatTableau): string {
+/**
+ * « jeu. 3 déc., Enfant 2 » (fiche, aperçu, confirmations), suivi de
+ * « (apparaît ce jour-là) » pour une règle « le jour même » (lot P3-d).
+ */
+export function prochaineEnClair(
+  o: OccurrencePrevue,
+  etat: EtatTableau,
+  apparition?: Apparition,
+): string {
   const quiTexte = quiPrevu(o, etat);
-  return quiTexte ? `${datePuce(o.date)}, ${quiTexte}` : datePuce(o.date);
+  const texte = quiTexte ? `${datePuce(o.date)}, ${quiTexte}` : datePuce(o.date);
+  return apparition === "le_jour_meme" ? `${texte} ${textes.recurrence.apparaitCeJourLa}` : texte;
+}
+
+/** Mode d'apparition d'une règle (absent, serveur 1.0.0 : le jour même). */
+export function apparitionDe(regle: Recurrence): Apparition {
+  return regle.apparition ?? "le_jour_meme";
+}
+
+/** La règle n'a pas de carte ouverte mais une date attendue (lot P3-d). */
+export function regleAttend(regle: Recurrence): boolean {
+  return Boolean(regle.active && regle.attendue_le);
+}
+
+/**
+ * « Prochaine : jeu. 10 déc., Enfant 2 (apparaît ce jour-là) » pour une
+ * carte (fiche, aperçu) : sur la carte ouverte, ou (P3-d) sur la dernière
+ * carte d'une règle qui attend sa prochaine carte. null : rien à montrer.
+ */
+export function prochaineDeCarte(
+  regle: Recurrence,
+  carte: Pick<Ticket, "id" | "occurrence">,
+  apercu: ApercuRecurrence | null,
+  etat: EtatTableau,
+): string | null {
+  const o = apercu?.prochaines[0];
+  if (!regle.active || !o) return null;
+  const ouverte = apercu.carte_ouverte === carte.id;
+  const attendue = Boolean(o.attendue) && carte.occurrence === regle.derniere_occurrence;
+  if (!ouverte && !attendue) return null;
+  const t = textes.recurrence;
+  const texte = t.prochaine(datePuce(o.date), quiPrevu(o, etat));
+  return apparitionDe(regle) === "le_jour_meme" ? `${texte} ${t.apparaitCeJourLa}` : texte;
 }
 
 /** Échange de deux membres de la rotation (« Avancer », « Reculer »). */

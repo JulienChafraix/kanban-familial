@@ -232,8 +232,11 @@ async def appeler_action(
 LUNDI_10H = "2026-11-30T10:00:00+01:00"
 
 # « Sortir les poubelles », lundi et jeudi à 20 h, à tour de rôle entre
-# Enfant 1 et Enfant 2 (jeu neutre).
+# Enfant 1 et Enfant 2 (jeu neutre). Lot P3-d : les tests de P3-a décrivent le
+# mode « dès que la précédente est faite » (la carte suivante est créée au
+# passage en Fait) ; JOUR_MEME est la même règle dans le mode par défaut.
 POUBELLES: dict[str, Any] = {
+    "apparition": "des_que_faite",
     "regle": "FREQ=WEEKLY;BYDAY=MO,TH",
     "debut": "2026-11-30",
     "qui": {"mode": "tour_de_role", "membres": ["enfant_1", "enfant_2"]},
@@ -247,6 +250,9 @@ POUBELLES: dict[str, Any] = {
         "priorite": "haute",
     },
 }
+
+
+JOUR_MEME: dict[str, Any] = {**POUBELLES, "apparition": "le_jour_meme"}
 
 
 async def creer_regle(manager: Any, **surcharge: Any) -> Any:

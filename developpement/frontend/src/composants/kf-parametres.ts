@@ -1,5 +1,5 @@
 import { html } from "lit";
-import type { Destinataire, ResultatTest, UtilisateurHA } from "../api/types.ts";
+import type { ApercuRecurrence, Destinataire, ResultatTest, UtilisateurHA } from "../api/types.ts";
 import { definir } from "../definir.ts";
 import type { EtatEntite, PersonneHA } from "../etat/parametres.ts";
 import { historiqueMembre } from "../etat/parametres.ts";
@@ -57,6 +57,9 @@ export class KfParametres extends ElementLeger {
   surRetour: () => void = () => undefined;
   /** P3-a : « Ouvrir la carte » d'une tâche récurrente (retour au tableau). */
   ouvrirCarte: (ticketId: string) => void = () => undefined;
+  /** P3-d : recurrence/apercu, pour « Prochaine » d'une règle qui attend. */
+  lireApercu: (champs: Record<string, unknown>) => Promise<ApercuRecurrence> = () =>
+    Promise.reject(new Error("aperçu indisponible"));
   /**
    * Ouverture initiale (page de démonstration) : membre:<id>, projet:<id>…
    * P2-a : archiver-membre:<id>, archiver-groupe:<id>, refus-archivage:<id>,
@@ -159,6 +162,7 @@ export class KfParametres extends ElementLeger {
           .ctx=${this.ctx}
           .appel=${this.appel}
           .ouvrirCarte=${this.ouvrirCarte}
+          .lireApercu=${this.lireApercu}
         ></kf-param-recurrences>
         <kf-param-archives .ctx=${this.ctx} .appel=${this.appel}></kf-param-archives>
       </div>

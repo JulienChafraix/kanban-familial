@@ -1,7 +1,7 @@
 // CA30 : clavier, aria-label des boutons d'icône, régions aria-live, texte doublant la couleur.
 import { afterEach, describe, expect, it } from "vitest";
 import { vueGlobale } from "../src/etat/vues.ts";
-import { ENFANT_1, instantane, MOI_ECRAN, MOI_ENFANT, MOI_PARENT, PARENT_A, ticket } from "./outils/donnees.ts";
+import { ENFANT_1, instantane, MOI_ECRAN, MOI_ENFANT, MOI_PARENT, PARENT_A, regle, ticket } from "./outils/donnees.ts";
 import { carte, monterPanneau, nettoyer, stabiliser, texte, tous } from "./outils/monter.ts";
 import { monterEnfants } from "./outils/enfants.ts";
 import { monterCarte } from "./outils/monter-carte.ts";
@@ -94,6 +94,37 @@ describe("accessibilité de la fiche (P1-d)", () => {
     await stabiliser(panneau);
     expect(f.querySelector("input[name=titre]")?.getAttribute("aria-invalid")).toBe("true");
     expect(texte(f.querySelector("#kf-fiche-erreur-titre"))).toBe("Le titre est obligatoire.");
+  });
+});
+
+describe("accessibilité de « Quand la carte apparaît-elle ? » (P3-d, CA24)", () => {
+  it("radiogroup nommé, radios avec aria-checked, aide du changement de mode liée", async () => {
+    const t = ticket({ id: "carte-3", recurrence_id: "r", occurrence: 3, statut: "fait", assignes: [ENFANT_1] });
+    const r = regle({ id: "r", apparition: "le_jour_meme", attendue_le: "2026-12-10", derniere_occurrence: 3 });
+    const { panneau, racine, connexion } = await monterPanneau({ instantane: instantane({ tickets: [t], recurrences: [r] }) });
+    connexion.reponses["kanban_familial/recurrence/apercu"] = () => ({
+      prochaines: [],
+      terminee: false,
+      carte_ouverte: null,
+      nb_faites: 3,
+    });
+    panneau["_vue"] = vueGlobale();
+    await stabiliser(panneau);
+    (carte(racine, "carte-3") as HTMLElement).dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await stabiliser(panneau);
+    const f = racine.querySelector("kf-fiche") as HTMLElement;
+    const g = f.querySelector('[aria-labelledby="kf-repeter-lbl-apparition"]') as HTMLElement;
+    expect(g.getAttribute("role")).toBe("radiogroup");
+    expect(texte(f.querySelector("#kf-repeter-lbl-apparition"))).toBe("Quand la carte apparaît-elle ?");
+    const radios = tous<HTMLButtonElement>(g, "[role=radio]");
+    expect(radios.map((b) => b.getAttribute("aria-checked"))).toEqual(["true", "false"]);
+    expect(radios.every((b) => b.type === "button" && texte(b).length > 0)).toBe(true);
+    expect(g.hasAttribute("aria-describedby")).toBe(false);
+    radios[1]?.click();
+    await stabiliser(panneau);
+    const aide = g.getAttribute("aria-describedby");
+    expect(aide).toBe("kf-repeter-aide-apparition");
+    expect(texte(f.querySelector(`#${aide}`))).toBe("La prochaine carte (jeu. 10 déc.) sera créée tout de suite.");
   });
 });
 

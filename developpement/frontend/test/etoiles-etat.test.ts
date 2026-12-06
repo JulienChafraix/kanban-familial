@@ -56,7 +56,7 @@ describe("comptes dans l'état (CA11)", () => {
 
 describe("calculs d'affichage (CA24)", () => {
   it("semaine : 0 passé semaine_fin (CL13), jamais négative", () => {
-    const c = compte(ENFANT_1, { semaine: 4 });
+    const c = compte(ENFANT_1, { semaine: 4, semaine_fin: "2026-12-07T00:00:00+01:00" });
     expect(semaineAffichee(c, new Date("2026-12-06T22:59:00Z"))).toBe(4);
     expect(semaineAffichee(c, new Date("2026-12-06T23:00:00Z"))).toBe(0);
     expect(semaineAffichee(compte(ENFANT_1, { semaine: -2 }), new Date("2026-12-01T10:00:00Z"))).toBe(0);

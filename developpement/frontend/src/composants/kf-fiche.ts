@@ -18,17 +18,18 @@ import { definir } from "../definir.ts";
 import type { Brouillon, ChampFiche, ErreursFiche } from "../etat/fiche.ts";
 import type { BrouillonRecurrence, ErreursRepeter } from "../etat/recurrence.ts";
 import {
+  apparitionDe,
   brouillonDepuisRegle,
   brouillonRecurrenceNouveau,
   champsCreationRegle,
   choisirFrequence,
-  datePuce,
   differenceRegle,
   erreursRegleDepuisServeur,
   modeleDepuisFiche,
   modeleEdite,
+  prochaineDeCarte,
   prochaineEnClair,
-  quiPrevu,
+  regleAttend,
   rythmeChange,
   validerRecurrence,
 } from "../etat/recurrence.ts";
@@ -331,6 +332,15 @@ export class KfFiche extends ElementLeger {
     const prochaine = apercu?.prochaines[0];
     if (!regle?.active || !prochaine || apercu.carte_ouverte !== this._origine?.id) return null;
     return prochaineEnClair(prochaine, this.ctx.etat);
+  }
+
+  /**
+   * P3-d : la carte est la dernière carte (faite, ou remise en cours) d'une
+   * règle qui attend sa prochaine carte. Elle porte « Prochaine » et la case
+   * de recalcul, même faite.
+   */
+  private _derniereDeRegleQuiAttend(regle: Recurrence | null | undefined): boolean {
+    return Boolean(regle && regleAttend(regle) && this._origine?.occurrence === regle.derniere_occurrence);
   }
 
   private _echecRegle(erreur: unknown): void {
@@ -1101,6 +1111,10 @@ export class KfFiche extends ElementLeger {
     const regle = this._regle as BrouillonRecurrence;
     const origine = this._regleOrigine;
     const api = this.api;
+    const derniere = this._derniereDeRegleQuiAttend(origine);
+    // Une règle qui attend recale sa date attendue, jamais une ancienne carte
+    // rouverte (relecture P3-d) : la case parle alors de la prochaine carte.
+    const prochaine = Boolean(origine && regleAttend(origine));
     return html`<kf-repeter
       .ctx=${this.ctx}
       .brouillon=${regle}
@@ -1108,8 +1122,13 @@ export class KfFiche extends ElementLeger {
       .erreurs=${this._erreursRepeter}
       .desactive=${this._repeterDesactive()}
       .recurrenceId=${origine?.id ?? null}
-      .proposerRecalcul=${Boolean(origine && rythmeChange(origine, regle) && this.ticket?.statut !== "fait")}
+      .proposerRecalcul=${Boolean(
+        origine && rythmeChange(origine, regle) && (this.ticket?.statut !== "fait" || derniere),
+      )}
       .recalculer=${this._recalculer}
+      .recalculerProchaine=${prochaine}
+      .attendueLe=${origine && regleAttend(origine) ? (origine.attendue_le ?? null) : null}
+      .aujourdhui=${this.aujourdhui}
       .apercu=${(champs: Record<string, unknown>) =>
         api ? api.apercuRecurrence(champs) : Promise.reject(new Error("api absente"))}
       .surChanger=${(r: BrouillonRecurrence) => this._changerRegle(r)}
@@ -1132,13 +1151,14 @@ export class KfFiche extends ElementLeger {
     if (carte.occurrence) parties.push(t.carteNumero(carte.occurrence));
     const actuelle = this._regleEditee ?? regle;
     // « Prochaine » et « Dernière fois » parlent de la carte ouverte : pas
-    // d'une ancienne carte, déjà faite.
+    // d'une ancienne carte, déjà faite. P3-d : une règle qui attend sa carte
+    // n'a pas de carte ouverte ; « Prochaine » va alors sur sa dernière carte.
     const ouverte = apercu?.carte_ouverte === carte.id;
+    const prochaine = prochaineDeCarte(actuelle, carte, apercu, etat);
     if (!actuelle.active) {
       parties.push(actuelle.terminee_le ? t.termineeLe(formaterHorodatageCourt(actuelle.terminee_le)) : t.arretee);
-    } else if (ouverte && apercu?.prochaines[0]) {
-      const o = apercu.prochaines[0];
-      parties.push(t.prochaine(datePuce(o.date), quiPrevu(o, etat)));
+    } else if (prochaine) {
+      parties.push(prochaine);
     } else if (ouverte && apercu?.terminee) {
       parties.push(t.derniereFois);
     }
@@ -1189,17 +1209,22 @@ export class KfFiche extends ElementLeger {
       const t = textes.fiche.confirmer;
       const r = textes.recurrence;
       // P3-a : supprimer ou archiver la carte ouverte annonce la suivante.
+      // P3-d : en « le jour même », elle apparaîtra le jour prévu.
       const suivante = c === "supprimer" || c === "archiver" ? this._suivanteEnClair() : null;
+      const regle = this._regleEditee;
+      const jourMeme = Boolean(regle && apparitionDe(regle) === "le_jour_meme");
+      const confirmerArchiver = jourMeme ? r.confirmerArchiverJourMeme : r.confirmerArchiver;
+      const confirmerSupprimer = jourMeme ? r.confirmerSupprimerJourMeme : r.confirmerSupprimer;
       const [texte, libelle] =
         c === "ecarter"
           ? [t.ecarter, t.boutonEcarter]
           : c === "archiver"
-            ? [suivante ? r.confirmerArchiver(suivante) : t.archiver, t.boutonArchiver]
+            ? [suivante ? confirmerArchiver(suivante) : t.archiver, t.boutonArchiver]
             : c === "abandonner"
               ? [t.abandonner, t.boutonAbandonner]
               : c === "arreter"
                 ? [r.confirmerArreter, r.boutonArreter]
-                : [suivante ? r.confirmerSupprimer(suivante) : t.supprimer, t.boutonSupprimer];
+                : [suivante ? confirmerSupprimer(suivante) : t.supprimer, t.boutonSupprimer];
       return html`<div class="fiche-pied">
         <kf-confirmation-inline
           .texte=${texte}

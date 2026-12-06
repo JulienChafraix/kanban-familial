@@ -478,6 +478,8 @@ async def test_creer_regle_genere_la_premiere_carte(
         {"titre": "Sortir le chien", "projet": "quotidien", "heure": "07:30"},
         fin={"type": "le", "date": "2027-06-30"},
         cree_par="parent_a",
+        # P3-d : la carte n° 1 (jeudi) est créée tout de suite dans ce mode.
+        apparition="des_que_faite",
     )
     assert len(regle.id) == 32
     assert regle.qui.membres == ("enfant_2", "enfant_1")

@@ -26,7 +26,9 @@ STORAGE_VERSION = 1
 # règles de récurrence.
 # 1.7 (lot P3-b) : avatar_kawaii des membres, envie des tickets, journal
 # mouvements_etoiles, réglages etoiles_actives et prix_envie.
-STORAGE_MINOR_VERSION = 7
+# 1.8 (lot P3-d) : apparition et attendue_le des règles de récurrence,
+# annonce_differee des tickets.
+STORAGE_MINOR_VERSION = 8
 
 # Options de l'entrée (flux d'options, réservé aux administrateurs HA) :
 # identifiants des comptes HA des écrans partagés (tablette murale).
@@ -114,6 +116,13 @@ class ModeQui(StrEnum):
     TOUR_DE_ROLE = "tour_de_role"
     ENSEMBLE = "ensemble"
     PREMIER = "premier"
+
+
+class Apparition(StrEnum):
+    """Quand naît la carte suivante d'une tâche récurrente (lot P3-d)."""
+
+    LE_JOUR_MEME = "le_jour_meme"
+    DES_QUE_FAITE = "des_que_faite"
 
 
 class TypeFin(StrEnum):
@@ -243,6 +252,9 @@ EVENEMENTS: Final = (
 # Travail quotidien (lot P2-b, 3.8) : archivage et relance, à l'heure locale
 # de HA. 8 h fixe, sans réglage (confirmé le 30/11/2026).
 HEURE_TRAVAIL: Final = time(8, 0)
+# Naissance des cartes attendues des tâches récurrentes (lot P3-d) : minuit,
+# heure locale de HA. Le passage de 8 h et le démarrage servent de filet.
+HEURE_NAISSANCE: Final = time(0, 0)
 
 # Notifications (lot P2-b, 3.11).
 TITRE_NOTIFICATION_MAX: Final = 80
