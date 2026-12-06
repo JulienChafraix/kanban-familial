@@ -72,6 +72,7 @@ Chaque lot est développé par une session orchestratrice, qui enchaîne quatre 
 | P3-b | Mode enfants, boîte à idées, étoiles, avatars kawaii | d18, d12, d19, c11 |
 | P3-c | Carte Lovelace pour la tablette murale | d11 |
 | P4 | Tests de bout en bout, paquet HACS, passage en public, guide de mise en service, guide utilisateur FR et EN | d15, d16, d17, d20 |
+| P3-d | Tâche récurrente visible le jour même seulement (option par défaut), version 1.0.1 ; demandé le 06/12/2026 | d21 |
 
 Pour lancer un lot : une session dans ce dossier, avec un worktree depuis `main`, et le message « Lis `developpement/brief-commun.md` puis `developpement/brief-<lot>.md` et exécute-les ». Quand une décision change, mets à jour `brief-commun.md` en même temps que la conception.
 
