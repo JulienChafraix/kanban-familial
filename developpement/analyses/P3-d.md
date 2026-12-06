@@ -791,3 +791,14 @@ Les replis Q1 à Q3 de P3-d sont appliqués (brief) et restent à confirmer ; il
 
 **Projet**
 - `developpement/brief-P3-d.md`, `brief-commun.md` ; analyses P2-b (3.8, 3.10), P3-a (3.3 à 3.10, 13 bis, 13 ter), P4 (3.3, couverture, bout en bout) ; `conception/conception.html`, sections 5, 6, 9, 10, 11 ; maquette `FicheRecurrente.dc.html` ; `storage.py` (contrat des mineures).
+
+---
+
+## 15. Ajout en cours de lot : CA28, l'ordre des couloirs en mode enfants
+
+Demandé par l'utilisateur pendant le développement (06/12/2026), transmis par l'orchestrateur ; même version 1.1.0.
+
+- **CA28 : le couloir de l'enfant choisi passe en premier.** En mode enfants, dans le panneau et dans la carte murale en disposition `couloirs`, le couloir de l'enfant choisi (touché sur la tablette, « Qui es-tu ? » ou « C'est moi », ou l'enfant lié au compte) est le premier ; les autres couloirs gardent leur ordre, à la suite. Sans enfant choisi (un parent), rien ne change. Quand l'enfant change, ou qu'on revient à « Qui es-tu ? » puis qu'un autre enfant est choisi, l'ordre suit.
+  - Plan : une fonction pure `couloirsDansLOrdre(enfants, choisi)` dans `etat/mode-enfants.ts`, appelée par `kf-vue-enfants.ts` (disposition large ; la disposition téléphone montre déjà un seul couloir, celui de l'enfant choisi).
+  - Tests : `test/couloirs-ordre.test.ts` (fonction pure ; tablette : ordre avec un enfant choisi, après un changement d'enfant et après « Ce n'est pas moi » ; enfant lié en vue globale ; parent inchangé ; carte murale en `couloirs`, tablette et parent).
+  - Capture : `captures/P3-d/couloirs-enfant-choisi-tablette.png`. `CHANGELOG.md` (section 1.1.0) et les guides (chapitre du mode enfants) le disent.
