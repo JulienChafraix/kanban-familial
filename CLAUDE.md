@@ -48,7 +48,10 @@ Tiens-les à jour au fil du projet :
 
 - **Développement terminé (P1 à P4).** Les lots P1-a à P3-c sont fusionnés. P4 (bout en bout, paquet HACS, guides, guide de mise en service) est fusionné le 01/12/2026 (PR #12) ; l'intégration y passe en 1.0.0.
 - **Version 1.1.0 (lot P3-d) publiée le 07/12/2026.** Elle apporte la tâche récurrente visible le jour même seulement, par défaut, et le couloir de l'enfant choisi en premier. La PR #16 a été fusionnée, et le tag et la release ont été faits par la session de pilotage, sur mandat de l'utilisateur. Les replis Q1 à Q4 de P3-d sont à confirmer (section 11 de la conception).
-- **Reste à l'utilisateur, dans l'ordre :** passer le dépôt en public (les questions Q1 à Q4 de P4 sont tranchées : Q1 à Q3 le 01/12/2026, Q4 le 04/12/2026, informations sur la famille rendues neutres), pousser le tag `v1.0.0` et publier le brouillon de release, puis suivre `developpement/mise-en-service.md` (carte d17, avec l05 et l06).
+- **Fait le 06/12/2026 :** le dépôt est passé en public et la release 1.0.0 est publiée.
+- **Reste à l'utilisateur :**
+  - suivre `developpement/mise-en-service.md` (carte d17, avec l05 et l06), en installant la 1.1.0 ;
+  - ajouter des « topics » au dépôt GitHub (par exemple `home-assistant`, `hacs`, `kanban`), sans lesquels la validation HACS échoue.
 - **Cadrage (P0) terminé.** La conception et les maquettes sont publiées. Les maquettes comprennent le mode enfants et la tâche récurrente.
 - **Décidé le 27/11/2026 :** l'option D, une intégration maison `kanban_familial`.
   - Données dans `.storage`, API WebSocket, panneau Lit et carte Lovelace.
