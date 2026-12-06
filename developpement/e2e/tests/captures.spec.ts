@@ -44,6 +44,15 @@ function prochainSamedi(): string {
   return jour(ecart);
 }
 
+/** Prochain lundi ou jeudi (aujourd'hui si c'en est un). */
+function prochainLundiOuJeudi(): string {
+  for (let decalage = 0; decalage < 7; decalage += 1) {
+    const j = new Date(Date.now() + decalage * JOUR).getDay();
+    if (j === 1 || j === 4) return jour(decalage);
+  }
+  return jour(0);
+}
+
 /** Une écriture de préparation : une erreur est notée, sans arrêter la suite. */
 async function essayer(quoi: string, action: () => Promise<unknown>): Promise<void> {
   try {
@@ -262,15 +271,28 @@ async function preparer(): Promise<void> {
       }),
     );
 
-    // Tâches récurrentes.
-    await essayer("poubelles", () =>
-      claire.envoyer("kanban_familial/recurrence/creer", {
+    // Tâches récurrentes. P3-d : en « le jour même » (le défaut), une règle
+    // qui commence un autre jour que le lundi ou le jeudi n'a pas encore de
+    // carte. Le ticket est donc créé d'abord, puis rattaché comme carte n° 1 :
+    // la carte existe quel que soit le jour, et la fiche montre le mode par défaut.
+    await essayer("poubelles", async () => {
+      const { ticket } = await claire.envoyer<{ ticket: Ticket }>("kanban_familial/ticket/creer", {
+        titre: "Sortir les poubelles",
+        projet: "quotidien",
+        statut: "a_faire",
+        assignes: ["lea"],
+        echeance: { date: prochainLundiOuJeudi(), heure: "20:00" },
+        picto: "🗑️",
+      });
+      await claire.envoyer("kanban_familial/recurrence/creer", {
+        ticket_id: ticket.id,
+        version: ticket.version,
         regle: "FREQ=WEEKLY;BYDAY=MO,TH",
         base: "dates_fixes",
         qui: { mode: "tour_de_role", membres: ["lea", "ines"] },
         modele: { titre: "Sortir les poubelles", projet: "quotidien", heure: "20:00", picto: "🗑️" },
-      }),
-    );
+      });
+    });
     await essayer("draps", () =>
       claire.envoyer("kanban_familial/recurrence/creer", {
         regle: "FREQ=WEEKLY;INTERVAL=2",
