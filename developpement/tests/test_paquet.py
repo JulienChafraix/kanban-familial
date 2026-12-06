@@ -263,15 +263,14 @@ def test_notes_absentes_vides_ou_non_datees(journal: Path, tmp_path: Path) -> No
 def test_notes_du_journal_du_depot(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """CA15 : le journal du dépôt a une section 1.0.0 en français, pas encore datée."""
+    """CA15 : le journal du dépôt a une section 1.0.0 en français, datée pour la publication."""
     texte = paquet.notes("1.0.0")
     assert "Première version publique" in texte
     assert "2026.11" in texte
     assert "1.7" in texte
     assert "HACS" in texte
-    # La date reste à fixer par l'utilisateur : la publication sur tag la refuse.
-    with pytest.raises(paquet.ErreurPaquet, match="non datée"):
-        paquet.notes("1.0.0", exiger_date=True)
+    # Datée le 06/12/2026 : la publication sur tag l'accepte.
+    assert paquet.notes("1.0.0", exiger_date=True) == texte
     sortie = tmp_path / "notes.md"
     assert paquet._main(["notes", "--version", "1.0.0", "--sortie", str(sortie)]) == 0
     assert sortie.read_text(encoding="utf-8") == texte
