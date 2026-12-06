@@ -6,7 +6,7 @@ import type { Membre, Statut, Ticket } from "../api/types.ts";
 import { STATUTS } from "../api/types.ts";
 import { definir } from "../definir.ts";
 import { compteVisible, disponibleAffiche } from "../etat/etoiles.ts";
-import { enPauseRepliee, ticketsAPrendre, ticketsDuCouloir } from "../etat/mode-enfants.ts";
+import { couloirsDansLOrdre, enPauseRepliee, ticketsAPrendre, ticketsDuCouloir } from "../etat/mode-enfants.ts";
 import { badgeEnCours, parStatut } from "../etat/vues.ts";
 import { textes } from "../textes.ts";
 import { COULEURS_COLONNES, couleurSure } from "../theme.ts";
@@ -207,7 +207,11 @@ export class KfVueEnfants extends ElementLeger {
   }
 
   private _grille() {
-    const couloirs = this.enfants.map((m) => ({ m, tickets: ticketsDuCouloir(this.tickets, m.id) }));
+    // P3-d (CA28) : le couloir de l'enfant choisi passe en premier.
+    const couloirs = couloirsDansLOrdre(this.enfants, this.choisi).map((m) => ({
+      m,
+      tickets: ticketsDuCouloir(this.tickets, m.id),
+    }));
     const affiches = couloirs.flatMap((c) => c.tickets);
     const vide = enPauseRepliee(affiches);
     const repliee = vide && !this._pauseDepliee;

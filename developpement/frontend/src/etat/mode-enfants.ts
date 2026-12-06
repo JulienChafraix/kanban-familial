@@ -98,6 +98,16 @@ export function enfantsAffiches(etat: EtatTableau, vue: Vue | null): Membre[] {
   return choisis.length ? choisis : tous;
 }
 
+/**
+ * Ordre des couloirs (lot P3-d, CA28) : le couloir de l'enfant choisi (sur
+ * la tablette, ou l'enfant lié) d'abord, puis les autres dans leur ordre.
+ * Sans enfant choisi (un parent), l'ordre ne change pas.
+ */
+export function couloirsDansLOrdre<T extends { id: string }>(enfants: readonly T[], choisi: string | null): T[] {
+  const premier = choisi ? enfants.find((m) => m.id === choisi) : undefined;
+  return premier ? [premier, ...enfants.filter((m) => m !== premier)] : [...enfants];
+}
+
 /** Tickets d'un couloir d'enfant : les siens, et ses idées sans assigné. */
 export function ticketsDuCouloir(tickets: readonly Ticket[], membreId: string): Ticket[] {
   return trierTickets(
