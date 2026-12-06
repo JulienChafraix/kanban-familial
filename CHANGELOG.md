@@ -14,6 +14,7 @@ Toutes les versions de l'intégration Kanban familial sont notées ici, de la pl
 
 - Tâches récurrentes : la carte suivante n'apparaît que le jour prévu, à minuit (option « Le jour prévu, pas avant », par défaut). On ne peut plus la faire en avance. L'autre choix, « Dès que la précédente est faite », garde l'ancien comportement.
 - « Prochaine : …, … (apparaît ce jour-là) » dans la fiche, l'aperçu et les Paramètres.
+- « Recalculer aussi la prochaine carte » : pendant que la tâche attend sa carte, la nouvelle règle s'applique à la date de la prochaine carte ; l'aperçu du formulaire en tient compte dès que la case est cochée.
 - Mode enfants : le couloir de l'enfant choisi (sur la tablette, ou l'enfant lié au compte) passe en premier, dans le panneau et sur la carte murale en couloirs.
 
 ### Changements

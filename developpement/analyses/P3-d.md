@@ -254,7 +254,7 @@ Filtres inchangés : type `assignation` activé pour la famille, non coupé par 
    - nouvelle date aujourd'hui (fréquent avec « après avoir été finie », dont la première date est aujourd'hui) : la carte **naît dans la même écriture** (sans annonce différée : c'est un geste) ;
    - sinon `attendue_le` prend la nouvelle date ;
    - rythme inchangé : rien (qui la fait se calcule à la naissance, l'heure aussi).
-   Avec une carte ouverte, le recalcul de P3-a est inchangé.
+   Avec une carte ouverte, le recalcul de P3-a est inchangé. *Après relecture (16) :* une règle qui attend recale sa date attendue même si sa dernière carte a été rouverte (3.6.6), et en `apres_fin` la date part du passage en Fait.
 3. **Changement de mode (repli Q3)** :
    - vers `des_que_faite` avec une date attendue (après l'étape 2) : la carte naît **tout de suite, datée de la date attendue**, qui la fait calculé maintenant, sans annonce différée ; `attendue_le` passe à `null` ;
    - vers `le_jour_meme` : rien d'autre. Une carte déjà créée pour plus tard reste la carte ouverte.
@@ -281,7 +281,7 @@ Supprimer, archiver ou écarter la carte ouverte non faite passe à la suivante 
 
 #### 3.6.6 Q3 de P3-a : une carte remise de Fait à En cours
 
-La carte `n` passe en Fait : `attendue_le = D`. Elle repasse en En cours : **la date attendue reste**. Elle repasse en Fait : la garde de 3.3 (`attendue_le` non nul) empêche tout recalcul ; rien n'est recréé. Le jour `D`, la carte `n + 1` naît, même si `n` est encore ouverte : deux cartes ouvertes un moment, comme le repli Q3 de P3-a (« la suivante déjà créée reste »). Supprimer `n` pendant l'attente ne saute rien (même garde).
+La carte `n` passe en Fait : `attendue_le = D`. Elle repasse en En cours : **la date attendue reste**. *Après relecture (16) :* « Recalculer » recale alors `D`, pas la carte `n`. Elle repasse en Fait : la garde de 3.3 (`attendue_le` non nul) empêche tout recalcul ; rien n'est recréé. Le jour `D`, la carte `n + 1` naît, même si `n` est encore ouverte : deux cartes ouvertes un moment, comme le repli Q3 de P3-a (« la suivante déjà créée reste »). Supprimer `n` pendant l'attente ne saute rien (même garde).
 
 #### 3.6.7 Fin atteinte
 
@@ -802,3 +802,17 @@ Demandé par l'utilisateur pendant le développement (06/12/2026), transmis par 
   - Plan : une fonction pure `couloirsDansLOrdre(enfants, choisi)` dans `etat/mode-enfants.ts`, appelée par `kf-vue-enfants.ts` (disposition large ; la disposition téléphone montre déjà un seul couloir, celui de l'enfant choisi).
   - Tests : `test/couloirs-ordre.test.ts` (fonction pure ; tablette : ordre avec un enfant choisi, après un changement d'enfant et après « Ce n'est pas moi » ; enfant lié en vue globale ; parent inchangé ; carte murale en `couloirs`, tablette et parent).
   - Capture : `captures/P3-d/couloirs-enfant-choisi-tablette.png`. `CHANGELOG.md` (section 1.1.0) et les guides (chapitre du mode enfants) le disent.
+
+---
+
+## 16. Après relecture
+
+Constats du relecteur traités par le correcteur (07/12/2026), même version 1.1.0, protocole 1.
+
+1. **Carte remise de Fait à En cours, puis « Recalculer ».** Le gestionnaire testait la carte ouverte avant la date attendue : dans le cas de 3.6.6, il déplaçait l'ancienne carte `n` et gardait la date attendue de l'ancien rythme. Désormais, quand la règle attend (`attendue_le` non nul), `recalculer_carte_ouverte` recale la date attendue (si le rythme change) et ne touche à aucune carte ; la réponse de `recurrence/modifier` n'a alors `ticket` que si une carte naît. Panneau : la case dit « Recalculer aussi la prochaine carte » dès que la règle attend, quelle que soit la carte ouverte dans la fiche. Tests : `test_recalcul_apres_retour_de_fait` (gestionnaire et API), `test_recalcul_apres_retour_de_fait_qui_seul`, libellés dans `fiche-recurrence.test.ts`.
+2. **L'aperçu ignorait la case.** `recurrence/apercu` accepte `recalculer` (booléen facultatif, défaut faux ; lecture, aucun droit nouveau). Pour un brouillon d'édition d'une règle qui attend et dont le rythme change, la date attendue est recalée comme à l'enregistrement ; une date après la fin « le … » donne une erreur de validation du champ `fin` (même message que le refus `conflict`). Le panneau l'envoie quand la case est proposée et cochée, et relit l'aperçu quand elle change. Tests : `test_apercu_avec_recalcul*` (gestionnaire et API), `recurrence-etat.test.ts`, `fiche-recurrence.test.ts`.
+3. **« Après avoir été finie » : la carte naissait tout de suite.** `_recaler_attendue` part, en `apres_fin`, du passage en Fait de la dernière carte (date locale) plus la nouvelle période, jamais dans le passé (`date_suivante`) ; un début saisi plus tard l'emporte. Sans passage en Fait (carte sautée, supprimée, carte n° 1 attendue) : la règle de 3.6.2. Tests : `test_recalcul_apres_fin_part_du_fait`, `test_recalcul_apres_fin_jamais_dans_le_passe`.
+4. **Règle invalide : avertissement à chaque passage.** La réparation (3.4.4) arrête maintenant une règle active invalide (`active: false`, `attendue_le: null`, `version + 1`, une publication), avec l'avertissement « … arrêtée : … » de la génération impossible (3.6.4 de P3-a) ; le passage suivant ne la voit plus. La règle de test des migrations (`_donnees_1_2`, « ensemble » sans membre) est désormais arrêtée dans son fixture. Test : `test_reparation_regle_invalide`.
+5. **Branches non couvertes.** Tests ajoutés : `test_recalcul_carte_n1_attendue` (pas de `derniere_date`), `test_recalcul_sans_date_trouvee` (aucune date), `test_dechargee_pendant_la_relance` (garde `actif` avant les annonces, `travail.py`).
+
+Hors constats : trois tests du panneau sur les étoiles de la semaine dépendaient d'une date fixe (`semaine_fin` du 7/12/2026), échue le jour de la relecture ; le compte de test a maintenant une fin de semaine lointaine, et le test de CL13 garde sa date explicite.
