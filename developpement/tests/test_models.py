@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from custom_components.kanban_familial.const import BaseRecurrence, Statut
+from custom_components.kanban_familial.const import Apparition, BaseRecurrence, Statut
 from custom_components.kanban_familial.exceptions import ErreurValidation
 from custom_components.kanban_familial.models import (
     Echeance,
@@ -594,3 +594,53 @@ def test_regle_p3a_cas_acceptes() -> None:
         },
     ):
         RegleRecurrence.from_dict(_regle(**changement)).valider()
+
+
+# ---------------------------------------------------------------------------
+# Lot P3-d : apparition, attendue_le, annonce_differee (CA2)
+# ---------------------------------------------------------------------------
+
+
+def test_champs_p3d_par_defaut_et_aller_retour() -> None:
+    """CA2 : défauts (champs absents) et aller-retour des trois champs."""
+    regle = RegleRecurrence.from_dict(_regle())
+    assert (regle.apparition, regle.attendue_le) == (Apparition.LE_JOUR_MEME, None)
+    assert (regle.as_dict()["apparition"], regle.as_dict()["attendue_le"]) == (
+        "le_jour_meme",
+        None,
+    )
+    attente = RegleRecurrence.from_dict(
+        _regle(apparition="des_que_faite", attendue_le="2026-12-03")
+    )
+    assert (attente.apparition, attente.attendue_le) == (
+        Apparition.DES_QUE_FAITE,
+        date(2026, 12, 3),
+    )
+    assert RegleRecurrence.from_dict(attente.as_dict()) == attente
+    ticket = Ticket.from_dict(_ticket())
+    assert ticket.annonce_differee is False
+    marque = Ticket.from_dict(_ticket(annonce_differee=True))
+    assert marque.as_dict()["annonce_differee"] is True
+    assert Ticket.from_dict(marque.as_dict()) == marque
+
+
+@pytest.mark.parametrize(
+    ("changement", "champ"),
+    [
+        ({"apparition": "demain"}, "apparition"),
+        ({"apparition": None}, "apparition"),
+        ({"attendue_le": "03/12/2026"}, "attendue_le"),
+    ],
+)
+def test_champs_p3d_refuses(changement: dict[str, Any], champ: str) -> None:
+    """CA2 : une valeur inconnue est refusée, avec son champ."""
+    with pytest.raises(ErreurValidation) as erreur:
+        RegleRecurrence.from_dict(_regle(**changement))
+    assert erreur.value.champ == champ
+
+
+def test_annonce_differee_non_booleenne() -> None:
+    """CA2 : annonce_differee est un booléen."""
+    with pytest.raises(ErreurValidation) as erreur:
+        Ticket.from_dict(_ticket(annonce_differee="oui"))
+    assert erreur.value.champ == "annonce_differee"

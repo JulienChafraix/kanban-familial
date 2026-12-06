@@ -661,3 +661,66 @@ def test_occurrence_as_dict_sans_heure() -> None:
     occurrence = moteur.Occurrence(1, date(2026, 11, 30), None, (), "enfants")
     assert occurrence.as_dict()["heure"] is None
     assert occurrence.as_dict()["groupe"] == "enfants"
+
+
+# ---------------------------------------------------------------------------
+# Lot P3-d : la carte attendue en tête de l'aperçu
+# ---------------------------------------------------------------------------
+
+
+def test_apercu_avec_carte_attendue_dates_fixes() -> None:
+    """La carte attendue est la première (attendue, non estimée), puis les suivantes."""
+    prochaines = moteur.apercu(
+        _regle(heure="20:00"),
+        actifs=TOUS,
+        ancre_date=date(2026, 11, 30),
+        ancre_membre="enfant_1",
+        prochain_numero=2,
+        maintenant=LUNDI_10H,
+        inclure_premiere=False,
+        nombre=3,
+        attendue=date(2026, 12, 3),
+    )
+    assert [
+        (o.numero, o.date, o.assignes, o.estimee, o.attendue) for o in prochaines
+    ] == [
+        (2, date(2026, 12, 3), ("enfant_2",), False, True),
+        (3, date(2026, 12, 7), ("enfant_1",), False, False),
+        (4, date(2026, 12, 10), ("enfant_2",), False, False),
+    ]
+    assert prochaines[0].as_dict()["attendue"] is True
+
+
+def test_apercu_avec_carte_attendue_apres_fin() -> None:
+    """Base « après avoir été finie » : les suivantes sont estimées depuis elle."""
+    prochaines = moteur.apercu(
+        _regle("FREQ=DAILY;INTERVAL=2", base="apres_fin"),
+        actifs=TOUS,
+        ancre_date=date(2026, 11, 30),
+        ancre_membre="enfant_1",
+        prochain_numero=2,
+        maintenant=LUNDI_10H,
+        inclure_premiere=False,
+        nombre=2,
+        attendue=date(2026, 12, 2),
+    )
+    assert [(o.date, o.estimee, o.attendue) for o in prochaines] == [
+        (date(2026, 12, 2), False, True),
+        (date(2026, 12, 4), True, False),
+    ]
+
+
+def test_apercu_carte_attendue_apres_la_fin() -> None:
+    """La fin atteinte par la carte attendue : liste vide."""
+    prochaines = moteur.apercu(
+        _regle(fin={"type": "apres", "nombre": 1}),
+        actifs=TOUS,
+        ancre_date=date(2026, 11, 30),
+        ancre_membre="enfant_1",
+        prochain_numero=2,
+        maintenant=LUNDI_10H,
+        inclure_premiere=False,
+        nombre=3,
+        attendue=date(2026, 12, 3),
+    )
+    assert prochaines == []
