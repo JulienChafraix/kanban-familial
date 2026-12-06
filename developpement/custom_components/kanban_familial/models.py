@@ -34,6 +34,7 @@ from .const import (
     RECURRENCE_FOIS_MAX,
     RECURRENCE_MEMBRES_MAX,
     REGLAGES_PAR_DEFAUT,
+    Apparition,
     BaseRecurrence,
     CauseMouvement,
     EtatEnvie,
@@ -819,6 +820,10 @@ class Ticket:
     # Lot P3-b : None pour un ticket ordinaire ; une envie sinon (gérée par
     # l'intégration, jamais par un client).
     envie: Envie | None = None
+    # Lot P3-d : « À votre tour » reste à envoyer au passage de 8 h (carte
+    # née la nuit). Posé par le gestionnaire à la naissance, effacé par
+    # l'annonce ; jamais par un client.
+    annonce_differee: bool = False
 
     def __post_init__(self) -> None:
         """Fige les listes en tuples."""
@@ -861,6 +866,9 @@ class Ticket:
                 d.get("cree_par_systeme", False), "cree_par_systeme"
             ),
             envie=Envie.lire(d.get("envie")),
+            annonce_differee=_booleen(
+                d.get("annonce_differee", False), "annonce_differee"
+            ),
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -891,6 +899,7 @@ class Ticket:
             "nature": self.nature.value,
             "cree_par_systeme": self.cree_par_systeme,
             "envie": None if self.envie is None else self.envie.as_dict(),
+            "annonce_differee": self.annonce_differee,
         }
 
     def valider(self) -> None:
@@ -1052,7 +1061,8 @@ class RegleRecurrence:
 
     ``active`` vaut faux pour une règle arrêtée **ou** terminée ; une règle
     terminée a en plus ``terminee_le``. « Prochaine » n'est pas stockée : elle
-    dépend de l'instant présent (``recurrence.apercu``).
+    dépend de l'instant présent (``recurrence.apercu``), sauf la **date** de
+    la carte attendue en mode « le jour même » (``attendue_le``, lot P3-d).
     """
 
     id: str
@@ -1079,6 +1089,13 @@ class RegleRecurrence:
     dernier_membre: str | None = None
     # La fin est atteinte : règle « terminée » (distincte d'« arrêtée »).
     terminee_le: datetime | None = None
+    # Lot P3-d : quand naît la carte suivante (le jour prévu, ou dès que la
+    # précédente est faite).
+    apparition: Apparition = Apparition.LE_JOUR_MEME
+    # Date prévue de la prochaine carte, pas encore créée (le jour même) ;
+    # non nulle seulement pour une règle active. Le numéro de cette carte est
+    # derniere_occurrence + 1 ; qui la fait se calcule à sa naissance.
+    attendue_le: date | None = None
 
     @classmethod
     def from_dict(cls, d: Mapping[str, Any]) -> Self:
@@ -1110,6 +1127,12 @@ class RegleRecurrence:
                 d.get("dernier_membre"), "dernier_membre"
             ),
             terminee_le=_horodatage_facultatif(d.get("terminee_le"), "terminee_le"),
+            apparition=_enum(
+                Apparition,
+                d.get("apparition", Apparition.LE_JOUR_MEME),
+                "apparition",
+            ),
+            attendue_le=_date_facultative(d.get("attendue_le"), "attendue_le"),
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -1131,6 +1154,8 @@ class RegleRecurrence:
             "derniere_date": _iso(self.derniere_date),
             "dernier_membre": self.dernier_membre,
             "terminee_le": _iso(self.terminee_le),
+            "apparition": self.apparition.value,
+            "attendue_le": _iso(self.attendue_le),
         }
 
     def valider(self) -> None:

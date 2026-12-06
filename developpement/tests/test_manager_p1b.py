@@ -7,6 +7,7 @@ unique de publication), section 6.8 de l'analyse.
 from __future__ import annotations
 
 import copy
+import dataclasses
 from datetime import UTC, datetime
 from typing import Any
 
@@ -31,6 +32,23 @@ from custom_components.kanban_familial.manager import KanbanManager
 from custom_components.kanban_familial.models import Membre
 
 from .common import NB_ECOUTEURS_INTERNES
+
+
+async def _faire_naitre(m: KanbanManager, o: dict[str, Any]) -> Any:
+    """P3-d : la règle attend une carte pour aujourd'hui, le passage la crée."""
+    regle = m.recurrence(o["regle"])
+    m._recurrences[regle.id] = dataclasses.replace(
+        regle, attendue_le=m._maintenant_local().date()
+    )
+    return await m.async_faire_naitre_cartes(differer_annonce=True, origine=ORIGINE)
+
+
+async def _annoncer(m: KanbanManager, o: dict[str, Any]) -> Any:
+    """P3-d : une carte née la nuit est annoncée au passage de 8 h."""
+    ticket = m.ticket(o["ticket"])
+    m._tickets[ticket.id] = dataclasses.replace(ticket, annonce_differee=True)
+    return await m.async_annoncer_cartes(origine=ORIGINE)
+
 
 INSTANT = datetime(2026, 11, 28, 9, 0, tzinfo=UTC)
 ORIGINE = Origine(utilisateur_id="u-test", membre_id="parent_a")
@@ -310,6 +328,9 @@ ECRITURES: dict[str, Any] = {
     "async_corriger_etoiles": lambda m, o: m.async_corriger_etoiles(
         o["enfant"], -1, "erreur", par=o["membre"], origine=ORIGINE
     ),
+    # P3-d : naissance des cartes attendues et annonce de 8 h (travail planifié).
+    "async_faire_naitre_cartes": _faire_naitre,
+    "async_annoncer_cartes": _annoncer,
 }
 
 

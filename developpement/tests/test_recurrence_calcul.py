@@ -546,6 +546,7 @@ def test_apercu_apres_la_carte_ouverte() -> None:
             "assignes": ["enfant_2"],
             "groupe": None,
             "estimee": False,
+            "attendue": False,
         },
         {
             "occurrence": 16,
@@ -554,6 +555,7 @@ def test_apercu_apres_la_carte_ouverte() -> None:
             "assignes": ["enfant_1"],
             "groupe": None,
             "estimee": False,
+            "attendue": False,
         },
         {
             "occurrence": 17,
@@ -562,6 +564,7 @@ def test_apercu_apres_la_carte_ouverte() -> None:
             "assignes": ["enfant_2"],
             "groupe": None,
             "estimee": False,
+            "attendue": False,
         },
     ]
 

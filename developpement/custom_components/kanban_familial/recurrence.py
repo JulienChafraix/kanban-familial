@@ -51,6 +51,9 @@ class Occurrence:
     # apres_fin : date supposée (carte finie le jour de son échéance, ou
     # aujourd'hui pour la carte ouverte).
     estimee: bool = False
+    # Lot P3-d : la carte attendue d'une règle « le jour même », pas encore
+    # créée (sa date est fixée, elle n'est pas estimée).
+    attendue: bool = False
 
     def as_dict(self) -> dict[str, object]:
         """Forme JSON (réponse de ``recurrence/apercu``)."""
@@ -61,6 +64,7 @@ class Occurrence:
             "assignes": list(self.assignes),
             "groupe": self.groupe,
             "estimee": self.estimee,
+            "attendue": self.attendue,
         }
 
 
@@ -379,6 +383,7 @@ def apercu(
     maintenant: datetime,
     inclure_premiere: bool,
     nombre: int,
+    attendue: date | None = None,
 ) -> list[Occurrence]:
     """Les ``nombre`` prochaines cartes, ou moins si la fin arrive avant.
 
@@ -389,6 +394,11 @@ def apercu(
 
     Avec ``apres_fin``, chaque date suivante est estimée en supposant la
     carte précédente finie le jour de son échéance (``estimee``).
+
+    ``attendue`` (lot P3-d) : la date de la carte attendue d'une règle « le
+    jour même ». Elle est la première (``attendue``, non estimée), à la place
+    de ``premiere_date`` ou de ``date_suivante`` ; les suivantes partent
+    d'elle.
     """
     resultat: list[Occurrence] = []
     aujourd_hui = maintenant.date()
@@ -396,7 +406,11 @@ def apercu(
     dernier = ancre_membre
     precedente = ancre_date if ancre_date is not None else aujourd_hui
     for rang in range(nombre):
-        if rang == 0 and inclure_premiere:
+        est_attendue = rang == 0 and attendue is not None
+        if est_attendue:
+            jour = attendue
+            estimee = False
+        elif rang == 0 and inclure_premiere:
             jour = premiere_date(regle, maintenant)
             estimee = False
         else:
@@ -409,7 +423,15 @@ def apercu(
             break
         assignes, groupe, dernier = qui_de(regle, actifs, dernier)
         resultat.append(
-            Occurrence(numero, jour, regle.modele.heure, assignes, groupe, estimee)
+            Occurrence(
+                numero,
+                jour,
+                regle.modele.heure,
+                assignes,
+                groupe,
+                estimee,
+                attendue=est_attendue,
+            )
         )
         precedente = jour
         numero += 1

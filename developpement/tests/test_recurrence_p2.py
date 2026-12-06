@@ -57,6 +57,7 @@ async def test_created_porte_la_recurrence(
         "recurrence/creer",
         regle="FREQ=DAILY",
         base="dates_fixes",
+        apparition="des_que_faite",
         qui={"mode": "tour_de_role", "membres": ["enfant_1"]},
         modele={"titre": "Arroser", "projet": "maison"},
     )

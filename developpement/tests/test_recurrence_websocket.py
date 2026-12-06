@@ -15,7 +15,10 @@ from .common import cartes
 from .conftest import Kanban
 
 TOUR = {"mode": "tour_de_role", "membres": ["enfant_1", "enfant_2"]}
+# P3-d : ces tests décrivent la carte n° 1 créée tout de suite (mode « dès que
+# la précédente est faite ») ; le mode par défaut a ses propres tests.
 CREATION: dict[str, Any] = {
+    "apparition": "des_que_faite",
     "regle": "FREQ=WEEKLY;BYDAY=TU",
     "base": "dates_fixes",
     "qui": TOUR,
@@ -235,8 +238,12 @@ async def test_dates_hors_bornes(
 
 
 def _sans_modele(champs: dict[str, Any]) -> dict[str, Any]:
-    """Brouillon d'aperçu : les réglages, sans le modèle."""
-    return {cle: valeur for cle, valeur in champs.items() if cle != "modele"}
+    """Brouillon d'aperçu : les réglages, sans le modèle ni le mode (P3-d)."""
+    return {
+        cle: valeur
+        for cle, valeur in champs.items()
+        if cle not in ("modele", "apparition")
+    }
 
 
 @pytest.mark.parametrize(
@@ -517,6 +524,7 @@ async def test_apercu_regle_enregistree(kanban_poubelles: Kanban) -> None:
                 "assignes": ["enfant_2"],
                 "groupe": None,
                 "estimee": False,
+                "attendue": False,
             },
             {
                 "occurrence": 3,
@@ -525,6 +533,7 @@ async def test_apercu_regle_enregistree(kanban_poubelles: Kanban) -> None:
                 "assignes": ["enfant_1"],
                 "groupe": None,
                 "estimee": False,
+                "attendue": False,
             },
             {
                 "occurrence": 4,
@@ -533,6 +542,7 @@ async def test_apercu_regle_enregistree(kanban_poubelles: Kanban) -> None:
                 "assignes": ["enfant_2"],
                 "groupe": None,
                 "estimee": False,
+                "attendue": False,
             },
         ],
         "terminee": False,

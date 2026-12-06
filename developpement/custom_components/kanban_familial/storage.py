@@ -231,6 +231,36 @@ def _migrer_1_7(donnees: dict[str, Any]) -> dict[str, Any]:
     return donnees
 
 
+def _migrer_1_8(donnees: dict[str, Any]) -> dict[str, Any]:
+    """1.7 -> 1.8 (idempotente) : apparition des tâches récurrentes (lot P3-d).
+
+    - Règles : ``apparition`` (« le_jour_meme ») et ``attendue_le`` (null).
+      Toutes les règles existantes passent au mode « le jour même » ; une
+      carte déjà créée pour une date future reste la carte ouverte.
+    - Tickets : ``annonce_differee`` (false).
+
+    Retour arrière en 1.7 : l'option et les dates attendues sont perdues à la
+    prochaine écriture. Une règle qui attendait sa carte reste sans carte ; au
+    retour en 1.8, cette étape remet « le_jour_meme » et le passage du travail
+    planifié recalcule la date attendue (réparation, risque R6 de l'analyse
+    P3-d).
+    """
+    if not isinstance(donnees, dict):
+        return donnees
+    regles = donnees.get("recurrences")
+    if isinstance(regles, dict):
+        for regle in regles.values():
+            if isinstance(regle, dict):
+                regle.setdefault("apparition", const.Apparition.LE_JOUR_MEME.value)
+                regle.setdefault("attendue_le", None)
+    tickets = donnees.get("tickets")
+    if isinstance(tickets, dict):
+        for ticket in tickets.values():
+            if isinstance(ticket, dict):
+                ticket.setdefault("annonce_differee", False)
+    return donnees
+
+
 # Version cible (majeure, mineure) -> étape qui y mène depuis la version
 # précédente.
 MIGRATIONS: dict[tuple[int, int], EtapeMigration] = {
@@ -240,6 +270,7 @@ MIGRATIONS: dict[tuple[int, int], EtapeMigration] = {
     (1, 5): _migrer_1_5,
     (1, 6): _migrer_1_6,
     (1, 7): _migrer_1_7,
+    (1, 8): _migrer_1_8,
 }
 
 

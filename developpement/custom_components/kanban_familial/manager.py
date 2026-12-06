@@ -52,6 +52,7 @@ from .const import (
     PROJETS_PAR_DEFAUT,
     PROTOCOLE_WS,
     REGLAGES_PAR_DEFAUT,
+    Apparition,
     CauseMouvement,
     EtatEnvie,
     ModeQui,
@@ -161,13 +162,18 @@ _CHAMPS_CREATION_TICKET = (_CHAMPS_TICKET - {"titre", "projet"}) | {
 # le membre a pris lui-même (décision Q2 du 28/11/2026).
 _CHAMPS_EFFACANT_PRISE = frozenset({"assignes", "groupe"})
 _CHAMPS_RECURRENCE = frozenset(
-    {"regle", "debut", "base", "qui", "fin", "modele", "active"}
+    {"regle", "debut", "base", "qui", "fin", "modele", "active", "apparition"}
 )
 _CHAMPS_REGLAGES = frozenset(REGLAGES_PAR_DEFAUT)
 # Recalcul de la carte ouverte refusé (relecture P3-a, tour 2, M-3).
 _CARTE_APRES_FIN = (
     "La carte ouverte tomberait après la fin de la répétition : décochez "
     "« Recalculer aussi la carte ouverte » ou changez la fin."
+)
+# Même refus pour la carte attendue, pas encore créée (lot P3-d, 3.6.2).
+_PROCHAINE_APRES_FIN = (
+    "La prochaine carte tomberait après la fin de la répétition : décochez "
+    "« Recalculer aussi la prochaine carte » ou changez la fin."
 )
 
 
@@ -2120,7 +2126,12 @@ class KanbanManager:
         return jour, membre
 
     def _regle_de_derniere_carte(self, ticket: Ticket) -> RegleRecurrence | None:
-        """La règle **active** dont ``ticket`` est la dernière carte générée."""
+        """La règle **active** dont ``ticket`` est la dernière carte générée.
+
+        Lot P3-d : une règle qui a déjà une date attendue ne génère plus rien
+        (carte remise de Fait à En cours puis refaite, ou supprimée pendant
+        l'attente) : la suivante est déjà prévue.
+        """
         if ticket.recurrence_id is None:
             return None
         regle = self._recurrences.get(ticket.recurrence_id)
@@ -2128,6 +2139,7 @@ class KanbanManager:
             regle is None
             or not regle.active
             or ticket.occurrence != regle.derniere_occurrence
+            or regle.attendue_le is not None
         ):
             return None
         return regle
@@ -2156,8 +2168,12 @@ class KanbanManager:
         *,
         cree_par: str | None = None,
         systeme: bool = True,
+        annonce_differee: bool = False,
     ) -> Ticket:
         """Carte générée (3.6.3), validée comme toute création, **sans publier**.
+
+        ``annonce_differee`` (lot P3-d) : carte née d'un passage de nuit,
+        annoncée aux parents au passage de 8 h. Seul endroit qui le pose.
 
         La règle doit déjà être dans ``self._recurrences`` (référence
         contrôlée). Lève ``ErreurValidation`` (projet archivé, groupe
@@ -2189,6 +2205,7 @@ class KanbanManager:
             picto=modele.picto,
             nature=modele.nature or projet.nature_par_defaut,
             cree_par_systeme=systeme,
+            annonce_differee=annonce_differee,
         )
         self._verifier_ticket(ticket)
         self._verifier_projet_actif(ticket.projet)
@@ -2201,6 +2218,7 @@ class KanbanManager:
         *,
         base_apres_fin: date,
         avant: RegleRecurrence | None = None,
+        differer_annonce: bool = False,
     ) -> tuple[list[Changement], Ticket | None]:
         """Génère la carte suivante de ``regle``, en mémoire, sans publier.
 
@@ -2210,6 +2228,12 @@ class KanbanManager:
         modifié à la main, projet archivé avant ce lot) : aucune carte, la
         règle est arrêtée et un avertissement est journalisé (3.6.4) ; le
         geste qui l'a déclenchée réussit quand même.
+
+        Lot P3-d : en mode « le jour même », une date suivante plus tard
+        qu'aujourd'hui (date locale de HA) ne crée aucune carte : la règle
+        retient la date attendue (``attendue_le``), et la carte naîtra ce
+        jour-là (``async_faire_naitre_cartes``). La fin est décidée ici,
+        même quand la carte ne naîtrait que plus tard.
         """
         maintenant = self._maintenant()
         local = dt_util.as_local(maintenant)
@@ -2222,17 +2246,65 @@ class KanbanManager:
                 regle, ancre=ancre_date, base_apres_fin=base_apres_fin, maintenant=local
             )
         precedente = regle if avant is None else avant
-        version = precedente.version + 1
         if jour is None or moteur.fin_atteinte(regle, numero, jour):
-            terminee = dataclasses.replace(
+            return self._terminer(regle, precedente, maintenant), None
+        if regle.apparition == Apparition.LE_JOUR_MEME and jour > local.date():
+            attente = dataclasses.replace(
                 regle,
-                active=False,
-                terminee_le=maintenant,
-                version=version,
+                attendue_le=jour,
+                version=precedente.version + 1,
                 maj_le=maintenant,
             )
-            self._recurrences[regle.id] = terminee
-            return [self._changement_regle(Action.MODIFIE, terminee, precedente)], None
+            self._recurrences[regle.id] = attente
+            return [self._changement_regle(Action.MODIFIE, attente, precedente)], None
+        return self._generer(
+            regle,
+            numero=numero,
+            jour=jour,
+            ancre_membre=ancre_membre,
+            precedente=precedente,
+            maintenant=maintenant,
+            differer_annonce=differer_annonce,
+        )
+
+    def _terminer(
+        self,
+        regle: RegleRecurrence,
+        precedente: RegleRecurrence,
+        maintenant: datetime,
+    ) -> list[Changement]:
+        """La fin est atteinte : règle terminée, sans carte ni date attendue."""
+        terminee = dataclasses.replace(
+            regle,
+            active=False,
+            terminee_le=maintenant,
+            attendue_le=None,
+            version=precedente.version + 1,
+            maj_le=maintenant,
+        )
+        self._recurrences[regle.id] = terminee
+        return [self._changement_regle(Action.MODIFIE, terminee, precedente)]
+
+    def _generer(
+        self,
+        regle: RegleRecurrence,
+        *,
+        numero: int,
+        jour: date,
+        ancre_membre: str | None,
+        precedente: RegleRecurrence,
+        maintenant: datetime,
+        differer_annonce: bool = False,
+    ) -> tuple[list[Changement], Ticket | None]:
+        """Crée la carte ``numero`` datée ``jour``, en mémoire, sans publier.
+
+        Qui la fait se calcule ici, avec les membres actifs de l'instant ; le
+        modèle est celui de la règle à cet instant. La règle avance
+        (``derniere_occurrence``, ``derniere_date``, ``dernier_membre``) et
+        perd sa date attendue, dans la même écriture que la carte.
+        Génération impossible : règle arrêtée, avertissement (3.6.4).
+        """
+        version = precedente.version + 1
         assignes, groupe, membre = moteur.qui_de(regle, self._actifs(), ancre_membre)
         if regle.qui.mode != ModeQui.PREMIER and not assignes:
             _LOGGER.warning(
@@ -2243,7 +2315,13 @@ class KanbanManager:
         self._recurrences[regle.id] = regle
         try:
             carte = self._construire_carte(
-                regle, numero, jour, assignes, groupe, maintenant
+                regle,
+                numero,
+                jour,
+                assignes,
+                groupe,
+                maintenant,
+                annonce_differee=differer_annonce,
             )
         except ErreurValidation as err:
             _LOGGER.warning(
@@ -2252,7 +2330,11 @@ class KanbanManager:
                 err,
             )
             arretee = dataclasses.replace(
-                regle, active=False, version=version, maj_le=maintenant
+                regle,
+                active=False,
+                attendue_le=None,
+                version=version,
+                maj_le=maintenant,
             )
             self._recurrences[regle.id] = arretee
             return [self._changement_regle(Action.MODIFIE, arretee, precedente)], None
@@ -2262,6 +2344,7 @@ class KanbanManager:
             derniere_occurrence=numero,
             derniere_date=jour,
             dernier_membre=membre,
+            attendue_le=None,
             version=version,
             maj_le=maintenant,
         )
@@ -2270,6 +2353,138 @@ class KanbanManager:
             self._changement_ticket(Action.CREE, carte, None),
             self._changement_regle(Action.MODIFIE, nouvelle, precedente),
         ], carte
+
+    def _naissance(
+        self,
+        regle: RegleRecurrence,
+        *,
+        avant: RegleRecurrence | None = None,
+        differer_annonce: bool = False,
+    ) -> tuple[list[Changement], Ticket | None]:
+        """La carte attendue de ``regle`` naît, en mémoire, sans publier (P3-d).
+
+        Elle est datée de ``attendue_le`` (sa date prévue, donc en retard
+        après un arrêt de HA : repli Q2) et porte le numéro suivant. La fin
+        est contrôlée de nouveau (règle changée entre-temps) : atteinte, la
+        règle est terminée, sans carte. Sert au passage du travail planifié,
+        au changement de mode et au recalcul qui tombe aujourd'hui.
+        """
+        assert regle.attendue_le is not None
+        maintenant = self._maintenant()
+        local = dt_util.as_local(maintenant)
+        numero = regle.derniere_occurrence + 1
+        jour = regle.attendue_le
+        precedente = regle if avant is None else avant
+        if moteur.fin_atteinte(regle, numero, jour):
+            return self._terminer(regle, precedente, maintenant), None
+        _, ancre_membre = self._ancres(regle, local.date())
+        return self._generer(
+            regle,
+            numero=numero,
+            jour=jour,
+            ancre_membre=ancre_membre,
+            precedente=precedente,
+            maintenant=maintenant,
+            differer_annonce=differer_annonce,
+        )
+
+    async def async_faire_naitre_cartes(
+        self, *, differer_annonce: bool, origine: Origine | None = None
+    ) -> list[Ticket]:
+        """Crée les cartes attendues dont la date est aujourd'hui ou passée (P3-d).
+
+        Appelée par le travail planifié (minuit, 8 h, démarrage et
+        rechargement). La sélection des règles et l'écriture se font dans le
+        même tour de boucle (aucune attente avant ``_publier``) : une
+        publication pour toutes les règles, une sauvegarde. Rien à faire : ni
+        publication ni sauvegarde. Idempotente : la date attendue est effacée
+        dans la même écriture que la création de la carte.
+
+        ``differer_annonce`` : passage de nuit (avant 8 h) ; les cartes nées
+        ne notifient pas tout de suite, elles sont annoncées à 8 h.
+
+        **Réparation** (3.4.4) : une règle active sans carte ouverte ni date
+        attendue (retour arrière en 1.0.0 puis retour, fichier modifié à la
+        main) reçoit sa suite (date attendue, ou carte si elle tombe
+        aujourd'hui), une seule fois.
+        """
+        local = self._maintenant_local()
+        aujourd_hui = local.date()
+        lot: list[Changement] = []
+        cartes: list[Ticket] = []
+        for regle in list(self._recurrences.values()):
+            if not regle.active:
+                continue
+            if regle.attendue_le is not None:
+                if regle.attendue_le > aujourd_hui:
+                    continue
+                changements, carte = self._naissance(
+                    regle, differer_annonce=differer_annonce
+                )
+            elif self.carte_ouverte(regle) is None:
+                try:
+                    regle.valider()
+                except ErreurValidation as err:
+                    # Fichier modifié à la main : rien n'est calculé.
+                    _LOGGER.warning(
+                        "Kanban familial : tâche récurrente « %s » invalide, "
+                        "laissée telle quelle : %s",
+                        regle.modele.titre,
+                        err,
+                    )
+                    continue
+                derniere = self.derniere_carte(regle)
+                base = (
+                    dt_util.as_local(derniere.fait_le).date()
+                    if derniere is not None and derniere.fait_le is not None
+                    else aujourd_hui
+                )
+                _LOGGER.info(
+                    "Kanban familial : tâche récurrente « %s » sans carte ni date "
+                    "attendue ; date recalculée",
+                    regle.modele.titre,
+                )
+                changements, carte = self._suivante(
+                    regle, base_apres_fin=base, differer_annonce=differer_annonce
+                )
+            else:
+                continue
+            lot.extend(changements)
+            if carte is not None:
+                cartes.append(carte)
+        if not lot:
+            return []
+        self._publier(lot, origine)
+        await self._async_sauver()
+        return cartes
+
+    async def async_annoncer_cartes(
+        self, *, origine: Origine | None = None
+    ) -> list[Ticket]:
+        """Efface ``annonce_differee`` de toutes les cartes qui l'ont (P3-d, 3.5).
+
+        Appelée au passage de 8 h (et au démarrage après 8 h). Le passage du
+        drapeau de vrai à faux déclenche « À votre tour » (ou « Tâche à
+        prendre ») pour une carte encore ouverte (``notifications``). Une
+        publication et une sauvegarde ; rien à faire : ni l'une ni l'autre.
+        """
+        maintenant = self._maintenant()
+        lot: list[Changement] = []
+        nouveaux: list[Ticket] = []
+        for actuel in list(self._tickets.values()):
+            if not actuel.annonce_differee:
+                continue
+            ticket = self._remplacer_ticket(
+                actuel, annonce_differee=False, maj_le=maintenant
+            )
+            self._tickets[ticket.id] = ticket
+            nouveaux.append(ticket)
+            lot.append(self._changement_ticket(Action.MODIFIE, ticket, actuel))
+        if not lot:
+            return []
+        self._publier(lot, origine)
+        await self._async_sauver()
+        return nouveaux
 
     def _generer_si_derniere(
         self, ticket: Ticket, *, base_apres_fin: date
@@ -2389,12 +2604,18 @@ class KanbanManager:
         base: str = "dates_fixes",
         fin: Any = None,
         active: bool = True,
+        apparition: str = Apparition.LE_JOUR_MEME,
         cree_par: str | None = None,
         ticket_id: str | None = None,
         version_attendue: int | None = None,
         origine: Origine | None = None,
     ) -> RegleRecurrence:
         """Crée une règle **et** sa carte n° 1, en une publication (3.6, 3.9).
+
+        Lot P3-d : en mode « le jour même » (``apparition``, par défaut), une
+        première date plus tard qu'aujourd'hui ne crée pas de carte : la règle
+        attend (``attendue_le``), et la carte n° 1 naîtra ce jour-là, créée
+        par le système. Le rattachement d'un ticket ne change pas.
 
         - ``debut`` nul : aujourd'hui (date locale de HA) ;
         - la carte n° 1 est créée en À faire, en fin de colonne, à la
@@ -2440,6 +2661,7 @@ class KanbanManager:
                 "cree_le": maintenant,
                 "maj_le": maintenant,
                 "version": 1,
+                "apparition": apparition,
             }
         )
         self._verifier_dates_saisies(recurrence, local.date(), debut_saisi=True)
@@ -2465,6 +2687,19 @@ class KanbanManager:
             raise ErreurValidation(
                 "fin.date : la fin est avant la première carte", "fin.date"
             )
+        if (
+            rattache is None
+            and recurrence.apparition == Apparition.LE_JOUR_MEME
+            and jour > local.date()
+        ):
+            # Lot P3-d : la carte n° 1 est seulement attendue.
+            recurrence = dataclasses.replace(recurrence, attendue_le=jour)
+            self._recurrences[recurrence.id] = recurrence
+            self._publier(
+                [self._changement_regle(Action.CREE, recurrence, None)], origine
+            )
+            await self._async_sauver()
+            return recurrence
         assignes, groupe, membre = moteur.qui_de(recurrence, self._actifs(), None)
         if (
             rattache is not None
@@ -2529,7 +2764,8 @@ class KanbanManager:
 
         - phase : si ``regle`` ou ``base`` change vraiment sans ``debut``,
           ``debut`` devient la date prévue de la carte ouverte (le recalcul
-          de la carte ouverte la déplace ensuite, ``_recaler_carte_ouverte``) ;
+          de la carte ouverte la déplace ensuite, ``_recaler_carte_ouverte``),
+          ou la date attendue d'une règle qui attend sa carte (P3-d) ;
         - rotation : si ``qui`` change, l'ancre est recalée
           (``recaler_rotation``) ;
         - ``qui``, ``fin`` et ``modele`` sont remplacés en entier.
@@ -2545,7 +2781,8 @@ class KanbanManager:
             donnees["fin"] = {"type": TypeFin.JAMAIS}
         if "debut" not in changements or changements["debut"] is None:
             if _rythme_change(actuelle, changements):
-                donnees["debut"] = ancre_date
+                # P3-d : la carte attendue joue le rôle de la carte ouverte.
+                donnees["debut"] = actuelle.attendue_le or ancre_date
             else:
                 donnees["debut"] = actuelle.debut
         regle = RegleRecurrence.from_dict(donnees)
@@ -2659,6 +2896,39 @@ class KanbanManager:
         self._verifier_references_actives(nouvelle_carte, carte)
         return regle, nouvelle_carte
 
+    @staticmethod
+    def _recaler_attendue(
+        regle: RegleRecurrence, local: datetime, *, debut_saisi: bool
+    ) -> RegleRecurrence:
+        """Date attendue recalée sur un nouveau rythme (``recalculer``, P3-d).
+
+        Même règle que la carte ouverte (``_recaler_carte_ouverte``) : la
+        première date non passée de la nouvelle règle, à partir du plus tard
+        d'aujourd'hui et du lendemain de la date prévue de la dernière carte
+        créée ; dans la phase d'un début saisi, sinon ``debut`` prend la
+        nouvelle date. Une date après la fin « le … » est refusée
+        (``ConflitEtat``), sans rien écrire.
+        """
+        depart = local.date()
+        if regle.derniere_date is not None:
+            depart = max(depart, regle.derniere_date + timedelta(days=1))
+        if debut_saisi:
+            jour = moteur.premiere_date(regle, local, depuis=depart)
+        else:
+            jour = moteur.premiere_date(dataclasses.replace(regle, debut=depart), local)
+        if jour is None:
+            return regle
+        if (
+            regle.fin.type == TypeFin.LE
+            and regle.fin.date is not None
+            and jour > regle.fin.date
+        ):
+            raise ConflitEtat(_PROCHAINE_APRES_FIN)
+        regle = dataclasses.replace(regle, attendue_le=jour)
+        if not debut_saisi:
+            regle = dataclasses.replace(regle, debut=jour)
+        return regle
+
     def _verifier_reprise(self, regle: RegleRecurrence, local: datetime) -> None:
         """Reprise sans carte ouverte : la carte suivante doit exister (3.7.2)."""
         if self.carte_ouverte(regle) is not None:
@@ -2711,6 +2981,13 @@ class KanbanManager:
 
         ``active`` reste modifiable par les appels internes : le passer à
         vrai vaut une reprise (``async_activer_recurrence``).
+
+        Lot P3-d, pour une règle qui attend sa carte (``attendue_le``) :
+        ``recalculer_carte_ouverte`` recale la date attendue sur un nouveau
+        rythme ; la carte naît dans la même écriture si cette date est
+        aujourd'hui, ou si la règle passe à « dès que la précédente est
+        faite » (repli Q3, datée de la date attendue) ; une fin que la carte
+        attendue dépasse termine la règle.
         """
         _verifier_champs(changements, _CHAMPS_RECURRENCE)
         actuelle = self.recurrence(recurrence_id)
@@ -2725,6 +3002,8 @@ class KanbanManager:
         reprise = regle.active and not actuelle.active
         if reprise:
             regle = dataclasses.replace(regle, terminee_le=None)
+        if not regle.active:
+            regle = dataclasses.replace(regle, attendue_le=None)
         regle = self._verifier_recurrence(regle, actuelle)
         if reprise:
             self._verifier_reprise(regle, local)
@@ -2745,8 +3024,27 @@ class KanbanManager:
                 lot.append(
                     self._changement_ticket(Action.MODIFIE, nouvelle_carte, carte)
                 )
+        elif (
+            recalculer_carte_ouverte
+            and regle.attendue_le is not None
+            and _rythme_change(actuelle, changements)
+        ):
+            regle = self._recaler_attendue(regle, local, debut_saisi=debut_saisi)
         if reprise:
             lot.extend(self._lot_reprise(regle, actuelle))
+        elif regle.attendue_le is not None and (
+            regle.apparition == Apparition.DES_QUE_FAITE
+            or regle.attendue_le <= local.date()
+            or moteur.fin_atteinte(
+                regle, regle.derniere_occurrence + 1, regle.attendue_le
+            )
+        ):
+            # P3-d : la carte attendue naît maintenant (geste : sans annonce
+            # différée), ou la fin l'empêche et la règle est terminée.
+            changements_naissance, _ = self._naissance(
+                dataclasses.replace(regle, version=actuelle.version), avant=actuelle
+            )
+            lot.extend(changements_naissance)
         else:
             self._recurrences[recurrence_id] = regle
             lot.append(self._changement_regle(Action.MODIFIE, regle, actuelle))
@@ -2772,6 +3070,10 @@ class KanbanManager:
         - les contrôles de P2-a s'appliquent à la reprise (ni membre ni
           groupe archivé, projet actif).
 
+        Lot P3-d : arrêter efface la date attendue ; reprendre suit le mode
+        (« le jour même » : carte tout de suite si sa date est aujourd'hui,
+        sinon date attendue).
+
         Arrêter une règle inactive, ou reprendre une règle active, lève
         ``ConflitEtat``.
         """
@@ -2789,6 +3091,7 @@ class KanbanManager:
             actuelle,
             active=active,
             terminee_le=None if active else actuelle.terminee_le,
+            attendue_le=actuelle.attendue_le if active else None,
             version=actuelle.version + 1,
             maj_le=maintenant,
         )
@@ -2846,6 +3149,9 @@ class KanbanManager:
         - brouillon d'édition (``recurrence_id`` et ``brouillon``) : les
           mêmes, avec les réglages du brouillon et les ancres de la règle ;
         - brouillon de création : la carte n° 1 et les suivantes.
+
+        Lot P3-d : la carte attendue d'une règle qui attend est la première
+        (``attendue``), avec son membre estimé ; les suivantes partent d'elle.
 
         Le brouillon contient ``regle``, ``base``, ``qui`` et, facultatifs,
         ``debut``, ``fin``, ``heure`` et ``groupe`` (« le premier »). Lecture
@@ -2932,6 +3238,7 @@ class KanbanManager:
                 maintenant=local,
                 inclure_premiere=premiere,
                 nombre=nombre,
+                attendue=regle.attendue_le,
             )
         return {
             "prochaines": [o.as_dict() for o in prochaines],
