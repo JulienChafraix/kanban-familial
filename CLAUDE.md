@@ -13,7 +13,7 @@ Projet démarré le 27/11/2026. Il est suivi dans le cockpit sous le nom « kanb
 
 | Artefact | Lien | Fichier source |
 |---|---|---|
-| Dépôt GitHub (privé) | https://github.com/JulienChafraix/kanban-familial | tout ce dossier |
+| Dépôt GitHub (public depuis le 06/12/2026) | https://github.com/JulienChafraix/kanban-familial | tout ce dossier |
 | Suivi du projet (Kanban, base `cards`) | https://claude.ai/artifact/9MYj57GVxeUFBJScfjGQ4h | `kanban-suivi.html` |
 | Conception | https://claude.ai/artifact/X9XaEjsCCTt4DqNCjSER6v | `conception/conception.html` |
 | Maquettes (canevas, 8 écrans et un sommaire) | https://claude.ai/artifact/XfVZhizyq7qkLKedVaA5FJ | `conception/maquettes/project/` |
@@ -53,7 +53,7 @@ Tiens-les à jour au fil du projet :
   - Données dans `.storage`, API WebSocket, panneau Lit et carte Lovelace.
   - Entités exposées : `todo.kanban_*`, des capteurs par membre et un calendrier des échéances.
   - Vikunja (add-on) reste le plan B.
-- **Dépôt GitHub privé :** https://github.com/JulienChafraix/kanban-familial. Il contient tout ce dossier. Les fichiers HTML sont les sources des artefacts : après chaque publication d'un artefact, committer sa source.
+- **Dépôt GitHub (public depuis le 06/12/2026) :** https://github.com/JulienChafraix/kanban-familial. Il contient tout ce dossier. Les fichiers HTML sont les sources des artefacts : après chaque publication d'un artefact, committer sa source.
 - **Questions ouvertes :** voir la section 11 de la conception.
 
 ## Développement par lots
