@@ -5,7 +5,7 @@ Lis d'abord `developpement/brief-commun.md`.
 - **Carte du suivi :** d21 (tâche récurrente visible le jour même).
 - **Dépend de :** P4 fusionné dans `main` (c'est le cas : version 1.0.0).
 - **Branche suggérée :** `p3d-recurrence-jour-meme`.
-- **Version :** l'intégration passe en **1.0.1** (manifeste, vitrine, `frontend/package.json`, `CHANGELOG.md` daté). C'est le choix de l'utilisateur, du 06/12/2026.
+- **Version :** l'intégration passe en **1.1.0** (manifeste, vitrine, `frontend/package.json`, `CHANGELOG.md` daté). Une fonction et une éventuelle migration du stockage donnent une minor (SemVer), confirmé par l'utilisateur le 06/12/2026.
 
 ## Le besoin
 
@@ -65,7 +65,7 @@ Applique-les et signale-les dans la PR. Ils restent à confirmer par l'utilisate
 
 ## Documentation
 
-- `CHANGELOG.md` : section 1.0.1, datée du jour de la PR.
+- `CHANGELOG.md` : section 1.1.0, datée du jour de la PR.
 - Les guides `docs/guide/guide-utilisateur.md` et `docs/guide/user-guide.md` : le chapitre sur la récurrence explique l'option.
 - `developpement/README.md` si le travail planifié change.
 
@@ -81,7 +81,7 @@ Applique-les et signale-les dans la PR. Ils restent à confirmer par l'utilisate
 
 ## Après la PR
 
-L'orchestrateur **ne fusionne pas** et ne crée **ni tag ni release**. Il rend la main avec le lien de la PR. La session de pilotage, mandatée par l'utilisateur le 06/12/2026, fusionne, pousse le tag `v1.0.1` et publie la release.
+L'orchestrateur **ne fusionne pas** et ne crée **ni tag ni release**. Il rend la main avec le lien de la PR. La session de pilotage, mandatée par l'utilisateur le 06/12/2026, fusionne, pousse le tag `v1.1.0` et publie la release.
 
 ## Questions bloquantes
 
