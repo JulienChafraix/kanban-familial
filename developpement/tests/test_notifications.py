@@ -479,3 +479,49 @@ async def test_pur_un_envoi_par_parent_et_ticket(kanban: Kanban) -> None:
     envois = envois_de(manager, publication)
     assert sorted(e.membre.id for e in envois) == ["parent_a", "parent_b"]
     assert {e.type.value for e in envois} == {"assignation"}
+
+
+# ---------------------------------------------------------------------------
+# P3-e : modèles de tâches
+# ---------------------------------------------------------------------------
+
+
+async def test_modele_chacun_avec_un_parent(
+    hass: HomeAssistant, kanban: Kanban, telephones: Telephones
+) -> None:
+    """P3-e, CA10 : un modèle « chacun » qui inclut l'auteur et l'autre parent."""
+    modele = await kanban.manager.async_creer_modele(
+        {"titre": "Ranger son linge", "projet": "maison"},
+        "chacun",
+        membres=["parent_a", "parent_b"],
+    )
+    client = await kanban.client("parent_admin")
+    await client.ok("modele/appliquer", modele_id=modele.id)
+    await _attendre(hass)
+    assert telephones.recus(TELEPHONE_A) == []
+    assert _messages(telephones, TELEPHONE_B) == [
+        (
+            "Kanban · Nouvelle tâche",
+            "Parent A vous confie « Ranger son linge » (Maison).",
+        )
+    ]
+
+
+async def test_modele_groupe_parents(
+    hass: HomeAssistant, kanban: Kanban, telephones: Telephones
+) -> None:
+    """P3-e, CA10 : un modèle pour le groupe Parents : « Tâche à prendre »."""
+    modele = await kanban.manager.async_creer_modele(
+        {"titre": "Payer la cantine", "projet": "ecole", "groupe": "parents"},
+        "groupe",
+    )
+    client = await kanban.client("parent_admin")
+    await client.ok("modele/appliquer", modele_id=modele.id)
+    await _attendre(hass)
+    assert telephones.recus(TELEPHONE_A) == []
+    assert _messages(telephones, TELEPHONE_B) == [
+        (
+            "Kanban · Tâche à prendre",
+            "« Payer la cantine » (École) attend quelqu'un du groupe Parents.",
+        )
+    ]

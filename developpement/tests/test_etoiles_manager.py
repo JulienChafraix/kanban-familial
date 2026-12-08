@@ -727,3 +727,24 @@ async def test_archiver_plusieurs_envies_reserve_jamais_negatif(
     assert rendus == [("t_envie", 1, -1), ("t_envie_2", 0, 0)]
     assert reserve(manager, "enfant_1") == 0
     assert disponible(manager, "enfant_1") == avant + 1
+
+
+# ---------------------------------------------------------------------------
+# P3-e : tickets nés d'un modèle
+# ---------------------------------------------------------------------------
+
+
+async def test_modele_chacun_une_etoile_chacun(kanban: Kanban) -> None:
+    """P3-e, CA10 : coup de main « chacun » fait par deux enfants : +1 chacun."""
+    manager = kanban.manager
+    modele = await manager.async_creer_modele(
+        {"titre": "Ranger son linge", "projet": "maison"},
+        "chacun",
+        membres=["enfant_1", "enfant_2"],
+    )
+    resultat = await manager.async_appliquer_modele(modele.id)
+    avant = {e: disponible(manager, e) for e in ("enfant_1", "enfant_2")}
+    for ticket in resultat.tickets:
+        await _faire(manager, ticket.id)
+    for enfant in ("enfant_1", "enfant_2"):
+        assert disponible(manager, enfant) == avant[enfant] + 1

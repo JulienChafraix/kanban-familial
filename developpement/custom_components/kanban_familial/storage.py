@@ -261,6 +261,31 @@ def _migrer_1_8(donnees: dict[str, Any]) -> dict[str, Any]:
     return donnees
 
 
+def _migrer_1_9(donnees: dict[str, Any]) -> dict[str, Any]:
+    """1.8 -> 1.9 (idempotente) : modèles de tâches (lot P3-e).
+
+    - ``modeles`` : collection vide (objet indexé par identifiant). Une valeur
+      qui n'est pas un objet est laissée telle quelle (le chargement la
+      refusera, sans réécrire le fichier).
+    - Tickets : ``modele_id`` (null) : aucun ticket existant n'est né d'un
+      modèle.
+
+    Retour arrière en 1.8 : les modèles et l'origine des tickets sont perdus à
+    la prochaine écriture ; au retour en 1.9, cette étape remet une collection
+    vide (il faut recréer les modèles). Les boutons restés au registre sont
+    retirés au démarrage (risque R5 de l'analyse P3-e).
+    """
+    if not isinstance(donnees, dict):
+        return donnees
+    donnees.setdefault("modeles", {})
+    tickets = donnees.get("tickets")
+    if isinstance(tickets, dict):
+        for ticket in tickets.values():
+            if isinstance(ticket, dict):
+                ticket.setdefault("modele_id", None)
+    return donnees
+
+
 # Version cible (majeure, mineure) -> étape qui y mène depuis la version
 # précédente.
 MIGRATIONS: dict[tuple[int, int], EtapeMigration] = {
@@ -271,6 +296,7 @@ MIGRATIONS: dict[tuple[int, int], EtapeMigration] = {
     (1, 6): _migrer_1_6,
     (1, 7): _migrer_1_7,
     (1, 8): _migrer_1_8,
+    (1, 9): _migrer_1_9,
 }
 
 

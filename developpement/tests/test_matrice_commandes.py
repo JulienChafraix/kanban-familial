@@ -101,6 +101,21 @@ ECRITURES_PARENTS: dict[str, Message] = {
     "ecrans/modifier": lambda k: {
         OPTION_ECRANS_PARTAGES: [k.utilisateurs["tablette"].id]
     },
+    # P3-e : modèles de tâches, parents seulement.
+    "modele/creer": lambda k: {
+        "contenu": {
+            "titre": "Mettre la table",
+            "projet": "quotidien",
+            "groupe": "enfants",
+        },
+        "pour": "groupe",
+    },
+    "modele/modifier": lambda k: {**k.modele_cible("linge"), "nom": "Linge"},
+    "modele/archiver": lambda k: {**k.modele_cible("linge")},
+    "modele/supprimer": lambda k: {**k.modele_cible("linge")},
+    "modele/ordonner": lambda k: {"modele_ids": [k.modeles["linge"]]},
+    "modele/appliquer": lambda k: {"modele_id": k.modeles["linge"]},
+    "modele/annuler": lambda k: {"tickets": [k.cible("linge")]},
 }
 
 # Lectures réservées aux parents : elles n'écrivent rien, mais montrent des
@@ -192,6 +207,17 @@ async def matrice(kanban_poubelles: Kanban) -> Kanban:
     """
     await kanban_poubelles.manager.async_archiver_membre("parent_b")
     kanban_poubelles.utilisateurs["archive"] = kanban_poubelles.utilisateurs["parent"]
+    # P3-e : un modèle « Ranger son linge » et le ticket qu'il a créé.
+    manager = kanban_poubelles.manager
+    modele = await manager.async_creer_modele(
+        {"titre": "Ranger son linge", "projet": "maison"},
+        "chacun",
+        membres=["enfant_1"],
+        cree_par="parent_a",
+    )
+    resultat = await manager.async_appliquer_modele(modele.id)
+    kanban_poubelles.modeles["linge"] = modele.id
+    kanban_poubelles.tickets["linge"] = resultat.tickets[0].id
     return kanban_poubelles
 
 
@@ -241,8 +267,8 @@ async def test_toutes_les_commandes_sont_classees(matrice: Kanban) -> None:
     # Une entrée de la matrice qui ne correspond plus à rien est aussi une
     # erreur (commande renommée ou retirée).
     assert set(CLASSEES) == enregistrees
-    # 36 commandes au protocole 1 (P3-b) : un changement doit être voulu.
-    assert len(enregistrees) == 36
+    # 43 commandes au protocole 1 (P3-e) : un changement doit être voulu.
+    assert len(enregistrees) == 43
 
 
 async def test_une_commande_non_classee_fait_echouer(matrice: Kanban) -> None:

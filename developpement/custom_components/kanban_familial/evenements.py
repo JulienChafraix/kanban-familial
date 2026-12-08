@@ -6,7 +6,8 @@ changements. ``diffusion.py`` les émet sur le bus avec le contexte de
 l'écriture.
 
 - ``kanban_familial_ticket_created`` : un ticket est créé (lot P3-a : avec
-  ``recurrence_id`` et ``occurrence``, nuls hors récurrence) ;
+  ``recurrence_id`` et ``occurrence``, nuls hors récurrence ; lot P3-e :
+  ``modele_id``, nul hors modèle de tâche) ;
 - ``kanban_familial_ticket_moved`` : son statut change ;
 - ``kanban_familial_ticket_assigned`` : ses assignés (comme ensemble) ou
   son groupe changent, prise et rendu compris ;
@@ -99,6 +100,8 @@ def evenements_de(publication: Publication) -> list[tuple[str, dict[str, Any]]]:
                             # Lot P3-a : carte d'une tâche récurrente.
                             "recurrence_id": ticket.recurrence_id,
                             "occurrence": ticket.occurrence,
+                            # Lot P3-e : ticket né d'un modèle de tâche.
+                            "modele_id": ticket.modele_id,
                         },
                     )
                 )

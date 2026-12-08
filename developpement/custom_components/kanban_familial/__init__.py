@@ -11,6 +11,8 @@
   (``travail.py``).
 - P3-c : carte Lovelace ``custom:kanban-familial-card``, chargée
   automatiquement (``panneau.async_enregistrer_carte``).
+- P3-e : modèles de tâches (``modeles.py``), un bouton ``button`` par modèle
+  actif (``button.py``) et l'action ``appliquer_modele``.
 """
 
 from __future__ import annotations

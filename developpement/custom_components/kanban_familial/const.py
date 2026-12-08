@@ -28,7 +28,9 @@ STORAGE_VERSION = 1
 # mouvements_etoiles, réglages etoiles_actives et prix_envie.
 # 1.8 (lot P3-d) : apparition et attendue_le des règles de récurrence,
 # annonce_differee des tickets.
-STORAGE_MINOR_VERSION = 8
+# 1.9 (lot P3-e) : collection modeles (modèles de tâches), modele_id des
+# tickets.
+STORAGE_MINOR_VERSION = 9
 
 # Options de l'entrée (flux d'options, réservé aux administrateurs HA) :
 # identifiants des comptes HA des écrans partagés (tablette murale).
@@ -211,7 +213,12 @@ FICHIER_CARTE: Final = "kanban-familial-carte.js"
 
 # Entités (lot P2-a). Un seul appareil « Kanban » (même titre que le panneau)
 # regroupe les listes todo, les capteurs et le calendrier.
-PLATEFORMES: Final = (Platform.CALENDAR, Platform.SENSOR, Platform.TODO)
+PLATEFORMES: Final = (
+    Platform.BUTTON,
+    Platform.CALENDAR,
+    Platform.SENSOR,
+    Platform.TODO,
+)
 ID_APPAREIL: Final = "kanban"
 NOM_APPAREIL: Final = TITRE_PANNEAU
 # todo.kanban_<projet>, sensor.kanban_<membre>_<clé>, calendar.kanban_echeances
@@ -228,11 +235,14 @@ SERVICE_CREER: Final = "create_ticket"
 SERVICE_DEPLACER: Final = "move_ticket"
 SERVICE_ASSIGNER: Final = "assign_ticket"
 SERVICE_ARCHIVER_FAITS: Final = "archive_done"
+# Lot P3-e : déclencher un modèle de tâche (nom du brief).
+SERVICE_APPLIQUER_MODELE: Final = "appliquer_modele"
 SERVICES: Final = (
     SERVICE_CREER,
     SERVICE_DEPLACER,
     SERVICE_ASSIGNER,
     SERVICE_ARCHIVER_FAITS,
+    SERVICE_APPLIQUER_MODELE,
 )
 
 # Événements du bus (lot P2-b, 3.7).
@@ -326,3 +336,36 @@ class EtatEnvie(StrEnum):
     RESERVEE = "reservee"
     DEBITEE = "debitee"
     REMBOURSEE = "remboursee"
+
+
+# ---------------------------------------------------------------------------
+# Lot P3-e : modèles de tâches
+# ---------------------------------------------------------------------------
+
+
+class PourModele(StrEnum):
+    """À qui s'adresse un modèle de tâche (lot P3-e)."""
+
+    CHACUN = "chacun"
+    ENSEMBLE = "ensemble"
+    GROUPE = "groupe"
+
+
+class TypeEcheanceModele(StrEnum):
+    """Échéance relative d'un modèle, calculée au déclenchement (lot P3-e)."""
+
+    AUCUNE = "aucune"
+    AUJOURD_HUI = "aujourd_hui"
+    DEMAIN = "demain"
+    DANS_N_JOURS = "dans_n_jours"
+
+
+MODELE_NOM_MAX: Final = 60
+MODELE_MEMBRES_MAX: Final = 20
+MODELE_JOURS_MAX: Final = 365
+# Tickets qu'un « Annuler » peut archiver en une fois.
+MODELE_ANNULER_MAX: Final = 50
+# Modèles qu'accepte modele/ordonner.
+MODELES_ORDONNER_MAX: Final = 200
+# button.kanban_modele_<slug>, unique_id modele_<id>.
+PREFIXE_BOUTON_MODELE: Final = "modele"

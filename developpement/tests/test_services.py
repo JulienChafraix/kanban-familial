@@ -73,6 +73,8 @@ async def test_reponses_declarees(hass: HomeAssistant, kanban: Kanban) -> None:
         "move_ticket": SupportsResponse.NONE,
         "assign_ticket": SupportsResponse.NONE,
         "archive_done": SupportsResponse.OPTIONAL,
+        # P3-e.
+        "appliquer_modele": SupportsResponse.OPTIONAL,
     }
     with pytest.raises(ServiceValidationError):
         await appeler_action(

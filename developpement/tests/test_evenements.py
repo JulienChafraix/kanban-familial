@@ -99,6 +99,8 @@ async def test_created(
         # P3-a : nuls hors récurrence.
         "recurrence_id": None,
         "occurrence": None,
+        # P3-e : nul hors modèle de tâche.
+        "modele_id": None,
     }
     # Contexte de la commande : le journal attribue l'événement au compte.
     assert bus[0].context.user_id == kanban.utilisateurs["parent_admin"].id
@@ -300,3 +302,20 @@ async def test_pur_autres_collections() -> None:
         origine=ORIGINE_PARENT,
     )
     assert evenements_de(publication) == []
+
+
+async def test_created_par_un_modele(
+    hass: HomeAssistant, kanban: Kanban, bus: list[Event[Any]]
+) -> None:
+    """P3-e, CA10 : un ticket né d'un modèle porte ``modele_id``."""
+    modele = await kanban.manager.async_creer_modele(
+        {"titre": "Ranger son linge", "projet": "maison"},
+        "chacun",
+        membres=["enfant_1"],
+    )
+    client = await kanban.client("parent_admin")
+    await client.ok("modele/appliquer", modele_id=modele.id)
+    await hass.async_block_till_done()
+    assert _types(bus) == [EVENEMENT_CREE]
+    assert bus[0].data["modele_id"] == modele.id
+    assert bus[0].data["assignes"] == ["enfant_1"]

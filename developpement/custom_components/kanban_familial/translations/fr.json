@@ -28,6 +28,15 @@
     }
   },
   "entity": {
+    "button": {
+      "modele": {
+        "state_attributes": {
+          "modele_id": {
+            "name": "Identifiant du modèle"
+          }
+        }
+      }
+    },
     "calendar": {
       "echeances": {
         "name": "Échéances"
@@ -163,6 +172,14 @@
         "obligatoire": "Obligatoire",
         "coup_de_main": "Coup de main"
       }
+    },
+    "echeance_modele": {
+      "options": {
+        "aucune": "Aucune",
+        "aujourd_hui": "Aujourd'hui",
+        "demain": "Demain",
+        "dans_n_jours": "Dans N jours"
+      }
     }
   },
   "services": {
@@ -271,6 +288,28 @@
         "projet": {
           "name": "Projet",
           "description": "Identifiant ou nom du projet ; tous les projets si vide."
+        }
+      }
+    },
+    "appliquer_modele": {
+      "name": "Appliquer un modèle de tâche",
+      "description": "Crée les tickets d'un modèle de tâche, comme le bouton « Modèles » du panneau : un pour chacun des membres choisis, un pour tous ensemble, ou un pour un groupe. Un membre qui a déjà un ticket ouvert de ce modèle est sauté. Parents seulement ; sans utilisateur (automatisation), le ticket est marqué « créé par une automatisation ». Renvoie les tickets créés, les membres sautés et un message en clair si on le demande.",
+      "fields": {
+        "modele": {
+          "name": "Modèle",
+          "description": "Le bouton du modèle (button.kanban_modele_…), son identifiant ou son nom."
+        },
+        "membres": {
+          "name": "Membres",
+          "description": "Identifiants ou prénoms : remplacent les membres du modèle pour cette fois (pas pour un modèle de groupe)."
+        },
+        "echeance": {
+          "name": "Échéance",
+          "description": "Remplace l'échéance du modèle pour cette fois ; l'heure reste celle du modèle."
+        },
+        "jours": {
+          "name": "Nombre de jours",
+          "description": "De 1 à 365, seulement (et obligatoire) avec « Dans N jours »."
         }
       }
     }

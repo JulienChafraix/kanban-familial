@@ -38,6 +38,9 @@ class Collection(StrEnum):
     # CompteEtoiles, avec les mouvements de la publication). Publié en fin de
     # lot, après les tickets et la règle ; filtré par abonné côté WebSocket.
     ETOILES = "etoiles"
+    # Lot P3-e : modèles de tâches. Transmis aux seuls abonnés parents
+    # (websocket.py) ; appliquer un modèle ne publie que des tickets.
+    MODELE = "modele"
 
 
 class Action(StrEnum):

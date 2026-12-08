@@ -29,6 +29,9 @@ from urllib.parse import unquote
 
 from .const import (
     AVATARS_KAWAII,
+    MODELE_JOURS_MAX,
+    MODELE_MEMBRES_MAX,
+    MODELE_NOM_MAX,
     MOTIF_CORRECTION_MAX,
     PICTO_LONGUEUR_MAX,
     RECURRENCE_FOIS_MAX,
@@ -40,10 +43,12 @@ from .const import (
     EtatEnvie,
     ModeQui,
     Nature,
+    PourModele,
     Priorite,
     RegleAuto,
     Role,
     Statut,
+    TypeEcheanceModele,
     TypeFin,
     TypeMouvement,
     TypeNotification,
@@ -824,6 +829,10 @@ class Ticket:
     # née la nuit). Posé par le gestionnaire à la naissance, effacé par
     # l'annonce ; jamais par un client.
     annonce_differee: bool = False
+    # Lot P3-e : modèle de tâche dont le ticket est né (origine seulement,
+    # aucun lien vivant). Posé par l'application d'un modèle, jamais par un
+    # client ; gardé quand le modèle est supprimé.
+    modele_id: str | None = None
 
     def __post_init__(self) -> None:
         """Fige les listes en tuples."""
@@ -869,6 +878,7 @@ class Ticket:
             annonce_differee=_booleen(
                 d.get("annonce_differee", False), "annonce_differee"
             ),
+            modele_id=_identifiant_facultatif(d.get("modele_id"), "modele_id"),
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -900,6 +910,7 @@ class Ticket:
             "cree_par_systeme": self.cree_par_systeme,
             "envie": None if self.envie is None else self.envie.as_dict(),
             "annonce_differee": self.annonce_differee,
+            "modele_id": self.modele_id,
         }
 
     def valider(self) -> None:
@@ -1001,7 +1012,7 @@ class FinRecurrence:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ModeleTicket:
-    """Modèle des tickets créés par une règle de récurrence."""
+    """Modèle des tickets créés par une règle de récurrence ou un modèle de tâche."""
 
     titre: str
     projet: str
@@ -1209,6 +1220,162 @@ class RegleRecurrence:
             raise ErreurValidation(
                 f"fin.nombre : nombre de fois de 1 à {RECURRENCE_FOIS_MAX}",
                 "fin.nombre",
+            )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class EcheanceModele:
+    """Échéance relative d'un modèle de tâche (lot P3-e).
+
+    Calculée au déclenchement (``modeles.echeance_de``) : aucune,
+    aujourd'hui, demain ou dans N jours (1 à 365).
+    """
+
+    type: TypeEcheanceModele = TypeEcheanceModele.AUCUNE
+    jours: int | None = None
+
+    @classmethod
+    def lire(cls, valeur: Any, champ: str = "echeance") -> Self:
+        """Lit l'échéance ; ``jours`` est remis à None hors « dans N jours »."""
+        if valeur is None:
+            return cls()
+        if isinstance(valeur, cls):
+            return valeur
+        d = _dict(valeur, champ)
+        type_ = _enum(
+            TypeEcheanceModele,
+            d.get("type", TypeEcheanceModele.AUCUNE),
+            f"{champ}.type",
+        )
+        jours = d.get("jours") if type_ == TypeEcheanceModele.DANS_N_JOURS else None
+        return cls(
+            type=type_,
+            jours=None
+            if jours is None
+            else _entier(jours, f"{champ}.jours", minimum=1),
+        )
+
+    def as_dict(self) -> dict[str, Any]:
+        """Forme JSON."""
+        return {"type": self.type.value, "jours": self.jours}
+
+    def valider(self, champ: str = "echeance") -> None:
+        """« Dans N jours » demande N de 1 à 365."""
+        if self.type == TypeEcheanceModele.DANS_N_JOURS and (
+            self.jours is None or not 1 <= self.jours <= MODELE_JOURS_MAX
+        ):
+            raise ErreurValidation(
+                f"{champ}.jours : nombre de jours de 1 à {MODELE_JOURS_MAX}",
+                f"{champ}.jours",
+            )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ModeleTache:
+    """Modèle de tâche (lot P3-e) : un ticket prérempli qu'un parent déclenche.
+
+    Le contenu du ticket est un ``ModeleTicket`` (clé JSON ``contenu``). Le
+    modèle ne crée rien tout seul ; ``pour`` dit à qui vont les tickets.
+    """
+
+    id: str
+    nom: str
+    contenu: ModeleTicket
+    pour: PourModele
+    membres: tuple[str, ...] = ()
+    echeance: EcheanceModele = field(default_factory=EcheanceModele)
+    ordre: float = 0.0
+    archive: bool = False
+    # Concurrence, comme les règles : + 1 à chaque changement (gérée par le
+    # gestionnaire). Appliquer le modèle ne la change pas.
+    version: int = 1
+    cree_par: str | None = None
+    cree_le: datetime
+    maj_le: datetime
+
+    def __post_init__(self) -> None:
+        """Fige les listes en tuples."""
+        _figer(self, "membres")
+
+    @classmethod
+    def from_dict(cls, d: Mapping[str, Any]) -> Self:
+        """Lit un modèle de tâche (les règles croisées sont dans ``valider``)."""
+        d = _dict(d, "modele")
+        return cls(
+            id=_identifiant(d.get("id")),
+            nom=_texte(d.get("nom"), "nom"),
+            contenu=ModeleTicket.lire(d.get("contenu"), "contenu"),
+            pour=_enum(PourModele, d.get("pour"), "pour"),
+            membres=_liste_ids(d.get("membres"), "membres", retirer_doublons=False),
+            echeance=EcheanceModele.lire(d.get("echeance")),
+            ordre=_nombre(d.get("ordre", 0), "ordre"),
+            archive=_booleen(d.get("archive", False), "archive"),
+            version=_entier(d.get("version", 1), "version", minimum=1),
+            cree_par=_identifiant_facultatif(d.get("cree_par"), "cree_par"),
+            cree_le=_horodatage(d.get("cree_le"), "cree_le"),
+            maj_le=_horodatage(d.get("maj_le"), "maj_le"),
+        )
+
+    def as_dict(self) -> dict[str, Any]:
+        """Forme JSON du modèle."""
+        return {
+            "id": self.id,
+            "nom": self.nom,
+            "contenu": self.contenu.as_dict(),
+            "pour": self.pour.value,
+            "membres": list(self.membres),
+            "echeance": self.echeance.as_dict(),
+            "ordre": self.ordre,
+            "archive": self.archive,
+            "version": self.version,
+            "cree_par": self.cree_par,
+            "cree_le": _iso(self.cree_le),
+            "maj_le": _iso(self.maj_le),
+        }
+
+    def valider(self) -> None:
+        """Règles croisées (analyse P3-e, 3.1).
+
+        - ``chacun`` et ``ensemble`` : 1 à 20 membres, sans groupe dans le
+          contenu (un ticket qui a des assignés et un groupe passe pour
+          « pris ») ;
+        - ``groupe`` : un groupe dans le contenu, aucun membre ;
+        - « dans N jours » : N de 1 à 365 ;
+        - une heure demande une échéance ;
+        - nom de 1 à 60 caractères.
+        """
+        if len(self.nom) > MODELE_NOM_MAX:
+            raise ErreurValidation(f"nom : {MODELE_NOM_MAX} caractères au plus", "nom")
+        if self.pour in (PourModele.CHACUN, PourModele.ENSEMBLE):
+            if not self.membres:
+                raise ErreurValidation(
+                    "membres : choisissez au moins un membre", "membres"
+                )
+            if len(self.membres) > MODELE_MEMBRES_MAX:
+                raise ErreurValidation(
+                    f"membres : {MODELE_MEMBRES_MAX} membres au plus", "membres"
+                )
+            if self.contenu.groupe is not None:
+                raise ErreurValidation(
+                    "contenu.groupe : un groupe ne va qu'avec « pour un groupe »",
+                    "contenu.groupe",
+                )
+        else:
+            if self.contenu.groupe is None:
+                raise ErreurValidation(
+                    "contenu.groupe : choisissez le groupe", "contenu.groupe"
+                )
+            if self.membres:
+                raise ErreurValidation(
+                    "membres : pour un groupe, pas de membres", "membres"
+                )
+        self.echeance.valider()
+        if (
+            self.contenu.heure is not None
+            and self.echeance.type == TypeEcheanceModele.AUCUNE
+        ):
+            raise ErreurValidation(
+                "contenu.heure : une heure demande une échéance", "contenu.heure"
             )
 
 
