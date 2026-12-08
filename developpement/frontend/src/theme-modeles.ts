@@ -24,6 +24,14 @@ export const stylesModeles = css`
     --kf-modele-ligne: 56px;
   }
 
+  /* Titres qui reçoivent le focus à l'ouverture : pas d'anneau (ce ne sont pas des commandes). */
+  .titre-feuille:focus,
+  .titre-choisir:focus,
+  .page-modeles h1:focus,
+  #kf-fiche-modele-titre:focus {
+    outline: none;
+  }
+
   /* Boutons « Modèles » (en-tête) et paire du bas (téléphone) */
   .bouton-modeles-entete,
   .bouton-modeles {
@@ -42,6 +50,10 @@ export const stylesModeles = css`
     z-index: 800;
     display: flex;
     gap: 10px;
+  }
+  /* La dernière carte peut remonter au-dessus des boutons du bas. */
+  .etroit .liste-mobile {
+    padding-bottom: 160px;
   }
   .boutons-bas button {
     display: inline-flex;
@@ -256,6 +268,11 @@ export const stylesModeles = css`
   }
   .segments .segment {
     flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 6px;
+    color: var(--kf-texte);
     min-height: 44px;
     border: 0;
     border-radius: 9px;
@@ -316,6 +333,9 @@ export const stylesModeles = css`
     box-shadow: 0 10px 30px rgba(15, 23, 42, 0.35);
   }
   .notification.info .bouton-icone {
+    flex: none;
+    border-color: rgba(255, 255, 255, 0.35);
+    background: transparent;
     color: #ffffff;
   }
   .action-notification {
@@ -453,16 +473,14 @@ export const stylesModeles = css`
   }
   .ligne-titre-modele {
     display: flex;
+    flex-direction: column;
     gap: 12px;
-    align-items: flex-start;
-  }
-  .ligne-titre-modele .large {
-    flex: 1;
   }
   .segments-modele button {
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
     min-height: 52px;
   }
   .aide-segment {
@@ -523,10 +541,12 @@ export const stylesModeles = css`
   }
   .dialogue-fiche-modele {
     position: fixed;
-    z-index: 960;
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
+    margin: 0;
+    border: 0;
+    color: var(--kf-texte);
     width: min(680px, calc(100vw - 24px));
     max-height: calc(100dvh - 24px);
     overflow-y: auto;
@@ -539,8 +559,8 @@ export const stylesModeles = css`
     .grille-modele {
       grid-template-columns: 1fr;
     }
-    .ligne-titre-modele {
-      flex-direction: column;
-    }
+  }
+  .dialogue-fiche-modele::backdrop {
+    background: var(--kf-modele-voile);
   }
 `;

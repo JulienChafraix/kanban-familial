@@ -5,7 +5,7 @@
  * pointeur et aux flèches du clavier), « + Nouveau modèle », les archivés
  * repliés, puis la fiche du modèle choisi, sous la liste.
  */
-import { html, nothing } from "lit";
+import { html, nothing, svg } from "lit";
 import type { Modele } from "../api/types.ts";
 import { messageServeur } from "../api/erreurs.ts";
 import { definir } from "../definir.ts";
@@ -193,7 +193,7 @@ export class KfParamModeles extends ElementLeger {
           >
             <svg width="12" height="18" viewBox="0 0 12 18" aria-hidden="true">
               ${[3, 9, 15].map(
-                (y) => html`<circle cx="3" cy=${y} r="1.6" fill="currentColor"></circle>
+                (y) => svg`<circle cx="3" cy=${y} r="1.6" fill="currentColor"></circle>
                   <circle cx="9" cy=${y} r="1.6" fill="currentColor"></circle>`,
               )}
             </svg>

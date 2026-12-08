@@ -26,6 +26,7 @@ import {
 import type { EtatEntite } from "../etat/parametres.ts";
 import { textes } from "../textes.ts";
 import type { Contexte } from "./contexte.ts";
+import { clicHorsDialogue, ouvrirDialogue } from "./dialogue.ts";
 import { ElementLeger } from "./element-leger.ts";
 import type { Appel } from "./parametres-commun.ts";
 import { erreurChamp } from "./parametres-commun.ts";
@@ -418,7 +419,6 @@ export class KfFicheModele extends ElementLeger {
       ${this._global ? html`<div class="bandeau erreur" role="alert">${this._global}</div>` : nothing}
       <div class="ligne-titre-modele">
         <div class="champ-fiche champ-picto">
-          <span class="etiquette-champ">${t.picto}</span>
           <kf-selecteur-picto
             .valeur=${b.contenu.picto}
             .origine=${this.modele?.contenu.picto ?? null}
@@ -594,26 +594,24 @@ export class KfFicheModele extends ElementLeger {
         ${this._formulaire()}
       </section>`;
     }
-    return html`<div class="voile-modeles" @click=${() => this.surFermer()}></div>
-      <section
-        class="fiche-modele dialogue-fiche-modele"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="kf-fiche-modele-titre"
-        @keydown=${(e: KeyboardEvent) => {
-          if (e.key === "Escape") {
-            e.preventDefault();
-            e.stopPropagation();
-            this.surFermer();
-          }
-        }}
-      >
-        ${this._formulaire()}
-      </section>`;
+    // Dialogue natif : il passe au-dessus de la fiche du ticket (elle-même un <dialog> modal).
+    return html`<dialog
+      class="fiche-modele dialogue-fiche-modele"
+      aria-labelledby="kf-fiche-modele-titre"
+      @cancel=${(e: Event) => {
+        e.preventDefault();
+        this.surFermer();
+      }}
+      @click=${(e: MouseEvent) => clicHorsDialogue(e) && this.surFermer()}
+    >
+      ${this._formulaire()}
+    </dialog>`;
   }
 
   protected override firstUpdated(): void {
-    if (this.dialogue) this.querySelector<HTMLElement>("#kf-fiche-modele-titre")?.focus();
+    if (!this.dialogue) return;
+    ouvrirDialogue(this.querySelector("dialog"));
+    this.querySelector<HTMLElement>("#kf-fiche-modele-titre")?.focus();
   }
 }
 

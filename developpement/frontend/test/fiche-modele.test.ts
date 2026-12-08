@@ -40,8 +40,9 @@ describe("« Enregistrer comme modèle »", () => {
     bouton.click();
     await stabiliser(panneau);
     const d = dialogue() as HTMLElement;
-    const section = d.querySelector("section[role=dialog]") as HTMLElement;
-    expect(section.getAttribute("aria-modal")).toBe("true");
+    const natif = d.querySelector("dialog.dialogue-fiche-modele") as HTMLDialogElement;
+    expect(natif.open).toBe(true);
+    expect(natif.getAttribute("aria-labelledby")).toBe("kf-fiche-modele-titre");
     expect(texte(d.querySelector("h2"))).toBe("Nouveau modèle");
     expect((d.querySelector("#kf-modele-titre") as HTMLInputElement).value).toBe("Ranger son linge");
     expect(d.querySelector(`[data-membre="${ENFANT_1}"]`)?.getAttribute("aria-pressed")).toBe("true");
@@ -68,20 +69,19 @@ describe("« Enregistrer comme modèle »", () => {
     expect(texte(racine.querySelector(".notifications-info"))).toContain("Modèle « Linge du soir » enregistré.");
   });
 
-  it("Fermer, le voile ou Échap ferment le dialogue sans rien envoyer", async () => {
+  it("Fermer, un clic hors du dialogue ou Échap le ferment sans rien envoyer", async () => {
     const { f, dialogue, panneau, connexion } = await ouvrir(linge());
     for (const fermer of [
       (d: HTMLElement) => (d.querySelector(".fermer-modele") as HTMLButtonElement).click(),
-      (d: HTMLElement) => (d.querySelector(".voile-modeles") as HTMLElement).click(),
-      (d: HTMLElement) =>
-        (d.querySelector("section[role=dialog]") as HTMLElement).dispatchEvent(
-          new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
-        ),
+      (d: HTMLElement) => (d.querySelector("dialog") as HTMLElement).click(),
+      (d: HTMLElement) => (d.querySelector("dialog") as HTMLElement).dispatchEvent(new Event("cancel", { cancelable: true })),
     ]) {
       (f.querySelector(".enregistrer-comme-modele") as HTMLButtonElement).click();
       await stabiliser(panneau);
       const d = dialogue() as HTMLElement;
-      d.querySelector("section[role=dialog]")?.dispatchEvent(new KeyboardEvent("keydown", { key: "a", bubbles: true }));
+      // Un clic dans le contenu ne ferme rien.
+      (d.querySelector("h2") as HTMLElement).click();
+      expect(dialogue()).not.toBeNull();
       fermer(d);
       await stabiliser(panneau);
       expect(dialogue()).toBeNull();
