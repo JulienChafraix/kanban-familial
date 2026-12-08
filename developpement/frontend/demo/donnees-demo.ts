@@ -7,7 +7,7 @@
  * Ce dossier n'est pas construit dans le bundle et n'est pas analysé par le
  * test des données neutres : les prénoms d'exemple n'apparaissent qu'ici.
  */
-import type { Groupe, Membre, Projet, Reglages, Ticket, UtilisateurHA } from "../src/api/types.ts";
+import type { Groupe, Membre, Modele, Projet, Reglages, Ticket, UtilisateurHA } from "../src/api/types.ts";
 import type { EtatEntite } from "../src/etat/parametres.ts";
 import { dateLocaleISO } from "../src/etat/temps.ts";
 
@@ -306,6 +306,15 @@ export function ticketsDemo(): Ticket[] {
       picto: "🍴",
       echeance: { date: jour(0), heure: "19:00" },
     }),
+    // P3-e : un « Ranger son linge » encore ouvert pour Inès, né du modèle.
+    t("linge-ines", "Ranger son linge", "maison", "a_faire", {
+      assignes: [INES],
+      picto: "🧺",
+      nature: "obligatoire",
+      modele_id: "linge",
+      description: "Le linge plié est sur ton lit : range-le dans ton armoire.",
+      echeance: { date: jour(0), heure: "19:00" },
+    }),
     t("jeux-route", "Préparer les jeux pour la route", "vacances", "a_faire", { groupe: "enfants", picto: "🎲" }),
     // P3-b : une envie en attente (5 étoiles mises de côté).
     t("film", "Choisir le film du vendredi", "quotidien", "idee", {
@@ -325,4 +334,97 @@ export function ticketsDemo(): Ticket[] {
     // Fait il y a plus de 14 jours : masqué par le panneau.
     t("grenier", "Ranger le grenier", "maison", "fait", { assignes: [MARC], fait_le: horodatage(-20) }),
   ];
+}
+
+/**
+ * P3-e : les quatre modèles des maquettes, dans leur ordre. « Préparer le
+ * cartable » vise aussi Tom, archivé : l'avertissement apparaît.
+ */
+export function modelesDemo(): Modele[] {
+  const cree = horodatage(-10);
+  const m = (
+    id: string,
+    nom: string,
+    ordre: number,
+    contenu: Partial<Modele["contenu"]>,
+    champs: Partial<Modele>,
+  ): Modele => ({
+    id,
+    nom,
+    contenu: {
+      titre: nom,
+      projet: "maison",
+      description: "",
+      priorite: "normale",
+      etiquettes: [],
+      groupe: null,
+      heure: null,
+      picto: null,
+      nature: null,
+      ...contenu,
+    },
+    pour: "chacun",
+    membres: [],
+    echeance: { type: "aujourd_hui", jours: null },
+    ordre,
+    archive: false,
+    version: 1,
+    cree_par: CLAIRE,
+    cree_le: cree,
+    maj_le: cree,
+    ...champs,
+  });
+  return [
+    m(
+      "linge",
+      "Ranger son linge",
+      1,
+      {
+        picto: "🧺",
+        heure: "19:00",
+        nature: "obligatoire",
+        description: "Le linge plié est sur ton lit : range-le dans ton armoire.",
+      },
+      { membres: [LEA, INES] },
+    ),
+    m(
+      "table",
+      "Mettre la table",
+      2,
+      { picto: "🍽️", projet: "quotidien", groupe: "enfants", nature: "coup_de_main" },
+      { pour: "groupe" },
+    ),
+    m(
+      "cartable",
+      "Préparer le cartable",
+      3,
+      { picto: "🎒", projet: "ecole", nature: "obligatoire" },
+      { membres: [LEA, INES, TOM], echeance: { type: "demain", jours: null } },
+    ),
+    m(
+      "courses",
+      "Ranger les courses",
+      4,
+      { picto: "🛒", nature: "coup_de_main" },
+      { pour: "ensemble", membres: [LEA, INES] },
+    ),
+  ];
+}
+
+/** P3-e : boutons des modèles dans hass.states (encadré « Dans Home Assistant »). */
+export function boutonsModelesDemo(): Record<string, EtatEntite> {
+  const b = (slug: string, modeleId: string, nom: string): [string, EtatEntite] => [
+    `button.kanban_modele_${slug}`,
+    {
+      entity_id: `button.kanban_modele_${slug}`,
+      state: "unknown",
+      attributes: { friendly_name: nom, modele_id: modeleId },
+    },
+  ];
+  return Object.fromEntries([
+    b("ranger_son_linge", "linge", "Ranger son linge"),
+    b("mettre_la_table", "table", "Mettre la table"),
+    b("preparer_le_cartable", "cartable", "Préparer le cartable"),
+    b("ranger_les_courses", "courses", "Ranger les courses"),
+  ]);
 }

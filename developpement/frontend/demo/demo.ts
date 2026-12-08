@@ -65,7 +65,7 @@ import { vueGlobale, vueGroupe, vueMesTaches, vueProjet } from "../src/etat/vues
 import type { KanbanFamilialPanel } from "../src/kanban-familial-panel.ts";
 import type { ProfilDemo, ScenarioDemo } from "./faux-serveur.ts";
 import { FauxServeur, moiDemo } from "./faux-serveur.ts";
-import { entitesDemo, INES, LEA, personnesDemo } from "./donnees-demo.ts";
+import { boutonsModelesDemo, entitesDemo, INES, LEA, personnesDemo } from "./donnees-demo.ts";
 import { brouillonRecurrenceNouveau } from "../src/etat/recurrence.ts";
 import { dateLocaleISO } from "../src/etat/temps.ts";
 import { ecrireModeEnfants } from "../src/etat/mode-enfants.ts";
@@ -106,9 +106,12 @@ panneau.hass = {
   connection: serveur,
   user: { id: "demo", name: "Démonstration", is_admin: profil === "admin" },
   language: "fr",
-  states: { ...personnesDemo(), ...entitesDemo() },
+  states: { ...personnesDemo(), ...entitesDemo(), ...boutonsModelesDemo() },
 };
 panneau.ouvrirIcones = ouvrir === "icones";
+// P3-e : « Choisir… » ouvert dans la feuille ; fiche d'un modèle des Paramètres.
+panneau.choisirModele = parametres.get("choisir");
+panneau.modeleParametres = parametres.get("modele");
 const OUVERTURES_PARAMETRES = [
   "membre:",
   "projet:",
@@ -174,7 +177,10 @@ interface PanneauInterne {
   _agir(action: ActionPanneau): void;
   _ouvrirTicket(id: string): void;
   _ouvrirCreation(statut: Statut): void;
-  _ouvrirParametres(): void;
+  _ouvrirParametres(page?: "" | "modeles"): void;
+  _menuModeles: boolean;
+  _enregistrerCommeModele(ticket: unknown): void;
+  appliquerModele(id: string): Promise<void>;
   _ouvrirEcranEnfant(ecran: EcranEnfant): void;
   _feliciter(membreId: string, ticketId: string, gainsAvant: number): void;
   renderRoot: ParentNode;
@@ -264,7 +270,23 @@ quandPret(() => {
   } else if (fiche) {
     interne._ouvrirTicket(fiche);
   }
-  if (parametres.get("ecran") === "parametres") interne._ouvrirParametres();
+  if (parametres.get("ecran") === "parametres") interne._ouvrirParametres(ouvrir === "modeles" ? "modeles" : "");
+
+  // P3-e : modèles de tâches.
+  if (parametres.get("menu") === "modeles" || parametres.get("choisir")) interne._menuModeles = true;
+  const appliquer = parametres.get("appliquer");
+  if (appliquer) {
+    void (async () => {
+      await interne.appliquerModele(appliquer);
+      if (parametres.get("fois") === "2") await interne.appliquerModele(appliquer);
+    })();
+  }
+  const depuis = parametres.get("modele-depuis");
+  if (depuis) {
+    interne._ouvrirTicket(depuis);
+    const ticket = interne._etat?.tickets.get(depuis);
+    if (ticket) setTimeout(() => interne._enregistrerCommeModele(ticket), 200);
+  }
 
   // P3-b : écrans du mode enfants et des parents.
   const choisi = enfant ?? moiDemo(profil).membre_id ?? LEA;
@@ -289,6 +311,8 @@ quandPret(() => {
     couloirs: ["kf-vue-enfants .tableau-enfants", "start"],
     tirelires: ["kf-param-etoiles", "start"],
     avatars: ["kf-choix-avatar", "center"],
+    // P3-e : la première carte créée par un modèle (avec appliquer=<id>).
+    crees: [".depuis-modele", "center"],
   };
   const cible = defiler ? cibles[defiler] : undefined;
   if (cible) {
