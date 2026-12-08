@@ -226,7 +226,7 @@ Templates are managed in **Paramètres › Modèles de tâches** (*Settings › 
 
 From a ticket's form, **Enregistrer comme modèle** (*Save as template*) opens a new template's form, prefilled with the ticket's title, project, people, due date and pictogram.
 
-Each template also has its own button in Home Assistant (section 8.1): for a dashboard, an NFC tag or Assist.
+Each template also has its own button in Home Assistant (section 8.1): for a dashboard, an NFC tag or Assist. A template's name is therefore visible in Home Assistant's states (it is the name of the `button.kanban_modele_*` entity) to every Home Assistant account, children included; but only a parent can press the button.
 
 ## 5. Children
 

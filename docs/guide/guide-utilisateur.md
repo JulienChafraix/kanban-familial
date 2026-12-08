@@ -224,7 +224,7 @@ Les modèles se gèrent dans **Paramètres › Modèles de tâches** : créer, m
 
 Depuis la fiche d'un ticket, **Enregistrer comme modèle** ouvre la fiche d'un nouveau modèle, préremplie avec le titre, le projet, les personnes, l'échéance et le picto du ticket.
 
-Chaque modèle a aussi son bouton dans Home Assistant (section 8.1) : pour un tableau de bord, une étiquette NFC ou Assist.
+Chaque modèle a aussi son bouton dans Home Assistant (section 8.1) : pour un tableau de bord, une étiquette NFC ou Assist. Le nom d'un modèle se voit donc dans les états de Home Assistant (c'est le nom de l'entité `button.kanban_modele_*`), pour tout compte Home Assistant, enfants compris ; mais seul un parent peut appuyer sur le bouton.
 
 ## 5. Les enfants
 
