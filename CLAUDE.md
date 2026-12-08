@@ -47,6 +47,8 @@ Tiens-les à jour au fil du projet :
 ## Où en est le projet
 
 - **Développement terminé (P1 à P4).** Les lots P1-a à P3-c sont fusionnés. P4 (bout en bout, paquet HACS, guides, guide de mise en service) est fusionné le 01/12/2026 (PR #12) ; l'intégration y passe en 1.0.0.
+- **Version 1.2.0 (lot P3-e) publiée le 08/12/2026.** Elle apporte les modèles de tâches : un ticket prérempli qu'un parent ajoute en un clic, depuis le panneau, un bouton HA ou l'action `appliquer_modele`. La PR #17 a été fusionnée, et le tag et la release ont été faits par la session de pilotage. Les replis Q1 à Q3 de P3-e sont à confirmer (section 11 de la conception).
+- **Prochaine étape, la documentation complète (carte d24) :** site FR/EN, captures et vidéos, demandée le 08/12/2026.
 - **Version 1.1.0 (lot P3-d) publiée le 07/12/2026.** Elle apporte la tâche récurrente visible le jour même seulement, par défaut, et le couloir de l'enfant choisi en premier. La PR #16 a été fusionnée, et le tag et la release ont été faits par la session de pilotage, sur mandat de l'utilisateur. Les replis Q1 à Q4 de P3-d sont à confirmer (section 11 de la conception).
 - **Fait le 06/12/2026 :** le dépôt est passé en public et la release 1.0.0 est publiée.
 - **Reste à l'utilisateur :**
