@@ -8,6 +8,25 @@ Toutes les versions de l'intégration Kanban familial sont notées ici, de la pl
 
 **Faites une sauvegarde de Home Assistant avant toute mise à jour.** Lisez aussi la rubrique « À savoir avant de mettre à jour » de la version visée. Les guides expliquent comment revenir en arrière : [guide utilisateur](docs/guide/guide-utilisateur.md), [user guide](docs/guide/user-guide.md).
 
+## [1.2.0] - 2026-12-08
+
+### Nouveautés
+
+- Modèles de tâches : un ticket prérempli qu'un parent ajoute en un toucher, depuis le bouton « Modèles » du panneau, avec « Annuler ». Un modèle vise chacun des membres choisis (un ticket chacun), ces membres ensemble (un ticket), ou un groupe (le premier qui le prend). L'échéance (aujourd'hui, demain, dans N jours) se calcule au moment où on l'ajoute.
+- « Choisir… » change les membres ou l'échéance avant de créer.
+- Paramètres › Modèles de tâches : créer, modifier, ranger, archiver, supprimer. « Enregistrer comme modèle » dans la fiche d'un ticket.
+- Un bouton Home Assistant par modèle (`button.kanban_modele_…`) : pour un tableau de bord, une étiquette NFC ou Assist. Une action `kanban_familial.appliquer_modele`, qui renvoie les tickets créés et les membres sautés.
+
+### Changements
+
+- Un membre qui a déjà un ticket ouvert du même modèle est sauté (« Tom a déjà le sien »).
+- L'événement `kanban_familial_ticket_created` porte `modele_id` (nul hors modèle).
+
+### À savoir avant de mettre à jour
+
+- Stockage en version **1.9** (migration automatique depuis 1.8).
+- Revenir en 1.1.0 perd les modèles et l'origine des tickets : il faudra recréer les modèles au retour en 1.2.0. Les boutons restent « indisponibles » sous 1.1.0.
+
 ## [1.1.0] - 2026-12-06
 
 ### Nouveautés

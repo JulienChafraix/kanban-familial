@@ -299,3 +299,13 @@ def test_notes_1_1_0_du_journal() -> None:
     assert "Le jour prévu, pas avant" in texte
     assert "**1.8**" in texte
     assert "1.0.0" in texte
+
+
+def test_notes_1_2_0_du_journal() -> None:
+    """P3-e : la section 1.2.0, datée, dit les modèles, le bouton et le stockage 1.9."""
+    texte = paquet.notes("1.2.0", exiger_date=True)
+    assert "Modèles de tâches" in texte
+    assert "button.kanban_modele_" in texte
+    assert "appliquer_modele" in texte
+    assert "**1.9**" in texte
+    assert "1.1.0" in texte
