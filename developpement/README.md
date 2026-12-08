@@ -58,12 +58,14 @@ Le zip d'une version (`kanban_familial.zip`) est construit par `outils/paquet.py
 
 ```sh
 python outils/paquet.py construire --sortie dist/kanban_familial.zip
-python outils/paquet.py notes --version 1.1.0
+python outils/paquet.py notes --version 1.2.0
 ```
 
 Les exemples de prénoms (la famille fictive des maquettes) ne sont permis que dans `frontend/demo/`, dans `e2e/` et dans `docs/guide/` (les guides et leurs captures). `tests/test_donnees_neutres.py` les refuse dans le code de l'intégration, les tests et la documentation du panneau. Les vrais prénoms ne vont nulle part dans le dépôt.
 
 ## Où en est le code
+
+**Version 1.2.0** (lot P3-e, stockage 1.9, API : 43 commandes, protocole 1) : les modèles de tâches, un ticket prérempli qu'un parent ajoute en un toucher (bouton « Modèles », bouton Home Assistant par modèle, action `appliquer_modele`). Voir le lot P3-e plus bas et `analyses/P3-e.md`.
 
 **Version 1.1.0** (lot P3-d, stockage 1.8, API inchangée : 36 commandes, protocole 1) : une tâche récurrente n'apparaît que le jour prévu, et le couloir de l'enfant choisi passe en premier en mode enfants. Voir le lot P3-d plus bas et `analyses/P3-d.md`.
 
@@ -240,6 +242,25 @@ Depuis la version 1.1.0 (lot P3-d), la carte d'une règle « le jour même » na
 **Retour arrière en 0.7.0** : le stockage 1.6 relit un fichier 1.7 et perd à sa prochaine écriture le journal des étoiles, l'état des envies et les avatars kawaii. Au retour en 0.8.0, les tirelires repartent de 0 et les envies redeviennent des idées ordinaires (risque R1 de l'analyse). Faire une sauvegarde de HA avant une mise à jour.
 
 **Non vérifié sans instance de HA** (carte l06) : le mode enfants sur la vraie tablette de 10 pouces (cibles, lisibilité, performance) et dans l'app Companion, la notification « Envie à valider » et « (+1 étoile) » sur un vrai téléphone, le capteur `etoiles_semaine` dans un tableau de bord réel.
+
+**Lot P3-e** (version 1.2.0, stockage 1.9, 43 commandes) : les modèles de tâches. Voir `analyses/P3-e.md`.
+
+| Fichier | Rôle |
+|---|---|
+| `const.py`, `models.py`, `storage.py` | Store 1.9 : collection `modeles` (`nom`, `contenu` au format du modèle de ticket des récurrences, `pour` = `chacun`, `ensemble` ou `groupe`, `membres`, `echeance` relative, `ordre`, `archive`, `version`) et `modele_id` des tickets (l'origine, sans lien vivant). Migration 1.8 → 1.9 : aucun modèle, `modele_id` nul |
+| `modeles.py` | Calcul pur : échéance réelle (date locale de HA), membres visés (archivés ignorés), doublon Q1 (un membre qui a un ticket ouvert du même modèle est sauté ; un groupe qui a le sien aussi), messages en clair de l'application et de « Annuler » |
+| `manager.py` | `async_creer_modele`, `modifier`, `archiver`, `supprimer`, `ordonner` ; `async_appliquer_modele` : contrôles, doublon et création des tickets **dans la même écriture**, sans attente avant la publication ; `async_annuler_application` : archive seulement les tickets nés d'un modèle et inchangés (version égale) |
+| `droits.py`, `websocket.py` | Sept commandes `modele/*`, parents seulement ; les modèles ne vont dans l'instantané et les événements que pour un parent (ni enfant, ni tablette, ni lecteur) |
+| `button.py` | Plateforme `button` : un bouton `button.kanban_modele_<nom>` par modèle actif (`unique_id` `modele_<id>`, attribut `modele_id`). `async_press` lit le contexte en première instruction ; un parent ou le système (sans utilisateur) appuie, la tablette et un enfant sont refusés |
+| `services.py`, `services.yaml` | Action `kanban_familial.appliquer_modele` (`modele` : bouton, identifiant ou nom ; `membres`, `echeance`, `jours`), réponse facultative : `ticket_ids`, `membres_sautes`, `tickets_existants`, `message` |
+| `evenements.py` | `kanban_familial_ticket_created` porte `modele_id` |
+| `frontend/` | Bouton « Modèles » (en-tête ; paire du bas au téléphone), feuille « Ajouter depuis un modèle » avec « Choisir… », message avec « Annuler », cartes mises en valeur ; Paramètres › Modèles de tâches ; « Enregistrer comme modèle ». Voir `frontend/README.md` |
+
+**Comportements à confirmer** (questions Q1 à Q3 de l'analyse, replis appliqués) : Q1, un membre qui a déjà un ticket ouvert du même modèle est sauté ; Q2, un enfant ne déclenche pas de modèle ; Q3, pas de bouton « Modèles » sur la carte murale (un bouton de tableau de bord le remplace). Le nom de l'action reste `appliquer_modele` (celui du brief).
+
+**Retour arrière en 1.1.0** : le stockage 1.8 relit un fichier 1.9 et perd à sa prochaine écriture les modèles et le `modele_id` des tickets. Il faudra recréer les modèles au retour en 1.2.0. Les boutons restent « indisponibles » sous 1.1.0.
+
+**Non vérifié sans instance de HA** (carte l06) : le bout en bout P3-e (`e2e/tests/fumee.spec.ts`, « P3-e : un modèle et son bouton » ; Docker absent du poste de développement : relu, pas lancé), l'appui réel d'un bouton depuis un tableau de bord, une étiquette NFC et Assist, le panneau dans l'app Companion.
 
 **Lot P3-d** (version 1.1.0, stockage 1.8) : une tâche récurrente visible le jour même seulement, et le couloir de l'enfant choisi en premier. Voir `analyses/P3-d.md`.
 

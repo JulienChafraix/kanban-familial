@@ -208,6 +208,24 @@ Sur un téléphone, le panneau s'adapte : un onglet par colonne, et la fiche en 
 
 <img src="images/04-06-telephone-fiche.webp" width="390" alt="La fiche d'un ticket en attente, en plein écran sur un téléphone">
 
+### 4.8 Les modèles de tâches
+
+Certaines tâches reviennent sans date fixe : le linge plié qui attend sur le lit, la table à mettre, le cartable à préparer. Un **modèle de tâche** est un ticket prérempli qu'un parent ajoute en un toucher, quand il le faut. Il ne crée rien tout seul, contrairement à une tâche récurrente (section 6).
+
+**Un exemple.** Le modèle « Ranger son linge » donne un ticket pour chacun des enfants, à faire aujourd'hui avant 19 h, en coup de main. Quand le linge est plié, un parent touche **Modèles**, puis « Ranger son linge » : un ticket arrive dans À faire pour chaque enfant.
+
+- **Le bouton « Modèles ».** Il est dans l'en-tête du panneau, à côté de « Nouveau ticket » (au téléphone, en bas de l'écran). Il n'apparaît que pour un parent : ni pour un enfant, ni sur la tablette, ni sur la carte murale.
+- **Un toucher crée tout de suite.** Un message dit ce qui a été fait (« « Ranger son linge » créé pour Léa et Inès. ») et propose **Annuler** pendant 8 secondes. Les cartes créées sont mises en valeur, avec la mention « depuis un modèle ». « Annuler » retire seulement les tickets encore inchangés.
+- **« Choisir… »** change, avant de créer, les personnes visées ou l'échéance (aujourd'hui, demain, aucune). Le reste du modèle ne change pas.
+- **Pas de doublon.** Un enfant qui a encore un ticket ouvert du même modèle n'en reçoit pas un second : « Tom a déjà le sien ». Un modèle pour un groupe ne crée rien si le groupe a déjà le sien.
+- **Qui le reçoit.** Un modèle vise **chacun** des membres choisis (un ticket chacun), ces membres **ensemble** (un seul ticket), ou un **groupe** (le premier qui dit « C'est moi » le prend). L'échéance (aujourd'hui, demain, dans N jours) se calcule au moment où l'on ajoute le modèle.
+
+Les modèles se gèrent dans **Paramètres › Modèles de tâches** : créer, modifier, ranger (en glissant la poignée, ou avec les flèches du clavier), archiver, supprimer. L'encadré « En clair » dit ce que fera le modèle. Modifier ou supprimer un modèle ne change pas les tickets déjà créés.
+
+Depuis la fiche d'un ticket, **Enregistrer comme modèle** ouvre la fiche d'un nouveau modèle, préremplie avec le titre, le projet, les personnes, l'échéance et le picto du ticket.
+
+Chaque modèle a aussi son bouton dans Home Assistant (section 8.1) : pour un tableau de bord, une étiquette NFC ou Assist.
+
 ## 5. Les enfants
 
 ### 5.1 Le mode enfants
@@ -391,6 +409,7 @@ Toutes les entités sont rangées sous un appareil « Kanban ».
 | `sensor.kanban_<membre>_a_faire`, `_en_cours`, `_en_retard`, `_fait_semaine` | Le nombre de tickets de chaque membre ; l'attribut `titres` donne les titres |
 | `sensor.kanban_<enfant>_etoiles_semaine` | Les étoiles gagnées par un enfant depuis lundi |
 | `calendar.kanban_echeances` | Les échéances des tickets |
+| `button.kanban_modele_<nom>` | Un bouton par modèle de tâche actif (section 4.8). L'appuyer ajoute le modèle, comme un toucher dans le panneau. L'attribut `modele_id` donne l'identifiant du modèle |
 
 ![L'appareil Kanban et ses entités](images/08-01-entites.webp)
 
@@ -400,6 +419,21 @@ Toutes les entités sont rangées sous un appareil « Kanban ».
 
 Les listes s'appellent « Kanban Maison », « Kanban Quotidien »… Pour dire « la liste Maison » à Assist, ajoutez un alias : ouvrez l'entité, puis Paramètres › Assistants vocaux › **Alias**. À la voix, Assist ne fait qu'ajouter une idée.
 
+**Les boutons des modèles.** Renommer un modèle renomme son bouton, mais son `entity_id` ne change pas : vos automatisations continuent de marcher. Un modèle archivé perd son bouton ; désarchivé, il le retrouve avec son nom, sa pièce et ses alias. Seul un parent (ou une automatisation) peut appuyer : un appui depuis la tablette ou le compte d'un enfant est refusé. Pour un bouton sur un tableau de bord :
+
+```yaml
+type: button
+entity: button.kanban_modele_ranger_son_linge
+name: Ranger son linge
+tap_action:
+  action: perform-action
+  perform_action: button.press
+  target:
+    entity_id: button.kanban_modele_ranger_son_linge
+```
+
+> **Attention.** Home Assistant note l'heure de l'appui dans l'état du bouton avant que le Kanban ne vérifie les droits : un appui refusé change aussi cet état. Pour réagir à un modèle ajouté, déclenchez sur l'événement `kanban_familial_ticket_created` avec son `modele_id` (section 8.3), pas sur l'état du bouton.
+
 ### 8.2 Les actions
 
 | Action | Champs | Effet |
@@ -408,8 +442,16 @@ Les listes s'appellent « Kanban Maison », « Kanban Quotidien »… Pour dire 
 | `kanban_familial.move_ticket` | `ticket_id`, `statut` (obligatoires), `motif`, `relance_le` | Déplace un ticket. Le motif est obligatoire pour En attente |
 | `kanban_familial.assign_ticket` | `ticket_id` (obligatoire), `assignes`, `groupe` | Change les responsables ou le groupe |
 | `kanban_familial.archive_done` | `jours`, `projet` | Archive les tickets faits depuis N jours |
+| `kanban_familial.appliquer_modele` | `modele` (obligatoire : le bouton, l'identifiant ou le nom du modèle), `membres`, `echeance` (`aucune`, `aujourd_hui`, `demain`, `dans_n_jours`), `jours` (avec `dans_n_jours`) | Ajoute un modèle de tâche. `membres` et `echeance` remplacent ceux du modèle pour cette fois. Peut renvoyer le résultat |
 
 Projets, membres et groupes se désignent par leur identifiant ou par leur nom (`quotidien`, `enfants`). Les noms et les champs des actions sont traduits dans l'éditeur d'automatisations de Home Assistant.
+
+`appliquer_modele` renvoie, avec `response_variable`, les tickets créés (`ticket_ids`), les membres sautés parce qu'ils ont déjà le leur (`membres_sautes`) et un `message` en clair, prêt pour une notification ou une annonce :
+
+```json
+{"modele_id": "linge", "ticket_ids": ["…"], "membres_sautes": ["tom"],
+ "tickets_existants": ["…"], "message": "« Ranger son linge » créé pour Léa. Tom a déjà le sien."}
+```
 
 ### 8.3 Les événements
 
@@ -421,7 +463,7 @@ Projets, membres et groupes se désignent par leur identifiant ou par leur nom (
 | `kanban_familial_ticket_archived` | Un ticket est archivé |
 | `kanban_familial_ticket_reminder` | Un ticket en attente arrive à sa date de relance |
 
-Chaque événement porte `ticket_id`, `titre`, `projet`, `statut`, `assignes`, `groupe` et `acteur` (qui a fait le geste). `_moved` ajoute `ancien_statut` ; `_assigned` ajoute `anciens_assignes`, `ancien_groupe` et `pris_par` ; `_reminder` ajoute `motif` et `relance_le` ; `_created` ajoute `cree_par`, `cree_par_systeme`, `recurrence_id` et `occurrence`.
+Chaque événement porte `ticket_id`, `titre`, `projet`, `statut`, `assignes`, `groupe` et `acteur` (qui a fait le geste). `_moved` ajoute `ancien_statut` ; `_assigned` ajoute `anciens_assignes`, `ancien_groupe` et `pris_par` ; `_reminder` ajoute `motif` et `relance_le` ; `_created` ajoute `cree_par`, `cree_par_systeme`, `recurrence_id`, `occurrence` et `modele_id` (le modèle dont le ticket est né, nul sinon).
 
 La carte d'une tâche récurrente réglée sur « Le jour prévu, pas avant » naît à minuit : son `_created` part donc la nuit. Une automatisation qui l'annonce à voix haute doit ajouter une condition d'heure, ou se déclencher sur le capteur `sensor.kanban_<membre>_a_faire`.
 
@@ -439,7 +481,7 @@ Dans les Paramètres, la carte **Notifications aux parents** règle chaque type 
 
 ![La carte « Notifications aux parents » des Paramètres](images/08-04-notifications.webp)
 
-### 8.5 Deux exemples d'automatisation
+### 8.5 Trois exemples d'automatisation
 
 **Le linge.** Quand le lave-linge a fini, un ticket pour les enfants :
 
@@ -482,6 +524,28 @@ automation:
           flash: short
 ```
 
+**L'étiquette NFC du panier à linge.** Un parent passe son téléphone sur l'étiquette collée au panier : le modèle « Ranger son linge » est ajouté, puis une notification dit ce qui a été fait.
+
+```yaml
+automation:
+  - alias: "Kanban – panier à linge"
+    triggers:
+      - trigger: tag
+        tag_id: panier-a-linge
+    actions:
+      - action: kanban_familial.appliquer_modele
+        data:
+          modele: button.kanban_modele_ranger_son_linge
+        response_variable: resultat
+      - action: notify.mobile_app_telephone_de_claire
+        data:
+          message: "{{ resultat.message }}"
+```
+
+1. Créez l'étiquette dans Paramètres › Étiquettes, puis remplacez `panier-a-linge` par son identifiant.
+2. Remplacez `notify.mobile_app_telephone_de_claire` par le téléphone à prévenir.
+3. Une étiquette lue déclenche l'automatisation sans utilisateur : n'importe qui peut la scanner (section 8.6).
+
 Un ticket en attente arrivé à sa date de relance remonte en tête de colonne, marqué « à relancer » :
 
 ![Un ticket « à relancer » en tête de la colonne En attente](images/08-05-a-relancer.webp)
@@ -491,6 +555,8 @@ Un ticket en attente arrivé à sa date de relance remonte en tête de colonne, 
 Une action lancée par une automatisation agit **en système**, avec les droits d'un parent.
 
 > **Attention.** Lancer une automatisation (`automation.trigger`) n'est pas réservé aux administrateurs. Un compte non parent, comme celui de la tablette, peut lancer une automatisation écrite par un parent : elle agit alors avec les droits d'un parent. Une automatisation du Kanban que d'autres comptes peuvent déclencher ne doit donc pas faire confiance à ses variables ni à son déclencheur.
+
+Il en va de même pour le bouton d'un modèle **exposé à Assist** : sur un satellite vocal, la phrase arrive sans utilisateur, donc n'importe qui dans la pièce peut ajouter le modèle. Un bouton n'est pas exposé à Assist par défaut ; ne l'exposez que si cela vous convient.
 
 ## 9. Les droits, la FAQ et le dépannage
 
@@ -509,6 +575,7 @@ Une action lancée par une automatisation agit **en système**, avec les droits 
 | Gérer membres, groupes, projets et réglages | oui | non | non | non | non | non | non |
 | Proposer une envie | non | oui | oui | non | non | non | non |
 | Corriger les étoiles | oui | non | non | non | non | non | non |
+| Modèles de tâches (ajouter, gérer) | oui | non | non | non | oui (action, bouton) | oui (bouton exposé) | non |
 
 La colonne « Enfant (compte lié) » ne vaut que pour un enfant lié à un compte avant que l'interface cesse de le permettre : aujourd'hui, seul un parent se lie à un compte. Un enfant sans compte agit par la tablette : voyez la colonne « Tablette ».
 

@@ -210,6 +210,24 @@ On a phone, the panel adapts: one tab per column, and the ticket form full scree
 
 <img src="images/04-06-telephone-fiche.webp" width="390" alt="A waiting ticket's form, full screen on a phone">
 
+### 4.8 Task templates
+
+Some chores come back with no fixed date: folded laundry waiting on the bed, setting the table, packing the school bag. A **task template** (*modèle de tâche*) is a prefilled ticket that a parent adds with one tap, when needed. It never creates anything on its own, unlike a recurring task (section 6).
+
+**An example.** The “Ranger son linge” (*put away your laundry*) template gives one ticket to each child, due today before 7 pm, as a helping hand. When the laundry is folded, a parent taps **Modèles** (*Templates*), then “Ranger son linge”: a ticket lands in To do for each child.
+
+- **The “Modèles” button.** It sits in the panel header, next to “Nouveau ticket” (at the bottom of the screen on a phone). Only parents see it: not children, not the tablet, not the wall card.
+- **One tap creates right away.** A message says what was done (“« Ranger son linge » créé pour Léa et Inès.”) and offers **Annuler** (*Undo*) for 8 seconds. The new cards are highlighted, marked “depuis un modèle” (*from a template*). “Annuler” only removes tickets that are still unchanged.
+- **“Choisir…”** (*Choose…*) changes, before creating, who gets it or the due date (today, tomorrow, none). The rest of the template stays as is.
+- **No duplicates.** A child who still has an open ticket from the same template does not get a second one: “Tom a déjà le sien” (*Tom already has his*). A group template creates nothing if the group already has its ticket.
+- **Who gets it.** A template targets **each** chosen member (one ticket each), these members **together** (a single ticket), or a **group** (the first to say “C'est moi” takes it). The due date (today, tomorrow, in N days) is computed when the template is added.
+
+Templates are managed in **Paramètres › Modèles de tâches** (*Settings › Task templates*): create, edit, reorder (drag the handle, or use the arrow keys), archive, delete. The “En clair” (*In plain words*) box says what the template will do. Editing or deleting a template does not change tickets already created.
+
+From a ticket's form, **Enregistrer comme modèle** (*Save as template*) opens a new template's form, prefilled with the ticket's title, project, people, due date and pictogram.
+
+Each template also has its own button in Home Assistant (section 8.1): for a dashboard, an NFC tag or Assist.
+
 ## 5. Children
 
 ### 5.1 Children's mode
@@ -393,6 +411,7 @@ All entities sit under one “Kanban” device.
 | `sensor.kanban_<member>_a_faire`, `_en_cours`, `_en_retard`, `_fait_semaine` | The number of each member's tickets to do, in progress, late and done this week; the `titres` attribute gives the titles |
 | `sensor.kanban_<child>_etoiles_semaine` | The stars a child has earned since Monday |
 | `calendar.kanban_echeances` | The tickets' due dates |
+| `button.kanban_modele_<name>` | One button per active task template (section 4.8). Pressing it adds the template, like a tap in the panel. The `modele_id` attribute gives the template's ID |
 
 ![The Kanban device and its entities](images/08-01-entites.webp)
 
@@ -402,6 +421,21 @@ All entities sit under one “Kanban” device.
 
 The lists are called “Kanban Maison”, “Kanban Quotidien”… To say “the Home list” to Assist, add an alias: open the entity, then Settings › Voice assistants › **Aliases**. By voice, Assist can only add an idea.
 
+**Template buttons.** Renaming a template renames its button, but its `entity_id` stays the same: your automations keep working. An archived template loses its button; once unarchived, it gets it back with its name, area and aliases. Only a parent (or an automation) can press it: a press from the tablet or a child's account is refused. For a dashboard button:
+
+```yaml
+type: button
+entity: button.kanban_modele_ranger_son_linge
+name: Ranger son linge
+tap_action:
+  action: perform-action
+  perform_action: button.press
+  target:
+    entity_id: button.kanban_modele_ranger_son_linge
+```
+
+> **Warning.** Home Assistant records the time of the press in the button's state before the Kanban checks permissions: a refused press changes that state too. To react to an added template, trigger on the `kanban_familial_ticket_created` event with its `modele_id` (section 8.3), not on the button's state.
+
 ### 8.2 Actions
 
 | Action | Fields | Effect |
@@ -410,8 +444,16 @@ The lists are called “Kanban Maison”, “Kanban Quotidien”… To say “th
 | `kanban_familial.move_ticket` | `ticket_id`, `statut` (both required), `motif` (*reason*), `relance_le` (*follow up on*) | Moves a ticket. The reason is required for Waiting |
 | `kanban_familial.assign_ticket` | `ticket_id` (required), `assignes`, `groupe` | Changes the owners or the group |
 | `kanban_familial.archive_done` | `jours` (*days*), `projet` | Archives tickets done more than N days ago |
+| `kanban_familial.appliquer_modele` (*apply template*) | `modele` (required: the template's button, ID or name), `membres`, `echeance` (`aucune`, `aujourd_hui`, `demain`, `dans_n_jours`), `jours` (with `dans_n_jours`) | Adds a task template. `membres` and `echeance` replace the template's for this time only. Can return the result |
 
 Projects, members and groups can be named by their ID or by their name (`quotidien`, `enfants`). The action names and fields are translated in Home Assistant's automation editor.
+
+With `response_variable`, `appliquer_modele` returns the created tickets (`ticket_ids`), the members skipped because they already have theirs (`membres_sautes`) and a plain-language `message` (in French), ready for a notification or an announcement:
+
+```json
+{"modele_id": "linge", "ticket_ids": ["…"], "membres_sautes": ["tom"],
+ "tickets_existants": ["…"], "message": "« Ranger son linge » créé pour Léa. Tom a déjà le sien."}
+```
 
 ### 8.3 Events
 
@@ -423,7 +465,7 @@ Projects, members and groups can be named by their ID or by their name (`quotidi
 | `kanban_familial_ticket_archived` | A ticket is archived |
 | `kanban_familial_ticket_reminder` | A waiting ticket reaches its follow-up date |
 
-Each event carries `ticket_id`, `titre`, `projet`, `statut`, `assignes`, `groupe` and `acteur` (*who did it*). `_moved` adds `ancien_statut` (*previous status*); `_assigned` adds `anciens_assignes`, `ancien_groupe` and `pris_par` (*taken by*); `_reminder` adds `motif` and `relance_le`; `_created` adds `cree_par`, `cree_par_systeme`, `recurrence_id` and `occurrence`.
+Each event carries `ticket_id`, `titre`, `projet`, `statut`, `assignes`, `groupe` and `acteur` (*who did it*). `_moved` adds `ancien_statut` (*previous status*); `_assigned` adds `anciens_assignes`, `ancien_groupe` and `pris_par` (*taken by*); `_reminder` adds `motif` and `relance_le`; `_created` adds `cree_par`, `cree_par_systeme`, `recurrence_id`, `occurrence` and `modele_id` (the template the ticket came from, null otherwise).
 
 The card of a recurring task set to “Le jour prévu, pas avant” (*On the planned day, not before*) is born at midnight: its `_created` is therefore fired at night. An automation that announces it out loud should add a time condition, or trigger on the `sensor.kanban_<member>_a_faire` sensor.
 
@@ -441,7 +483,7 @@ In the settings, the **Notifications aux parents** (*Notifications to parents*) 
 
 ![The “Notifications aux parents” (Notifications to parents) settings card](images/08-04-notifications.webp)
 
-### 8.5 Two automation examples
+### 8.5 Three automation examples
 
 **The laundry.** When the washing machine has finished, a ticket for the children:
 
@@ -484,6 +526,28 @@ automation:
           flash: short
 ```
 
+**The laundry basket's NFC tag.** A parent taps their phone on the tag stuck to the basket: the “Ranger son linge” template is added, then a notification says what was done.
+
+```yaml
+automation:
+  - alias: "Kanban – laundry basket"
+    triggers:
+      - trigger: tag
+        tag_id: panier-a-linge
+    actions:
+      - action: kanban_familial.appliquer_modele
+        data:
+          modele: button.kanban_modele_ranger_son_linge
+        response_variable: resultat
+      - action: notify.mobile_app_telephone_de_claire
+        data:
+          message: "{{ resultat.message }}"
+```
+
+1. Create the tag in Settings › Tags, then replace `panier-a-linge` with its ID.
+2. Replace `notify.mobile_app_telephone_de_claire` with the phone to notify.
+3. A scanned tag runs the automation without a user: anyone can scan it (section 8.6).
+
 A waiting ticket that reaches its follow-up date moves to the top of its column, marked “à relancer” (*to follow up*):
 
 ![A “à relancer” (to follow up) ticket at the top of the Waiting column](images/08-05-a-relancer.webp)
@@ -493,6 +557,8 @@ A waiting ticket that reaches its follow-up date moves to the top of its column,
 An action started by an automation acts **as the system**, with a parent's permissions.
 
 > **Warning.** Running an automation (`automation.trigger`) is not restricted to administrators. A non-parent account, such as the tablet's, can run an automation written by a parent: it then acts with a parent's permissions. A Kanban automation that other accounts can trigger must therefore not trust its variables or its trigger.
+
+The same goes for a template button **exposed to Assist**: on a voice satellite, the sentence arrives without a user, so anyone in the room can add the template. Buttons are not exposed to Assist by default; only expose one if that suits you.
 
 ## 9. Permissions, FAQ and troubleshooting
 
@@ -511,6 +577,7 @@ An action started by an automation acts **as the system**, with a parent's permi
 | Manage members, groups, projects and settings | yes | no | no | no | no | no | no |
 | Suggest a wish | no | yes | yes | no | no | no | no |
 | Adjust stars | yes | no | no | no | no | no | no |
+| Task templates (add, manage) | yes | no | no | no | yes (action, button) | yes (exposed button) | no |
 
 The “Child (linked account)” column only applies to a child linked to an account before the interface stopped allowing it: today, only a parent is linked to an account. A child without an account acts through the tablet: see the “Tablet” column.
 
