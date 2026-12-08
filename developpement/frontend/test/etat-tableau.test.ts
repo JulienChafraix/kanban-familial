@@ -5,10 +5,11 @@ import {
   appliquerChangements,
   appliquerTicket,
   depuisInstantane,
+  marquerCrees,
   PIERRES_TOMBALES_MAX,
   remplacerMoi,
 } from "../src/etat/tableau.ts";
-import { ENFANT_1, ENFANT_2, instantane, MOI_ENFANT, PARENT_A, REGLAGES, ticket } from "./outils/donnees.ts";
+import { ENFANT_1, ENFANT_2, instantane, modele, MOI_ENFANT, PARENT_A, quatreModeles, REGLAGES, ticket } from "./outils/donnees.ts";
 import { compte, mouvement } from "./outils/etoiles.ts";
 
 const ch = (c: Partial<Changement>): Changement => ({
@@ -196,5 +197,41 @@ describe("gains des étoiles (P3-c)", () => {
     const { e } = avecGains();
     const apres = appliquerChangements(e, [ch({ action: "supprime", id: "absent" })]);
     expect(apres.gains).toBe(e.gains);
+  });
+});
+
+describe("modèles de tâches (P3-e, CA18)", () => {
+  it("instantané : modèles par id ; absents : null (serveur ancien)", () => {
+    expect(depuisInstantane(instantane()).modeles).toBeNull();
+    const e = depuisInstantane(instantane({ modeles: quatreModeles() }));
+    expect([...(e.modeles?.keys() ?? [])]).toEqual(["linge", "table", "cartable", "courses"]);
+    expect(e.derniersCrees.size).toBe(0);
+  });
+
+  it("changements modele : appliqués par version, supprimés ; ignorés sans modèles", () => {
+    let e = depuisInstantane(instantane({ modeles: [modele()] }));
+    const plus = modele({ nom: "Plier son linge", version: 2 });
+    e = appliquerChangements(e, [ch({ collection: "modele", action: "modifie", id: "linge", objet: plus })]);
+    expect(e.modeles?.get("linge")?.nom).toBe("Plier son linge");
+    const ancien = appliquerChangements(e, [ch({ collection: "modele", action: "modifie", id: "linge", objet: modele() })]);
+    expect(ancien).toBe(e);
+    e = appliquerChangements(e, [ch({ collection: "modele", action: "cree", id: null, objet: modele({ id: "neuf" }) })]);
+    expect(e.modeles?.has("neuf")).toBe(true);
+    e = appliquerChangements(e, [ch({ collection: "modele", action: "supprime", id: "neuf", objet: null })]);
+    expect(e.modeles?.has("neuf")).toBe(false);
+    expect(appliquerChangements(e, [ch({ collection: "modele", action: "supprime", id: "inconnu", objet: null })])).toBe(e);
+    expect(appliquerChangements(e, [ch({ collection: "modele", action: "supprime", id: null, objet: null })])).toBe(e);
+    const sans = depuisInstantane(instantane());
+    expect(appliquerChangements(sans, [ch({ collection: "modele", action: "cree", id: "x", objet: modele() })])).toBe(sans);
+  });
+
+  it("modele_id des tickets lu ; marquerCrees remplace la mise en valeur", () => {
+    const t = ticket({ id: "t1", modele_id: "linge" });
+    let e = depuisInstantane(instantane({ tickets: [t], modeles: [modele()] }));
+    expect(e.tickets.get("t1")?.modele_id).toBe("linge");
+    e = marquerCrees(e, ["t1"]);
+    expect([...e.derniersCrees]).toEqual(["t1"]);
+    e = marquerCrees(e, []);
+    expect(e.derniersCrees.size).toBe(0);
   });
 });

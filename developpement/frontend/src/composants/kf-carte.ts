@@ -167,6 +167,8 @@ export class KfCarte extends ElementLeger {
       t.statut === "fait" ? "faite" : "",
       envoi ? "envoi" : "",
       glisse?.ticketId === t.id ? "source" : "",
+      // P3-e : créé à l'instant depuis un modèle, par ce panneau.
+      etat.derniersCrees.has(t.id) ? "depuis-modele" : "",
     ]
       .filter(Boolean)
       .join(" ");
@@ -215,6 +217,9 @@ export class KfCarte extends ElementLeger {
         ${projet?.nom ?? textes.carte.projetInconnu}
         ${t.priorite === "haute"
           ? html`<span class="prioritaire">${textes.carte.prioritaire}</span>`
+          : nothing}
+        ${etat.derniersCrees.has(t.id)
+          ? html`<span class="pastille-modele">${textes.modeles.depuisModele}</span>`
           : nothing}
       </span>
       <span class="ligne-titre-carte"

@@ -23,6 +23,8 @@ import "./kf-param-notifications.ts";
 import "./kf-param-options.ts";
 import "./kf-param-projets.ts";
 import "./kf-param-recurrences.ts";
+import "./kf-param-modeles.ts";
+import { modelesActifs } from "../etat/modeles.ts";
 
 /**
  * Écran Paramètres (P1-d, section 8), réservé aux parents : le serveur refuse
@@ -37,6 +39,8 @@ export class KfParametres extends ElementLeger {
     etats: { attribute: false },
     destinataires: { attribute: false },
     erreurDestinataires: { type: Boolean },
+    page: { attribute: false },
+    modeleOuvert: { attribute: false },
   };
 
   declare ctx: Contexte;
@@ -48,6 +52,12 @@ export class KfParametres extends ElementLeger {
   /** P2-b : téléphones des parents (notifications/destinataires) ; null : en lecture. */
   declare destinataires: Destinataire[] | null;
   declare erreurDestinataires: boolean;
+  /** P3-e : sous-page affichée ("" : la page des Paramètres). */
+  declare page: "" | "modeles";
+  /** P3-e : modèle ouvert à l'arrivée sur la sous-page. */
+  declare modeleOuvert: string | null;
+  /** P3-e : changement de sous-page (la racine la mémorise). */
+  surPage: (page: "" | "modeles") => void = () => undefined;
   appel: Appel = () => Promise.resolve();
   /** P2-b : message de test à un parent (puis relecture des téléphones). */
   tester: (membreId: string) => Promise<ResultatTest> = () =>
@@ -77,6 +87,8 @@ export class KfParametres extends ElementLeger {
     this.etats = null;
     this.destinataires = null;
     this.erreurDestinataires = false;
+    this.page = "";
+    this.modeleOuvert = null;
   }
 
   protected override async firstUpdated(): Promise<void> {
@@ -125,8 +137,31 @@ export class KfParametres extends ElementLeger {
     }
   }
 
+  /** P3-e : ligne de navigation « Modèles de tâches › » (après les tâches récurrentes). */
+  private _ligneModeles() {
+    if (!this.ctx.etat.modeles) return html``;
+    const t = textes.modeles.parametres;
+    const n = modelesActifs(this.ctx.etat).length;
+    return html`<button type="button" class="carte-param ligne-nav-modeles" @click=${() => this.surPage("modeles")}>
+      <span class="titre-nav">${t.ligne}</span>
+      <span class="mention">${t.ligneNombre(n)}</span>
+      <span aria-hidden="true" class="chevron">›</span>
+    </button>`;
+  }
+
   override render() {
     const t = textes.parametres;
+    if (this.page === "modeles" && this.ctx.etat.modeles) {
+      return html`<div class="parametres">
+        <kf-param-modeles
+          .ctx=${this.ctx}
+          .etats=${this.etats}
+          .appel=${this.appel}
+          .ouvrirInitial=${this.modeleOuvert}
+          .surRetour=${() => this.surPage("")}
+        ></kf-param-modeles>
+      </div>`;
+    }
     return html`<div class="parametres">
       <div class="tete-parametres">
         <button type="button" class="bouton petit retour" @click=${() => this.surRetour()}>${t.retour}</button>
@@ -164,6 +199,7 @@ export class KfParametres extends ElementLeger {
           .ouvrirCarte=${this.ouvrirCarte}
           .lireApercu=${this.lireApercu}
         ></kf-param-recurrences>
+        ${this._ligneModeles()}
         <kf-param-archives .ctx=${this.ctx} .appel=${this.appel}></kf-param-archives>
       </div>
     </div>`;

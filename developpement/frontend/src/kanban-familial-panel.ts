@@ -20,8 +20,25 @@
 import type { PropertyValues } from "lit";
 import { html, nothing } from "lit";
 import type { Connexion } from "./api/connexion.ts";
-import type { Changement, Destinataire, ResultatTest, Statut, UtilisateurHA } from "./api/types.ts";
-import type { Contexte } from "./composants/contexte.ts";
+import type {
+  Changement,
+  Destinataire,
+  Modele,
+  ResultatAnnulation,
+  ResultatApplication,
+  ResultatTest,
+  Statut,
+  Ticket,
+  UtilisateurHA,
+} from "./api/types.ts";
+import { traduireErreur } from "./api/erreurs.ts";
+import type { ActionPanneau, Contexte } from "./composants/contexte.ts";
+import type { Remplacements } from "./composants/kf-menu-modeles.ts";
+import "./composants/kf-menu-modeles.ts";
+import "./composants/kf-fiche-modele.ts";
+import type { BrouillonModele } from "./etat/modeles.ts";
+import { brouillonDepuisTicket, modelesActifs } from "./etat/modeles.ts";
+import { appliquerTicket, marquerCrees } from "./etat/tableau.ts";
 import type { ChoixVue } from "./composants/kf-entete.ts";
 import type { ApiFiche, DemandeFiche } from "./composants/kf-fiche.ts";
 import "./composants/kf-entete.ts";
@@ -101,6 +118,9 @@ export class KanbanFamilialPanel extends KanbanSocle {
     _destinataires: { state: true },
     _erreurDestinataires: { state: true },
     _choixModeEnfants: { state: true },
+    _menuModeles: { state: true },
+    _pageParametres: { state: true },
+    _brouillonModele: { state: true },
   };
 
   declare narrow: boolean;
@@ -121,6 +141,17 @@ export class KanbanFamilialPanel extends KanbanSocle {
   declare _erreurDestinataires: boolean;
   /** P3-b : mode enfants mémorisé pour cet écran (localStorage). */
   declare _choixModeEnfants: ChoixModeEnfants;
+  /** P3-e : feuille « Ajouter depuis un modèle » ouverte. */
+  declare _menuModeles: boolean;
+  /** P3-e : sous-page des Paramètres ("" : la page principale). */
+  declare _pageParametres: "" | "modeles";
+  /** P3-e : « Enregistrer comme modèle » : fiche du modèle en dialogue. */
+  declare _brouillonModele: BrouillonModele | null;
+  /** P3-e : une application est en cours (un seul appel à la fois, CL1). */
+  private _applicationEnCours = false;
+  /** Page de démonstration : « Choisir… » ouvert pour ce modèle ; modèle ouvert dans les Paramètres. */
+  choisirModele: string | null = null;
+  modeleParametres: string | null = null;
   /** P2-b : chemin /ticket/<id> déjà traité (une seule fois). */
   private _cheminTraite: string | null = null;
   /** Page de démonstration : recherche d'icônes ouverte, section ouverte. */
@@ -146,6 +177,9 @@ export class KanbanFamilialPanel extends KanbanSocle {
     this._destinataires = null;
     this._erreurDestinataires = false;
     this._choixModeEnfants = lireModeEnfants(stockageLocal());
+    this._menuModeles = false;
+    this._pageParametres = "";
+    this._brouillonModele = null;
   }
 
   // ------------------------------------------------------------------
@@ -173,6 +207,113 @@ export class KanbanFamilialPanel extends KanbanSocle {
 
   protected override avantEcranEnfant(): void {
     this._fiche = null;
+  }
+
+  // ------------------------------------------------------------------
+  // P3-e : modèles de tâches
+
+  /** Bouton « Modèles » : parent, hors Paramètres et mode enfants, serveur qui envoie les modèles. */
+  private _boutonModeles(etat: EtatTableau): boolean {
+    return (
+      this._acteur(etat).profil === "parent" &&
+      etat.modeles !== null &&
+      this._ecran !== "parametres" &&
+      !this._ecranEnfant &&
+      !this._modeEnfantsActif(etat)
+    );
+  }
+
+  protected override _contexte(etat: EtatTableau): Contexte {
+    return { ...super._contexte(etat), modeles: this._boutonModeles(etat), menuModeles: this._menuModeles };
+  }
+
+  protected override _agir(action: ActionPanneau): void {
+    if (action.type === "modeles") {
+      this._basculerMenuModeles();
+      return;
+    }
+    super._agir(action);
+  }
+
+  private _basculerMenuModeles(): void {
+    if (this._menuModeles) {
+      this._fermerMenuModeles();
+      return;
+    }
+    // Ouvrir la feuille ferme le message (maquette).
+    for (const n of this._notifications) if (n.info) this._fermerNotification(n.id);
+    this._menuModeles = true;
+  }
+
+  /** Ferme la feuille ; le focus revient au bouton « Modèles ». */
+  private _fermerMenuModeles(): void {
+    if (!this._menuModeles) return;
+    this._menuModeles = false;
+    void this.updateComplete.then(() => this.renderRoot.querySelector<HTMLElement>("[data-modeles]")?.focus());
+  }
+
+  /** « Gérer » ou « Créer un modèle » : Paramètres › Modèles de tâches. */
+  private _gererModeles(): void {
+    this._menuModeles = false;
+    this._ouvrirParametres("modeles");
+  }
+
+  /**
+   * Un toucher (ou « Créer pour … ») : modele/appliquer, un seul à la fois.
+   * Le message du serveur s'affiche, avec « Annuler » si un ticket a été créé ;
+   * les cartes créées sont mises en valeur.
+   */
+  async appliquerModele(modeleId: string, champs: Remplacements = {}): Promise<void> {
+    if (this._applicationEnCours) return;
+    this._applicationEnCours = true;
+    this._fermerMenuModeles();
+    try {
+      const r = await this._exigerClient().appel<ResultatApplication>("modele/appliquer", {
+        modele_id: modeleId,
+        ...champs,
+      });
+      if (this._etat) {
+        let etat = this._etat;
+        for (const t of r.tickets) etat = appliquerTicket(etat, t);
+        this._majEtat(marquerCrees(etat, r.ticket_ids));
+      }
+      const tickets = r.tickets;
+      this.informer(
+        r.message,
+        tickets.length
+          ? { libelle: textes.modeles.annuler, faire: () => void this._annulerApplication(tickets) }
+          : undefined,
+      );
+    } catch (erreur) {
+      this.notifier(traduireErreur(erreur, false));
+    } finally {
+      this._applicationEnCours = false;
+    }
+  }
+
+  /** « Annuler » : modele/annuler avec les tickets reçus, puis son message. */
+  private async _annulerApplication(tickets: readonly Ticket[]): Promise<void> {
+    try {
+      const r = await this._exigerClient().appel<ResultatAnnulation>("modele/annuler", {
+        tickets: tickets.map((t) => ({ ticket_id: t.id, version: t.version })),
+      });
+      if (this._etat) this._majEtat(marquerCrees(this._etat, []));
+      this.informer(r.message);
+    } catch (erreur) {
+      this.notifier(traduireErreur(erreur, false));
+    }
+  }
+
+  /** « Enregistrer comme modèle » : la fiche du modèle, préremplie, par-dessus la fiche. */
+  private _enregistrerCommeModele(ticket: Ticket): void {
+    const etat = this._etat;
+    if (!etat) return;
+    this._brouillonModele = brouillonDepuisTicket(ticket, dateLocaleISO(this._maintenant), etat);
+  }
+
+  private _modeleEnregistre(modele: Modele): void {
+    this._brouillonModele = null;
+    this.informer(textes.modeles.enregistre(modele.nom));
   }
 
   // ------------------------------------------------------------------
@@ -240,6 +381,11 @@ export class KanbanFamilialPanel extends KanbanSocle {
     // Droits changés pendant la fiche (rôle, liaison, écran) : elle se ferme
     // sans rien envoyer, comme les Paramètres. Sinon « Enregistrer » d'une
     // fiche d'édition passée en formulaire simplifié créerait un doublon.
+    // P3-e : le bouton disparaît (rôle changé, modèles retirés) : la feuille et le dialogue se ferment.
+    if ((this._menuModeles || this._brouillonModele) && !this._boutonModeles(etat) && this._ecran !== "parametres") {
+      this._menuModeles = false;
+      this._brouillonModele = null;
+    }
     if (this._fiche && !this._fichePermise(this._fiche, etat)) {
       this._fiche = null;
       this.notifier({ titre: textes.erreurs.refusee, texte: textes.fiche.droitsChanges });
@@ -257,6 +403,8 @@ export class KanbanFamilialPanel extends KanbanSocle {
   protected override _retourSelecteur(): void {
     super._retourSelecteur();
     this._menuVues = false;
+    this._menuModeles = false;
+    this._brouillonModele = null;
     // La fiche se ferme sans rien envoyer (CL6 de P1-c, CL13 de P1-d).
     this._fiche = null;
   }
@@ -372,8 +520,10 @@ export class KanbanFamilialPanel extends KanbanSocle {
   // ------------------------------------------------------------------
   // Paramètres
 
-  private _ouvrirParametres(): void {
+  private _ouvrirParametres(page: "" | "modeles" = ""): void {
     this._ecran = "parametres";
+    this._pageParametres = page;
+    this._menuModeles = false;
     this._fiche = null;
     this._apercu = null;
     this._ecranEnfant = null;
@@ -575,8 +725,33 @@ export class KanbanFamilialPanel extends KanbanSocle {
           .aujourdhui=${dateLocaleISO(this._maintenant)}
           .ouvrirIcones=${this.ouvrirIcones}
           .api=${this._apiFiche()}
+          .surEnregistrerModele=${fiche.mode === "edition" && this._acteur(ctx.etat).profil === "parent" && ctx.etat.modeles
+            ? (t: Ticket) => this._enregistrerCommeModele(t)
+            : null}
           .surFermer=${() => this._fermerFiche(fiche)}
         ></kf-fiche>`
+      : nothing}
+    ${this._brouillonModele
+      ? html`<kf-fiche-modele
+          .ctx=${ctx}
+          .modele=${null}
+          .initial=${this._brouillonModele}
+          .etats=${this._hass?.states ?? null}
+          .dialogue=${true}
+          .appel=${(nom: string, champs?: Record<string, unknown>) => this._exigerClient().appel(nom, champs)}
+          .surEnregistre=${(m: Modele) => this._modeleEnregistre(m)}
+          .surFermer=${() => (this._brouillonModele = null)}
+        ></kf-fiche-modele>`
+      : nothing}
+    ${this._menuModeles && ctx.modeles
+      ? html`<kf-menu-modeles
+          .ctx=${ctx}
+          .modeles=${modelesActifs(ctx.etat)}
+          .choisirInitial=${this.choisirModele}
+          .surAppliquer=${(id: string, champs: Remplacements) => void this.appliquerModele(id, champs)}
+          .surGerer=${() => this._gererModeles()}
+          .surFermer=${() => this._fermerMenuModeles()}
+        ></kf-menu-modeles>`
       : nothing}
     ${this._dialoguesCommuns(ctx)}
     ${this._menuVues
@@ -647,6 +822,9 @@ export class KanbanFamilialPanel extends KanbanSocle {
         .creation=${selecteur || parametres ? "" : this._creation(etat, acteur, enfants)}
         .parametres=${peutAdministrer(etat.moi) && !parametres}
         .surCreer=${() => this._creer(etat, acteur, enfants)}
+        .modeles=${ctx.modeles ?? false}
+        .menuModeles=${this._menuModeles}
+        .surModeles=${() => this._basculerMenuModeles()}
         .surParametres=${() => this._ouvrirParametres()}
         .aValider=${acteur.profil === "parent" && !parametres ? ideesAValider(etat.tickets.values()).length : 0}
         .surAValider=${() => this._ouvrirEcranEnfant({ type: "a-valider" })}
@@ -670,6 +848,9 @@ export class KanbanFamilialPanel extends KanbanSocle {
               .ouvrirCarte=${(id: string) => this._ouvrirCarteDepuisParametres(id)}
               .lireApercu=${(champs: Record<string, unknown>) => this._exigerClient().apercuRecurrence(champs)}
               .ouvrir=${this.ouvrirParametres}
+              .page=${this._pageParametres}
+              .modeleOuvert=${this.modeleParametres}
+              .surPage=${(page: "" | "modeles") => (this._pageParametres = page)}
               .surRetour=${() => (this._ecran = "tableau")}
             ></kf-parametres>`
           : selecteur

@@ -1,7 +1,8 @@
 // CA9 et CA28 : disposition téléphone.
 import { afterEach, describe, expect, it } from "vitest";
 import { vueGlobale } from "../src/etat/vues.ts";
-import { ENFANT_1, ENFANT_2, instantane, MOI_ENFANT, MOI_PARENT, PARENT_A, ticket } from "./outils/donnees.ts";
+import { ENFANT_1, ENFANT_2, instantane, MOI_ENFANT, MOI_PARENT, PARENT_A, quatreModeles, ticket } from "./outils/donnees.ts";
+import { stylesModeles } from "../src/theme-modeles.ts";
 import { fixerRect, pointeur } from "./outils/glisser.ts";
 import { bouton, carte, monterPanneau, nettoyer, stabiliser, texte, tous } from "./outils/monter.ts";
 
@@ -183,5 +184,55 @@ describe("téléphone (P1-d)", () => {
     const dialogue = racine.querySelector("kf-fiche dialog") as HTMLElement;
     expect(dialogue.classList.contains("plein-ecran")).toBe(true);
     expect(dialogue.classList.contains("simplifiee")).toBe(true);
+  });
+});
+
+describe("modèles de tâches au téléphone (P3-e, CA25, 390 × 844)", () => {
+  it("parent : paire de boutons du bas ; enfant : le « + » seul", async () => {
+    const parent = await monterPanneau({ narrow: true, instantane: instantane({ modeles: quatreModeles() }) });
+    const bas = parent.racine.querySelector(".boutons-bas") as HTMLElement;
+    expect(tous(bas, "button").map((b) => b.className.split(" ")[0])).toEqual(["bouton-modeles", "bouton-nouveau"]);
+    expect(parent.racine.querySelector(".bouton-flottant")).toBeNull();
+    // « Nouveau ticket » ouvre la création comme le « + ».
+    (bas.querySelector(".bouton-nouveau") as HTMLButtonElement).click();
+    await stabiliser(parent.panneau);
+    expect(parent.racine.querySelector("kf-fiche")).not.toBeNull();
+    nettoyer();
+    const enfant = await monterPanneau({
+      narrow: true,
+      instantane: instantane({ moi: MOI_ENFANT, modeles: [] }),
+    });
+    expect(enfant.racine.querySelector(".boutons-bas")).toBeNull();
+    expect(enfant.racine.querySelector(".bouton-flottant")).not.toBeNull();
+  });
+
+  it("la feuille vient du bas, sous la poignée ; tient dans la hauteur, sans défilement horizontal", async () => {
+    const { panneau, racine } = await monterPanneau({ narrow: true, instantane: instantane({ modeles: quatreModeles() }) });
+    (racine.querySelector("[data-modeles]") as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    const feuille = racine.querySelector("kf-menu-modeles section[role=dialog]") as HTMLElement;
+    expect(feuille.classList.contains("feuille-bas")).toBe(true);
+    expect(feuille.querySelector(".poignee-feuille")).not.toBeNull();
+    const css = stylesModeles.cssText;
+    expect(css).toMatch(/\.feuille-bas \{[^}]*left: 0;[^}]*right: 0;[^}]*bottom: 0;/);
+    expect(css).toContain("max-height: calc(100dvh - 48px)");
+    expect(css).toContain("overflow-wrap: anywhere");
+  });
+
+  it("cibles tactiles : boutons du bas 52 px, lignes 56 px, puces et segments 44 px", () => {
+    const css = stylesModeles.cssText;
+    expect(css).toContain("--kf-modele-bouton-bas: 52px");
+    expect(css).toContain("--kf-modele-ligne: 56px");
+    expect(css).toMatch(/\.boutons-bas button \{[^}]*min-height: var\(--kf-modele-bouton-bas\)/);
+    expect((css.match(/min-height: 44px/g) ?? []).length).toBeGreaterThanOrEqual(5);
+  });
+
+  it("Paramètres › Modèles sur une colonne sous 600 px", async () => {
+    const css = stylesModeles.cssText;
+    expect(css).toMatch(/@media \(max-width: 600px\) \{\s*\.grille-modele \{\s*grid-template-columns: 1fr;/);
+    const { panneau, racine } = await monterPanneau({ narrow: true, instantane: instantane({ modeles: quatreModeles() }) });
+    panneau["_ouvrirParametres"]("modeles");
+    await stabiliser(panneau);
+    expect(racine.querySelector("kf-param-modeles .liste-param-modeles")).not.toBeNull();
   });
 });

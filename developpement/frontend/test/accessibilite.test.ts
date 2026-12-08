@@ -1,7 +1,7 @@
 // CA30 : clavier, aria-label des boutons d'icône, régions aria-live, texte doublant la couleur.
 import { afterEach, describe, expect, it } from "vitest";
 import { vueGlobale } from "../src/etat/vues.ts";
-import { ENFANT_1, instantane, MOI_ECRAN, MOI_ENFANT, MOI_PARENT, PARENT_A, regle, ticket } from "./outils/donnees.ts";
+import { ENFANT_1, instantane, MOI_ECRAN, MOI_ENFANT, MOI_PARENT, PARENT_A, quatreModeles, regle, ticket } from "./outils/donnees.ts";
 import { carte, monterPanneau, nettoyer, stabiliser, texte, tous } from "./outils/monter.ts";
 import { monterEnfants } from "./outils/enfants.ts";
 import { monterCarte } from "./outils/monter-carte.ts";
@@ -264,5 +264,48 @@ describe("accessibilité de la carte murale (P3-c, CA20)", () => {
     const css = (KfEditeurCarte.styles as CSSResult).cssText;
     const sansRepli = css.replace(/var\(--[\w-]+,\s*#[0-9a-fA-F]{3,8}\)/g, "");
     expect(sansRepli).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+  });
+});
+
+describe("accessibilité des modèles de tâches (P3-e, CA25)", () => {
+  it("feuille nommée ; « Choisir… » nommé ; puces aria-pressed ; échéance en radiogroup", async () => {
+    const { panneau, racine } = await monterPanneau({ instantane: instantane({ modeles: quatreModeles() }) });
+    const bouton = racine.querySelector("[data-modeles]") as HTMLButtonElement;
+    expect(bouton.getAttribute("aria-haspopup")).toBe("dialog");
+    bouton.click();
+    await stabiliser(panneau);
+    const feuille = racine.querySelector("kf-menu-modeles section[role=dialog]") as HTMLElement;
+    const titre = racine.querySelector(`#${feuille.getAttribute("aria-labelledby")}`);
+    expect(texte(titre)).toBe("Ajouter depuis un modèle");
+    const choisir = feuille.querySelector('[data-choisir="linge"]') as HTMLButtonElement;
+    expect(choisir.getAttribute("aria-label")).toBe("Choisir qui et quand pour Ranger son linge");
+    choisir.click();
+    await stabiliser(panneau);
+    expect(tous(feuille, ".puce-membre").every((b) => ["true", "false"].includes(b.getAttribute("aria-pressed") ?? ""))).toBe(true);
+    const radios = tous(feuille, "[role=radio][data-echeance]");
+    expect(radios[0]?.closest("[role=radiogroup]")?.getAttribute("aria-labelledby")).toBeTruthy();
+    expect(radios.filter((r) => r.getAttribute("aria-checked") === "true")).toHaveLength(1);
+  });
+
+  it("fiche du modèle : libellés, radiogroups « Pour qui » et « Nature », poignées et boutons nommés", async () => {
+    const { panneau, racine } = await monterPanneau({ instantane: instantane({ modeles: quatreModeles() }) });
+    panneau.modeleParametres = "linge";
+    panneau["_ouvrirParametres"]("modeles");
+    await stabiliser(panneau);
+    const page = racine.querySelector("kf-param-modeles") as HTMLElement;
+    for (const p of tous<HTMLButtonElement>(page, ".poignee-modele")) expect(p.getAttribute("aria-label")).toMatch(/^Déplacer /);
+    const f = page.querySelector("kf-fiche-modele") as HTMLElement;
+    for (const id of ["kf-modele-titre", "kf-modele-echeance", "kf-modele-heure", "kf-modele-projet", "kf-modele-priorite", "kf-modele-description"]) {
+      expect(f.querySelector(`label[for="${id}"]`), id).not.toBeNull();
+    }
+    for (const groupe of ["kf-modele-pour", "kf-modele-nature"]) {
+      const g = f.querySelector(`[aria-labelledby="${groupe}"]`) as HTMLElement;
+      expect(g.getAttribute("role"), groupe).toBe("radiogroup");
+      expect(tous(g, "[role=radio]").filter((b) => b.getAttribute("aria-checked") === "true")).toHaveLength(1);
+    }
+    expect(f.querySelector("[aria-labelledby=kf-modele-membres]")?.getAttribute("role")).toBe("group");
+    expect(f.querySelector(".encadre-clair")?.getAttribute("role")).toBe("note");
+    const sansTexte = tous<HTMLButtonElement>(page, "button").filter((b) => !texte(b));
+    for (const b of sansTexte) expect(b.getAttribute("aria-label"), b.className).toBeTruthy();
   });
 });

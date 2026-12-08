@@ -56,6 +56,8 @@ export interface Ticket {
   ordre: number;
   recurrence_id: string | null;
   occurrence: number | null;
+  /** P3-e : modèle dont le ticket est né (absent ou null : aucun). */
+  modele_id?: string | null;
   cree_par: string | null;
   cree_le: string;
   maj_le: string;
@@ -286,6 +288,52 @@ export interface ResultatRecurrence {
   ticket: Ticket | null;
 }
 
+// ---------------------------------------------------------------------------
+// P3-e : modèles de tâches
+
+export type PourModele = "chacun" | "ensemble" | "groupe";
+export type TypeEcheanceModele = "aucune" | "aujourd_hui" | "demain" | "dans_n_jours";
+
+export interface EcheanceModele {
+  type: TypeEcheanceModele;
+  /** 1 à 365 pour « dans_n_jours », null sinon. */
+  jours: number | null;
+}
+
+/** Contenu d'un modèle : la forme de ModeleRecurrence (titre, projet…). */
+export type ContenuModele = ModeleRecurrence;
+
+export interface Modele {
+  id: string;
+  nom: string;
+  contenu: ContenuModele;
+  pour: PourModele;
+  membres: string[];
+  echeance: EcheanceModele;
+  ordre: number;
+  archive: boolean;
+  version: number;
+  cree_par: string | null;
+  cree_le: string;
+  maj_le: string;
+}
+
+/** Réponse de modele/appliquer. */
+export interface ResultatApplication {
+  tickets: Ticket[];
+  ticket_ids: string[];
+  membres_sautes: string[];
+  tickets_existants: string[];
+  message: string;
+}
+
+/** Réponse de modele/annuler. */
+export interface ResultatAnnulation {
+  archives: string[];
+  gardes: string[];
+  message: string;
+}
+
 export interface Instantane {
   protocole: number;
   moi: Moi;
@@ -301,6 +349,8 @@ export interface Instantane {
    * (tous les enfants pour un parent et la tablette, le sien pour un enfant).
    */
   etoiles?: Record<string, CompteEtoiles>;
+  /** P3-e : modèles de tâches (liste complète pour un parent, [] sinon). */
+  modeles?: Modele[];
 }
 
 /**
@@ -316,7 +366,8 @@ export type Collection =
   | "reglages"
   | "ecrans"
   | "recurrence"
-  | "etoiles";
+  | "etoiles"
+  | "modele";
 export type ActionChangement =
   | "cree"
   | "modifie"

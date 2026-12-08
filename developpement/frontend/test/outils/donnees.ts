@@ -6,6 +6,7 @@ import type {
   Groupe,
   Instantane,
   Membre,
+  Modele,
   Moi,
   Projet,
   Recurrence,
@@ -203,6 +204,8 @@ export function instantane(
     groupes?: Groupe[];
     projets?: Projet[];
     protocole?: number;
+    /** P3-e : modèles de tâches (absent : serveur sans modèles). */
+    modeles?: Modele[];
   } = {},
 ): Instantane {
   const liste = options.membres ?? membres();
@@ -215,5 +218,68 @@ export function instantane(
     projets: options.projets ?? projets(),
     tickets: options.tickets ?? [],
     recurrences: options.recurrences ?? [],
+    ...(options.modeles ? { modeles: options.modeles } : {}),
   };
+}
+
+/**
+ * P3-e : modèle « Ranger son linge » (chacun : Enfant 1 et Enfant 2,
+ * aujourd'hui à 19:00, Maison, obligation).
+ */
+export function modele(champs: Partial<Modele> = {}): Modele {
+  return {
+    id: "linge",
+    nom: "Ranger son linge",
+    contenu: {
+      titre: "Ranger son linge",
+      projet: "maison",
+      description: "",
+      priorite: "normale",
+      etiquettes: [],
+      groupe: null,
+      heure: "19:00",
+      picto: "🧺",
+      nature: "obligatoire",
+    },
+    pour: "chacun",
+    membres: [ENFANT_1, ENFANT_2],
+    echeance: { type: "aujourd_hui", jours: null },
+    ordre: 1,
+    archive: false,
+    version: 1,
+    cree_par: PARENT_A,
+    cree_le: "2026-12-01T10:00:00+00:00",
+    maj_le: "2026-12-01T10:00:00+00:00",
+    ...champs,
+  };
+}
+
+/** P3-e : les quatre modèles du jeu de test, dans leur ordre. */
+export function quatreModeles(): Modele[] {
+  const base = modele();
+  return [
+    base,
+    modele({
+      id: "table",
+      nom: "Mettre la table",
+      contenu: { ...base.contenu, titre: "Mettre la table", projet: "quotidien", groupe: "enfants", heure: null, picto: "🍽️", nature: "coup_de_main" },
+      pour: "groupe",
+      membres: [],
+      ordre: 2,
+    }),
+    modele({
+      id: "cartable",
+      nom: "Préparer le cartable",
+      contenu: { ...base.contenu, titre: "Préparer le cartable", projet: "ecole", heure: null, picto: "🎒", nature: null },
+      echeance: { type: "demain", jours: null },
+      ordre: 3,
+    }),
+    modele({
+      id: "courses",
+      nom: "Ranger les courses",
+      contenu: { ...base.contenu, titre: "Ranger les courses", heure: null, picto: "🛒", nature: "coup_de_main" },
+      pour: "ensemble",
+      ordre: 4,
+    }),
+  ];
 }
