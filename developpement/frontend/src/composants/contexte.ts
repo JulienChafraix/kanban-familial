@@ -32,6 +32,8 @@ export type ActionPanneau =
   /** « + » d'une colonne, de l'en-tête ou flottant (P1-d) : ouvre la fiche. */
   | { type: "creer"; statut: Statut }
   | { type: "vue"; vue: Vue }
+  /** P3-e : bouton « Modèles » (téléphone) : ouvre la feuille. */
+  | { type: "modeles" }
   | { type: "onglet-mobile"; statut: Statut };
 
 export interface EtatGlisse {
@@ -58,5 +60,12 @@ export interface Contexte {
    * carte murale renvoie au panneau pour créer. Absent : comportement du panneau.
    */
   sansCreation?: boolean;
+  /**
+   * P3-e : bouton « Modèles » (parent, panneau, hors Paramètres, serveur
+   * qui envoie les modèles). Absent : pas de bouton (carte murale, Q3).
+   */
+  modeles?: boolean;
+  /** P3-e : la feuille des modèles est ouverte (aria-expanded du bouton). */
+  menuModeles?: boolean;
   action(action: ActionPanneau): void;
 }

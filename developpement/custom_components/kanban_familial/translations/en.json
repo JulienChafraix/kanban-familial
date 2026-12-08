@@ -28,6 +28,15 @@
     }
   },
   "entity": {
+    "button": {
+      "modele": {
+        "state_attributes": {
+          "modele_id": {
+            "name": "Template ID"
+          }
+        }
+      }
+    },
     "calendar": {
       "echeances": {
         "name": "Due dates"
@@ -163,6 +172,14 @@
         "obligatoire": "Mandatory",
         "coup_de_main": "Helping hand"
       }
+    },
+    "echeance_modele": {
+      "options": {
+        "aucune": "None",
+        "aujourd_hui": "Today",
+        "demain": "Tomorrow",
+        "dans_n_jours": "In N days"
+      }
     }
   },
   "services": {
@@ -271,6 +288,28 @@
         "projet": {
           "name": "Project",
           "description": "Project ID or name; all projects if empty."
+        }
+      }
+    },
+    "appliquer_modele": {
+      "name": "Apply a task template",
+      "description": "Creates the tickets of a task template, like the panel's \"Templates\" button: one for each chosen member, one for all of them together, or one for a group. A member who already has an open ticket from this template is skipped. Parents only; without a user (automation), the ticket is marked \"created by an automation\". Returns the created tickets, the skipped members and a plain message when asked.",
+      "fields": {
+        "modele": {
+          "name": "Template",
+          "description": "The template's button (button.kanban_modele_…), its ID or its name."
+        },
+        "membres": {
+          "name": "Members",
+          "description": "IDs or first names: replace the template's members for this time (not for a group template)."
+        },
+        "echeance": {
+          "name": "Due date",
+          "description": "Replaces the template's due date for this time; the time of day stays the template's."
+        },
+        "jours": {
+          "name": "Number of days",
+          "description": "From 1 to 365, only (and required) with \"In N days\"."
         }
       }
     }

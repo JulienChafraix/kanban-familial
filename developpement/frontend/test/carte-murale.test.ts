@@ -15,6 +15,7 @@ import {
   MOI_LECTEUR,
   MOI_PARENT,
   PARENT_A,
+  quatreModeles,
   ticket,
 } from "./outils/donnees.ts";
 import { carte as carteTicket, nettoyer, stabiliser, texte, tous } from "./outils/monter.ts";
@@ -422,5 +423,21 @@ describe("aperçu de l'éditeur (CA14, 3.8)", () => {
   it("même instantané : l'état de la tablette, à part", async () => {
     const { racine } = await monterCarte({ instantane: instantane({ moi: MOI_ECRAN }), preview: true });
     expect(racine.querySelector(".qui-es-tu")).not.toBeNull();
+  });
+});
+
+describe("modèles de tâches (P3-e, Q3)", () => {
+  it("aucun bouton « Modèles » sur la carte, même pour un parent, large ou étroite", async () => {
+    for (const etroit of [false, true]) {
+      const { racine } = await monterCarte({
+        instantane: instantane({ moi: MOI_PARENT, tickets: tickets(), modeles: quatreModeles() }),
+        config: { vue: "globale" },
+        etroit,
+      });
+      expect(racine.querySelector("[data-modeles]")).toBeNull();
+      expect(racine.querySelector(".boutons-bas")).toBeNull();
+      expect(racine.querySelector("kf-menu-modeles")).toBeNull();
+      nettoyer();
+    }
   });
 });

@@ -121,6 +121,30 @@ COMMANDES: dict[str, tuple[Champs, tuple[str, ...]]] = {
         ("membre_id", "montant"),
     ),
     "etoiles/journal": (lambda k: {}, ()),
+    # P3-e : modèles de tâches.
+    "modele/creer": (
+        lambda k: {
+            "contenu": {"titre": "Ranger son linge", "projet": "maison"},
+            "pour": "chacun",
+            "membres": ["enfant_1"],
+        },
+        ("contenu", "pour"),
+    ),
+    "modele/modifier": (
+        lambda k: {**k.modele_cible("linge"), "nom": "Linge"},
+        ("modele_id", "version"),
+    ),
+    "modele/archiver": (lambda k: k.modele_cible("linge"), ("modele_id", "version")),
+    "modele/supprimer": (lambda k: k.modele_cible("linge"), ("modele_id", "version")),
+    "modele/ordonner": (
+        lambda k: {"modele_ids": [k.modeles["linge"]]},
+        ("modele_ids",),
+    ),
+    "modele/appliquer": (lambda k: {"modele_id": k.modeles["linge"]}, ("modele_id",)),
+    "modele/annuler": (
+        lambda k: {"tickets": [k.cible("linge")]},
+        ("tickets",),
+    ),
 }
 
 # P3-b : commandes qu'un parent n'a pas le droit d'envoyer (message valide
@@ -134,6 +158,7 @@ AU_MOINS_UN = {
     "projet/modifier": lambda k: {"projet_id": "maison"},
     "reglages/modifier": lambda k: {},
     "recurrence/modifier": lambda k: k.regle_cible("poubelles"),
+    "modele/modifier": lambda k: k.modele_cible("linge"),
 }
 
 
@@ -160,18 +185,28 @@ async def kanban_libre(kanban: Kanban) -> Kanban:
     kanban.regles["poubelles"] = regle.id
     # P3-b : assez d'étoiles à Enfant 2 pour une envie.
     await manager.async_corriger_etoiles("enfant_2", 5, par="parent_a")
+    # P3-e : un modèle et le ticket né de lui.
+    modele = await manager.async_creer_modele(
+        {"titre": "Ranger son linge", "projet": "maison"},
+        "chacun",
+        membres=["enfant_1"],
+    )
+    resultat = await manager.async_appliquer_modele(modele.id)
+    kanban.modeles["linge"] = modele.id
+    kanban.tickets["linge"] = resultat.tickets[0].id
     return kanban
 
 
-def test_36_commandes_enregistrees(hass: HomeAssistant) -> None:
-    """CA12 : 36 commandes sous le préfixe kanban_familial/ (P1-d : utilisateurs
+def test_43_commandes_enregistrees(hass: HomeAssistant) -> None:
+    """CA12 : 43 commandes sous le préfixe kanban_familial/ (P1-d : utilisateurs
     et ecrans/modifier ; P2-a, CA24 : membre/archiver et groupe/archiver ;
     P2-b, CA23 : notifications/destinataires et notifications/tester ; P3-a,
     CA17 : les cinq commandes recurrence/* ; P3-b, CA16 : envie/proposer,
-    etoiles/corriger et etoiles/journal)."""
+    etoiles/corriger et etoiles/journal ; P3-e, CA18 : les sept commandes
+    modele/*)."""
     noms = {g._ws_command for g in websocket._COMMANDES}
     assert noms == {f"kanban_familial/{c}" for c in COMMANDES}
-    assert len(noms) == 36
+    assert len(noms) == 43
 
 
 async def test_commandes_dans_hass(hass: HomeAssistant, kanban: Kanban) -> None:
@@ -429,6 +464,8 @@ async def test_tableau(kanban: Kanban) -> None:
         "recurrences",
         # P3-b : comptes d'étoiles (filtrés par profil).
         "etoiles",
+        # P3-e : modèles de tâches (parents seulement).
+        "modeles",
     }
     assert tableau["protocole"] == 1
     assert tableau["reglages"]["enfants_creent_directement"] is False

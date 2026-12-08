@@ -228,6 +228,17 @@ async def _preparer(manager: KanbanManager) -> dict[str, str]:
     # P3-b : un enfant qui a assez d'étoiles pour une envie.
     enfant = await manager.async_creer_membre("Enfant 4", "enfant", "#556677")
     await manager.async_corriger_etoiles(enfant.id, 5, par=parent.id)
+    # P3-e : deux modèles de tâches, et un ticket né du premier.
+    modele = await manager.async_creer_modele(
+        {"titre": "Ranger son linge", "projet": "maison"},
+        "chacun",
+        membres=[enfant.id],
+    )
+    autre_modele = await manager.async_creer_modele(
+        {"titre": "Mettre la table", "projet": "maison", "groupe": "enfants"},
+        "groupe",
+    )
+    resultat = await manager.async_appliquer_modele(modele.id)
     return {
         "enfant": enfant.id,
         "membre": parent.id,
@@ -240,6 +251,9 @@ async def _preparer(manager: KanbanManager) -> dict[str, str]:
         "ticket_groupe": ticket_groupe.id,
         "ticket_pris": ticket_pris.id,
         "ticket_attente": ticket_attente.id,
+        "modele": modele.id,
+        "autre_modele": autre_modele.id,
+        "ticket_modele": resultat.tickets[0].id,
     }
 
 
@@ -331,6 +345,31 @@ ECRITURES: dict[str, Any] = {
     # P3-d : naissance des cartes attendues et annonce de 8 h (travail planifié).
     "async_faire_naitre_cartes": _faire_naitre,
     "async_annoncer_cartes": _annoncer,
+    # P3-e : modèles de tâches.
+    "async_creer_modele": lambda m, o: m.async_creer_modele(
+        {"titre": "Sortir les poubelles", "projet": "maison"},
+        "chacun",
+        membres=[o["membre"]],
+        origine=ORIGINE,
+    ),
+    "async_modifier_modele": lambda m, o: m.async_modifier_modele(
+        o["modele"], nom="Linge", origine=ORIGINE
+    ),
+    "async_archiver_modele": lambda m, o: m.async_archiver_modele(
+        o["modele"], origine=ORIGINE
+    ),
+    "async_supprimer_modele": lambda m, o: m.async_supprimer_modele(
+        o["modele"], origine=ORIGINE
+    ),
+    "async_ordonner_modeles": lambda m, o: m.async_ordonner_modeles(
+        [o["autre_modele"], o["modele"]], origine=ORIGINE
+    ),
+    "async_appliquer_modele": lambda m, o: m.async_appliquer_modele(
+        o["autre_modele"], origine=ORIGINE
+    ),
+    "async_annuler_application": lambda m, o: m.async_annuler_application(
+        [(o["ticket_modele"], 1)], origine=ORIGINE
+    ),
 }
 
 

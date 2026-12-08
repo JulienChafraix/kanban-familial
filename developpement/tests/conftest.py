@@ -93,6 +93,8 @@ class Kanban:
     _fabrique: WebSocketGenerator
     # P3-a : règles de récurrence du jeu de test (nom -> id).
     regles: dict[str, str] = field(default_factory=dict)
+    # P3-e : modèles de tâches du jeu de test (nom -> id).
+    modeles: dict[str, str] = field(default_factory=dict)
 
     @property
     def manager(self) -> KanbanManager:
@@ -121,6 +123,11 @@ class Kanban:
             "recurrence_id": ident,
             "version": self.manager.recurrence(ident).version,
         }
+
+    def modele_cible(self, nom: str) -> dict[str, Any]:
+        """Champs modele_id et version d'un modèle du jeu de test (P3-e)."""
+        ident = self.modeles[nom]
+        return {"modele_id": ident, "version": self.manager.modele(ident).version}
 
 
 @pytest.fixture

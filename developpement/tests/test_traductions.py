@@ -153,6 +153,8 @@ def test_options_des_selecteurs(langue: str) -> None:
             "statut_creation",
             "priorite",
             "nature",
+            # P3-e : échéance d'un modèle de tâche.
+            "echeance_modele",
         }
     )
 

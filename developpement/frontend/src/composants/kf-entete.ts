@@ -13,6 +13,7 @@ import { textes } from "../textes.ts";
 import type { Contexte } from "./contexte.ts";
 import { ElementLeger } from "./element-leger.ts";
 import { iconeAmpoule, iconeVisage } from "./icones-enfants.ts";
+import { ICONE_ECLAIR } from "./icones-modeles.ts";
 import "./kf-avatar.ts";
 
 /**
@@ -78,6 +79,8 @@ export class KfEntete extends ElementLeger {
     titre: { attribute: false },
     lienPanneau: { type: Boolean },
     menuHA: { type: Boolean },
+    modeles: { type: Boolean },
+    menuModeles: { type: Boolean },
     _maintien: { state: true },
   };
 
@@ -114,6 +117,10 @@ export class KfEntete extends ElementLeger {
   declare lienPanneau: boolean;
   /** Bouton du menu de HA sur téléphone (le panneau ; pas la carte). */
   declare menuHA: boolean;
+  /** P3-e : bouton « Modèles » (parent, tablette et ordinateur), avant « Nouveau ticket ». */
+  declare modeles: boolean;
+  /** P3-e : feuille des modèles ouverte (aria-expanded). */
+  declare menuModeles: boolean;
   /** P3-b : appui maintenu en cours (anneau de progression). */
   declare _maintien: boolean;
   /** Minuterie de l'appui maintenu (injectable pour les tests). */
@@ -129,6 +136,8 @@ export class KfEntete extends ElementLeger {
   private _ignorerClic = false;
   private _minuterieClic: unknown = null;
   surCreer: () => void = () => undefined;
+  /** P3-e : ouvre ou ferme la feuille des modèles. */
+  surModeles: () => void = () => undefined;
   surParametres: () => void = () => undefined;
   /** P3-b : bascule le mode enfants (l'appelant mémorise le choix). */
   surModeEnfants: () => void = () => undefined;
@@ -156,6 +165,8 @@ export class KfEntete extends ElementLeger {
     this.enfant = null;
     this.ecran = false;
     this.creation = "";
+    this.modeles = false;
+    this.menuModeles = false;
     this.parametres = false;
     this.modeEnfants = false;
     this.interrupteur = null;
@@ -315,6 +326,17 @@ export class KfEntete extends ElementLeger {
           <span class="icone-a-valider" aria-hidden="true">${iconeAmpoule(18)}</span
           ><span class="libelle-court">${textes.enfants.aValider.bouton}</span
           ><span class="nombre-a-valider" aria-hidden="true">${this.aValider}</span>
+        </button>`
+      : nothing}${this.modeles && !this.etroit
+      ? html`<button
+          type="button"
+          class="bouton bouton-modeles-entete"
+          data-modeles
+          aria-expanded=${this.menuModeles ? "true" : "false"}
+          aria-haspopup="dialog"
+          @click=${() => this.surModeles()}
+        >
+          ${ICONE_ECLAIR}${textes.modeles.bouton}
         </button>`
       : nothing}${this.creation
       ? html`<button

@@ -1,4 +1,4 @@
-"""Références d'un projet, d'un membre ou d'un groupe (lot P2-b, 3.2).
+"""Références d'un projet, d'un membre, d'un groupe ou d'un modèle (P2-b, 3.2).
 
 Les actions ``kanban_familial.*`` acceptent un identifiant **ou** un nom,
 pour que les automatisations restent lisibles (``projet: quotidien``,
@@ -108,3 +108,21 @@ def resoudre_membres(
 ) -> list[str]:
     """Identifiants des membres, dans l'ordre, doublons retirés."""
     return list(dict.fromkeys(resoudre_membre(manager, r, champ) for r in refs))
+
+
+def resoudre_modele(manager: KanbanManager, ref: str, champ: str = "modele") -> str:
+    """Identifiant du modèle de tâche désigné par son identifiant ou son nom.
+
+    Lot P3-e. L'entité ``button.kanban_modele_*`` est résolue avant, par le
+    registre (``services.py``).
+    """
+    return _resoudre(
+        ref,
+        manager.modeles(),
+        ident=lambda m: m.id,
+        nom=lambda m: m.nom,
+        archive=lambda m: m.archive,
+        champ=champ,
+        genre="modèle",
+        pluriel="modèles",
+    )

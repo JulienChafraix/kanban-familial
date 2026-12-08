@@ -40,12 +40,14 @@ import uuid
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util, slugify
 
-from . import etoiles as calcul_etoiles, recurrence as moteur
+from . import etoiles as calcul_etoiles, modeles as calcul_modeles, recurrence as moteur
 from .changements import Action, Changement, Collection, Origine, Publication
 from .const import (
     APERCU_DEFAUT,
     CORRECTION_ETOILES_MAX,
     GROUPES_PAR_DEFAUT,
+    MODELE_MEMBRES_MAX,
+    MODELE_NOM_MAX,
     MOTIF_CORRECTION_MAX,
     NATURES_PROJETS_PAR_DEFAUT,
     PRIX_ENVIE_MAX,
@@ -58,9 +60,11 @@ from .const import (
     EtatEnvie,
     ModeQui,
     Nature,
+    PourModele,
     RegleAuto,
     Role,
     Statut,
+    TypeEcheanceModele,
     TypeFin,
     TypeMouvement,
 )
@@ -73,12 +77,15 @@ from .exceptions import (
     ErreurValidation,
     EtoilesInsuffisantes,
 )
+from .modeles import ResultatApplication
 from .models import (
     Echeance,
+    EcheanceModele,
     Envie,
     FinRecurrence,
     Groupe,
     Membre,
+    ModeleTache,
     MouvementEtoiles,
     Projet,
     Reglages,
@@ -166,6 +173,9 @@ _CHAMPS_RECURRENCE = frozenset(
     {"regle", "debut", "base", "qui", "fin", "modele", "active", "apparition"}
 )
 _CHAMPS_REGLAGES = frozenset(REGLAGES_PAR_DEFAUT)
+# Lot P3-e : champs modifiables d'un modèle de tâche (l'ordre et l'archivage
+# ont leurs commandes).
+_CHAMPS_MODELE = frozenset({"nom", "contenu", "pour", "membres", "echeance"})
 # Recalcul de la carte ouverte refusé (relecture P3-a, tour 2, M-3).
 _CARTE_APRES_FIN = (
     "La carte ouverte tomberait après la fin de la répétition : décochez "
@@ -185,6 +195,19 @@ def _verifier_champs(changements: Mapping[str, Any], permis: frozenset[str]) -> 
             f"champ(s) inconnu(s) ou non modifiable(s) : {', '.join(inconnus)}",
             inconnus[0],
         )
+
+
+def _nom_par_defaut(contenu: Any) -> Any:
+    """Nom d'un modèle sans nom : son titre, coupé à ``MODELE_NOM_MAX``.
+
+    Comme ``champsModele`` côté panneau : un titre peut aller jusqu'à 200
+    caractères, un nom à 60 (relecture P3-e). Un titre absent ou mal typé
+    est rendu tel quel, pour que la validation du contenu le signale.
+    """
+    titre = contenu.get("titre") if isinstance(contenu, Mapping) else None
+    if isinstance(titre, str):
+        return titre.strip()[:MODELE_NOM_MAX]
+    return titre
 
 
 def _en_dict(valeur: Any) -> Any:
@@ -234,12 +257,13 @@ def _nombre(n: int, singulier: str, pluriel: str) -> str:
 
 
 def _references_en_clair(
-    tickets: int, archives: int, regles: int, mouvements: int
+    tickets: int, archives: int, regles: int, mouvements: int, modeles: int = 0
 ) -> str:
     """Ce qui retient un membre, sans les compteurs nuls (relecture P3-b, M5).
 
     « 2 tickets, dont 1 archivé, 1 règle de récurrence et 3 mouvements
     d'étoiles » : une virgule entre les éléments, « et » avant le dernier.
+    Lot P3-e : les modèles de tâches, après les règles.
     """
     elements: list[str] = []
     if tickets:
@@ -249,6 +273,8 @@ def _references_en_clair(
         elements.append(texte)
     if regles:
         elements.append(_nombre(regles, "règle de récurrence", "règles de récurrence"))
+    if modeles:
+        elements.append(_nombre(modeles, "modèle de tâche", "modèles de tâches"))
     if mouvements:
         elements.append(
             _nombre(mouvements, "mouvement d'étoiles", "mouvements d'étoiles")
@@ -270,6 +296,8 @@ class KanbanManager:
         self._projets: dict[str, Projet] = {}
         self._tickets: dict[str, Ticket] = {}
         self._recurrences: dict[str, RegleRecurrence] = {}
+        # Lot P3-e : modèles de tâches.
+        self._modeles: dict[str, ModeleTache] = {}
         self._reglages = Reglages()
         # Lot P3-b : journal des étoiles (ajout seul) et comptes calculés à
         # partir de lui, tenus à jour à chaque mouvement.
@@ -405,6 +433,7 @@ class KanbanManager:
         }
         self._tickets = {}
         self._recurrences = {}
+        self._modeles = {}
         self._reglages = Reglages()
         self._mouvements = []
         self._mouvements_json = []
@@ -455,6 +484,8 @@ class KanbanManager:
         projets = collection("projets", Projet.from_dict)
         tickets = collection("tickets", Ticket.from_dict)
         recurrences = collection("recurrences", RegleRecurrence.from_dict)
+        # Lot P3-e : un modèle n'est contrôlé (valider) qu'au déclenchement.
+        modeles = collection("modeles", ModeleTache.from_dict)
 
         # Une RRULE valide écrite à la main (espaces, zéros de tête, ordre des
         # clés) est remise sous forme canonique ; une RRULE invalide reste
@@ -525,6 +556,7 @@ class KanbanManager:
         self._projets = projets
         self._tickets = tickets
         self._recurrences = recurrences
+        self._modeles = modeles
         self._reglages = reglages
         self._mouvements = mouvements
         self._mouvements_json = [m.as_dict() for m in mouvements]
@@ -543,6 +575,7 @@ class KanbanManager:
             "projets": {i: p.as_dict() for i, p in self._projets.items()},
             "tickets": {i: t.as_dict() for i, t in self._tickets.items()},
             "recurrences": {i: r.as_dict() for i, r in self._recurrences.items()},
+            "modeles": {i: m.as_dict() for i, m in self._modeles.items()},
             "reglages": self._reglages.as_dict(),
             # Copie de la liste seulement : les formes JSON sont figées.
             "mouvements_etoiles": list(self._mouvements_json),
@@ -670,6 +703,7 @@ class KanbanManager:
         pris = set(self._membres)
         pris.update(t.cree_par for t in self._tickets.values() if t.cree_par)
         pris.update(r.cree_par for r in self._recurrences.values() if r.cree_par)
+        pris.update(m.cree_par for m in self._modeles.values() if m.cree_par)
         return pris
 
     def _verifier_reference(
@@ -928,6 +962,14 @@ class KanbanManager:
         """Réglages courants."""
         return self._reglages
 
+    def modeles(self) -> list[ModeleTache]:
+        """Modèles de tâches (lot P3-e), actifs et archivés, par ordre."""
+        return sorted(self._modeles.values(), key=lambda m: (m.ordre, m.cree_le, m.id))
+
+    def modele(self, modele_id: str) -> ModeleTache:
+        """Un modèle de tâche par son identifiant."""
+        return self._obtenir(self._modeles, "modele", modele_id)
+
     # ------------------------------------------------------------------
     # Étoiles : lecture (lot P3-b)
     # ------------------------------------------------------------------
@@ -1110,12 +1152,13 @@ class KanbanManager:
         await self._async_sauver()
         return membre
 
-    def _references_membre(self, membre_id: str) -> tuple[int, int, int, int]:
-        """Tickets (dont archivés), règles et mouvements d'étoiles du membre.
+    def _references_membre(self, membre_id: str) -> tuple[int, int, int, int, int]:
+        """Tickets (dont archivés), règles, mouvements d'étoiles et modèles.
 
         Assigné, ``pris_par`` ou ``cree_par`` d'un ticket, archivé compris ;
         membre de la rotation ou ``cree_par`` d'une règle ; lot P3-b :
-        mouvements d'étoiles dont il est l'enfant ou l'auteur.
+        mouvements d'étoiles dont il est l'enfant ou l'auteur ; lot P3-e :
+        membre ou ``cree_par`` d'un modèle de tâche, archivé compris.
         """
         tickets = [
             t
@@ -1129,7 +1172,12 @@ class KanbanManager:
         )
         archives = sum(1 for t in tickets if t.archive_le is not None)
         mouvements = sum(1 for m in self._mouvements if membre_id in (m.membre, m.par))
-        return len(tickets), archives, regles, mouvements
+        modeles = sum(
+            1
+            for m in self._modeles.values()
+            if membre_id in m.membres or m.cree_par == membre_id
+        )
+        return len(tickets), archives, regles, mouvements, modeles
 
     async def async_supprimer_membre(
         self, membre_id: str, *, origine: Origine | None = None
@@ -1142,12 +1190,12 @@ class KanbanManager:
         (``_ids_membres_pris``).
         """
         actuel = self.membre(membre_id)
-        nb_tickets, nb_archives, nb_regles, nb_mouvements = self._references_membre(
-            membre_id
+        nb_tickets, nb_archives, nb_regles, nb_mouvements, nb_modeles = (
+            self._references_membre(membre_id)
         )
-        if nb_tickets or nb_regles or nb_mouvements:
+        if nb_tickets or nb_regles or nb_mouvements or nb_modeles:
             references = _references_en_clair(
-                nb_tickets, nb_archives, nb_regles, nb_mouvements
+                nb_tickets, nb_archives, nb_regles, nb_mouvements, nb_modeles
             )
             raise ConflitReference(
                 f"Impossible de supprimer {actuel.prenom} : il apparaît dans "
@@ -1369,13 +1417,21 @@ class KanbanManager:
         nb_regles = sum(
             1 for r in self._recurrences.values() if r.modele.groupe == groupe_id
         )
-        if tickets or nb_regles:
+        nb_modeles = sum(
+            1 for m in self._modeles.values() if m.contenu.groupe == groupe_id
+        )
+        if tickets or nb_regles or nb_modeles:
             nb_archives = sum(1 for t in tickets if t.archive_le is not None)
+            modeles = (
+                f", et {_nombre(nb_modeles, 'modèle de tâche', 'modèles de tâches')}"
+                if nb_modeles
+                else ""
+            )
             raise ConflitReference(
                 f"Impossible de supprimer le groupe {groupe.nom} : "
                 f"{len(tickets)} ticket(s), dont {nb_archives} archivé(s), et "
-                f"{nb_regles} règle(s) l'utilisent. Son historique serait perdu. "
-                "Archivez-le plutôt."
+                f"{nb_regles} règle(s){modeles} l'utilisent. Son historique "
+                "serait perdu. Archivez-le plutôt."
             )
         del self._groupes[groupe_id]
         self._publier(
@@ -1537,10 +1593,19 @@ class KanbanManager:
         nb_regles = sum(
             1 for r in self._recurrences.values() if r.modele.projet == projet_id
         )
-        if nb_tickets or nb_regles:
+        nb_modeles = sum(
+            1 for m in self._modeles.values() if m.contenu.projet == projet_id
+        )
+        if nb_tickets or nb_regles or nb_modeles:
+            modeles = (
+                f", et {_nombre(nb_modeles, 'modèle de tâche', 'modèles de tâches')}"
+                if nb_modeles
+                else ""
+            )
             raise ConflitReference(
                 f"Impossible de supprimer le projet {actuel.nom} : {nb_tickets} "
-                f"ticket(s) et {nb_regles} règle(s) l'utilisent. Archivez-le plutôt."
+                f"ticket(s) et {nb_regles} règle(s){modeles} l'utilisent. "
+                "Archivez-le plutôt."
             )
         del self._projets[projet_id]
         self._publier(
@@ -3038,7 +3103,7 @@ class KanbanManager:
         _verifier_champs(changements, _CHAMPS_RECURRENCE)
         actuelle = self.recurrence(recurrence_id)
         if version_attendue is not None and version_attendue != actuelle.version:
-            raise ConflitVersion(actuelle.version, version_attendue)
+            raise ConflitVersion(actuelle.version, version_attendue, "recurrence")
         local = self._maintenant_local()
         regle = self._regle_modifiee(actuelle, changements, local)
         debut_saisi = changements.get("debut") is not None
@@ -3125,7 +3190,7 @@ class KanbanManager:
         """
         actuelle = self.recurrence(recurrence_id)
         if version_attendue is not None and version_attendue != actuelle.version:
-            raise ConflitVersion(actuelle.version, version_attendue)
+            raise ConflitVersion(actuelle.version, version_attendue, "recurrence")
         if active == actuelle.active:
             raise ConflitEtat(
                 "Cette répétition est déjà active."
@@ -3165,7 +3230,7 @@ class KanbanManager:
         """
         actuelle = self.recurrence(recurrence_id)
         if version_attendue is not None and version_attendue != actuelle.version:
-            raise ConflitVersion(actuelle.version, version_attendue)
+            raise ConflitVersion(actuelle.version, version_attendue, "recurrence")
         maintenant = self._maintenant()
         lot: list[Changement] = [
             self._changement_regle(Action.SUPPRIME, None, actuelle)
@@ -3510,3 +3575,436 @@ class KanbanManager:
         )
         await self._async_sauver()
         return reglages
+
+    # ------------------------------------------------------------------
+    # Modèles de tâches (lot P3-e)
+    # ------------------------------------------------------------------
+    #
+    # Un modèle ne crée rien tout seul. L'appliquer crée ses tickets dans une
+    # seule écriture, sans ``await`` avant l'unique ``_publier`` : le doublon
+    # (Q1) se vérifie sur l'état en mémoire de cet instant, et deux
+    # déclenchements simultanés ne créent qu'un ticket par membre.
+
+    @staticmethod
+    def _changement_modele(
+        action: Action, modele: ModeleTache | None, avant: ModeleTache | None
+    ) -> Changement:
+        ident = modele.id if modele is not None else avant.id  # type: ignore[union-attr]
+        return Changement(
+            collection=Collection.MODELE,
+            action=action,
+            id=ident,
+            objet=modele,
+            avant=avant,
+        )
+
+    def _fin_des_modeles(self, sauf: str | None = None) -> float:
+        """Ordre juste après le dernier modèle actif."""
+        ordres = [
+            m.ordre for m in self._modeles.values() if not m.archive and m.id != sauf
+        ]
+        return max(ordres) + 1.0 if ordres else 1.0
+
+    def _verifier_modele(
+        self, modele: ModeleTache, actuel: ModeleTache | None = None
+    ) -> None:
+        """Règles croisées et références d'un modèle (analyse P3-e, 4.4).
+
+        Projet, groupe et membres doivent exister ; une référence **nouvelle**
+        à un projet, un groupe ou un membre archivé est refusée (P2-a).
+        """
+        modele.valider()
+        contenu = modele.contenu
+        self._verifier_reference(self._projets, contenu.projet, "contenu.projet")
+        self._verifier_reference(self._groupes, contenu.groupe, "contenu.groupe")
+        self._verifier_membres_existent(modele.membres, "membres")
+        self._verifier_membres_actifs(
+            modele.membres, "membres", deja=actuel.membres if actuel else ()
+        )
+        self._verifier_groupe_actif(
+            contenu.groupe,
+            ancien=actuel.contenu.groupe if actuel else None,
+            champ="contenu.groupe",
+        )
+        if (actuel is None or actuel.contenu.projet != contenu.projet) and (
+            self._projets[contenu.projet].archive
+        ):
+            raise ErreurValidation(
+                f"contenu.projet : le projet {self._projets[contenu.projet].nom} "
+                "est archivé",
+                "contenu.projet",
+            )
+
+    async def async_creer_modele(
+        self,
+        contenu: Any,
+        pour: PourModele | str,
+        *,
+        nom: str | None = None,
+        membres: Iterable[str] | None = None,
+        echeance: Any = None,
+        cree_par: str | None = None,
+        origine: Origine | None = None,
+    ) -> ModeleTache:
+        """Crée un modèle (version 1, en fin de liste).
+
+        ``nom`` vide ou absent : le titre du contenu.
+        """
+        maintenant = self._maintenant()
+        contenu = _en_dict(contenu)
+        if nom is None or (isinstance(nom, str) and not nom.strip()):
+            nom = _nom_par_defaut(contenu)
+        modele = ModeleTache.from_dict(
+            {
+                "id": uuid.uuid4().hex,
+                "nom": nom,
+                "contenu": contenu,
+                "pour": pour,
+                "membres": None if membres is None else list(membres),
+                "echeance": _en_dict(echeance),
+                "ordre": self._fin_des_modeles(),
+                "archive": False,
+                "version": 1,
+                "cree_par": cree_par,
+                "cree_le": maintenant,
+                "maj_le": maintenant,
+            }
+        )
+        self._verifier_modele(modele)
+        if cree_par is not None and cree_par not in self._membres:
+            raise ErreurValidation(f"cree_par : membre inconnu {cree_par}", "cree_par")
+        self._modeles[modele.id] = modele
+        self._publier([self._changement_modele(Action.CREE, modele, None)], origine)
+        await self._async_sauver()
+        return modele
+
+    def _modele_modifiable(
+        self, modele_id: str, version_attendue: int | None
+    ) -> ModeleTache:
+        actuel = self.modele(modele_id)
+        if version_attendue is not None and version_attendue != actuel.version:
+            raise ConflitVersion(actuel.version, version_attendue, "modele")
+        return actuel
+
+    async def async_modifier_modele(
+        self,
+        modele_id: str,
+        *,
+        version_attendue: int | None = None,
+        origine: Origine | None = None,
+        **changements: Any,
+    ) -> ModeleTache:
+        """Modifie un modèle : ``version + 1``, contenu remplacé en entier.
+
+        Un nom vidé redevient le titre du contenu. Les tickets déjà créés ne
+        changent pas (aucun lien vivant).
+        """
+        _verifier_champs(changements, _CHAMPS_MODELE)
+        actuel = self._modele_modifiable(modele_id, version_attendue)
+        donnees = {
+            **actuel.as_dict(),
+            **{c: _en_dict(v) for c, v in changements.items()},
+        }
+        nom = donnees.get("nom")
+        if nom is None or (isinstance(nom, str) and not nom.strip()):
+            donnees["nom"] = _nom_par_defaut(donnees.get("contenu"))
+        modele = ModeleTache.from_dict(
+            {
+                **donnees,
+                "version": actuel.version + 1,
+                "maj_le": self._maintenant(),
+            }
+        )
+        self._verifier_modele(modele, actuel)
+        self._modeles[modele_id] = modele
+        self._publier(
+            [self._changement_modele(Action.MODIFIE, modele, actuel)], origine
+        )
+        await self._async_sauver()
+        return modele
+
+    async def async_archiver_modele(
+        self,
+        modele_id: str,
+        archive: bool = True,
+        *,
+        version_attendue: int | None = None,
+        origine: Origine | None = None,
+    ) -> ModeleTache:
+        """Archive un modèle (plus de bouton ni de place dans le menu) ou le
+        désarchive (en fin de liste). ``ConflitEtat`` s'il est déjà dans cet
+        état."""
+        actuel = self._modele_modifiable(modele_id, version_attendue)
+        if archive and actuel.archive:
+            raise ConflitEtat("Ce modèle est déjà archivé.")
+        if not archive and not actuel.archive:
+            raise ConflitEtat("Ce modèle n'est pas archivé.")
+        modele = dataclasses.replace(
+            actuel,
+            archive=archive,
+            ordre=actuel.ordre if archive else self._fin_des_modeles(modele_id),
+            version=actuel.version + 1,
+            maj_le=self._maintenant(),
+        )
+        self._modeles[modele_id] = modele
+        self._publier(
+            [
+                self._changement_modele(
+                    Action.ARCHIVE if archive else Action.DESARCHIVE, modele, actuel
+                )
+            ],
+            origine,
+        )
+        await self._async_sauver()
+        return modele
+
+    async def async_supprimer_modele(
+        self,
+        modele_id: str,
+        *,
+        version_attendue: int | None = None,
+        origine: Origine | None = None,
+    ) -> None:
+        """Supprime un modèle ; les tickets nés de lui gardent leur ``modele_id``."""
+        actuel = self._modele_modifiable(modele_id, version_attendue)
+        del self._modeles[modele_id]
+        self._publier([self._changement_modele(Action.SUPPRIME, None, actuel)], origine)
+        await self._async_sauver()
+
+    async def async_ordonner_modeles(
+        self, modele_ids: Iterable[str], *, origine: Origine | None = None
+    ) -> list[ModeleTache]:
+        """Range les modèles actifs dans l'ordre donné (1, 2, 3...).
+
+        La liste doit être exactement celle des modèles actifs, sans doublon :
+        sinon ``ConflitEtat`` et rien ne change. Chaque modèle dont l'ordre
+        change prend ``version + 1`` ; une seule publication.
+        """
+        ids = list(modele_ids)
+        actifs = {m.id for m in self._modeles.values() if not m.archive}
+        if len(ids) != len(set(ids)) or set(ids) != actifs:
+            raise ConflitEtat("La liste des modèles a changé : rechargez.")
+        maintenant = self._maintenant()
+        lot: list[Changement] = []
+        for rang, ident in enumerate(ids, start=1):
+            actuel = self._modeles[ident]
+            if actuel.ordre == float(rang):
+                continue
+            modele = dataclasses.replace(
+                actuel,
+                ordre=float(rang),
+                version=actuel.version + 1,
+                maj_le=maintenant,
+            )
+            self._modeles[ident] = modele
+            lot.append(self._changement_modele(Action.MODIFIE, modele, actuel))
+        if lot:
+            self._publier(lot, origine)
+            await self._async_sauver()
+        return [self._modeles[i] for i in ids]
+
+    def _cibles_application(
+        self,
+        modele: ModeleTache,
+        membres: Iterable[str] | None,
+    ) -> list[str]:
+        """Membres visés (chacun, ensemble) : contrôles de 3.3.3 et 3.4.4."""
+        if membres is None:
+            vises = calcul_modeles.membres_vises(modele.membres, self._membres)
+        else:
+            choisis = list(membres)
+            if not choisis:
+                raise ErreurValidation(
+                    "membres : choisissez au moins un membre", "membres"
+                )
+            if len(choisis) > MODELE_MEMBRES_MAX:
+                raise ErreurValidation(
+                    f"membres : {MODELE_MEMBRES_MAX} membres au plus", "membres"
+                )
+            self._verifier_membres_existent(choisis, "membres")
+            self._verifier_membres_actifs(choisis, "membres")
+            vises = list(dict.fromkeys(choisis))
+        if not vises:
+            raise ConflitEtat("Aucun membre actif dans ce modèle : modifiez-le.")
+        return vises
+
+    async def async_appliquer_modele(
+        self,
+        modele_id: str,
+        *,
+        membres: Iterable[str] | None = None,
+        echeance: Any = None,
+        cree_par: str | None = None,
+        systeme: bool = False,
+        origine: Origine | None = None,
+    ) -> ResultatApplication:
+        """Déclenche un modèle : crée ses tickets en une écriture (3.4).
+
+        ``membres`` et ``echeance`` remplacent ceux du modèle sans le
+        modifier. Un membre qui a déjà un ticket ouvert du modèle est sauté
+        (Q1) ; si tout est sauté, rien n'est créé (pas d'erreur). Le modèle ne
+        change pas.
+        """
+        modele = self.modele(modele_id)
+        if modele.archive:
+            raise ConflitEtat("Ce modèle est archivé.")
+        try:
+            modele.valider()
+        except ErreurValidation as err:
+            raise ConflitEtat(f"Ce modèle n'est pas valide : {err}") from None
+        contenu = modele.contenu
+        projet = self._projets.get(contenu.projet)
+        if projet is None:
+            raise ConflitEtat(
+                f"Ce modèle n'est pas valide : projet inconnu {contenu.projet}"
+            )
+        if projet.archive:
+            raise ConflitEtat(
+                f"Le projet {projet.nom} est archivé : modifiez le modèle."
+            )
+        groupe = None
+        if modele.pour == PourModele.GROUPE:
+            if membres is not None:
+                raise ErreurValidation(
+                    "Ce modèle est pour un groupe : on ne choisit pas les membres.",
+                    "membres",
+                )
+            groupe = self._groupes.get(contenu.groupe or "")
+            if groupe is None:
+                raise ConflitEtat(
+                    f"Ce modèle n'est pas valide : groupe inconnu {contenu.groupe}"
+                )
+            if groupe.archive:
+                raise ConflitEtat(
+                    f"Le groupe {groupe.nom} est archivé : modifiez le modèle."
+                )
+            cibles: list[str] = []
+        else:
+            cibles = self._cibles_application(modele, membres)
+        regle_echeance = modele.echeance
+        if echeance is not None:
+            regle_echeance = EcheanceModele.lire(_en_dict(echeance), "echeance")
+            regle_echeance.valider()
+        if cree_par is not None and cree_par not in self._membres:
+            raise ErreurValidation(f"cree_par : membre inconnu {cree_par}", "cree_par")
+
+        sautes, existants, groupe_saute = calcul_modeles.sautes(
+            modele.id,
+            modele.pour,
+            cibles,
+            None if groupe is None else groupe.id,
+            self._tickets.values(),
+        )
+        maintenant = self._maintenant()
+        jour = calcul_modeles.echeance_de(
+            regle_echeance,
+            contenu.heure if regle_echeance.type != TypeEcheanceModele.AUCUNE else None,
+            dt_util.as_local(maintenant).date(),
+        )
+        restants = [i for i in cibles if i not in sautes]
+        if modele.pour == PourModele.CHACUN:
+            repartition: list[tuple[tuple[str, ...], str | None]] = [
+                ((i,), None) for i in restants
+            ]
+        elif modele.pour == PourModele.ENSEMBLE:
+            repartition = [(tuple(restants), None)] if restants else []
+        else:
+            assert groupe is not None
+            repartition = [] if groupe_saute else [((), groupe.id)]
+        debut = self._fin_de_colonne(Statut.A_FAIRE)
+        tickets: list[Ticket] = []
+        for rang, (assignes, groupe_id) in enumerate(repartition):
+            ticket = Ticket(
+                id=uuid.uuid4().hex,
+                titre=contenu.titre,
+                description=contenu.description,
+                projet=contenu.projet,
+                statut=Statut.A_FAIRE,
+                assignes=assignes,
+                groupe=groupe_id,
+                priorite=contenu.priorite,
+                echeance=jour,
+                etiquettes=contenu.etiquettes,
+                ordre=debut + rang,
+                cree_par=cree_par,
+                cree_le=maintenant,
+                maj_le=maintenant,
+                picto=contenu.picto,
+                nature=contenu.nature or projet.nature_par_defaut,
+                cree_par_systeme=systeme,
+                modele_id=modele.id,
+            )
+            self._verifier_ticket(ticket)
+            self._verifier_references_actives(ticket)
+            tickets.append(ticket)
+
+        def prenom(ident: str) -> str:
+            membre = self._membres.get(ident)
+            return ident if membre is None else membre.prenom
+
+        message = calcul_modeles.message_application(
+            nom=modele.nom,
+            pour=modele.pour,
+            crees=[prenom(i) for i in restants],
+            sautes_=[prenom(i) for i in sautes],
+            groupe=None if groupe is None else groupe.nom,
+            groupe_cree=bool(tickets) and groupe is not None,
+        )
+        for ticket in tickets:
+            self._tickets[ticket.id] = ticket
+        if tickets:
+            self._publier(
+                [self._changement_ticket(Action.CREE, t, None) for t in tickets],
+                origine,
+            )
+            await self._async_sauver()
+        return ResultatApplication(
+            modele_id=modele.id,
+            tickets=tuple(tickets),
+            membres_sautes=tuple(sautes),
+            tickets_existants=tuple(existants),
+            message=message,
+            groupe_saute=groupe_saute,
+        )
+
+    async def async_annuler_application(
+        self,
+        cibles: Iterable[tuple[str, int]],
+        *,
+        origine: Origine | None = None,
+    ) -> tuple[list[Ticket], list[str]]:
+        """« Annuler » : archive les tickets donnés s'ils sont inchangés (3.5).
+
+        Pour chaque ``(ticket_id, version)`` : un ticket existant, non
+        archivé, né d'un modèle et à la même version est archivé ; sinon il
+        est gardé, sans erreur. Une écriture ; rien à archiver : ni
+        publication ni sauvegarde. Renvoie (archivés, identifiants gardés).
+        """
+        maintenant = self._maintenant()
+        archives: list[Ticket] = []
+        gardes: list[str] = []
+        lot: list[Changement] = []
+        vus: set[str] = set()
+        for ticket_id, version in cibles:
+            if ticket_id in vus:
+                continue
+            vus.add(ticket_id)
+            actuel = self._tickets.get(ticket_id)
+            if (
+                actuel is None
+                or actuel.archive_le is not None
+                or actuel.modele_id is None
+                or actuel.version != version
+            ):
+                gardes.append(ticket_id)
+                continue
+            ticket = self._remplacer_ticket(
+                actuel, archive_le=maintenant, maj_le=maintenant
+            )
+            self._tickets[ticket_id] = ticket
+            archives.append(ticket)
+            lot.append(self._changement_ticket(Action.ARCHIVE, ticket, actuel))
+        if lot:
+            self._publier(lot, origine)
+            await self._async_sauver()
+        return archives, gardes

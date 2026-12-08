@@ -10,6 +10,7 @@ import type {
   Groupe,
   Instantane,
   Membre,
+  Modele,
   Moi,
   MouvementEtoiles,
   Projet,
@@ -38,6 +39,17 @@ export interface EtatTableau {
    * après un passage en Fait : elle ne prédit rien.
    */
   readonly gains: ReadonlyMap<string, number>;
+  /**
+   * P3-e : modèles de tâches (parents seulement). null : le serveur n'en
+   * envoie pas (le bouton « Modèles » est masqué).
+   */
+  readonly modeles: ReadonlyMap<string, Modele> | null;
+  /**
+   * P3-e : tickets créés depuis un modèle par **ce panneau**, lors de la
+   * dernière application (mise en valeur jusqu'à la suivante, « Annuler »
+   * ou un rechargement). Côté client seulement.
+   */
+  readonly derniersCrees: ReadonlySet<string>;
 }
 
 /** Clé d'une paire (ticket, enfant) dans EtatTableau.gains. */
@@ -63,7 +75,14 @@ export function depuisInstantane(instantane: Instantane): EtatTableau {
     pierresTombales: new Map(),
     etoiles: new Map(Object.entries(instantane.etoiles ?? {})),
     gains: new Map(),
+    modeles: instantane.modeles ? parId(instantane.modeles) : null,
+    derniersCrees: new Set(),
   };
+}
+
+/** P3-e : tickets à mettre en valeur (dernière application de ce panneau). */
+export function marquerCrees(etat: EtatTableau, ids: Iterable<string>): EtatTableau {
+  return { ...etat, derniersCrees: new Set(ids) };
 }
 
 /**
@@ -170,6 +189,8 @@ function appliquerUn(etat: EtatTableau, c: Changement): EtatTableau {
       return appliquerRecurrence(etat, c);
     case "etoiles":
       return appliquerEtoiles(etat, c);
+    case "modele":
+      return appliquerModele(etat, c);
     default:
       return etat;
   }
@@ -190,6 +211,24 @@ function appliquerRecurrence(etat: EtatTableau, c: Changement): EtatTableau {
   const connue = etat.recurrences.get(id);
   if (connue && connue.version >= regle.version) return etat;
   return { ...etat, recurrences: remplacerDans(etat.recurrences, id, regle) };
+}
+
+/**
+ * P3-e : un modèle n'est remplacé que par une version plus récente ;
+ * supprimé, il part. Sans liste de modèles (serveur ancien), rien.
+ */
+function appliquerModele(etat: EtatTableau, c: Changement): EtatTableau {
+  if (!etat.modeles) return etat;
+  const modele = c.objet as Modele | null;
+  const id = c.id ?? modele?.id;
+  if (!id) return etat;
+  if (c.action === "supprime" || !modele) {
+    if (!etat.modeles.has(id)) return etat;
+    return { ...etat, modeles: remplacerDans(etat.modeles, id, null) };
+  }
+  const connu = etat.modeles.get(id);
+  if (connu && connu.version >= modele.version) return etat;
+  return { ...etat, modeles: remplacerDans(etat.modeles, id, modele) };
 }
 
 /**

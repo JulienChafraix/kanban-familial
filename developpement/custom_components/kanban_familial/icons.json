@@ -1,5 +1,10 @@
 {
   "entity": {
+    "button": {
+      "modele": {
+        "default": "mdi:lightning-bolt-outline"
+      }
+    },
     "calendar": {
       "echeances": {
         "default": "mdi:calendar-clock"
@@ -35,6 +40,9 @@
     },
     "archive_done": {
       "service": "mdi:archive-arrow-down-outline"
+    },
+    "appliquer_modele": {
+      "service": "mdi:lightning-bolt-outline"
     }
   }
 }

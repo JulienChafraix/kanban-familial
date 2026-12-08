@@ -18,6 +18,10 @@ commandes y touchent : proposer une envie (un enfant), corriger un solde (un
 parent) et lire le journal. La boîte à idées fermée (``boite_a_idees`` faux)
 coupe les idées et les envies des enfants, de l'écran partagé et d'Assist
 (repli Q1 de l'analyse P3-b, à confirmer).
+
+Lot P3-e : les modèles de tâches sont réservés aux parents sur toutes les
+voies (WebSocket, action, bouton). Ni un enfant, ni l'écran partagé, ni un
+lecteur ne les gèrent, ne les déclenchent ni ne les reçoivent.
 """
 
 from __future__ import annotations
@@ -96,6 +100,8 @@ MSG_ETOILES_EN_PAUSE = "Les étoiles sont en pause."
 MSG_ENVIE_PARENT = "Une envie se propose par un enfant."
 MSG_JOURNAL_ENFANT = "Un enfant ne voit que ses étoiles."
 MSG_JOURNAL_LECTEUR = "Les étoiles se lisent par un parent, ou par l'enfant lui-même."
+# Lot P3-e.
+MSG_MODELE = "Seul un parent peut gérer ou déclencher un modèle de tâche."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -724,3 +730,28 @@ def etoiles_visibles(acteur: Acteur) -> frozenset[str] | None:
     if acteur.profil is Profil.ENFANT and acteur.membre is not None:
         return frozenset({acteur.membre.id})
     return frozenset()
+
+
+# ---------------------------------------------------------------------------
+# Modèles de tâches (lot P3-e)
+# ---------------------------------------------------------------------------
+
+
+def verifier_modele(acteur: Acteur) -> None:
+    """Modèles de tâches : parents seulement (lié, admin non lié, système).
+
+    Un enfant, l'écran partagé (avec ou sans enfant choisi) et Assist sans
+    contexte sont refusés ; un lecteur reçoit son message habituel. Choisir
+    un enfant sur la tablette ne donnerait pas le droit : le message ne le
+    suggère pas.
+    """
+    if acteur.profil is Profil.PARENT:
+        return
+    if acteur.profil is Profil.LECTEUR:
+        raise NonAutorise(message_lecteur(acteur))
+    raise NonAutorise(MSG_MODELE)
+
+
+def modeles_visibles(acteur: Acteur) -> bool:
+    """Les modèles ne sont envoyés qu'aux parents (ni enfant, ni écran, ni lecteur)."""
+    return acteur.profil is Profil.PARENT

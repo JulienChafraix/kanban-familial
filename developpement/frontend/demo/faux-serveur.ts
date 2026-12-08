@@ -13,6 +13,9 @@
  * P3-b : envie/proposer, etoiles/corriger, etoiles/journal et
  * ticket/assigner ; comptes et journal des étoiles avec le moteur simplifié
  * de etoiles-demo.ts (propre à la démonstration) ; boîte à idées fermée.
+ *
+ * P3-e : les sept commandes modele/*, avec le doublon Q1, l'échéance et les
+ * messages du serveur (modeles.py), pour un parent seulement.
  */
 import type { Connexion, EvenementConnexion } from "../src/api/connexion.ts";
 import type {
@@ -21,6 +24,7 @@ import type {
   Groupe,
   Instantane,
   Membre,
+  Modele,
   Moi,
   Nature,
   Projet,
@@ -61,6 +65,7 @@ import {
   groupesDemo,
   LEA,
   membresDemo,
+  modelesDemo,
   projetsDemo,
   REGLAGES_DEMO,
   ticketsDemo,
@@ -147,6 +152,8 @@ export class FauxServeur implements Connexion {
   private recurrences = new Map<string, Recurrence>();
   /** P3-b : comptes et journal des étoiles (moteur simplifié). */
   private etoiles = new MoteurEtoiles();
+  /** P3-e : modèles de tâches. */
+  private modeles = new Map<string, Modele>(modelesDemo().map((m) => [m.id, m]));
 
   constructor(
     private readonly profil: ProfilDemo,
@@ -302,6 +309,8 @@ export class FauxServeur implements Connexion {
       projets: this.projets,
       tickets: [...this.tickets.values()].filter((t) => !t.archive_le),
       recurrences: [...this.recurrences.values()],
+      // P3-e : les modèles ne vont qu'aux parents.
+      ...(moi.profil === "parent" ? { modeles: [...this.modeles.values()] } : {}),
     };
   }
 
@@ -877,7 +886,188 @@ export class FauxServeur implements Connexion {
       return this.traiterRecurrence(nom, m, acteur);
     }
     this.exigerParent(acteur);
+    if (nom.startsWith("modele/")) return this.traiterModele(nom, m, acteur);
     return this.traiterGestion(nom, m);
+  }
+
+  // ------------------------------------------------------------------
+  // P3-e : modèles de tâches (comme modeles.py et manager.py)
+
+  private modeleCible(m: Record<string, unknown>, versionExigee = true): Modele {
+    const modele = this.modeles.get(String(m.modele_id));
+    if (!modele) throw erreur("not_found", `modèle introuvable : ${String(m.modele_id)}`);
+    if (versionExigee && m.version !== modele.version) {
+      throw erreur(
+        "version_conflict",
+        `Ce modèle a été modifié entre-temps (version ${modele.version}, vous aviez la ${String(m.version)}).`,
+      );
+    }
+    return modele;
+  }
+
+  private ecrireModele(modele: Modele, action: Changement["action"]): Modele {
+    this.modeles.set(modele.id, modele);
+    this.publierObjet("modele", action, modele.id, modele);
+    return modele;
+  }
+
+  private prenoms(ids: readonly string[]): string {
+    const noms = ids.map((id) => this.membres.find((x) => x.id === id)?.prenom ?? id);
+    return noms.length < 2 ? noms.join("") : `${noms.slice(0, -1).join(", ")} et ${noms[noms.length - 1]}`;
+  }
+
+  private traiterModele(nom: string, m: Record<string, unknown>, acteur: Acteur): unknown {
+    const maintenant = new Date().toISOString();
+    switch (nom) {
+      case "modele/creer": {
+        const contenu = m.contenu as Modele["contenu"];
+        if (!String(contenu.titre ?? "").trim()) throw erreur("invalid_format", "contenu.titre : obligatoire", ["contenu.titre"]);
+        this.numero += 1;
+        const actifs = [...this.modeles.values()].filter((x) => !x.archive);
+        const modele: Modele = {
+          id: `modele-${Date.now()}-${this.numero}`,
+          nom: String(m.nom ?? contenu.titre),
+          contenu,
+          pour: m.pour as Modele["pour"],
+          membres: (m.membres as string[]) ?? [],
+          echeance: (m.echeance as Modele["echeance"]) ?? { type: "aujourd_hui", jours: null },
+          ordre: actifs.length ? Math.max(...actifs.map((x) => x.ordre)) + 1 : 1,
+          archive: false,
+          version: 1,
+          cree_par: acteur.membreId,
+          cree_le: maintenant,
+          maj_le: maintenant,
+        };
+        return { modele: this.ecrireModele(modele, "cree") };
+      }
+      case "modele/modifier": {
+        const avant = this.modeleCible(m);
+        const champs: Partial<Modele> = {};
+        for (const cle of ["nom", "contenu", "pour", "membres", "echeance"] as const) {
+          if (cle in m) (champs as Record<string, unknown>)[cle] = m[cle];
+        }
+        const modele = { ...avant, ...champs, version: avant.version + 1, maj_le: maintenant };
+        return { modele: this.ecrireModele(modele, "modifie") };
+      }
+      case "modele/archiver": {
+        const avant = this.modeleCible(m);
+        const archive = m.archive !== false;
+        const actifs = [...this.modeles.values()].filter((x) => !x.archive);
+        const ordre = archive ? avant.ordre : (actifs.length ? Math.max(...actifs.map((x) => x.ordre)) + 1 : 1);
+        const modele = { ...avant, archive, ordre, version: avant.version + 1, maj_le: maintenant };
+        return { modele: this.ecrireModele(modele, "modifie") };
+      }
+      case "modele/supprimer": {
+        const avant = this.modeleCible(m);
+        this.modeles.delete(avant.id);
+        this.publierObjet("modele", "supprime", avant.id, null);
+        return { modele_id: avant.id };
+      }
+      case "modele/ordonner": {
+        const ids = m.modele_ids as string[];
+        const actifs = [...this.modeles.values()].filter((x) => !x.archive);
+        if (ids.length !== actifs.length || !actifs.every((x) => ids.includes(x.id))) {
+          throw erreur("invalid_format", "modele_ids : la liste complète des modèles actifs est attendue.", ["modele_ids"]);
+        }
+        const changes: Modele[] = [];
+        ids.forEach((id, i) => {
+          const avant = this.modeles.get(id) as Modele;
+          if (avant.ordre === i + 1) return;
+          const modele = { ...avant, ordre: i + 1, version: avant.version + 1, maj_le: maintenant };
+          this.modeles.set(id, modele);
+          changes.push(modele);
+        });
+        this.publierChangements(changes.map((x) => ({ collection: "modele", action: "modifie", id: x.id, objet: x })));
+        return { modeles: ids.map((id) => this.modeles.get(id)) };
+      }
+      case "modele/appliquer":
+        return this.appliquerModele(m, acteur);
+      case "modele/annuler": {
+        const archives: Ticket[] = [];
+        const gardes: string[] = [];
+        for (const c of m.tickets as { ticket_id: string; version: number }[]) {
+          const t = this.tickets.get(c.ticket_id);
+          if (t && !t.archive_le && t.modele_id && t.version === c.version) {
+            archives.push(this.ecrire(t, { archive_le: maintenant }));
+          } else gardes.push(c.ticket_id);
+        }
+        if (archives.length) this.publier(archives, "archive");
+        const message = !archives.length
+          ? "Rien à annuler : les tickets ont déjà été modifiés."
+          : !gardes.length
+            ? "Annulé."
+            : gardes.length === 1
+              ? "Annulé, sauf 1 ticket déjà modifié."
+              : `Annulé, sauf ${gardes.length} tickets déjà modifiés.`;
+        return { archives: archives.map((t) => t.id), gardes, message };
+      }
+      default:
+        throw erreur("unknown_command", "Commande inconnue.");
+    }
+  }
+
+  private appliquerModele(m: Record<string, unknown>, acteur: Acteur): unknown {
+    const modele = this.modeleCible(m, false);
+    if (modele.archive) throw erreur("conflict", "Ce modèle est archivé.");
+    const c = modele.contenu;
+    const projet = this.projets.find((p) => p.id === c.projet);
+    if (!projet || projet.archive) throw erreur("conflict", "Le projet de ce modèle est archivé.");
+    const echeanceModele = (m.echeance as Modele["echeance"] | undefined) ?? modele.echeance;
+    const decalage = { aujourd_hui: 0, demain: 1, dans_n_jours: echeanceModele.jours ?? 0, aucune: 0 }[echeanceModele.type];
+    const jour = new Date();
+    jour.setDate(jour.getDate() + decalage);
+    const echeance = echeanceModele.type === "aucune" ? null : { date: dateLocaleISO(jour), heure: c.heure };
+    const ouverts = [...this.tickets.values()].filter(
+      (t) => t.modele_id === modele.id && !t.archive_le && t.statut !== "fait",
+    );
+    const nature = c.nature ?? this.natureProjet(c.projet);
+    const ticket = (assignes: string[], groupe: string | null): Ticket =>
+      this.nouveauTicket(
+        { ...c, titre: c.titre, assignes, groupe, echeance, etiquettes: [...c.etiquettes] },
+        acteur,
+        "a_faire",
+        { nature, modele_id: modele.id },
+      );
+    const crees: Ticket[] = [];
+    let message: string;
+    let sautes: string[] = [];
+    if (modele.pour === "groupe") {
+      const groupe = this.groupes().find((g) => g.id === c.groupe);
+      if (!groupe || groupe.archive) throw erreur("conflict", "Le groupe de ce modèle est archivé.");
+      if (ouverts.some((t) => t.groupe === groupe.id)) {
+        message = `Rien de créé : le groupe ${groupe.nom} l'a déjà.`;
+      } else {
+        crees.push(ticket([], groupe.id));
+        message = `« ${modele.nom} » créé pour le groupe ${groupe.nom}.`;
+      }
+    } else {
+      const demandes = (m.membres as string[] | undefined) ?? modele.membres;
+      const vises = demandes.filter((id) => this.membres.some((x) => x.id === id && !x.archive));
+      if (!vises.length) throw erreur("conflict", "Aucun membre actif dans ce modèle.");
+      sautes = vises.filter((id) => ouverts.some((t) => t.assignes.includes(id)));
+      const restants = vises.filter((id) => !sautes.includes(id));
+      if (modele.pour === "chacun") for (const id of restants) crees.push(ticket([id], null));
+      else if (restants.length) crees.push(ticket(restants, null));
+      const ensemble = modele.pour === "ensemble";
+      const verbe =
+        sautes.length === 1 ? (ensemble ? "l'a déjà" : "a déjà le sien") : ensemble ? "l'ont déjà" : "ont déjà le leur";
+      const deja = sautes.length ? `${this.prenoms(sautes)} ${verbe}.` : "";
+      if (!restants.length) message = `Rien de créé : ${deja}`;
+      else {
+        const suffixe = ensemble && restants.length > 1 ? ", ensemble" : "";
+        const debut = `« ${modele.nom} » créé pour ${this.prenoms(restants)}${suffixe}.`;
+        message = deja ? `${debut} ${deja}` : debut;
+      }
+    }
+    for (const t of crees) this.tickets.set(t.id, t);
+    if (crees.length) this.publier(crees, "cree");
+    return {
+      tickets: crees,
+      ticket_ids: crees.map((t) => t.id),
+      membres_sautes: sautes,
+      tickets_existants: ouverts.map((t) => t.id),
+      message,
+    };
   }
 
   private traiterTicket(nom: string, m: Record<string, unknown>, acteur: Acteur): unknown {

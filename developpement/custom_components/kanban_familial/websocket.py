@@ -1,6 +1,6 @@
 """API WebSocket du Kanban familial (lot P1-b, carte d03).
 
-36 commandes ``kanban_familial/...`` : la lecture du tableau, l'abonnement en
+43 commandes ``kanban_familial/...`` : la lecture du tableau, l'abonnement en
 temps réel et les écritures, avec les droits appliqués côté serveur
 (``droits.py``). P1-d ajoute ``utilisateurs`` (comptes HA, pour les
 Paramètres) et ``ecrans/modifier`` (écrans partagés), étend les commandes de
@@ -24,6 +24,12 @@ la collection ``etoiles`` des événements, **filtrées par abonné**
 ``etoiles/corriger`` et ``etoiles/journal``, le code d'erreur
 ``etoiles_insuffisantes`` (clé ``manque``), les réglages ``etoiles_actives``
 et ``prix_envie`` et l'``avatar_kawaii`` d'un membre (protocole 1 inchangé).
+P3-e ajoute les modèles de tâches : la clé ``modeles`` de l'instantané et la
+collection ``modele`` des événements, **réservées aux parents**
+(``droits.modeles_visibles``), et sept commandes ``modele/creer``,
+``modifier``, ``archiver``, ``supprimer``, ``ordonner``, ``appliquer`` et
+``annuler`` ; les tickets portent ``modele_id`` (géré par l'intégration,
+protocole 1 inchangé : tout est additif).
 Le désabonnement passe par la commande standard ``unsubscribe_events``.
 
 Le module s'appelle ``websocket.py`` (et non ``websocket_api.py``) pour éviter
@@ -52,6 +58,7 @@ from homeassistant.components.websocket_api import ActiveConnection
 from homeassistant.core import HomeAssistant, callback
 import voluptuous as vol
 
+from . import modeles as calcul_modeles
 from .changements import Collection, Origine, Publication
 from .const import (
     APERCU_DEFAUT,
@@ -67,6 +74,11 @@ from .const import (
     JOURNAL_ETOILES_MAX,
     JOURS_FAIT_VISIBLES_MAX,
     LIMITE_EN_COURS_MAX,
+    MODELE_ANNULER_MAX,
+    MODELE_JOURS_MAX,
+    MODELE_MEMBRES_MAX,
+    MODELE_NOM_MAX,
+    MODELES_ORDONNER_MAX,
     MOTIF_CORRECTION_MAX,
     OPTION_ECRANS_PARTAGES,
     PRIX_ENVIE_MAX,
@@ -76,15 +88,18 @@ from .const import (
     BaseRecurrence,
     ModeQui,
     Nature,
+    PourModele,
     Priorite,
     Role,
     Statut,
+    TypeEcheanceModele,
     TypeFin,
     TypeNotification,
 )
 from .droits import (
     Acteur,
     etoiles_visibles,
+    modeles_visibles,
     resoudre_acteur,
     verifier_administration,
     verifier_archivage_membre,
@@ -96,6 +111,7 @@ from .droits import (
     verifier_liaison,
     verifier_limite_en_cours,
     verifier_membre_cible,
+    verifier_modele,
     verifier_parent,
     verifier_prise,
     verifier_rendu,
@@ -112,7 +128,7 @@ from .exceptions import (
     LimiteEnCours,
     NonAutorise,
 )
-from .models import RegleRecurrence, Ticket, valider_person
+from .models import ModeleTache, RegleRecurrence, Ticket, valider_person
 from .notifications import async_tester, cibles
 
 if TYPE_CHECKING:
@@ -454,6 +470,10 @@ def _instantane(requete: _Requete) -> dict[str, Any]:
     return {
         **manager.instantane(),
         "etoiles": _etoiles_instantane(manager, etoiles_visibles(acteur)),
+        # Lot P3-e : les modèles de tâches, pour les seuls parents.
+        "modeles": [m.as_dict() for m in manager.modeles()]
+        if modeles_visibles(acteur)
+        else [],
         "moi": acteur.moi(),
     }
 
@@ -484,6 +504,8 @@ def evenement_changements(
     manager: KanbanManager,
     publication: Publication,
     visibles: frozenset[str] | None = None,
+    *,
+    modeles_visibles: bool = True,
 ) -> dict[str, Any] | None:
     """Événement ``changements`` d'une publication, ou None s'il est vide.
 
@@ -493,13 +515,19 @@ def evenement_changements(
     Lot P3-b : ``visibles`` filtre les changements ``etoiles`` (None : tous
     les comptes). Un événement dont il ne reste aucun changement n'est pas
     envoyé.
+
+    Lot P3-e : ``modeles_visibles`` faux retire les changements ``modele``
+    (abonné qui n'est pas parent).
     """
     changements = [
         _changement_en_dict(manager, c)
         for c in publication.changements
-        if c.collection is not Collection.ETOILES
-        or visibles is None
-        or c.id in visibles
+        if (
+            c.collection is not Collection.ETOILES
+            or visibles is None
+            or c.id in visibles
+        )
+        and (modeles_visibles or c.collection is not Collection.MODELE)
     ]
     if not changements:
         return None
@@ -543,14 +571,23 @@ def _subscribe(requete: _Requete) -> None:
         except _ERREURS_TRADUITES:
             return frozenset()
 
+    def parent() -> bool:
+        """Lot P3-e : l'abonné reçoit-il les modèles ? Acteur recalculé."""
+        try:
+            return modeles_visibles(requete.acteur())
+        except _ERREURS_TRADUITES:
+            return False
+
     @callback
     def sur_publication(publication: Publication) -> None:
-        filtre = (
-            visibles()
-            if any(c.collection is Collection.ETOILES for c in publication.changements)
-            else None
+        collections = {c.collection for c in publication.changements}
+        filtre = visibles() if Collection.ETOILES in collections else None
+        evenement = evenement_changements(
+            manager,
+            publication,
+            filtre,
+            modeles_visibles=parent() if Collection.MODELE in collections else True,
         )
-        evenement = evenement_changements(manager, publication, filtre)
         if evenement is not None:
             connection.send_event(msg_id, evenement)
 
@@ -894,7 +931,7 @@ def _regle_cible(requete: _Requete) -> RegleRecurrence:
     regle = requete.manager.recurrence(requete.donnees["recurrence_id"])
     version = requete.donnees["version"]
     if regle.version != version:
-        raise ConflitVersion(regle.version, version)
+        raise ConflitVersion(regle.version, version, "recurrence")
     return regle
 
 
@@ -1064,6 +1101,201 @@ def _recurrence_apercu(requete: _Requete) -> None:
             nombre=donnees["nombre"],
             recalculer=donnees["recalculer"],
         )
+    )
+
+
+# ---------------------------------------------------------------------------
+# Modèles de tâches (lot P3-e) : parents seulement
+# ---------------------------------------------------------------------------
+
+_POUR = vol.In([p.value for p in PourModele])
+_NOM_MODELE = vol.All(str, vol.Length(max=MODELE_NOM_MAX))
+_MEMBRES_MODELE = vol.All([_ID], vol.Length(max=MODELE_MEMBRES_MAX))
+_ECHEANCE_MODELE = {
+    vol.Required("type"): vol.In([t.value for t in TypeEcheanceModele]),
+    vol.Optional("jours"): vol.Any(None, borne(1, MODELE_JOURS_MAX)),
+}
+_MODELE_CIBLE = {
+    vol.Required("modele_id"): _ID,
+    vol.Required("version"): _entier_pos,
+}
+_CHAMPS_MODELE = ("nom", "contenu", "pour", "membres", "echeance")
+
+
+def _modele_cible(requete: _Requete) -> ModeleTache:
+    """Modèle visé : existence (``not_found``), puis version.
+
+    Toujours appelé **après** ``verifier_modele`` : un non-parent ne doit
+    apprendre ni l'existence d'un modèle ni sa version (relecture P3-e).
+    """
+    modele = requete.manager.modele(requete.donnees["modele_id"])
+    version = requete.donnees["version"]
+    if modele.version != version:
+        raise ConflitVersion(modele.version, version, "modele")
+    return modele
+
+
+@_commande(
+    "modele/creer",
+    {
+        vol.Optional("nom"): _NOM_MODELE,
+        vol.Required("contenu"): _MODELE,
+        vol.Required("pour"): _POUR,
+        vol.Optional("membres", default=list): _MEMBRES_MODELE,
+        vol.Optional("echeance"): _ECHEANCE_MODELE,
+    },
+)
+async def _modele_creer(requete: _Requete) -> None:
+    """Crée un modèle de tâche (en fin de liste)."""
+    acteur = requete.acteur()
+    verifier_modele(acteur)
+    donnees = requete.donnees
+    modele = await requete.manager.async_creer_modele(
+        donnees["contenu"],
+        donnees["pour"],
+        nom=donnees.get("nom"),
+        membres=donnees["membres"],
+        echeance=donnees.get("echeance"),
+        cree_par=acteur.membre_id,
+        origine=requete.origine(acteur),
+    )
+    requete.repondre({"modele": modele.as_dict()})
+
+
+@_commande(
+    "modele/modifier",
+    {
+        **_MODELE_CIBLE,
+        vol.Optional("nom"): _NOM_MODELE,
+        vol.Optional("contenu"): _MODELE,
+        vol.Optional("pour"): _POUR,
+        vol.Optional("membres"): _MEMBRES_MODELE,
+        vol.Optional("echeance"): _ECHEANCE_MODELE,
+    },
+    au_moins_un=frozenset(_CHAMPS_MODELE),
+)
+async def _modele_modifier(requete: _Requete) -> None:
+    """Modifie un modèle (contenu remplacé en entier) ; les tickets ne changent pas."""
+    acteur = requete.acteur()
+    verifier_modele(acteur)
+    modele = _modele_cible(requete)
+    nouveau = await requete.manager.async_modifier_modele(
+        modele.id,
+        version_attendue=modele.version,
+        origine=requete.origine(acteur),
+        **_extraire(requete.donnees, _CHAMPS_MODELE),
+    )
+    requete.repondre({"modele": nouveau.as_dict()})
+
+
+@_commande(
+    "modele/archiver",
+    {**_MODELE_CIBLE, vol.Optional("archive", default=True): bool},
+)
+async def _modele_archiver(requete: _Requete) -> None:
+    """Archive (plus de bouton) ou désarchive (en fin de liste) un modèle."""
+    acteur = requete.acteur()
+    verifier_modele(acteur)
+    modele = _modele_cible(requete)
+    nouveau = await requete.manager.async_archiver_modele(
+        modele.id,
+        requete.donnees["archive"],
+        version_attendue=modele.version,
+        origine=requete.origine(acteur),
+    )
+    requete.repondre({"modele": nouveau.as_dict()})
+
+
+@_commande("modele/supprimer", _MODELE_CIBLE)
+async def _modele_supprimer(requete: _Requete) -> None:
+    """Supprime un modèle ; les tickets nés de lui gardent leur ``modele_id``."""
+    acteur = requete.acteur()
+    verifier_modele(acteur)
+    modele = _modele_cible(requete)
+    await requete.manager.async_supprimer_modele(
+        modele.id, version_attendue=modele.version, origine=requete.origine(acteur)
+    )
+    requete.repondre()
+
+
+@_commande(
+    "modele/ordonner",
+    {
+        vol.Required("modele_ids"): vol.All(
+            [_ID], vol.Length(max=MODELES_ORDONNER_MAX)
+        ),
+    },
+)
+async def _modele_ordonner(requete: _Requete) -> None:
+    """Range les modèles actifs (liste complète, dans le nouvel ordre)."""
+    acteur = requete.acteur()
+    verifier_modele(acteur)
+    modeles = await requete.manager.async_ordonner_modeles(
+        requete.donnees["modele_ids"], origine=requete.origine(acteur)
+    )
+    requete.repondre({"modeles": [m.as_dict() for m in modeles]})
+
+
+@_commande(
+    "modele/appliquer",
+    {
+        vol.Required("modele_id"): _ID,
+        vol.Optional("membres"): vol.All(
+            [_ID], vol.Length(min=1, max=MODELE_MEMBRES_MAX)
+        ),
+        vol.Optional("echeance"): _ECHEANCE_MODELE,
+    },
+)
+async def _modele_appliquer(requete: _Requete) -> None:
+    """Déclenche un modèle : ses tickets, créés en une écriture (sans version).
+
+    Un toucher ne doit pas échouer parce qu'un autre parent a renommé le
+    modèle : le serveur applique le modèle de cet instant.
+    """
+    acteur = requete.acteur()
+    verifier_modele(acteur)
+    donnees = requete.donnees
+    resultat = await requete.manager.async_appliquer_modele(
+        donnees["modele_id"],
+        membres=donnees.get("membres"),
+        echeance=donnees.get("echeance"),
+        cree_par=acteur.membre_id,
+        systeme=acteur.systeme,
+        origine=requete.origine(acteur),
+    )
+    requete.repondre(
+        {
+            "tickets": [t.as_dict() for t in resultat.tickets],
+            "ticket_ids": [t.id for t in resultat.tickets],
+            "membres_sautes": list(resultat.membres_sautes),
+            "tickets_existants": list(resultat.tickets_existants),
+            "message": resultat.message,
+        }
+    )
+
+
+@_commande(
+    "modele/annuler",
+    {
+        vol.Required("tickets"): vol.All(
+            [_CIBLE], vol.Length(min=1, max=MODELE_ANNULER_MAX)
+        ),
+    },
+)
+async def _modele_annuler(requete: _Requete) -> None:
+    """« Annuler » : archive les tickets nés d'un modèle, s'ils sont inchangés."""
+    acteur = requete.acteur()
+    verifier_modele(acteur)
+    archives, gardes = await requete.manager.async_annuler_application(
+        [(c["ticket_id"], c["version"]) for c in requete.donnees["tickets"]],
+        origine=requete.origine(acteur),
+    )
+    requete.repondre(
+        {
+            "archives": [t.id for t in archives],
+            "gardes": gardes,
+            "message": calcul_modeles.message_annulation(len(archives), len(gardes)),
+        }
     )
 
 

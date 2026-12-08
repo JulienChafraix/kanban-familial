@@ -106,6 +106,7 @@ import { ControleurGlisser } from "../glisser/controleur.ts";
 import { textes } from "../textes.ts";
 import { styles } from "../theme.ts";
 import { stylesEnfants } from "../theme-enfants.ts";
+import { stylesModeles } from "../theme-modeles.ts";
 
 /** Seul protocole connu de ce panneau (champ protocole de l'instantané). */
 export const PROTOCOLE = 1;
@@ -155,7 +156,7 @@ export interface DemandeAttente {
 export const EVENEMENTS_ACTIVITE = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
 
 export abstract class KanbanSocle extends LitElement {
-  static override styles = [styles, stylesEnfants];
+  static override styles = [styles, stylesEnfants, stylesModeles];
 
   static override properties: PropertyDeclarations = {
     _etat: { state: true },
@@ -542,13 +543,41 @@ export abstract class KanbanSocle extends LitElement {
   // ------------------------------------------------------------------
   // Messages
 
-  notifier(message: MessageErreur & { doux?: boolean }): void {
+  notifier(message: MessageErreur & Pick<Notification, "doux" | "info" | "action">): number {
     const id = ++this._numeroNotification;
     this._notifications = [...this._notifications, { id, ...message }];
+    this._armerNotification(id);
+    return id;
+  }
+
+  /**
+   * P3-e : message d'information (« « Ranger son linge » créé pour… »), avec
+   * un bouton d'action facultatif. Un seul à la fois : le précédent se ferme.
+   */
+  informer(texte: string, action?: Notification["action"]): number {
+    for (const n of this._notifications) if (n.info) this._fermerNotification(n.id);
+    return this.notifier({ titre: "", texte, info: true, action });
+  }
+
+  private _armerNotification(id: number): void {
     this._minuteriesNotifications.set(
       id,
       this.horloge.setTimeout(() => this._fermerNotification(id), DUREE_NOTIFICATION_MS),
     );
+  }
+
+  /** P3-e : pointeur ou focus dans le message : il reste (sinon « Annuler » fuit sous le doigt). */
+  protected _suspendreNotification(id: number): void {
+    const minuterie = this._minuteriesNotifications.get(id);
+    if (minuterie === undefined) return;
+    this.horloge.clearTimeout(minuterie);
+    this._minuteriesNotifications.delete(id);
+  }
+
+  /** P3-e : le message repart pour une durée entière. */
+  protected _reprendreNotification(id: number): void {
+    if (!this._notifications.some((n) => n.id === id) || this._minuteriesNotifications.has(id)) return;
+    this._armerNotification(id);
   }
 
   /**
@@ -813,6 +842,9 @@ export abstract class KanbanSocle extends LitElement {
       case "mes-etoiles":
         this._ouvrirEcranEnfant({ type: "etoiles", membreId: action.membreId });
         return;
+      case "modeles":
+        // P3-e : le panneau seul ouvre la feuille (la carte murale n'a pas de bouton, Q3).
+        return;
     }
     // P3-c : aucune écriture quand l'hôte l'interdit (aperçu de l'éditeur de
     // la carte), quel que soit le bouton qui l'a demandée.
@@ -1064,6 +1096,8 @@ export abstract class KanbanSocle extends LitElement {
     return html`<kf-notifications
       .notifications=${this._notifications}
       .surFermer=${(id: number) => this._fermerNotification(id)}
+      .surSuspendre=${(id: number) => this._suspendreNotification(id)}
+      .surReprendre=${(id: number) => this._reprendreNotification(id)}
     ></kf-notifications>`;
   }
 }

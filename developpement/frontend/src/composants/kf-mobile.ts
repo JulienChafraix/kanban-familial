@@ -22,6 +22,7 @@ import { selecteurAfficher } from "./kf-vue-personne.ts";
 import "./kf-a-prendre.ts";
 import "./kf-a-valider.ts";
 import "./kf-carte.ts";
+import { ICONE_ECLAIR, ICONE_PLUS } from "./icones-modeles.ts";
 
 const ICONE_GO = html`<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
   <path d="M4 3l9 5-9 5z" fill="currentColor"></path>
@@ -119,6 +120,31 @@ export class KfMobile extends ElementLeger {
     const statut = permis.includes(onglet) ? onglet : permis[0];
     const libelle =
       ctx.acteur.profil === "parent" ? textes.creation.nouveauTicket : textes.creation.jaiUneIdee;
+    // P3-e : pour un parent, la paire de la maquette ModelesMobile
+    // (« Modèles » puis « Nouveau ticket », avec leur libellé) remplace le « + ».
+    if (ctx.modeles && ctx.acteur.profil === "parent") {
+      return html`<div class="boutons-bas">
+        <button
+          type="button"
+          class="bouton-modeles"
+          aria-expanded=${ctx.menuModeles ? "true" : "false"}
+          aria-haspopup="dialog"
+          data-modeles
+          @click=${() => ctx.action({ type: "modeles" })}
+        >
+          ${ICONE_ECLAIR}${textes.modeles.bouton}
+        </button>
+        <button
+          type="button"
+          class="bouton-nouveau"
+          data-creer=${statut}
+          ?disabled=${!ctx.actif}
+          @click=${() => ctx.action({ type: "creer", statut })}
+        >
+          ${ICONE_PLUS}${libelle}
+        </button>
+      </div>`;
+    }
     return html`<button
       type="button"
       class="bouton-flottant"

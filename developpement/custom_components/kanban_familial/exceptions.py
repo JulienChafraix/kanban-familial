@@ -40,17 +40,30 @@ class NonAutorise(KanbanError):
     """L'acteur n'a pas le droit de faire cette action (code ``unauthorized``)."""
 
 
-class ConflitVersion(KanbanError):
-    """Le ticket a changé depuis la version connue du client."""
+# Début du message de conflit selon l'objet visé (relecture P3-e) : un modèle
+# ou une règle de récurrence ne se dit pas « ce ticket ».
+_SUJETS_CONFLIT: dict[str, tuple[str, str]] = {
+    "ticket": ("Ce ticket a été modifié", "Rechargez-le"),
+    "modele": ("Ce modèle a été modifié", "Rechargez-le"),
+    "recurrence": ("Cette répétition a été modifiée", "Rechargez-la"),
+}
 
-    def __init__(self, version_actuelle: int, version_recue: int) -> None:
+
+class ConflitVersion(KanbanError):
+    """L'objet (ticket, modèle, règle) a changé depuis la version connue du client."""
+
+    def __init__(
+        self, version_actuelle: int, version_recue: int, objet: str = "ticket"
+    ) -> None:
         """Garde les deux versions pour le message et l'interface."""
+        sujet, recharger = _SUJETS_CONFLIT[objet]
         super().__init__(
-            f"Ce ticket a été modifié entre-temps (version {version_actuelle}, "
-            f"vous aviez la {version_recue}). Rechargez-le puis recommencez."
+            f"{sujet} entre-temps (version {version_actuelle}, "
+            f"vous aviez la {version_recue}). {recharger} puis recommencez."
         )
         self.version_actuelle = version_actuelle
         self.version_recue = version_recue
+        self.objet = objet
 
 
 class ConflitEtat(KanbanError):

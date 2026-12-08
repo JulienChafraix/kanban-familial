@@ -1,6 +1,6 @@
 """Actions ``kanban_familial.*`` pour les automatisations (lot P2-b, carte d09).
 
-Quatre actions, enregistrées une fois dans ``async_setup`` (règle
+Cinq actions, enregistrées une fois dans ``async_setup`` (règle
 « action-setup ») : elles existent même sans entrée chargée et lèvent alors
 ``ServiceValidationError`` (``non_charge``).
 
@@ -9,7 +9,10 @@ Quatre actions, enregistrées une fois dans ``async_setup`` (règle
 - ``move_ticket`` : change le statut (motif obligatoire pour ``en_attente``) ;
 - ``assign_ticket`` : remplace les assignés et/ou le groupe ;
 - ``archive_done`` : archive les tickets faits depuis plus de N jours ;
-  réponse facultative ``{nombre, ticket_ids}``.
+  réponse facultative ``{nombre, ticket_ids}`` ;
+- ``appliquer_modele`` (lot P3-e) : déclenche un modèle de tâche (parents
+  seulement, ou une automatisation) ; réponse facultative ``{modele_id,
+  ticket_ids, membres_sautes, tickets_existants, message}``.
 
 Projets, membres et groupes se désignent par identifiant ou par nom
 (``references.py``). Les schémas sont fermés et sans coercition surprenante.
@@ -39,13 +42,17 @@ from homeassistant.core import (
     SupportsResponse,
     callback,
 )
-from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
 from .const import (
     DOMAIN,
+    MODELE_JOURS_MAX,
+    MODELE_MEMBRES_MAX,
     OPTION_ECRANS_PARTAGES,
+    PREFIXE_BOUTON_MODELE,
+    SERVICE_APPLIQUER_MODELE,
     SERVICE_ARCHIVER_FAITS,
     SERVICE_ASSIGNER,
     SERVICE_CREER,
@@ -53,6 +60,7 @@ from .const import (
     Nature,
     Priorite,
     Statut,
+    TypeEcheanceModele,
 )
 from .droits import (
     Acteur,
@@ -61,12 +69,18 @@ from .droits import (
     verifier_creation,
     verifier_deplacement,
     verifier_limite_en_cours,
+    verifier_modele,
     verifier_parent,
 )
 from .erreurs_actions import non_charge, vers_erreur_ha
 from .exceptions import ConflitEtat, ErreurValidation, KanbanError
 from .projections import tickets_a_archiver
-from .references import resoudre_groupe, resoudre_membres, resoudre_projet
+from .references import (
+    resoudre_groupe,
+    resoudre_membres,
+    resoudre_modele,
+    resoudre_projet,
+)
 
 if TYPE_CHECKING:
     from . import KanbanConfigEntry
@@ -154,6 +168,26 @@ SCHEMA_ARCHIVER_FAITS = vol.Schema(
     {
         vol.Optional("jours"): _jours,
         vol.Optional("projet"): _REF,
+    }
+)
+
+
+def _jours_modele(valeur: Any) -> int:
+    """Nombre de jours d'une échéance « dans N jours » : 1 à 365."""
+    jours = _jours(valeur)
+    if not 1 <= jours <= MODELE_JOURS_MAX:
+        raise vol.Invalid(f"entier de 1 à {MODELE_JOURS_MAX} attendu")
+    return jours
+
+
+SCHEMA_APPLIQUER_MODELE = vol.Schema(
+    {
+        vol.Required("modele"): _REF,
+        vol.Optional("membres"): vol.All(
+            cv.ensure_list, [_REF], vol.Length(min=1, max=MODELE_MEMBRES_MAX)
+        ),
+        vol.Optional("echeance"): vol.In([t.value for t in TypeEcheanceModele]),
+        vol.Optional("jours"): _jours_modele,
     }
 )
 
@@ -438,9 +472,82 @@ async def _archiver_faits(call: ServiceCall) -> ServiceResponse:
     return {"nombre": len(archives), "ticket_ids": [t.id for t in archives]}
 
 
+def resoudre_modele_action(
+    hass: HomeAssistant, manager: KanbanManager, ref: str
+) -> str:
+    """Modèle désigné par l'action (analyse P3-e, 3.8), dans l'ordre :
+
+    1. l'identifiant exact d'un modèle (archivé compris : le gestionnaire le
+       refusera ensuite) ;
+    2. une entité ``button.*`` du Kanban dont le ``unique_id`` est
+       ``modele_<id>`` (un ``entity_id`` renommé dans HA marche aussi) ;
+    3. le nom, par la règle de ``references.py``.
+    """
+    if any(m.id == ref for m in manager.modeles()):
+        return ref
+    entree = er.async_get(hass).async_get(ref)
+    prefixe = f"{PREFIXE_BOUTON_MODELE}_"
+    if (
+        entree is not None
+        and entree.platform == DOMAIN
+        and entree.domain == "button"
+        and entree.unique_id.startswith(prefixe)
+    ):
+        return entree.unique_id.removeprefix(prefixe)
+    return resoudre_modele(manager, ref)
+
+
+async def _appliquer_modele(call: ServiceCall) -> ServiceResponse:
+    """``appliquer_modele`` : déclenche un modèle (lot P3-e, 3.8)."""
+    manager, acteur = await _contexte_action(call.hass, call)
+    donnees = call.data
+    try:
+        refuser_ecran_hors_panneau(acteur)
+        verifier_modele(acteur)
+        modele_id = resoudre_modele_action(call.hass, manager, donnees["modele"])
+        membres = (
+            resoudre_membres(manager, donnees["membres"], "membres")
+            if "membres" in donnees
+            else None
+        )
+        echeance: dict[str, Any] | None = None
+        type_echeance = donnees.get("echeance")
+        if type_echeance == TypeEcheanceModele.DANS_N_JOURS:
+            if "jours" not in donnees:
+                raise ErreurValidation(
+                    "jours : obligatoire avec « dans_n_jours »", "jours"
+                )
+            echeance = {"type": type_echeance, "jours": donnees["jours"]}
+        elif "jours" in donnees:
+            raise ErreurValidation(
+                "jours : seulement avec l'échéance « dans_n_jours »", "jours"
+            )
+        elif type_echeance is not None:
+            echeance = {"type": type_echeance}
+        resultat = await manager.async_appliquer_modele(
+            modele_id,
+            membres=membres,
+            echeance=echeance,
+            cree_par=acteur.membre_id,
+            systeme=acteur.systeme,
+            origine=acteur.origine(call.context),
+        )
+    except KanbanError as err:
+        raise vers_erreur_ha(err) from err
+    if not call.return_response:
+        return None
+    return {
+        "modele_id": resultat.modele_id,
+        "ticket_ids": [t.id for t in resultat.tickets],
+        "membres_sautes": list(resultat.membres_sautes),
+        "tickets_existants": list(resultat.tickets_existants),
+        "message": resultat.message,
+    }
+
+
 @callback
 def async_setup_services(hass: HomeAssistant) -> None:
-    """Les quatre actions, enregistrées une fois (règle « action-setup »)."""
+    """Les cinq actions, enregistrées une fois (règle « action-setup »)."""
     hass.services.async_register(
         DOMAIN,
         SERVICE_CREER,
@@ -459,5 +566,12 @@ def async_setup_services(hass: HomeAssistant) -> None:
         SERVICE_ARCHIVER_FAITS,
         _archiver_faits,
         schema=SCHEMA_ARCHIVER_FAITS,
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_APPLIQUER_MODELE,
+        _appliquer_modele,
+        schema=SCHEMA_APPLIQUER_MODELE,
         supports_response=SupportsResponse.OPTIONAL,
     )

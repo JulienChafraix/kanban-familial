@@ -153,3 +153,38 @@ archive_done:
           custom_value: true
           mode: dropdown
           translation_key: projet
+
+# Lot P3-e : déclencher un modèle de tâche. « modele » accepte aussi un
+# identifiant ou un nom (le schéma Python fait foi).
+appliquer_modele:
+  fields:
+    modele:
+      required: true
+      example: button.kanban_modele_ranger_son_linge
+      selector:
+        entity:
+          filter:
+            integration: kanban_familial
+            domain: button
+    membres:
+      example: enfant_1
+      selector:
+        text:
+          multiple: true
+    echeance:
+      selector:
+        select:
+          options:
+            - aucune
+            - aujourd_hui
+            - demain
+            - dans_n_jours
+          translation_key: echeance_modele
+    jours:
+      example: 3
+      selector:
+        number:
+          min: 1
+          max: 365
+          step: 1
+          mode: box

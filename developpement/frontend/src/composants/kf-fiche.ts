@@ -160,6 +160,11 @@ export class KfFiche extends ElementLeger {
   declare _apercuRegle: ApercuRecurrence | null;
 
   api: ApiFiche | null = null;
+  /**
+   * P3-e : « Enregistrer comme modèle » (parent, édition) : la racine ouvre
+   * la fiche du modèle, préremplie, par-dessus ; null : pas de bouton.
+   */
+  surEnregistrerModele: ((ticket: Ticket) => void) | null = null;
   surFermer: () => void = () => undefined;
   /** Ticket tel qu'il était à l'ouverture (ou au dernier « Recharger »). */
   private _origine: Ticket | null = null;
@@ -1267,7 +1272,17 @@ export class KfFiche extends ElementLeger {
                   @click=${() => (this._confirmation = "archiver")}
                 >
                   ${textes.fiche.archiver}
-                </button>`}`
+                </button>`}
+            ${this.surEnregistrerModele && this.ticket
+              ? html`<button
+                  type="button"
+                  class="bouton enregistrer-comme-modele"
+                  ?disabled=${bloque}
+                  @click=${() => this.ticket && this.surEnregistrerModele?.(this.ticket)}
+                >
+                  ${textes.fiche.enregistrerCommeModele}
+                </button>`
+              : nothing}`
         : nothing}
       <span class="espace"></span>
       <button type="button" class="bouton annuler" @click=${this._fermer}>
