@@ -206,6 +206,10 @@ describe("la fiche d'un modèle", () => {
     expect((f.querySelector("#kf-modele-heure") as HTMLInputElement).value).toBe("19:00");
     expect(texte(f.querySelector(".resume-clair"))).toContain("Un ticket pour chacun : Enfant 1, Enfant 2");
     expect(texte(f.querySelector(".entite-bouton"))).toBe("button.kanban_modele_ranger_son_linge");
+    // Texte générique, pas propre au linge (relecture P3-e).
+    const encadre = texte(f.querySelector(".encadre-ha"));
+    expect(encadre).toContain("un bouton de tableau de bord, une étiquette NFC ou une automatisation");
+    expect(encadre).not.toContain("panier");
   });
 
   it("sans entité connue, ou archivé : le texte d'attente", async () => {

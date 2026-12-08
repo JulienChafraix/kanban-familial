@@ -699,7 +699,7 @@ export const textes = {
         [
           "Le bouton ",
           entite,
-          ` le déclenche : tableau de bord, étiquette NFC sur le panier à linge, ou « ${nom} » à Assist, si vous lui exposez le bouton.`,
+          ` le déclenche : un bouton de tableau de bord, une étiquette NFC ou une automatisation, ou « ${nom} » à Assist, si vous lui exposez le bouton.`,
         ] as const,
       boutonApres: "Le bouton apparaîtra dans Home Assistant après l'enregistrement.",
       boutonArchive: "Pas de bouton tant que le modèle est archivé.",
