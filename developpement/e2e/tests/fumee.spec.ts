@@ -4,7 +4,7 @@
  * parcours (projet « fumee », dépendant de « parcours »), sur ses données.
  */
 import { expect, test } from "@playwright/test";
-import { ClientHA, attendre, clientClaire, lireComptes, statut } from "../outils/ha.ts";
+import { ClientHA, HA_URL, attendre, clientClaire, lireComptes, statut } from "../outils/ha.ts";
 import { contexte } from "../outils/navigateur.ts";
 
 const ENTITES = [
@@ -113,6 +113,61 @@ test("P3-d : une tâche « le jour même » qui commence plus tard n'a pas encor
       recurrence_id: recurrence.id,
       version: recurrence.version,
     });
+  } finally {
+    claire.fermer();
+  }
+});
+
+test("P3-e : un modèle et son bouton", async () => {
+  const { comptes, longue_duree } = lireComptes();
+  const titre = "Ranger son linge";
+  const entite = "button.kanban_modele_ranger_son_linge";
+  const claire = await clientClaire();
+  /** Appui sur le bouton par l'API REST, avec le jeton d'un compte. */
+  const appuyer = (jeton: string) =>
+    fetch(`${HA_URL}/api/services/button/press`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${jeton}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ entity_id: entite }),
+    });
+  const crees = async () => {
+    const { tickets } = await claire.envoyer<{
+      tickets: { id: string; version: number; titre: string; statut: string; assignes: string[]; modele_id?: string | null }[];
+    }>("kanban_familial/tableau");
+    return tickets.filter((t) => t.titre === titre && t.modele_id);
+  };
+  try {
+    // Stockage 1.9 et API : un modèle « chacun » pour deux enfants, aujourd'hui.
+    const { modele } = await claire.envoyer<{ modele: { id: string; version: number } }>("kanban_familial/modele/creer", {
+      contenu: { titre, projet: "quotidien", nature: "coup_de_main", picto: "🧺" },
+      pour: "chacun",
+      membres: ["lea", "ines"],
+      echeance: { type: "aujourd_hui", jours: null },
+    });
+    // La plateforme button, chargée depuis le zip, crée l'entité.
+    await attendre(entite, () => statut(`/api/states/${entite}`, longue_duree), (s) => s === 200);
+
+    // La tablette (écran partagé) n'a pas le droit : refus, rien de créé.
+    const refus = await appuyer(comptes.tablette.jetons.access_token);
+    expect(refus.ok).toBe(false);
+    expect(await crees()).toHaveLength(0);
+
+    // Un parent : un ticket par enfant, en À faire, avec modele_id.
+    const ok = await appuyer(comptes.claire.jetons.access_token);
+    expect(ok.ok).toBe(true);
+    const premiers = await attendre("tickets du modèle", crees, (l) => l.length === 2);
+    expect(premiers.map((t) => t.assignes[0]).sort()).toEqual(["ines", "lea"]);
+    for (const t of premiers) expect(t).toMatchObject({ statut: "a_faire", modele_id: modele.id });
+
+    // Second appui : chacun a déjà le sien (Q1), rien de plus.
+    expect((await appuyer(comptes.claire.jetons.access_token)).ok).toBe(true);
+    expect(await crees()).toHaveLength(2);
+
+    // Nettoyage : « Annuler » archive les deux tickets, puis le modèle est supprimé.
+    await claire.envoyer("kanban_familial/modele/annuler", {
+      tickets: premiers.map((t) => ({ ticket_id: t.id, version: t.version })),
+    });
+    await claire.envoyer("kanban_familial/modele/supprimer", { modele_id: modele.id, version: modele.version });
   } finally {
     claire.fermer();
   }
