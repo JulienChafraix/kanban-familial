@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Modèles en un toucher</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,700&display=swap">
+<style>
+body{margin:0}
+a{color:#1f62c4}a:hover{color:#174a94}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #f3f5f8; color: #17212c; font-family: Figtree, 'Segoe UI', system-ui, sans-serif; display: flex; flex-direction: column; position: relative; overflow: hidden">
+  <div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #ffffff; border-bottom: 1px solid #dde3ea">
+    <button type="button" aria-label="Menu de Home Assistant" style="width: 44px; height: 44px; border: 0; border-radius: 10px; background: transparent; display: grid; place-items: center; color: #3d4955">
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"></path></svg>
+    </button>
+    <span style="font-weight: 700; font-size: 17px">Kanban familial</span>
+    <span title="Claire" style="margin-left: auto; width: 38px; height: 38px; box-sizing: border-box; border-radius: 50%; background: #ffedd5; border: 2px solid #c2410c; overflow: hidden"><img src="/_blob/f67cf43981684740f03de5b8f74e6725" alt="Claire" style="width: 100%; height: 100%; display: block"></span>
+  </div>
+
+  <div style="flex: 1; overflow-y: auto; padding: 14px 16px 110px; display: flex; flex-direction: column; gap: 12px">
+    <div style="display: flex; flex-direction: column; gap: 2px; padding-top: 4px">
+      <h1 style="margin: 0; font-family: 'Bricolage Grotesque', Figtree, sans-serif; font-size: 24px; letter-spacing: -0.02em">Mes tâches</h1>
+      <span style="font-size: 14px; color: #566373">Claire · tableau de la maison, À faire</span>
+    </div>
+    <sc-for list="{{board}}" as="it" hint-placeholder-count="3">
+      <div style="display: flex; align-items: center; gap: 12px; padding: 14px; background: {{it.bg}}; border: 1px solid {{it.border}}; border-radius: 14px; box-shadow: 0 1px 2px rgba(20, 32, 48, 0.06)">
+        <span style="width: 34px; height: 34px; flex: none; box-sizing: border-box; border-radius: 50%; background: {{it.tint}}; border: 2px solid {{it.color}}; overflow: hidden"><img src="{{it.av}}" alt="{{it.who}}" style="width: 100%; height: 100%; display: block"></span>
+        <span style="display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1">
+          <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #4b5866"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{it.projColor}}"></span>{{it.proj}}<sc-if value="{{it.isNew}}" hint-placeholder-val="{{false}}"><span style="margin-left: 4px; padding: 1px 7px; border-radius: 99px; background: #dbeafe; color: #1d4ed8; font-size: 11px; font-weight: 700">depuis un modèle</span></sc-if></span>
+          <span style="font-size: 16px; font-weight: 600; line-height: 1.3">{{it.title}}</span>
+          <span style="font-size: 13px; font-weight: 600; color: #4b5866">{{it.meta}}</span>
+        </span>
+      </div>
+    </sc-for>
+  </div>
+
+  <sc-if value="{{toast}}" hint-placeholder-val="{{false}}">
+    <div role="status" style="position: absolute; left: 16px; right: 16px; bottom: 92px; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: #17212c; color: #ffffff; box-shadow: 0 10px 24px rgba(15, 23, 42, 0.3)">
+      <span style="flex: 1; font-size: 14px; line-height: 1.4">{{toastText}}</span>
+      <button type="button" onClick="{{undo}}" style="min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: #93c5fd; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer">Annuler</button>
+    </div>
+  </sc-if>
+
+  <div style="position: absolute; right: 16px; bottom: 20px; display: flex; gap: 10px">
+    <button type="button" onClick="{{openSheet}}" aria-expanded="{{sheetOpenStr}}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 18px; border-radius: 16px; border: 1.5px solid #1f62c4; background: #ffffff; color: #1f62c4; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 0 6px 16px rgba(20, 50, 110, 0.18)">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"></path></svg>
+      Modèles
+    </button>
+    <a href="FicheTicket.dc.html" style="display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 18px; border-radius: 16px; background: #1f62c4; color: #ffffff; font-size: 15px; font-weight: 700; text-decoration: none; box-shadow: 0 8px 20px rgba(20, 50, 110, 0.35)">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+      Nouveau ticket
+    </a>
+  </div>
+
+  <sc-if value="{{sheetOpen}}" hint-placeholder-val="{{true}}">
+    <div style="position: absolute; inset: 0; background: rgba(15, 23, 42, 0.38); display: flex; flex-direction: column; justify-content: flex-end">
+      <button type="button" aria-label="Fermer" onClick="{{closeSheet}}" style="flex: 1; border: 0; background: transparent; cursor: pointer"></button>
+      <section aria-labelledby="h-modeles" style="background: #ffffff; border-radius: 20px 20px 0 0; padding: 10px 16px 22px; display: flex; flex-direction: column; gap: 10px">
+        <span aria-hidden="true" style="align-self: center; width: 40px; height: 4px; border-radius: 99px; background: #c3cbd5"></span>
+        <div style="display: flex; align-items: baseline; gap: 8px">
+          <h2 id="h-modeles" style="margin: 0; font-family: 'Bricolage Grotesque', Figtree, sans-serif; font-size: 20px">Ajouter depuis un modèle</h2>
+          <a href="ParametresModeles.dc.html" style="margin-left: auto; font-size: 13px; font-weight: 600">Gérer</a>
+        </div>
+        <span style="font-size: 13px; color: #566373">Un toucher crée tout de suite. « Choisir… » pour changer qui ou quand.</span>
+
+        <sc-if value="{{choosing}}" hint-placeholder-val="{{false}}">
+          <div style="display: flex; flex-direction: column; gap: 12px; padding: 12px; border: 1px solid #c7d7f2; border-radius: 14px; background: #f5f8fd">
+            <span style="font-size: 15px; font-weight: 700">🧺 Ranger son linge</span>
+            <span style="font-size: 12px; font-weight: 700; color: #4b5866; letter-spacing: 0.04em; text-transform: uppercase">Pour chacun de</span>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap">
+              <sc-for list="{{kids}}" as="k" hint-placeholder-count="2">
+                <button type="button" aria-pressed="{{k.on}}" onClick="{{k.toggle}}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 6px; border-radius: 99px; border: 2px solid {{k.ring}}; background: {{k.bg}}; font: inherit; font-size: 14px; font-weight: 600; color: #17212c; cursor: pointer"><span style="width: 30px; height: 30px; box-sizing: border-box; border-radius: 50%; background: {{k.tint}}; overflow: hidden"><img src="{{k.av}}" alt="" style="width: 100%; height: 100%; display: block"></span>{{k.name}}</button>
+              </sc-for>
+            </div>
+            <span style="font-size: 12px; font-weight: 700; color: #4b5866; letter-spacing: 0.04em; text-transform: uppercase">Échéance</span>
+            <div role="radiogroup" aria-label="Échéance" style="display: flex; gap: 4px; padding: 4px; background: #e3e8ee; border-radius: 12px">
+              <sc-for list="{{dues}}" as="d" hint-placeholder-count="3">
+                <button type="button" role="radio" aria-checked="{{d.on}}" onClick="{{d.pick}}" style="flex: 1; min-height: 44px; border: 0; border-radius: 9px; background: {{d.bg}}; font: inherit; font-size: 14px; font-weight: {{d.weight}}; color: #17212c; cursor: pointer">{{d.label}}</button>
+              </sc-for>
+            </div>
+            <div style="display: flex; gap: 8px">
+              <button type="button" onClick="{{cancelChoose}}" style="flex: 1; min-height: 48px; border-radius: 12px; border: 1px solid #d7dde5; background: #ffffff; font: inherit; font-size: 15px; font-weight: 600; color: #3d4955; cursor: pointer">Retour</button>
+              <button type="button" onClick="{{createChosen}}" style="flex: 2; min-height: 48px; border-radius: 12px; border: 0; background: #1f62c4; color: #ffffff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer">{{chosenLabel}}</button>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{listing}}" hint-placeholder-val="{{true}}">
+          <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column">
+            <sc-for list="{{models}}" as="m" hint-placeholder-count="4">
+              <li style="display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid #eef1f5">
+                <button type="button" onClick="{{m.apply}}" style="flex: 1; min-width: 0; min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 6px 8px; border: 0; border-radius: 12px; background: transparent; font: inherit; color: #17212c; text-align: left; cursor: pointer">
+                  <span aria-hidden="true" style="width: 42px; height: 42px; flex: none; border-radius: 12px; background: {{m.tint}}; display: grid; place-items: center; font-size: 22px">{{m.pt}}</span>
+                  <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+                    <span style="font-size: 16px; font-weight: 700">{{m.name}}</span>
+                    <span style="font-size: 13px; color: #566373">{{m.summary}}</span>
+                  </span>
+                </button>
+                <button type="button" onClick="{{m.choose}}" aria-label="{{m.chooseLabel}}" style="flex: none; min-height: 44px; padding: 0 10px; border-radius: 10px; border: 1px solid #d7dde5; background: #ffffff; font: inherit; font-size: 13px; font-weight: 600; color: #3d4955; cursor: pointer">Choisir…</button>
+              </li>
+            </sc-for>
+          </ul>
+        </sc-if>
+      </section>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { sheet: true, choosing: false, created: [], toast: '', kids: { L: true, I: true }, due: 'auj' };
+  }
+  renderVals() {
+    const s = this.state;
+    const K = {
+      L: { name: 'Léa', color: '#7e22ce', tint: '#f3e8ff', av: '/_blob/6ec911bfea1bc5cec77d078f90e59b3b' },
+      I: { name: 'Inès', color: '#be185d', tint: '#fce7f3', av: '/_blob/d673c22d9bb9c20bc080ff6203016ca8' },
+      C: { name: 'Claire', color: '#c2410c', tint: '#ffedd5', av: '/_blob/f67cf43981684740f03de5b8f74e6725' }
+    };
+    const DUE = { auj: 'aujourd’hui', dem: 'demain', non: 'sans échéance' };
+    const MODELS = [
+      { id: 'linge', pt: '🧺', name: 'Ranger son linge', tint: '#e0f2fe', who: ['L', 'I'], summary: 'Un pour chacune : Léa, Inès · aujourd’hui · Maison', proj: 'Maison', projColor: '#b45309' },
+      { id: 'table', pt: '🍽️', name: 'Mettre la table', tint: '#fef3c7', who: ['G'], summary: 'Groupe Enfants, le premier qui le prend · aujourd’hui · ★', proj: 'Quotidien', projColor: '#4f46e5' },
+      { id: 'cartable', pt: '🎒', name: 'Préparer le cartable', tint: '#ecfccb', who: ['L', 'I'], summary: 'Un pour chacune : Léa, Inès · demain · École', proj: 'École', projColor: '#65a30d' },
+      { id: 'courses', pt: '🛒', name: 'Ranger les courses', tint: '#fce7f3', who: ['E'], summary: 'Tous ensemble : Léa, Inès · aujourd’hui · Maison · ★', proj: 'Maison', projColor: '#b45309' }
+    ];
+    const names = (ids) => ids.map((k) => K[k].name).join(' et ');
+    const make = (m, ids, due) => {
+      if (m.who[0] === 'G') return [{ id: m.id + '-g', title: m.pt + ' ' + m.name, who: 'Groupe Enfants', k: K.L, proj: m.proj, projColor: m.projColor, meta: 'Groupe Enfants · ' + DUE[due] }];
+      if (m.who[0] === 'E') return [{ id: m.id + '-e', title: m.pt + ' ' + m.name, who: 'Léa et Inès', k: K.I, proj: m.proj, projColor: m.projColor, meta: 'Léa, Inès · ' + DUE[due] }];
+      return ids.map((k) => ({ id: m.id + '-' + k, title: m.pt + ' ' + m.name, who: K[k].name, k: K[k], proj: m.proj, projColor: m.projColor, meta: K[k].name + ' · ' + DUE[due] }));
+    };
+    const apply = (m, ids, due) => {
+      const already = this.state.created.filter((c) => c.model === m.id).map((c) => c.id);
+      const fresh = make(m, ids, due).filter((c) => already.indexOf(c.id) < 0).map((c) => Object.assign(c, { model: m.id }));
+      const skipped = make(m, ids, due).filter((c) => already.indexOf(c.id) >= 0).map((c) => c.who);
+      let text;
+      if (!fresh.length) text = 'Rien de créé : ' + skipped.join(' et ') + (skipped.length > 1 ? ' ont' : ' a') + ' déjà le sien.';
+      else text = '« ' + m.name + ' » créé pour ' + fresh.map((c) => c.who).join(' et ') + '.' + (skipped.length ? ' ' + skipped.join(' et ') + ' a déjà le sien.' : '');
+      this.setState({ created: fresh.concat(this.state.created), toast: text, lastBatch: fresh.map((c) => c.id), sheet: false, choosing: false });
+    };
+    const base = [
+      { id: 'b1', title: '🛏️ Ranger la chambre', who: 'Léa', k: K.L, proj: 'Quotidien', projColor: '#4f46e5', meta: 'Léa · samedi' },
+      { id: 'b2', title: '🔧 Réparer la fuite du lavabo', who: 'Claire', k: K.C, proj: 'Maison', projColor: '#b45309', meta: 'Claire · cette semaine' }
+    ];
+    const card = (c, isNew) => ({ title: c.title, who: c.who, av: c.k.av, tint: c.k.tint, color: c.k.color, proj: c.proj, projColor: c.projColor, meta: c.meta, isNew: isNew, bg: isNew ? '#f5f9ff' : '#ffffff', border: isNew ? '#9ec0ef' : '#dde3ea' });
+    const linge = MODELS[0];
+    const chosenIds = ['L', 'I'].filter((k) => s.kids[k]);
+    return {
+      board: s.created.map((c) => card(c, true)).concat(base.map((c) => card(c, false))),
+      toast: !!s.toast, toastText: s.toast,
+      undo: () => { const ids = this.state.lastBatch || []; this.setState({ created: this.state.created.filter((c) => ids.indexOf(c.id) < 0), toast: '', lastBatch: [] }); },
+      sheetOpen: s.sheet, sheetOpenStr: s.sheet ? 'true' : 'false',
+      openSheet: () => this.setState({ sheet: true, choosing: false, toast: '' }),
+      closeSheet: () => this.setState({ sheet: false, choosing: false }),
+      listing: !s.choosing, choosing: s.choosing,
+      models: MODELS.map((m) => ({ pt: m.pt, name: m.name, tint: m.tint, summary: m.summary, chooseLabel: 'Choisir qui et quand pour ' + m.name,
+        apply: () => apply(m, m.who, m.id === 'cartable' ? 'dem' : 'auj'),
+        choose: () => this.setState({ choosing: true }) })),
+      kids: ['L', 'I'].map((k) => ({ name: K[k].name, av: K[k].av, tint: K[k].tint, on: s.kids[k] ? 'true' : 'false', ring: s.kids[k] ? K[k].color : '#d7dde5', bg: s.kids[k] ? K[k].tint : '#ffffff',
+        toggle: () => { const n = Object.assign({}, this.state.kids); n[k] = !n[k]; this.setState({ kids: n }); } })),
+      dues: ['auj', 'dem', 'non'].map((d) => ({ label: d === 'auj' ? 'Aujourd’hui' : d === 'dem' ? 'Demain' : 'Aucune', on: s.due === d ? 'true' : 'false', bg: s.due === d ? '#ffffff' : 'transparent', weight: s.due === d ? '700' : '600', pick: () => this.setState({ due: d }) })),
+      cancelChoose: () => this.setState({ choosing: false }),
+      chosenLabel: chosenIds.length ? 'Créer pour ' + names(chosenIds) : 'Choisissez au moins une personne',
+      createChosen: () => { if (chosenIds.length) apply(linge, chosenIds, this.state.due); }
+    };
+  }
+}
+</script>
+</body>
+</html>

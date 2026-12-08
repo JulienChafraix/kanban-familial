@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Paramètres : modèles de tâches</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,700&display=swap">
+<style>
+body{margin:0}
+a{color:#1f62c4}a:hover{color:#174a94}
+</style>
+</helmet>
+<div style="width: 760px; min-height: 1320px; box-sizing: border-box; padding: 28px 32px; background: #f3f5f8; color: #17212c; font-family: Figtree, 'Segoe UI', system-ui, sans-serif; display: flex; flex-direction: column; gap: 18px">
+  <div style="display: flex; flex-direction: column; gap: 4px">
+    <span style="font-size: 13px; font-weight: 600; color: #566373"><a href="Parametres.dc.html">Paramètres</a> › Modèles de tâches</span>
+    <h1 style="margin: 0; font-family: 'Bricolage Grotesque', Figtree, sans-serif; font-size: 28px; letter-spacing: -0.02em">Modèles de tâches</h1>
+    <span style="font-size: 14px; color: #566373; line-height: 1.5">Des tickets préremplis qu’un parent ajoute en un toucher, depuis le bouton « Modèles » ou un bouton de tableau de bord. Ils ne créent rien tout seuls.</span>
+  </div>
+
+  <section aria-labelledby="h-liste" style="background: #ffffff; border: 1px solid #dde3ea; border-radius: 16px; padding: 8px 16px">
+    <h2 id="h-liste" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Liste des modèles</h2>
+    <ul style="list-style: none; margin: 0; padding: 0">
+      <sc-for list="{{models}}" as="m" hint-placeholder-count="4">
+        <li style="display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: {{m.sep}}">
+          <span aria-hidden="true" title="Glisser pour réordonner" style="color: #8a96a3; cursor: grab"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M5 3h.01M5 8h.01M5 13h.01M11 3h.01M11 8h.01M11 13h.01" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path></svg></span>
+          <button type="button" onClick="{{m.pick}}" aria-current="{{m.current}}" style="flex: 1; min-width: 0; min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 6px 10px; border-radius: 12px; border: 1.5px solid {{m.ring}}; background: {{m.bg}}; font: inherit; color: #17212c; text-align: left; cursor: pointer">
+            <span aria-hidden="true" style="width: 38px; height: 38px; flex: none; border-radius: 10px; background: {{m.tint}}; display: grid; place-items: center; font-size: 20px">{{m.pt}}</span>
+            <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+              <span style="font-size: 15px; font-weight: 700">{{m.name}}</span>
+              <span style="font-size: 13px; color: #566373">{{m.summary}}</span>
+            </span>
+          </button>
+        </li>
+      </sc-for>
+    </ul>
+    <div style="padding: 10px 0 8px; border-top: 1px solid #eef1f5">
+      <button type="button" style="min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1.5px dashed #9aa6b4; background: #ffffff; font: inherit; font-size: 14px; font-weight: 700; color: #1f62c4; cursor: pointer">+ Nouveau modèle</button>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-fiche" style="background: #ffffff; border: 1px solid #dde3ea; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 18px">
+    <h2 id="h-fiche" style="margin: 0; font-size: 18px">Modifier « Ranger son linge »</h2>
+
+    <div style="display: grid; grid-template-columns: 96px 1fr; gap: 14px">
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #3d4955">Picto
+        <button type="button" aria-label="Changer le picto" style="height: 48px; border-radius: 10px; border: 1px solid #c9d1db; background: #ffffff; font-size: 24px; cursor: pointer">🧺</button>
+      </label>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #3d4955">Titre du ticket (et nom du bouton)
+        <input type="text" value="Ranger son linge" style="height: 48px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid #c9d1db; font: inherit; font-size: 15px; color: #17212c">
+      </label>
+    </div>
+
+    <fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px">
+      <legend style="padding: 0 0 8px; font-size: 13px; font-weight: 600; color: #3d4955">Pour qui</legend>
+      <div role="radiogroup" aria-label="Pour qui" style="display: flex; gap: 4px; padding: 4px; background: #e3e8ee; border-radius: 12px">
+        <sc-for list="{{fors}}" as="f" hint-placeholder-count="3">
+          <button type="button" role="radio" aria-checked="{{f.on}}" onClick="{{f.pick}}" style="flex: 1; min-height: 52px; border: 0; border-radius: 9px; background: {{f.bg}}; font: inherit; color: #17212c; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px"><span style="font-size: 14px; font-weight: {{f.weight}}">{{f.label}}</span><span style="font-size: 12px; color: #566373">{{f.hint}}</span></button>
+        </sc-for>
+      </div>
+      <sc-if value="{{isGroup}}" hint-placeholder-val="{{false}}">
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #3d4955">Groupe
+          <select style="height: 48px; padding: 0 10px; border-radius: 10px; border: 1px solid #c9d1db; font: inherit; font-size: 15px; background: #ffffff"><option>Enfants</option><option>Parents</option><option>Tout le monde</option></select>
+        </label>
+      </sc-if>
+      <sc-if value="{{hasMembers}}" hint-placeholder-val="{{true}}">
+        <div style="display: flex; gap: 8px; flex-wrap: wrap">
+          <sc-for list="{{members}}" as="k" hint-placeholder-count="4">
+            <button type="button" aria-pressed="{{k.on}}" onClick="{{k.toggle}}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 6px; border-radius: 99px; border: 2px solid {{k.ring}}; background: {{k.bg}}; font: inherit; font-size: 14px; font-weight: 600; color: #17212c; cursor: pointer"><span style="width: 30px; height: 30px; box-sizing: border-box; border-radius: 50%; background: {{k.tint}}; overflow: hidden"><img src="{{k.av}}" alt="" style="width: 100%; height: 100%; display: block"></span>{{k.name}}</button>
+          </sc-for>
+        </div>
+      </sc-if>
+    </fieldset>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px">
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #3d4955">Échéance
+        <select style="height: 48px; padding: 0 10px; border-radius: 10px; border: 1px solid #c9d1db; font: inherit; font-size: 15px; background: #ffffff"><option>Aujourd’hui</option><option>Demain</option><option>Dans N jours</option><option>Aucune</option></select>
+      </label>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #3d4955">Heure (facultative)
+        <input type="time" value="19:00" style="height: 48px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid #c9d1db; font: inherit; font-size: 15px">
+      </label>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #3d4955">Projet
+        <select style="height: 48px; padding: 0 10px; border-radius: 10px; border: 1px solid #c9d1db; font: inherit; font-size: 15px; background: #ffffff"><option>Maison</option><option>Quotidien</option><option>École</option><option>Vacances</option></select>
+      </label>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #3d4955">Priorité
+        <select style="height: 48px; padding: 0 10px; border-radius: 10px; border: 1px solid #c9d1db; font: inherit; font-size: 15px; background: #ffffff"><option>Normale</option><option>Haute</option><option>Basse</option></select>
+      </label>
+    </div>
+
+    <fieldset style="margin: 0; padding: 0; border: 0">
+      <legend style="padding: 0 0 8px; font-size: 13px; font-weight: 600; color: #3d4955">Nature</legend>
+      <div role="radiogroup" aria-label="Nature" style="display: flex; gap: 4px; padding: 4px; background: #e3e8ee; border-radius: 12px">
+        <sc-for list="{{natures}}" as="n" hint-placeholder-count="2">
+          <button type="button" role="radio" aria-checked="{{n.on}}" onClick="{{n.pick}}" style="flex: 1; min-height: 44px; border: 0; border-radius: 9px; background: {{n.bg}}; font: inherit; font-size: 14px; font-weight: {{n.weight}}; color: #17212c; cursor: pointer">{{n.label}}</button>
+        </sc-for>
+      </div>
+    </fieldset>
+
+    <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #3d4955">Description (markdown)
+      <textarea rows="3" style="box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 1px solid #c9d1db; font: inherit; font-size: 15px; color: #17212c; resize: vertical">Le linge plié est sur ton lit : range-le dans ton armoire.</textarea>
+    </label>
+
+    <div role="note" style="padding: 12px 14px; border-radius: 12px; background: #eef4fd; border: 1px solid #c7d7f2; display: flex; flex-direction: column; gap: 4px">
+      <span style="font-size: 12px; font-weight: 700; color: #1d4ed8; letter-spacing: 0.04em; text-transform: uppercase">En clair</span>
+      <span style="font-size: 15px; line-height: 1.5">{{summary}}</span>
+    </div>
+
+    <div style="padding: 12px 14px; border-radius: 12px; background: #f6f7f9; border: 1px solid #e3e8ee; display: flex; flex-direction: column; gap: 6px">
+      <span style="font-size: 13px; font-weight: 700; color: #3d4955">Dans Home Assistant</span>
+      <span style="font-size: 14px; color: #3d4955; line-height: 1.5">Le bouton <code style="padding: 1px 6px; border-radius: 6px; background: #e3e8ee; font-size: 13px">button.kanban_modele_ranger_son_linge</code> le déclenche : tableau de bord, étiquette NFC sur le panier à linge, ou « Ranger son linge » à Assist.</span>
+    </div>
+
+    <div style="display: flex; gap: 10px; flex-wrap: wrap; padding-top: 4px; border-top: 1px solid #eef1f5">
+      <button type="button" style="min-height: 48px; padding: 0 22px; border-radius: 12px; border: 0; background: #1f62c4; color: #ffffff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer">Enregistrer</button>
+      <button type="button" style="min-height: 48px; padding: 0 18px; border-radius: 12px; border: 1px solid #d7dde5; background: #ffffff; color: #3d4955; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Archiver</button>
+      <button type="button" style="margin-left: auto; min-height: 48px; padding: 0 18px; border-radius: 12px; border: 1px solid #f0c4cf; background: #ffffff; color: #a8203f; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Supprimer</button>
+    </div>
+    <span style="font-size: 13px; color: #566373; line-height: 1.5">Modifier le modèle ne change pas les tickets déjà créés. Le supprimer non plus.</span>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":760,"height":1320}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { sel: 'linge', pour: 'chacun', who: { L: true, I: true, C: false, M: false }, nature: 'obligatoire' };
+  }
+  renderVals() {
+    const s = this.state;
+    const P = {
+      L: { name: 'Léa', color: '#7e22ce', tint: '#f3e8ff', av: '/_blob/6ec911bfea1bc5cec77d078f90e59b3b' },
+      I: { name: 'Inès', color: '#be185d', tint: '#fce7f3', av: '/_blob/d673c22d9bb9c20bc080ff6203016ca8' },
+      C: { name: 'Claire', color: '#c2410c', tint: '#ffedd5', av: '/_blob/f67cf43981684740f03de5b8f74e6725' },
+      M: { name: 'Marc', color: '#1d4ed8', tint: '#dbeafe', av: '/_blob/8646842519e22e089ce2959eb4cd889f' }
+    };
+    const MODELS = [
+      { id: 'linge', pt: '🧺', name: 'Ranger son linge', tint: '#e0f2fe', summary: 'Un pour chacune : Léa, Inès · aujourd’hui 19:00 · Maison' },
+      { id: 'table', pt: '🍽️', name: 'Mettre la table', tint: '#fef3c7', summary: 'Groupe Enfants, le premier qui le prend · aujourd’hui · ★' },
+      { id: 'cartable', pt: '🎒', name: 'Préparer le cartable', tint: '#ecfccb', summary: 'Un pour chacune : Léa, Inès · demain · École' },
+      { id: 'courses', pt: '🛒', name: 'Ranger les courses', tint: '#fce7f3', summary: 'Tous ensemble : Léa, Inès · aujourd’hui · ★' }
+    ];
+    const FORS = [
+      { id: 'chacun', label: 'Chacun', hint: 'un ticket par personne' },
+      { id: 'ensemble', label: 'Ensemble', hint: 'un ticket pour tous' },
+      { id: 'groupe', label: 'Un groupe', hint: 'le premier qui le prend' }
+    ];
+    const chosen = ['L', 'I', 'C', 'M'].filter((k) => s.who[k]).map((k) => P[k].name);
+    const list = chosen.length ? chosen.join(', ') : 'personne pour l’instant';
+    const nat = s.nature === 'coup' ? 'coup de main (une étoile pour chaque enfant)' : 'à faire quand même, sans étoile';
+    let summary;
+    if (s.pour === 'groupe') summary = 'Un ticket pour le groupe Enfants, pris par le premier qui dit « C’est moi » · aujourd’hui à 19:00 · Maison · ' + nat + '.';
+    else if (s.pour === 'ensemble') summary = 'Un seul ticket, pour ' + list + ' ensemble · aujourd’hui à 19:00 · Maison · ' + nat + '.';
+    else summary = 'Un ticket pour chacun : ' + list + ' · aujourd’hui à 19:00 · Maison · ' + nat + '. Une personne qui a encore le sien n’en reçoit pas un second.';
+    return {
+      models: MODELS.map((m, i) => ({ pt: m.pt, name: m.name, tint: m.tint, summary: m.summary, sep: i ? '1px solid #eef1f5' : '0',
+        current: s.sel === m.id ? 'true' : 'false', ring: s.sel === m.id ? '#1f62c4' : 'transparent', bg: s.sel === m.id ? '#f5f8fd' : '#ffffff',
+        pick: () => this.setState({ sel: m.id }) })),
+      fors: FORS.map((f) => ({ label: f.label, hint: f.hint, on: s.pour === f.id ? 'true' : 'false', bg: s.pour === f.id ? '#ffffff' : 'transparent', weight: s.pour === f.id ? '700' : '600', pick: () => this.setState({ pour: f.id }) })),
+      isGroup: s.pour === 'groupe', hasMembers: s.pour !== 'groupe',
+      members: ['L', 'I', 'C', 'M'].map((k) => ({ name: P[k].name, av: P[k].av, tint: P[k].tint, on: s.who[k] ? 'true' : 'false', ring: s.who[k] ? P[k].color : '#d7dde5', bg: s.who[k] ? P[k].tint : '#ffffff',
+        toggle: () => { const n = Object.assign({}, this.state.who); n[k] = !n[k]; this.setState({ who: n }); } })),
+      natures: [{ id: 'obligatoire', label: 'À faire quand même' }, { id: 'coup', label: 'Coup de main ★' }].map((n) => ({ label: n.label, on: s.nature === n.id ? 'true' : 'false', bg: s.nature === n.id ? '#ffffff' : 'transparent', weight: s.nature === n.id ? '700' : '600', pick: () => this.setState({ nature: n.id }) })),
+      summary: summary
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,32 +1,206 @@
 {
   "v": 3,
-  "createdOnFiles": {"v": 1, "at": "2026-11-27T07:35:00Z"},
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-27T07:35:00Z"
+  },
   "title": "Maquettes du Kanban familial",
-  "launch": {"view": "canvas"},
+  "launch": {
+    "view": "canvas"
+  },
   "pages": [],
   "boards": {
-    "Main.dc.html": {"x": 0, "y": 0, "w": 1280, "h": 940, "title": "Sommaire", "is_interactive": true},
-    "VueGlobale.dc.html": {"x": 1360, "y": 0, "w": 1440, "h": 980, "title": "Vue globale", "expand": "fill", "is_interactive": true},
-    "VueProjet.dc.html": {"x": 2880, "y": 0, "w": 1440, "h": 980, "title": "Vue par projet", "expand": "fill", "is_interactive": true},
-    "VuePersonne.dc.html": {"x": 4400, "y": 0, "w": 1440, "h": 980, "title": "Vue par personne ou groupe", "expand": "fill", "is_interactive": true},
-    "FicheTicket.dc.html": {"x": 0, "y": 1400, "w": 760, "h": 1220, "title": "Fiche ticket", "is_interactive": true},
-    "FicheRecurrente.dc.html": {"x": 3250, "y": 1400, "w": 760, "h": 1340, "title": "Fiche ticket : tâche récurrente", "is_interactive": true},
-    "Parametres.dc.html": {"x": 840, "y": 1400, "w": 1440, "h": 1100, "title": "Paramètres", "expand": "fill", "is_interactive": true},
-    "Mobile.dc.html": {"x": 2360, "y": 1400, "w": 390, "h": 844, "title": "Téléphone d'un parent", "is_interactive": true},
-    "VueEnfants.dc.html": {"x": 5920, "y": 0, "w": 1440, "h": 1200, "title": "Mode enfants (groupe Enfants choisi)", "expand": "fill", "is_interactive": true},
-    "Tablette.dc.html": {"x": 0, "y": 3120, "w": 1280, "h": 800, "title": "Tablette cuisine, écran partagé (10 pouces)", "is_interactive": true},
-    "IdeeEnfant.dc.html": {"x": 1360, "y": 3120, "w": 1280, "h": 800, "title": "J'ai une idée (tablette)", "is_interactive": true},
-    "EtoilesA.dc.html": {"x": 2720, "y": 3120, "w": 1280, "h": 800, "title": "Étoiles et envies (retenu le 28/11)", "is_interactive": true}
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 940,
+      "title": "Sommaire",
+      "is_interactive": true
+    },
+    "VueGlobale.dc.html": {
+      "x": 1360,
+      "y": 0,
+      "w": 1440,
+      "h": 980,
+      "title": "Vue globale",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "VueProjet.dc.html": {
+      "x": 2880,
+      "y": 0,
+      "w": 1440,
+      "h": 980,
+      "title": "Vue par projet",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "VuePersonne.dc.html": {
+      "x": 4400,
+      "y": 0,
+      "w": 1440,
+      "h": 980,
+      "title": "Vue par personne ou groupe",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "FicheTicket.dc.html": {
+      "x": 0,
+      "y": 1400,
+      "w": 760,
+      "h": 1220,
+      "title": "Fiche ticket",
+      "is_interactive": true
+    },
+    "FicheRecurrente.dc.html": {
+      "x": 3250,
+      "y": 1400,
+      "w": 760,
+      "h": 1340,
+      "title": "Fiche ticket : tâche récurrente",
+      "is_interactive": true
+    },
+    "Parametres.dc.html": {
+      "x": 840,
+      "y": 1400,
+      "w": 1440,
+      "h": 1100,
+      "title": "Paramètres",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Mobile.dc.html": {
+      "x": 2360,
+      "y": 1400,
+      "w": 390,
+      "h": 844,
+      "title": "Téléphone d'un parent",
+      "is_interactive": true
+    },
+    "VueEnfants.dc.html": {
+      "x": 5920,
+      "y": 0,
+      "w": 1440,
+      "h": 1200,
+      "title": "Mode enfants (groupe Enfants choisi)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Tablette.dc.html": {
+      "x": 0,
+      "y": 3120,
+      "w": 1280,
+      "h": 800,
+      "title": "Tablette cuisine, écran partagé (10 pouces)",
+      "is_interactive": true
+    },
+    "IdeeEnfant.dc.html": {
+      "x": 1360,
+      "y": 3120,
+      "w": 1280,
+      "h": 800,
+      "title": "J'ai une idée (tablette)",
+      "is_interactive": true
+    },
+    "EtoilesA.dc.html": {
+      "x": 2720,
+      "y": 3120,
+      "w": 1280,
+      "h": 800,
+      "title": "Étoiles et envies (retenu le 28/11)",
+      "is_interactive": true
+    },
+    "ModelesMobile.dc.html": {
+      "x": 4530,
+      "y": 1400,
+      "w": 390,
+      "h": 844,
+      "title": "Modèles en un toucher (téléphone d'un parent)",
+      "is_interactive": true
+    },
+    "ParametresModeles.dc.html": {
+      "x": 5000,
+      "y": 1400,
+      "w": 760,
+      "h": 1320,
+      "title": "Paramètres : modèles de tâches",
+      "is_interactive": true
+    }
   },
-  "order": ["Main.dc.html", "VueGlobale.dc.html", "VueProjet.dc.html", "VuePersonne.dc.html", "VueEnfants.dc.html", "FicheTicket.dc.html", "FicheRecurrente.dc.html", "Parametres.dc.html", "Mobile.dc.html", "Tablette.dc.html", "IdeeEnfant.dc.html", "EtoilesA.dc.html"],
+  "order": [
+    "Main.dc.html",
+    "VueGlobale.dc.html",
+    "VueProjet.dc.html",
+    "VuePersonne.dc.html",
+    "VueEnfants.dc.html",
+    "FicheTicket.dc.html",
+    "FicheRecurrente.dc.html",
+    "Parametres.dc.html",
+    "Mobile.dc.html",
+    "Tablette.dc.html",
+    "IdeeEnfant.dc.html",
+    "EtoilesA.dc.html",
+    "ModelesMobile.dc.html",
+    "ParametresModeles.dc.html"
+  ],
   "notes": {
-    "t1": {"x": 0, "y": -300, "text": "Sommaire, les trois vues et le mode enfants", "kind": "title1", "maxW": 7360},
-    "n2": {"x": 5920, "y": 1290, "w": 360, "text": "Mode enfants : s'allume tout seul quand on choisit le groupe Enfants ou une enfant, et toujours sur la tablette cuisine, où « Qui es-tu ? » fixe l’enfant qui agit. Un parent peut l'éteindre avec l'interrupteur en haut à droite. Un enfant déplace ses tickets avec les gros boutons, il ne les modifie pas.", "fill": "teal"},
-    "t2": {"x": 0, "y": 1100, "text": "Saisie, récurrence, réglages et téléphone", "kind": "title1", "maxW": 4450},
-    "n3": {"x": 4090, "y": 1400, "w": 360, "text": "Récurrence : une seule carte ouverte à la fois. Quand elle passe dans « Fait », la suivante est créée dans « À faire » (à sa date, ou N jours après si « après avoir été finie »). Pas faite à temps : elle reste en retard, sans doublon.", "fill": "blue"},
-    "n1": {"x": 2830, "y": 1400, "w": 340, "text": "Prénoms fictifs. La famille compte des parents et des enfants, dont certains ne lisent pas encore ; les vrais prénoms ne sont saisis que dans Paramètres, à l'installation. Seuls les parents ont un compte Home Assistant.", "fill": "orange"},
-    "t3": {"x": 0, "y": 2860, "text": "La tablette cuisine, les idées et les étoiles", "kind": "title1", "maxW": 4460},
-    "n4": {"x": 4080, "y": 3120, "w": 380, "text": "Étoiles, tranché le 28/11. Un coup de main fini = 1 étoile ; les tâches obligatoires (devoirs, instrument) n’en rapportent pas (29/11). Les étoiles se cumulent (total de la semaine en appui) et se dépensent en « envies » à 5 étoiles (réglable), validées par un parent sur son téléphone. Les idées restent gratuites.", "fill": "green"}
+    "t1": {
+      "x": 0,
+      "y": -300,
+      "text": "Sommaire, les trois vues et le mode enfants",
+      "kind": "title1",
+      "maxW": 7360
+    },
+    "n2": {
+      "x": 5920,
+      "y": 1290,
+      "w": 360,
+      "text": "Mode enfants : s'allume tout seul quand on choisit le groupe Enfants ou une enfant, et toujours sur la tablette cuisine, où « Qui es-tu ? » fixe l’enfant qui agit. Un parent peut l'éteindre avec l'interrupteur en haut à droite. Un enfant déplace ses tickets avec les gros boutons, il ne les modifie pas.",
+      "fill": "teal"
+    },
+    "t2": {
+      "x": 0,
+      "y": 1100,
+      "text": "Saisie, récurrence, réglages et téléphone",
+      "kind": "title1",
+      "maxW": 5760
+    },
+    "n3": {
+      "x": 4090,
+      "y": 1400,
+      "w": 360,
+      "text": "Récurrence : une seule carte ouverte à la fois. Quand elle passe dans « Fait », la suivante est créée dans « À faire » (à sa date, ou N jours après si « après avoir été finie »). Pas faite à temps : elle reste en retard, sans doublon.",
+      "fill": "blue"
+    },
+    "n1": {
+      "x": 2830,
+      "y": 1400,
+      "w": 340,
+      "text": "Prénoms fictifs. La famille compte des parents et des enfants, dont certains ne lisent pas encore ; les vrais prénoms ne sont saisis que dans Paramètres, à l'installation. Seuls les parents ont un compte Home Assistant.",
+      "fill": "orange"
+    },
+    "t3": {
+      "x": 0,
+      "y": 2860,
+      "text": "La tablette cuisine, les idées et les étoiles",
+      "kind": "title1",
+      "maxW": 4460
+    },
+    "n4": {
+      "x": 4080,
+      "y": 3120,
+      "w": 380,
+      "text": "Étoiles, tranché le 28/11. Un coup de main fini = 1 étoile ; les tâches obligatoires (devoirs, instrument) n’en rapportent pas (29/11). Les étoiles se cumulent (total de la semaine en appui) et se dépensent en « envies » à 5 étoiles (réglable), validées par un parent sur son téléphone. Les idées restent gratuites.",
+      "fill": "green"
+    },
+    "n5": {
+      "x": 4530,
+      "y": 2330,
+      "w": 380,
+      "text": "Modèles de tâches (lot P3-e, 08/12) : un ticket prérempli qu'un parent ajoute quand il en a besoin, comme « Ranger son linge » une fois le linge plié. Un toucher crée tout de suite, pour chacun des membres choisis, avec Annuler. « Choisir… » pour changer qui ou quand. Qui a encore le sien n'en reçoit pas un second. Aussi en bouton Home Assistant (tableau de bord, NFC, Assist). Parents seulement.",
+      "fill": "purple"
+    }
   },
   "designSystems": []
 }
