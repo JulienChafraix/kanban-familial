@@ -78,6 +78,35 @@ async def test_websocket_refus(linge: Kanban, compte: str) -> None:
     assert _etat(linge) == avant
 
 
+@pytest.mark.parametrize("compte", ["enfant_lie", "tablette", "invite"])
+@pytest.mark.parametrize("commande", ["modifier", "archiver", "supprimer"])
+async def test_websocket_droits_avant_version(
+    linge: Kanban, compte: str, commande: str
+) -> None:
+    """Relecture P3-e : les droits passent avant l'existence et la version.
+
+    Un enfant qui connaît un ``modele_id`` par ses tickets n'apprend ni
+    l'existence du modèle ni sa version : bon id, mauvais id ou mauvaise
+    version, la réponse est la même, ``unauthorized``.
+    """
+    client = await linge.client(compte)
+    avant = _etat(linge)
+    champs = {"nom": "X"} if commande == "modifier" else {}
+    reponses = []
+    for modele_id, version in (
+        (linge.modeles["linge"], 1),
+        (linge.modeles["linge"], 7),
+        ("inconnu", 1),
+    ):
+        erreur = await client.erreur(
+            f"modele/{commande}", modele_id=modele_id, version=version, **champs
+        )
+        assert erreur["code"] == "unauthorized", (modele_id, version, erreur)
+        reponses.append(erreur)
+    assert reponses[0] == reponses[1] == reponses[2]
+    assert _etat(linge) == avant
+
+
 async def test_websocket_tablette_au_nom_de(linge: Kanban) -> None:
     """CA19 : l'écran partagé, même au nom d'un enfant, ne déclenche rien."""
     tablette = await linge.client("tablette")

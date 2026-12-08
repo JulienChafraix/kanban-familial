@@ -171,6 +171,41 @@ async def test_modifier(gestion: KanbanManager) -> None:
         await gestion.async_modifier_modele("absent", nom="X")
 
 
+async def test_nom_par_defaut_coupe(gestion: KanbanManager) -> None:
+    """Relecture P3-e : sans nom, un long titre donne un nom de 60 caractères.
+
+    Le titre va jusqu'à 200 caractères, le nom jusqu'à 60 : le nom par
+    défaut est coupé, comme ``champsModele`` côté panneau, à la création
+    comme quand on vide le nom.
+    """
+    titre = "Ranger " + "x" * 73
+    assert len(titre) == 80
+    modele = await _linge(gestion, contenu={"titre": titre})
+    assert modele.nom == titre[:60]
+    assert modele.contenu.titre == titre
+    renomme = await gestion.async_modifier_modele(modele.id, nom="Court")
+    assert renomme.nom == "Court"
+    vide = await gestion.async_modifier_modele(modele.id, nom="  ")
+    assert vide.nom == titre[:60]
+    long_titre = await gestion.async_modifier_modele(
+        modele.id, nom=None, contenu={"titre": "y" * 200, "projet": "maison"}
+    )
+    assert long_titre.nom == "y" * 60
+
+
+async def test_message_de_conflit_selon_l_objet(gestion: KanbanManager) -> None:
+    """Relecture P3-e : le conflit de version nomme l'objet (pas « ce ticket »)."""
+    linge = await _linge(gestion)
+    with pytest.raises(ConflitVersion) as erreur:
+        await gestion.async_modifier_modele(linge.id, version_attendue=5, nom="X")
+    assert str(erreur.value) == (
+        "Ce modèle a été modifié entre-temps (version 1, vous aviez la 5). "
+        "Rechargez-le puis recommencez."
+    )
+    assert (erreur.value.version_actuelle, erreur.value.version_recue) == (1, 5)
+    assert erreur.value.objet == "modele"
+
+
 async def test_modifier_garde_une_reference_archivee(gestion: KanbanManager) -> None:
     """CA5 : un membre archivé depuis reste permis ; un nouveau est refusé."""
     linge = await _linge(gestion)

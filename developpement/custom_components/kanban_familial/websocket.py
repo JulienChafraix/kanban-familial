@@ -931,7 +931,7 @@ def _regle_cible(requete: _Requete) -> RegleRecurrence:
     regle = requete.manager.recurrence(requete.donnees["recurrence_id"])
     version = requete.donnees["version"]
     if regle.version != version:
-        raise ConflitVersion(regle.version, version)
+        raise ConflitVersion(regle.version, version, "recurrence")
     return regle
 
 
@@ -1123,11 +1123,15 @@ _CHAMPS_MODELE = ("nom", "contenu", "pour", "membres", "echeance")
 
 
 def _modele_cible(requete: _Requete) -> ModeleTache:
-    """Modèle visé : existence (``not_found``), puis version."""
+    """Modèle visé : existence (``not_found``), puis version.
+
+    Toujours appelé **après** ``verifier_modele`` : un non-parent ne doit
+    apprendre ni l'existence d'un modèle ni sa version (relecture P3-e).
+    """
     modele = requete.manager.modele(requete.donnees["modele_id"])
     version = requete.donnees["version"]
     if modele.version != version:
-        raise ConflitVersion(modele.version, version)
+        raise ConflitVersion(modele.version, version, "modele")
     return modele
 
 
@@ -1173,8 +1177,8 @@ async def _modele_creer(requete: _Requete) -> None:
 async def _modele_modifier(requete: _Requete) -> None:
     """Modifie un modèle (contenu remplacé en entier) ; les tickets ne changent pas."""
     acteur = requete.acteur()
-    modele = _modele_cible(requete)
     verifier_modele(acteur)
+    modele = _modele_cible(requete)
     nouveau = await requete.manager.async_modifier_modele(
         modele.id,
         version_attendue=modele.version,
@@ -1191,8 +1195,8 @@ async def _modele_modifier(requete: _Requete) -> None:
 async def _modele_archiver(requete: _Requete) -> None:
     """Archive (plus de bouton) ou désarchive (en fin de liste) un modèle."""
     acteur = requete.acteur()
-    modele = _modele_cible(requete)
     verifier_modele(acteur)
+    modele = _modele_cible(requete)
     nouveau = await requete.manager.async_archiver_modele(
         modele.id,
         requete.donnees["archive"],
@@ -1206,8 +1210,8 @@ async def _modele_archiver(requete: _Requete) -> None:
 async def _modele_supprimer(requete: _Requete) -> None:
     """Supprime un modèle ; les tickets nés de lui gardent leur ``modele_id``."""
     acteur = requete.acteur()
-    modele = _modele_cible(requete)
     verifier_modele(acteur)
+    modele = _modele_cible(requete)
     await requete.manager.async_supprimer_modele(
         modele.id, version_attendue=modele.version, origine=requete.origine(acteur)
     )

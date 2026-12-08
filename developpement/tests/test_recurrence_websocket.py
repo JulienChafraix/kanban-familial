@@ -319,6 +319,8 @@ async def test_modifier_erreurs(kanban_poubelles: Kanban) -> None:
         "recurrence/modifier", recurrence_id=regle, version=9, regle="FREQ=DAILY"
     )
     assert erreur["code"] == "version_conflict"
+    # Relecture P3-e : le message nomme la répétition, pas « ce ticket ».
+    assert erreur["message"].startswith("Cette répétition a été modifiée entre-temps")
     erreur = await parent.erreur(
         "recurrence/modifier", recurrence_id="inconnue", version=1, regle="FREQ=DAILY"
     )

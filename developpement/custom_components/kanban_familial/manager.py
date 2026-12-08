@@ -47,6 +47,7 @@ from .const import (
     CORRECTION_ETOILES_MAX,
     GROUPES_PAR_DEFAUT,
     MODELE_MEMBRES_MAX,
+    MODELE_NOM_MAX,
     MOTIF_CORRECTION_MAX,
     NATURES_PROJETS_PAR_DEFAUT,
     PRIX_ENVIE_MAX,
@@ -194,6 +195,19 @@ def _verifier_champs(changements: Mapping[str, Any], permis: frozenset[str]) -> 
             f"champ(s) inconnu(s) ou non modifiable(s) : {', '.join(inconnus)}",
             inconnus[0],
         )
+
+
+def _nom_par_defaut(contenu: Any) -> Any:
+    """Nom d'un modèle sans nom : son titre, coupé à ``MODELE_NOM_MAX``.
+
+    Comme ``champsModele`` côté panneau : un titre peut aller jusqu'à 200
+    caractères, un nom à 60 (relecture P3-e). Un titre absent ou mal typé
+    est rendu tel quel, pour que la validation du contenu le signale.
+    """
+    titre = contenu.get("titre") if isinstance(contenu, Mapping) else None
+    if isinstance(titre, str):
+        return titre.strip()[:MODELE_NOM_MAX]
+    return titre
 
 
 def _en_dict(valeur: Any) -> Any:
@@ -3089,7 +3103,7 @@ class KanbanManager:
         _verifier_champs(changements, _CHAMPS_RECURRENCE)
         actuelle = self.recurrence(recurrence_id)
         if version_attendue is not None and version_attendue != actuelle.version:
-            raise ConflitVersion(actuelle.version, version_attendue)
+            raise ConflitVersion(actuelle.version, version_attendue, "recurrence")
         local = self._maintenant_local()
         regle = self._regle_modifiee(actuelle, changements, local)
         debut_saisi = changements.get("debut") is not None
@@ -3176,7 +3190,7 @@ class KanbanManager:
         """
         actuelle = self.recurrence(recurrence_id)
         if version_attendue is not None and version_attendue != actuelle.version:
-            raise ConflitVersion(actuelle.version, version_attendue)
+            raise ConflitVersion(actuelle.version, version_attendue, "recurrence")
         if active == actuelle.active:
             raise ConflitEtat(
                 "Cette répétition est déjà active."
@@ -3216,7 +3230,7 @@ class KanbanManager:
         """
         actuelle = self.recurrence(recurrence_id)
         if version_attendue is not None and version_attendue != actuelle.version:
-            raise ConflitVersion(actuelle.version, version_attendue)
+            raise ConflitVersion(actuelle.version, version_attendue, "recurrence")
         maintenant = self._maintenant()
         lot: list[Changement] = [
             self._changement_regle(Action.SUPPRIME, None, actuelle)
@@ -3639,7 +3653,7 @@ class KanbanManager:
         maintenant = self._maintenant()
         contenu = _en_dict(contenu)
         if nom is None or (isinstance(nom, str) and not nom.strip()):
-            nom = contenu.get("titre") if isinstance(contenu, Mapping) else None
+            nom = _nom_par_defaut(contenu)
         modele = ModeleTache.from_dict(
             {
                 "id": uuid.uuid4().hex,
@@ -3669,7 +3683,7 @@ class KanbanManager:
     ) -> ModeleTache:
         actuel = self.modele(modele_id)
         if version_attendue is not None and version_attendue != actuel.version:
-            raise ConflitVersion(actuel.version, version_attendue)
+            raise ConflitVersion(actuel.version, version_attendue, "modele")
         return actuel
 
     async def async_modifier_modele(
@@ -3693,10 +3707,7 @@ class KanbanManager:
         }
         nom = donnees.get("nom")
         if nom is None or (isinstance(nom, str) and not nom.strip()):
-            contenu = donnees.get("contenu")
-            donnees["nom"] = (
-                contenu.get("titre") if isinstance(contenu, Mapping) else None
-            )
+            donnees["nom"] = _nom_par_defaut(donnees.get("contenu"))
         modele = ModeleTache.from_dict(
             {
                 **donnees,

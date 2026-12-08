@@ -62,6 +62,7 @@ async def test_creer_et_modifier(tableau: Kanban) -> None:
         "modele/modifier", modele_id=modele["id"], version=1, nom="X"
     )
     assert perimee["code"] == "version_conflict"
+    assert perimee["message"].startswith("Ce modèle a été modifié entre-temps")
     absent = await parent.erreur("modele/modifier", modele_id="x", version=1, nom="X")
     assert absent["code"] == "not_found"
 
@@ -102,6 +103,20 @@ async def test_creer_refus(
     assert champ in erreur.get("champs", [champ]), erreur
     assert champ in erreur["message"] or erreur.get("champs") == [champ]
     assert tableau.manager.modeles() == []
+
+
+async def test_creer_sans_nom_long_titre(tableau: Kanban) -> None:
+    """Relecture P3-e : sans ``nom``, un titre de 80 caractères est accepté ;
+    le nom est le titre coupé à 60 caractères."""
+    titre = "Ranger " + "x" * 73
+    parent = await tableau.client("parent_admin")
+    modele = (
+        await parent.ok(
+            "modele/creer", **{**LINGE, "contenu": {**LINGE["contenu"], "titre": titre}}
+        )
+    )["modele"]
+    assert modele["nom"] == titre[:60]
+    assert modele["contenu"]["titre"] == titre
 
 
 async def test_archiver_supprimer_ordonner(tableau: Kanban) -> None:
