@@ -10,7 +10,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 import pytest
 
-from custom_components.kanban_familial.const import DOMAIN
+from custom_components.kanban_familial.const import DOMAIN, ID_APPAREIL, NOM_APPAREIL
 from custom_components.kanban_familial.manager import KanbanManager
 
 from .common import MockConfigEntry
@@ -56,7 +56,12 @@ async def test_naissance(
     assert (entree.platform, entree.unique_id) == (DOMAIN, f"modele_{modele.id}")
     appareil = dr.async_get(hass).async_get(entree.device_id)
     assert appareil is not None
-    assert (DOMAIN, entree.config_entry_id) in appareil.identifiers or appareil
+    assert appareil.identifiers == {(DOMAIN, ID_APPAREIL)}
+    assert appareil.name == NOM_APPAREIL
+    # Le même appareil « Kanban » que les listes todo.kanban_*.
+    liste = er.async_get(hass).async_get("todo.kanban_maison")
+    assert liste is not None
+    assert liste.device_id == entree.device_id
 
 
 async def test_icone_mdi_et_nom_emoji(
