@@ -3,9 +3,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import sourceChargeur from "../src/carte/chargeur.ts?raw";
 import sourceConfig from "../src/carte/config.ts?raw";
+import sourceCodes from "../src/i18n/codes.ts?raw";
 import {
   chargerBundle,
   ELEMENT_CARTE,
+  enregistrerCarte,
+  textesChargeur,
   ELEMENT_EDITEUR,
   KanbanFamilialCard,
   oublierBundle,
@@ -91,8 +94,10 @@ describe("chargeur : enregistrement (CA2)", () => {
 
   it("n'importe ni Lit, ni textes.ts, ni le code du Kanban", () => {
     const imports = (source: string) => [...source.matchAll(/^import .* from "(.+)";$/gm)].map((m) => m[1]);
-    expect(imports(sourceChargeur)).toEqual(["./config.ts", "./config.ts"]);
-    expect(imports(sourceConfig)).toEqual(["../api/types.ts", "../api/types.ts"]);
+    // P3-f : seulement les codes des langues (i18n/codes.ts, sans import), pas les dictionnaires.
+    expect(imports(sourceChargeur)).toEqual(["../i18n/codes.ts", "../i18n/codes.ts", "./config.ts", "./config.ts"]);
+    expect(imports(sourceConfig)).toEqual(["../api/types.ts", "../api/types.ts", "../i18n/codes.ts", "../i18n/codes.ts"]);
+    expect(imports(sourceCodes)).toEqual([]);
   });
 
   it("URL du bundle : celle du module du panneau, v = paramètre b du chargeur", () => {
@@ -266,5 +271,52 @@ describe("bundle à la demande (CA3)", () => {
   it("chargerBundle partage une seule promesse", () => {
     expect(chargerBundle()).toBe(chargerBundle());
     expect(importer).toHaveBeenCalledOnce();
+  });
+});
+
+// Lot P3-f, CA9 : le chargeur parle la langue de la page, sans les dictionnaires.
+describe("chargeur en anglais (CA9)", () => {
+  it("customCards : « Family Kanban » si la page est en anglais", () => {
+    const w = window as unknown as { customCards: Record<string, unknown>[] };
+    const avant = w.customCards;
+    try {
+      w.customCards = [];
+      document.documentElement.lang = "en";
+      enregistrerCarte();
+      expect(w.customCards).toEqual([
+        expect.objectContaining({
+          name: "Family Kanban",
+          description: "The family's task board, with kids mode for the tablet.",
+        }),
+      ]);
+    } finally {
+      w.customCards = avant;
+    }
+  });
+
+  it("chargement, échec et « Reload the page » suivent hass.language", async () => {
+    importer.mockRejectedValueOnce(new TypeError("Failed to fetch dynamically imported module"));
+    const carte = creer();
+    carte.hass = { connection: {}, language: "en" };
+    document.body.append(carte);
+    expect(texte(carte.querySelector("ha-card"))).toBe("Loading the Kanban…");
+    await attendre();
+    expect(texte(carte.querySelector("ha-card p"))).toBe("The Kanban could not load.");
+    expect(texte(carte.querySelector("button"))).toBe("Reload the page");
+  });
+
+  it("textesChargeur : profil, sinon la page ; langue inconnue → anglais", () => {
+    expect(textesChargeur("fr").nom).toBe("Kanban familial");
+    expect(textesChargeur("de").nom).toBe("Family Kanban");
+    document.documentElement.lang = "en";
+    expect(textesChargeur().nom).toBe("Family Kanban");
+  });
+
+  it("erreurs de configuration en anglais si la page est en anglais", () => {
+    document.documentElement.lang = "en";
+    const carte = document.createElement(TYPE_CARTE) as KanbanFamilialCard;
+    expect(() => carte.setConfig({ vue: "tout" })).toThrow(/^Family Kanban: /);
+    expect(() => carte.setConfig({ vue: "tout" })).not.toThrow(/doit valoir/);
+    expect(() => carte.setConfig({ retour_auto: "2" })).toThrow(/^Family Kanban: /);
   });
 });

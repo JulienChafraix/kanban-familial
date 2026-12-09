@@ -20,15 +20,18 @@ from custom_components.kanban_familial.changements import (
     Publication,
 )
 from custom_components.kanban_familial.droits import acteur_systeme
+from custom_components.kanban_familial.langues import TEXTES
 from custom_components.kanban_familial.notifications import (
     couper,
-    enumerer,
     envois_de,
     lien_ticket,
 )
 
 from .common import appeler_action, appeler_todo
 from .conftest import TELEPHONE_A, TELEPHONE_B, Kanban, Telephones
+
+# Lot P3-f : textes français (système HA en français, réglage « auto »).
+pytestmark = pytest.mark.usefixtures("langue_fr")
 
 
 async def _attendre(hass: HomeAssistant) -> None:
@@ -398,8 +401,8 @@ def test_couper_et_enumerer() -> None:
     assert couper("a" * 80) == "a" * 80
     assert couper("a" * 81) == "a" * 79 + "…"
     assert len(couper("b" * 200)) == 80
-    assert enumerer(["A"]) == "A"
-    assert enumerer(["A", "B", "C"]) == "A, B et C"
+    assert TEXTES["fr"].enumerer(["A"]) == "A"
+    assert TEXTES["fr"].enumerer(["A", "B", "C"]) == "A, B et C"
 
 
 async def test_titre_long(

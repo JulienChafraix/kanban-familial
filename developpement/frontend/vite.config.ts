@@ -45,6 +45,8 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     include: ["test/**/*.test.ts"],
+    // P3-f : chaque test repart en français (la langue est globale à la page).
+    setupFiles: ["test/outils/installation.ts"],
     restoreMocks: true,
     // Couverture (lot P4, CA2) : npm run test:couverture. Les seuils sont la
     // mesure arrondie au point inférieur : la couverture ne baisse plus sans

@@ -31,8 +31,8 @@ import type { EtatClient, ObservateurClient } from "../api/client.ts";
 import { ClientKanban } from "../api/client.ts";
 import type { Connexion, Horloge } from "../api/connexion.ts";
 import { HORLOGE_REELLE } from "../api/connexion.ts";
-import type { MessageErreur } from "../api/erreurs.ts";
-import { codeErreur } from "../api/erreurs.ts";
+import type { MessageErreur, MessageVivant } from "../api/erreurs.ts";
+import { codeErreur, vivant } from "../api/erreurs.ts";
 import { STATUTS } from "../api/types.ts";
 import type {
   ApercuRecurrence,
@@ -103,6 +103,7 @@ import {
 import type { Cible } from "../glisser/cible.ts";
 import type { DescriptionZone } from "../glisser/controleur.ts";
 import { ControleurGlisser } from "../glisser/controleur.ts";
+import { definirLangue, ecouterLangue, langueCourante, langueFixeeParReglage, resoudreLangue } from "../i18n/langue.ts";
 import { textes } from "../textes.ts";
 import { styles } from "../theme.ts";
 import { stylesEnfants } from "../theme-enfants.ts";
@@ -118,7 +119,10 @@ export const LARGEUR_ETROITE_PX = 700;
 export interface Hass {
   connection: Connexion;
   user?: { id: string; name?: string; is_admin?: boolean };
+  /** Langue du profil de l'utilisateur (P3-f : réglage « Comme Home Assistant »). */
   language?: string;
+  /** P3-f : langue du système (celle des notifications en « Comme Home Assistant »). */
+  config?: { language?: string };
   /** États des entités (P1-d : personnes person.* des Paramètres). */
   states?: Record<string, EtatEntite>;
   /** P3-c : panneaux de la barre latérale (bandeau de version de la carte). */
@@ -362,13 +366,37 @@ export abstract class KanbanSocle extends LitElement {
    * ici. Seule une nouvelle connexion relance le client (CL1).
    */
   set hass(hass: Hass | undefined) {
+    const langueAvant = this._hass?.language;
     this._hass = hass;
+    // HA crée un objet hass neuf à chaque changement : la langue du profil se compare.
+    if (hass?.language !== langueAvant) this._appliquerLangue();
     const connexion = hass?.connection ?? null;
     if (connexion !== this._connexion && this.isConnected) this._demarrerClient();
   }
 
+  /**
+   * P3-f (analyse 3.2) : langue de l'écran, d'après le réglage de la famille
+   * et le profil HA ; posée sur l'hôte (attribut lang) et sur la page.
+   * Avant son instantané, le socle ne connaît que le profil : si un autre
+   * écran de la page a déjà fixé la langue d'après le réglage, il la garde
+   * (sinon la page basculerait un instant dans la langue du profil).
+   */
+  protected _appliquerLangue(): void {
+    if (!this._etat && langueFixeeParReglage()) {
+      this.lang = langueCourante();
+      return;
+    }
+    const code = resoudreLangue(this._etat?.reglages.langue, this._hass?.language);
+    this.lang = code;
+    definirLangue(code, Boolean(this._etat));
+  }
+
+  private _arreterLangue: (() => void) | undefined;
+
   override connectedCallback(): void {
     super.connectedCallback();
+    this._appliquerLangue();
+    this._arreterLangue ??= ecouterLangue(() => this.requestUpdate());
     this._demarrerClient();
     this._demarrerRafraichissement();
     for (const type of EVENEMENTS_ACTIVITE) {
@@ -385,6 +413,8 @@ export abstract class KanbanSocle extends LitElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this._arreterLangue?.();
+    this._arreterLangue = undefined;
     this._arreterClient();
     // Panneau détaché : la tablette revient à « personne » (pas d'au_nom_de
     // hérité au rattachement), et le délai d'inactivité est coupé.
@@ -498,6 +528,7 @@ export abstract class KanbanSocle extends LitElement {
   protected _majEtat(etat: EtatTableau): void {
     const ancien = this._etat;
     this._etat = etat;
+    if (etat.reglages.langue !== ancien?.reglages.langue) this._appliquerLangue();
     if (
       ancien &&
       (ancien.moi.profil !== etat.moi.profil || ancien.moi.membre_id !== etat.moi.membre_id)
@@ -515,12 +546,12 @@ export abstract class KanbanSocle extends LitElement {
       if (!apres || (avant && apres.version !== avant.version)) {
         this._glisser.annuler();
         this._glisse = null;
-        this.notifier({ titre: textes.erreurs.conflitVersion, texte: textes.erreurs.glissementAnnule });
+        this.notifier(vivant(() => ({ titre: textes.erreurs.conflitVersion, texte: textes.erreurs.glissementAnnule })));
       }
     }
     if (this._apercu && !etat.tickets.has(this._apercu)) {
       this._apercu = null;
-      this.notifier({ titre: textes.erreurs.introuvable, texte: textes.apercu.disparu });
+      this.notifier(vivant(() => ({ titre: textes.erreurs.introuvable, texte: textes.apercu.disparu })));
     }
     if (this._attente && !etat.tickets.has(this._attente.ticket.id)) this._attente = null;
     if (this._confirmation && !etat.tickets.has(this._confirmation.id)) this._confirmation = null;
@@ -543,7 +574,7 @@ export abstract class KanbanSocle extends LitElement {
   // ------------------------------------------------------------------
   // Messages
 
-  notifier(message: MessageErreur & Pick<Notification, "doux" | "info" | "action">): number {
+  notifier(message: MessageVivant & Pick<Notification, "doux" | "info" | "action">): number {
     const id = ++this._numeroNotification;
     this._notifications = [...this._notifications, { id, ...message }];
     this._armerNotification(id);
@@ -554,9 +585,10 @@ export abstract class KanbanSocle extends LitElement {
    * P3-e : message d'information (« « Ranger son linge » créé pour… »), avec
    * un bouton d'action facultatif. Un seul à la fois : le précédent se ferme.
    */
-  informer(texte: string, action?: Notification["action"]): number {
+  informer(texte: string | (() => string), action?: Notification["action"]): number {
     for (const n of this._notifications) if (n.info) this._fermerNotification(n.id);
-    return this.notifier({ titre: "", texte, info: true, action });
+    const message = typeof texte === "string" ? { titre: "", texte } : vivant(() => ({ titre: "", texte: texte() }));
+    return this.notifier({ ...message, info: true, action });
   }
 
   private _armerNotification(id: number): void {
@@ -584,9 +616,9 @@ export abstract class KanbanSocle extends LitElement {
    * Refus d'une commande de ticket. P3-b : en mode enfants, la limite
    * d'en-cours donne un message doux (« Termine d'abord une tâche »).
    */
-  protected _notifierRefus(message: MessageErreur, erreur: unknown): void {
+  protected _notifierRefus(message: MessageVivant, erreur: unknown): void {
     if (this._etat && this._modeEnfantsActif(this._etat) && codeErreur(erreur) === "limite_en_cours") {
-      this.notifier({ titre: "", texte: textes.enfants.limiteDouce, doux: true });
+      this.notifier({ ...vivant(() => ({ titre: "", texte: textes.enfants.limiteDouce })), doux: true });
       return;
     }
     this.notifier(message);
@@ -768,7 +800,7 @@ export abstract class KanbanSocle extends LitElement {
     }
     // Limite d'en-cours atteinte : le même retour doux que le refus du serveur.
     if (priseBloquee(acteur, t, etat, membreId)) {
-      this.notifier({ titre: "", texte: textes.enfants.limiteDouce, doux: true });
+      this.notifier({ ...vivant(() => ({ titre: "", texte: textes.enfants.limiteDouce })), doux: true });
       return;
     }
     void this._deplacements.action(t.id, () => client.prendre(t));
@@ -804,6 +836,8 @@ export abstract class KanbanSocle extends LitElement {
       enEnvoi: this._deplacements.enEnvoi,
       glisse: this._glisse,
       etroit: this._etroit(),
+      langueProfil: this._hass?.language,
+      langueSysteme: this._hass?.config?.language,
       action: (a) => this._agir(a),
     };
   }

@@ -4,7 +4,7 @@
 
 This guide is for anyone who installs Kanban familial (the family Kanban) in their Home Assistant and uses it with their family. It follows the path of an installation: what the integration does, installing it, the first setup, then everyday life.
 
-**The Kanban panel and card are in French only; this guide quotes each French label followed by its English meaning.** Screenshots are in French, Home Assistant screens included.
+**The Kanban panel, wall card and notifications speak English and French** (Settings › Options › Language, section 3.6). This guide quotes the English labels. The screenshots still show the French interface, Home Assistant screens included: English screenshots will follow.
 
 **Contents**
 
@@ -12,7 +12,7 @@ This guide is for anyone who installs Kanban familial (the family Kanban) in the
 2. [Installation](#2-installation)
 3. [First setup](#3-first-setup)
 4. [Everyday use](#4-everyday-use)
-5. [Children](#5-children)
+5. [Kids](#5-kids)
 6. [Recurring tasks](#6-recurring-tasks)
 7. [The wall card](#7-the-wall-card)
 8. [Home Assistant](#8-home-assistant)
@@ -22,22 +22,22 @@ This guide is for anyone who installs Kanban familial (the family Kanban) in the
 
 Kanban familial is a task board for the whole family, inside Home Assistant.
 
-- **A five-column board**: Idées (*Ideas*), À faire (*To do*), En cours (*In progress*), En attente (*Waiting*) and Fait (*Done*). Each task is a ticket that you drag from one column to the next.
-- **Members, groups and projects.** Members are the parents and the children. Groups (Parents, Enfants (*Children*), Tout le monde (*Everyone*)…) let you hand a ticket to several people: the first one who takes it handles it. Projects sort the tickets: Quotidien (*Daily life*), Maison (*Home*), Vacances (*Holidays*), École (*School*), and the ones you create.
-- **Views**: the whole board, one project, one person or one group. Everyone also has Mes tâches (*My tasks*).
-- **A children's mode** with big buttons, pictos and avatars. Children suggest ideas and earn stars with helping-hand tasks.
+- **A five-column board**: **Ideas**, **To do**, **In progress**, **Waiting** and **Done**. Each task is a card that you drag from one column to the next.
+- **Members, groups and projects.** Members are the parents and the children. Groups (Parents, Kids, Everyone…) let you hand a task to several people: the first one who takes it handles it. Projects sort the tasks: daily life, home, holidays, school, and the ones you create. The groups and projects created at installation have French names (Parents, Enfants, Tout le monde; Quotidien, Maison, Vacances, École): rename them in the settings if you like.
+- **Views**: the whole board, one project, one person or one group. Everyone also has **My tasks**.
+- **A kids mode** with big buttons, icons and avatars. Children suggest ideas and earn stars with helping-hand tasks.
 - **A wall tablet and phones.** The tablet is a shared screen: each child touches their avatar before doing anything. Parents follow everything on their phone.
 - **What Home Assistant sees**: one to-do list per project, sensors per member, a due-date calendar, actions and events for your automations.
 
-![A parent's board, global view: five columns, tickets with their pictos, owners and due dates](images/01-01-vue-globale.webp)
+![A parent's board, “All” view: five columns, tasks with their icons, owners and due dates](images/01-01-vue-globale.webp)
 
 ![The wall card on the tablet: a child has touched her avatar and sees her tasks](images/01-02-tablette-carte.webp)
 
-<img src="images/01-03-telephone-mes-taches.webp" width="390" alt="A parent's phone: the En cours (In progress) column, with the column tabs">
+<img src="images/01-03-telephone-mes-taches.webp" width="390" alt="A parent's phone: the In progress column, with the column tabs">
 
 > **Good to know**
 >
-> - The Kanban interface (the panel and the card) is **in French only**.
+> - The Kanban interface (the panel, the card and the notifications) is **in English or French** (Settings › Options › Language, section 3.6).
 > - Your data stays **in your Home Assistant**. The integration contacts no outside service, except for notifications, sent through the Companion app.
 > - The first names in this guide (Claire, Marc, Léa, Tom, Inès) belong to a **fictional family**.
 
@@ -80,56 +80,56 @@ The integration can only be added once. A second attempt says it is already conf
 
 ## 3. First setup
 
-Everything is set in the panel's **Paramètres** (*Settings*): open the Kanban, then the ⚙ button (**Paramètres**), next to **+ Nouveau ticket** (*New ticket*). Only parents see it.
+Everything is set in the panel's **Settings**: open the Kanban, then the ⚙ button (**Settings**), next to **+ New task**. Only parents see it.
 
 ![The Kanban settings: recurring tasks, then members](images/03-01-parametres.webp)
 
 ### 3.1 Roles
 
 - **Parent**: manages everything. Creates, edits, approves and sets things up.
-- **Enfant** (*Child*): suggests ideas, takes the tasks of their groups and moves their own tickets.
-- **Écran partagé** (*Shared screen*): the wall tablet. It has a child's permissions and acts on behalf of the child who touched their avatar.
-- **Lecteur** (*Reader*): a non-administrator Home Assistant account linked to no member, or an account linked to an archived member. It sees the board but cannot change anything.
+- **Child**: suggests ideas, takes the tasks of their groups and moves their own tasks.
+- **Shared screen**: the wall tablet. It has a child's permissions and acts on behalf of the child who touched their avatar.
+- **Reader**: a non-administrator Home Assistant account linked to no member, or an account linked to an archived member. It sees the board but cannot change anything.
 
 ### 3.2 Members
 
-1. In the **Membres** (*Members*) card, select **+ Ajouter un membre** (*Add a member*).
+1. In the **Members** card, select **+ Add a member**.
 2. Type the first name.
-3. Choose the role: **Parent** or **Enfant** (*Child*).
+3. Choose the role: **Parent** or **Child**.
 4. Choose a colour and an avatar. Children who cannot read yet love the kawaii avatars.
-5. For a parent, choose their **Compte Home Assistant** (*Home Assistant account*) and their **Personne Home Assistant** (*Home Assistant person*, `person.…`). The account gives the parent their permissions. The person is used for notifications on their phone.
-6. Select **Enregistrer** (*Save*).
+5. For a parent, choose their **Home Assistant account** and their **Home Assistant person** (`person.…`). The account gives the parent their permissions. The person is used for notifications on their phone.
+6. Select **Save**.
 
 ![A member's form: first name, role, colour, kawaii avatars, account and person](images/03-02-membre.webp)
 
 Children have no account: they use the tablet.
 
-A member who already has tickets cannot be deleted. Archive them instead (**Archiver**): they disappear from the choices, and their history stays.
+A member who already has tasks cannot be deleted. Archive them instead (**Archive**): they disappear from the choices, and their history stays.
 
 ### 3.3 Groups
 
-- **Parents**, **Enfants** (*Children*) and **Tout le monde** (*Everyone*) already exist. They fill themselves according to each member's role.
-- **+ Créer un groupe** (*Create a group*) adds a free group, for example “the older ones”.
-- A ticket handed to a group is “à prendre” (*up for grabs*): the first person who selects **Je m'en occupe** (*I'll do it*), or **C'est moi !** (*That's me!*) on the tablet, becomes its owner (section 4.4).
+- **Parents**, **Enfants** (*Kids*) and **Tout le monde** (*Everyone*) already exist, under their French names. They fill themselves according to each member's role. Rename them if you like.
+- **+ Create a group** adds a free group, for example “the older ones”.
+- A task handed to a group is “up for grabs”: the first person who selects **I'll do it**, or **It's me!** on the tablet, becomes its owner (section 4.4).
 
 ### 3.4 Projects
 
-1. In the **Projets** (*Projects*) card, select **+ Nouveau projet** (*New project*), or an existing project to edit it.
-2. Give it a name, an icon (**Chercher une icône**, *Find an icon*) and a colour.
-3. Choose the default kind of its tasks: **Obligatoire** (*Mandatory*: homework, music practice) or **Coup de main** (*Helping hand*: helping around the house). Only helping hands earn stars.
+1. In the **Projects** card, select **+ New project**, or an existing project to edit it.
+2. Give it a name, an icon (**Search icons**) and a colour.
+3. Choose the default type of its tasks: **Mandatory** (homework, music practice) or **Helping hand** (helping around the house). Only helping hands earn stars.
 
-![A project's form: name, icon, colour and default kind](images/03-03-projet.webp)
+![A project's form: name, icon, colour and default type](images/03-03-projet.webp)
 
 Each project has its own Home Assistant list: `todo.kanban_<project>` (section 8).
 
 ### 3.5 The shared screen (the wall tablet)
 
 1. Create a Home Assistant account for the tablet: Settings › People › **Add person**, with login allowed. This account must **not** be an administrator. Restrict its login to the local network: it is safer.
-2. In the Kanban settings, **Écrans partagés** (*Shared screens*) card: tick this account, then **Confirmer** (*Confirm*).
+2. In the Kanban settings, **Shared screens** card: tick this account, then **Confirm**.
 
 In the screenshot, the account being declared is called “Invité” (*Guest*): it is only an example, tick your tablet's account.
 
-![The confirmation, for an example account called “Invité” (Guest): “Declare Invité a shared screen? It will have a child's permissions”](images/03-04-ecran-partage.webp)
+![The confirmation, for an example account called “Invité” (Guest): “Declare Invité a shared screen? It will have a child's rights…”](images/03-04-ecran-partage.webp)
 
 An administrator can do the same in Settings › Devices & services › Kanban familial › **Configure**.
 
@@ -139,16 +139,24 @@ An administrator can do the same in Settings › Devices & services › Kanban f
 
 In the **Options** card of the settings:
 
-| Option (French label) | Default | Effect |
+| Option | Default | Effect |
 |---|---|---|
-| Limite d'en-cours des enfants (*Children's work-in-progress limit*) | 3 per child | A child cannot have more tickets In progress. A parent can exceed it for them |
-| Les enfants créent des tickets directement (*Children create tickets directly*) | no | Otherwise, what they add goes to Ideas |
-| Boîte à idées (*Idea box*) | yes | Everyone suggests, a parent approves or dismisses |
-| Étoiles en mode enfants (*Stars in children's mode*) | yes | A finished helping hand earns a star |
-| Prix d'une envie (*Price of a wish*) | 5 stars | What a wish costs (section 5.6) |
-| Tickets faits visibles pendant (*Done tickets visible for*) | 14 days | Then they move to the history (archived) |
+| Language | Same as Home Assistant | The Kanban's language for the whole family (see below) |
+| Work-in-progress limit | 3 per child | A child cannot have more tasks In progress. A parent can exceed it for them |
+| Kids create tasks directly | no | Otherwise, what they add goes to Ideas |
+| Idea box | yes | Everyone suggests, a parent approves or dismisses |
+| Stars in kids mode | yes | A finished helping hand earns a star |
+| Price of a wish | 5 stars | What a wish costs (section 5.6) |
+| Done tasks visible for | 14 days | Then they move to the history (archived) |
 
-Notifications to parents have their own card (section 8.4).
+Parent notifications have their own card (section 8.4).
+
+**Language** is the first option. Only a parent changes it, and it applies at once to every open screen:
+
+- **Same as Home Assistant** (default): each screen follows the language of its account's Home Assistant profile. French if that language is French, English otherwise. The tablet follows the profile of its own account. Notifications follow the Home Assistant system language (Settings › System › General), because the Kanban does not know each parent's profile;
+- **Français** or **English**: the whole Kanban in that language, for the whole family, whatever the profile. Notifications too.
+
+The language applies to the panel, the wall card, its editor and the notifications. Family data is not translated: the names of projects, groups, tasks and templates stay as you typed them. In English, a few detailed error messages from the integration are replaced by a more general one.
 
 ## 4. Everyday use
 
@@ -156,179 +164,179 @@ Notifications to parents have their own card (section 8.4).
 
 At the top of the panel, the tabs switch views:
 
-- **Globale** (*Global*): the whole board.
-- **Par projet** (*By project*): one project, with a lane per person.
-- **Par personne** (*By person*): a group or chosen people, with a lane per member. The **Afficher** (*Show*) buttons choose who: **Mes tâches** (*My tasks*), a group or members.
+- **All**: the whole board.
+- **By project**: one project, with a lane per person.
+- **By person**: a group or chosen people, with a lane per member. The **Show** buttons choose who: **My tasks**, a group or members.
 
-**Mes tâches** (*My tasks*) shows your tickets, and your groups' tickets that are up for grabs. On a large screen, it is the first **Afficher** button, in the By person view. On a phone, a list of views replaces the tabs, and **Mes tâches** is in it.
+**My tasks** shows your tasks, and your groups' tasks that are up for grabs. On a large screen, it is the first **Show** button, in the By person view. On a phone, a list of views replaces the tabs, and **My tasks** is in it.
 
-Filters (projects, people, search) narrow the view. The **Vues** (*Views*) menu saves the current view under a name, to get it back in one tap. A pinned view shows up in the tabs.
+Filters (projects, people, search) narrow the view. The **Views** menu saves the current view under a name, to get it back in one tap. A pinned view shows up in the tabs.
 
 ![The by-project view: the Maison (Home) project, one lane per person](images/04-01-vue-par-projet.webp)
 
-### 4.2 Create a ticket
+### 4.2 Create a task
 
-1. Select **Nouveau ticket** (*New ticket*) at the top, or the **+** of a column.
+1. Select **New task** at the top, or the **+** of a column.
 2. Type the title.
-3. Choose the project, then the owners (**Assigné à**, *Assigned to*) or a group.
+3. Choose the project, then the owners (**Assigned to**) or a group.
 4. If needed, add a due date, a time, a priority, labels and a description. The description accepts markdown: bold, lists, checkboxes.
-5. Choose a **Picto**: an emoji or an icon. It shows next to the title, and large in children's mode.
-6. Choose the **Nature** (*Kind*): mandatory or helping hand.
-7. Select **Enregistrer** (*Save*).
+5. Choose an **Icon**: an emoji or a Material Design icon. It shows next to the title, and large in kids mode.
+6. Choose the **Type**: mandatory or helping hand.
+7. Select **Save**.
 
-![A new ticket's form, with the picto grid](images/04-02-fiche-creation.webp)
+![A new task's form, with the icon grid](images/04-02-fiche-creation.webp)
 
-Select a ticket to open its form again. A parent can edit, archive or delete anything.
+Select a task to open its form again. A parent can edit, archive or delete anything.
 
 ### 4.3 Drag and drop
 
-Drag a ticket to another column, with the mouse or a finger. While you drag, the target column lights up. On a phone, the ticket's **Déplacer vers…** (*Move to…*) menu does the same.
+Drag a task to another column, with the mouse or a finger. While you drag, the target column lights up. On a phone, the task's **Move to…** menu does the same.
 
-![A ticket being dragged towards the In progress column](images/04-03-glisser.webp)
+![A task being dragged towards the In progress column](images/04-03-glisser.webp)
 
-### 4.4 “That's me”: taking a group ticket
+### 4.4 “It's me”: taking a group task
 
-A ticket handed to a group says “à prendre” (*up for grabs*). Select **Je m'en occupe** (*I'll do it*), or **C'est moi !** (*That's me!*) on the tablet: you become its owner. Took it by mistake? **Je le rends** (*Give it back*) returns it to the group, as long as it has not been started.
+A task handed to a group says “up for grabs”. Select **I'll do it**, or **It's me!** on the tablet: you become its owner. Took it by mistake? **Give it back** returns it to the group, as long as it has not been started.
 
-![A parent's “Mes tâches” (My tasks), with a Parents group ticket up for grabs](images/04-04-c-est-moi.webp)
+![A parent's “My tasks”, with a Parents group task up for grabs](images/04-04-c-est-moi.webp)
 
 ### 4.5 Waiting
 
-When a ticket waits for something (a tradesman, an answer), move it to **En attente** (*Waiting*). The Kanban asks for the reason, which is mandatory, and an optional follow-up date.
+When a task waits for something (a tradesman, an answer), move it to **Waiting**. The Kanban asks for the reason, which is mandatory, and an optional follow-up date.
 
-![The “Mettre en attente” (Put on hold) dialog: the reason and the follow-up date](images/04-05-attente.webp)
+![The “Put on hold” dialog: the reason and the follow-up date](images/04-05-attente.webp)
 
-On the follow-up date, at 8 a.m., the ticket moves back to the top of its column, marked “à relancer” (*to follow up*). Parents get a notification (section 8.4).
+On the follow-up date, at 8 a.m., the task moves back to the top of its column, marked “to follow up”. Parents get a notification (section 8.4).
 
 ### 4.6 Done, then history
 
-A finished ticket goes to **Fait** (*Done*). It stays there for the number of days set in the options (14 by default), then it is archived on the next morning run. Archived tickets stay in the history.
+A finished task goes to **Done**. It stays there for the number of days set in the options (14 by default), then it is archived on the next morning run. Archived tasks stay in the history.
 
 ### 4.7 The phone
 
-On a phone, the panel adapts: one tab per column, and the ticket form full screen.
+On a phone, the panel adapts: one tab per column, and the task form full screen.
 
-<img src="images/04-06-telephone-fiche.webp" width="390" alt="A waiting ticket's form, full screen on a phone">
+<img src="images/04-06-telephone-fiche.webp" width="390" alt="A waiting task's form, full screen on a phone">
 
 ### 4.8 Task templates
 
-Some chores come back with no fixed date: folded laundry waiting on the bed, setting the table, packing the school bag. A **task template** (*modèle de tâche*) is a prefilled ticket that a parent adds with one tap, when needed. It never creates anything on its own, unlike a recurring task (section 6).
+Some chores come back with no fixed date: folded laundry waiting on the bed, setting the table, packing the school bag. A **task template** is a prefilled task that a parent adds with one tap, when needed. It never creates anything on its own, unlike a recurring task (section 6).
 
-**An example.** The “Ranger son linge” (*put away your laundry*) template gives one ticket to each child, due today before 7 pm, as a helping hand. When the laundry is folded, a parent taps **Modèles** (*Templates*), then “Ranger son linge”: a ticket lands in To do for each child.
+**An example.** The “Put away laundry” template gives one task to each child, due today before 7 pm, as a helping hand. When the laundry is folded, a parent taps **Templates**, then “Put away laundry”: a task lands in To do for each child.
 
-- **The “Modèles” button.** It sits in the panel header, next to “Nouveau ticket” (at the bottom of the screen on a phone). Only parents see it: not children, not the tablet, not the wall card.
-- **One tap creates right away.** A message says what was done (“« Ranger son linge » créé pour Léa et Inès.”) and offers **Annuler** (*Undo*) for 8 seconds. The new cards are highlighted, marked “depuis un modèle” (*from a template*). “Annuler” only removes tickets that are still unchanged.
-- **“Choisir…”** (*Choose…*) changes, before creating, who gets it or the due date (today, tomorrow, none). The rest of the template stays as is.
-- **No duplicates.** A child who still has an open ticket from the same template does not get a second one: “Tom a déjà le sien” (*Tom already has his*). A group template creates nothing if the group already has its ticket.
-- **Who gets it.** A template targets **each** chosen member (one ticket each), these members **together** (a single ticket), or a **group** (the first to say “C'est moi” takes it). The due date (today, tomorrow, in N days) is computed when the template is added.
+- **The “Templates” button.** It sits in the panel header, next to “New task” (at the bottom of the screen on a phone). Only parents see it: not children, not the tablet, not the wall card.
+- **One tap creates right away.** A message says what was done (“Put away laundry” added for Léa and Inès.) and offers **Undo** for 8 seconds. The new cards are highlighted, marked “from a template”. **Undo** only removes tasks that are still unchanged.
+- **Choose…** changes, before creating, who gets it or the due date (today, tomorrow, none). The rest of the template stays as is.
+- **No duplicates.** A child who still has an open task from the same template does not get a second one: “Tom already has one.” A group template creates nothing if the group already has its task.
+- **Who gets it.** A template targets **each** chosen member (one task each), these members **together** (a single task), or a **group** (the first to say “It's me!” takes it). The due date (today, tomorrow, in N days) is computed when the template is added.
 
-Templates are managed in **Paramètres › Modèles de tâches** (*Settings › Task templates*): create, edit, reorder (drag the handle, or use the arrow keys), archive, delete. The “En clair” (*In plain words*) box says what the template will do. Editing or deleting a template does not change tickets already created.
+Templates are managed in **Settings › Task templates**: create, edit, reorder (drag the handle, or use the arrow keys), archive, delete. The “In plain words” box says what the template will do. Editing or deleting a template does not change tasks already created.
 
-From a ticket's form, **Enregistrer comme modèle** (*Save as template*) opens a new template's form, prefilled with the ticket's title, project, people, due date and pictogram.
+From a task's form, **Save as template** opens a new template's form, prefilled with the task's title, project, people, due date and icon.
 
 Each template also has its own button in Home Assistant (section 8.1): for a dashboard, an NFC tag or Assist. A template's name is therefore visible in Home Assistant's states (it is the name of the `button.kanban_modele_*` entity) to every Home Assistant account, children included; but only a parent can press the button.
 
-## 5. Children
+## 5. Kids
 
-### 5.1 Children's mode
+### 5.1 Kids mode
 
-Children's mode makes everything bigger: large buttons, pictos, avatars, little text. It turns on by itself:
+Kids mode makes everything bigger: large buttons, icons, avatars, little text. It turns on by itself:
 
 - on the shared screen (the tablet);
-- on the view of the Enfants (*Children*) group, or of children only.
+- on the view of the Enfants (*Kids*) group, or of children only.
 
-In the panel, the **Mode enfants** (*Children's mode*) switch in the header turns it on or off. On the shared screen, you must **hold it for 2 seconds** to turn it off, so a child does not do it by accident. Each screen (browser, phone, tablet) remembers its own choice. A parent goes back to the automatic behaviour with **Revenir à l'automatique** (*Back to automatic*).
+In the panel, the **Kids mode** switch in the header turns it on or off. On the shared screen, you must **hold it for 2 seconds** to turn it off, so a child does not do it by accident. Each screen (browser, phone, tablet) remembers its own choice. A parent goes back to the automatic behaviour with **Back to automatic**.
 
 The wall card has no switch: its `mode_enfants` option (`auto`, `oui` or `non`) decides (section 7.2).
 
-### 5.2 The tablet and “Qui es-tu ?” (*Who are you?*)
+### 5.2 The tablet and “Who are you?”
 
 On the shared screen, each child touches their avatar before doing anything. What they do next is recorded under their name.
 
-![“Qui es-tu ?” (Who are you?) on the tablet: one large avatar per child](images/05-01-qui-es-tu.webp)
+![“Who are you?” on the tablet: one large avatar per child](images/05-01-qui-es-tu.webp)
 
-After 2 minutes without a touch, the tablet goes back to “Qui es-tu ?”.
+After 2 minutes without a touch, the tablet goes back to “Who are you?”.
 
-### 5.3 The children's board
+### 5.3 The kids' board
 
-The child sees their tasks in large print, column by column, and their groups' tasks under “Qui veut s'en occuper ?” (*Who wants to do it?*).
+The child sees their tasks in large print, column by column, and their groups' tasks under “Who wants to do it?”.
 
-- **Je m'y mets** (*I'm starting*) moves the task to In progress.
-- **Fini !** (*Done!*) moves it to Done.
-- **Pas moi** (*Not me*) gives back a group task that has not been started.
+- **Start** moves the task to In progress.
+- **Done!** moves it to Done.
+- **Not me** gives back a group task that has not been started.
 
 The chosen child's lane (the child who touched their avatar, or the child linked to the account) comes first; the other children's lanes follow, in the usual order. The wall card in lanes does the same.
 
-![The children's board on the tablet, with the big buttons](images/05-02-tableau-enfants.webp)
+![The kids' board on the tablet, with the big buttons](images/05-02-tableau-enfants.webp)
 
-At the work-in-progress limit, the buttons say **Finis d'abord une tâche** (*Finish a task first*). A finished helping hand shows “Bravo ! +1 étoile” (*Well done! +1 star*).
+At the work-in-progress limit, the buttons say **Finish a task first**. A finished helping hand shows “Well done! +1 star”.
 
-![The limit reached and the “Bravo ! +1 étoile” (Well done! +1 star) message](images/05-03-limite-bravo.webp)
+![The limit reached and the “Well done! +1 star” message](images/05-03-limite-bravo.webp)
 
 ### 5.4 Ideas
 
-1. The child selects **J'ai une idée** (*I have an idea*).
-2. They choose a picto: an idea for going out, playing, cooking…
+1. The child selects **I have an idea**.
+2. They choose an icon: an idea for going out, playing, cooking…
 3. If they want, they tell it in a few words. An older person can help.
-4. **J'envoie** (*Send*): the idea lands in the Ideas column.
+4. **Send**: the idea lands in the Ideas column.
 
-![“J'ai une idée” (I have an idea): the picto grid](images/05-04-idee-pictos.webp)
+![“I have an idea”: the icon grid](images/05-04-idee-pictos.webp)
 
-Parents see the **À valider** (*To approve*) button in the header. The **Idées à valider** (*Ideas to approve*) screen lets them say yes (the card moves to To do) or no (it is dismissed).
+Parents see the **To approve** button in the header. The **Ideas to approve** screen lets them say yes (the card moves to To do) or no (it is dismissed).
 
-<img src="images/05-06-idees-a-valider.webp" width="390" alt="“Idées à valider” (Ideas to approve) on a parent's phone">
+<img src="images/05-06-idees-a-valider.webp" width="390" alt="“Ideas to approve” on a parent's phone">
 
 ### 5.5 Mandatory or helping hand
 
-- A **mandatory** task (*Obligatoire*: homework, music practice) carries a pin, “à faire quand même” (*to do anyway*). It earns no star.
-- A **helping hand** (*Coup de main*) carries a star, visible even before it is taken. It earns a star for the child who finishes it.
+- A **mandatory** task (homework, music practice) carries a pin, “must do”. It earns no star.
+- A **helping hand** carries a star, visible even before it is taken. It earns a star for the child who finishes it.
 
-Only parents choose a ticket's kind.
+Only parents choose a task's type.
 
 ### 5.6 Stars and wishes
 
 - Each finished helping hand earns the child a star. A task done by two children earns one for each.
-- **Mes étoiles** (*My stars*) shows the child's piggy bank, what it can buy, and wishes to suggest.
-- A **wish** (*envie*) costs 5 stars (adjustable). The stars are set aside when the child asks, taken when a parent says yes, and given back otherwise.
+- **My stars** shows the child's piggy bank, what it can buy, and wishes to suggest.
+- A **wish** costs 5 stars (adjustable). The stars are set aside when the child asks, taken when a parent says yes, and given back otherwise.
 
-![“Mes étoiles” (My stars): the piggy bank and the wishes](images/05-05-mes-etoiles.webp)
+![“My stars”: the piggy bank and the wishes](images/05-05-mes-etoiles.webp)
 
-In the settings, the **Tirelires** (*Piggy banks*) card shows each child's balance and history. **Corriger** (*Adjust*) adds or removes stars, with a reason.
+In the settings, the **Piggy banks** card shows each child's balance and history. **Correct** adds or removes stars, with a reason.
 
-![The “Tirelires” (Piggy banks) settings card](images/05-07-tirelires.webp)
+![The “Piggy banks” settings card](images/05-07-tirelires.webp)
 
 ## 6. Recurring tasks
 
 A task that comes back (taking out the bins, changing the sheets) is set up once. When a card is done, the Kanban prepares the next one. By default, it only appears on the planned day, at midnight: nobody can do it ahead of time.
 
-1. In a ticket's form, **Répéter** (*Repeat*) section, choose **Chaque jour** (*Every day*), **Chaque semaine** (*Every week*) or **Chaque mois** (*Every month*).
+1. In a task's form, **Repeat** section, choose **Every day**, **Every week** or **Every month**.
 2. Set the interval and the days (for example Monday and Thursday).
 3. Choose the basis:
-   - **À dates fixes** (*On fixed dates*): the card comes back on the planned dates, even if the previous one was done late;
-   - **Après avoir été finie** (*After being done*): the card comes back N days, weeks or months after it was done.
-4. Choose **Qui la fait à chaque fois** (*Who does it each time*): **À tour de rôle** (*Taking turns*), **Tous ensemble** (*All together*) or **Le premier qui la prend** (*Whoever takes it first*, a group).
-5. Choose **Quand la carte apparaît-elle ?** (*When does the card appear?*):
-   - **Le jour prévu, pas avant** (*On the planned day, not before*, the default): the next card does not exist before its day;
-   - **Dès que la précédente est faite** (*As soon as the previous one is done*): the next card is created at once and waits on the board until its day.
-6. Choose when it **S'arrête** (*Stops*): never, on a date, or after a number of times.
-7. The summary and the next three dates appear. Select **Enregistrer** (*Save*). If the first date is later, the form says so: “La première carte apparaîtra le …” (*The first card will appear on …*).
+   - **On fixed dates**: the card comes back on the planned dates, even if the previous one was done late;
+   - **After it's done**: the card comes back N days, weeks or months after it was done.
+4. Choose **Who does it each time**: **Take turns**, **All together** or **First to take it** (a group).
+5. Choose **When does the card appear?**:
+   - **On the day, not before** (the default): the next card does not exist before its day;
+   - **As soon as the previous one is done**: the next card is created at once and waits on the board until its day.
+6. Choose when it **Ends**: never, on a date, or after a number of times.
+7. The summary and the next three dates appear. Select **Save**. If the first date is later, the form says so: “The first card will appear on …”.
 
-![The form's “Répéter” (Repeat) section: the summary and the next dates](images/06-01-repeter.webp)
+![The form's “Repeat” section: the summary and the next dates](images/06-01-repeter.webp)
 
-A recurring card carries the “Tâche qui revient” (*Recurring task*) picto. Its preview shows its number and the date of the next one.
+A recurring card carries the “Recurring task” icon. Its preview shows its number and the date of the next one.
 
-![A recurring card's preview: “carte n° 1 · Prochaine” (card no. 1 · Next)](images/06-02-carte-recurrente.webp)
+![A recurring card's preview: “card no. 1 · Next”](images/06-02-carte-recurrente.webp)
 
-With **Le jour prévu, pas avant** (*On the planned day, not before*), the next card is nowhere before its day: not on the board, not on the tablet, not in Home Assistant's lists and calendar. It is born at midnight, for whoever's turn it is that day. Meanwhile, the last card done, the preview and the settings show “Prochaine : jeu. 10 déc., Léa (apparaît ce jour-là)” (*Next: Thu 10 Dec, Léa (appears that day)*). To change the task in the meantime, open its last card (Done column, or **Ouvrir la dernière carte** (*Open the last card*) in the settings); **Recalculer aussi la prochaine carte** (*Also recalculate the next card*) applies the new rule to its date, and the preview shows that new date as soon as the box is ticked. For a task repeated “after being finished”, the date counts from the day the last card was done. If the last card was moved back to in progress, it is still the next card whose date changes, not that one.
+With **On the day, not before**, the next card is nowhere before its day: not on the board, not on the tablet, not in Home Assistant's lists and calendar. It is born at midnight, for whoever's turn it is that day. Meanwhile, the last card done, the preview and the settings show “Next: Thu 10 Dec, Léa (appears that day)”. To change the task in the meantime, open its last card (Done column, or **Open the last card** in the settings); **Also recalculate the next card** applies the new rule to its date, and the preview shows that new date as soon as the box is ticked. For a task repeated “after it's done”, the date counts from the day the last card was done. If the last card was moved back to in progress, it is still the next card whose date changes, not that one.
 
 - If Home Assistant was stopped on the planned day, the card is born at restart, with its planned date: it is therefore late. There is only one, even after several days off.
-- Switching to **Dès que la précédente est faite** (*As soon as the previous one is done*) creates the expected card at once. Switching to **Le jour prévu, pas avant** (*On the planned day, not before*) leaves in place a card already created for later.
-- Deleting or archiving the open card creates the next one, or schedules it for its day. To stop repeating the task, choose **Arrêter la répétition** (*Stop repeating*).
-- **Arrêter la répétition** (*Stop repeating*) keeps the open card. No further cards are created.
-- **Reprendre la répétition** (*Resume repeating*) creates a card again if there is none left.
-- The **Tâches récurrentes** (*Recurring tasks*) settings card lists every rule: active, stopped or finished.
+- Switching to **As soon as the previous one is done** creates the expected card at once. Switching to **On the day, not before** leaves in place a card already created for later.
+- Deleting or archiving the open card creates the next one, or schedules it for its day. To stop repeating the task, choose **Stop repeating**.
+- **Stop repeating** keeps the open card. No further cards are created.
+- **Resume repeating** creates a card again if there is none left.
+- The **Recurring tasks** settings card lists every rule: active, stopped or finished.
 
-![The “Tâches récurrentes” (Recurring tasks) settings card](images/06-03-taches-recurrentes.webp)
+![The “Recurring tasks” settings card](images/06-03-taches-recurrentes.webp)
 
 ## 7. The wall card
 
@@ -338,33 +346,33 @@ The `custom:kanban-familial-card` card puts the Kanban on a dashboard. It is mad
 
 1. Open a dashboard, then **Edit dashboard**.
 2. **Add card**, then search for “Kanban familial”.
-3. Set it up in the visual editor (in French), then **Save**.
+3. Set it up in the visual editor, then **Save**. The editor follows the Kanban's language.
 
 There is no resource to declare: the integration loads the card by itself.
 
-![The card's visual editor, in Home Assistant (in French)](images/07-01-editeur-carte.webp)
+![The card's visual editor, in Home Assistant](images/07-01-editeur-carte.webp)
 
 ### 7.2 Options
 
 | Option | Values | Default | Effect |
 |---|---|---|---|
 | `titre` (*title*) | text (60 characters at most), or `""` | `Kanban` | The card's title |
-| `vue` (*view*) | `depart`, `globale`, `projet`, `personne` | `depart` | The starting view. `depart` (*start*): My tasks for a parent, the Children group on the shared screen |
+| `vue` (*view*) | `depart`, `globale`, `projet`, `personne` | `depart` | The starting view. `depart` (*start*): My tasks for a parent, the Enfants (*Kids*) group on the shared screen |
 | `projets` (*projects*) | project IDs | all | The projects shown |
 | `membres` (*members*) | member IDs | none | `personne` view: the lanes |
 | `groupe` (*group*) | a group ID | none | `personne` view: the group |
 | `regroupement` (*grouping*) | `aucun`, `projet`, `personne` | `aucun` | `globale` view: lanes |
 | `colonnes` (*columns*) | among `idee`, `a_faire`, `en_cours`, `en_attente`, `fait` | all five | The columns shown |
-| `mode_enfants` (*children's mode*) | `auto`, `oui`, `non` | `auto` | `auto`: on for the shared screen and the children's view |
-| `disposition_enfants` (*children's layout*) | `un_enfant`, `couloirs` | `un_enfant` | On the tablet: one child at a time, or all children in lanes |
+| `mode_enfants` (*kids mode*) | `auto`, `oui`, `non` | `auto` | `auto`: on for the shared screen and the kids' view |
+| `disposition_enfants` (*kids layout*) | `un_enfant`, `couloirs` | `un_enfant` | On the tablet: one child at a time, or all children in lanes |
 | `taille` (*size*) | `confortable`, `compacte` | `confortable` | The density |
-| `retour_auto` (*auto return*) | 1 to 30 minutes | `2` | Without a touch, the card goes back to its view, and to “Qui es-tu ?” on the tablet |
+| `retour_auto` (*auto return*) | 1 to 30 minutes | `2` | Without a touch, the card goes back to its view, and to “Who are you?” on the tablet |
 | `vue_enregistree` (*saved view*) | text (40 characters at most) | none | For information only: the name of the saved view whose settings the editor copied. The editor writes and clears it by itself; it does not change the display |
 
 IDs are the Kanban's own: `maison`, `quotidien`, `enfants`… They do not change when you rename things.
 
 ```yaml
-# The wall tablet: the children's board, one child at a time.
+# The wall tablet: the kids' board, one child at a time.
 type: custom:kanban-familial-card
 titre: Nos tâches
 vue: depart
@@ -395,8 +403,8 @@ taille: compacte
 
 ### 7.4 What the card does not do
 
-- A parent does not create tickets from the card. **Ouvrir le Kanban** (*Open the Kanban*) leads to the panel, and a ticket's preview offers **Modifier dans le Kanban** (*Edit in the Kanban*).
-- A child can suggest an idea from the card, in children's mode.
+- A parent does not create tasks from the card. **Open the Kanban** leads to the panel, and a task's preview offers **Edit in the Kanban**.
+- A child can suggest an idea from the card, in kids mode.
 - In the editor's preview, the card is read-only.
 
 ## 8. Home Assistant
@@ -407,10 +415,10 @@ All entities sit under one “Kanban” device.
 
 | Entity | Content |
 |---|---|
-| `todo.kanban_<project>` | One to-do list per project. Adding creates a ticket (or an idea, depending on permissions); checking moves it to Done; removing archives it |
-| `sensor.kanban_<member>_a_faire`, `_en_cours`, `_en_retard`, `_fait_semaine` | The number of each member's tickets to do, in progress, late and done this week; the `titres` attribute gives the titles |
+| `todo.kanban_<project>` | One to-do list per project. Adding creates a task (or an idea, depending on permissions); checking moves it to Done; removing archives it |
+| `sensor.kanban_<member>_a_faire`, `_en_cours`, `_en_retard`, `_fait_semaine` | The number of each member's tasks to do, in progress, late and done this week; the `titres` attribute gives the titles |
 | `sensor.kanban_<child>_etoiles_semaine` | The stars a child has earned since Monday |
-| `calendar.kanban_echeances` | The tickets' due dates |
+| `calendar.kanban_echeances` | The tasks' due dates |
 | `button.kanban_modele_<name>` | One button per active task template (section 4.8). Pressing it adds the template, like a tap in the panel. The `modele_id` attribute gives the template's ID |
 
 ![The Kanban device and its entities](images/08-01-entites.webp)
@@ -440,52 +448,54 @@ tap_action:
 
 | Action | Fields | Effect |
 |---|---|---|
-| `kanban_familial.create_ticket` | `titre` (*title*) and `projet` (*project*), both required, `description`, `statut` (*status*), `assignes` (*owners*), `groupe` (*group*), `priorite` (*priority*), `echeance` (*due date*), `heure_echeance` (*due time*), `etiquettes` (*labels*), `picto`, `nature` (*kind*) | Creates a ticket, in To do by default. Can return its ID |
-| `kanban_familial.move_ticket` | `ticket_id`, `statut` (both required), `motif` (*reason*), `relance_le` (*follow up on*) | Moves a ticket. The reason is required for Waiting |
+| `kanban_familial.create_ticket` | `titre` (*title*) and `projet` (*project*), both required, `description`, `statut` (*status*), `assignes` (*owners*), `groupe` (*group*), `priorite` (*priority*), `echeance` (*due date*), `heure_echeance` (*due time*), `etiquettes` (*labels*), `picto` (*icon*), `nature` (*type*) | Creates a task, in To do by default. Can return its ID |
+| `kanban_familial.move_ticket` | `ticket_id`, `statut` (both required), `motif` (*reason*), `relance_le` (*follow up on*) | Moves a task. The reason is required for Waiting |
 | `kanban_familial.assign_ticket` | `ticket_id` (required), `assignes`, `groupe` | Changes the owners or the group |
-| `kanban_familial.archive_done` | `jours` (*days*), `projet` | Archives tickets done more than N days ago |
+| `kanban_familial.archive_done` | `jours` (*days*), `projet` | Archives tasks done more than N days ago |
 | `kanban_familial.appliquer_modele` (*apply template*) | `modele` (required: the template's button, ID or name), `membres`, `echeance` (`aucune`, `aujourd_hui`, `demain`, `dans_n_jours`), `jours` (with `dans_n_jours`) | Adds a task template. `membres` and `echeance` replace the template's for this time only. Can return the result |
 
 Projects, members and groups can be named by their ID or by their name (`quotidien`, `enfants`). The action names and fields are translated in Home Assistant's automation editor.
 
-With `response_variable`, `appliquer_modele` returns the created tickets (`ticket_ids`), the members skipped because they already have theirs (`membres_sautes`) and a plain-language `message` (in French), ready for a notification or an announcement:
+With `response_variable`, `appliquer_modele` returns the created tasks (`ticket_ids`), the members skipped because they already have one (`membres_sautes`) and a plain-language `message`, in the language of the notifications (section 8.4), ready for a notification or an announcement:
 
 ```json
 {"modele_id": "linge", "ticket_ids": ["…"], "membres_sautes": ["tom"],
- "tickets_existants": ["…"], "message": "« Ranger son linge » créé pour Léa. Tom a déjà le sien."}
+ "tickets_existants": ["…"], "message": "“Ranger son linge” added for Léa. Tom already has one."}
 ```
 
 ### 8.3 Events
 
 | Event | When |
 |---|---|
-| `kanban_familial_ticket_created` | A ticket is created |
-| `kanban_familial_ticket_moved` | A ticket changes column |
+| `kanban_familial_ticket_created` | A task is created |
+| `kanban_familial_ticket_moved` | A task changes column |
 | `kanban_familial_ticket_assigned` | Its owners or group change |
-| `kanban_familial_ticket_archived` | A ticket is archived |
-| `kanban_familial_ticket_reminder` | A waiting ticket reaches its follow-up date |
+| `kanban_familial_ticket_archived` | A task is archived |
+| `kanban_familial_ticket_reminder` | A waiting task reaches its follow-up date |
 
-Each event carries `ticket_id`, `titre`, `projet`, `statut`, `assignes`, `groupe` and `acteur` (*who did it*). `_moved` adds `ancien_statut` (*previous status*); `_assigned` adds `anciens_assignes`, `ancien_groupe` and `pris_par` (*taken by*); `_reminder` adds `motif` and `relance_le`; `_created` adds `cree_par`, `cree_par_systeme`, `recurrence_id`, `occurrence` and `modele_id` (the template the ticket came from, null otherwise).
+Each event carries `ticket_id`, `titre`, `projet`, `statut`, `assignes`, `groupe` and `acteur` (*who did it*). `_moved` adds `ancien_statut` (*previous status*); `_assigned` adds `anciens_assignes`, `ancien_groupe` and `pris_par` (*taken by*); `_reminder` adds `motif` and `relance_le`; `_created` adds `cree_par`, `cree_par_systeme`, `recurrence_id`, `occurrence` and `modele_id` (the template the task came from, null otherwise).
 
-The card of a recurring task set to “Le jour prévu, pas avant” (*On the planned day, not before*) is born at midnight: its `_created` is therefore fired at night. An automation that announces it out loud should add a time condition, or trigger on the `sensor.kanban_<member>_a_faire` sensor.
+The card of a recurring task set to “On the day, not before” is born at midnight: its `_created` is therefore fired at night. An automation that announces it out loud should add a time condition, or trigger on the `sensor.kanban_<member>_a_faire` sensor.
 
-### 8.4 Notifications to parents
+### 8.4 Parent notifications
 
 Parents get notifications on their phone, through the Home Assistant Companion app:
 
-- a ticket is handed to them (or to their group, if nobody has taken it yet);
+- a task is handed to them (or to their group, if nobody has taken it yet);
 - a child has finished a task;
 - an idea is waiting for approval;
-- a waiting ticket reaches its follow-up date;
+- a waiting task reaches its follow-up date;
 - a recurring task comes back to them. A card born at night is announced at 8 am, not at midnight.
 
-In the settings, the **Notifications aux parents** (*Notifications to parents*) card sets each type for the whole family, then for each parent. **Envoyer un test** (*Send a test*) checks that a phone receives them. The Kanban finds the phones through the parent's person (`person.…`) and account.
+Notifications are in the language chosen in the options (section 3.6). With “Same as Home Assistant”, they follow the Home Assistant system language: French if it is French, English otherwise.
 
-![The “Notifications aux parents” (Notifications to parents) settings card](images/08-04-notifications.webp)
+In the settings, the **Parent notifications** card sets each type for the whole family, then for each parent. **Send a test** checks that a phone receives them. The Kanban finds the phones through the parent's person (`person.…`) and account.
+
+![The “Parent notifications” settings card](images/08-04-notifications.webp)
 
 ### 8.5 Three automation examples
 
-**The laundry.** When the washing machine has finished, a ticket for the children:
+**The laundry.** When the washing machine has finished, a task for the children:
 
 ```yaml
 automation:
@@ -504,10 +514,10 @@ automation:
 ```
 
 1. Replace `sensor.lave_linge_etat` and `termine` with your washing machine's sensor and state.
-2. The ticket “Étendre le linge” (*Hang out the laundry*) lands in To do, up for grabs for the Children group, due today.
-3. It is marked “Créé par une automatisation” (*Created by an automation*).
+2. The task “Étendre le linge” (*Hang out the laundry*) lands in To do, up for grabs for the Enfants (*Kids*) group, due today.
+3. It is marked “Created by an automation”.
 
-**Well done.** When a ticket moves to Done, a light flashes green:
+**Well done.** When a task moves to Done, a light flashes green:
 
 ```yaml
 automation:
@@ -548,9 +558,9 @@ automation:
 2. Replace `notify.mobile_app_telephone_de_claire` with the phone to notify.
 3. A scanned tag runs the automation without a user: anyone can scan it (section 8.6).
 
-A waiting ticket that reaches its follow-up date moves to the top of its column, marked “à relancer” (*to follow up*):
+A waiting task that reaches its follow-up date moves to the top of its column, marked “to follow up”:
 
-![A “à relancer” (to follow up) ticket at the top of the Waiting column](images/08-05-a-relancer.webp)
+![A “to follow up” task at the top of the Waiting column](images/08-05-a-relancer.webp)
 
 ### 8.6 Automation safety
 
@@ -567,13 +577,13 @@ The same goes for a template button **exposed to Assist**: on a voice satellite,
 | Action | Parent | Child (linked account) | Tablet (on behalf of a child) | Reader | Automation | Assist | Add-ons |
 |---|---|---|---|---|---|---|---|
 | See the board | yes | yes | yes | yes | yes (entities) | yes (lists) | yes |
-| Create a ticket | yes | if the option is on | if the option is on | no | yes | no | no |
+| Create a task | yes | if the option is on | if the option is on | no | yes | no | no |
 | Suggest an idea | yes | yes (idea box open) | yes (idea box open) | no | yes | yes (idea box open) | no |
-| Move their own tickets | yes | yes (work-in-progress limit) | yes (work-in-progress limit) | no | yes | no | no |
-| Move any ticket | yes | no | no | no | yes | no | no |
-| Take and give back a group ticket | yes | yes | yes | no | yes | no | no |
+| Move their own tasks | yes | yes (work-in-progress limit) | yes (work-in-progress limit) | no | yes | no | no |
+| Move any task | yes | no | no | no | yes | no | no |
+| Take and give back a group task | yes | yes | yes | no | yes | no | no |
 | Approve or dismiss an idea | yes | no | no | no | yes (by moving it) | no | no |
-| Edit a ticket's form | yes | no | no | no | partly (actions) | no | no |
+| Edit a task's form | yes | no | no | no | partly (actions) | no | no |
 | Manage members, groups, projects and settings | yes | no | no | no | no | no | no |
 | Suggest a wish | no | yes | yes | no | no | no | no |
 | Adjust stars | yes | no | no | no | no | no | no |
@@ -581,13 +591,13 @@ The same goes for a template button **exposed to Assist**: on a voice satellite,
 
 The “Child (linked account)” column only applies to a child linked to an account before the interface stopped allowing it: today, only a parent is linked to an account. A child without an account acts through the tablet: see the “Tablet” column.
 
-A Home Assistant administrator who is linked to no member has a parent's permissions. The integration checks every action: the panel hides what is not allowed, and the server refuses it anyway. In children's mode, the panel announces that refusal with a gentle message:
+A Home Assistant administrator who is linked to no member has a parent's permissions. The integration checks every action: the panel hides what is not allowed, and the server refuses it anyway. In kids mode, the panel announces that refusal with a gentle message:
 
-![On the tablet, the server refuses a fourth In progress ticket, and the panel shows “Termine d'abord une tâche” (Finish a task first)](images/09-01-refus.webp)
+![On the tablet, the server refuses a fourth In progress task, and the panel shows “Finish a task first”](images/09-01-refus.webp)
 
 ### 9.2 Frequently asked questions
 
-**The notification arrives without a link to the ticket.**
+**The notification arrives without a link to the task.**
 Two phones have the same name in Home Assistant (same model, app reinstalled). Rename the device in the Companion app, or delete the old `mobile_app` integration entry of the reinstalled app.
 
 **The panel has disappeared for a parent.**
@@ -599,10 +609,10 @@ Home Assistant may be in safe mode: no custom module is loaded, the panel stays 
 **An emoji looks wrong on the tablet.**
 Emojis come from the device's font. An old tablet draws them differently, or not at all. Choose an icon (`mdi:…`) instead: it looks the same everywhere.
 
-**“Finis d'abord une tâche” (*Finish a task first*) is shown.**
+**“Finish a task first” is shown.**
 The child has reached the work-in-progress limit (3 by default). They finish a task, or a parent changes the limit in the options.
 
-**“J'ai une idée” (*I have an idea*) has disappeared.**
+**“I have an idea” has disappeared.**
 The idea box is closed. Open it again in the options.
 
 **A member cannot be deleted.**
@@ -612,7 +622,7 @@ They have a history. Archive them: they disappear from the choices, and you can 
 In Home Assistant, every account can read every entity. `sensor.kanban_<child>_etoiles_semaine` only gives the week's total. If that bothers you, disable the entity.
 
 **Is there an English interface?**
-No. The panel and the card exist in French only. Home Assistant's own texts (adding the integration, actions, entities) follow Home Assistant's language, French or English.
+Yes. The panel, the wall card and the notifications exist in English and French: Settings › Options › Language (section 3.6). Home Assistant's own texts (adding the integration, actions, entity names) follow Home Assistant's language, French or English.
 
 ### 9.3 Troubleshooting
 

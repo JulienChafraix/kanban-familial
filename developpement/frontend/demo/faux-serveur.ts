@@ -17,6 +17,7 @@
  * P3-e : les sept commandes modele/*, avec le doublon Q1, l'échéance et les
  * messages du serveur (modeles.py), pour un parent seulement.
  */
+import { enAnglais } from "./donnees-anglais.ts";
 import type { Connexion, EvenementConnexion } from "../src/api/connexion.ts";
 import type {
   Changement,
@@ -155,14 +156,29 @@ export class FauxServeur implements Connexion {
   /** P3-e : modèles de tâches. */
   private modeles = new Map<string, Modele>(modelesDemo().map((m) => [m.id, m]));
 
+  /**
+   * @param anglais P3-f : données de la famille en anglais (titres,
+   *   projets, groupes… ; demo/donnees-anglais.ts), pour la démonstration
+   *   et les captures en anglais.
+   */
   constructor(
     private readonly profil: ProfilDemo,
     private readonly scenario: ScenarioDemo,
+    private readonly anglais = false,
   ) {
-    this.tickets = new Map(ticketsDemo().map((t) => [t.id, t]));
-    const { regles, tickets } = recurrencesDemo();
+    const traduire = <T>(v: T): T => (anglais ? enAnglais(v) : v);
+    this.tickets = new Map(traduire(ticketsDemo()).map((t) => [t.id, t]));
+    const { regles, tickets } = traduire(recurrencesDemo());
     for (const r of regles) this.recurrences.set(r.id, r);
     for (const t of tickets) this.tickets.set(t.id, t);
+    if (anglais) {
+      this.membres = enAnglais(this.membres);
+      this.projets = enAnglais(this.projets);
+      this.groupesLibres = enAnglais(this.groupesLibres);
+      this.nomsGroupes = { enfants: "Kids", tout_le_monde: "Everyone" };
+      this.modeles = new Map([...this.modeles].map(([id, m]) => [id, enAnglais(m)]));
+      this.etoiles.traduire(enAnglais);
+    }
     if (scenario === "refus") {
       this.refusSuivant = erreur("unauthorized", "Un enfant ne peut déplacer que ses propres tickets.");
     } else if (scenario === "conflit") {
@@ -696,6 +712,11 @@ export class FauxServeur implements Connexion {
     if (t) this.tickets.set(t.id, { ...t, statut: "en_cours", attente: null });
   }
 
+  /** P3-f, page de démonstration (reglage-langue=<…>) : réglage « Langue » au départ. */
+  reglerLangue(langue: string): void {
+    this.reglages = { ...this.reglages, langue };
+  }
+
   /** P3-b, page de démonstration (prix=<n>) : prix d'une envie au départ. */
   prixEnvie(prix: number): void {
     if (Number.isInteger(prix) && prix >= 1 && prix <= 20) this.reglages = { ...this.reglages, prix_envie: prix };
@@ -845,7 +866,7 @@ export class FauxServeur implements Connexion {
   }
 
   private utilisateurs(): UtilisateurHA[] {
-    return comptesDemo().map((c) => {
+    return (this.anglais ? enAnglais(comptesDemo()) : comptesDemo()).map((c) => {
       const membre = this.membres.find((m) => m.utilisateur_id === c.id);
       const raisons: UtilisateurHA["raisons"] = [];
       if (!c.actif) raisons.push("desactive");
@@ -1547,6 +1568,10 @@ export class FauxServeur implements Connexion {
           if (v !== undefined && (typeof v !== "number" || v < 1 || v > max)) {
             throw erreur("invalid_format", `Message mal formé : ${cle} (valeur hors limites).`, [cle]);
           }
+        }
+        // P3-f : langue « auto », « fr » ou « en » (comme le serveur).
+        if (champs.langue !== undefined && !["auto", "fr", "en"].includes(champs.langue as string)) {
+          throw erreur("invalid_format", "Message mal formé : langue (valeur inconnue).", ["langue"]);
         }
         this.reglages = { ...this.reglages, ...(champs as Partial<Reglages>) };
         this.publierObjet("reglages", "modifie", null, this.reglages);

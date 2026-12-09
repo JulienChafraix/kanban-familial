@@ -837,6 +837,8 @@ async def test_reglages(manager: KanbanManager, hass_storage: dict[str, Any]) ->
         # P3-b : étoiles actives, envie à 5 étoiles.
         "etoiles_actives": True,
         "prix_envie": 5,
+        # P3-f : comme Home Assistant.
+        "langue": "auto",
     }
     for invalide in (
         {"limite_en_cours": 0},

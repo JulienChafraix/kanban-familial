@@ -7,7 +7,7 @@
  * viennent du serveur (recurrence/apercu), seule source des dates (R2).
  */
 import type { MessageErreur } from "../api/erreurs.ts";
-import { champsErreur, codeErreur, messageServeur, traduireErreur } from "../api/erreurs.ts";
+import { champsErreur, codeErreur, texteServeur, traduireErreur } from "../api/erreurs.ts";
 import { ERR_CONNECTION_LOST } from "../api/connexion.ts";
 import type {
   ApercuRecurrence,
@@ -24,7 +24,7 @@ import { textes } from "../textes.ts";
 import type { Brouillon, ErreursFiche } from "./fiche.ts";
 import { CORRESPONDANCE_CHAMPS } from "./fiche.ts";
 import type { EtatTableau } from "./tableau.ts";
-import { lireDate } from "./temps.ts";
+import { formatDate, lireDate } from "./temps.ts";
 
 export type Frequence = "une_fois" | "jour" | "semaine" | "mois";
 export const FREQUENCES: readonly Frequence[] = ["une_fois", "jour", "semaine", "mois"];
@@ -427,7 +427,7 @@ export function erreursRegleDepuisServeur(erreur: unknown): {
       global: { titre: textes.erreurs.connexionPerdue, texte: textes.fiche.connexionPerdue },
     };
   }
-  const message = messageServeur(erreur) ?? textes.erreurs.inattendue;
+  const message = texteServeur(erreur) ?? textes.erreurs.inattendue;
   const repeter: ErreursRepeter = {};
   const fiche: ErreursFiche = {};
   let inconnu = false;
@@ -450,13 +450,12 @@ export function erreursRegleDepuisServeur(erreur: unknown): {
 // ---------------------------------------------------------------------------
 // Résumé en clair (3.10.3)
 
-const FORMAT_FIN = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" });
-const FORMAT_PUCE = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short" });
+const formatFin = () => formatDate("fin", { day: "numeric", month: "short", year: "numeric" });
+const formatPuce = () => formatDate("puce", { weekday: "short", day: "numeric", month: "short" });
 
-/** « A », « A et B », « A, B et C ». */
+/** « A », « A et B », « A, B et C » (règle de la langue courante). */
 export function enumerer(noms: readonly string[]): string {
-  if (noms.length <= 1) return noms.join("");
-  return `${noms.slice(0, -1).join(", ")} ${textes.recurrence.et} ${noms[noms.length - 1]}`;
+  return textes.grammaire.enumerer(noms);
 }
 
 function nomMembre(etat: EtatTableau, id: string): string {
@@ -465,15 +464,15 @@ function nomMembre(etat: EtatTableau, id: string): string {
   return m.archive ? textes.archives.mention(m.prenom) : m.prenom;
 }
 
-/** « 20 h », « 7 h 30 ». */
+/** « 20 h », « 7 h 30 » (« 20:00 » en anglais). */
 export function heureEnClair(heure: string): string {
   const [h, m] = heure.split(":").map(Number);
-  return m ? `${h} h ${String(m).padStart(2, "0")}` : `${h} h`;
+  return textes.recurrence.heureEnClair(h ?? 0, m ?? 0);
 }
 
 /** « jeu. 3 déc. » (puces de l'aperçu, notifications). */
 export function datePuce(iso: string): string {
-  return FORMAT_PUCE.format(lireDate(iso));
+  return formatPuce().format(lireDate(iso));
 }
 
 /** « Toutes les semaines le lundi et le jeudi, avant 20 h, à tour de rôle : … ». */
@@ -487,10 +486,12 @@ export function resumeEnClair(r: BrouillonRecurrence, etat: EtatTableau): string
   } else if (r.frequence === "jour") {
     rythme = t.tousLesJours(n);
   } else if (r.frequence === "semaine") {
-    const jours = [...r.jours].sort((a, b) => a - b).map((j) => t.leJour(t.joursLongs[j] ?? ""));
-    rythme = jours.length ? `${t.toutesLesSemaines(n)} ${enumerer(jours)}` : t.toutesLesSemaines(n);
+    rythme = t.rythmeSemaine(
+      n,
+      [...r.jours].sort((a, b) => a - b).map((j) => t.joursLongs[j] ?? ""),
+    );
   } else {
-    rythme = `${t.tousLesMois(n)} ${t.leJourDuMois(r.jourMois)}`;
+    rythme = t.rythmeMois(n, r.jourMois);
   }
   const heure = r.heure ? t.avant(heureEnClair(r.heure)) : "";
   let quiTexte = "";
@@ -501,7 +502,7 @@ export function resumeEnClair(r: BrouillonRecurrence, etat: EtatTableau): string
     quiTexte = r.mode === "tour_de_role" ? t.resumeTour(noms.join(", ")) : t.resumeEnsemble(enumerer(noms));
   }
   let finTexte = "";
-  if (r.fin === "le" && r.finDate) finTexte = t.jusquau(FORMAT_FIN.format(lireDate(r.finDate)));
+  if (r.fin === "le" && r.finDate) finTexte = t.jusquau(formatFin().format(lireDate(r.finDate)));
   if (r.fin === "apres") finTexte = t.nFois(r.finNombre);
   return `${rythme}${heure}${quiTexte}${finTexte}${t.resumeApparition[r.apparition]}`;
 }

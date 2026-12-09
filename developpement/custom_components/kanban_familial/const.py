@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import time, timedelta
 from enum import StrEnum
+import re
 from typing import Any, Final
 
 from homeassistant.const import Platform
@@ -30,7 +31,8 @@ STORAGE_VERSION = 1
 # annonce_differee des tickets.
 # 1.9 (lot P3-e) : collection modeles (modèles de tâches), modele_id des
 # tickets.
-STORAGE_MINOR_VERSION = 9
+# 1.10 (lot P3-f) : réglage langue.
+STORAGE_MINOR_VERSION = 10
 
 # Options de l'entrée (flux d'options, réservé aux administrateurs HA) :
 # identifiants des comptes HA des écrans partagés (tablette murale).
@@ -175,7 +177,20 @@ REGLAGES_PAR_DEFAUT: Final[dict[str, Any]] = {
     # Lot P3-b : étoiles du mode enfants et prix d'une envie.
     "etoiles_actives": True,
     "prix_envie": 5,
+    # Lot P3-f : langue du panneau, de la carte et des notifications.
+    # « auto » : comme Home Assistant (le profil pour les écrans, la langue du
+    # système pour les notifications).
+    "langue": "auto",
 }
+
+# Lot P3-f : valeurs que reglages/modifier accepte pour « langue ». Une
+# troisième langue s'ajoute ici, avec son module dans langues/ et son
+# dictionnaire dans le panneau.
+LANGUE_AUTO: Final = "auto"
+LANGUES_REGLAGE: Final = (LANGUE_AUTO, "fr", "en")
+# Forme d'un code de langue relu dans le stockage : une version plus récente
+# peut en avoir écrit un que celle-ci ne connaît pas (traité comme « auto »).
+RE_CODE_LANGUE: Final = re.compile(r"[a-z]{2,3}")
 
 # Bornes des réglages acceptées par l'API (lot P1-d). Le modèle ne borne que
 # le minimum : une valeur déjà stockée au-delà reste lisible.

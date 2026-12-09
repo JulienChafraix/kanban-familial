@@ -147,7 +147,8 @@ export class KfCarte extends ElementLeger {
     }
     if (!t.echeance) return nothing;
     if (estEnRetard(t, maintenant)) {
-      const quand = `${formaterDateCourte(t.echeance.date)}${t.echeance.heure ? ` à ${t.echeance.heure}` : ""}`;
+      const date = formaterDateCourte(t.echeance.date);
+      const quand = t.echeance.heure ? textes.temps.aHeure(date, t.echeance.heure) : date;
       return html`<span class="echeance en-retard">${ICONE_ALERTE}${textes.carte.enRetard} · ${quand}</span>`;
     }
     return html`<span class="echeance">${ICONE_CALENDRIER}${formaterEcheance(t.echeance, maintenant)}</span>`;

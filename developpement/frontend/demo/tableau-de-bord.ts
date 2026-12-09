@@ -19,7 +19,8 @@
  * - scenario : deconnexion, hors-ligne, endurance (mesure manuelle de la
  *   mémoire : un changement toutes les 2 s, une coupure par minute) ;
  * - version : autre (bandeau « nouvelle version ») ;
- * - limite : atteinte ; felicitation : 1 (comme la page du panneau).
+ * - limite : atteinte ; felicitation : 1 (comme la page du panneau) ;
+ * - P3-f : langue et reglage-langue, comme la page du panneau.
  *
  * Dans la console : mesurerCibles() liste les cibles du mode enfants de la
  * carte de moins de 48 × 48 px.
@@ -34,6 +35,9 @@ import { entitesDemo, LEA, personnesDemo } from "./donnees-demo.ts";
 import type { ProfilDemo, ScenarioDemo } from "./faux-serveur.ts";
 import { FauxServeur, moiDemo } from "./faux-serveur.ts";
 import { appliquerThemeSombre } from "./theme-demo.ts";
+import { langueDemo } from "./langue-demo.ts";
+import { enAnglaisSi } from "./donnees-anglais.ts";
+import { resoudreLangue } from "../src/i18n/codes.ts";
 
 const parametres = new URLSearchParams(location.search);
 const profil = (parametres.get("profil") ?? "ecran") as ProfilDemo;
@@ -68,13 +72,17 @@ const normalisee = validerConfig(config);
 const largeur = Math.min(12, Math.max(6, Number(parametres.get("largeur") ?? 8) || 8));
 const rangees = optionsGrille(normalisee).rows;
 
-const serveur = new FauxServeur(profil, scenario);
+const langue = langueDemo(parametres);
+document.documentElement.lang = resoudreLangue(langue.reglage, langue.langue);
+const serveur = new FauxServeur(profil, scenario, langue.anglais);
+serveur.reglerLangue(langue.reglage);
 if (parametres.get("limite") === "atteinte") serveur.limiteAtteinte("mediatheque");
 const hass = {
   connection: serveur,
   user: { id: "demo", name: "Démonstration", is_admin: profil === "parent" },
-  language: "fr",
-  states: { ...personnesDemo(), ...entitesDemo() },
+  language: langue.langue,
+  config: { language: langue.langue },
+  states: enAnglaisSi(langue.anglais, { ...personnesDemo(), ...entitesDemo() }),
   // La version du panneau que HA tient à jour (bandeau « nouvelle version »).
   panels: { [CLE_PANNEAU]: { config: { version: parametres.get("version") === "autre" ? "autre" : "demo" } } },
 };

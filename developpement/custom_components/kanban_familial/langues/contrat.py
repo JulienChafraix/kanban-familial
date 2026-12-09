@@ -1,0 +1,103 @@
+"""Contrat commun des langues du serveur (lot P3-f) : voir ``langues``."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from datetime import date
+from enum import StrEnum
+from typing import Protocol
+
+from ..const import PourModele
+
+
+class Gain(StrEnum):
+    """Étoiles gagnées sur une tâche finie, annoncées par la notification.
+
+    ``un`` : le seul enfant nommé en gagne une ; ``chacun`` : tous les
+    enfants nommés (plusieurs) en gagnent une ; ``certains`` : seuls certains,
+    qui sont alors nommés.
+    """
+
+    AUCUN = "aucun"
+    UN = "un"
+    CHACUN = "chacun"
+    CERTAINS = "certains"
+
+
+class TextesServeur(Protocol):
+    """Contrat d'une langue : les mêmes méthodes, de mêmes signatures.
+
+    Les titres des tickets arrivent déjà coupés (``notifications.couper``) ;
+    les prénoms, les noms de projets et de groupes sont des données de la
+    famille et ne se traduisent pas.
+    """
+
+    code: str
+    titre_test: str
+    message_test: str
+
+    def titre(self, cle: str) -> str:
+        """Titre d'une notification : ``assignation``, ``groupe``, ``tour``,
+        ``fait_enfant``, ``idee``, ``envie``, ``relance``."""
+        ...
+
+    def citer(self, texte: str) -> str:
+        """Un titre entre guillemets."""
+        ...
+
+    def enumerer(self, noms: Sequence[str]) -> str:
+        """« A », « A et B », « A, B et C » dans la langue."""
+        ...
+
+    def date_courte(self, jour: date) -> str:
+        """Jour de la semaine abrégé, jour et mois abrégé."""
+        ...
+
+    def assignation(
+        self, titre: str, projet: str, auteur: str | None, systeme: bool
+    ) -> str:
+        """Nouvelle tâche confiée à un parent."""
+        ...
+
+    def tour(self, titre: str, projet: str, jour: date | None) -> str:
+        """Carte d'une tâche récurrente pour un parent (« À votre tour »)."""
+        ...
+
+    def groupe(self, titre: str, projet: str, groupe: str) -> str:
+        """Tâche de groupe à prendre."""
+        ...
+
+    def fait(
+        self, noms: Sequence[str], titre: str, gain: Gain, gagnants: Sequence[str]
+    ) -> str:
+        """Tâche finie par un ou plusieurs enfants, avec les étoiles gagnées."""
+        ...
+
+    def idee(self, titre: str, auteur: str | None) -> str:
+        """Idée à valider."""
+        ...
+
+    def envie(self, titre: str, prix: int, enfant: str | None) -> str:
+        """Envie à valider, avec les étoiles mises de côté."""
+        ...
+
+    def relance(self, titre: str, motif: str | None) -> str:
+        """Ticket en attente à relancer."""
+        ...
+
+    def application(
+        self,
+        *,
+        nom: str,
+        pour: PourModele,
+        crees: Sequence[str],
+        sautes: Sequence[str],
+        groupe: str | None,
+        groupe_cree: bool,
+    ) -> str:
+        """Message de l'application d'un modèle (analyse P3-e, 3.4.5)."""
+        ...
+
+    def annulation(self, archives: int, gardes: int) -> str:
+        """Message de « Annuler » après un modèle (analyse P3-e, 3.5)."""
+        ...

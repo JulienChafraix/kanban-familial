@@ -28,6 +28,9 @@ from custom_components.kanban_familial.models import Echeance, ModeleTache
 
 from .common import LUNDI_10H
 
+# Lot P3-f : textes français (système HA en français, réglage « auto »).
+pytestmark = pytest.mark.usefixtures("langue_fr")
+
 LINGE = {
     "titre": "Ranger son linge",
     "projet": "maison",

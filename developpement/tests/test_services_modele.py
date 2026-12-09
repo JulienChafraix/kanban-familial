@@ -13,6 +13,9 @@ from custom_components.kanban_familial.manager import KanbanManager
 
 from .common import MockConfigEntry, appeler_action
 
+# Lot P3-f : textes français (système HA en français, réglage « auto »).
+pytestmark = pytest.mark.usefixtures("langue_fr")
+
 BOUTON = "button.kanban_modele_ranger_son_linge"
 
 

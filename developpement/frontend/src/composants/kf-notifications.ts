@@ -18,8 +18,15 @@ export interface Notification {
    * annoncé poliment dans une région à part de celle des erreurs.
    */
   info?: boolean;
-  /** P3-e : bouton d'action (« Annuler »). */
-  action?: { libelle: string; faire: () => void };
+  /** P3-e : bouton d'action (« Annuler ») ; P3-f : libellé relu à chaque rendu s'il est une fonction. */
+  action?: { libelle: string | (() => string); faire: () => void };
+  /** P3-f : titre et texte recalculés à chaque rendu (la langue peut changer). */
+  recalculer?: () => { titre: string; texte: string };
+}
+
+/** P3-f : titre et texte affichés, dans la langue courante si le message sait se recalculer. */
+function contenu(n: Notification): { titre: string; texte: string } {
+  return n.recalculer?.() ?? n;
 }
 
 const JAUGE_PLEINE = html`<span class="jauge-douce" aria-hidden="true"><span></span><span></span><span></span></span>`;
@@ -58,6 +65,11 @@ export class KfNotifications extends ElementLeger {
     </button>`;
   }
 
+  private _texte(n: Notification) {
+    const { titre, texte } = contenu(n);
+    return html`<span class="texte">${titre ? html`<strong>${titre}</strong>` : nothing}<span>${texte}</span></span>`;
+  }
+
   private _info(n: Notification) {
     return html`<div
       class="notification info"
@@ -70,7 +82,7 @@ export class KfNotifications extends ElementLeger {
         if (!vers || !(e.currentTarget as HTMLElement).contains(vers)) this.surReprendre(n.id);
       }}
     >
-      <span class="texte">${n.titre ? html`<strong>${n.titre}</strong>` : nothing}<span>${n.texte}</span></span>
+      ${this._texte(n)}
       ${n.action
         ? html`<button
             type="button"
@@ -81,7 +93,7 @@ export class KfNotifications extends ElementLeger {
               action?.faire();
             }}
           >
-            ${n.action.libelle}
+            ${typeof n.action.libelle === "function" ? n.action.libelle() : n.action.libelle}
           </button>`
         : this._fermerBouton(n)}
     </div>`;
@@ -96,8 +108,7 @@ export class KfNotifications extends ElementLeger {
           (n) => n.id,
           (n) => html`<div class="notification ${n.doux ? "douce" : ""}">
             ${n.doux ? JAUGE_PLEINE : nothing}
-            <span class="texte">${n.titre ? html`<strong>${n.titre}</strong>` : nothing}<span>${n.texte}</span></span>
-            ${this._fermerBouton(n)}
+            ${this._texte(n)} ${this._fermerBouton(n)}
           </div>`,
         )}
       </div>

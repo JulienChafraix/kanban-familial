@@ -5,6 +5,7 @@
  * sélecteur de variante, d'une teinte de peau et d'une suite d'étiquettes
  * terminée par U+E007F ; des éléments reliés par ZWJ ; un drapeau ; un keycap.
  */
+import { localeCourante } from "../i18n/langue.ts";
 
 export const PICTO_LONGUEUR_MAX = 32;
 
@@ -22,7 +23,7 @@ export type TypePicto = "emoji" | "mdi";
 function graphemes(texte: string): number {
   const Segmenter = (Intl as { Segmenter?: typeof Intl.Segmenter }).Segmenter;
   if (!Segmenter) return texte ? 1 : 0;
-  return [...new Segmenter("fr", { granularity: "grapheme" }).segment(texte)].length;
+  return [...new Segmenter(localeCourante(), { granularity: "grapheme" }).segment(texte)].length;
 }
 
 export function estPictoValide(valeur: unknown): valeur is string {

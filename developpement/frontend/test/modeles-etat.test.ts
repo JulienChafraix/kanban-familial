@@ -23,6 +23,7 @@ import {
   resumeEnClair,
 } from "../src/etat/modeles.ts";
 import { depuisInstantane } from "../src/etat/tableau.ts";
+import { definirLangue } from "../src/i18n/langue.ts";
 import { ENFANT_1, ENFANT_2, instantane, membres, modele, PARENT_B, projets, quatreModeles, ticket } from "./outils/donnees.ts";
 
 const etat = (options: Parameters<typeof instantane>[0] = {}) =>
@@ -150,6 +151,9 @@ describe("« Choisir… »", () => {
     expect(libelleCreerPour(linge, [PARENT_B, ENFANT_1, "x"], e)).toBe("Créer pour Parent B, Enfant 1 et x");
     expect(libelleCreerPour(linge, [], e)).toBe("Choisissez au moins une personne");
     expect(libelleCreerPour(table, [], e)).toBe("Créer pour le groupe Enfants");
+    // P3-f : l'énumération suit la langue (« and », pas « et »).
+    definirLangue("en");
+    expect(libelleCreerPour(linge, [PARENT_B, ENFANT_1, ENFANT_2], e)).toBe("Add for Parent B, Enfant 1 and Enfant 2");
   });
 });
 

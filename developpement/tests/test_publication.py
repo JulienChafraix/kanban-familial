@@ -113,8 +113,13 @@ RESEAUX_PERMIS = tuple(
 )
 MOTIF_IPV4 = re.compile(r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])")
 MOTIFS_INTERDITS: dict[str, re.Pattern[str]] = {
+    # Un nom d'hôte termine son jeton : « serveur.lan. » en fin de phrase est
+    # trouvé, mais pas « pipe-wrench.home.home-variant », liste d'icônes mdi
+    # que le minifieur écrit pointée ("…".split(".")) dans le bundle.
     "nom d'hôte": re.compile(
-        r"\b[\w-]+(?:\.[\w-]+)*\.(?:local|lan|home|internal)\b"
+        r"\b[\w-]+(?:\.[\w-]+)*\.(?:local|lan|home|internal)(?![\w-]|\.[\w-])"
+        # RFC 8375 : « home.arpa » est réservé aux réseaux domestiques.
+        r"|\b[\w-]+(?:\.[\w-]+)*\.home\.arpa\b"
         r"|\b[\w-]+\.(?:ui\.)?nabu\.casa\b"
         r"|\b[\w-]+\.duckdns\.org\b",
         re.IGNORECASE,
@@ -176,8 +181,14 @@ EXEMPLES_INTERDITS = (
     ("adresse IP", "le NAS en " + "10.0" + ".0.5"),
     ("nom d'hôte", "http://" + "homeassistant" + ".local:8123"),
     ("nom d'hôte", "serveur." + "lan"),
+    ("nom d'hôte", "serveur." + "lan" + ". Fin de phrase."),
+    ("nom d'hôte", "le NAS s'appelle nas." + "home"),
+    ("nom d'hôte", "http://ha." + "local" + ":8123"),
+    ("nom d'hôte", "ha." + "internal" + "/chemin"),
     ("nom d'hôte", "abcdef123." + "ui.nabu" + ".casa"),
     ("nom d'hôte", "maison." + "duckdns" + ".org"),
+    ("nom d'hôte", "homeassistant." + "home" + ".arpa"),
+    ("nom d'hôte", "http://nas." + "home" + ".arpa" + ":8123"),
     ("chemin du poste", "C:" + "\\Users\\" + "quelqu-un\\projet"),
     ("chemin du poste", "D:" + "\\Dev\\" + "Projets"),
     ("chemin du poste", "…\\" + "AppData" + "\\Local\\Temp"),
@@ -200,6 +211,9 @@ EXEMPLES_PERMIS = (
     "/home/runner/work",
     "config/.storage/kanban_familial",
     "@JulienChafraix",
+    # Liste pointée du bundle minifié (icônes mdi), pas un nom d'hôte.
+    '"water-pump.pipe-wrench.' + "home" + '.home-variant.sofa".split(".")',
+    "mdi:" + "home" + "-variant",
 )
 
 

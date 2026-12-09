@@ -31,13 +31,13 @@ import type {
   Ticket,
   UtilisateurHA,
 } from "./api/types.ts";
-import { traduireErreur } from "./api/erreurs.ts";
+import { traduireErreur, vivant } from "./api/erreurs.ts";
 import type { ActionPanneau, Contexte } from "./composants/contexte.ts";
 import type { Remplacements } from "./composants/kf-menu-modeles.ts";
 import "./composants/kf-menu-modeles.ts";
 import "./composants/kf-fiche-modele.ts";
 import type { BrouillonModele } from "./etat/modeles.ts";
-import { brouillonDepuisTicket, modelesActifs } from "./etat/modeles.ts";
+import { brouillonDepuisTicket, messageAnnulation, messageApplication, modelesActifs } from "./etat/modeles.ts";
 import { appliquerTicket, marquerCrees } from "./etat/tableau.ts";
 import type { ChoixVue } from "./composants/kf-entete.ts";
 import type { ApiFiche, DemandeFiche } from "./composants/kf-fiche.ts";
@@ -278,14 +278,17 @@ export class KanbanFamilialPanel extends KanbanSocle {
         this._majEtat(marquerCrees(etat, r.ticket_ids));
       }
       const tickets = r.tickets;
+      // P3-f (analyse 3.7) : le message est recomposé dans la langue de l'écran.
+      const etat = this._etat;
+      const modele = etat?.modeles?.get(modeleId);
       this.informer(
-        r.message,
+        etat && modele ? () => messageApplication(modele, r, etat) : r.message,
         tickets.length
-          ? { libelle: textes.modeles.annuler, faire: () => void this._annulerApplication(tickets) }
+          ? { libelle: () => textes.modeles.annuler, faire: () => void this._annulerApplication(tickets) }
           : undefined,
       );
     } catch (erreur) {
-      this.notifier(traduireErreur(erreur, false));
+      this.notifier(vivant(() => traduireErreur(erreur, false)));
     } finally {
       this._applicationEnCours = false;
     }
@@ -298,9 +301,9 @@ export class KanbanFamilialPanel extends KanbanSocle {
         tickets: tickets.map((t) => ({ ticket_id: t.id, version: t.version })),
       });
       if (this._etat) this._majEtat(marquerCrees(this._etat, []));
-      this.informer(r.message);
+      this.informer(() => messageAnnulation(r.archives.length, r.gardes.length));
     } catch (erreur) {
-      this.notifier(traduireErreur(erreur, false));
+      this.notifier(vivant(() => traduireErreur(erreur, false)));
     }
   }
 
@@ -313,7 +316,7 @@ export class KanbanFamilialPanel extends KanbanSocle {
 
   private _modeleEnregistre(modele: Modele): void {
     this._brouillonModele = null;
-    this.informer(textes.modeles.enregistre(modele.nom));
+    this.informer(() => textes.modeles.enregistre(modele.nom));
   }
 
   // ------------------------------------------------------------------
@@ -376,7 +379,7 @@ export class KanbanFamilialPanel extends KanbanSocle {
     // Paramètres : un acteur qui cesse d'être parent quitte l'écran (CL17).
     if (this._ecran === "parametres" && !peutAdministrer(etat.moi)) {
       this._ecran = "tableau";
-      this.notifier({ titre: textes.erreurs.refusee, texte: textes.parametres.refuses });
+      this.notifier(vivant(() => ({ titre: textes.erreurs.refusee, texte: textes.parametres.refuses })));
     }
     // Droits changés pendant la fiche (rôle, liaison, écran) : elle se ferme
     // sans rien envoyer, comme les Paramètres. Sinon « Enregistrer » d'une
@@ -388,7 +391,7 @@ export class KanbanFamilialPanel extends KanbanSocle {
     }
     if (this._fiche && !this._fichePermise(this._fiche, etat)) {
       this._fiche = null;
-      this.notifier({ titre: textes.erreurs.refusee, texte: textes.fiche.droitsChanges });
+      this.notifier(vivant(() => ({ titre: textes.erreurs.refusee, texte: textes.fiche.droitsChanges })));
     }
   }
 
@@ -594,7 +597,7 @@ export class KanbanFamilialPanel extends KanbanSocle {
       if (trouve[2]) this._ouvrirTicket(id);
       else this._apercu = id;
     } else {
-      this.notifier({ titre: textes.erreurs.introuvable, texte: textes.lien.absent });
+      this.notifier(vivant(() => ({ titre: textes.erreurs.introuvable, texte: textes.lien.absent })));
     }
     this._revenirAuPrefixe(route?.prefix);
   }
@@ -683,7 +686,7 @@ export class KanbanFamilialPanel extends KanbanSocle {
       if (!ok && this._vuesEnregistrees === vues) this._vuesEnregistrees = precedente;
     }
     if (ok) return null;
-    if (!this._menuVues) this.notifier({ titre: textes.erreurs.erreur, texte: textes.vues.nonEnregistree });
+    if (!this._menuVues) this.notifier(vivant(() => ({ titre: textes.erreurs.erreur, texte: textes.vues.nonEnregistree })));
     return textes.vues.nonEnregistree;
   }
 

@@ -27,6 +27,7 @@ import "./kf-icone.ts";
 import type { Appel } from "./parametres-commun.ts";
 import { erreursFormulaire } from "./parametres-commun.ts";
 import { ICONE_REPETER } from "./kf-repeter.ts";
+import { localeCourante } from "../i18n/langue.ts";
 
 /**
  * Reprise d'une règle terminée (relecture P3-a, tour 2) : sa fin est
@@ -436,7 +437,7 @@ export class KfParamRecurrences extends ElementLeger {
   override render() {
     const t = textes.recurrence;
     const regles = [...this.ctx.etat.recurrences.values()].sort(
-      (a, b) => Number(b.active) - Number(a.active) || a.modele.titre.localeCompare(b.modele.titre, "fr"),
+      (a, b) => Number(b.active) - Number(a.active) || a.modele.titre.localeCompare(b.modele.titre, localeCourante()),
     );
     return html`<section class="carte-param recurrences" aria-labelledby="kf-param-recurrences">
       <div class="tete-param">

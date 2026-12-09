@@ -46,6 +46,7 @@ from .const import (
     APERCU_DEFAUT,
     CORRECTION_ETOILES_MAX,
     GROUPES_PAR_DEFAUT,
+    LANGUES_REGLAGE,
     MODELE_MEMBRES_MAX,
     MODELE_NOM_MAX,
     MOTIF_CORRECTION_MAX,
@@ -77,6 +78,7 @@ from .exceptions import (
     ErreurValidation,
     EtoilesInsuffisantes,
 )
+from .langues import TextesServeur, langue_serveur, textes_pour
 from .modeles import ResultatApplication
 from .models import (
     Echeance,
@@ -961,6 +963,18 @@ class KanbanManager:
     def reglages(self) -> Reglages:
         """Réglages courants."""
         return self._reglages
+
+    def textes_serveur(self) -> TextesServeur:
+        """Langue des textes que le serveur envoie tels quels (lot P3-f).
+
+        Notifications et messages des modèles : le réglage ``langue`` s'il
+        est forcé ; en ``auto``, la langue du système HA
+        (``hass.config.language``) : le français si elle commence par ``fr``,
+        l'anglais sinon.
+        """
+        return textes_pour(
+            langue_serveur(self._reglages.langue, self.hass.config.language)
+        )
 
     def modeles(self) -> list[ModeleTache]:
         """Modèles de tâches (lot P3-e), actifs et archivés, par ordre."""
@@ -3560,6 +3574,12 @@ class KanbanManager:
             raise ErreurValidation(
                 f"prix_envie : de 1 à {PRIX_ENVIE_MAX} étoiles", "prix_envie"
             )
+        # P3-f : on n'écrit qu'une langue connue (le modèle relit aussi un
+        # code d'une version plus récente).
+        if "langue" in changements and reglages.langue not in LANGUES_REGLAGE:
+            raise ErreurValidation(
+                f"langue : {', '.join(LANGUES_REGLAGE)} attendu", "langue"
+            )
         self._reglages = reglages
         self._publier(
             [
@@ -3943,6 +3963,7 @@ class KanbanManager:
             return ident if membre is None else membre.prenom
 
         message = calcul_modeles.message_application(
+            self.textes_serveur(),
             nom=modele.nom,
             pour=modele.pour,
             crees=[prenom(i) for i in restants],

@@ -237,3 +237,26 @@ describe("tailles et configuration par défaut (CA4)", () => {
     expect(choixModeEnfants({ mode_enfants: "non" })).toBe("eteint");
   });
 });
+
+// Lot P3-f, CA9 : mêmes refus, en anglais quand la page est en anglais.
+describe("validerConfig : erreurs en anglais (CA9)", () => {
+  it.each([
+    [null, "Family Kanban: the card configuration must be an object."],
+    [{ vue: "tout" }, "Family Kanban: “vue” must be depart, globale, projet or personne."],
+    [{ titre: 12 }, "Family Kanban: “titre” is a text of at most 60 characters."],
+    [{ retour_auto: 0 }, "Family Kanban: “retour_auto” is a whole number of minutes, from 1 to 30."],
+    [
+      { projets: ["Maison"] },
+      "Family Kanban: “projets”: invalid identifier “Maison” (lowercase letters, digits, _ and -).",
+    ],
+    [{ projets: [] }, "Family Kanban: “projets” is a list of 1 to 50 identifiers."],
+    [{ vue_enregistree: "" }, "Family Kanban: “vue_enregistree” is a text of 1 to 40 characters."],
+    [
+      { colonnes: [] },
+      "Family Kanban: “colonnes” must list at least one column among idee, a_faire, en_cours, en_attente, fait, with no duplicates.",
+    ],
+  ])("%j", (brute, attendu) => {
+    document.documentElement.lang = "en";
+    expect(message(brute)).toBe(attendu);
+  });
+});

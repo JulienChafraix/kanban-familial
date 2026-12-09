@@ -194,6 +194,15 @@ def test_paquet_du_depot(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
     assert "manifest.json" in sortie_texte
     assert f"version {_version_du_manifeste()}" in sortie_texte
     assert sortie.with_name("kanban_familial.zip.sha256").is_file()
+    # P3-f, CA20 : le sous-paquet des textes du serveur est dans le zip.
+    with zipfile.ZipFile(sortie) as archive:
+        noms = set(archive.namelist())
+    assert {
+        "langues/__init__.py",
+        "langues/contrat.py",
+        "langues/fr.py",
+        "langues/en.py",
+    } <= noms
     assert (
         paquet._main(
             ["construire", "--sortie", str(sortie), "--version-attendue", "0.0.1"]
@@ -309,3 +318,12 @@ def test_notes_1_2_0_du_journal() -> None:
     assert "appliquer_modele" in texte
     assert "**1.9**" in texte
     assert "1.1.0" in texte
+
+
+def test_notes_1_3_0_du_journal() -> None:
+    """P3-f, CA20 : la section 1.3.0, datée, dit la langue, le stockage 1.10."""
+    texte = paquet.notes("1.3.0", exiger_date=True)
+    assert "Langue" in texte
+    assert "English" in texte
+    assert "**1.10**" in texte
+    assert "1.2.0" in texte

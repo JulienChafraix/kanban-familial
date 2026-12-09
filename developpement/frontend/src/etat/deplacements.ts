@@ -5,8 +5,8 @@
  * réponse. En cas de refus, la carte revient à la position de l'état serveur
  * et un message s'affiche. Aucune commande n'est jamais relancée seule.
  */
-import type { MessageErreur } from "../api/erreurs.ts";
-import { traduireErreur } from "../api/erreurs.ts";
+import type { MessageVivant } from "../api/erreurs.ts";
+import { traduireErreur, vivant } from "../api/erreurs.ts";
 import type { Attente, Statut, Ticket } from "../api/types.ts";
 
 export interface Surcouche {
@@ -28,7 +28,7 @@ export class GestionDeplacements {
   constructor(
     private readonly envoyer: (demande: DemandeDeplacement) => Promise<unknown>,
     /** Refus : message traduit, et l'erreur brute (P3-b : refus doux en mode enfants). */
-    private readonly notifier: (message: MessageErreur, erreur: unknown) => void,
+    private readonly notifier: (message: MessageVivant, erreur: unknown) => void,
     private readonly changement: () => void,
   ) {}
 
@@ -85,7 +85,7 @@ export class GestionDeplacements {
     this._surcouches.delete(id);
     this._enEnvoi.delete(id);
     this.changement();
-    if (!reussi) this.notifier(traduireErreur(erreur, deplacement), erreur);
+    if (!reussi) this.notifier(vivant(() => traduireErreur(erreur, deplacement)), erreur);
     return reussi;
   }
 }

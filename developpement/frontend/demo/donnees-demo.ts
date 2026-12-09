@@ -124,6 +124,7 @@ export const REGLAGES_DEMO: Reglages = {
   notifier_relance: true,
   etoiles_actives: true,
   prix_envie: 5,
+  langue: "auto",
 };
 
 /**

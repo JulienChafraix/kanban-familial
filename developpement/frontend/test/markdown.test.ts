@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { html, render } from "lit";
 import "../src/composants/kf-markdown.ts";
 import { analyserMarkdown, enLigne } from "../src/etat/markdown.ts";
+import { definirLangue } from "../src/i18n/langue.ts";
 import { stabiliser, texte } from "./outils/monter.ts";
 
 let hote: HTMLDivElement;
@@ -62,6 +63,15 @@ describe("rendu kf-markdown", () => {
     expect(a.getAttribute("rel")).toBe("noopener noreferrer");
     expect(el.querySelector("li .md-case")?.getAttribute("aria-label")).toBe("fait");
     expect(el.querySelectorAll("input")).toHaveLength(0);
+  });
+
+  it("P3-f (CA7) : noms des cases dans la langue de l'écran, re-rendus au changement", async () => {
+    const el = await rendre(["- [x] un", "- [ ] deux"].join("\n"));
+    const noms = () => [...el.querySelectorAll("li .md-case")].map((c) => c.getAttribute("aria-label"));
+    expect(noms()).toEqual(["fait", "à faire"]);
+    definirLangue("en");
+    await stabiliser(el);
+    expect(noms()).toEqual(["done", "to do"]);
   });
 
   it("le HTML et javascript: restent du texte, sans élément créé", async () => {

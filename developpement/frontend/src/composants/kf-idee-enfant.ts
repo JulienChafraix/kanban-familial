@@ -6,6 +6,7 @@ import type { Membre } from "../api/types.ts";
 import { definir } from "../definir.ts";
 import { PROJET_ENVIES } from "../donnees/envies.ts";
 import type { TuileIdee } from "../donnees/idees.ts";
+import { motIdee } from "../donnees/idees.ts";
 import { TUILES_IDEES } from "../donnees/idees.ts";
 import { compteVisible, manque, projetDevine, rangeeEtoiles } from "../etat/etoiles.ts";
 import { textes } from "../textes.ts";
@@ -56,7 +57,8 @@ export class KfIdeeEnfant extends ElementLeger {
   declare _tuile: TuileIdee | null;
   declare _texte: string;
   declare _envoi: boolean;
-  declare _erreur: string | null;
+  /** Message d'erreur, calculé au rendu dans la langue courante. */
+  declare _erreur: (() => string) | null;
   /** Manque renvoyé par le serveur (etoiles_insuffisantes). */
   declare _manque: number | null;
   /** Envoi d'une idée : ticket/creer (statut idee, assignée à l'enfant). */
@@ -95,7 +97,7 @@ export class KfIdeeEnfant extends ElementLeger {
   private _champs(): ChampsIdee | null {
     const tuile = this._tuile;
     if (!tuile) return null;
-    const titre = this._texte.trim().slice(0, TITRE_IDEE_MAX) || tuile.mot;
+    const titre = this._texte.trim().slice(0, TITRE_IDEE_MAX) || motIdee(tuile);
     const projet = projetDevine(this.ctx.etat, this.envie ? PROJET_ENVIES : tuile.projet);
     return { titre, picto: tuile.picto, projet };
   }
@@ -113,7 +115,8 @@ export class KfIdeeEnfant extends ElementLeger {
     } catch (erreur) {
       const manqueServeur = manqueErreur(erreur);
       if (manqueServeur !== null) this._manque = manqueServeur;
-      else this._erreur = traduireErreur(erreur, false).texte;
+      // Recalculé à chaque rendu : le message suit un changement de langue.
+      else this._erreur = () => traduireErreur(erreur, false).texte;
     } finally {
       this._envoi = false;
     }
@@ -147,7 +150,7 @@ export class KfIdeeEnfant extends ElementLeger {
         ${TUILES_IDEES.map(
           (t) => html`<button type="button" class="tuile-idee" data-picto=${t.picto} @click=${() => this._choisir(t)}>
             <span class="picto-tuile" aria-hidden="true">${t.picto}</span>
-            <span class="mot-tuile">${t.mot}</span>
+            <span class="mot-tuile">${motIdee(t)}</span>
           </button>`,
         )}
       </div>`;
@@ -177,7 +180,7 @@ export class KfIdeeEnfant extends ElementLeger {
           <kf-avatar .membre=${this.membre} .taille=${44}></kf-avatar>
         </div>
         <span class="aide-idee">${i.pasOblige}</span>
-        ${this._erreur ? html`<div class="bandeau erreur" role="alert">${this._erreur}</div>` : nothing}
+        ${this._erreur ? html`<div class="bandeau erreur" role="alert">${this._erreur()}</div>` : nothing}
         ${prix && prix.manque > 0
           ? this._rangeeManque(prix.manque, prix.rangee)
           : html`<button type="button" class="envoyer-idee" ?disabled=${this._envoi || !this.ctx.actif} @click=${() => void this._envoyer()}>

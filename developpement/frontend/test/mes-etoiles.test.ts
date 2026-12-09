@@ -1,7 +1,8 @@
 // CA24 (P3-b) : écran « Mes étoiles », envies suggérées, manque, « Demandée », parent.
 import { afterEach, describe, expect, it } from "vitest";
 import { placesGrille } from "../src/composants/kf-mes-etoiles.ts";
-import { ENVIES_SUGGEREES } from "../src/donnees/envies.ts";
+import { ENVIES_SUGGEREES, titreEnvie } from "../src/donnees/envies.ts";
+import { definirLangue } from "../src/i18n/langue.ts";
 import { ENFANT_1, ENFANT_2, MOI_PARENT, ticket } from "./outils/donnees.ts";
 import { monterEnfants } from "./outils/enfants.ts";
 import { compte } from "./outils/etoiles.ts";
@@ -53,7 +54,7 @@ describe("« Mes étoiles » (CA24)", () => {
   it("assez d'étoiles : « Je la veux ! » envoie envie/proposer (bouton désactivé pendant l'envoi)", async () => {
     const { panneau, racine, connexion } = await mesEtoiles();
     expect(tous(racine, ".envie-suggeree").map((e) => e.getAttribute("data-envie"))).toEqual(
-      ENVIES_SUGGEREES.map((s) => s.titre),
+      ENVIES_SUGGEREES.map((s) => titreEnvie(s)),
     );
     const carte = envie(racine, "Choisir le film du vendredi");
     expect(texte(carte)).toContain("5 étoiles");
@@ -107,6 +108,10 @@ describe("« Mes étoiles » (CA24)", () => {
     connexion.rejeter({ code: "etoiles_insuffisantes", message: "Il manque 3 étoiles.", manque: 3 });
     await stabiliser(panneau);
     expect(texte(racine.querySelector("kf-mes-etoiles [role=alert]"))).toBe("Il manque 3 étoiles.");
+    // P3-f : le message se retraduit si la langue change.
+    definirLangue("en");
+    await stabiliser(panneau);
+    expect(texte(racine.querySelector("kf-mes-etoiles [role=alert]"))).toBe("3 more stars needed.");
   });
 
   it("parent : les étoiles de chaque enfant, sans « Je la veux ! » ni « Une autre envie »", async () => {

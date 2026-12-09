@@ -1,10 +1,13 @@
 /**
- * Le temps (analyse, 4.12) : dates locales, retard et formats français.
+ * Le temps (analyse, 4.12) : dates locales, retard et formats de la langue
+ * courante (P3-f : Intl avec la locale de la langue, textes au dictionnaire).
  *
  * Les échéances sont des dates locales sans fuseau (AAAA-MM-JJ), comparées
  * à la date locale du navigateur : même maison, même fuseau que HA (R10).
  */
 import type { Echeance, Ticket } from "../api/types.ts";
+import { localeCourante } from "../i18n/langue.ts";
+import { textes } from "../textes.ts";
 
 /** Rafraîchissement de « maintenant » (minuit, masquage des faits). */
 export const RAFRAICHISSEMENT_MS = 5 * 60 * 1000;
@@ -42,42 +45,52 @@ export function estEnRetard(t: Ticket, maintenant: Date): boolean {
   return t.echeance.heure !== null && t.echeance.heure < heureLocale(maintenant);
 }
 
-const FORMAT_JOUR = new Intl.DateTimeFormat("fr-FR", { weekday: "long" });
-const FORMAT_COURT = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" });
-const FORMAT_LONG = new Intl.DateTimeFormat("fr-FR", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-});
+const FORMATS = new Map<string, Intl.DateTimeFormat>();
 
-/** « 15 déc. » */
+/** Format Intl de la langue courante, créé une fois par locale et par forme. */
+export function formatDate(forme: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const locale = localeCourante();
+  const cle = `${locale}|${forme}`;
+  let format = FORMATS.get(cle);
+  if (!format) {
+    format = new Intl.DateTimeFormat(locale, options);
+    FORMATS.set(cle, format);
+  }
+  return format;
+}
+
+const jourSemaine = () => formatDate("jour", { weekday: "long" });
+const court = () => formatDate("court", { day: "numeric", month: "short" });
+const long = () => formatDate("long", { day: "numeric", month: "long", year: "numeric" });
+
+/** « 15 déc. », « 15 Dec » */
 export function formaterDateCourte(iso: string): string {
-  return FORMAT_COURT.format(lireDate(iso.slice(0, 10)));
+  return court().format(lireDate(iso.slice(0, 10)));
 }
 
 /** Date courte d'un horodatage ISO (fait_le, cree_le), en heure locale. */
 export function formaterHorodatageCourt(horodatage: string): string {
-  return FORMAT_COURT.format(new Date(horodatage));
+  return court().format(new Date(horodatage));
 }
 
 export function formaterHorodatageLong(horodatage: string): string {
-  return FORMAT_LONG.format(new Date(horodatage));
+  return long().format(new Date(horodatage));
 }
 
 /** Jour relatif : aujourd'hui, demain, hier, le nom du jour, ou « 15 déc. ». */
 export function formaterJour(iso: string, maintenant: Date): string {
   const ecart = ecartJours(dateLocaleISO(maintenant), iso);
-  if (ecart === 0) return "aujourd'hui";
-  if (ecart === 1) return "demain";
-  if (ecart === -1) return "hier";
-  if (ecart > 1 && ecart <= 6) return FORMAT_JOUR.format(lireDate(iso));
+  if (ecart === 0) return textes.temps.aujourdhui;
+  if (ecart === 1) return textes.temps.demain;
+  if (ecart === -1) return textes.temps.hier;
+  if (ecart > 1 && ecart <= 6) return jourSemaine().format(lireDate(iso));
   return formaterDateCourte(iso);
 }
 
 /** Échéance affichée : « demain à 18:00 », « samedi », « 15 déc. »… */
 export function formaterEcheance(e: Echeance, maintenant: Date): string {
   const jour = formaterJour(e.date, maintenant);
-  return e.heure ? `${jour} à ${e.heure}` : jour;
+  return e.heure ? textes.temps.aHeure(jour, e.heure) : jour;
 }
 
 /**

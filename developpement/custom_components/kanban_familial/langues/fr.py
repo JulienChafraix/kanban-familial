@@ -1,0 +1,179 @@
+"""Textes du serveur en français (lot P3-f).
+
+Reprise exacte des textes des versions 1.0 à 1.2 (``notifications.py`` et
+``modeles.py``) : une famille en français ne voit aucune différence.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from datetime import date
+from typing import Final
+
+from ..const import PourModele
+from .contrat import Gain
+
+_TITRES: Final[dict[str, str]] = {
+    "assignation": "Kanban · Nouvelle tâche",
+    "groupe": "Kanban · Tâche à prendre",
+    # Lot P3-a : carte d'une tâche récurrente générée pour un parent.
+    "tour": "Kanban · À votre tour",
+    "fait_enfant": "Kanban · Tâche finie",
+    "idee": "Kanban · Idée à valider",
+    "relance": "Kanban · Relance",
+    # Lot P3-b : une envie d'un enfant (type idee).
+    "envie": "Kanban · Envie à valider",
+}
+
+_JOURS_ABREGES: Final = ("lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim.")
+_MOIS_ABREGES: Final = (
+    "janv.",
+    "févr.",
+    "mars",
+    "avr.",
+    "mai",
+    "juin",
+    "juil.",
+    "août",
+    "sept.",
+    "oct.",
+    "nov.",
+    "déc.",
+)
+
+
+class TextesFr:
+    """Les textes du serveur en français."""
+
+    code = "fr"
+    titre_test = "Kanban · Test"
+    message_test = "Les notifications du Kanban arrivent bien sur ce téléphone."
+
+    def titre(self, cle: str) -> str:
+        """« Kanban · Nouvelle tâche »…"""
+        return _TITRES[cle]
+
+    def citer(self, texte: str) -> str:
+        """« texte »."""
+        return f"« {texte} »"
+
+    def enumerer(self, noms: Sequence[str]) -> str:
+        """« A », « A et B », « A, B et C »."""
+        if len(noms) <= 1:
+            return "".join(noms)
+        return f"{', '.join(noms[:-1])} et {noms[-1]}"
+
+    def date_courte(self, jour: date) -> str:
+        """« jeu. 3 déc. » (comme le panneau)."""
+        return (
+            f"{_JOURS_ABREGES[jour.weekday()]} {jour.day} "
+            f"{_MOIS_ABREGES[jour.month - 1]}"
+        )
+
+    def _sujet(self, titre: str, projet: str) -> str:
+        return f"{self.citer(titre)} ({projet})"
+
+    def assignation(
+        self, titre: str, projet: str, auteur: str | None, systeme: bool
+    ) -> str:
+        """« Parent A vous confie « … » (Maison). »"""
+        sujet = self._sujet(titre, projet)
+        if systeme:
+            return f"Une automatisation vous confie {sujet}."
+        if auteur is not None:
+            return f"{auteur} vous confie {sujet}."
+        return f"Nouvelle tâche pour vous : {sujet}."
+
+    def tour(self, titre: str, projet: str, jour: date | None) -> str:
+        """« « Sortir les poubelles » (Quotidien), pour le jeu. 3 déc. »
+
+        Personne ne « confie » une carte générée : le membre qui a fini la
+        carte précédente n'a fait que la déclencher.
+        """
+        sujet = self._sujet(titre, projet)
+        if jour is None:
+            return f"{sujet}."
+        return f"{sujet}, pour le {self.date_courte(jour)}"
+
+    def groupe(self, titre: str, projet: str, groupe: str) -> str:
+        """« « … » (Maison) attend quelqu'un du groupe Enfants. »"""
+        return f"{self._sujet(titre, projet)} attend quelqu'un du groupe {groupe}."
+
+    def fait(
+        self, noms: Sequence[str], titre: str, gain: Gain, gagnants: Sequence[str]
+    ) -> str:
+        """« Enfant 1 a fini « … » (+1 étoile). »"""
+        verbe = "a fini" if len(noms) == 1 else "ont fini"
+        etoile = {
+            Gain.AUCUN: "",
+            Gain.UN: " (+1 étoile)",
+            Gain.CHACUN: " (+1 étoile chacun)",
+            Gain.CERTAINS: f" (+1 étoile pour {self.enumerer(gagnants)})",
+        }[gain]
+        return f"{self.enumerer(noms)} {verbe} {self.citer(titre)}{etoile}."
+
+    def idee(self, titre: str, auteur: str | None) -> str:
+        """« Enfant 1 propose « … ». »"""
+        if auteur is not None:
+            return f"{auteur} propose {self.citer(titre)}."
+        return f"Nouvelle idée à valider : {self.citer(titre)}."
+
+    def envie(self, titre: str, prix: int, enfant: str | None) -> str:
+        """« Enfant 1 a envie de « … » (5 étoiles mises de côté). »"""
+        reserve = (
+            f"{prix} étoile mise de côté"
+            if prix == 1
+            else f"{prix} étoiles mises de côté"
+        )
+        if enfant is not None:
+            return f"{enfant} a envie de {self.citer(titre)} ({reserve})."
+        return f"Nouvelle envie à valider : {self.citer(titre)} ({reserve})."
+
+    def relance(self, titre: str, motif: str | None) -> str:
+        """« « … » est à relancer (motif). »"""
+        complement = f" ({motif})" if motif is not None else ""
+        return f"{self.citer(titre)} est à relancer{complement}."
+
+    def application(
+        self,
+        *,
+        nom: str,
+        pour: PourModele,
+        crees: Sequence[str],
+        sautes: Sequence[str],
+        groupe: str | None,
+        groupe_cree: bool,
+    ) -> str:
+        """« « Ranger son linge » créé pour Enfant 1. Enfant 2 a déjà le sien. »"""
+        if pour == PourModele.GROUPE:
+            if groupe_cree:
+                return f"{self.citer(nom)} créé pour le groupe {groupe}."
+            return f"Rien de créé : le groupe {groupe} l'a déjà."
+        if pour == PourModele.ENSEMBLE:
+            deja = ""
+            if sautes:
+                verbe = "l'a déjà" if len(sautes) == 1 else "l'ont déjà"
+                deja = f"{self.enumerer(sautes)} {verbe}."
+            if not crees:
+                return f"Rien de créé : {deja}"
+            ensemble = ", ensemble" if len(crees) > 1 else ""
+            debut = f"{self.citer(nom)} créé pour {self.enumerer(crees)}{ensemble}."
+            return f"{debut} {deja}" if deja else debut
+        deja = ""
+        if sautes:
+            verbe = "a déjà le sien" if len(sautes) == 1 else "ont déjà le leur"
+            deja = f"{self.enumerer(sautes)} {verbe}."
+        if not crees:
+            return f"Rien de créé : {deja}"
+        debut = f"{self.citer(nom)} créé pour {self.enumerer(crees)}."
+        return f"{debut} {deja}" if deja else debut
+
+    def annulation(self, archives: int, gardes: int) -> str:
+        """« Annulé. », « Annulé, sauf 1 ticket déjà modifié. »…"""
+        if not archives:
+            return "Rien à annuler : les tickets ont déjà été modifiés."
+        if not gardes:
+            return "Annulé."
+        if gardes == 1:
+            return "Annulé, sauf 1 ticket déjà modifié."
+        return f"Annulé, sauf {gardes} tickets déjà modifiés."

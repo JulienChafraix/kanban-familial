@@ -28,6 +28,7 @@ import { STATUTS } from "../api/types.ts";
 import { definir } from "../definir.ts";
 import type { VueEnregistree } from "../etat/vues-enregistrees.ts";
 import { StockageVues } from "../etat/vues-enregistrees.ts";
+import { definirLangue, ecouterLangue, langueCourante, langueFixeeParReglage, resoudreLangue } from "../i18n/langue.ts";
 import { textes } from "../textes.ts";
 import type { ConfigCarte } from "./config.ts";
 import {
@@ -61,12 +62,15 @@ type EtatListes = "attente" | "injoignable" | ListesEditeur;
 
 interface HassEditeur {
   connection?: Connexion;
+  /** Langue du profil de l'utilisateur (P3-f). */
+  language?: string;
 }
 
 /** Clés qui décrivent la vue : les changer à la main oublie la vue enregistrée recopiée. */
 const CLES_VUE = new Set(["vue", "projets", "membres", "groupe", "regroupement"]);
 
-const T = textes.editeurCarte;
+/** Textes de l'éditeur, lus à chaque rendu (P3-f : la langue peut changer). */
+const T = () => textes.editeurCarte;
 
 function stockageLocal(): Storage | null {
   try {
@@ -177,6 +181,11 @@ export class KfEditeurCarte extends LitElement {
 
   private _config: ConfigCarte = validerConfig({});
   private _hass: HassEditeur | undefined;
+  /** P3-f : réglage langue de la famille, lu dans l'instantané (absent : profil). */
+  private _reglageLangue: string | undefined;
+  /** P3-f : l'instantané de la connexion courante est-il arrivé ? */
+  private _instantaneLu = false;
+  private _arreterLangue: (() => void) | undefined;
   private _connexion: Connexion | null = null;
 
   constructor() {
@@ -209,7 +218,9 @@ export class KfEditeurCarte extends LitElement {
 
   /** Les listes sont lues une fois par connexion (pas à chaque changement d'état de la maison). */
   set hass(hass: HassEditeur | undefined) {
+    const langueAvant = this._hass?.language;
     this._hass = hass;
+    if (hass?.language !== langueAvant) this._appliquerLangue();
     const connexion = hass?.connection ?? null;
     if (!connexion || connexion === this._connexion) return;
     this._connexion = connexion;
@@ -218,9 +229,13 @@ export class KfEditeurCarte extends LitElement {
 
   private async _lire(connexion: Connexion): Promise<void> {
     this._listes = "attente";
+    this._instantaneLu = false;
     try {
       const r = await connexion.sendMessagePromise<Instantane>({ type: "kanban_familial/tableau" });
       if (connexion !== this._connexion) return;
+      this._reglageLangue = r?.reglages?.langue;
+      this._instantaneLu = true;
+      this._appliquerLangue();
       this._listes = {
         projets: (r?.projets ?? []).filter((p) => !p.archive),
         membres: (r?.membres ?? []).filter((m) => !m.archive),
@@ -231,6 +246,34 @@ export class KfEditeurCarte extends LitElement {
     }
     const vues = await new StockageVues(connexion, stockageLocal()).charger();
     if (connexion === this._connexion) this._vues = vues;
+  }
+
+  /**
+   * P3-f : la langue de l'éditeur suit le réglage de la famille, sinon le
+   * profil ; il suit aussi un changement fixé par une carte de la page.
+   * Avant son instantané, il ne connaît que le profil : si une carte de la
+   * page a déjà fixé la langue d'après le réglage, il la garde (sinon la
+   * page basculerait un instant dans la langue du profil).
+   */
+  private _appliquerLangue(): void {
+    if (!this._instantaneLu && langueFixeeParReglage()) {
+      this.lang = langueCourante();
+      return;
+    }
+    const langue = resoudreLangue(this._reglageLangue, this._hass?.language);
+    this.lang = langue;
+    definirLangue(langue, this._instantaneLu);
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this._arreterLangue ??= ecouterLangue(() => this.requestUpdate());
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this._arreterLangue?.();
+    this._arreterLangue = undefined;
   }
 
   // ------------------------------------------------------------------
@@ -349,7 +392,7 @@ export class KfEditeurCarte extends LitElement {
             .checked=${configures.includes(x.id)}
             @change=${(e: Event) => this._basculer(cle, x.id, (e.target as HTMLInputElement).checked, ordre)}
           />${x.nom}${"introuvable" in x
-            ? html` <span class="introuvable">${T.introuvable}</span>`
+            ? html` <span class="introuvable">${T().introuvable}</span>`
             : nothing}
         </label>`,
       )}
@@ -359,9 +402,9 @@ export class KfEditeurCarte extends LitElement {
   private _affichage() {
     const c = this._config;
     return html`<fieldset>
-      <legend>${T.rubriques.affichage}</legend>
+      <legend>${T().rubriques.affichage}</legend>
       <div class="champ">
-        <label for="kf-ed-titre">${T.titreCarte}</label>
+        <label for="kf-ed-titre">${T().titreCarte}</label>
         <input
           id="kf-ed-titre"
           type="text"
@@ -370,11 +413,11 @@ export class KfEditeurCarte extends LitElement {
           aria-describedby="kf-ed-titre-aide"
           @input=${(e: Event) => this._changer({ titre: (e.target as HTMLInputElement).value })}
         />
-        <span id="kf-ed-titre-aide" class="aide">${T.titreAide}</span>
+        <span id="kf-ed-titre-aide" class="aide">${T().titreAide}</span>
       </div>
       <fieldset>
-        <legend>${T.taille}</legend>
-        ${this._radios("taille", TAILLES_CARTE, T.tailles, c.taille, (taille) => this._changer({ taille }))}
+        <legend>${T().taille}</legend>
+        ${this._radios("taille", TAILLES_CARTE, T().tailles, c.taille, (taille) => this._changer({ taille }))}
       </fieldset>
     </fieldset>`;
   }
@@ -383,11 +426,11 @@ export class KfEditeurCarte extends LitElement {
     const c = this._config;
     const vues = this._vues;
     return html`<fieldset>
-      <legend>${T.rubriques.vue}</legend>
-      ${this._radios("vue", VUES_CARTE, T.vues, c.vue, (vue) => this._changer({ vue }), { depart: "kf-ed-vue-aide" })}
-      <span id="kf-ed-vue-aide" class="aide">${T.departAide}</span>
+      <legend>${T().rubriques.vue}</legend>
+      ${this._radios("vue", VUES_CARTE, T().vues, c.vue, (vue) => this._changer({ vue }), { depart: "kf-ed-vue-aide" })}
+      <span id="kf-ed-vue-aide" class="aide">${T().departAide}</span>
       <div class="champ">
-        <label for="kf-ed-vue-enregistree">${T.vueEnregistree}</label>
+        <label for="kf-ed-vue-enregistree">${T().vueEnregistree}</label>
         ${vues && vues.length
           ? html`<select
               id="kf-ed-vue-enregistree"
@@ -399,15 +442,15 @@ export class KfEditeurCarte extends LitElement {
                 this._choisirVueEnregistree(id);
               }}
             >
-              <option value="" selected>${T.choisirVue}</option>
+              <option value="" selected>${T().choisirVue}</option>
               ${vues.map((v) => html`<option value=${v.id}>${v.nom}</option>`)}
             </select>`
           : html`<select id="kf-ed-vue-enregistree" disabled aria-describedby="kf-ed-aucune-vue">
-                <option>${T.choisirVue}</option>
+                <option>${T().choisirVue}</option>
               </select>
-              <span id="kf-ed-aucune-vue" class="aide">${T.aucuneVue}</span>`}
+              <span id="kf-ed-aucune-vue" class="aide">${T().aucuneVue}</span>`}
         ${c.vue_enregistree
-          ? html`<span id="kf-ed-copiee" class="aide">${T.copiee(c.vue_enregistree)}</span>`
+          ? html`<span id="kf-ed-copiee" class="aide">${T().copiee(c.vue_enregistree)}</span>`
           : nothing}
       </div>
     </fieldset>`;
@@ -420,36 +463,36 @@ export class KfEditeurCarte extends LitElement {
     const groupes = listes?.groupes ?? [];
     const groupeIntrouvable = c.groupe !== null && !groupes.some((g) => g.id === c.groupe);
     return html`<fieldset>
-      <legend>${T.rubriques.filtres}</legend>
+      <legend>${T().rubriques.filtres}</legend>
       <fieldset aria-describedby="kf-ed-projets-aide">
-        <legend>${T.projets}</legend>
+        <legend>${T().projets}</legend>
         ${this._cases("projets", projets)}
-        <span id="kf-ed-projets-aide" class="aide">${T.projetsAide}</span>
+        <span id="kf-ed-projets-aide" class="aide">${T().projetsAide}</span>
       </fieldset>
       ${c.vue === "personne"
         ? html`<fieldset aria-describedby="kf-ed-personnes-aide">
-              <legend>${T.personnes}</legend>
+              <legend>${T().personnes}</legend>
               ${this._cases("membres", membres)}
-              <span id="kf-ed-personnes-aide" class="aide">${T.personnesAide}</span>
+              <span id="kf-ed-personnes-aide" class="aide">${T().personnesAide}</span>
             </fieldset>
             <div class="champ">
-              <label for="kf-ed-groupe">${T.groupe}</label>
+              <label for="kf-ed-groupe">${T().groupe}</label>
               <select
                 id="kf-ed-groupe"
                 @change=${(e: Event) => this._changer({ groupe: (e.target as HTMLSelectElement).value || null })}
               >
-                <option value="" ?selected=${c.groupe === null}>${T.aucunGroupe}</option>
+                <option value="" ?selected=${c.groupe === null}>${T().aucunGroupe}</option>
                 ${groupes.map((g) => html`<option value=${g.id} ?selected=${g.id === c.groupe}>${g.nom}</option>`)}
                 ${groupeIntrouvable
-                  ? html`<option value=${c.groupe as string} selected>${c.groupe} ${T.introuvable}</option>`
+                  ? html`<option value=${c.groupe as string} selected>${c.groupe} ${T().introuvable}</option>`
                   : nothing}
               </select>
             </div>`
         : nothing}
       ${c.vue === "globale"
         ? html`<fieldset>
-            <legend>${T.regroupement}</legend>
-            ${this._radios("regroupement", REGROUPEMENTS_CARTE, T.regroupements, c.regroupement, (regroupement) =>
+            <legend>${T().regroupement}</legend>
+            ${this._radios("regroupement", REGROUPEMENTS_CARTE, T().regroupements, c.regroupement, (regroupement) =>
               this._changer({ regroupement }),
             )}
           </fieldset>`
@@ -461,7 +504,7 @@ export class KfEditeurCarte extends LitElement {
     const c = this._config;
     const derniere = c.colonnes.length === 1 ? c.colonnes[0] : null;
     return html`<fieldset aria-describedby="kf-ed-colonnes-aide">
-      <legend>${T.rubriques.colonnes}</legend>
+      <legend>${T().rubriques.colonnes}</legend>
       <div class="choix">
         ${STATUTS.map(
           (s) => html`<label class="case">
@@ -478,31 +521,31 @@ export class KfEditeurCarte extends LitElement {
           </label>`,
         )}
       </div>
-      <span id="kf-ed-colonnes-aide" class="aide">${T.auMoinsUne}</span>
+      <span id="kf-ed-colonnes-aide" class="aide">${T().auMoinsUne}</span>
     </fieldset>`;
   }
 
   private _modeEnfants() {
     const c = this._config;
     return html`<fieldset>
-      <legend>${T.rubriques.modeEnfants}</legend>
+      <legend>${T().rubriques.modeEnfants}</legend>
       ${this._radios(
         "mode_enfants",
         MODES_ENFANTS_CARTE,
-        T.modes,
+        T().modes,
         c.mode_enfants,
         (mode_enfants) => this._changer({ mode_enfants }),
         { auto: "kf-ed-mode-aide" },
       )}
-      <span id="kf-ed-mode-aide" class="aide">${T.modeAide}</span>
+      <span id="kf-ed-mode-aide" class="aide">${T().modeAide}</span>
       ${c.mode_enfants === "non"
         ? nothing
         : html`<fieldset aria-describedby="kf-ed-disposition-aide">
-            <legend>${T.disposition}</legend>
-            ${this._radios("disposition_enfants", DISPOSITIONS_ENFANTS, T.dispositions, c.disposition_enfants, (d) =>
+            <legend>${T().disposition}</legend>
+            ${this._radios("disposition_enfants", DISPOSITIONS_ENFANTS, T().dispositions, c.disposition_enfants, (d) =>
               this._changer({ disposition_enfants: d }),
             )}
-            <span id="kf-ed-disposition-aide" class="aide">${T.dispositionAide}</span>
+            <span id="kf-ed-disposition-aide" class="aide">${T().dispositionAide}</span>
           </fieldset>`}
     </fieldset>`;
   }
@@ -511,9 +554,9 @@ export class KfEditeurCarte extends LitElement {
     const c = this._config;
     const decrit = this._retourInvalide ? "kf-ed-retour-aide kf-ed-retour-erreur" : "kf-ed-retour-aide";
     return html`<fieldset>
-      <legend>${T.rubriques.tablette}</legend>
+      <legend>${T().rubriques.tablette}</legend>
       <div class="champ">
-        <label for="kf-ed-retour">${T.retour}</label>
+        <label for="kf-ed-retour">${T().retour}</label>
         <input
           id="kf-ed-retour"
           type="number"
@@ -527,9 +570,9 @@ export class KfEditeurCarte extends LitElement {
           @change=${(e: Event) => this._changerRetour(e)}
         />
         ${this._retourInvalide
-          ? html`<span id="kf-ed-retour-erreur" class="erreur" role="alert">${T.retourInvalide}</span>`
+          ? html`<span id="kf-ed-retour-erreur" class="erreur" role="alert">${T().retourInvalide}</span>`
           : nothing}
-        <span id="kf-ed-retour-aide" class="aide">${T.retourAide}</span>
+        <span id="kf-ed-retour-aide" class="aide">${T().retourAide}</span>
       </div>
     </fieldset>`;
   }
@@ -537,16 +580,16 @@ export class KfEditeurCarte extends LitElement {
   override render() {
     const inconnues = clesInconnues(this._brute);
     const listes = typeof this._listes === "object" ? this._listes : null;
-    return html`<form aria-label=${T.titre} @submit=${(e: Event) => e.preventDefault()}>
+    return html`<form aria-label=${T().titre} @submit=${(e: Event) => e.preventDefault()}>
       ${inconnues.length
         ? html`<div class="avertissement" role="status">
-            ${inconnues.map((k) => html`<p>${T.cleInconnue(k)}</p>`)}
+            ${inconnues.map((k) => html`<p>${T().cleInconnue(k)}</p>`)}
           </div>`
         : nothing}
       ${this._listes === "injoignable"
-        ? html`<div class="avertissement" role="status"><p>${T.injoignable}</p></div>`
+        ? html`<div class="avertissement" role="status"><p>${T().injoignable}</p></div>`
         : this._listes === "attente" && this._connexion
-          ? html`<p class="aide" role="status">${T.chargement}</p>`
+          ? html`<p class="aide" role="status">${T().chargement}</p>`
           : nothing}
       ${this._affichage()} ${this._vueDepart()} ${this._filtres(listes)} ${this._colonnes()}
       ${this._modeEnfants()} ${this._tablette()}
