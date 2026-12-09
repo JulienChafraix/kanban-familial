@@ -3,7 +3,10 @@
 Lis d'abord `developpement/brief-commun.md`.
 
 - **Carte du suivi :** d27 (envies proposées par les parents, avec leur prix).
-- **Dépend de :** P3-g fusionné dans `main` (version 1.4.0). P3-g touche aussi aux étoiles : pars de `main` après sa fusion, jamais avant.
+- **Dépend de :** P3-g (version 1.4.0, PR #19, branche `p3g-coups-de-main-a-verifier`), pas encore fusionné. Décidé le 09/12/2026 avec l'utilisateur : démarre tout de suite depuis `main`, puis **rebase sur `main` dès que la PR #19 est fusionnée**, et avant d'ouvrir ta PR hors brouillon.
+  - P3-g touche aussi aux étoiles, aux Paramètres (bloc Étoiles), au stockage (migration 1.10 → 1.11), au `CHANGELOG.md`, aux guides et à la version. Prévois-le dès l'analyse : regarde la branche de P3-g (`git fetch` puis `origin/p3g-coups-de-main-a-verifier`) pour éviter de faire les mêmes changements autrement.
+  - Après le rebase : ta migration est la suivante (1.11 → 1.12), ta version 1.5.0 vient après 1.4.0 dans le `CHANGELOG.md`, et tous les tests repassent.
+  - Ne fais pas sortir ta PR du brouillon tant qu'elle n'est pas rebasée sur un `main` qui contient P3-g.
 - **Branche suggérée :** `p3h-envies-proposees`.
 - **Version :** l'intégration passe en **1.5.0** (manifeste, vitrine, `frontend/package.json`, `CHANGELOG.md` daté). Le stockage prend la version mineure suivante, avec une migration.
 
