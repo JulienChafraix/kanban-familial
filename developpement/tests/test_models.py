@@ -471,6 +471,8 @@ def test_reglages() -> None:
         "prix_envie": 5,
         # P3-f : comme Home Assistant.
         "langue": "auto",
+        # P3-g : notification « à vérifier », active.
+        "notifier_verification": True,
     }
     for invalide in (
         {"limite_en_cours": 0},

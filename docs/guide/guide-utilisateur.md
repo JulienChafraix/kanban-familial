@@ -254,6 +254,8 @@ Dans le panneau, l'interrupteur **Mode enfants** de l'en-tête l'allume ou l'ét
 
 La carte murale n'a pas d'interrupteur : son option `mode_enfants` (`auto`, `oui` ou `non`) décide (section 7.2).
 
+En mode enfants, toucher une carte ouvre son aperçu, même sur le compte d'un parent : la fiche d'édition ne s'ouvre plus. Sur la carte murale, l'aperçu ne propose pas non plus **Modifier dans le Kanban** en mode enfants.
+
 ### 5.2 La tablette et « Qui es-tu ? »
 
 Sur l'écran partagé, chaque enfant touche son avatar avant d'agir. Ce qu'il fait ensuite est noté à son nom.
@@ -309,6 +311,44 @@ Seuls les parents choisissent la nature d'un ticket.
 Dans les Paramètres, la carte **Tirelires** montre le solde de chaque enfant et son historique. **Corriger** ajoute ou retire des étoiles, avec un motif.
 
 ![La carte « Tirelires » des Paramètres](images/05-07-tirelires.webp)
+
+### 5.7 Les coups de main à vérifier
+
+Pour un enfant choisi, un parent vérifie d'abord le coup de main : l'étoile n'arrive que quand il valide. C'est utile pour un enfant qui passe ses tâches dans Fait un peu vite.
+
+**Le réglage.** Paramètres › Étoiles › **Coups de main à vérifier** : une case par enfant, décochée par défaut. Seul un parent la coche. Décocher un enfant ne tranche pas ce qui attend déjà : la pastille « N en attente » le rappelle.
+
+![Le réglage « Coups de main à vérifier », une case par enfant](../../developpement/frontend/captures/P3-g/parametres-verification.png)
+
+**Ce que voit l'enfant.** Quand il passe un coup de main dans Fait (sur la tablette, avec son compte, ou en mode enfants sur le téléphone d'un parent), son étoile reste grise, avec « Papa ou maman va vérifier ». « +N » à côté de sa tirelire compte les étoiles qui attendent ; elles ne sont pas encore dans son solde.
+
+![L'étoile en attente et « Papa ou maman va vérifier »](../../developpement/frontend/captures/P3-g/enfants-attente.png)
+
+**Ce qui ne change pas.**
+- Un enfant non coché gagne son étoile tout de suite, comme avant.
+- Une tâche qu'un parent passe lui-même dans Fait (hors mode enfants), ou qu'une automatisation y passe, donne l'étoile tout de suite.
+- Une tâche obligatoire, une envie, ou des étoiles en pause : rien n'attend.
+- Sur une tâche à plusieurs enfants, seuls les enfants cochés attendent ; les autres gagnent tout de suite.
+
+**Valider ou dire « Pas encore ».** Un parent voit le bouton **À vérifier (N)** en haut du panneau ; la carte porte une étoile grise en pointillés et un sablier, dans toutes les vues.
+
+![Le bouton « À vérifier » et une carte qui attend, dans la vue globale](../../developpement/frontend/captures/P3-g/globale-attente.png)
+
+- **Valider** : l'étoile arrive, une seule fois.
+- **Pas encore** : la carte revient dans À faire, sans étoile. Un mot facultatif (« il manque les verres ») s'affiche sur la carte de l'enfant, avec l'avatar du parent, et un badge « à refaire ». Quand l'enfant la refait, elle attend de nouveau. Un enfant non coché de la même tâche perd l'étoile qu'il avait déjà, comme quand on sort une tâche de Fait.
+
+On décide depuis la liste « À vérifier », depuis la fiche du ticket ou depuis la notification (section 8.4).
+
+![La liste « À vérifier » sur le téléphone](../../developpement/frontend/captures/P3-g/mobile-a-verifier.png)
+
+**Bon à savoir.**
+- Sortir la carte de Fait, l'archiver, retirer l'enfant ou le passer parent abandonne l'attente, sans étoile.
+- Une carte qui attend n'est jamais archivée automatiquement : elle reste dans Fait jusqu'à la décision.
+- Étoiles en pause : on ne peut plus valider (ce qui attend reste en attente), mais « Pas encore » reste possible.
+- Tâche récurrente « Le jour prévu, pas avant » : « Pas encore » sur la dernière carte arrête d'attendre la suivante ; la série repart quand cette carte est faite.
+- En mode enfants, le bouton « À vérifier » est caché, et toucher une carte ouvre son aperçu, jamais la fiche. La carte murale n'a aucun bouton de validation.
+- Sur le téléphone d'un parent, un seul toucher sur l'interrupteur fait sortir du mode enfants : le maintien de 2 secondes n'existe que sur la tablette. Un enfant pourrait donc sortir du mode et valider lui-même. La vérification compte sur la vigilance du parent qui prête son téléphone.
+- En mode enfants, un parent garde des sorties délibérées : **+ Nouveau ticket**, les **Paramètres** et, sur la carte murale, **Ouvrir le Kanban**. Un ticket que ce compte crée directement dans Fait donne l'étoile tout de suite.
 
 ## 6. Les tâches récurrentes
 
@@ -408,7 +448,7 @@ taille: compacte
 
 ### 7.4 Ce que la carte ne fait pas
 
-- Un parent ne crée pas de ticket depuis la carte. **Ouvrir le Kanban** mène au panneau, et l'aperçu d'un ticket propose **Modifier dans le Kanban**.
+- Un parent ne crée pas de ticket depuis la carte. **Ouvrir le Kanban** mène au panneau, et l'aperçu d'un ticket propose **Modifier dans le Kanban** (hors mode enfants).
 - Un enfant propose une idée depuis la carte, en mode enfants.
 - Dans l'aperçu de l'éditeur, la carte est en lecture seule.
 
@@ -422,7 +462,8 @@ Toutes les entités sont rangées sous un appareil « Kanban ».
 |---|---|
 | `todo.kanban_<projet>` | Une liste de tâches par projet. Ajouter crée un ticket (ou une idée, selon les droits) ; cocher le passe dans Fait ; retirer l'archive |
 | `sensor.kanban_<membre>_a_faire`, `_en_cours`, `_en_retard`, `_fait_semaine` | Le nombre de tickets de chaque membre ; l'attribut `titres` donne les titres |
-| `sensor.kanban_<enfant>_etoiles_semaine` | Les étoiles gagnées par un enfant depuis lundi |
+| `sensor.kanban_<enfant>_etoiles_semaine` | Les étoiles gagnées par un enfant depuis lundi. L'attribut `en_attente` donne ses étoiles qui attendent la vérification d'un parent (section 5.7) ; elles ne comptent pas dans l'état |
+| `sensor.kanban_a_verifier` | Le nombre de coups de main à vérifier (section 5.7) ; l'attribut `titres` donne les titres, du plus ancien au plus récent |
 | `calendar.kanban_echeances` | Les échéances des tickets |
 | `button.kanban_modele_<nom>` | Un bouton par modèle de tâche actif (section 4.8). L'appuyer ajoute le modèle, comme un toucher dans le panneau. L'attribut `modele_id` donne l'identifiant du modèle |
 
@@ -458,6 +499,7 @@ tap_action:
 | `kanban_familial.assign_ticket` | `ticket_id` (obligatoire), `assignes`, `groupe` | Change les responsables ou le groupe |
 | `kanban_familial.archive_done` | `jours`, `projet` | Archive les tickets faits depuis N jours |
 | `kanban_familial.appliquer_modele` | `modele` (obligatoire : le bouton, l'identifiant ou le nom du modèle), `membres`, `echeance` (`aucune`, `aujourd_hui`, `demain`, `dans_n_jours`), `jours` (avec `dans_n_jours`) | Ajoute un modèle de tâche. `membres` et `echeance` remplacent ceux du modèle pour cette fois. Peut renvoyer le résultat |
+| `kanban_familial.verifier_coup_de_main` | `ticket_id` et `decision` (`valider` ou `pas_encore`) obligatoires, `mot` (avec `pas_encore` seulement, 200 caractères au plus) | Valide un coup de main qui attend (section 5.7), ou le renvoie dans À faire avec un mot. Peut renvoyer `ticket_id`, `statut` et `gagnants` (les enfants qui ont reçu une étoile) |
 
 Projets, membres et groupes se désignent par leur identifiant ou par leur nom (`quotidien`, `enfants`). Les noms et les champs des actions sont traduits dans l'éditeur d'automatisations de Home Assistant.
 
@@ -477,8 +519,15 @@ Projets, membres et groupes se désignent par leur identifiant ou par leur nom (
 | `kanban_familial_ticket_assigned` | Ses responsables ou son groupe changent |
 | `kanban_familial_ticket_archived` | Un ticket est archivé |
 | `kanban_familial_ticket_reminder` | Un ticket en attente arrive à sa date de relance |
+| `kanban_familial_ticket_review` | Un coup de main attend la vérification d'un parent, ou cette attente se termine (section 5.7) |
 
 Chaque événement porte `ticket_id`, `titre`, `projet`, `statut`, `assignes`, `groupe` et `acteur` (qui a fait le geste). `_moved` ajoute `ancien_statut` ; `_assigned` ajoute `anciens_assignes`, `ancien_groupe` et `pris_par` ; `_reminder` ajoute `motif` et `relance_le` ; `_created` ajoute `cree_par`, `cree_par_systeme`, `recurrence_id`, `occurrence` et `modele_id` (le modèle dont le ticket est né, nul sinon).
+
+`_review` ajoute `etape`, `enfants` (les enfants qui attendent), `gagnants` (ceux qui reçoivent l'étoile à la validation) et `mot` (le mot du refus). `etape` vaut :
+- `a_verifier` : l'enfant a passé le coup de main dans Fait ;
+- `validee` : un parent a validé ;
+- `refusee` : un parent a dit « Pas encore » ;
+- `abandonnee` : l'attente a disparu sans décision (carte sortie de Fait, archivée, enfant retiré).
 
 La carte d'une tâche récurrente réglée sur « Le jour prévu, pas avant » naît à minuit : son `_created` part donc la nuit. Une automatisation qui l'annonce à voix haute doit ajouter une condition d'heure, ou se déclencher sur le capteur `sensor.kanban_<membre>_a_faire`.
 
@@ -488,6 +537,7 @@ Les parents reçoivent des notifications sur leur téléphone, par l'application
 
 - un ticket leur est confié (ou à leur groupe, s'il n'est encore à personne) ;
 - un enfant a fini une tâche ;
+- un coup de main attend leur vérification (section 5.7) ;
 - une idée attend d'être validée ;
 - un ticket en attente arrive à sa date de relance ;
 - une tâche récurrente leur revient. Une carte née la nuit est annoncée à 8 h, pas à minuit.
@@ -497,6 +547,14 @@ Les notifications sont dans la langue choisie dans les options (section 3.6). En
 Dans les Paramètres, la carte **Notifications aux parents** règle chaque type pour toute la famille, puis pour chaque parent. **Envoyer un test** vérifie qu'un téléphone reçoit bien. Le Kanban trouve les téléphones par la personne (`person.…`) du parent et par son compte.
 
 ![La carte « Notifications aux parents » des Paramètres](images/08-04-notifications.webp)
+
+**La notification « À vérifier ».** Elle remplace « Tâche finie » pour ce ticket : « Kanban · À vérifier », par exemple « Inès a fini « Vider le lave-vaisselle » : à vérifier. ». La toucher ouvre la liste « À vérifier ». Elle porte deux boutons :
+- **Valider** : le téléphone demande d'être déverrouillé, puis l'étoile arrive, sans ouvrir le panneau ;
+- **Pas encore** : ouvre le panneau sur le formulaire du refus, pour écrire un mot.
+
+Une fois la décision prise, par n'importe quel parent et par n'importe quel moyen, la notification s'efface sur les téléphones de tous les parents. Le bouton Valider d'une notification ancienne (la tâche a été refaite depuis) ne tranche rien. Un téléphone lié au compte d'un enfant ou de la tablette ne peut rien valider.
+
+Un parent qui coupe « Un coup de main attend ma vérification » mais garde « Un enfant a fini une tâche » reçoit le message habituel, sans bouton. Les boutons et l'effacement demandent un service `notify.mobile_app_…` ; une entité `notify.…` reçoit le texte seul.
 
 ### 8.5 Trois exemples d'automatisation
 
@@ -593,6 +651,8 @@ Il en va de même pour le bouton d'un modèle **exposé à Assist** : sur un sat
 | Proposer une envie | non | oui | oui | non | non | non | non |
 | Corriger les étoiles | oui | non | non | non | non | non | non |
 | Modèles de tâches (ajouter, gérer) | oui | non | non | non | oui (action, bouton) | oui (bouton exposé) | non |
+| Valider un coup de main, ou dire « Pas encore » | oui (panneau, fiche, notification) | non | non | non | oui (action) | non | non |
+| Choisir les enfants dont les coups de main sont vérifiés | oui | non | non | non | non | non | non |
 
 La colonne « Enfant (compte lié) » ne vaut que pour un enfant lié à un compte avant que l'interface cesse de le permettre : aujourd'hui, seul un parent se lie à un compte. Un enfant sans compte agit par la tablette : voyez la colonne « Tablette ».
 

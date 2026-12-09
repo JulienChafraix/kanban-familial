@@ -29,7 +29,7 @@ sur ce ticket figure dans la même publication.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 import logging
 from typing import TYPE_CHECKING, Any
@@ -40,11 +40,14 @@ from homeassistant.util import slugify
 
 from .changements import Action, Collection, Origine, Publication
 from .const import (
+    CHEMIN_A_VERIFIER,
     GROUPE_NOTIFICATIONS,
+    PREFIXE_ACTION_NOTIF,
     STATUTS_OUVERTS,
     TAG_TEST,
     TITRE_NOTIFICATION_MAX,
     URL_PANNEAU,
+    EtapeVerification,
     Role,
     Statut,
     TypeMouvement,
@@ -67,23 +70,98 @@ SERVICE_ENTITE = "send_message"
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Envoi:
-    """Une notification à envoyer à un parent."""
+    """Une notification à envoyer à un parent.
+
+    Lot P3-g : ``boutons`` (libellés Valider et Pas encore) et ``jeton``
+    (celui de l'attente) pour la notification « à vérifier ».
+    """
 
     type: TypeNotification
     membre: Membre
     titre: str
     message: str
     ticket_id: str
+    jeton: str | None = None
+    boutons: tuple[str, str] | None = None
 
     @property
     def lien(self) -> str:
-        """Chemin qui ouvre le panneau sur le ticket (3.12)."""
+        """Chemin qui ouvre le panneau sur le ticket (3.12), ou la liste « À
+        vérifier » pour une notification de vérification (P3-g)."""
+        if self.type is TypeNotification.VERIFICATION:
+            return CHEMIN_A_VERIFIER
         return lien_ticket(self.ticket_id)
 
     @property
     def tag(self) -> str:
         """Remplace une notification précédente du même type sur ce ticket."""
-        return f"{GROUPE_NOTIFICATIONS}_{self.type.value}_{self.ticket_id}"
+        return tag_notification(self.type, self.ticket_id)
+
+    def data(self) -> dict[str, Any]:
+        """``data`` d'un service hérité ``notify.mobile_app_*`` (lien, tag).
+
+        Lot P3-g : la notification « à vérifier » porte deux boutons. Valider
+        renvoie ``mobile_app_notification_action`` avec le ticket et le jeton
+        de l'attente (déverrouillage demandé) ; Pas encore ouvre le panneau
+        sur le formulaire du refus de ce ticket.
+        """
+        data: dict[str, Any] = {
+            "url": self.lien,
+            "clickAction": self.lien,
+            "tag": self.tag,
+            "group": GROUPE_NOTIFICATIONS,
+        }
+        if self.boutons is not None and self.jeton is not None:
+            valider, pas_encore = self.boutons
+            data["actions"] = [
+                {
+                    "action": action_valider(self.ticket_id, self.jeton),
+                    "title": valider,
+                    "authenticationRequired": True,
+                },
+                {
+                    "action": "URI",
+                    "title": pas_encore,
+                    "uri": f"{CHEMIN_A_VERIFIER}/{self.ticket_id}",
+                },
+            ]
+        return data
+
+
+def tag_notification(type_: TypeNotification, ticket_id: str) -> str:
+    """``kanban_familial_<type>_<ticket>`` : une notification par type et ticket."""
+    return f"{GROUPE_NOTIFICATIONS}_{type_.value}_{ticket_id}"
+
+
+def action_valider(ticket_id: str, jeton: str) -> str:
+    """Identifiant du bouton Valider : ``KANBAN_FAMILIAL_VALIDER_<ticket>_<jeton>``."""
+    return f"{PREFIXE_ACTION_NOTIF}{ticket_id}_{jeton}"
+
+
+def lire_action_valider(action: Any) -> tuple[str, str] | None:
+    """(ticket, jeton) d'un identifiant de bouton Valider, sinon None.
+
+    Le jeton est la dernière partie (sans ``_``) : l'identifiant d'un ticket
+    peut en contenir.
+    """
+    if not isinstance(action, str) or not action.startswith(PREFIXE_ACTION_NOTIF):
+        return None
+    ticket_id, _, jeton = action.removeprefix(PREFIXE_ACTION_NOTIF).rpartition("_")
+    if not ticket_id or not jeton:
+        return None
+    return ticket_id, jeton
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Effacement:
+    """Lot P3-g : effacer la notification « à vérifier » d'un ticket chez un
+    parent, une fois l'attente tranchée ou abandonnée."""
+
+    membre: Membre
+    tag: str
+    # Relecture P3-g (M3) : le ticket dont l'attente est tranchée, pour
+    # sauter l'effacement s'il attend de nouveau quand la tâche de fond passe.
+    ticket_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -224,6 +302,24 @@ def _message_fait(
     return textes.fait(noms, couper(ticket.titre), gain, recompenses)
 
 
+def _message_verification(
+    manager: KanbanManager,
+    enfants: list[Membre],
+    ticket: Ticket,
+    textes: TextesServeur,
+    gagnants: frozenset[str],
+) -> str:
+    """« Enfant 1 a fini « … » : à vérifier. » (lot P3-g, 4.8)."""
+    assert ticket.verification is not None
+    retenus = [_membre(manager, i) for i in ticket.verification.enfants]
+    return textes.verification(
+        [e.prenom for e in enfants],
+        couper(ticket.titre),
+        [m.prenom for m in retenus if m is not None],
+        [e.prenom for e in enfants if e.id in gagnants],
+    )
+
+
 def _message_idee(
     manager: KanbanManager,
     ticket: Ticket,
@@ -340,6 +436,21 @@ def _candidats(
     if action is Action.MODIFIE and avant is not None:
         if ticket.statut == Statut.FAIT and avant.statut != Statut.FAIT:
             enfants = _enfants_assignes(manager, ticket)
+            attente = ticket.verification
+            if enfants and attente is not None and attente.a_verifier:
+                # Lot P3-g : « à vérifier » remplace « Tâche finie » ; un parent
+                # qui l'a coupé reçoit « Tâche finie », sans bouton (filtre
+                # par parent et par ticket de ``envois_de``).
+                resultat.append(
+                    (
+                        TypeNotification.VERIFICATION,
+                        parents,
+                        textes.titre(TypeNotification.VERIFICATION),
+                        _message_verification(
+                            manager, enfants, ticket, textes, gagnants
+                        ),
+                    )
+                )
             if enfants:
                 resultat.append(
                     (
@@ -450,11 +561,12 @@ def envois_de(
         ):
             if not reglages.notifier(type_):
                 continue
+            verification = type_ is TypeNotification.VERIFICATION
             for membre in destinataires:
                 if (
                     membre.archive
                     or membre.role != Role.PARENT
-                    or est_auteur(membre, origine)
+                    or (est_auteur(membre, origine) and not _mode_enfants(origine))
                     or type_.value in membre.notifications_coupees
                     or (membre.id, ticket.id) in vus
                 ):
@@ -467,9 +579,49 @@ def envois_de(
                         titre=titre,
                         message=message,
                         ticket_id=ticket.id,
+                        jeton=ticket.verification.id
+                        if verification and ticket.verification is not None
+                        else None,
+                        boutons=(textes.bouton_valider, textes.bouton_pas_encore)
+                        if verification
+                        else None,
                     )
                 )
     return envois
+
+
+def _mode_enfants(origine: Origine | None) -> bool:
+    """Lot P3-g : geste fait en mode enfants. Le parent connecté a prêté son
+    écran à un enfant : il n'est pas l'auteur, il est prévenu."""
+    return origine is not None and origine.mode_enfants
+
+
+def effacements_de(
+    manager: KanbanManager, publication: Publication
+) -> list[Effacement]:
+    """Lot P3-g : notifications « à vérifier » à effacer (4.8, CA21).
+
+    Une attente tranchée (validée, refusée) ou abandonnée efface sa
+    notification chez chaque parent actif, auteur compris : il l'a peut-être
+    encore sur un autre téléphone.
+    """
+    tickets = [
+        etape.ticket_id
+        for etape in publication.etapes
+        if etape.etape != EtapeVerification.A_VERIFIER
+    ]
+    if not tickets:
+        return []
+    parents = _parents_actifs(manager)
+    return [
+        Effacement(
+            membre=p,
+            tag=tag_notification(TypeNotification.VERIFICATION, ticket_id),
+            ticket_id=ticket_id,
+        )
+        for ticket_id in tickets
+        for p in parents
+    ]
 
 
 # ---------------------------------------------------------------------------
@@ -626,12 +778,7 @@ async def async_envoyer(
     """
     erreurs: list[tuple[Cible, Exception]] = []
     for envoi in envois:
-        data = {
-            "url": envoi.lien,
-            "clickAction": envoi.lien,
-            "tag": envoi.tag,
-            "group": GROUPE_NOTIFICATIONS,
-        }
+        data = envoi.data()
         for cible in _iter_cibles(hass, envoi.membre):
             try:
                 await _async_appeler(
@@ -640,6 +787,54 @@ async def async_envoyer(
             except Exception as err:  # un service tiers peut lever n'importe quoi
                 _LOGGER.warning(
                     "Kanban familial : notification à %s impossible : %s",
+                    cible.nom,
+                    err,
+                )
+                erreurs.append((cible, err))
+    return erreurs
+
+
+async def async_effacer(
+    hass: HomeAssistant,
+    effacements: Iterable[Effacement],
+    contexte: Context | None,
+    *,
+    attend_de_nouveau: Callable[[str], bool] | None = None,
+) -> list[tuple[Cible, Exception]]:
+    """Lot P3-g : ``clear_notification`` (même ``tag``) à chaque téléphone.
+
+    Seul un service hérité ``notify.mobile_app_*`` accepte ``data`` : une
+    cible entité ne peut pas être effacée (risque R5), elle est sautée. Une
+    erreur est journalisée en avertissement, comme pour un envoi.
+
+    ``attend_de_nouveau`` (relecture P3-g, M3) : relu avant chaque appel.
+    Un ticket qui attend de nouveau a reçu (ou va recevoir) une notification
+    neuve du même ``tag`` : l'effacer la ferait disparaître.
+    """
+    erreurs: list[tuple[Cible, Exception]] = []
+    for effacement in effacements:
+        for cible in _iter_cibles(hass, effacement.membre):
+            if cible.service is None:
+                continue
+            if (
+                attend_de_nouveau is not None
+                and effacement.ticket_id is not None
+                and attend_de_nouveau(effacement.ticket_id)
+            ):
+                break
+            domaine, service = cible.service.split(".", 1)
+            try:
+                await hass.services.async_call(
+                    domaine,
+                    service,
+                    {"message": "clear_notification", "data": {"tag": effacement.tag}},
+                    blocking=True,
+                    context=contexte,
+                )
+            except Exception as err:  # un service tiers peut lever n'importe quoi
+                _LOGGER.warning(
+                    "Kanban familial : effacement de notification sur %s "
+                    "impossible : %s",
                     cible.nom,
                     err,
                 )

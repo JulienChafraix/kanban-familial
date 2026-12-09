@@ -256,6 +256,8 @@ In the panel, the **Kids mode** switch in the header turns it on or off. On the 
 
 The wall card has no switch: its `mode_enfants` option (`auto`, `oui` or `non`) decides (section 7.2).
 
+In kids mode, tapping a card opens its preview, even on a parent's account: the edit form no longer opens. On the wall card, the preview does not offer **Edit in the Kanban** in kids mode either.
+
 ### 5.2 The tablet and “Who are you?”
 
 On the shared screen, each child touches their avatar before doing anything. What they do next is recorded under their name.
@@ -311,6 +313,44 @@ Only parents choose a task's type.
 In the settings, the **Piggy banks** card shows each child's balance and history. **Correct** adds or removes stars, with a reason.
 
 ![The “Piggy banks” settings card](images/05-07-tirelires.webp)
+
+### 5.7 Helping hands to check
+
+For a chosen child, a parent checks the helping hand first: the star only arrives when they approve. It helps with a child who moves their tasks to Done a little too fast.
+
+**The setting.** Settings › Stars › **Helping hands to check**: one box per child, unticked by default. Only a parent can tick it. Unticking a child does not settle what is already waiting: the “N waiting” badge reminds you.
+
+![The “Helping hands to check” setting, one box per child](../../developpement/frontend/captures/P3-g/parametres-verification.png)
+
+**What the child sees.** When they move a helping hand to Done (on the tablet, with their own account, or in kids mode on a parent's phone), the star stays grey, with “Mum or Dad will check”. “+N” next to the piggy bank counts the stars that are waiting; they are not in the balance yet.
+
+![The waiting star and “Mum or Dad will check”](../../developpement/frontend/captures/P3-g/enfants-attente.png)
+
+**What does not change.**
+- A child who is not ticked gets the star straight away, as before.
+- A task a parent moves to Done themselves (outside kids mode), or that an automation moves there, gives the star straight away.
+- A mandatory task, a wish, or stars on pause: nothing waits.
+- On a task shared by several children, only the ticked children wait; the others get their star straight away.
+
+**Approve or say “Not yet”.** A parent sees the **To check (N)** button at the top of the panel; the card carries a dotted grey star and an hourglass, in every view.
+
+![The “To check” button and a waiting card, in the global view](../../developpement/frontend/captures/P3-g/globale-attente.png)
+
+- **Approve**: the star arrives, once.
+- **Not yet**: the card goes back to To do, without a star. An optional note (“the glasses are missing”) shows on the child's card, with the parent's avatar, and a “to redo” badge. When the child does it again, it waits again. A child on the same task who is not ticked loses the star they already had, as when a task leaves Done.
+
+You decide from the “To check” list, from the task's form or from the notification (section 8.4).
+
+![The “To check” list on the phone](../../developpement/frontend/captures/P3-g/mobile-a-verifier.png)
+
+**Good to know.**
+- Moving the card out of Done, archiving it, removing the child or making them a parent drops the wait, without a star.
+- A waiting card is never archived automatically: it stays in Done until someone decides.
+- Stars on pause: you can no longer approve (what waits keeps waiting), but “Not yet” still works.
+- Recurring task set to “On the day, not before”: “Not yet” on the last card stops waiting for the next one; the series starts again when this card is done.
+- In kids mode, the “To check” button is hidden, and tapping a card opens its preview, never the form. The wall card has no approval button.
+- On a parent's phone, a single tap on the switch leaves kids mode: holding it for 2 seconds only applies on the tablet. A child could therefore leave kids mode and approve by themselves. The check relies on the parent who lends their phone keeping an eye on it.
+- In kids mode, a parent keeps deliberate ways out: **+ New task**, the **Settings** and, on the wall card, **Open the Kanban**. A task this account creates directly in Done gives the star straight away.
 
 ## 6. Recurring tasks
 
@@ -410,7 +450,7 @@ taille: compacte
 
 ### 7.4 What the card does not do
 
-- A parent does not create tasks from the card. **Open the Kanban** leads to the panel, and a task's preview offers **Edit in the Kanban**.
+- A parent does not create tasks from the card. **Open the Kanban** leads to the panel, and a task's preview offers **Edit in the Kanban** (outside kids mode).
 - A child can suggest an idea from the card, in kids mode.
 - In the editor's preview, the card is read-only.
 
@@ -424,7 +464,8 @@ All entities sit under one “Kanban” device.
 |---|---|
 | `todo.kanban_<project>` | One to-do list per project. Adding creates a task (or an idea, depending on permissions); checking moves it to Done; removing archives it |
 | `sensor.kanban_<member>_a_faire`, `_en_cours`, `_en_retard`, `_fait_semaine` | The number of each member's tasks to do, in progress, late and done this week; the `titres` attribute gives the titles |
-| `sensor.kanban_<child>_etoiles_semaine` | The stars a child has earned since Monday |
+| `sensor.kanban_<child>_etoiles_semaine` | The stars a child has earned since Monday. The `en_attente` (*waiting*) attribute gives their stars waiting for a parent's check (section 5.7); they do not count in the state |
+| `sensor.kanban_a_verifier` | The number of helping hands to check (section 5.7); the `titres` attribute gives the titles, oldest first |
 | `calendar.kanban_echeances` | The tasks' due dates |
 | `button.kanban_modele_<name>` | One button per active task template (section 4.8). Pressing it adds the template, like a tap in the panel. The `modele_id` attribute gives the template's ID |
 
@@ -460,6 +501,7 @@ tap_action:
 | `kanban_familial.assign_ticket` | `ticket_id` (required), `assignes`, `groupe` | Changes the owners or the group |
 | `kanban_familial.archive_done` | `jours` (*days*), `projet` | Archives tasks done more than N days ago |
 | `kanban_familial.appliquer_modele` (*apply template*) | `modele` (required: the template's button, ID or name), `membres`, `echeance` (`aucune`, `aujourd_hui`, `demain`, `dans_n_jours`), `jours` (with `dans_n_jours`) | Adds a task template. `membres` and `echeance` replace the template's for this time only. Can return the result |
+| `kanban_familial.verifier_coup_de_main` (*check a helping hand*) | `ticket_id` and `decision` (`valider` to approve or `pas_encore` for not yet), both required, `mot` (*note*, with `pas_encore` only, 200 characters at most) | Approves a waiting helping hand (section 5.7), or sends it back to To do with a note. Can return `ticket_id`, `statut` and `gagnants` (the children who got a star) |
 
 Projects, members and groups can be named by their ID or by their name (`quotidien`, `enfants`). The action names and fields are translated in Home Assistant's automation editor.
 
@@ -479,8 +521,15 @@ With `response_variable`, `appliquer_modele` returns the created tasks (`ticket_
 | `kanban_familial_ticket_assigned` | Its owners or group change |
 | `kanban_familial_ticket_archived` | A task is archived |
 | `kanban_familial_ticket_reminder` | A waiting task reaches its follow-up date |
+| `kanban_familial_ticket_review` | A helping hand starts waiting for a parent's check, or that wait ends (section 5.7) |
 
 Each event carries `ticket_id`, `titre`, `projet`, `statut`, `assignes`, `groupe` and `acteur` (*who did it*). `_moved` adds `ancien_statut` (*previous status*); `_assigned` adds `anciens_assignes`, `ancien_groupe` and `pris_par` (*taken by*); `_reminder` adds `motif` and `relance_le`; `_created` adds `cree_par`, `cree_par_systeme`, `recurrence_id`, `occurrence` and `modele_id` (the template the task came from, null otherwise).
+
+`_review` adds `etape` (*step*), `enfants` (the children who wait), `gagnants` (those who get the star on approval) and `mot` (the note sent with “Not yet”). `etape` is:
+- `a_verifier`: the child moved the helping hand to Done;
+- `validee`: a parent approved;
+- `refusee`: a parent said “Not yet”;
+- `abandonnee`: the wait ended without a decision (card moved out of Done, archived, child removed).
 
 The card of a recurring task set to “On the day, not before” is born at midnight: its `_created` is therefore fired at night. An automation that announces it out loud should add a time condition, or trigger on the `sensor.kanban_<member>_a_faire` sensor.
 
@@ -490,6 +539,7 @@ Parents get notifications on their phone, through the Home Assistant Companion a
 
 - a task is handed to them (or to their group, if nobody has taken it yet);
 - a child has finished a task;
+- a helping hand is waiting for their check (section 5.7);
 - an idea is waiting for approval;
 - a waiting task reaches its follow-up date;
 - a recurring task comes back to them. A card born at night is announced at 8 am, not at midnight.
@@ -499,6 +549,14 @@ Notifications are in the language chosen in the options (section 3.6). With “S
 In the settings, the **Parent notifications** card sets each type for the whole family, then for each parent. **Send a test** checks that a phone receives them. The Kanban finds the phones through the parent's person (`person.…`) and account.
 
 ![The “Parent notifications” settings card](images/08-04-notifications.webp)
+
+**The “To check” notification.** It replaces “Task finished” for that task: “Kanban · To check”, for example “Inès finished “Empty the dishwasher”: to check.”. Tapping it opens the “To check” list. It has two buttons:
+- **Approve**: the phone asks to be unlocked, then the star arrives, without opening the panel;
+- **Not yet**: opens the panel on the “Not yet” form, to write a note.
+
+Once a decision is made, by any parent and by any means, the notification is cleared on every parent's phone. The Approve button of an old notification (the task has been done again since) settles nothing. A phone linked to a child's account or to the tablet's cannot approve anything.
+
+A parent who turns off “A helping hand is waiting for my check” but keeps “A child finished a task” gets the usual message, without buttons. The buttons and the clearing need a `notify.mobile_app_…` service; a `notify.…` entity gets the text only.
 
 ### 8.5 Three automation examples
 
@@ -595,6 +653,8 @@ The same goes for a template button **exposed to Assist**: on a voice satellite,
 | Suggest a wish | no | yes | yes | no | no | no | no |
 | Adjust stars | yes | no | no | no | no | no | no |
 | Task templates (add, manage) | yes | no | no | no | yes (action, button) | yes (exposed button) | no |
+| Approve a helping hand, or say “Not yet” | yes (panel, form, notification) | no | no | no | yes (action) | no | no |
+| Choose the children whose helping hands are checked | yes | no | no | no | no | no | no |
 
 The “Child (linked account)” column only applies to a child linked to an account before the interface stopped allowing it: today, only a parent is linked to an account. A child without an account acts through the tablet: see the “Tablet” column.
 

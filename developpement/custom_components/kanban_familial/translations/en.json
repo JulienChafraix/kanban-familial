@@ -98,6 +98,17 @@
         "state_attributes": {
           "membre_id": {
             "name": "Member ID"
+          },
+          "en_attente": {
+            "name": "Stars waiting for a check"
+          }
+        }
+      },
+      "a_verifier": {
+        "name": "Helping hands to check",
+        "state_attributes": {
+          "titres": {
+            "name": "Titles"
           }
         }
       }
@@ -179,6 +190,12 @@
         "aujourd_hui": "Today",
         "demain": "Tomorrow",
         "dans_n_jours": "In N days"
+      }
+    },
+    "decision_verification": {
+      "options": {
+        "valider": "Approve",
+        "pas_encore": "Not yet"
       }
     }
   },
@@ -310,6 +327,24 @@
         "jours": {
           "name": "Number of days",
           "description": "From 1 to 365, only (and required) with \"In N days\"."
+        }
+      }
+    },
+    "verifier_coup_de_main": {
+      "name": "Check a helping hand",
+      "description": "Approves or turns down a helping hand finished by a child whose help is checked. “Approve” gives the star to each child waiting for it; “Not yet” sends the card back to “To do”, without a star, with an optional note shown on the child's card. Parents only, or an automation. Returns the children who earn a star if requested.",
+      "fields": {
+        "ticket_id": {
+          "name": "Ticket",
+          "description": "ID of the ticket to check (data of the “kanban_familial_ticket_review” event)."
+        },
+        "decision": {
+          "name": "Decision",
+          "description": "“Approve” or “Not yet”."
+        },
+        "mot": {
+          "name": "Note for the child",
+          "description": "Optional, 200 characters at most, only with “Not yet”."
         }
       }
     }

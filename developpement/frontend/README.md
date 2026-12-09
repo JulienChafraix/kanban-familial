@@ -77,6 +77,8 @@ Paramètres d'URL :
 | `defiler` (P3-b) | `couloirs`, `tirelires`, `avatars` |
 | `langue` | P3-f : langue du profil et du système HA (`hass.language`, `hass.config.language`) : `fr` (défaut), `en`, ou une langue sans dictionnaire comme `de` (repli anglais) |
 | `reglage-langue` | P3-f : réglage « Langue » du Kanban au départ : `auto` (défaut), `fr`, `en` |
+| `ouvrir` (P3-g) | `a-verifier` (écran « À vérifier »), `a-verifier:<id>` (le même, formulaire « Pas encore » du ticket ouvert, comme le lien `/a-verifier/<id>` d'une notification) |
+| `defiler` (P3-g) | `verification` (avec `ecran=parametres&ouvrir=options` : bloc « Coups de main à vérifier » amené au centre) |
 | `donnees` | P3-f : `fr` ou `en`, langue des données de la famille (titres, projets, groupes, prénoms d'exemple ; `demo/donnees-anglais.ts`) ; par défaut, celle de l'interface. Aussi sur le tableau de bord, avec `langue` et `reglage-langue` |
 
 Exemples (captures de l'analyse, section 11) :
@@ -289,6 +291,19 @@ Captures du lot P3-f (analyse, section 9.2), dans `captures/P3-f/`. Toutes vienn
 | 7 | Téléphone : « Ideas to approve » (deux idées, une envie) | 390 × 844 | `?profil=parent&langue=en&narrow=1&ouvrir=a-valider` | MobileEN |
 
 Écarts avec les maquettes EN : les champs date et heure de la fiche suivent la langue du navigateur (« 15/12/2026 »), pas celle du Kanban ; au téléphone, le titre « Family Kanban » est tronqué, comme le titre français ; comme pour P3-b, les pictos mdi s'affichent par leur repli (« • ») faute de `<ha-icon>` dans la démonstration.
+
+## Captures du lot P3-g
+
+Captures du lot P3-g (analyse, section 9), dans `captures/P3-g/`. Toutes viennent de Playwright en local, avec Edge (`npx playwright screenshot --channel msedge --viewport-size "<taille>" --wait-for-timeout 2500 <URL> <fichier>`, depuis `../e2e/` après `npm ci`), sur la page de démonstration. Les URL sont relatives à `/demo/`. Dans les données, un enfant est coché (`<enfant>` : le troisième enfant de `demo/donnees-demo.ts`) : « Vider le lave-vaisselle » attend la vérification, « Plier les serviettes » est revenu dans À faire avec un mot du parent :
+
+| # | Fichier | Écran | Taille | URL | Maquette |
+|---|---|---|---|---|---|
+| 1 | `enfants-attente.png` | Mode enfants : étoile grise et « Papa ou maman va vérifier », « à refaire » avec le mot et l'avatar du parent, « +1 » sous la tirelire | 1280 × 800 | `?profil=ecran&enfant=<enfant>&mode=allume&narrow=0&defiler=couloirs` | ValidationEnfants |
+| 2 | `parametres-verification.png` | Paramètres › Options › Étoiles : une case par enfant, « 1 en attente », « En clair » | 1280 × 800 | `?profil=parent&narrow=0&ecran=parametres&ouvrir=options&defiler=verification` | ParametresValidation |
+| 3 | `mobile-a-verifier.png` | Téléphone : la liste « À vérifier » | 390 × 844 | `?profil=parent&narrow=1&ouvrir=a-verifier` | ValidationMobile |
+| 4 | `globale-attente.png` | Vue globale : bouton « À vérifier 1 », carte en attente (bord pointillé, étoile grise et sablier) dans Fait | 1280 × 800 | `?profil=parent&narrow=0&vue=globale` | ValidationMobile (repère des cartes) |
+
+Écarts avec les maquettes : le bloc des Paramètres est dans Options › Étoiles, sous l'interrupteur « Étoiles en mode enfants » (la carte « Tirelires » n'a pas de réglages) ; l'avatar du parent dans la bulle du mot est son avatar du Kanban (kawaii ou initiales), pas une photo ; la carte en attente de la vue globale garde la mise en page des autres cartes (seuls le bord, l'étoile et le sablier changent) ; comme pour P3-b, les pictos mdi s'affichent par leur repli (« • ») faute de `<ha-icon>` dans la démonstration.
 
 ## Organisation
 

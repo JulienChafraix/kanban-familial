@@ -47,7 +47,7 @@ const caseDe = (carte: HTMLElement, id: string, type: string) =>
   ligne(carte, id).querySelector(`[data-type="${type}"]`) as HTMLButtonElement;
 
 describe("Notifications aux parents (CA24)", () => {
-  it("titre, « sur l'app Companion » et quatre réglages de la famille", async () => {
+  it("titre, « sur l'app Companion » et cinq réglages de la famille (P3-g : la vérification)", async () => {
     const { carte } = await ouvrir();
     expect(texte(carte.querySelector(".tete-param"))).toBe("Notifications aux parents sur l'app Companion");
     const libelles = tous(carte, "[data-notifier] strong").map(texte);
@@ -56,12 +56,16 @@ describe("Notifications aux parents (CA24)", () => {
       "Un enfant a fini une tâche",
       "Une idée attend d'être validée",
       "Relance d'un ticket en attente",
+      "Un coup de main attend ma vérification",
     ]);
-    for (const type of ["assignation", "fait_enfant", "idee", "relance"]) {
+    for (const type of ["assignation", "fait_enfant", "idee", "relance", "verification"]) {
       expect(interrupteur(carte, type).getAttribute("aria-checked")).toBe("true");
     }
     expect(texte(carte.querySelector('[data-notifier="relance"] .aide'))).toBe(
       "Le jour de sa date de relance, à 8 h.",
+    );    // P3-g (CA25) : la case de la vérification et son aide.
+    expect(texte(carte.querySelector('[data-notifier="verification"] .aide'))).toBe(
+      "Valider ou « Pas encore » depuis la notification.",
     );
   });
 

@@ -387,6 +387,9 @@ def tickets_a_archiver(
     ``maintenant - fait_le > jours``. ``jours = 0`` prend tous les faits. Un
     ticket fait sans ``fait_le`` (fichier modifié à la main) n'est jamais
     pris (CL10). Ordre du tableau.
+
+    Lot P3-g : un ticket à vérifier n'est jamais pris (repli Q5) : il attend
+    un parent, et l'archiver abandonnerait l'étoile.
     """
     limite = timedelta(days=jours)
     return sorted(
@@ -395,6 +398,7 @@ def tickets_a_archiver(
             for t in manager.tickets_actifs()
             if t.statut == Statut.FAIT
             and t.fait_le is not None
+            and (t.verification is None or not t.verification.a_verifier)
             and (projet_id is None or t.projet == projet_id)
             and (jours == 0 or maintenant - t.fait_le > limite)
         ),

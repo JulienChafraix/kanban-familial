@@ -69,6 +69,10 @@ class Origine:
     # clients WebSocket (as_dict inchangé).
     profil: str | None = None
     systeme: bool = False
+    # Lot P3-g : geste fait depuis une vue enfants du panneau (couloirs, vue
+    # d'un enfant, carte murale), signalé par le client. Il ne peut
+    # qu'ajouter une vérification : jamais un droit. Non publié.
+    mode_enfants: bool = False
 
     def as_dict(self) -> dict[str, Any]:
         """Forme publiée aux clients (sans l'identifiant du compte HA)."""
@@ -92,8 +96,30 @@ class Changement:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class EtapeVerif:
+    """Lot P3-g : une étape de la vérification d'un coup de main.
+
+    ``etape`` : ``a_verifier`` (une attente commence), ``validee``,
+    ``refusee`` (décision d'un parent) ou ``abandonnee`` (le ticket n'attend
+    plus rien : sorti de Fait, archivé, supprimé, plus aucun enfant).
+    ``jeton`` : celui de l'attente (le tag et le bouton de la notification).
+    Calculée par le gestionnaire au point de publication ; lue par les
+    événements et l'effacement des notifications.
+    """
+
+    ticket_id: str
+    etape: str
+    jeton: str | None
+    enfants: tuple[str, ...] = ()
+    gagnants: tuple[str, ...] = ()
+    mot: str | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Publication:
     """Lot de changements d'une opération, dans l'ordre d'application."""
 
     changements: tuple[Changement, ...]
     origine: Origine | None
+    # Lot P3-g : étapes de vérification de cette écriture (souvent vide).
+    etapes: tuple[EtapeVerif, ...] = ()

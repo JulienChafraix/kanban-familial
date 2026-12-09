@@ -63,6 +63,8 @@ async def test_membre_champs(manager: KanbanManager) -> None:
         "notifications_coupees": [],
         # P3-b : pas d'avatar kawaii.
         "avatar_kawaii": None,
+        # P3-g : coups de main non vérifiés.
+        "coups_de_main_a_verifier": False,
     }
 
 
@@ -839,6 +841,8 @@ async def test_reglages(manager: KanbanManager, hass_storage: dict[str, Any]) ->
         "prix_envie": 5,
         # P3-f : comme Home Assistant.
         "langue": "auto",
+        # P3-g : notification « à vérifier », active.
+        "notifier_verification": True,
     }
     for invalide in (
         {"limite_en_cours": 0},

@@ -98,6 +98,17 @@
         "state_attributes": {
           "membre_id": {
             "name": "Identifiant du membre"
+          },
+          "en_attente": {
+            "name": "Étoiles en attente de vérification"
+          }
+        }
+      },
+      "a_verifier": {
+        "name": "Coups de main à vérifier",
+        "state_attributes": {
+          "titres": {
+            "name": "Titres"
           }
         }
       }
@@ -179,6 +190,12 @@
         "aujourd_hui": "Aujourd'hui",
         "demain": "Demain",
         "dans_n_jours": "Dans N jours"
+      }
+    },
+    "decision_verification": {
+      "options": {
+        "valider": "Valider",
+        "pas_encore": "Pas encore"
       }
     }
   },
@@ -310,6 +327,24 @@
         "jours": {
           "name": "Nombre de jours",
           "description": "De 1 à 365, seulement (et obligatoire) avec « Dans N jours »."
+        }
+      }
+    },
+    "verifier_coup_de_main": {
+      "name": "Vérifier un coup de main",
+      "description": "Valide ou refuse un coup de main qu'un enfant soumis à vérification a fini. « Valider » donne l'étoile à chaque enfant qui l'attend ; « Pas encore » renvoie la carte dans « À faire », sans étoile, avec un mot facultatif affiché sur la carte de l'enfant. Parents seulement, ou une automatisation. Renvoie les enfants qui gagnent une étoile si on le demande.",
+      "fields": {
+        "ticket_id": {
+          "name": "Ticket",
+          "description": "Identifiant du ticket à vérifier (données de l'événement « kanban_familial_ticket_review »)."
+        },
+        "decision": {
+          "name": "Décision",
+          "description": "« Valider » ou « Pas encore »."
+        },
+        "mot": {
+          "name": "Mot pour l'enfant",
+          "description": "Facultatif, 200 caractères au plus, seulement avec « Pas encore »."
         }
       }
     }

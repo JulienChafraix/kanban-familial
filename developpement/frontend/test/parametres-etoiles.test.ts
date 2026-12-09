@@ -1,8 +1,8 @@
 // CA27 (P3-b) : options « Boîte à idées », « Étoiles en mode enfants », « Prix d'une envie » ; carte « Tirelires ».
 import { afterEach, describe, expect, it } from "vitest";
-import type { Instantane, Reglages } from "../src/api/types.ts";
+import type { Instantane, Membre, Reglages, Ticket } from "../src/api/types.ts";
 import { ligneJournal } from "../src/etat/etoiles.ts";
-import { ENFANT_1, ENFANT_2, instantane, membres, PARENT_A } from "./outils/donnees.ts";
+import { ENFANT_1, ENFANT_2, instantane, membres, PARENT_A, ticket } from "./outils/donnees.ts";
 import { compte, mouvement } from "./outils/etoiles.ts";
 import { FausseConnexion } from "./outils/fausse-connexion.ts";
 import { saisir } from "./outils/fiche.ts";
@@ -179,5 +179,120 @@ describe("carte « Tirelires » (CA27)", () => {
   it("aucun enfant : pas de carte", async () => {
     const { racine } = await parametres({ etat: instantane({ membres: membres().filter((m) => m.role === "parent") }) });
     expect(racine.querySelector("kf-param-etoiles section")).toBeNull();
+  });
+});
+
+describe("coups de main à vérifier (P3-g, CA25)", () => {
+  const DEPUIS = new Date().toISOString();
+  const soumis = (): Membre[] =>
+    membres().map((m) => (m.id === ENFANT_1 ? { ...m, coups_de_main_a_verifier: true } : m));
+  const attend = (id: string): Ticket =>
+    ticket({
+      id,
+      statut: "fait",
+      assignes: [ENFANT_1],
+      verification: { etat: "a_verifier", id: `v-${id}`, enfants: [ENFANT_1], depuis: DEPUIS },
+    });
+
+  async function ouvrir(tickets: Ticket[] = [attend("a"), attend("b")], liste: Membre[] = soumis()) {
+    return parametres({ etat: instantane({ membres: liste, tickets }) });
+  }
+  const caseDe = (racine: ParentNode, id: string) =>
+    racine.querySelector(`kf-param-verification [data-membre="${id}"]`) as HTMLButtonElement;
+
+  it("dans Options › Étoiles : titre, « nouveau », aide, une case par enfant avec avatar et effet", async () => {
+    const { racine } = await ouvrir();
+    const bloc = racine.querySelector(".options kf-param-verification") as HTMLElement;
+    expect(texte(bloc.querySelector("h3"))).toBe("Coups de main à vérifier");
+    expect(texte(bloc.querySelector(".tag-nouveau"))).toBe("nouveau");
+    expect(texte(bloc.querySelector(".aide"))).toBe(
+      "Pour les enfants cochés, un parent vérifie la tâche avant que l'étoile arrive. Désactivé par défaut.",
+    );
+    expect(bloc.querySelector(".cases-verification")?.getAttribute("role")).toBe("group");
+    const un = caseDe(racine, ENFANT_1);
+    expect(un.getAttribute("role")).toBe("checkbox");
+    expect(un.getAttribute("aria-checked")).toBe("true");
+    expect(un.querySelector("kf-avatar")).not.toBeNull();
+    expect(texte(un.querySelector(".effet-case"))).toBe("Un parent vérifie d'abord");
+    expect(texte(un.querySelector(".pastille-en-attente"))).toBe("2 en attente, 2 tâches en attente de vérification");
+    const deux = caseDe(racine, ENFANT_2);
+    expect(deux.getAttribute("aria-checked")).toBe("false");
+    expect(texte(deux.querySelector(".effet-case"))).toBe("L'étoile arrive tout de suite");
+    expect(deux.querySelector(".pastille-en-attente")).toBeNull();
+    expect(texte(bloc.querySelector(".regle-verification"))).toBe(
+      "Les tâches déjà en attente restent à vérifier, même si on décoche l'enfant. Un parent qui passe lui-même la tâche dans Fait donne l'étoile tout de suite.",
+    );
+  });
+
+  it("encadré « En clair » : les deux règles et où vérifier", async () => {
+    const { racine } = await ouvrir();
+    const clair = racine.querySelector(".en-clair-verification") as HTMLElement;
+    expect(clair.getAttribute("role")).toBe("note");
+    expect(tous(clair, "p").map(texte)).toEqual([
+      "Enfant 1 : l'étoile arrive quand un parent a vérifié la tâche.",
+      "Enfant 2 : l'étoile arrive dès que la tâche est finie.",
+      "À vérifier sur le téléphone : la notification (Valider ou Pas encore) ou la liste « À vérifier » du panneau. « Pas encore » renvoie la carte dans À faire, sans étoile, avec un mot facultatif.",
+    ]);
+  });
+
+  it("cocher envoie membre/modifier ; la case suit l'état, pas la réponse", async () => {
+    const monte = await ouvrir();
+    caseDe(monte.racine, ENFANT_2).click();
+    await stabiliser(monte.panneau);
+    expect(monte.connexion.commandes().at(-1)).toEqual({
+      type: "kanban_familial/membre/modifier",
+      membre_id: ENFANT_2,
+      coups_de_main_a_verifier: true,
+    });
+    expect(caseDe(monte.racine, ENFANT_2).disabled).toBe(true);
+    monte.connexion.resoudre({ membre: {} });
+    await stabiliser(monte.panneau);
+    expect(caseDe(monte.racine, ENFANT_2).getAttribute("aria-checked")).toBe("false");
+    expect(texte(monte.racine.querySelector(".garde-verification"))).toBe("");
+    const deux = soumis().find((m) => m.id === ENFANT_2) as Membre;
+    monte.connexion.emettreChangements([
+      { collection: "membre", action: "modifie", id: ENFANT_2, objet: { ...deux, coups_de_main_a_verifier: true } },
+    ]);
+    await stabiliser(monte.panneau);
+    expect(caseDe(monte.racine, ENFANT_2).getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("décocher un enfant qui a des tâches en attente : le message role=status", async () => {
+    const monte = await ouvrir();
+    caseDe(monte.racine, ENFANT_1).click();
+    await stabiliser(monte.panneau);
+    expect(monte.connexion.commandes().at(-1)).toMatchObject({ membre_id: ENFANT_1, coups_de_main_a_verifier: false });
+    monte.connexion.resoudre({ membre: {} });
+    await stabiliser(monte.panneau);
+    const garde = monte.racine.querySelector(".garde-verification") as HTMLElement;
+    expect(garde.getAttribute("role")).toBe("status");
+    expect(texte(garde)).toBe(
+      "Enfant 1 a 2 tâches en attente : elles restent à vérifier. Les prochaines rapporteront l'étoile tout de suite.",
+    );
+  });
+
+  it("une seule tâche en attente : « elle reste » ; refus du serveur : message", async () => {
+    const monte = await ouvrir([attend("a")]);
+    caseDe(monte.racine, ENFANT_1).click();
+    await stabiliser(monte.panneau);
+    monte.connexion.resoudre({ membre: {} });
+    await stabiliser(monte.panneau);
+    expect(texte(monte.racine.querySelector(".garde-verification"))).toBe(
+      "Enfant 1 a 1 tâche en attente : elle reste à vérifier. Les prochaines rapporteront l'étoile tout de suite.",
+    );
+    caseDe(monte.racine, ENFANT_2).click();
+    await stabiliser(monte.panneau);
+    monte.connexion.rejeter({ code: "unauthorized", message: "Réservé aux parents." });
+    await stabiliser(monte.panneau);
+    expect(monte.racine.querySelector("kf-param-verification .erreur-champ")).not.toBeNull();
+  });
+
+  it("étoiles en pause : le bloc disparaît ; aucun enfant actif : « Aucun enfant actif. »", async () => {
+    const pause = await parametres({ reglages: { etoiles_actives: false } });
+    expect(pause.racine.querySelector("kf-param-verification")).toBeNull();
+    nettoyer();
+    const sansEnfant = await ouvrir([], membres().filter((m) => m.role === "parent"));
+    expect(texte(sansEnfant.racine.querySelector("kf-param-verification"))).toContain("Aucun enfant actif.");
+    expect(sansEnfant.racine.querySelector(".en-clair-verification")).toBeNull();
   });
 });

@@ -41,7 +41,14 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util, slugify
 
 from . import etoiles as calcul_etoiles, modeles as calcul_modeles, recurrence as moteur
-from .changements import Action, Changement, Collection, Origine, Publication
+from .changements import (
+    Action,
+    Changement,
+    Collection,
+    EtapeVerif,
+    Origine,
+    Publication,
+)
 from .const import (
     APERCU_DEFAUT,
     CORRECTION_ETOILES_MAX,
@@ -58,7 +65,10 @@ from .const import (
     Apparition,
     BaseRecurrence,
     CauseMouvement,
+    DecisionVerification,
+    EtapeVerification,
     EtatEnvie,
+    EtatVerification,
     ModeQui,
     Nature,
     PourModele,
@@ -69,6 +79,7 @@ from .const import (
     TypeFin,
     TypeMouvement,
 )
+from .droits import MSG_ETOILES_EN_PAUSE, geste_parent
 from .etoiles import CompteEtoiles
 from .exceptions import (
     ConflitEtat,
@@ -93,6 +104,8 @@ from .models import (
     Reglages,
     RegleRecurrence,
     Ticket,
+    Verification,
+    nettoyer_mot,
     valider_avatar_kawaii,
     valider_picto,
     valider_rrule,
@@ -139,6 +152,8 @@ _CHAMPS_MEMBRE = frozenset(
         "notifications_coupees",
         # Lot P3-b : identifiant du catalogue, contrôlé à l'écriture.
         "avatar_kawaii",
+        # Lot P3-g : enfant dont les coups de main sont vérifiés.
+        "coups_de_main_a_verifier",
     }
 )
 _CHAMPS_GROUPE = frozenset({"nom", "membres"})
@@ -253,6 +268,58 @@ def _rythme_change(actuelle: RegleRecurrence, changements: Mapping[str, Any]) ->
     )
 
 
+MSG_PLUS_EN_ATTENTE = "Ce coup de main n'attend plus de vérification."
+MSG_MOT_VALIDER = "mot : un mot n'accompagne que « pas_encore »."
+
+
+def _attente(ticket: Any) -> Verification | None:
+    """L'attente d'un ticket (``a_verifier``), sinon None."""
+    if not isinstance(ticket, Ticket):
+        return None
+    verification = ticket.verification
+    return (
+        verification if verification is not None and verification.a_verifier else None
+    )
+
+
+def _etapes_verification(
+    changements: Iterable[Changement], decisions: Mapping[str, EtapeVerif]
+) -> list[EtapeVerif]:
+    """Étapes de vérification d'un lot (lot P3-g), calculées à la publication.
+
+    Une attente qui disparaît (ou change de jeton) est tranchée par la
+    décision de ``decisions`` (validation, refus), sinon abandonnée ; une
+    attente neuve commence. Une attente dont seuls les enfants changent ne
+    produit rien.
+    """
+    etapes: list[EtapeVerif] = []
+    for changement in changements:
+        if changement.collection is not Collection.TICKET or changement.id is None:
+            continue
+        ancienne = _attente(changement.avant)
+        nouvelle = _attente(changement.objet)
+        if ancienne is not None and (nouvelle is None or nouvelle.id != ancienne.id):
+            etapes.append(
+                decisions.get(changement.id)
+                or EtapeVerif(
+                    ticket_id=changement.id,
+                    etape=EtapeVerification.ABANDONNEE.value,
+                    jeton=ancienne.id,
+                    enfants=ancienne.enfants,
+                )
+            )
+        if nouvelle is not None and (ancienne is None or ancienne.id != nouvelle.id):
+            etapes.append(
+                EtapeVerif(
+                    ticket_id=changement.id,
+                    etape=EtapeVerification.A_VERIFIER.value,
+                    jeton=nouvelle.id,
+                    enfants=nouvelle.enfants,
+                )
+            )
+    return etapes
+
+
 def _nombre(n: int, singulier: str, pluriel: str) -> str:
     """« 1 ticket », « 2 tickets »."""
     return f"{n} {singulier if n == 1 else pluriel}"
@@ -357,14 +424,26 @@ class KanbanManager:
 
     @callback
     def _publier(
-        self, changements: Iterable[Changement], origine: Origine | None
+        self,
+        changements: Iterable[Changement],
+        origine: Origine | None,
+        decisions: Mapping[str, EtapeVerif] | None = None,
     ) -> None:
         """Seul endroit qui notifie les écouteurs.
 
         Appelé après l'application en mémoire et avant la sauvegarde. Un
         écouteur qui lève une exception n'empêche ni les autres ni l'écriture.
+
+        Lot P3-g : les étapes de vérification du lot sont calculées ici, à
+        partir des tickets publiés ; ``decisions`` (ticket -> étape) nomme la
+        validation ou le refus d'un parent.
         """
-        publication = Publication(changements=tuple(changements), origine=origine)
+        lot = tuple(changements)
+        publication = Publication(
+            changements=lot,
+            origine=origine,
+            etapes=tuple(_etapes_verification(lot, decisions or {})),
+        )
         for ecouteur in list(self._ecouteurs):
             try:
                 ecouteur.sur_publication(publication)
@@ -454,7 +533,8 @@ class KanbanManager:
 
         Normalisations : groupes par défaut et réglages manquants rétablis,
         RRULE remise sous forme canonique quand elle est valide (une RRULE
-        invalide est gardée telle quelle).
+        invalide est gardée telle quelle), vérification incohérente d'un
+        ticket retirée (lot P3-g).
         """
         if not isinstance(donnees, Mapping):
             raise ErreurValidation(
@@ -499,6 +579,21 @@ class KanbanManager:
                 continue
             if canonique != regle.regle:
                 recurrences[ident] = dataclasses.replace(regle, regle=canonique)
+                modifie = True
+
+        # Lot P3-g : une vérification incohérente (fichier modifié à la main :
+        # attente hors de Fait ou archivée, refus dans Fait, mot trop long)
+        # est retirée, pour que le ticket reste modifiable.
+        for ident, ticket in list(tickets.items()):
+            try:
+                ticket.valider_verification()
+            except ErreurValidation:
+                _LOGGER.warning(
+                    "Kanban familial : vérification incohérente du ticket %s "
+                    "retirée au chargement",
+                    ident,
+                )
+                tickets[ident] = dataclasses.replace(ticket, verification=None)
                 modifie = True
 
         # Un groupe par défaut manquant est recréé avec son identifiant fixe ;
@@ -746,6 +841,109 @@ class KanbanManager:
     @staticmethod
     def _nouvel_id() -> str:
         return uuid.uuid4().hex
+
+    # ------------------------------------------------------------------
+    # Coups de main à vérifier (lot P3-g)
+    # ------------------------------------------------------------------
+
+    def _nouveau_jeton(self) -> str:
+        """Jeton d'une attente : 12 chiffres hexadécimaux (même générateur
+        que les mouvements, remplaçable dans les tests)."""
+        return self._nouvel_id()[:12]
+
+    def _retenue(self, origine: Origine | None) -> Callable[[str], bool]:
+        """Prédicat ``retenir`` du rapprochement (3.3 et 3.4 de l'analyse).
+
+        Un geste de parent (hors mode enfants) ne retient rien ; sinon,
+        l'étoile d'un enfant soumis à vérification attend.
+        """
+        if geste_parent(origine):
+            return lambda _membre_id: False
+
+        def retenir(membre_id: str) -> bool:
+            membre = self._membres.get(membre_id)
+            return membre is not None and membre.coups_de_main_a_verifier
+
+        return retenir
+
+    def _verification_ecrite(
+        self,
+        actuel: Ticket,
+        ticket: Ticket,
+        origine: Origine | None,
+        maintenant: datetime,
+    ) -> tuple[Ticket, list[MouvementEtoiles]]:
+        """Rapprochement et vérification d'une écriture de ticket, sans rien
+        appliquer : le ticket (``verification`` à jour, contrôlé) et les
+        gains et retraits."""
+        rapprochement = calcul_etoiles.rapprocher_avec_retenue(
+            actuel,
+            ticket,
+            membres=self._membres,
+            reglages=self._reglages,
+            credits=self._credits,
+            disponibles=self._disponibles,
+            par=None if origine is None else origine.membre_id,
+            maintenant=maintenant,
+            nouvel_id=self._nouvel_id,
+            retenir=self._retenue(origine),
+        )
+        verification = calcul_etoiles.suivre_verification(
+            actuel,
+            ticket,
+            rapprochement.retenus,
+            membres=self._membres,
+            maintenant=maintenant,
+            nouveau_jeton=self._nouveau_jeton,
+        )
+        ticket = dataclasses.replace(ticket, verification=verification)
+        ticket.valider()
+        return ticket, rapprochement.mouvements
+
+    def _filtrer_attentes(self) -> list[Changement]:
+        """Retire des attentes les enfants qui ne peuvent plus gagner l'étoile.
+
+        Après l'archivage d'un membre ou son passage parent (3.4) : chaque
+        ticket à vérifier garde les enfants pour qui ``etoile_possible`` est
+        vrai ; plus personne : l'attente est abandonnée. Aucun mouvement.
+        """
+        lot: list[Changement] = []
+        maintenant = self._maintenant()
+        for actuel in list(self._tickets.values()):
+            attente = _attente(actuel)
+            if attente is None:
+                continue
+            enfants = tuple(
+                e
+                for e in attente.enfants
+                if calcul_etoiles.etoile_possible(actuel, self._membres.get(e))
+            )
+            if enfants == attente.enfants:
+                continue
+            ticket = self._remplacer_ticket(
+                actuel,
+                verification=dataclasses.replace(attente, enfants=enfants)
+                if enfants
+                else None,
+                maj_le=maintenant,
+            )
+            self._tickets[ticket.id] = ticket
+            lot.append(self._changement_ticket(Action.MODIFIE, ticket, actuel))
+        return lot
+
+    def _abandonner_attente(self, ticket: Ticket) -> Ticket:
+        """Ticket archivé ou supprimé : son attente n'attend plus rien."""
+        if _attente(ticket) is None:
+            return ticket
+        return dataclasses.replace(ticket, verification=None)
+
+    def tickets_a_verifier(self) -> list[Ticket]:
+        """Tickets non archivés qui attendent un parent, du plus ancien."""
+        return calcul_etoiles.tickets_a_verifier(self._tickets.values())
+
+    def etoiles_en_attente(self) -> dict[str, int]:
+        """Étoiles en attente de vérification, par enfant."""
+        return calcul_etoiles.en_attente(self._tickets.values())
 
     def _appliquer_mouvements(
         self, mouvements: Iterable[MouvementEtoiles]
@@ -1133,6 +1331,15 @@ class KanbanManager:
         _verifier_champs(changements, _CHAMPS_MEMBRE)
         actuel = self.membre(membre_id)
         membre = Membre.from_dict({**actuel.as_dict(), **changements})
+        # Lot P3-g : un enfant qui passe parent n'a plus ses coups de main
+        # vérifiés (même écriture) ; le demander pour un parent est refusé
+        # (``Membre.valider``).
+        if (
+            membre.role != Role.ENFANT
+            and membre.coups_de_main_a_verifier
+            and "coups_de_main_a_verifier" not in changements
+        ):
+            membre = dataclasses.replace(membre, coups_de_main_a_verifier=False)
         # P3-b : un avatar kawaii **nouveau** doit être du catalogue ; un
         # identifiant inconnu déjà stocké (version plus récente) reste permis.
         if (
@@ -1162,6 +1369,8 @@ class KanbanManager:
         ]
         if membre.role != actuel.role:
             lot.extend(self._changements_groupes_par_defaut())
+            # Lot P3-g : un enfant passé parent quitte les attentes.
+            lot.extend(self._filtrer_attentes())
         self._publier(lot, origine)
         await self._async_sauver()
         return membre
@@ -1326,6 +1535,10 @@ class KanbanManager:
                 if groupe.regle_auto is None and membre_id in groupe.membres
             ),
         ]
+        if archive:
+            # Lot P3-g : un enfant archivé quitte les attentes (ses tickets
+            # faits ne bloquent pas l'archivage).
+            lot.extend(self._filtrer_attentes())
         self._publier(lot, origine)
         await self._async_sauver()
         return membre
@@ -1727,28 +1940,22 @@ class KanbanManager:
             if "nature" in champs
             else self._projets[ticket.projet].nature_par_defaut,
         )
-        self._tickets[ticket.id] = ticket
-        lot = [self._changement_ticket(Action.CREE, ticket, None)]
+        mouvements: list[MouvementEtoiles] = []
         if ticket.statut == Statut.FAIT:
             # Relecture P3-b (M2) : un ticket créé directement en Fait (par un
             # parent ou une automatisation : un enfant ou un écran ne le
             # peuvent pas) rapporte son étoile comme un passage en Fait. Le
-            # rapprochement part d'un « avant » identique, mais à faire.
-            lot.extend(
-                self._appliquer_mouvements(
-                    calcul_etoiles.rapprocher(
-                        dataclasses.replace(ticket, statut=Statut.A_FAIRE),
-                        ticket,
-                        membres=self._membres,
-                        reglages=self._reglages,
-                        credits=self._credits,
-                        disponibles=self._disponibles,
-                        par=None if origine is None else origine.membre_id,
-                        maintenant=maintenant,
-                        nouvel_id=self._nouvel_id,
-                    )
-                )
+            # rapprochement part d'un « avant » identique, mais à faire. Lot
+            # P3-g : même règle de vérification qu'un passage en Fait.
+            ticket, mouvements = self._verification_ecrite(
+                dataclasses.replace(ticket, statut=Statut.A_FAIRE),
+                ticket,
+                origine,
+                maintenant,
             )
+        self._tickets[ticket.id] = ticket
+        lot = [self._changement_ticket(Action.CREE, ticket, None)]
+        lot.extend(self._appliquer_mouvements(mouvements))
         self._publier(lot, origine)
         await self._async_sauver()
         return ticket
@@ -1846,6 +2053,8 @@ class KanbanManager:
             **{cle: _en_dict(valeur) for cle, valeur in changements.items()},
             "maj_le": maintenant,
             "version": actuel.version + 1,
+            # Lot P3-g : recalculée plus bas (_verification_ecrite).
+            "verification": None,
         }
         if "pris_par" not in changements and (
             _CHAMPS_EFFACANT_PRISE & changements.keys()
@@ -1904,6 +2113,14 @@ class KanbanManager:
             elif actuel.statut == Statut.FAIT:
                 ticket = dataclasses.replace(ticket, fait_le=None)
 
+        # Lot P3-b : gains et retraits dus au changement (rapprochement par
+        # ticket et par enfant, 3.1.3). Lot P3-g : l'étoile d'un enfant soumis
+        # attend un parent quand le geste n'en vient pas ; le champ
+        # ``verification`` suit (attente neuve, filtrée, abandonnée).
+        ticket, rapproches = self._verification_ecrite(
+            actuel, ticket, origine, maintenant
+        )
+
         self._tickets[ticket_id] = ticket
         lot = [self._changement_ticket(Action.MODIFIE, ticket, actuel)]
         # Lot P3-a : la dernière carte d'une règle active passe en Fait (une
@@ -1916,9 +2133,8 @@ class KanbanManager:
                     ticket, base_apres_fin=dt_util.as_local(maintenant).date()
                 )
             )
-        # Lot P3-b : débit d'une envie validée, puis gains et retraits dus au
-        # changement (rapprochement par ticket et par enfant, 3.1.3). Les
-        # changements ``etoiles`` viennent en fin de lot.
+        # Lot P3-b : débit d'une envie validée, puis gains et retraits du
+        # rapprochement. Les changements ``etoiles`` viennent en fin de lot.
         mouvements: list[MouvementEtoiles] = []
         if debit:
             mouvements.append(
@@ -1930,19 +2146,7 @@ class KanbanManager:
                     maintenant,
                 )
             )
-        mouvements.extend(
-            calcul_etoiles.rapprocher(
-                actuel,
-                ticket,
-                membres=self._membres,
-                reglages=self._reglages,
-                credits=self._credits,
-                disponibles=self._disponibles,
-                par=None if origine is None else origine.membre_id,
-                maintenant=maintenant,
-                nouvel_id=self._nouvel_id,
-            )
-        )
+        mouvements.extend(rapproches)
         lot.extend(self._appliquer_mouvements(mouvements))
         self._publier(lot, origine)
         await self._async_sauver()
@@ -1983,6 +2187,9 @@ class KanbanManager:
         )
         mouvements: list[MouvementEtoiles] = []
         if archive:
+            # Lot P3-g : archiver un ticket à vérifier abandonne l'attente,
+            # sans étoile (elle n'avait pas été créditée).
+            ticket = self._abandonner_attente(ticket)
             archive_ticket, mouvements = self._rembourser_si_reservee(
                 actuel,
                 ticket,
@@ -2033,8 +2240,8 @@ class KanbanManager:
         # zéro (relecture P3-b, M7 : fichier modifié à la main).
         reserves = dict(self._reserves)
         for actuel in actuels:
-            ticket = self._remplacer_ticket(
-                actuel, archive_le=maintenant, maj_le=maintenant
+            ticket = self._abandonner_attente(
+                self._remplacer_ticket(actuel, archive_le=maintenant, maj_le=maintenant)
             )
             # P3-b : une envie réservée archivée rend ses étoiles.
             archive_ticket, rendus = self._rembourser_si_reservee(
@@ -2132,6 +2339,148 @@ class KanbanManager:
         lot.extend(self._appliquer_mouvements(mouvements))
         self._publier(lot, origine)
         await self._async_sauver()
+
+    async def async_verifier_coup_de_main(
+        self,
+        ticket_id: str,
+        *,
+        decision: DecisionVerification | str,
+        mot: str | None = None,
+        version_attendue: int | None = None,
+        jeton: str | None = None,
+        origine: Origine | None = None,
+    ) -> tuple[Ticket, list[str]]:
+        """Valide ou refuse un coup de main à vérifier (lot P3-g, 3.4).
+
+        Les droits (parents seulement) sont contrôlés par l'appelant
+        (``droits.verifier_verification``). Contrôles, dans l'ordre : ticket
+        introuvable, archivé (``ConflitEtat``), version périmée
+        (``ConflitVersion``, si ``version_attendue`` est fourni), décision
+        inconnue, mot ; puis le ticket doit attendre une vérification, du
+        jeton ``jeton`` s'il est fourni (bouton d'une notification), sinon
+        ``ConflitEtat``.
+
+        - ``valider`` : refusé quand les étoiles sont en pause (l'attente
+          reste) ; chaque enfant de l'attente encore dû gagne son étoile (une
+          fois par paire), avec le parent pour auteur ; l'attente s'efface ;
+        - ``pas_encore`` : la carte revient en fin de « À faire », sans
+          étoile, avec le mot et son auteur ; le rapprochement s'applique
+          (un enfant non soumis déjà crédité subit le retrait) ; la carte
+          suivante attendue d'une tâche récurrente ne naîtra pas (3.6).
+
+        Une publication, une sauvegarde. Renvoie le ticket et les gagnants.
+        """
+        actuel = self._ticket_modifiable(ticket_id, version_attendue)
+        try:
+            choix = DecisionVerification(decision)
+        except ValueError:
+            permis = ", ".join(d.value for d in DecisionVerification)
+            raise ErreurValidation(
+                f"decision : valeur {decision!r} hors liste ({permis})", "decision"
+            ) from None
+        mot_propre = nettoyer_mot(mot)
+        if choix is DecisionVerification.VALIDER and mot_propre is not None:
+            raise ErreurValidation(MSG_MOT_VALIDER, "mot")
+        attente = _attente(actuel)
+        if attente is None or (jeton is not None and jeton != attente.id):
+            raise ConflitEtat(MSG_PLUS_EN_ATTENTE)
+        maintenant = self._maintenant()
+        par = None if origine is None else origine.membre_id
+        if choix is DecisionVerification.VALIDER:
+            if not self._reglages.etoiles_actives:
+                raise ConflitEtat(MSG_ETOILES_EN_PAUSE)
+            mouvements = calcul_etoiles.gains_de_validation(
+                actuel,
+                membres=self._membres,
+                reglages=self._reglages,
+                credits=self._credits,
+                par=par,
+                maintenant=maintenant,
+                nouvel_id=self._nouvel_id,
+            )
+            ticket = self._remplacer_ticket(
+                actuel, verification=None, maj_le=maintenant
+            )
+            gagnants = [m.membre for m in mouvements]
+            etape = EtapeVerif(
+                ticket_id=ticket_id,
+                etape=EtapeVerification.VALIDEE.value,
+                jeton=attente.id,
+                enfants=attente.enfants,
+                gagnants=tuple(gagnants),
+            )
+            self._tickets[ticket_id] = ticket
+            lot = [self._changement_ticket(Action.MODIFIE, ticket, actuel)]
+        else:
+            ticket = self._remplacer_ticket(
+                actuel,
+                statut=Statut.A_FAIRE,
+                ordre=self._fin_de_colonne(Statut.A_FAIRE, sauf=ticket_id),
+                fait_le=None,
+                verification=Verification(
+                    etat=EtatVerification.REFUSEE,
+                    par=par,
+                    le=maintenant,
+                    mot=mot_propre,
+                ),
+                maj_le=maintenant,
+            )
+            ticket.valider()
+            # Rapprochement ordinaire d'une sortie de Fait : les enfants
+            # retenus n'ont rien reçu, un enfant non soumis crédité perd son
+            # étoile (règle actuelle, repli Q7).
+            mouvements = calcul_etoiles.rapprocher(
+                actuel,
+                ticket,
+                membres=self._membres,
+                reglages=self._reglages,
+                credits=self._credits,
+                disponibles=self._disponibles,
+                par=par,
+                maintenant=maintenant,
+                nouvel_id=self._nouvel_id,
+            )
+            gagnants = []
+            etape = EtapeVerif(
+                ticket_id=ticket_id,
+                etape=EtapeVerification.REFUSEE.value,
+                jeton=attente.id,
+                enfants=attente.enfants,
+                mot=mot_propre,
+            )
+            self._tickets[ticket_id] = ticket
+            lot = [self._changement_ticket(Action.MODIFIE, ticket, actuel)]
+            lot.extend(self._effacer_attendue_si_derniere(ticket, maintenant))
+        lot.extend(self._appliquer_mouvements(mouvements))
+        self._publier(lot, origine, {ticket_id: etape})
+        await self._async_sauver()
+        return ticket, gagnants
+
+    def _effacer_attendue_si_derniere(
+        self, ticket: Ticket, maintenant: datetime
+    ) -> list[Changement]:
+        """Refus de la dernière carte d'une règle qui attend la suivante (3.6).
+
+        La date attendue s'efface : il ne reste qu'une carte ouverte, et la
+        série repart quand cette carte repasse dans Fait. Une carte suivante
+        déjà née reste (deux cartes ouvertes, comme la Q3 de P3-a) ; une
+        règle terminée ou arrêtée ne change pas.
+        """
+        if ticket.recurrence_id is None:
+            return []
+        regle = self._recurrences.get(ticket.recurrence_id)
+        if (
+            regle is None
+            or not regle.active
+            or regle.attendue_le is None
+            or ticket.occurrence != regle.derniere_occurrence
+        ):
+            return []
+        nouvelle = dataclasses.replace(
+            regle, attendue_le=None, version=regle.version + 1, maj_le=maintenant
+        )
+        self._recurrences[regle.id] = nouvelle
+        return [self._changement_regle(Action.MODIFIE, nouvelle, regle)]
 
     # ------------------------------------------------------------------
     # Règles de récurrence (lot P3-a : les cartes sont générées ici)

@@ -186,6 +186,32 @@ describe("client WebSocket", () => {
     await p;
     expect(obs.surTicket).toHaveBeenCalledWith({ ...t, version: 5 });
   });
+  it("P3-g (CA15) : mode_enfants seulement s'il est vrai ; ticket/verifier applique le ticket", async () => {
+    const c = new FausseConnexion();
+    const { obs } = observateur();
+    const client = new ClientKanban(c, obs);
+    const t = ticket({ version: 4 });
+    void client.deplacer(t, "fait", undefined, undefined, { modeEnfants: true });
+    expect(c.envoyes[0]).toEqual({ type: "kanban_familial/ticket/deplacer", ticket_id: t.id, version: 4, statut: "fait", mode_enfants: true });
+    void client.deplacer(t, "fait", undefined, undefined, { modeEnfants: false });
+    expect(c.envoyes[1]).not.toHaveProperty("mode_enfants");
+    const p = client.verifier(t, "pas_encore", "  il manque les verres ");
+    expect(c.envoyes[2]).toEqual({
+      type: "kanban_familial/ticket/verifier",
+      ticket_id: t.id,
+      version: 4,
+      decision: "pas_encore",
+      mot: "il manque les verres",
+    });
+    c.resoudre({ ticket: { ...t, version: 5 }, gagnants: [] });
+    expect(await p).toEqual({ ticket: { ...t, version: 5 }, gagnants: [] });
+    expect(obs.surTicket).toHaveBeenCalledWith({ ...t, version: 5 });
+    // Valider : le mot n'est jamais envoyé ; un mot vide non plus.
+    void client.verifier(t, "valider", "ignoré");
+    expect(c.envoyes[3]).toEqual({ type: "kanban_familial/ticket/verifier", ticket_id: t.id, version: 4, decision: "valider" });
+    void client.verifier(t, "pas_encore", "   ");
+    expect(c.envoyes[4]).not.toHaveProperty("mot");
+  });
 });
 
 describe("reconnexion dans le panneau", () => {

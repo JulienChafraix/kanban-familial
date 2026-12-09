@@ -90,7 +90,7 @@ async def test_fichier_1_8_migre(
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     fichier = hass_storage[STORAGE_KEY]
-    assert (fichier["version"], fichier["minor_version"]) == (1, 10)
+    assert (fichier["version"], fichier["minor_version"]) == (1, 11)
     assert fichier["data"]["modeles"] == {}
     assert {t["modele_id"] for t in fichier["data"]["tickets"].values()} == {None}
 
@@ -107,19 +107,21 @@ async def test_fichier_1_1_migre_jusqu_a_1_9(
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     fichier = hass_storage[STORAGE_KEY]
-    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 10
+    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 11
     assert fichier["data"]["modeles"] == {}
     for ticket in fichier["data"]["tickets"].values():
         assert ticket["modele_id"] is None
 
 
-async def test_mineure_1_11_acceptee(
+async def test_mineure_1_12_acceptee(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """CA1 : une mineure 1.11 est acceptée telle quelle (modèles gardés)."""
+    """CA1 : une mineure 1.12 est acceptée telle quelle (modèles gardés)."""
     donnees = storage._migrer_1_10(storage._migrer_1_9(_donnees_1_8()))
     donnees["modeles"] = {"m1": _modele()}
-    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 11)
+    # P3-g : la 1.11 existe ; la mineure future est 1.12.
+    donnees = storage._migrer_1_11(donnees)
+    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 12)
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     manager: KanbanManager = entree.runtime_data
@@ -133,7 +135,7 @@ async def test_premier_demarrage_en_1_9(
     """CA1 : le premier démarrage écrit en 1.10 (P3-f), avec une collection vide."""
     await _setup(hass)
     fichier = hass_storage[STORAGE_KEY]
-    assert fichier["minor_version"] == 10
+    assert fichier["minor_version"] == 11
     assert fichier["data"]["modeles"] == {}
 
 

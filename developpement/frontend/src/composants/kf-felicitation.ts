@@ -20,6 +20,8 @@ export function mouvementReduit(): boolean {
 export interface Felicitation {
   numero: number;
   etoile: boolean;
+  /** P3-g : l'étoile attend la vérification d'un parent (« Bravo ! Papa ou maman va vérifier »). */
+  attente?: boolean;
 }
 
 /**
@@ -46,8 +48,12 @@ export class KfFelicitation extends ElementLeger {
     const animee = f !== null && !mouvementReduit();
     return html`<span class="zone-felicitation" role="status" aria-live="polite"
       >${f
-        ? html`<span class="felicitation ${animee ? "animee" : ""}" data-numero=${f.numero}
-            >${f.etoile ? textes.enfants.felicitation.etoile : textes.enfants.felicitation.sansEtoile}${animee
+        ? html`<span class="felicitation ${animee ? "animee" : ""} ${f.attente ? "attente" : ""}" data-numero=${f.numero}
+            >${f.attente
+              ? textes.enfants.felicitation.attente
+              : f.etoile
+                ? textes.enfants.felicitation.etoile
+                : textes.enfants.felicitation.sansEtoile}${animee
               ? html`<span class="etincelles" aria-hidden="true"
                   ><span>${etoile(18)}</span><span>${etoile(14)}</span><span>${etoile(18)}</span></span
                 >`

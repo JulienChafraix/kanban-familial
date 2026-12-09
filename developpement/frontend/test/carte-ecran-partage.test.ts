@@ -38,7 +38,8 @@ describe("« Qui es-tu ? » dans la carte (CA12)", () => {
     bouton(racine.querySelector("kf-apercu") as Element, "En cours")?.click();
     await stabiliser(carte);
     expect(connexion.commandes()).toEqual([
-      { type: "kanban_familial/ticket/deplacer", ticket_id: "a", version: 1, statut: "en_cours", au_nom_de: ENFANT_1 },
+      // P3-g : la carte murale signale toujours une vue d'enfants (mode_enfants).
+      { type: "kanban_familial/ticket/deplacer", ticket_id: "a", version: 1, statut: "en_cours", au_nom_de: ENFANT_1, mode_enfants: true },
     ]);
   });
 

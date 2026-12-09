@@ -8,6 +8,11 @@ de bord ; il n'est pas enregistré par l'historique.
 Lot P3-b : ``etoiles_semaine`` pour chaque **enfant** actif, les étoiles
 gagnées depuis lundi 0 h (heure de HA). Pas d'attribut de solde : la
 tirelire reste dans le panneau.
+
+Lot P3-g : un capteur global ``sensor.kanban_a_verifier``, le nombre de
+tickets à vérifier par un parent (attribut ``titres``) ; l'attribut
+``en_attente`` d'``etoiles_semaine`` donne les étoiles d'un enfant qui
+attendent la vérification (l'état n'en tient pas compte).
 """
 
 from __future__ import annotations
@@ -23,7 +28,14 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import slugify
 
-from .const import CLE_CAPTEUR_ETOILES, CLES_CAPTEURS, PREFIXE_ENTITE, Role
+from .const import (
+    CLE_CAPTEUR_A_VERIFIER,
+    CLE_CAPTEUR_ETOILES,
+    CLES_CAPTEURS,
+    PREFIXE_ENTITE,
+    TITRES_MAX,
+    Role,
+)
 from .entites import CLE_RELAIS, EntiteKanban, PlateformeKanban, RelaisEntites
 from .models import Membre
 from .projections import compteurs_membre
@@ -39,7 +51,7 @@ DESCRIPTIONS: dict[str, SensorEntityDescription] = {
     cle: SensorEntityDescription(
         key=cle, translation_key=cle, state_class=SensorStateClass.MEASUREMENT
     )
-    for cle in (*CLES_CAPTEURS, CLE_CAPTEUR_ETOILES)
+    for cle in (*CLES_CAPTEURS, CLE_CAPTEUR_ETOILES, CLE_CAPTEUR_A_VERIFIER)
 }
 
 
@@ -70,6 +82,8 @@ async def async_setup_entry(
                 if m.role == Role.ENFANT
             }
         )
+        # Lot P3-g : un seul capteur, pour toute la famille.
+        resultat[CLE_CAPTEUR_A_VERIFIER] = lambda: CompteurAVerifier(relais)
         return resultat
 
     relais.inscrire(PlateformeKanban(relais, "sensor", async_add_entities, attendus))
@@ -119,7 +133,9 @@ class CompteurEtoiles(CompteurKanban):
     """Étoiles gagnées cette semaine par un enfant (lot P3-b, 3.7).
 
     Gains moins retraits depuis lundi 0 h locale, jamais négatif ; revient à 0
-    le lundi (horloge du relais). Seul attribut : ``membre_id``.
+    le lundi (horloge du relais). Attributs : ``membre_id`` et, depuis le
+    lot P3-g, ``en_attente`` (étoiles qui attendent la vérification d'un
+    parent, hors du total).
     """
 
     def __init__(self, relais: RelaisEntites, membre: Membre) -> None:
@@ -140,5 +156,39 @@ class CompteurEtoiles(CompteurKanban):
             self._membre_id, self._relais.maintenant()
         ).semaine
         self._attr_native_value = semaine
-        self._attr_extra_state_attributes = {"membre_id": self._membre_id}
-        return (membre.prenom, semaine)
+        en_attente = self.manager.etoiles_en_attente().get(self._membre_id, 0)
+        self._attr_extra_state_attributes = {
+            "membre_id": self._membre_id,
+            "en_attente": en_attente,
+        }
+        return (membre.prenom, semaine, en_attente)
+
+
+class CompteurAVerifier(EntiteKanban, SensorEntity):
+    """Coups de main à vérifier par un parent (lot P3-g, 4.7).
+
+    État : le nombre de tickets non archivés qui attendent une vérification ;
+    attribut ``titres`` (les ``TITRES_MAX`` plus anciens), non enregistré.
+    ``entity_id`` fixe, ``sensor.kanban_a_verifier``, comme le calendrier.
+    """
+
+    _unrecorded_attributes = frozenset({"titres"})
+
+    def __init__(self, relais: RelaisEntites) -> None:
+        """``unique_id`` : ``a_verifier``."""
+        super().__init__(relais)
+        self.entity_description = DESCRIPTIONS[CLE_CAPTEUR_A_VERIFIER]
+        self._attr_unique_id = CLE_CAPTEUR_A_VERIFIER
+        self.entity_id = f"sensor.{PREFIXE_ENTITE}_{CLE_CAPTEUR_A_VERIFIER}"
+
+    def attendue(self) -> bool:
+        """Toujours là, tant que l'entrée est chargée."""
+        return True
+
+    def calculer(self) -> Any:
+        """Nombre de tickets à vérifier et leurs titres."""
+        tickets = self.manager.tickets_a_verifier()
+        titres = [t.titre for t in tickets[:TITRES_MAX]]
+        self._attr_native_value = len(tickets)
+        self._attr_extra_state_attributes = {"titres": titres}
+        return (len(tickets), tuple(titres))

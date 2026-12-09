@@ -92,6 +92,7 @@ describe("« Mes tâches » (CA13)", () => {
       version: 1,
       statut: "en_cours",
       au_nom_de: ENFANT_1,
+      mode_enfants: true,
     });
   });
 

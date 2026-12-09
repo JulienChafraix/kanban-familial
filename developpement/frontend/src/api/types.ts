@@ -18,12 +18,14 @@ export type Nature = "obligatoire" | "coup_de_main";
 export type Role = "parent" | "enfant";
 export type Profil = "parent" | "enfant" | "ecran" | "lecteur";
 /** P2-b : types de notification aux parents. */
-export type TypeNotification = "assignation" | "fait_enfant" | "idee" | "relance";
+export type TypeNotification = "assignation" | "fait_enfant" | "idee" | "relance" | "verification";
 export const TYPES_NOTIFICATION: readonly TypeNotification[] = [
   "assignation",
   "fait_enfant",
   "idee",
   "relance",
+  // P3-g : un coup de main attend la vérification d'un parent.
+  "verification",
 ];
 
 export interface Echeance {
@@ -77,6 +79,44 @@ export interface Ticket {
   envie?: Envie | null;
   /** P3-d : « À votre tour » à envoyer à 8 h (géré par l'intégration, jamais envoyé). */
   annonce_differee?: boolean;
+  /**
+   * P3-g : vérification d'un coup de main (calculée par l'intégration, jamais
+   * envoyée) ; null ou absent : rien n'attend et aucun refus en cours.
+   */
+  verification?: Verification | null;
+}
+
+/**
+ * P3-g : un coup de main fini par un enfant soumis attend qu'un parent le
+ * vérifie (« a_verifier »), ou un parent a dit « Pas encore » (« refusee »).
+ */
+export type Verification =
+  | {
+      etat: "a_verifier";
+      /** Jeton de cette attente (bouton de la notification). */
+      id: string;
+      /** Enfants dont l'étoile attend, dans l'ordre des assignés. */
+      enfants: string[];
+      /** Passage en Fait (ISO). */
+      depuis: string;
+    }
+  | {
+      etat: "refusee";
+      /** Parent qui a dit « Pas encore » ; null : un administrateur non lié, une automatisation. */
+      par: string | null;
+      le: string;
+      /** Mot du parent (200 caractères au plus) ; null : aucun. */
+      mot: string | null;
+    };
+
+/** P3-g : décision d'un parent sur un coup de main à vérifier. */
+export type DecisionVerification = "valider" | "pas_encore";
+
+/** P3-g : réponse de ticket/verifier. */
+export interface ResultatVerification {
+  ticket: Ticket;
+  /** Enfants crédités d'une étoile (vide pour « pas_encore »). */
+  gagnants: string[];
 }
 
 /** P3-b : état d'une envie (étoiles réservées, débitées ou rendues). */
@@ -161,6 +201,11 @@ export interface Membre {
    * absent : avatar actuel, sinon initiales. Un identifiant inconnu est ignoré.
    */
   avatar_kawaii?: string | null;
+  /**
+   * P3-g : un parent vérifie les coups de main de cet enfant avant que
+   * l'étoile arrive (faux ou absent : l'étoile arrive tout de suite).
+   */
+  coups_de_main_a_verifier?: boolean;
 }
 
 export interface Groupe {
@@ -194,6 +239,8 @@ export interface Reglages {
   notifier_fait_enfant: boolean;
   notifier_idee: boolean;
   notifier_relance: boolean;
+  /** P3-g : un coup de main attend la vérification (absent : serveur d'avant 1.4.0, activé). */
+  notifier_verification?: boolean;
   /** P3-b : un coup de main fini par un enfant rapporte une étoile. */
   etoiles_actives: boolean;
   /** P3-b : prix d'une envie, de 1 à 20 étoiles. */

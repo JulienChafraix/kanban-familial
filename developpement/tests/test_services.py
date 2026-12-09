@@ -75,6 +75,8 @@ async def test_reponses_declarees(hass: HomeAssistant, kanban: Kanban) -> None:
         "archive_done": SupportsResponse.OPTIONAL,
         # P3-e.
         "appliquer_modele": SupportsResponse.OPTIONAL,
+        # P3-g.
+        "verifier_coup_de_main": SupportsResponse.OPTIONAL,
     }
     with pytest.raises(ServiceValidationError):
         await appeler_action(

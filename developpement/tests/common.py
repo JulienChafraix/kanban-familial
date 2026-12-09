@@ -309,3 +309,54 @@ def mouvements(manager: Any, ticket_id: str | None = None) -> list[Any]:
     return [
         m for m in manager._mouvements if ticket_id is None or m.ticket_id == ticket_id
     ]
+
+
+# ---------------------------------------------------------------------------
+# P3-g : coups de main à vérifier
+# ---------------------------------------------------------------------------
+
+
+def origine_enfant(enfant: str, *, mode_enfants: bool = False) -> Any:
+    """Origine d'un geste d'enfant (tablette au nom de l'enfant)."""
+    from custom_components.kanban_familial.changements import Origine
+
+    return Origine(
+        utilisateur_id="tablette",
+        membre_id=enfant,
+        ecran_partage=True,
+        profil="enfant",
+        mode_enfants=mode_enfants,
+    )
+
+
+def origine_parent(parent: str = "parent_a", *, mode_enfants: bool = False) -> Any:
+    """Origine d'un geste de parent (compte lié), en mode enfants ou non."""
+    from custom_components.kanban_familial.changements import Origine
+
+    return Origine(
+        utilisateur_id=f"compte_{parent}",
+        membre_id=parent,
+        profil="parent",
+        mode_enfants=mode_enfants,
+    )
+
+
+async def soumettre(manager: Any, enfant: str, valeur: bool = True) -> Any:
+    """Coche (ou décoche) « Coups de main à vérifier » pour un enfant."""
+    return await manager.async_modifier_membre(enfant, coups_de_main_a_verifier=valeur)
+
+
+async def finir(manager: Any, ticket_id: str, origine: Any = None) -> Any:
+    """Passe un ticket dans Fait, avec l'origine donnée."""
+    return await manager.async_modifier_ticket(
+        ticket_id, statut="fait", origine=origine
+    )
+
+
+async def en_attente_de(
+    manager: Any, enfant: str, titre: str = "Mettre la table"
+) -> Any:
+    """Un coup de main d'un enfant soumis, fini par lui : il attend."""
+    await soumettre(manager, enfant)
+    ticket = await coup_de_main(manager, enfant, titre)
+    return await finir(manager, ticket.id, origine_enfant(enfant))

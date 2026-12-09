@@ -46,6 +46,7 @@ def _appels(textes: TextesServeur) -> list[str]:
                 "idee",
                 "envie",
                 "relance",
+                "verification",
             )
         ),
         textes.citer("Titre"),
@@ -68,6 +69,13 @@ def _appels(textes: TextesServeur) -> list[str]:
         textes.annulation(2, 0),
         textes.annulation(1, 1),
         textes.annulation(1, 2),
+        # Lot P3-g : vérification (tous retenus, cas mixte avec ou sans
+        # gagnant) et boutons de la notification.
+        textes.verification(["A"], "Titre", ["A"], []),
+        textes.verification(["A", "B"], "Titre", ["A"], ["B"]),
+        textes.verification(["A", "B", "C"], "Titre", ["A", "B"], []),
+        textes.bouton_valider,
+        textes.bouton_pas_encore,
     ]
     for pour in PourModele:
         for crees, sautes in (([], ["A"]), (["A"], []), (["A", "B"], ["C", "D"])):
@@ -197,3 +205,25 @@ def test_titres_anglais() -> None:
         "relance": "Kanban · Follow-up",
     }
     assert EN.message_test == "Kanban notifications reach this phone."
+
+
+def test_verification_dans_les_deux_langues() -> None:
+    """CA26 (P3-g) : titre, phrase et boutons de la notification « à vérifier »."""
+    assert FR.titre("verification") == "Kanban · À vérifier"
+    assert EN.titre("verification") == "Kanban · To check"
+    assert (FR.bouton_valider, FR.bouton_pas_encore) == ("Valider", "Pas encore")
+    assert (EN.bouton_valider, EN.bouton_pas_encore) == ("Approve", "Not yet")
+    assert FR.verification(["Enfant 1"], "Titre", ["Enfant 1"], []) == (
+        "Enfant 1 a fini « Titre » : à vérifier."
+    )
+    assert EN.verification(["Enfant 1"], "Title", ["Enfant 1"], []) == (
+        "Enfant 1 finished “Title”: to check."
+    )
+    noms, retenus = ["Enfant 1", "Enfant 2"], ["Enfant 1"]
+    assert FR.verification(noms, "Titre", retenus, ["Enfant 2"]) == (
+        "Enfant 1 et Enfant 2 ont fini « Titre » : à vérifier pour Enfant 1 "
+        "(+1 étoile pour Enfant 2)."
+    )
+    assert EN.verification(noms, "Title", retenus, []) == (
+        "Enfant 1 and Enfant 2 finished “Title”: to check for Enfant 1."
+    )

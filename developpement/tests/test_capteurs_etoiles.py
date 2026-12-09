@@ -48,8 +48,11 @@ async def test_un_capteur_par_enfant_actif(kanban: Kanban) -> None:
         assert "unit_of_measurement" not in attributs
         # Pas de solde en attribut : la tirelire reste dans le panneau.
         assert set(attributs) - {"friendly_name", "icon", "state_class"} == {
-            "membre_id"
+            "membre_id",
+            # P3-g : étoiles qui attendent la vérification d'un parent.
+            "en_attente",
         }
+        assert attributs["en_attente"] == 0
     for parent in ("parent_a", "parent_b"):
         assert _absent(hass, f"sensor.kanban_{parent}_etoiles_semaine")
 

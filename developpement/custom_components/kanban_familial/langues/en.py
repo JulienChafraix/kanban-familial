@@ -22,6 +22,7 @@ _TITRES: Final[dict[str, str]] = {
     "idee": "Kanban · Idea to approve",
     "relance": "Kanban · Follow-up",
     "envie": "Kanban · Wish to approve",
+    "verification": "Kanban · To check",
 }
 
 _JOURS_ABREGES: Final = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
@@ -52,6 +53,8 @@ class TextesEn:
     code = "en"
     titre_test = "Kanban · Test"
     message_test = "Kanban notifications reach this phone."
+    bouton_valider = "Approve"
+    bouton_pas_encore = "Not yet"
 
     def titre(self, cle: str) -> str:
         """“Kanban · New task”…"""
@@ -113,6 +116,24 @@ class TextesEn:
             Gain.CERTAINS: f" (+1 star for {self.enumerer(gagnants)})",
         }[gain]
         return f"{self.enumerer(noms)} finished {self.citer(titre)}{etoile}."
+
+    def verification(
+        self,
+        noms: Sequence[str],
+        titre: str,
+        retenus: Sequence[str],
+        gagnants: Sequence[str],
+    ) -> str:
+        """“Enfant 1 finished “…”: to check.”
+
+        Mixed case: “Enfant 1 and Enfant 2 finished “…”: to check for
+        Enfant 1 (+1 star for Enfant 2).”
+        """
+        debut = f"{self.enumerer(noms)} finished {self.citer(titre)}: to check"
+        if set(retenus) == set(noms):
+            return f"{debut}."
+        etoile = f" (+1 star for {self.enumerer(gagnants)})" if gagnants else ""
+        return f"{debut} for {self.enumerer(retenus)}{etoile}."
 
     def idee(self, titre: str, auteur: str | None) -> str:
         """“Enfant 1 suggests “…”.”"""

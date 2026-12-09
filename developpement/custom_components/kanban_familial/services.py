@@ -1,6 +1,6 @@
 """Actions ``kanban_familial.*`` pour les automatisations (lot P2-b, carte d09).
 
-Cinq actions, enregistrées une fois dans ``async_setup`` (règle
+Six actions, enregistrées une fois dans ``async_setup`` (règle
 « action-setup ») : elles existent même sans entrée chargée et lèvent alors
 ``ServiceValidationError`` (``non_charge``).
 
@@ -13,6 +13,10 @@ Cinq actions, enregistrées une fois dans ``async_setup`` (règle
 - ``appliquer_modele`` (lot P3-e) : déclenche un modèle de tâche (parents
   seulement, ou une automatisation) ; réponse facultative ``{modele_id,
   ticket_ids, membres_sautes, tickets_existants, message}``.
+- ``verifier_coup_de_main`` (lot P3-g) : valide ou refuse (« Pas encore »,
+  avec un mot facultatif) un coup de main à vérifier ; parents seulement, ou
+  une automatisation ; réponse facultative ``{ticket_id, statut,
+  gagnants}``.
 
 Projets, membres et groupes se désignent par identifiant ou par nom
 (``references.py``). Les schémas sont fermés et sans coercition surprenante.
@@ -50,6 +54,7 @@ from .const import (
     DOMAIN,
     MODELE_JOURS_MAX,
     MODELE_MEMBRES_MAX,
+    MOT_MAX,
     OPTION_ECRANS_PARTAGES,
     PREFIXE_BOUTON_MODELE,
     SERVICE_APPLIQUER_MODELE,
@@ -57,6 +62,8 @@ from .const import (
     SERVICE_ASSIGNER,
     SERVICE_CREER,
     SERVICE_DEPLACER,
+    SERVICE_VERIFIER,
+    DecisionVerification,
     Nature,
     Priorite,
     Statut,
@@ -71,6 +78,7 @@ from .droits import (
     verifier_limite_en_cours,
     verifier_modele,
     verifier_parent,
+    verifier_verification,
 )
 from .erreurs_actions import non_charge, vers_erreur_ha
 from .exceptions import ConflitEtat, ErreurValidation, KanbanError
@@ -188,6 +196,16 @@ SCHEMA_APPLIQUER_MODELE = vol.Schema(
         ),
         vol.Optional("echeance"): vol.In([t.value for t in TypeEcheanceModele]),
         vol.Optional("jours"): _jours_modele,
+    }
+)
+
+# Lot P3-g : le mot (facultatif) n'accompagne que « pas_encore » ; contrôlé
+# par le gestionnaire, pour une erreur traduite.
+SCHEMA_VERIFIER = vol.Schema(
+    {
+        vol.Required("ticket_id"): _ID,
+        vol.Required("decision"): vol.In([d.value for d in DecisionVerification]),
+        vol.Optional("mot"): vol.Any(None, vol.All(str, vol.Length(max=MOT_MAX))),
     }
 )
 
@@ -545,9 +563,38 @@ async def _appliquer_modele(call: ServiceCall) -> ServiceResponse:
     }
 
 
+async def _verifier(call: ServiceCall) -> ServiceResponse:
+    """``verifier_coup_de_main`` : valide ou refuse (lot P3-g, 4.7).
+
+    Ordre des contrôles, comme ``appliquer_modele`` : contexte (la seule
+    attente), écran partagé refusé, droits (parents ou automatisation), puis
+    l'écriture.
+    """
+    manager, acteur = await _contexte_action(call.hass, call)
+    donnees = call.data
+    try:
+        refuser_ecran_hors_panneau(acteur)
+        verifier_verification(acteur)
+        ticket, gagnants = await manager.async_verifier_coup_de_main(
+            donnees["ticket_id"],
+            decision=donnees["decision"],
+            mot=donnees.get("mot"),
+            origine=acteur.origine(call.context),
+        )
+    except KanbanError as err:
+        raise vers_erreur_ha(err) from err
+    if not call.return_response:
+        return None
+    return {
+        "ticket_id": ticket.id,
+        "statut": ticket.statut.value,
+        "gagnants": gagnants,
+    }
+
+
 @callback
 def async_setup_services(hass: HomeAssistant) -> None:
-    """Les cinq actions, enregistrées une fois (règle « action-setup »)."""
+    """Les six actions, enregistrées une fois (règle « action-setup »)."""
     hass.services.async_register(
         DOMAIN,
         SERVICE_CREER,
@@ -573,5 +620,12 @@ def async_setup_services(hass: HomeAssistant) -> None:
         SERVICE_APPLIQUER_MODELE,
         _appliquer_modele,
         schema=SCHEMA_APPLIQUER_MODELE,
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_VERIFIER,
+        _verifier,
+        schema=SCHEMA_VERIFIER,
         supports_response=SupportsResponse.OPTIONAL,
     )

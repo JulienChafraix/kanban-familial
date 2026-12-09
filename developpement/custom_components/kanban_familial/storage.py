@@ -303,6 +303,38 @@ def _migrer_1_10(donnees: dict[str, Any]) -> dict[str, Any]:
     return donnees
 
 
+def _migrer_1_11(donnees: dict[str, Any]) -> dict[str, Any]:
+    """1.10 -> 1.11 (idempotente) : coups de main à vérifier (lot P3-g).
+
+    - Tickets : ``verification`` (null) : aucun ticket n'attend.
+    - Membres : ``coups_de_main_a_verifier`` (false) : aucun enfant n'est
+      soumis à vérification.
+    - Réglages : ``notifier_verification`` (true).
+
+    Retour arrière en 1.10 (intégration 1.3.0) : le fichier se charge, les
+    clés inconnues sont ignorées. Les étoiles en attente sont perdues (le
+    ticket reste dans Fait, sans gain : un parent corrige le solde), le
+    réglage et le mot d'un refus aussi. Au retour en 1.11, cette étape remet
+    les défauts (risque R2 de l'analyse P3-g).
+    """
+    if not isinstance(donnees, dict):
+        return donnees
+    tickets = donnees.get("tickets")
+    if isinstance(tickets, dict):
+        for ticket in tickets.values():
+            if isinstance(ticket, dict):
+                ticket.setdefault("verification", None)
+    membres = donnees.get("membres")
+    if isinstance(membres, dict):
+        for membre in membres.values():
+            if isinstance(membre, dict):
+                membre.setdefault("coups_de_main_a_verifier", False)
+    reglages = donnees.get("reglages")
+    if isinstance(reglages, dict):
+        reglages.setdefault("notifier_verification", True)
+    return donnees
+
+
 # Version cible (majeure, mineure) -> étape qui y mène depuis la version
 # précédente.
 MIGRATIONS: dict[tuple[int, int], EtapeMigration] = {
@@ -315,6 +347,7 @@ MIGRATIONS: dict[tuple[int, int], EtapeMigration] = {
     (1, 8): _migrer_1_8,
     (1, 9): _migrer_1_9,
     (1, 10): _migrer_1_10,
+    (1, 11): _migrer_1_11,
 }
 
 

@@ -782,6 +782,37 @@ export class FauxServeur implements Connexion {
     return apres;
   }
 
+  /**
+   * P3-g (règle simplifiée de la démonstration) : passage dans Fait par un
+   * geste d'enfant (profil autre que parent, ou drapeau mode_enfants) : les
+   * enfants soumis assignés attendent la vérification. Sortie de Fait :
+   * l'attente tombe ; un refus reste affiché jusqu'au prochain passage.
+   */
+  private verificationApres(
+    t: Ticket,
+    statut: Statut,
+    faitLe: string | null,
+    nature: Nature,
+    acteur: Acteur,
+    modeEnfants: boolean,
+  ): Ticket["verification"] {
+    if (statut === "fait" && t.statut !== "fait") {
+      const gesteEnfant = acteur.profil !== "parent" || modeEnfants;
+      const soumis =
+        gesteEnfant && this.reglages.etoiles_actives && nature === "coup_de_main" && !t.envie
+          ? t.assignes.filter((id) => {
+              const x = this.membres.find((mm) => mm.id === id);
+              return x?.role === "enfant" && !x.archive && x.coups_de_main_a_verifier === true;
+            })
+          : [];
+      return soumis.length
+        ? { etat: "a_verifier", id: `verif-${(this.numero += 1)}`, enfants: soumis, depuis: faitLe ?? new Date().toISOString() }
+        : null;
+    }
+    if (statut !== "fait" && t.verification?.etat === "a_verifier") return null;
+    return t.verification ?? null;
+  }
+
   private natureProjet(projet: string): Nature {
     return this.projets.find((p) => p.id === projet)?.nature_par_defaut ?? "coup_de_main";
   }
@@ -1118,18 +1149,54 @@ export class FauxServeur implements Connexion {
           throw erreur("invalid_format", "attente : un motif est obligatoire pour le statut en_attente", ["attente"]);
         }
         const changement = statut !== t.statut;
+        const faitLe = statut === "fait" ? (changement ? new Date().toISOString() : t.fait_le) : null;
+        const nature = t.statut === "idee" && changement ? this.natureProjet(t.projet) : t.nature;
+        // P3-g : un geste d'enfant (ou d'une vue enfants) qui passe dans Fait
+        // retient l'étoile des enfants soumis.
+        const verification = this.verificationApres(t, statut, faitLe, nature, acteur, m.mode_enfants === true);
         const nouveau = this.ecrire(t, {
           statut,
           ordre: typeof m.ordre === "number" ? m.ordre : changement ? this.finDeColonne(statut, t.id) : t.ordre,
           attente: statut === "en_attente" ? (changement ? attente : t.attente) : null,
-          fait_le: statut === "fait" ? (changement ? new Date().toISOString() : t.fait_le) : null,
-          nature: t.statut === "idee" && changement ? this.natureProjet(t.projet) : t.nature,
+          fait_le: faitLe,
+          nature,
+          verification,
         });
         const suite =
           t.statut !== "fait" && statut === "fait" ? this.genererSiDerniere(nouveau, dateLocaleISO(new Date())) : [];
-        suite.push(...this.etoiles.apresEcriture(t, nouveau, this.membres, this.reglages, acteur.membreId));
+        const retenus = new Set(verification?.etat === "a_verifier" ? verification.enfants : []);
+        suite.push(...this.etoiles.apresEcriture(t, nouveau, this.membres, this.reglages, acteur.membreId, retenus));
         this.publierAvec(nouveau, "modifie", suite);
         return { ticket: nouveau };
+      }
+      case "ticket/verifier": {
+        this.exigerParent(acteur);
+        const v = t.verification;
+        if (v?.etat !== "a_verifier" || t.statut !== "fait") {
+          throw erreur("conflict", "Ce coup de main n'attend plus de vérification.");
+        }
+        const decision = m.decision;
+        if (decision !== "valider" && decision !== "pas_encore") {
+          throw erreur("invalid_format", "decision : valider ou pas_encore", ["decision"]);
+        }
+        const mot = typeof m.mot === "string" ? m.mot.trim() : "";
+        if (mot && decision !== "pas_encore") throw erreur("invalid_format", "mot : seulement avec pas_encore", ["mot"]);
+        if (mot.length > 200) throw erreur("invalid_format", "mot : 200 caractères au plus", ["mot"]);
+        if (decision === "valider") {
+          const nouveau = this.ecrire(t, { verification: null });
+          const { changements, gagnants } = this.etoiles.crediter(nouveau, v.enfants, this.membres, this.reglages, acteur.membreId);
+          this.publierAvec(nouveau, "modifie", changements);
+          return { ticket: nouveau, gagnants };
+        }
+        const nouveau = this.ecrire(t, {
+          statut: "a_faire",
+          ordre: this.finDeColonne("a_faire", t.id),
+          fait_le: null,
+          verification: { etat: "refusee", par: acteur.membreId, le: new Date().toISOString(), mot: mot || null },
+        });
+        // Ticket mixte : l'enfant non soumis perd l'étoile déjà gagnée (Q7).
+        this.publierAvec(nouveau, "modifie", this.etoiles.apresEcriture(t, nouveau, this.membres, this.reglages, acteur.membreId));
+        return { ticket: nouveau, gagnants: [] };
       }
       case "ticket/assigner": {
         this.exigerParent(acteur);

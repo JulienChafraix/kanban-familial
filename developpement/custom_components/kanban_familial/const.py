@@ -32,7 +32,9 @@ STORAGE_VERSION = 1
 # 1.9 (lot P3-e) : collection modeles (modèles de tâches), modele_id des
 # tickets.
 # 1.10 (lot P3-f) : réglage langue.
-STORAGE_MINOR_VERSION = 10
+# 1.11 (P3-g) : vérification des coups de main (verification des tickets,
+# coups_de_main_a_verifier des membres, réglage notifier_verification).
+STORAGE_MINOR_VERSION = 11
 
 # Options de l'entrée (flux d'options, réservé aux administrateurs HA) :
 # identifiants des comptes HA des écrans partagés (tablette murale).
@@ -75,6 +77,8 @@ class TypeNotification(StrEnum):
     FAIT_ENFANT = "fait_enfant"
     IDEE = "idee"
     RELANCE = "relance"
+    # Lot P3-g : un coup de main d'enfant attend la vérification d'un parent.
+    VERIFICATION = "verification"
 
 
 class Priorite(StrEnum):
@@ -181,6 +185,8 @@ REGLAGES_PAR_DEFAUT: Final[dict[str, Any]] = {
     # « auto » : comme Home Assistant (le profil pour les écrans, la langue du
     # système pour les notifications).
     "langue": "auto",
+    # Lot P3-g : « Un coup de main attend ma vérification ».
+    "notifier_verification": True,
 }
 
 # Lot P3-f : valeurs que reglages/modifier accepte pour « langue ». Une
@@ -252,12 +258,15 @@ SERVICE_ASSIGNER: Final = "assign_ticket"
 SERVICE_ARCHIVER_FAITS: Final = "archive_done"
 # Lot P3-e : déclencher un modèle de tâche (nom du brief).
 SERVICE_APPLIQUER_MODELE: Final = "appliquer_modele"
+# Lot P3-g : valider ou refuser un coup de main à vérifier (nom du brief).
+SERVICE_VERIFIER: Final = "verifier_coup_de_main"
 SERVICES: Final = (
     SERVICE_CREER,
     SERVICE_DEPLACER,
     SERVICE_ASSIGNER,
     SERVICE_ARCHIVER_FAITS,
     SERVICE_APPLIQUER_MODELE,
+    SERVICE_VERIFIER,
 )
 
 # Événements du bus (lot P2-b, 3.7).
@@ -266,12 +275,15 @@ EVENEMENT_DEPLACE: Final = f"{DOMAIN}_ticket_moved"
 EVENEMENT_ASSIGNE: Final = f"{DOMAIN}_ticket_assigned"
 EVENEMENT_ARCHIVE: Final = f"{DOMAIN}_ticket_archived"
 EVENEMENT_RELANCE: Final = f"{DOMAIN}_ticket_reminder"
+# Lot P3-g : étapes de la vérification d'un coup de main.
+EVENEMENT_VERIFICATION: Final = f"{DOMAIN}_ticket_review"
 EVENEMENTS: Final = (
     EVENEMENT_CREE,
     EVENEMENT_DEPLACE,
     EVENEMENT_ASSIGNE,
     EVENEMENT_ARCHIVE,
     EVENEMENT_RELANCE,
+    EVENEMENT_VERIFICATION,
 )
 
 # Travail quotidien (lot P2-b, 3.8) : archivage et relance, à l'heure locale
@@ -384,3 +396,43 @@ MODELE_ANNULER_MAX: Final = 50
 MODELES_ORDONNER_MAX: Final = 200
 # button.kanban_modele_<slug>, unique_id modele_<id>.
 PREFIXE_BOUTON_MODELE: Final = "modele"
+
+# ---------------------------------------------------------------------------
+# Lot P3-g : coups de main à vérifier
+# ---------------------------------------------------------------------------
+
+
+class EtatVerification(StrEnum):
+    """État de la vérification d'un coup de main (champ ``verification``)."""
+
+    A_VERIFIER = "a_verifier"
+    REFUSEE = "refusee"
+
+
+class DecisionVerification(StrEnum):
+    """Décision d'un parent sur un coup de main à vérifier."""
+
+    VALIDER = "valider"
+    PAS_ENCORE = "pas_encore"
+
+
+class EtapeVerification(StrEnum):
+    """Étape publiée par l'événement ``kanban_familial_ticket_review``."""
+
+    A_VERIFIER = "a_verifier"
+    VALIDEE = "validee"
+    REFUSEE = "refusee"
+    ABANDONNEE = "abandonnee"
+
+
+# Mot facultatif du parent qui dit « Pas encore » (caractères).
+MOT_MAX: Final = 200
+# Capteur global sensor.kanban_a_verifier (unique_id a_verifier, comme le calendrier).
+CLE_CAPTEUR_A_VERIFIER: Final = "a_verifier"
+# Identifiant d'action du bouton « Valider » d'une notification :
+# KANBAN_FAMILIAL_VALIDER_<ticket_id>_<jeton>.
+PREFIXE_ACTION_NOTIF: Final = "KANBAN_FAMILIAL_VALIDER_"
+# Événement de l'app Companion à l'appui d'un bouton de notification.
+EVENEMENT_ACTION_NOTIF: Final = "mobile_app_notification_action"
+# Liens du panneau ouverts par la notification « à vérifier ».
+CHEMIN_A_VERIFIER: Final = f"/{URL_PANNEAU}/a-verifier"

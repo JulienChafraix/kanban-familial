@@ -327,3 +327,14 @@ def test_notes_1_3_0_du_journal() -> None:
     assert "English" in texte
     assert "**1.10**" in texte
     assert "1.2.0" in texte
+
+
+def test_notes_1_4_0_du_journal() -> None:
+    """P3-g, CA27 : la section 1.4.0, datée, dit la vérification, le stockage 1.11
+    et le retour arrière."""
+    texte = paquet.notes("1.4.0", exiger_date=True)
+    assert "Coups de main à vérifier" in texte
+    assert "verifier_coup_de_main" in texte
+    assert "kanban_familial_ticket_review" in texte
+    assert "**1.11**" in texte
+    assert "1.3.0" in texte
