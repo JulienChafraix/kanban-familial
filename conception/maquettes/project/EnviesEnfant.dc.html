@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Choisir une envie, sur la tablette</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:#1f62c4}a:hover{color:#174a94}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; padding: 18px 28px 22px; background: #fff9e6; color: #1b2433; font-family: Nunito, 'Segoe UI', system-ui, sans-serif; display: flex; flex-direction: column; gap: 14px; overflow: hidden; position: relative">
+  <div style="display: flex; align-items: center; gap: 16px; min-height: 64px">
+    <sc-if value="{{backToStars}}" hint-placeholder-val="{{true}}">
+      <a href="EtoilesA.dc.html" style="display: inline-flex; align-items: center; gap: 8px; min-height: 56px; padding: 0 20px 0 14px; border-radius: 99px; background: #ffffff; border: 2px solid #f1dc8c; color: #33475e; font-size: 17px; font-weight: 800; text-decoration: none">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>
+        Retour
+      </a>
+    </sc-if>
+    <sc-if value="{{backToList}}" hint-placeholder-val="{{false}}">
+      <button type="button" onClick="{{toList}}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 56px; padding: 0 20px 0 14px; border-radius: 99px; background: #ffffff; border: 2px solid #f1dc8c; color: #33475e; font: inherit; font-size: 17px; font-weight: 800; cursor: pointer">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>
+        Retour
+      </button>
+    </sc-if>
+    <h1 style="margin: 0; font-family: Fredoka, Nunito, sans-serif; font-weight: 700; font-size: 34px">{{heading}}</h1>
+    <sc-if value="{{writing}}" hint-placeholder-val="{{false}}">
+      <span role="img" aria-label="{{writePriceLabel}}" style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 14px 4px 16px; border-radius: 99px; background: #fff3c4; border: 2px solid #f1d36b; color: #5c4400; font-family: Fredoka, Nunito, sans-serif; font-size: 26px; font-weight: 700">
+        {{writePrice}}
+        <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" stroke="#b07a00" stroke-width="1.6" stroke-linejoin="round" fill="#f7c234"></path></svg>
+      </span>
+    </sc-if>
+    <span style="flex: 1"></span>
+    <span style="display: inline-flex; align-items: center; gap: 12px">
+      <span style="width: 64px; height: 64px; flex: none; box-sizing: border-box; border-radius: 50%; background: #fce7f3; border: 3px solid #be185d; overflow: hidden"><img src="/_blob/d673c22d9bb9c20bc080ff6203016ca8" alt="" style="width: 100%; height: 100%; display: block"></span>
+      <span style="font-family: Fredoka, Nunito, sans-serif; font-size: 28px; font-weight: 700">Inès</span>
+      <span role="img" aria-label="{{potLabel}}" style="display: inline-flex; align-items: center; gap: 6px; min-height: 52px; padding: 0 16px 0 12px; border-radius: 99px; background: #fff3c4; border: 2px solid #f1d36b; color: #5c4400; font-family: Fredoka, Nunito, sans-serif; font-size: 28px; font-weight: 700">
+        <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" stroke="#b07a00" stroke-width="1.6" stroke-linejoin="round" fill="#f7c234"></path></svg>
+        {{left}}
+      </span>
+    </span>
+  </div>
+
+  <sc-if value="{{listing}}" hint-placeholder-val="{{true}}">
+    <div style="flex: 1; min-height: 0; display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 22px">
+      <section aria-labelledby="h-pot" style="display: flex; flex-direction: column; gap: 14px; padding: 20px; border-radius: 30px; background: #ffffff; border: 3px solid #f1dc8c">
+        <span style="font-size: 15px; font-weight: 800; color: #5b6b7d">Ma tirelire</span>
+        <h2 id="h-pot" style="margin: 0; display: flex; align-items: center; gap: 10px; font-family: Fredoka, Nunito, sans-serif; font-weight: 700; font-size: 60px; line-height: 1; color: #5c4400">
+          {{left}}
+          <svg width="52" height="52" viewBox="0 0 24 24" role="img" aria-label="étoiles"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" stroke="#b07a00" stroke-width="1.4" stroke-linejoin="round" fill="#f7c234"></path></svg>
+        </h2>
+        <div role="img" aria-label="{{potLabel}}" style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; padding: 10px; border-radius: 18px; background: #fff7d6">
+          <sc-for list="{{pot}}" as="p" hint-placeholder-count="12">
+            <svg width="100%" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" stroke="{{p.stroke}}" stroke-width="1.4" stroke-linejoin="round" fill="{{p.fill}}"></path></svg>
+          </sc-for>
+        </div>
+        <sc-if value="{{hasReserved}}" hint-placeholder-val="{{false}}">
+          <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; color: #5b34a3">
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"></path></svg>
+            {{reservedText}}
+          </span>
+        </sc-if>
+        <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; color: #1a6b3c">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>
+          Cette semaine : +3
+        </span>
+        <span style="margin-top: auto; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 18px; background: #e9f7ee; font-size: 16px; font-weight: 800; color: #1a6b3c">
+          <span style="width: 40px; height: 40px; flex: none; border-radius: 14px; background: #ffffff; border: 2px solid #f1d36b; box-sizing: border-box; display: grid; place-items: center"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" stroke="#b07a00" stroke-width="1.6" stroke-linejoin="round" fill="#f7c234"></path></svg></span>
+          Un coup de main fini = 1 étoile
+        </span>
+      </section>
+
+      <section aria-label="Les envies proposées par papa et maman" style="min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 14px">
+        <div style="flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 16px">
+          <sc-for list="{{envies}}" as="e" hint-placeholder-count="6">
+            <button type="button" onClick="{{e.open}}" aria-disabled="{{e.disabled}}" aria-label="{{e.label}}" style="min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; border-radius: 26px; border: 3px solid {{e.border}}; background: {{e.bg}}; box-shadow: 0 5px 0 {{e.shadow}}; font: inherit; color: #1b2433; text-align: left; cursor: {{e.cursor}}">
+              <span style="display: flex; align-items: flex-start; gap: 12px; width: 100%">
+                <span aria-hidden="true" style="width: 84px; height: 84px; flex: none; border-radius: 24px; background: {{e.tint}}; display: grid; place-items: center; font-size: 50px; line-height: 1; opacity: {{e.dim}}; filter: {{e.filter}}">{{e.pt}}</span>
+                <span style="margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 8px">
+                  <span aria-hidden="true" style="display: inline-flex; align-items: center; gap: 4px; font-family: Fredoka, Nunito, sans-serif; font-size: 34px; font-weight: 700; line-height: 1; color: {{e.priceFg}}">
+                    {{e.cost}}
+                    <svg width="30" height="30" viewBox="0 0 24 24"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" stroke="{{e.priceStroke}}" stroke-width="1.6" stroke-linejoin="round" fill="{{e.priceFill}}"></path></svg>
+                  </span>
+                  <sc-if value="{{e.tooFar}}" hint-placeholder-val="{{false}}">
+                    <span aria-hidden="true" style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px 3px 12px; border-radius: 99px; background: #eef1f5; color: #4b5866; font-size: 16px; font-weight: 800">
+                      encore {{e.missing}}
+                      <svg width="18" height="18" viewBox="0 0 24 24"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" stroke="#7d8896" stroke-width="1.8" stroke-dasharray="2.4 1.8" stroke-linejoin="round" fill="#ffffff"></path></svg>
+                    </span>
+                  </sc-if>
+                  <sc-if value="{{e.asked}}" hint-placeholder-val="{{false}}">
+                    <span aria-hidden="true" style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px; border-radius: 99px; background: #ede4fb; color: #5b34a3; font-size: 15px; font-weight: 800">
+                      <svg width="16" height="16" viewBox="0 0 24 24"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"></path></svg>
+                      Demandée
+                    </span>
+                  </sc-if>
+                </span>
+              </span>
+              <span style="font-size: 20px; font-weight: 800; line-height: 1.2; color: {{e.titleFg}}">{{e.title}}</span>
+              <span aria-hidden="true" style="margin-top: auto; display: flex; flex-wrap: wrap; gap: 2px 3px">
+                <sc-for list="{{e.stars}}" as="st" hint-placeholder-count="5">
+                  <svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" stroke="{{st.stroke}}" stroke-width="1.8" stroke-dasharray="{{st.dash}}" stroke-linejoin="round" fill="{{st.fill}}"></path></svg>
+                </sc-for>
+              </span>
+            </button>
+          </sc-for>
+        </div>
+        <button type="button" onClick="{{toWrite}}" style="flex: none; display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 64px; border-radius: 22px; border: 3px dashed #d9b84a; background: #ffffff; color: #5c4400; font: inherit; font-size: 20px; font-weight: 800; cursor: pointer">
+          <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>
+          J’ai une autre envie
+          <span style="display: inline-flex; align-items: center; gap: 4px; padding: 2px 12px; border-radius: 99px; background: #fff3c4; font-family: Fredoka, Nunito, sans-serif; font-size: 20px; font-weight: 700">
+            {{writePrice}}
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" stroke="#b07a00" stroke-width="1.6" stroke-linejoin="round" fill="#f7c234"></path></svg>
+          </span>
+        </button>
+      </section>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{writing}}" hint-placeholder-val="{{false}}">
+    <section aria-labelledby="h-quoi" style="flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px">
+      <h2 id="h-quoi" style="margin: 0; font-family: Fredoka, Nunito, sans-serif; font-weight: 700; font-size: 36px">C’est une envie pour…</h2>
+      <div style="flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 18px">
+        <sc-for list="{{kinds}}" as="c" hint-placeholder-count="8">
+          <button type="button" onClick="{{c.pick}}" style="min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; border-radius: 30px; border: 3px solid #ffffff; background: #ffffff; font: inherit; color: #1b2433; cursor: pointer; box-shadow: 0 5px 0 #f1dc8c">
+            <span style="width: 120px; height: 120px; border-radius: 34px; background: {{c.tint}}; color: {{c.fg}}; display: grid; place-items: center">
+              <svg width="76" height="76" viewBox="0 0 24 24" aria-hidden="true"><path d="{{c.icon}}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>
+            </span>
+            <span style="font-family: Fredoka, Nunito, sans-serif; font-size: 26px; font-weight: 600">{{c.label}}</span>
+          </button>
+        </sc-for>
+      </div>
+    </section>
+  </sc-if>
+
+  <aside aria-label="Hors maquette : simuler la liste" style="flex: none; display: flex; align-items: center; gap: 10px 14px; padding: 8px 14px; border: 2px dashed #9aa6b2; border-radius: 16px; background: rgba(255, 255, 255, 0.7); font-family: 'Segoe UI', system-ui, sans-serif">
+    <span style="flex: none; padding: 2px 8px; border-radius: 6px; background: #e3e8ee; color: #3d4955; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase">Hors maquette</span>
+    <span style="flex: 1; min-width: 0; font-size: 14px; color: #3d4955">{{simHint}}</span>
+    <span style="flex: none; font-size: 14px; font-weight: 600; color: #3d4955">Simuler :</span>
+    <button type="button" aria-pressed="{{emptyPressed}}" onClick="{{toggleEmpty}}" style="flex: none; min-height: 36px; padding: 0 14px; border-radius: 9px; border: 1px solid {{emptyBd}}; background: {{emptyBg}}; color: {{emptyFg}}; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Liste vide</button>
+    <button type="button" onClick="{{reset}}" style="flex: none; min-height: 36px; padding: 0 10px; border: 0; background: transparent; color: #1f62c4; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Recommencer</button>
+  </aside>
+
+  <sc-if value="{{confOpen}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; inset: 0; background: rgba(27, 36, 51, 0.45); display: grid; place-items: center">
+      <section role="dialog" aria-modal="true" aria-labelledby="h-conf" style="width: 660px; box-sizing: border-box; padding: 30px 34px 32px; border-radius: 40px; background: #ffffff; box-shadow: 0 10px 0 #f1dc8c, 0 30px 60px rgba(27, 36, 51, 0.3); display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center">
+        <sc-if value="{{conf.asking}}" hint-placeholder-val="{{true}}">
+          <span aria-hidden="true" style="width: 150px; height: 150px; border-radius: 42px; background: {{conf.tint}}; color: {{conf.fg}}; display: grid; place-items: center; font-size: 92px; line-height: 1">
+            <sc-if value="{{conf.isEmoji}}" hint-placeholder-val="{{true}}">{{conf.pt}}</sc-if>
+            <sc-if value="{{conf.isIcon}}" hint-placeholder-val="{{false}}"><svg width="96" height="96" viewBox="0 0 24 24"><path d="{{conf.icon}}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg></sc-if>
+          </span>
+          <h2 id="h-conf" style="margin: 0; font-family: Fredoka, Nunito, sans-serif; font-weight: 700; font-size: 36px; line-height: 1.15">{{conf.title}}</h2>
+          <span role="img" aria-label="{{conf.costLabel}}" style="display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; max-width: 560px">
+            <sc-for list="{{conf.stars}}" as="st" hint-placeholder-count="5">
+              <svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" stroke="{{st.stroke}}" stroke-width="1.6" stroke-dasharray="{{st.dash}}" stroke-linejoin="round" fill="{{st.fill}}"></path></svg>
+            </sc-for>
+          </span>
+          <sc-if value="{{conf.enough}}" hint-placeholder-val="{{true}}">
+            <div style="display: flex; gap: 16px; width: 100%; margin-top: 6px">
+              <button type="button" onClick="{{closeConf}}" style="flex: 1; min-height: 84px; border-radius: 28px; border: 3px solid #f1dc8c; background: #ffffff; color: #33475e; font: inherit; font-size: 22px; font-weight: 800; cursor: pointer">Retour</button>
+              <button type="button" onClick="{{askConf}}" style="flex: 2; display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 84px; border-radius: 28px; border: 0; background: #1f7a45; color: #ffffff; font: inherit; font-family: Fredoka, Nunito, sans-serif; font-size: 32px; font-weight: 700; box-shadow: 0 6px 0 #145230; cursor: pointer">
+                <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-3-6z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"></path></svg>
+                Je la demande !
+              </button>
+            </div>
+          </sc-if>
+          <sc-if value="{{conf.short}}" hint-placeholder-val="{{false}}">
+            <span aria-hidden="true" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 18px; border-radius: 99px; background: #eef1f5; color: #4b5866; font-size: 22px; font-weight: 800">
+              encore {{conf.missing}}
+              <svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" stroke="#7d8896" stroke-width="1.8" stroke-dasharray="2.4 1.8" stroke-linejoin="round" fill="#ffffff"></path></svg>
+            </span>
+            <button type="button" onClick="{{closeConf}}" style="min-width: 260px; min-height: 76px; border-radius: 28px; border: 3px solid #f1dc8c; background: #ffffff; color: #33475e; font: inherit; font-size: 22px; font-weight: 800; cursor: pointer">Retour</button>
+          </sc-if>
+        </sc-if>
+
+        <sc-if value="{{conf.done}}" hint-placeholder-val="{{false}}">
+          <span aria-hidden="true" style="width: 130px; height: 130px; border-radius: 50%; background: #6d3fc0; color: #ffffff; display: grid; place-items: center; box-shadow: 0 8px 0 #4a2a86">
+            <svg width="70" height="70" viewBox="0 0 24 24"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"></path></svg>
+          </span>
+          <h2 id="h-conf" style="margin: 0; font-family: Fredoka, Nunito, sans-serif; font-weight: 700; font-size: 46px">Demandé !</h2>
+          <span style="font-size: 24px; font-weight: 800; color: #4b3a78">Papa ou maman va dire oui.</span>
+          <span style="display: flex; align-items: center; gap: 14px; padding: 12px 18px; border-radius: 24px; background: #f7f2fe; border: 2px solid #d9cdf3">
+            <span aria-hidden="true" style="width: 56px; height: 56px; flex: none; border-radius: 18px; background: {{conf.tint}}; color: {{conf.fg}}; display: grid; place-items: center; font-size: 34px; line-height: 1">
+              <sc-if value="{{conf.isEmoji}}" hint-placeholder-val="{{true}}">{{conf.pt}}</sc-if>
+              <sc-if value="{{conf.isIcon}}" hint-placeholder-val="{{false}}"><svg width="36" height="36" viewBox="0 0 24 24"><path d="{{conf.icon}}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg></sc-if>
+            </span>
+            <span style="font-size: 20px; font-weight: 800; text-align: left">{{conf.title}}</span>
+            <span role="img" aria-label="{{conf.asideLabel}}" style="display: flex; flex-wrap: wrap; gap: 2px; max-width: 220px">
+              <sc-for list="{{conf.asideStars}}" as="st" hint-placeholder-count="5">
+                <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" stroke="#b07a00" stroke-width="1.6" stroke-linejoin="round" fill="#f3e2a8"></path></svg>
+              </sc-for>
+            </span>
+          </span>
+          <button type="button" onClick="{{closeConf}}" style="margin-top: 4px; min-height: 72px; padding: 0 34px; border-radius: 99px; border: 0; background: #6d3fc0; color: #ffffff; font: inherit; font-size: 22px; font-weight: 800; box-shadow: 0 5px 0 #4a2a86; cursor: pointer">Retour à mes envies</button>
+        </sc-if>
+      </section>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { asked: {}, conf: '', done: false, empty: false, view: 'list' };
+  }
+  renderVals() {
+    const s = this.state;
+    const EARNED = 4;   // étoiles d’Inès
+    const WRITE = 5;    // prix d’une envie écrite par un enfant
+    const STAR = { gold: ['#f7c234', '#b07a00', ''], aside: ['#f3e2a8', '#b07a00', ''], miss: ['#ffffff', '#7d8896', '2.4 1.8'] };
+    const star = (k) => ({ fill: STAR[k][0], stroke: STAR[k][1], dash: STAR[k][2] });
+    // la liste tenue par les parents, dans leur ordre (Paramètres › Options › Étoiles)
+    const LIST = [
+      { id: 'histoire', pt: '📖', title: 'Une histoire en plus ce soir', cost: 3, tint: '#e9e7fd', who: ['L', 'I'] },
+      { id: 'dessert', pt: '🍨', title: 'Choisir le dessert', cost: 5, tint: '#fdebd3', who: ['L', 'I'] },
+      { id: 'film', pt: '🎬', title: 'Choisir le film du vendredi', cost: 5, tint: '#fde2ea', who: ['L', 'I'] },
+      { id: 'parc', pt: '🌳', title: 'Sortie au parc avec papa ou maman', cost: 8, tint: '#e3f4d4', who: ['L', 'I'] },
+      { id: 'gouter', pt: '🧁', title: 'Choisir le goûter', cost: 2, tint: '#fff1c2', who: ['L', 'I'] },
+      { id: 'pyjama', pt: '🌙', title: 'Une soirée pyjama chez une copine', cost: 10, tint: '#f3e8ff', who: ['L'] },
+      { id: 'piscine', pt: '🏊', title: 'Une après-midi à la piscine', cost: 12, tint: '#d9f3f8', who: ['L', 'I'] }
+    ];
+    // « J’ai une autre envie » : les pictos de « J’ai une idée », en mode envie
+    const KINDS = [
+      { id: 'jouer', label: 'Jouer', tint: '#e9e7fd', fg: '#4338ca', icon: 'M6 11h4M8 9v4M15 12h.01M18 10h.01M7 6h10a5 5 0 0 1 4.9 6l-.8 4a3 3 0 0 1-5.3 1.2L14 15h-4l-1.8 2.2A3 3 0 0 1 2.9 16l-.8-4A5 5 0 0 1 7 6z' },
+      { id: 'sortir', label: 'Sortir', tint: '#e3f4d4', fg: '#3f6d0c', icon: 'M12 3l5 7h-3l4 6H6l4-6H7zM12 16v5' },
+      { id: 'manger', label: 'Manger', tint: '#fdebd3', fg: '#9a4a06', icon: 'M7 10a5 5 0 0 1 10 0zM7 10l5 11 5-11M9.5 6.5c0-2 1-3.5 2.5-3.5' },
+      { id: 'film', label: 'Un film', tint: '#fde2ea', fg: '#9b2747', icon: 'M3 6h18v12H3zM3 10h18M7 6l2 4M12 6l2 4M17 6l2 4' },
+      { id: 'dessiner', label: 'Dessiner', tint: '#fff1c2', fg: '#7a5600', icon: 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4' },
+      { id: 'animal', label: 'Un animal', tint: '#d9f3f8', fg: '#0e6f84', icon: 'M8 9a2 2 0 1 0 0-4a2 2 0 1 0 0 4M16 9a2 2 0 1 0 0-4a2 2 0 1 0 0 4M4.5 14a2 2 0 1 0 0-4a2 2 0 1 0 0 4M19.5 14a2 2 0 1 0 0-4a2 2 0 1 0 0 4M12 12c-3 0-6 4-6 6.5c0 2 2 2.5 3 2.5s2-.5 3-.5s2 .5 3 .5s3-.5 3-2.5c0-2.5-3-6.5-6-6.5z' },
+      { id: 'maison', label: 'La maison', tint: '#f1e7dc', fg: '#7a4a1f', icon: 'M3 11l9-7 9 7M5 9.5V20h14V9.5M10 20v-6h4v6' },
+      { id: 'autre', label: 'Autre chose', tint: '#eef1f5', fg: '#3d4955', icon: 'M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z' }
+    ];
+    // les envies qui visent Inès, de la moins chère à la plus chère (à prix égal, l’ordre des parents)
+    const mine = s.empty ? [] : LIST.map((e, i) => Object.assign({ rank: i }, e)).filter((e) => e.who.indexOf('I') >= 0)
+      .sort((a, b) => a.cost - b.cost || a.rank - b.rank);
+    const asked = s.asked;
+    const reserved = Object.keys(asked).reduce((n, id) => n + asked[id], 0);
+    const left = EARNED - reserved;
+    const writing = s.empty || s.view === 'ecrire';
+    const plural = (n, w) => n + ' ' + w + (n > 1 ? 's' : '');
+
+    // la confirmation : une envie de la liste, ou une envie écrite (un picto)
+    let conf = null;
+    if (s.conf) {
+      const isKind = s.conf.indexOf('k:') === 0;
+      const src = isKind ? KINDS.filter((k) => 'k:' + k.id === s.conf)[0] : LIST.filter((e) => e.id === s.conf)[0];
+      const cost = isKind ? WRITE : src.cost;
+      const avail = s.done ? left + cost : left;
+      const enough = avail >= cost;
+      conf = {
+        isEmoji: !isKind, isIcon: isKind, pt: src.pt || '', icon: src.icon || '', tint: src.tint, fg: src.fg || '#1b2433',
+        title: isKind ? src.label : src.title,
+        stars: Array.from({ length: cost }, (_, i) => star(i < avail ? 'gold' : 'miss')),
+        costLabel: 'Coûte ' + plural(cost, 'étoile') + (enough ? '' : ', il en manque ' + (cost - avail)),
+        asking: !s.done, done: s.done, enough: enough, short: !enough, missing: String(cost - avail),
+        asideStars: Array.from({ length: cost }, () => ({})),
+        asideLabel: plural(cost, 'étoile') + ' mise' + (cost > 1 ? 's' : '') + ' de côté',
+        cost: cost
+      };
+    }
+    const slots = Math.max(12, Math.ceil(EARNED / 6) * 6);
+    return {
+      heading: writing ? 'J’ai une autre envie' : 'Choisis une envie',
+      backToStars: !(writing && !s.empty), backToList: writing && !s.empty,
+      toList: () => this.setState({ view: 'list' }),
+      listing: !writing, writing: writing,
+      writePrice: String(WRITE), writePriceLabel: 'Une envie écrite coûte ' + plural(WRITE, 'étoile'),
+      left: String(left),
+      potLabel: plural(left, 'étoile') + ' à dépenser' + (reserved ? ', ' + reserved + ' mise' + (reserved > 1 ? 's' : '') + ' de côté' : ''),
+      pot: Array.from({ length: slots }, (_, i) => ({
+        fill: i < left ? '#f7c234' : (i < EARNED ? '#f3e2a8' : '#ffffff'),
+        stroke: i < EARNED ? '#b07a00' : '#e7d39a'
+      })),
+      hasReserved: reserved > 0,
+      reservedText: reserved + ' mise' + (reserved > 1 ? 's' : '') + ' de côté',
+      envies: mine.map((e) => {
+        const isAsked = !!asked[e.id];
+        const enough = !isAsked && left >= e.cost;
+        const tooFar = !isAsked && !enough;
+        return {
+          pt: e.pt, title: e.title, tint: e.tint, cost: String(e.cost), missing: String(e.cost - left),
+          asked: isAsked, tooFar: tooFar,
+          label: e.title + ', ' + plural(e.cost, 'étoile') + (isAsked ? ', demandée' : (tooFar ? ', il en manque ' + (e.cost - left) : '')),
+          disabled: enough ? 'false' : 'true', cursor: enough ? 'pointer' : 'default',
+          bg: enough ? '#ffffff' : (isAsked ? '#ffffff' : '#f6f7f9'),
+          border: isAsked ? '#a98ae0' : (enough ? '#f1d36b' : '#e3e8ee'),
+          shadow: isAsked ? '#d9cdf3' : (enough ? '#f1dc8c' : '#e3e8ee'),
+          dim: tooFar ? '0.6' : '1', filter: tooFar ? 'grayscale(0.7)' : 'none',
+          titleFg: tooFar ? '#4b5866' : '#1b2433',
+          priceFg: tooFar ? '#6b7785' : '#5c4400', priceFill: tooFar ? '#e4e8ed' : '#f7c234', priceStroke: tooFar ? '#8a96a3' : '#b07a00',
+          stars: Array.from({ length: e.cost }, (_, i) => star(isAsked ? 'aside' : (i < left ? 'gold' : 'miss'))),
+          open: () => { if (enough) this.setState({ conf: e.id, done: false }); }
+        };
+      }),
+      toWrite: () => this.setState({ view: 'ecrire' }),
+      kinds: KINDS.map((k) => Object.assign({}, k, { pick: () => this.setState({ conf: 'k:' + k.id, done: false }) })),
+      confOpen: !!conf, conf: conf || {},
+      closeConf: () => this.setState({ conf: '', done: false, view: this.state.done && this.state.conf.indexOf('k:') === 0 && !this.state.empty ? 'list' : this.state.view }),
+      askConf: () => {
+        if (!conf || !conf.enough) return;
+        const a = Object.assign({}, this.state.asked);
+        a[s.conf] = conf.cost;
+        this.setState({ asked: a, done: true });
+      },
+      simHint: s.empty
+        ? 'Liste vide pour Inès : elle arrive tout de suite sur l’écriture de son envie, comme aujourd’hui.'
+        : (writing
+          ? 'L’écriture d’aujourd’hui (picto, puis la voix), au prix d’une envie écrite : 5 étoiles. Inès en a 4, il en manque une.'
+          : 'Inès a 4 étoiles. Elle ne voit que les envies pour elle : « Une soirée pyjama chez une copine » est pour Léa seulement.'),
+      emptyPressed: s.empty ? 'true' : 'false', emptyBg: s.empty ? '#1f62c4' : '#ffffff', emptyFg: s.empty ? '#ffffff' : '#3d4955', emptyBd: s.empty ? '#1f62c4' : '#c3cbd5',
+      toggleEmpty: () => this.setState({ empty: !this.state.empty, view: 'list', conf: '', done: false }),
+      reset: () => this.setState({ asked: {}, conf: '', done: false, empty: false, view: 'list' })
+    };
+  }
+}
+</script>
+</body>
+</html>

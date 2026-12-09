@@ -194,6 +194,30 @@
       "h": 844,
       "title": "Coups de main à vérifier (téléphone d'un parent)",
       "is_interactive": true
+    },
+    "EnviesEnfant.dc.html": {
+      "x": 0,
+      "y": 7760,
+      "w": 1280,
+      "h": 800,
+      "title": "Tablette : choisir une envie",
+      "is_interactive": true
+    },
+    "ParametresEnvies.dc.html": {
+      "x": 1360,
+      "y": 7760,
+      "w": 760,
+      "h": 1300,
+      "title": "Paramètres : envies proposées",
+      "is_interactive": true
+    },
+    "EnviesMobile.dc.html": {
+      "x": 2200,
+      "y": 7760,
+      "w": 390,
+      "h": 844,
+      "title": "Envies : téléphone d'un parent",
+      "is_interactive": true
     }
   },
   "order": [
@@ -218,7 +242,10 @@
     "MobileEN.dc.html",
     "ValidationEnfants.dc.html",
     "ParametresValidation.dc.html",
-    "ValidationMobile.dc.html"
+    "ValidationMobile.dc.html",
+    "EnviesEnfant.dc.html",
+    "ParametresEnvies.dc.html",
+    "EnviesMobile.dc.html"
   ],
   "notes": {
     "t1": {
@@ -303,6 +330,20 @@
       "y": 6060,
       "w": 380,
       "text": "Coups de main à vérifier, décidé le 09/12/2026 (lot P3-g) : réglage par enfant, dans Paramètres › Options › Étoiles, désactivé par défaut. Quand un enfant coché finit un coup de main, la carte va dans Fait avec une étoile en attente (grise, en pointillés, avec un sablier). Le parent reçoit une notification avec « Valider » et « Pas encore », et retrouve la tâche dans la liste « À vérifier ». Valider : l'étoile devient dorée et la tirelire monte. « Pas encore » : retour dans À faire, sans étoile, avec un mot facultatif ; la refinir relance une vérification. Si c'est un parent qui passe la tâche dans Fait, son geste vaut validation. Décocher un enfant laisse ses tâches déjà en attente à vérifier.",
+      "fill": "green"
+    },
+    "t6": {
+      "x": 0,
+      "y": 7500,
+      "text": "Envies proposées par les parents (lot P3-h)",
+      "kind": "title1",
+      "maxW": 2590
+    },
+    "n9": {
+      "x": 2670,
+      "y": 7760,
+      "w": 380,
+      "text": "Envies proposées par les parents, proposé le 09/12/2026 (lot P3-h) : dans Paramètres › Options › Étoiles, les parents tiennent une liste d'envies. Chacune a un titre, un picto, un prix de 1 à 50 étoiles, une cible (tous les enfants ou certains) et une case « Une seule fois » (elle sort de la liste une fois accordée). Cette liste remplace les quatre suggestions fixes, qu'on y retrouve à la mise à jour, au prix d'avant. L'enfant voit d'abord les envies qui le visent, de la moins chère à la plus chère : celles à sa portée sont vives, les autres montrent en pointillés les étoiles qui manquent. « J'ai une autre envie » ouvre l'écriture d'aujourd'hui, au « Prix d'une envie écrite par un enfant » (5 par défaut). Liste vide : l'enfant va directement à l'écriture. Le circuit ne change pas : étoiles mises de côté, un parent dit oui (prises) ou non (rendues). Une envie demandée garde son titre et son prix.",
       "fill": "green"
     }
   },

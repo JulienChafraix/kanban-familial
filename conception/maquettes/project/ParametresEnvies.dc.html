@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Paramètres : envies proposées</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,700&display=swap">
+<style>
+body{margin:0}
+a{color:#1f62c4}a:hover{color:#174a94}
+</style>
+</helmet>
+<div style="width: 760px; min-height: 1300px; box-sizing: border-box; padding: 28px 32px; background: #f3f5f8; color: #17212c; font-family: Figtree, 'Segoe UI', system-ui, sans-serif; display: flex; flex-direction: column; gap: 16px">
+  <div style="display: flex; flex-direction: column; gap: 4px">
+    <span style="font-size: 13px; font-weight: 600; color: #566373"><a href="Parametres.dc.html">Paramètres</a> › Options › Étoiles</span>
+    <h1 style="margin: 0; font-family: 'Bricolage Grotesque', Figtree, sans-serif; font-size: 28px; letter-spacing: -0.02em">Étoiles et envies proposées</h1>
+    <span style="font-size: 14px; color: #566373; line-height: 1.5">Le bloc Étoiles des Options, avec les envies que les parents proposent aux enfants, chacune à son prix. <a href="EnviesEnfant.dc.html" style="font-weight: 700">Voir la tablette</a> · <a href="EnviesMobile.dc.html" style="font-weight: 700">Voir le téléphone</a></span>
+  </div>
+
+  <section aria-labelledby="h-etoiles" style="background: #ffffff; border: 1px solid #dde3ea; border-radius: 14px; padding: 14px 18px 16px; display: flex; flex-direction: column; gap: 4px">
+    <div style="display: flex; align-items: center; gap: 14px; padding-bottom: 8px">
+      <span style="display: flex; flex-direction: column; flex: 1; min-width: 0"><h2 id="h-etoiles" style="margin: 0; font-size: 18px; font-weight: 700">Étoiles en mode enfants</h2><span style="font-size: 13px; color: #566373">Une par coup de main fini. Elles se dépensent pour une envie, qu’un parent valide.</span></span>
+      <button type="button" role="switch" aria-checked="true" aria-label="Étoiles en mode enfants" style="width: 46px; height: 28px; border-radius: 99px; border: 0; padding: 3px; background: #21804a; display: flex; justify-content: flex-end; cursor: pointer"><span style="width: 22px; height: 22px; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25)"></span></button>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px; padding: 12px 14px; border-radius: 12px; background: #fff8e1; border: 1px solid #f1dc8c">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px">
+        <span id="lbl-prix" style="font-size: 14px; font-weight: 700; color: #4f3d0a">Prix d’une envie écrite par un enfant</span>
+        <span role="group" aria-labelledby="lbl-prix" style="display: inline-flex; align-items: center; border: 1px solid #e6cf7d; border-radius: 9px; background: #ffffff">
+          <button type="button" aria-label="Moins cher" onClick="{{writeDown}}" style="width: 40px; height: 40px; border: 0; background: transparent; font: inherit; font-size: 18px; font-weight: 700; color: #4f3d0a; cursor: pointer">−</button>
+          <span style="min-width: 76px; text-align: center; font-size: 15px; font-weight: 700">{{writeText}}</span>
+          <button type="button" aria-label="Plus cher" onClick="{{writeUp}}" style="width: 40px; height: 40px; border: 0; background: transparent; font: inherit; font-size: 18px; font-weight: 700; color: #4f3d0a; cursor: pointer">+</button>
+        </span>
+        <span style="flex-basis: 100%; font-size: 13px; color: #6b5a2a">Quand un enfant écrit sa propre envie (« J’ai une autre envie »). C’est l’ancien « Prix d’une envie ».</span>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid #f1dc8c">
+        <span style="display: flex; align-items: center; gap: 8px">
+          <span id="lbl-envies" style="font-size: 14px; font-weight: 700; color: #4f3d0a">Envies proposées par les parents</span>
+          <span style="padding: 1px 7px; border-radius: 6px; background: #e1ebfa; color: #1c4d9b; font-size: 11px; font-weight: 700">nouveau</span>
+          <span style="margin-left: auto; font-size: 13px; font-weight: 600; color: #6b5a2a">{{countText}}</span>
+        </span>
+        <span style="font-size: 13px; line-height: 1.45; color: #4f3d0a">Les enfants les voient d’abord, de la moins chère à la plus chère, avant d’écrire la leur. Liste vide : ils écrivent directement leur envie. À la mise à jour, la liste reprend les quatre envies d’avant, au même prix.</span>
+        <ul aria-labelledby="lbl-envies" style="list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 5px">
+          <sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
+            <li style="display: flex; align-items: center; gap: 8px; min-height: 54px; padding: 4px 6px 4px 4px; box-sizing: border-box; border-radius: 12px; border: 1px solid {{r.bd}}; background: {{r.bg}}">
+              <span aria-hidden="true" title="Glisser pour réordonner" style="flex: none; width: 22px; height: 40px; display: grid; place-items: center; color: #8a96a3; cursor: grab"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M5 3h.01M5 8h.01M5 13h.01M11 3h.01M11 8h.01M11 13h.01" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path></svg></span>
+              <button type="button" onClick="{{r.edit}}" aria-label="{{r.editLabel}}" style="flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 2px 4px; border: 0; border-radius: 10px; background: transparent; font: inherit; color: #17212c; text-align: left; cursor: pointer">
+                <span aria-hidden="true" style="width: 36px; height: 36px; flex: none; border-radius: 10px; background: {{r.tint}}; display: grid; place-items: center; font-size: 20px">{{r.pt}}</span>
+                <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+                  <span style="font-size: 15px; font-weight: 700; line-height: 1.25">{{r.title}}</span>
+                  <span style="display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 12px; font-weight: 600; color: #566373">
+                    <span style="display: inline-flex; padding-right: 4px">
+                      <sc-for list="{{r.avs}}" as="a" hint-placeholder-count="2">
+                        <span style="width: 20px; height: 20px; margin-right: -4px; box-sizing: border-box; border-radius: 50%; background: {{a.tint}}; border: 1.5px solid {{a.color}}; overflow: hidden"><img src="{{a.av}}" alt="" style="width: 100%; height: 100%; display: block"></span>
+                      </sc-for>
+                    </span>
+                    {{r.forText}}
+                    <sc-if value="{{r.once}}" hint-placeholder-val="{{false}}">
+                      <span style="padding: 1px 7px; border-radius: 99px; background: #ede4fb; color: #5b34a3; font-size: 11px; font-weight: 700">une seule fois</span>
+                    </sc-if>
+                  </span>
+                </span>
+              </button>
+              <span role="group" aria-label="{{r.priceLabel}}" style="flex: none; display: inline-flex; align-items: center; border: 1px solid #e6cf7d; border-radius: 9px; background: #fffdf5">
+                <button type="button" aria-label="Moins cher" onClick="{{r.down}}" style="width: 36px; height: 38px; border: 0; background: transparent; font: inherit; font-size: 18px; font-weight: 700; color: #4f3d0a; cursor: pointer">−</button>
+                <span style="min-width: 50px; display: inline-flex; align-items: center; justify-content: center; gap: 3px; font-size: 15px; font-weight: 700">{{r.cost}}<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" stroke="#b07a00" stroke-width="1.8" stroke-linejoin="round" fill="#f7c234"></path></svg></span>
+                <button type="button" aria-label="Plus cher" onClick="{{r.up}}" style="width: 36px; height: 38px; border: 0; background: transparent; font: inherit; font-size: 18px; font-weight: 700; color: #4f3d0a; cursor: pointer">+</button>
+              </span>
+              <button type="button" onClick="{{r.remove}}" aria-label="{{r.removeLabel}}" title="Retirer" style="flex: none; width: 38px; height: 38px; border-radius: 10px; border: 1px solid #f0c4cf; background: #ffffff; color: #a8203f; display: grid; place-items: center; cursor: pointer">
+                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>
+              </button>
+            </li>
+          </sc-for>
+        </ul>
+        <sc-if value="{{empty}}" hint-placeholder-val="{{false}}">
+          <span style="padding: 14px; border-radius: 12px; border: 1.5px dashed #e6cf7d; background: #ffffff; font-size: 14px; line-height: 1.45; color: #4f3d0a; text-align: center">Aucune envie proposée. Les enfants écrivent directement la leur, à {{writeText}}.</span>
+        </sc-if>
+        <span style="font-size: 13px; line-height: 1.45; color: #6b5a2a">{{summaryText}} Une envie demandée garde son titre et son prix, même si vous les changez ensuite.</span>
+        <sc-if value="{{hasStatus}}" hint-placeholder-val="{{false}}">
+          <span role="status" style="display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 12px; border-radius: 10px; background: #17212c; color: #ffffff; font-size: 14px">
+            <span style="flex: 1">{{statusText}}</span>
+            <sc-if value="{{canUndo}}" hint-placeholder-val="{{false}}">
+              <button type="button" onClick="{{undo}}" style="min-height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: #93c5fd; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer">Annuler</button>
+            </sc-if>
+          </span>
+        </sc-if>
+
+        <sc-if value="{{formClosed}}" hint-placeholder-val="{{false}}">
+          <div>
+            <button type="button" onClick="{{openForm}}" style="min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1.5px dashed #9aa6b4; background: #ffffff; font: inherit; font-size: 14px; font-weight: 700; color: #1f62c4; cursor: pointer">+ Ajouter une envie</button>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{formOpen}}" hint-placeholder-val="{{true}}">
+          <section aria-labelledby="h-form" style="display: flex; flex-direction: column; gap: 12px; padding: 12px 14px 14px; border-radius: 14px; border: 1px solid #c7d7f2; background: #f5f8fd">
+            <h3 id="h-form" style="margin: 0; font-size: 16px; font-weight: 700">{{formTitle}}</h3>
+
+            <sc-if value="{{showIdeas}}" hint-placeholder-val="{{true}}">
+              <div role="group" aria-label="Des idées en un toucher" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
+                <span style="font-size: 13px; font-weight: 600; color: #3d4955; margin-right: 2px">Idées :</span>
+                <sc-for list="{{ideas}}" as="i" hint-placeholder-count="3">
+                  <button type="button" onClick="{{i.pick}}" aria-pressed="{{i.on}}" style="display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px 0 8px; border-radius: 99px; border: 1px solid {{i.bd}}; background: {{i.bg}}; font: inherit; font-size: 13px; font-weight: 600; color: #17212c; cursor: pointer"><span aria-hidden="true" style="font-size: 16px">{{i.pt}}</span>{{i.title}}</button>
+                </sc-for>
+                <sc-if value="{{hasTaken}}" hint-placeholder-val="{{true}}">
+                  <span style="font-size: 12px; color: #566373">{{takenText}}</span>
+                </sc-if>
+              </div>
+            </sc-if>
+
+            <div style="display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: end">
+              <span style="display: flex; flex-direction: column; gap: 6px">
+                <span style="font-size: 13px; font-weight: 600; color: #3d4955">Picto</span>
+                <button type="button" onClick="{{nextPicto}}" aria-label="{{pictoLabel}}" title="Toucher pour changer" style="height: 44px; border-radius: 10px; border: 1px solid #c9d1db; background: {{pictoBg}}; font-size: 24px; line-height: 1; padding: 0; cursor: pointer">{{draft.pt}}</button>
+              </span>
+              <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #3d4955">Titre (ce que voit l’enfant)
+                <input id="envie-titre" type="text" value="{{draft.title}}" placeholder="Par ex. : Pizza maison le samedi" style="height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid #c9d1db; font: inherit; font-size: 15px; color: #17212c; background: #ffffff">
+              </label>
+              <span style="display: flex; flex-direction: column; gap: 6px">
+                <span id="lbl-dprix" style="font-size: 13px; font-weight: 600; color: #3d4955">Prix (1 à 50)</span>
+                <span role="group" aria-labelledby="lbl-dprix" style="display: inline-flex; align-items: center; border: 1px solid #e6cf7d; border-radius: 9px; background: #ffffff">
+                  <button type="button" aria-label="Moins cher" onClick="{{dDown}}" style="width: 40px; height: 42px; border: 0; background: transparent; font: inherit; font-size: 18px; font-weight: 700; color: #4f3d0a; cursor: pointer">−</button>
+                  <span style="min-width: 84px; text-align: center; font-size: 15px; font-weight: 700">{{dCostText}}</span>
+                  <button type="button" aria-label="Plus cher" onClick="{{dUp}}" style="width: 40px; height: 42px; border: 0; background: transparent; font: inherit; font-size: 18px; font-weight: 700; color: #4f3d0a; cursor: pointer">+</button>
+                </span>
+              </span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start">
+              <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+                <legend style="padding: 0 0 6px; font-size: 13px; font-weight: 600; color: #3d4955">Pour qui</legend>
+                <div role="radiogroup" aria-label="Pour qui" style="display: flex; gap: 4px; padding: 4px; background: #e3e8ee; border-radius: 12px">
+                  <sc-for list="{{fors}}" as="f" hint-placeholder-count="2">
+                    <button type="button" role="radio" aria-checked="{{f.on}}" onClick="{{f.pick}}" style="flex: 1; min-height: 40px; border: 0; border-radius: 9px; background: {{f.bg}}; font: inherit; font-size: 13px; font-weight: {{f.weight}}; color: #17212c; cursor: pointer">{{f.label}}</button>
+                  </sc-for>
+                </div>
+                <sc-if value="{{someKids}}" hint-placeholder-val="{{false}}">
+                  <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                    <sc-for list="{{kids}}" as="k" hint-placeholder-count="2">
+                      <button type="button" aria-pressed="{{k.on}}" onClick="{{k.toggle}}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 6px; border-radius: 99px; border: 2px solid {{k.ring}}; background: {{k.bg}}; font: inherit; font-size: 14px; font-weight: 600; color: #17212c; cursor: pointer"><span style="width: 30px; height: 30px; box-sizing: border-box; border-radius: 50%; background: {{k.tint}}; overflow: hidden"><img src="{{k.av}}" alt="" style="width: 100%; height: 100%; display: block"></span>{{k.name}}</button>
+                    </sc-for>
+                  </div>
+                </sc-if>
+              </fieldset>
+              <button type="button" role="checkbox" aria-checked="{{onceChecked}}" onClick="{{toggleOnce}}" style="display: flex; align-items: flex-start; gap: 10px; margin-top: 22px; padding: 4px 0; border: 0; background: transparent; font: inherit; color: #17212c; text-align: left; cursor: pointer">
+                <span aria-hidden="true" style="width: 20px; height: 20px; flex: none; margin-top: 1px; box-sizing: border-box; border-radius: 5px; border: 2px solid {{onceBd}}; background: {{onceBg}}; display: grid; place-items: center"><svg width="14" height="14" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg></span>
+                <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; font-size: 15px">Une seule fois</span><span style="font-size: 13px; line-height: 1.4; color: #566373">Elle sort de la liste une fois accordée. Sinon, elle reste.</span></span>
+              </button>
+            </div>
+
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid #dbe5f4">
+              <button type="button" onClick="{{save}}" aria-disabled="{{saveDisabled}}" style="min-height: 44px; padding: 0 20px; border-radius: 12px; border: 0; background: {{saveBg}}; color: #ffffff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer">{{saveLabel}}</button>
+              <button type="button" onClick="{{closeForm}}" style="min-height: 44px; padding: 0 18px; border-radius: 12px; border: 1px solid #d7dde5; background: #ffffff; color: #3d4955; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Annuler</button>
+            </div>
+          </section>
+        </sc-if>
+      </div>
+    </div>
+  </section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":760,"height":1300}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      write: 5,
+      list: [
+        { id: 'histoire', pt: '📖', title: 'Une histoire en plus ce soir', cost: 3, all: true, who: { L: true, I: true }, once: false },
+        { id: 'dessert', pt: '🍨', title: 'Choisir le dessert', cost: 5, all: true, who: { L: true, I: true }, once: false },
+        { id: 'film', pt: '🎬', title: 'Choisir le film du vendredi', cost: 5, all: true, who: { L: true, I: true }, once: false },
+        { id: 'parc', pt: '🌳', title: 'Sortie au parc avec papa ou maman', cost: 8, all: true, who: { L: true, I: true }, once: false },
+        { id: 'gouter', pt: '🧁', title: 'Choisir le goûter', cost: 2, all: true, who: { L: true, I: true }, once: false },
+        { id: 'pyjama', pt: '🌙', title: 'Une soirée pyjama chez une copine', cost: 10, all: false, who: { L: true, I: false }, once: true },
+        { id: 'piscine', pt: '🏊', title: 'Une après-midi à la piscine', cost: 12, all: true, who: { L: true, I: true }, once: false }
+      ],
+      form: 'add', editId: '', fresh: '',
+      draft: { pt: '🎮', title: 'Un quart d’heure de jeu vidéo', cost: 6, all: true, who: { L: true, I: true }, once: false },
+      status: '', removed: null
+    };
+  }
+  renderVals() {
+    const s = this.state;
+    const K = {
+      L: { k: 'L', name: 'Léa', color: '#7e22ce', tint: '#f3e8ff', av: '/_blob/6ec911bfea1bc5cec77d078f90e59b3b' },
+      I: { k: 'I', name: 'Inès', color: '#be185d', tint: '#fce7f3', av: '/_blob/d673c22d9bb9c20bc080ff6203016ca8' }
+    };
+    const TINT = { '📖': '#e9e7fd', '🍨': '#fdebd3', '🎬': '#fde2ea', '🌳': '#e3f4d4', '🧁': '#fff1c2', '🌙': '#f3e8ff', '🏊': '#d9f3f8', '🎮': '#e0f2fe', '🍕': '#fde7d9', '🧸': '#fce7f3', '🎨': '#fef3c7', '🚲': '#dcfce7' };
+    const PICTOS = Object.keys(TINT);
+    // les quatre envies d’avant, puis quelques autres : on n’affiche que celles qui ne sont pas déjà dans la liste
+    const IDEAS = [
+      { pt: '📖', title: 'Une histoire en plus ce soir' },
+      { pt: '🍨', title: 'Choisir le dessert' },
+      { pt: '🎬', title: 'Choisir le film du vendredi' },
+      { pt: '🌳', title: 'Sortie au parc avec papa ou maman' },
+      { pt: '🧁', title: 'Choisir le goûter' },
+      { pt: '🎮', title: 'Un quart d’heure de jeu vidéo' },
+      { pt: '🍕', title: 'Pizza maison le samedi' },
+      { pt: '🧸', title: 'Inviter une copine à la maison' }
+    ];
+    const ids = ['L', 'I'];
+    const stars = (n) => n + (n > 1 ? ' étoiles' : ' étoile');
+    const targets = (e) => e.all ? ids : ids.filter((k) => e.who[k]);
+    const forText = (e) => e.all ? 'Tous les enfants' : targets(e).map((k) => K[k].name).join(' et ') + ' seulement';
+    const setList = (list, extra) => this.setState(Object.assign({ list: list }, extra || {}));
+    const patch = (id, fn) => this.state.list.map((e) => e.id === id ? Object.assign({}, e, fn(e)) : e);
+    const d = s.draft;
+    const titles = s.list.map((e) => e.title);
+    const freeIdeas = IDEAS.filter((i) => titles.indexOf(i.title) < 0);
+    const taken = IDEAS.length - freeIdeas.length;
+    const draftKids = d.all ? ids : ids.filter((k) => d.who[k]);
+    const readTitle = () => {
+      const el = typeof document !== 'undefined' ? document.getElementById('envie-titre') : null;
+      return ((el && el.value) || this.state.draft.title || '').trim();
+    };
+    const setDraft = (p) => this.setState({ draft: Object.assign({}, this.state.draft, p) });
+    const blank = { pt: '🎨', title: '', cost: 5, all: true, who: { L: true, I: true }, once: false };
+    const canSave = draftKids.length > 0;
+    // « Inès voit 6 envies (de 2 à 12 étoiles), Léa 7 (…). »
+    const summary = ids.map((k, n) => {
+      const mine = s.list.filter((e) => targets(e).indexOf(k) >= 0).map((e) => e.cost).sort((a, b) => a - b);
+      const who = K[k].name + (n ? ' ' : ' voit ');
+      if (!mine.length) return who + (n ? 'aucune' : 'aucune envie proposée');
+      const range = mine.length > 1 ? ' (de ' + mine[0] + ' à ' + stars(mine[mine.length - 1]) + ')' : ' (' + stars(mine[0]) + ')';
+      return who + mine.length + (n ? '' : (mine.length > 1 ? ' envies' : ' envie')) + range;
+    }).join(', ') + '.';
+    return {
+      writeText: stars(s.write),
+      writeDown: () => this.setState({ write: Math.max(1, this.state.write - 1) }),
+      writeUp: () => this.setState({ write: Math.min(20, this.state.write + 1) }),
+      countText: s.list.length ? s.list.length + (s.list.length > 1 ? ' envies' : ' envie') : 'liste vide',
+      rows: s.list.map((e) => ({
+        pt: e.pt, title: e.title, tint: TINT[e.pt] || '#eef1f5', cost: String(e.cost), once: e.once,
+        bd: e.id === s.fresh ? '#9ec0ef' : (e.id === s.editId && s.form === 'edit' ? '#1f62c4' : '#eadfb4'),
+        bg: e.id === s.fresh ? '#f5f9ff' : '#ffffff',
+        avs: targets(e).map((k) => K[k]), forText: forText(e),
+        editLabel: 'Modifier « ' + e.title + ' »', removeLabel: 'Retirer « ' + e.title + ' »', priceLabel: 'Prix : ' + stars(e.cost),
+        down: () => setList(patch(e.id, (x) => ({ cost: Math.max(1, x.cost - 1) }))),
+        up: () => setList(patch(e.id, (x) => ({ cost: Math.min(50, x.cost + 1) }))),
+        remove: () => {
+          const i = this.state.list.indexOf(e);
+          const editing = this.state.form === 'edit' && this.state.editId === e.id;
+          setList(this.state.list.filter((x) => x.id !== e.id), { status: '« ' + e.title + ' » retirée de la liste.', removed: { e: e, i: i }, form: editing ? '' : this.state.form, editId: editing ? '' : this.state.editId });
+        },
+        edit: () => this.setState({ form: 'edit', editId: e.id, draft: { pt: e.pt, title: e.title, cost: e.cost, all: e.all, who: Object.assign({}, e.who), once: e.once }, status: '', removed: null })
+      })),
+      empty: s.list.length === 0,
+      hasStatus: !!s.status, statusText: s.status, canUndo: !!s.removed,
+      undo: () => {
+        const r = this.state.removed; if (!r) return;
+        const l = this.state.list.slice(); l.splice(Math.min(r.i, l.length), 0, r.e);
+        setList(l, { status: '', removed: null });
+      },
+      formOpen: !!s.form, formClosed: !s.form,
+      openForm: () => this.setState({ form: 'add', editId: '', draft: Object.assign({}, blank, { who: { L: true, I: true } }), status: '', removed: null, fresh: '' }),
+      closeForm: () => this.setState({ form: '', editId: '' }),
+      formTitle: s.form === 'edit' ? 'Modifier « ' + d.title + ' »' : 'Nouvelle envie',
+      showIdeas: s.form === 'add' && (freeIdeas.length > 0 || taken > 0),
+      ideas: freeIdeas.map((i) => ({ pt: i.pt, title: i.title, on: d.title === i.title ? 'true' : 'false',
+        bd: d.title === i.title ? '#1f62c4' : '#c9d1db', bg: d.title === i.title ? '#e1ebfa' : '#ffffff',
+        pick: () => setDraft({ pt: i.pt, title: i.title }) })),
+      hasTaken: taken > 0,
+      takenText: taken > 1 ? '(' + taken + ' autres idées sont déjà dans la liste)' : '(une autre idée est déjà dans la liste)',
+      draft: d,
+      pictoBg: TINT[d.pt] || '#ffffff', pictoLabel: 'Picto ' + d.pt + ' : toucher pour changer',
+      nextPicto: () => setDraft({ pt: PICTOS[(PICTOS.indexOf(this.state.draft.pt) + 1) % PICTOS.length] }),
+      dCostText: stars(d.cost),
+      dDown: () => setDraft({ cost: Math.max(1, this.state.draft.cost - 1) }),
+      dUp: () => setDraft({ cost: Math.min(50, this.state.draft.cost + 1) }),
+      fors: [{ id: true, label: 'Tous les enfants' }, { id: false, label: 'Certains' }].map((f) => ({ label: f.label, on: d.all === f.id ? 'true' : 'false', bg: d.all === f.id ? '#ffffff' : 'transparent', weight: d.all === f.id ? '700' : '600', pick: () => setDraft({ all: f.id }) })),
+      someKids: !d.all,
+      kids: ids.map((k) => ({ name: K[k].name, av: K[k].av, tint: K[k].tint, on: d.who[k] ? 'true' : 'false', ring: d.who[k] ? K[k].color : '#d7dde5', bg: d.who[k] ? K[k].tint : '#ffffff',
+        toggle: () => { const w = Object.assign({}, this.state.draft.who); w[k] = !w[k]; setDraft({ who: w }); } })),
+      onceChecked: d.once ? 'true' : 'false', onceBg: d.once ? '#1f62c4' : '#ffffff', onceBd: d.once ? '#1f62c4' : '#9aa6b2',
+      toggleOnce: () => setDraft({ once: !this.state.draft.once }),
+      saveLabel: !canSave ? 'Choisissez au moins un enfant' : (s.form === 'edit' ? 'Enregistrer' : 'Ajouter l’envie · ' + stars(d.cost)),
+      saveDisabled: canSave ? 'false' : 'true', saveBg: canSave ? '#1f62c4' : '#9aa6b4',
+      save: () => {
+        const title = readTitle();
+        if (!canSave || !title) return;
+        const dr = Object.assign({}, this.state.draft, { title: title });
+        if (this.state.form === 'edit') {
+          setList(patch(this.state.editId, () => dr), { form: '', editId: '', status: '« ' + title + ' » enregistrée. Une demande déjà faite garde son ancien prix.', removed: null, fresh: '' });
+        } else {
+          const id = 'n' + Date.now();
+          setList(this.state.list.concat([Object.assign({ id: id }, dr)]), { form: '', status: '« ' + title + ' » ajoutée, à ' + stars(dr.cost) + '.', removed: null, fresh: id });
+        }
+      },
+      summaryText: summary
+    };
+  }
+}
+</script>
+</body>
+</html>

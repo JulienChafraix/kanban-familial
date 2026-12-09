@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Envies, sur le téléphone d’un parent</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,700&display=swap">
+<style>
+body{margin:0}
+a{color:#1f62c4}a:hover{color:#174a94}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #f3f5f8; color: #17212c; font-family: Figtree, 'Segoe UI', system-ui, sans-serif; display: flex; flex-direction: column; position: relative; overflow: hidden">
+  <div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #ffffff; border-bottom: 1px solid #dde3ea">
+    <button type="button" aria-label="Menu de Home Assistant" style="width: 44px; height: 44px; border: 0; border-radius: 10px; background: transparent; display: grid; place-items: center; color: #3d4955">
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"></path></svg>
+    </button>
+    <span style="font-weight: 700; font-size: 17px">Kanban familial</span>
+    <span title="Claire" style="margin-left: auto; width: 38px; height: 38px; box-sizing: border-box; border-radius: 50%; background: #ffedd5; border: 2px solid #c2410c; overflow: hidden"><img src="/_blob/f67cf43981684740f03de5b8f74e6725" alt="Claire" style="width: 100%; height: 100%; display: block"></span>
+  </div>
+
+  <div style="flex: 1; overflow-y: auto; padding: 14px 16px 110px; display: flex; flex-direction: column; gap: 12px">
+    <sc-if value="{{notif}}" hint-placeholder-val="{{true}}">
+      <div aria-hidden="true" style="height: 110px; flex: none"></div>
+    </sc-if>
+    <div style="display: flex; align-items: center; gap: 8px; padding-top: 4px">
+      <h1 style="margin: 0; font-family: 'Bricolage Grotesque', Figtree, sans-serif; font-size: 24px; letter-spacing: -0.02em">Envies</h1>
+      <a href="Mobile.dc.html" style="margin-left: auto; font-size: 13px; font-weight: 600">Mes tâches</a>
+    </div>
+    <span style="margin-top: -6px; font-size: 14px; line-height: 1.45; color: #566373">Ce que les enfants peuvent s’offrir avec leurs étoiles.</span>
+
+    <section aria-labelledby="h-repondre" style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; background: #ffffff; border: 1px solid #d9cdf3">
+      <div style="display: flex; align-items: center; gap: 8px">
+        <h2 id="h-repondre" style="margin: 0; font-size: 16px; font-weight: 700">À répondre</h2>
+        <span aria-label="{{askCountLabel}}" style="min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 99px; background: #6d3fc0; color: #ffffff; font-size: 12px; font-weight: 700; display: grid; place-items: center">{{askCount}}</span>
+      </div>
+      <sc-for list="{{asks}}" as="q" hint-placeholder-count="1">
+        <div style="display: flex; flex-direction: column; gap: 8px; padding: 10px 0 2px; border-top: 1px solid #eef1f5">
+          <span style="display: flex; align-items: center; gap: 10px">
+            <span style="width: 36px; height: 36px; flex: none; box-sizing: border-box; border-radius: 50%; background: #fce7f3; border: 2px solid #be185d; overflow: hidden"><img src="/_blob/d673c22d9bb9c20bc080ff6203016ca8" alt="" style="width: 100%; height: 100%; display: block"></span>
+            <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+              <span style="font-size: 12px; font-weight: 700; color: #7a5600">{{q.kind}}</span>
+              <span style="font-size: 15px; font-weight: 600; line-height: 1.3">{{q.pt}} {{q.title}}</span>
+            </span>
+          </span>
+          <span style="display: flex; gap: 8px">
+            <button type="button" onClick="{{q.yes}}" style="flex: 1; min-height: 44px; border-radius: 10px; border: 0; background: #21804a; color: #ffffff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer">Oui</button>
+            <button type="button" onClick="{{q.no}}" style="flex: 1; min-height: 44px; border-radius: 10px; border: 1px solid #d7dde5; background: #ffffff; color: #3d4955; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Non</button>
+          </span>
+        </div>
+      </sc-for>
+      <sc-if value="{{noAsk}}" hint-placeholder-val="{{false}}">
+        <span style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; color: #566373">Rien à répondre pour l’instant.
+          <button type="button" onClick="{{reset}}" style="min-height: 36px; padding: 0 4px; border: 0; background: transparent; color: #1f62c4; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Recommencer la démo</button>
+        </span>
+      </sc-if>
+    </section>
+
+    <section aria-labelledby="h-proposees" style="display: flex; flex-direction: column; padding: 6px 12px; border-radius: 14px; background: #ffffff; border: 1px solid #dde3ea">
+      <div style="display: flex; align-items: baseline; gap: 8px; padding: 6px 0">
+        <h2 id="h-proposees" style="margin: 0; font-size: 16px; font-weight: 700">Envies proposées</h2>
+        <span style="font-size: 13px; color: #566373">{{listCount}}</span>
+        <a href="ParametresEnvies.dc.html" style="margin-left: auto; font-size: 13px; font-weight: 600">Gérer</a>
+      </div>
+      <span style="margin: -4px 0 4px; font-size: 12px; color: #566373">Triées par prix, comme sur la tablette.</span>
+      <ul style="list-style: none; margin: 0; padding: 0">
+        <sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
+          <li style="display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 4px 6px; margin: 0 -6px; border-top: 1px solid #eef1f5; border-radius: 10px; background: {{r.bg}}">
+            <span aria-hidden="true" style="width: 34px; height: 34px; flex: none; border-radius: 10px; background: {{r.tint}}; display: grid; place-items: center; font-size: 19px">{{r.pt}}</span>
+            <span style="display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1">
+              <span style="font-size: 14px; font-weight: 600; line-height: 1.3">{{r.title}}</span>
+              <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #566373">{{r.meta}}<sc-if value="{{r.isNew}}" hint-placeholder-val="{{false}}"><span style="padding: 0 6px; border-radius: 99px; background: #dbeafe; color: #1d4ed8; font-size: 11px; font-weight: 700">nouvelle</span></sc-if></span>
+            </span>
+            <span aria-label="{{r.costLabel}}" style="flex: none; display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 99px; background: #fff3c4; color: #5c4400; font-size: 14px; font-weight: 700">{{r.cost}}<svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" stroke="#b07a00" stroke-width="2" stroke-linejoin="round" fill="#f7c234"></path></svg></span>
+          </li>
+        </sc-for>
+      </ul>
+    </section>
+  </div>
+
+  <sc-if value="{{toast}}" hint-placeholder-val="{{false}}">
+    <div role="status" style="position: absolute; left: 16px; right: 16px; bottom: 92px; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: #17212c; color: #ffffff; box-shadow: 0 10px 24px rgba(15, 23, 42, 0.3)">
+      <sc-if value="{{toastStar}}" hint-placeholder-val="{{false}}">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="flex: none"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" stroke="#b07a00" stroke-width="1.6" stroke-linejoin="round" fill="#f7c234"></path></svg>
+      </sc-if>
+      <span style="flex: 1; font-size: 14px; line-height: 1.4">{{toastText}}</span>
+      <sc-if value="{{toastUndo}}" hint-placeholder-val="{{false}}">
+        <button type="button" onClick="{{undo}}" style="min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: #93c5fd; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer">Annuler</button>
+      </sc-if>
+    </div>
+  </sc-if>
+
+  <button type="button" onClick="{{openSheet}}" aria-expanded="{{sheetOpenStr}}" style="position: absolute; right: 16px; bottom: 20px; display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 18px; border-radius: 16px; border: 0; background: #1f62c4; color: #ffffff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 0 8px 20px rgba(20, 50, 110, 0.35)">
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+    Ajouter une envie
+  </button>
+
+  <sc-if value="{{sheetOpen}}" hint-placeholder-val="{{true}}">
+    <div style="position: absolute; inset: 0; background: rgba(15, 23, 42, 0.38); display: flex; flex-direction: column; justify-content: flex-end">
+      <button type="button" aria-label="Fermer" onClick="{{closeSheet}}" style="flex: 1; border: 0; background: transparent; cursor: pointer"></button>
+      <section aria-labelledby="h-ajout" style="background: #ffffff; border-radius: 20px 20px 0 0; padding: 10px 16px 20px; display: flex; flex-direction: column; gap: 12px">
+        <span aria-hidden="true" style="align-self: center; width: 40px; height: 4px; border-radius: 99px; background: #c3cbd5"></span>
+        <div style="display: flex; align-items: baseline; gap: 8px">
+          <h2 id="h-ajout" style="margin: 0; font-family: 'Bricolage Grotesque', Figtree, sans-serif; font-size: 20px">Ajouter une envie</h2>
+          <a href="ParametresEnvies.dc.html" style="margin-left: auto; font-size: 13px; font-weight: 600">Gérer</a>
+        </div>
+        <div role="group" aria-label="Des idées en un toucher" style="display: flex; flex-wrap: wrap; gap: 6px">
+          <sc-for list="{{ideas}}" as="i" hint-placeholder-count="3">
+            <button type="button" onClick="{{i.pick}}" aria-pressed="{{i.on}}" style="flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px 0 8px; border-radius: 99px; border: 1px solid {{i.bd}}; background: {{i.bg}}; font: inherit; font-size: 13px; font-weight: 600; color: #17212c; cursor: pointer"><span aria-hidden="true" style="font-size: 16px">{{i.pt}}</span>{{i.title}}</button>
+          </sc-for>
+        </div>
+        <div style="display: flex; gap: 8px">
+          <button type="button" onClick="{{nextPicto}}" aria-label="{{pictoLabel}}" style="width: 48px; height: 48px; flex: none; border-radius: 12px; border: 1px solid #c9d1db; background: {{pictoBg}}; font-size: 24px; line-height: 1; padding: 0; cursor: pointer">{{draft.pt}}</button>
+          <input id="envie-titre-mobile" type="text" aria-label="Titre de l’envie" value="{{draft.title}}" placeholder="Titre de l’envie" style="flex: 1; min-width: 0; height: 48px; box-sizing: border-box; padding: 0 12px; border-radius: 12px; border: 1px solid #c9d1db; font: inherit; font-size: 16px; color: #17212c">
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px">
+          <span id="lbl-mprix" style="font-size: 14px; font-weight: 600; color: #3d4955">Prix</span>
+          <span role="group" aria-labelledby="lbl-mprix" style="display: inline-flex; align-items: center; border: 1px solid #e6cf7d; border-radius: 12px; background: #fffdf5">
+            <button type="button" aria-label="Moins cher" onClick="{{dDown}}" style="width: 44px; height: 44px; border: 0; background: transparent; font: inherit; font-size: 20px; font-weight: 700; color: #4f3d0a; cursor: pointer">−</button>
+            <span style="min-width: 54px; display: inline-flex; align-items: center; justify-content: center; gap: 3px; font-size: 16px; font-weight: 700">{{dCost}}<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" stroke="#b07a00" stroke-width="1.8" stroke-linejoin="round" fill="#f7c234"></path></svg></span>
+            <button type="button" aria-label="Plus cher" onClick="{{dUp}}" style="width: 44px; height: 44px; border: 0; background: transparent; font: inherit; font-size: 20px; font-weight: 700; color: #4f3d0a; cursor: pointer">+</button>
+          </span>
+          <button type="button" role="checkbox" aria-checked="{{onceChecked}}" onClick="{{toggleOnce}}" style="margin-left: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 2px; border: 0; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: #17212c; cursor: pointer">
+            <span aria-hidden="true" style="width: 20px; height: 20px; flex: none; box-sizing: border-box; border-radius: 5px; border: 2px solid {{onceBd}}; background: {{onceBg}}; display: grid; place-items: center"><svg width="14" height="14" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg></span>
+            Une seule fois
+          </button>
+        </div>
+        <div role="group" aria-label="Pour qui" style="display: flex; gap: 6px; flex-wrap: wrap">
+          <button type="button" aria-pressed="{{allOn}}" onClick="{{pickAll}}" style="min-height: 44px; padding: 0 14px; border-radius: 99px; border: 2px solid {{allRing}}; background: {{allBg}}; font: inherit; font-size: 14px; font-weight: 600; color: #17212c; cursor: pointer">Tous les enfants</button>
+          <sc-for list="{{kids}}" as="k" hint-placeholder-count="2">
+            <button type="button" aria-pressed="{{k.on}}" onClick="{{k.toggle}}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 6px; border-radius: 99px; border: 2px solid {{k.ring}}; background: {{k.bg}}; font: inherit; font-size: 14px; font-weight: 600; color: #17212c; cursor: pointer"><span style="width: 30px; height: 30px; box-sizing: border-box; border-radius: 50%; background: {{k.tint}}; overflow: hidden"><img src="{{k.av}}" alt="" style="width: 100%; height: 100%; display: block"></span>{{k.name}}</button>
+          </sc-for>
+        </div>
+        <button type="button" onClick="{{add}}" aria-disabled="{{addDisabled}}" style="min-height: 50px; border-radius: 12px; border: 0; background: {{addBg}}; color: #ffffff; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer">{{addLabel}}</button>
+      </section>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{notif}}" hint-placeholder-val="{{true}}">
+    <section aria-label="Notification" style="position: absolute; top: 8px; left: 8px; right: 8px; padding: 12px 14px 6px; border-radius: 22px; background: #ffffff; box-shadow: 0 14px 34px rgba(15, 23, 42, 0.30), 0 0 0 1px rgba(15, 23, 42, 0.06); display: flex; flex-direction: column; gap: 8px">
+      <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #566373">
+        <span aria-hidden="true" style="width: 18px; height: 18px; border-radius: 50%; background: #18bcf2; display: grid; place-items: center"><svg width="12" height="12" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z" stroke="#ffffff" stroke-width="2.6" stroke-linejoin="round" fill="none"></path></svg></span>
+        <span style="font-weight: 600; color: #3d4955">Home Assistant</span> · maintenant
+        <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" style="margin-left: auto"><path d="M4 10l4-4 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>
+      </span>
+      <button type="button" onClick="{{openPanel}}" style="display: flex; align-items: flex-start; gap: 10px; padding: 0; border: 0; background: transparent; font: inherit; color: #17212c; text-align: left; cursor: pointer">
+        <span style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0">
+          <span style="font-size: 15px; font-weight: 700">Kanban familial</span>
+          <span style="font-size: 14px; line-height: 1.4; color: #3d4955">Inès voudrait « Choisir le film du vendredi » (5 ★)</span>
+        </span>
+        <span style="width: 40px; height: 40px; flex: none; box-sizing: border-box; border-radius: 50%; background: #fce7f3; border: 2px solid #be185d; overflow: hidden"><img src="/_blob/d673c22d9bb9c20bc080ff6203016ca8" alt="" style="width: 100%; height: 100%; display: block"></span>
+      </button>
+      <span style="display: flex; gap: 4px; margin: 0 -6px">
+        <button type="button" onClick="{{notifYes}}" style="min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: #1a6b3c; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer">Oui</button>
+        <button type="button" onClick="{{notifNo}}" style="min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: #1f62c4; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer">Non</button>
+      </span>
+    </section>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      notif: true, sheet: true, asked: true, toast: '', toastStar: false, toastUndo: false, added: [],
+      draft: { pt: '🍕', title: 'Pizza maison le samedi', cost: 4, all: true, who: { L: true, I: true }, once: false }
+    };
+  }
+  renderVals() {
+    const s = this.state;
+    const K = {
+      L: { name: 'Léa', color: '#7e22ce', tint: '#f3e8ff', av: '/_blob/6ec911bfea1bc5cec77d078f90e59b3b' },
+      I: { name: 'Inès', color: '#be185d', tint: '#fce7f3', av: '/_blob/d673c22d9bb9c20bc080ff6203016ca8' }
+    };
+    const TINT = { '📖': '#e9e7fd', '🍨': '#fdebd3', '🎬': '#fde2ea', '🌳': '#e3f4d4', '🧁': '#fff1c2', '🌙': '#f3e8ff', '🏊': '#d9f3f8', '🎮': '#e0f2fe', '🍕': '#fde7d9', '🧸': '#fce7f3', '🎨': '#fef3c7', '🚲': '#dcfce7' };
+    const PICTOS = Object.keys(TINT);
+    // la même liste que dans Paramètres et sur la tablette
+    const BASE = [
+      { pt: '📖', title: 'Une histoire en plus ce soir', cost: 3, all: true, once: false },
+      { pt: '🍨', title: 'Choisir le dessert', cost: 5, all: true, once: false },
+      { pt: '🎬', title: 'Choisir le film du vendredi', cost: 5, all: true, once: false },
+      { pt: '🌳', title: 'Sortie au parc avec papa ou maman', cost: 8, all: true, once: false },
+      { pt: '🧁', title: 'Choisir le goûter', cost: 2, all: true, once: false },
+      { pt: '🌙', title: 'Une soirée pyjama chez une copine', cost: 10, all: false, who: { L: true, I: false }, once: true },
+      { pt: '🏊', title: 'Une après-midi à la piscine', cost: 12, all: true, once: false }
+    ];
+    const IDEAS = [
+      { pt: '🍕', title: 'Pizza maison le samedi' },
+      { pt: '🎮', title: 'Un quart d’heure de jeu vidéo' },
+      { pt: '🧸', title: 'Inviter une copine à la maison' }
+    ];
+    const ids = ['L', 'I'];
+    const stars = (n) => n + (n > 1 ? ' étoiles' : ' étoile');
+    const forText = (e) => e.all ? 'Tous les enfants' : ids.filter((k) => e.who[k]).map((k) => K[k].name).join(' et ') + ' seulement';
+    const d = s.draft;
+    // l’ordre des parents, puis trié par prix (à prix égal, l’ordre des parents), comme sur la tablette
+    const list = BASE.map((e) => Object.assign({ isNew: false }, e)).concat(s.added.map((e) => Object.assign({ isNew: true }, e)))
+      .map((e, i) => Object.assign({ rank: i }, e)).sort((a, b) => a.cost - b.cost || a.rank - b.rank);
+    const titles = list.map((e) => e.title);
+    const kidsOn = d.all ? ids : ids.filter((k) => d.who[k]);
+    const setDraft = (p) => this.setState({ draft: Object.assign({}, this.state.draft, p) });
+    const readTitle = () => {
+      const el = typeof document !== 'undefined' ? document.getElementById('envie-titre-mobile') : null;
+      return ((el && el.value) || this.state.draft.title || '').trim();
+    };
+    const answer = (yes) => this.setState({
+      asked: false, notif: false,
+      toast: yes ? 'Oui pour Inès : « Choisir le film du vendredi ». Ses 5 étoiles sont prises.' : 'Non pour cette fois : Inès récupère ses 5 étoiles.',
+      toastStar: yes, toastUndo: false
+    });
+    const canAdd = kidsOn.length > 0;
+    return {
+      notif: s.notif,
+      openPanel: () => this.setState({ notif: false, sheet: false }),
+      notifYes: () => answer(true),
+      notifNo: () => answer(false),
+      askCount: s.asked ? '1' : '0', askCountLabel: s.asked ? '1 envie à répondre' : 'aucune envie à répondre',
+      asks: s.asked ? [{ kind: 'Envie d’Inès · 5 étoiles mises de côté', pt: '🎬', title: 'Choisir le film du vendredi', yes: () => answer(true), no: () => answer(false) }] : [],
+      noAsk: !s.asked,
+      reset: () => this.setState({ notif: true, asked: true, toast: '', toastStar: false, toastUndo: false }),
+      listCount: list.length + ' envies',
+      rows: list.map((e) => ({ pt: e.pt, title: e.title, tint: TINT[e.pt] || '#eef1f5', cost: String(e.cost), costLabel: stars(e.cost),
+        meta: forText(e) + (e.once ? ' · une seule fois' : ''), isNew: e.isNew, bg: e.isNew ? '#f5f9ff' : 'transparent' })),
+      toast: !!s.toast && !s.sheet, toastText: s.toast, toastStar: !!s.toastStar, toastUndo: !!s.toastUndo,
+      undo: () => this.setState({ added: this.state.added.slice(0, -1), toast: '', toastUndo: false }),
+      sheetOpen: s.sheet, sheetOpenStr: s.sheet ? 'true' : 'false',
+      openSheet: () => this.setState({ sheet: true, toast: '', draft: { pt: '🎨', title: '', cost: 5, all: true, who: { L: true, I: true }, once: false } }),
+      closeSheet: () => this.setState({ sheet: false }),
+      ideas: IDEAS.filter((i) => titles.indexOf(i.title) < 0).map((i) => ({ pt: i.pt, title: i.title, on: d.title === i.title ? 'true' : 'false',
+        bd: d.title === i.title ? '#1f62c4' : '#c9d1db', bg: d.title === i.title ? '#e1ebfa' : '#ffffff',
+        pick: () => setDraft({ pt: i.pt, title: i.title }) })),
+      draft: d,
+      pictoBg: TINT[d.pt] || '#ffffff', pictoLabel: 'Picto ' + d.pt + ' : toucher pour changer',
+      nextPicto: () => setDraft({ pt: PICTOS[(PICTOS.indexOf(this.state.draft.pt) + 1) % PICTOS.length] }),
+      dCost: String(d.cost),
+      dDown: () => setDraft({ cost: Math.max(1, this.state.draft.cost - 1) }),
+      dUp: () => setDraft({ cost: Math.min(50, this.state.draft.cost + 1) }),
+      onceChecked: d.once ? 'true' : 'false', onceBg: d.once ? '#1f62c4' : '#ffffff', onceBd: d.once ? '#1f62c4' : '#9aa6b2',
+      toggleOnce: () => setDraft({ once: !this.state.draft.once }),
+      allOn: d.all ? 'true' : 'false', allRing: d.all ? '#1f62c4' : '#d7dde5', allBg: d.all ? '#e1ebfa' : '#ffffff',
+      pickAll: () => setDraft({ all: true, who: { L: true, I: true } }),
+      kids: ids.map((k) => {
+        const on = !d.all && !!d.who[k];
+        return { name: K[k].name, av: K[k].av, tint: K[k].tint, on: on ? 'true' : 'false', ring: on ? K[k].color : '#d7dde5', bg: on ? K[k].tint : '#ffffff',
+          toggle: () => {
+            const dr = this.state.draft;
+            if (dr.all) { const w = { L: false, I: false }; w[k] = true; setDraft({ all: false, who: w }); return; }
+            const w = Object.assign({}, dr.who); w[k] = !w[k];
+            if (w.L && w.I) setDraft({ all: true, who: { L: true, I: true } }); else setDraft({ who: w });
+          } };
+      }),
+      addLabel: canAdd ? 'Ajouter · ' + stars(d.cost) + (d.all ? ', pour tous' : ', pour ' + kidsOn.map((k) => K[k].name).join(' et ')) : 'Choisissez au moins un enfant',
+      addDisabled: canAdd ? 'false' : 'true', addBg: canAdd ? '#1f62c4' : '#9aa6b4',
+      add: () => {
+        const title = readTitle();
+        if (!canAdd || !title) return;
+        const e = Object.assign({}, this.state.draft, { title: title, who: Object.assign({}, this.state.draft.who) });
+        this.setState({ added: this.state.added.concat([e]), sheet: false, toastStar: false, toastUndo: true,
+          toast: '« ' + title + ' » ajoutée, à ' + stars(e.cost) + '. ' + (e.all ? 'Léa et Inès la voient.' : kidsOn.map((k) => K[k].name).join(' et ') + (kidsOn.length > 1 ? ' la voient.' : ' la voit.')) });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>
