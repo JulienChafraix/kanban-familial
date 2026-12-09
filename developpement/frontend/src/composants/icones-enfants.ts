@@ -35,6 +35,16 @@ export function etoile(taille = 22, pleine = true) {
   </svg>`;
 }
 
+/**
+ * P3-g : étoile grise en pointillés, celle qui attend la vérification d'un
+ * parent (maquettes ValidationEnfants et ValidationMobile).
+ */
+export function etoileAttente(taille = 22) {
+  return html`<svg class="etoile-attente-svg" width=${taille} height=${taille} viewBox="0 0 24 24" aria-hidden="true">
+    ${svg`<path d=${TRACE_ETOILE} stroke-width="1.6" stroke-dasharray="2.4 1.8" stroke-linejoin="round"></path>`}
+  </svg>`;
+}
+
 function trace(d: string, taille: number, plein = false, epaisseur = 2.2) {
   return html`<svg width=${taille} height=${taille} viewBox="0 0 24 24" aria-hidden="true">
     ${svg`<path d=${d} stroke="currentColor" stroke-width=${epaisseur} stroke-linecap="round" stroke-linejoin="round" fill=${plein ? "currentColor" : "none"}></path>`}

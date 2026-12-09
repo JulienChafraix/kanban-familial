@@ -35,10 +35,13 @@ class TextesServeur(Protocol):
     code: str
     titre_test: str
     message_test: str
+    # Lot P3-g : boutons de la notification « à vérifier ».
+    bouton_valider: str
+    bouton_pas_encore: str
 
     def titre(self, cle: str) -> str:
         """Titre d'une notification : ``assignation``, ``groupe``, ``tour``,
-        ``fait_enfant``, ``idee``, ``envie``, ``relance``."""
+        ``fait_enfant``, ``idee``, ``envie``, ``relance``, ``verification``."""
         ...
 
     def citer(self, texte: str) -> str:
@@ -71,6 +74,20 @@ class TextesServeur(Protocol):
         self, noms: Sequence[str], titre: str, gain: Gain, gagnants: Sequence[str]
     ) -> str:
         """Tâche finie par un ou plusieurs enfants, avec les étoiles gagnées."""
+        ...
+
+    def verification(
+        self,
+        noms: Sequence[str],
+        titre: str,
+        retenus: Sequence[str],
+        gagnants: Sequence[str],
+    ) -> str:
+        """Coup de main fini, à vérifier par un parent (lot P3-g).
+
+        ``noms`` : les enfants assignés ; ``retenus`` : ceux dont l'étoile
+        attend ; ``gagnants`` : ceux qui la gagnent tout de suite.
+        """
         ...
 
     def idee(self, titre: str, auteur: str | None) -> str:

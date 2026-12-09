@@ -43,6 +43,10 @@ export const TRADUCTIONS_DEMO: Readonly<Record<string, string>> = {
   "Appeler le chauffagiste": "Call the heating engineer",
   "Passeport de Léa": "Léa's passport",
   "Mettre la table": "Set the table",
+  // P3-g.
+  "Vider le lave-vaisselle": "Empty the dishwasher",
+  "Plier les serviettes": "Fold the towels",
+  "Il manque celles de la salle de bain.": "The bathroom ones are missing.",
   "Jouer du piano 10 minutes": "Play the piano for 10 minutes",
   "Rendre les DVD à la médiathèque": "Return the DVDs to the library",
   "Nourrir le chat ce matin": "Feed the cat this morning",

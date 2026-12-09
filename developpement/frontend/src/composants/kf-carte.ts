@@ -12,10 +12,13 @@ import {
   formaterHorodatageCourt,
   relanceEchue,
 } from "../etat/temps.ts";
+import { estAVerifier, estRefuse, motDuParent } from "../etat/verification.ts";
 import { textes } from "../textes.ts";
 import { couleurSure } from "../theme.ts";
+import { motDuParentHtml } from "./attente-verification.ts";
 import type { Contexte } from "./contexte.ts";
 import { ElementLeger } from "./element-leger.ts";
+import { etoileAttente, iconeRendre, iconeSablier } from "./icones-enfants.ts";
 import "./kf-avatar.ts";
 import "./kf-icone.ts";
 
@@ -170,6 +173,8 @@ export class KfCarte extends ElementLeger {
       glisse?.ticketId === t.id ? "source" : "",
       // P3-e : créé à l'instant depuis un modèle, par ce panneau.
       etat.derniersCrees.has(t.id) ? "depuis-modele" : "",
+      estAVerifier(t) ? "a-verifier" : "",
+      estRefuse(t) ? "a-refaire" : "",
     ]
       .filter(Boolean)
       .join(" ");
@@ -182,6 +187,9 @@ export class KfCarte extends ElementLeger {
             .filter((p): p is string => Boolean(p))
         : [];
     const desactive = !actif || envoi;
+    // P3-g : coup de main à vérifier (étoile grise et sablier) ou « à refaire ».
+    const aVerifier = estAVerifier(t);
+    const refuse = estRefuse(t);
     const ecran = acteur.ecranPartage;
     const valider = idee && peutValider(acteur, t);
     const rendre = this.perso && peutRendre(acteur, t);
@@ -222,14 +230,22 @@ export class KfCarte extends ElementLeger {
         ${etat.derniersCrees.has(t.id)
           ? html`<span class="pastille-modele">${textes.modeles.depuisModele}</span>`
           : nothing}
+        ${refuse
+          ? html`<span class="badge-a-refaire">${iconeRendre(12)}${textes.verification.aRefaire}</span>`
+          : nothing}
       </span>
       <span class="ligne-titre-carte"
-        >${this._picto()}<span class="titre">${t.titre}</span>${afficheEtoile(t, etat)
-          ? html`<span class="etoile" role="img" aria-label=${textes.natures.etoile} title=${textes.natures.etoileTitre}
-              >★</span
+        >${this._picto()}<span class="titre">${t.titre}</span>${aVerifier
+          ? html`<span class="marque-verifier" role="img" aria-label=${textes.verification.marque} title=${textes.verification.marque}
+              >${etoileAttente(16)}${iconeSablier(16)}</span
             >`
-          : nothing}</span
+          : afficheEtoile(t, etat)
+            ? html`<span class="etoile" role="img" aria-label=${textes.natures.etoile} title=${textes.natures.etoileTitre}
+                >★</span
+              >`
+            : nothing}</span
       >
+      ${refuse ? motDuParentHtml(motDuParent(t, etat), 24, textes.verification) : nothing}
       ${t.statut === "en_attente" && t.attente
         ? html`<span class="attente"
             >${ICONE_PAUSE}<span

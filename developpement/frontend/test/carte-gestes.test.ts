@@ -44,7 +44,7 @@ describe("glisser au doigt (CA14)", () => {
     const { carte, racine, connexion } = await monterGlisser(MOI_ECRAN, [a], ENFANT_1);
     await glisserAuDoigt(carte, racine, "a", ":en_cours");
     expect(connexion.commandes()).toEqual([
-      { type: "kanban_familial/ticket/deplacer", ticket_id: "a", version: 1, statut: "en_cours", au_nom_de: ENFANT_1 },
+      { type: "kanban_familial/ticket/deplacer", ticket_id: "a", version: 1, statut: "en_cours", au_nom_de: ENFANT_1, mode_enfants: true },
     ]);
   });
 
@@ -68,7 +68,8 @@ describe("glisser au doigt (CA14)", () => {
     const { carte, racine, connexion } = await monterGlisser(MOI_PARENT, [b]);
     await glisserAuDoigt(carte, racine, "b", ":fait");
     expect(connexion.commandes()).toEqual([
-      { type: "kanban_familial/ticket/deplacer", ticket_id: "b", version: 1, statut: "fait" },
+      // P3-g : même un parent, sur la carte murale, envoie mode_enfants (analyse 3.3, Q2).
+      { type: "kanban_familial/ticket/deplacer", ticket_id: "b", version: 1, statut: "fait", mode_enfants: true },
     ]);
   });
 
@@ -177,6 +178,7 @@ describe("boutons du mode enfants et refus (CA14)", () => {
       version: 1,
       statut: "en_cours",
       au_nom_de: ENFANT_1,
+      mode_enfants: true,
     });
   });
 

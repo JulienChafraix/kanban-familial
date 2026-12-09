@@ -10,6 +10,7 @@ import { ElementLeger } from "./element-leger.ts";
 import type { Appel } from "./parametres-commun.ts";
 import { erreursFormulaire } from "./parametres-commun.ts";
 import "./kf-confirmation-inline.ts";
+import "./kf-param-verification.ts";
 
 /** Bornes acceptées par le serveur (const.py, P1-d). */
 export const BORNES = {
@@ -399,6 +400,9 @@ export class KfParamOptions extends ElementLeger {
           t.etoilesAide,
           r.etoiles_actives ? this._prixEnvie() : nothing,
         )}
+        ${r.etoiles_actives
+          ? html`<kf-param-verification .ctx=${this.ctx} .appel=${this.appel}></kf-param-verification>`
+          : nothing}
       </section>`;
   }
 }

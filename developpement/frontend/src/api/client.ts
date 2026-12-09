@@ -11,6 +11,7 @@ import type {
   Attente,
   Changement,
   CompteEtoiles,
+  DecisionVerification,
   Destinataire,
   EvenementAbonnement,
   Instantane,
@@ -19,6 +20,7 @@ import type {
   Nature,
   ResultatRecurrence,
   ResultatTest,
+  ResultatVerification,
   Statut,
   Ticket,
 } from "./types.ts";
@@ -265,16 +267,37 @@ export class ClientKanban {
     await this.appel("ticket/supprimer", { ticket_id: t.id, version: t.version });
   }
 
+  /**
+   * P3-g : modeEnfants, le geste vient d'une vue enfants (couloirs, un enfant
+   * à la fois, carte murale) : le serveur retient l'étoile d'un enfant soumis
+   * même sur le compte d'un parent. Le drapeau n'est envoyé que s'il est vrai.
+   */
   deplacer(
     t: Ticket,
     statut: Statut,
     ordre?: number,
     attente?: Attente,
+    options: { modeEnfants?: boolean } = {},
   ): Promise<Ticket> {
     const champs: Record<string, unknown> = { ticket_id: t.id, version: t.version, statut };
     if (ordre !== undefined) champs.ordre = ordre;
     if (attente !== undefined) champs.attente = attente;
+    if (options.modeEnfants) champs.mode_enfants = true;
     return this.commande("ticket/deplacer", champs);
+  }
+
+  /**
+   * P3-g : un parent valide un coup de main à vérifier, ou dit « Pas encore »
+   * (mot facultatif, envoyé seulement s'il n'est pas vide). Le ticket renvoyé
+   * est appliqué ; les étoiles arrivent par les événements.
+   */
+  async verifier(t: Ticket, decision: DecisionVerification, mot?: string | null): Promise<ResultatVerification> {
+    const champs: Record<string, unknown> = { ticket_id: t.id, version: t.version, decision };
+    const texte = mot?.trim();
+    if (decision === "pas_encore" && texte) champs.mot = texte;
+    const r = await this.appel<ResultatVerification>("ticket/verifier", champs);
+    if (r?.ticket) this.observateur.surTicket(r.ticket);
+    return r;
   }
 
   prendre(t: Ticket): Promise<Ticket> {

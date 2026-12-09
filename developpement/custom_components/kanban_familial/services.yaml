@@ -188,3 +188,25 @@ appliquer_modele:
           max: 365
           step: 1
           mode: box
+
+# Lot P3-g : valider ou refuser (« Pas encore ») un coup de main à vérifier.
+# Le mot ne va qu'avec « pas_encore » (le schéma Python fait foi).
+verifier_coup_de_main:
+  fields:
+    ticket_id:
+      required: true
+      example: 3f2a9c0d1b8e4f7a9c0d1b8e4f7a9c0d
+      selector:
+        text:
+    decision:
+      required: true
+      selector:
+        select:
+          options:
+            - valider
+            - pas_encore
+          translation_key: decision_verification
+    mot:
+      example: Il manque les verres.
+      selector:
+        text:

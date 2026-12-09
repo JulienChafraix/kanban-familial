@@ -21,6 +21,7 @@ import { ElementLeger } from "./element-leger.ts";
 import { selecteurAfficher } from "./kf-vue-personne.ts";
 import "./kf-a-prendre.ts";
 import "./kf-a-valider.ts";
+import "./kf-coups-a-verifier.ts";
 import "./kf-carte.ts";
 import { ICONE_ECLAIR, ICONE_PLUS } from "./icones-modeles.ts";
 
@@ -193,6 +194,9 @@ export class KfMobile extends ElementLeger {
               </button>`,
             )}
           </div>`
+        : nothing}
+      ${mesTaches && acteur.profil === "parent" && this.avecAValider && !ctx.modeEnfants
+        ? html`<kf-a-verifier .ctx=${ctx}></kf-a-verifier>`
         : nothing}
       ${mesTaches && acteur.profil === "parent" && this.avecAValider
         ? html`<kf-a-valider .ctx=${ctx} .idees=${idees}></kf-a-valider>`

@@ -45,6 +45,7 @@ import { textes } from "../textes.ts";
 import { styles } from "../theme.ts";
 import { stylesCarte } from "../theme-carte.ts";
 import { stylesEnfants } from "../theme-enfants.ts";
+import { stylesVerification } from "../theme-verification.ts";
 import type { ConfigCarte } from "./config.ts";
 import { choixModeEnfants as choixDeLaConfig, validerConfig } from "./config.ts";
 import { Inactivite } from "./inactivite.ts";
@@ -75,7 +76,7 @@ function fenetreEtroite(): boolean {
 }
 
 export class KfCarteMurale extends KanbanSocle {
-  static override styles = [styles, stylesEnfants, stylesCarte];
+  static override styles = [styles, stylesEnfants, stylesVerification, stylesCarte];
 
   static override properties: PropertyDeclarations = {
     preview: { type: Boolean },
@@ -210,6 +211,11 @@ export class KfCarteMurale extends KanbanSocle {
   protected override surEnfantChoisi(): void {
     const etat = this._etat;
     if (etat) this._vue = vueDeLaCarte(this._config, etat.moi, etat);
+  }
+
+  /** P3-g : la tablette murale est une vue d'enfants (drapeau mode_enfants, aucune vérification). */
+  protected override gesteEnfants(): boolean {
+    return true;
   }
 
   protected override _contexte(etat: EtatTableau): Contexte {
@@ -411,6 +417,7 @@ export class KfCarteMurale extends KanbanSocle {
           .parametres=${false}
           .surCreer=${() => this._ouvrirEcranEnfant({ type: "idee", envie: false })}
           .aValider=${0}
+          .aVerifier=${0}
         ></kf-entete>
         ${this._bandeaux(etat, acteur)} ${this._bandeauxCarte(etat, parent)}
         <div class="contenu" data-defile>

@@ -25,6 +25,9 @@
       },
       "etoiles_semaine": {
         "default": "mdi:star"
+      },
+      "a_verifier": {
+        "default": "mdi:star-check-outline"
       }
     }
   },
@@ -43,6 +46,9 @@
     },
     "appliquer_modele": {
       "service": "mdi:lightning-bolt-outline"
+    },
+    "verifier_coup_de_main": {
+      "service": "mdi:star-check-outline"
     }
   }
 }

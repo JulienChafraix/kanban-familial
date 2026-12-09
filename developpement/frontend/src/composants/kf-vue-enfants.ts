@@ -7,9 +7,11 @@ import { STATUTS } from "../api/types.ts";
 import { definir } from "../definir.ts";
 import { compteVisible, disponibleAffiche } from "../etat/etoiles.ts";
 import { couloirsDansLOrdre, enPauseRepliee, ticketsAPrendre, ticketsDuCouloir } from "../etat/mode-enfants.ts";
+import { enAttente } from "../etat/verification.ts";
 import { badgeEnCours, parStatut } from "../etat/vues.ts";
 import { textes } from "../textes.ts";
 import { COULEURS_COLONNES, couleurSure } from "../theme.ts";
+import { pastilleAttente } from "./attente-verification.ts";
 import type { Contexte } from "./contexte.ts";
 import { ElementLeger } from "./element-leger.ts";
 import { etoile, iconeColonne } from "./icones-enfants.ts";
@@ -154,6 +156,7 @@ export class KfVueEnfants extends ElementLeger {
             ${etoile(26)}${disponibleAffiche(compte)}
           </button>`
         : nothing}
+      ${compte ? pastilleAttente(enAttente(ctx.etat.tickets.values(), m.id), 20) : nothing}
       <kf-felicitation .felicitation=${this.felicitations.get(m.id) ?? null}></kf-felicitation>
     </div>`;
   }

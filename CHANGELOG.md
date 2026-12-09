@@ -8,6 +8,28 @@ Toutes les versions de l'intégration Kanban familial sont notées ici, de la pl
 
 **Faites une sauvegarde de Home Assistant avant toute mise à jour.** Lisez aussi la rubrique « À savoir avant de mettre à jour » de la version visée. Les guides expliquent comment revenir en arrière : [guide utilisateur](docs/guide/guide-utilisateur.md), [user guide](docs/guide/user-guide.md).
 
+## [1.4.0] - 2026-12-09
+
+### Nouveautés
+
+- Coups de main à vérifier : pour un enfant choisi, un parent vérifie le coup de main avant que l'étoile arrive. Paramètres › Étoiles › Coups de main à vérifier, une case par enfant (décochée par défaut).
+- L'enfant soumis qui passe un coup de main dans Fait voit son étoile en attente, grise, avec « Papa ou maman va vérifier » ; « +N » à côté de sa tirelire. Le mode enfants du téléphone d'un parent compte comme un enfant.
+- Un parent voit le bouton « À vérifier (N) » : « Valider » donne l'étoile ; « Pas encore » renvoie la carte dans À faire, sans étoile, avec un mot facultatif (« à refaire » sur la carte de l'enfant). La fiche du ticket propose les mêmes boutons.
+- Notification « Kanban · À vérifier » aux parents, avec deux boutons : « Valider » (le téléphone demande d'être déverrouillé) et « Pas encore » (ouvre le formulaire du refus). Elle remplace « Tâche finie » pour ce ticket et s'efface chez tous les parents une fois la décision prise. Réglage « Un coup de main attend ma vérification » dans Paramètres › Notifications.
+- Action `kanban_familial.verifier_coup_de_main` (`valider` ou `pas_encore`, avec un mot), événement `kanban_familial_ticket_review` (étapes `a_verifier`, `validee`, `refusee`, `abandonnee`), capteur `sensor.kanban_a_verifier` (nombre et titres) et attribut `en_attente` sur `sensor.kanban_<enfant>_etoiles_semaine`.
+
+### Changements
+
+- Une tâche qu'un parent passe lui-même dans Fait (hors mode enfants), ou qu'une automatisation y passe, donne l'étoile tout de suite, comme avant. Les étoiles en attente ne comptent ni dans le solde ni dans la semaine.
+- L'archivage automatique des faits saute les tickets à vérifier : ils restent visibles dans Fait jusqu'à la décision.
+- Sortir le ticket de Fait, l'archiver, désassigner l'enfant ou le passer parent abandonne l'attente, sans étoile. Décocher l'enfant ne tranche pas ce qui attend déjà.
+- Tâche récurrente « le jour prévu » : « Pas encore » sur la dernière carte fait repartir la série au prochain passage en Fait.
+
+### À savoir avant de mettre à jour
+
+- Stockage en version **1.11** (migration automatique depuis 1.10) : aucun enfant n'est soumis, aucun ticket n'attend, la notification « à vérifier » est active.
+- Revenir en 1.3.0 perd les attentes et le réglage : les étoiles en attente ne seront jamais données. Validez ou refusez ce qui attend avant de revenir en arrière, ou corrigez ensuite le solde de l'enfant (Paramètres › Étoiles). Au retour en 1.4.0, il faut recocher les enfants.
+
 ## [1.3.0] - 2026-12-09
 
 ### Nouveautés

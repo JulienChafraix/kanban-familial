@@ -102,6 +102,8 @@ MSG_JOURNAL_ENFANT = "Un enfant ne voit que ses étoiles."
 MSG_JOURNAL_LECTEUR = "Les étoiles se lisent par un parent, ou par l'enfant lui-même."
 # Lot P3-e.
 MSG_MODELE = "Seul un parent peut gérer ou déclencher un modèle de tâche."
+# Lot P3-g.
+MSG_VERIFIER = "Seul un parent peut vérifier un coup de main."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -137,8 +139,14 @@ class Acteur:
         """Identifiant du membre de l'acteur, s'il en a un."""
         return None if self.membre is None else self.membre.id
 
-    def origine(self, contexte: Context | None = None) -> Origine:
-        """Origine publiée avec les changements de la commande."""
+    def origine(
+        self, contexte: Context | None = None, *, mode_enfants: bool = False
+    ) -> Origine:
+        """Origine publiée avec les changements de la commande.
+
+        `mode_enfants` (lot P3-g) : le geste vient d'une vue enfants du
+        panneau ; il ne change aucun droit.
+        """
         return Origine(
             utilisateur_id=self.utilisateur_id,
             membre_id=self.membre_id,
@@ -146,6 +154,7 @@ class Acteur:
             contexte=contexte,
             profil=self.profil.value,
             systeme=self.systeme,
+            mode_enfants=mode_enfants,
         )
 
     def moi(self) -> dict[str, Any]:
@@ -544,6 +553,8 @@ _MESSAGES_PARENT = {
     "recurrence": "Seul un parent peut gérer une tâche récurrente.",
     # Lot P3-b : corriger le solde d'étoiles d'un enfant.
     "etoiles": "Seul un parent peut corriger les étoiles.",
+    # Lot P3-g : valider ou refuser un coup de main à vérifier.
+    "verifier": MSG_VERIFIER,
 }
 
 
@@ -755,3 +766,40 @@ def verifier_modele(acteur: Acteur) -> None:
 def modeles_visibles(acteur: Acteur) -> bool:
     """Les modèles ne sont envoyés qu'aux parents (ni enfant, ni écran, ni lecteur)."""
     return acteur.profil is Profil.PARENT
+
+
+# ---------------------------------------------------------------------------
+# Coups de main à vérifier (lot P3-g)
+# ---------------------------------------------------------------------------
+
+
+def verifier_verification(acteur: Acteur) -> None:
+    """Valider ou refuser un coup de main : parents seulement, sur toute voie.
+
+    Parent lié, administrateur HA non lié, automatisation (acteur système).
+    Refusés : enfant lié, tablette (avec ou sans enfant choisi : choisir un
+    enfant ne donnerait pas le droit, le message ne le suggère pas, comme
+    pour les modèles), lecteur ou membre archivé (message du lecteur),
+    Assist.
+    """
+    if acteur.profil is Profil.PARENT:
+        return
+    if acteur.profil is Profil.LECTEUR:
+        raise NonAutorise(message_lecteur(acteur))
+    if acteur.profil is Profil.INCONNU:
+        raise NonAutorise(MSG_ASSIST)
+    raise NonAutorise(MSG_VERIFIER)
+
+
+def geste_parent(origine: Origine | None) -> bool:
+    """Le geste vaut-il celui d'un parent (lot P3-g, 3.3) ?
+
+    Vrai pour une écriture interne (``origine`` None) et pour un profil
+    parent hors mode enfants : parent lié, administrateur HA non lié,
+    automatisation. Tout le reste (enfant lié, tablette, lecteur, Assist,
+    parent en mode enfants) est un geste d'enfant : l'étoile d'un enfant
+    soumis attend alors la vérification.
+    """
+    return origine is None or (
+        origine.profil == Profil.PARENT.value and not origine.mode_enfants
+    )

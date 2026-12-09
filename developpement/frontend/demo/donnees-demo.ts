@@ -35,7 +35,8 @@ export function membresDemo(): Membre[] {
     // P2-b : Marc ne veut pas des idées à valider.
     { ...m(MARC, "Marc", "parent", "#1d4ed8"), person: "person.marc", notifications_coupees: ["idee"], avatar_kawaii: "ours" },
     { ...m(LEA, "Léa", "enfant", "#7e22ce"), avatar_kawaii: "chat" },
-    { ...m(INES, "Inès", "enfant", "#be185d"), avatar_kawaii: "lapin" },
+    // P3-g : un parent vérifie les coups de main d'Inès avant que l'étoile arrive.
+    { ...m(INES, "Inès", "enfant", "#be185d"), avatar_kawaii: "lapin", coups_de_main_a_verifier: true },
     { ...m(TOM, "Tom", "enfant", "#0f766e"), archive: true, avatar_kawaii: "koala" },
   ];
 }
@@ -122,6 +123,7 @@ export const REGLAGES_DEMO: Reglages = {
   notifier_fait_enfant: true,
   notifier_idee: true,
   notifier_relance: true,
+  notifier_verification: true,
   etoiles_actives: true,
   prix_envie: 5,
   langue: "auto",
@@ -278,6 +280,18 @@ export function ticketsDemo(): Ticket[] {
       attente: { motif: "RDV mairie le 12 déc.", relance_le: null },
     }),
     t("table", "Mettre la table", "quotidien", "fait", { assignes: [INES], picto: "🍽️", fait_le: horodatage(-1) }),
+    // P3-g : un coup de main d'Inès à vérifier, et un autre renvoyé avec un mot.
+    t("lave-vaisselle", "Vider le lave-vaisselle", "quotidien", "fait", {
+      assignes: [INES],
+      picto: "🧽",
+      fait_le: horodatage(-5 / 1440),
+      verification: { etat: "a_verifier", id: "verif-demo", enfants: [INES], depuis: horodatage(-5 / 1440) },
+    }),
+    t("serviettes", "Plier les serviettes", "maison", "a_faire", {
+      assignes: [INES],
+      picto: "🧺",
+      verification: { etat: "refusee", par: CLAIRE, le: horodatage(-0.05), mot: "Il manque celles de la salle de bain." },
+    }),
     // P3-b : tickets de la maquette VueEnfants (tableau des enfants).
     t("piano-jour", "Jouer du piano 10 minutes", "quotidien", "a_faire", {
       assignes: [LEA],

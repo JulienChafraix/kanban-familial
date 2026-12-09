@@ -533,7 +533,7 @@ Les captures peuvent montrer les prénoms fictifs des maquettes.
 | R7 | Un ticket à vérifier vieillit dans Fait (parent absent) | l'archivage le saute ; le badge et le capteur le rappellent |
 | R8 | Refus sur une série récurrente : deux cartes ouvertes | 3.6 ; Q6 |
 | R9 | Refus d'un ticket mixte : l'enfant non soumis perd son étoile | règle actuelle du retrait ; une ligne du formulaire le dit ; Q7 |
-| H1 | Hypothèse : `fire_event` (WebSocket et REST) exige un administrateur | à vérifier par le développeur dans le code de HA 2026.11.3 ; sinon, refuser un événement sans utilisateur dans l'écouteur |
+| H1 | Hypothèse : `fire_event` (WebSocket et REST) exige un administrateur | à vérifier par le développeur dans le code de HA 2026.11.3 ; sinon, refuser un événement sans utilisateur dans l'écouteur. **Vérifiée (développeur, 09/12/2026)** : `handle_fire_event` (WebSocket) et `APIEventView.post` (REST) portent `require_admin` ; le webhook `fire_event` de `mobile_app` émet avec `registration_context`, donc l'utilisateur qui a enregistré l'app. Aucun repli nécessaire : un téléphone d'enfant émet sous son propre compte et l'écouteur le refuse. |
 
 ---
 

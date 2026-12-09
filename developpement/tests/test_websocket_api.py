@@ -16,6 +16,7 @@ import voluptuous as vol
 
 from custom_components.kanban_familial import exceptions as exc, websocket
 
+from .common import en_attente_de
 from .conftest import Kanban
 
 type Champs = Callable[[Kanban], dict[str, Any]]
@@ -47,6 +48,11 @@ COMMANDES: dict[str, tuple[Champs, tuple[str, ...]]] = {
     "ticket/ecarter": (lambda k: k.cible("idee_e1"), ("ticket_id", "version")),
     "ticket/archiver": (lambda k: k.cible("e2"), ("ticket_id", "version")),
     "ticket/supprimer": (lambda k: k.cible("attente"), ("ticket_id", "version")),
+    # P3-g : le coup de main d'Enfant 1, fini sur la tablette, attend.
+    "ticket/verifier": (
+        lambda k: {**k.cible("a_verifier"), "decision": "valider"},
+        ("ticket_id", "version", "decision"),
+    ),
     "membre/creer": (
         lambda k: {"prenom": "Enfant 3", "role": "enfant", "couleur": "#123456"},
         ("prenom", "role", "couleur"),
@@ -194,19 +200,22 @@ async def kanban_libre(kanban: Kanban) -> Kanban:
     resultat = await manager.async_appliquer_modele(modele.id)
     kanban.modeles["linge"] = modele.id
     kanban.tickets["linge"] = resultat.tickets[0].id
+    # P3-g : un coup de main d'Enfant 1 (soumis) qui attend la vérification.
+    attente = await en_attente_de(manager, "enfant_1", "Plier le linge")
+    kanban.tickets["a_verifier"] = attente.id
     return kanban
 
 
-def test_43_commandes_enregistrees(hass: HomeAssistant) -> None:
-    """CA12 : 43 commandes sous le préfixe kanban_familial/ (P1-d : utilisateurs
+def test_44_commandes_enregistrees(hass: HomeAssistant) -> None:
+    """CA12 : 44 commandes sous le préfixe kanban_familial/ (P1-d : utilisateurs
     et ecrans/modifier ; P2-a, CA24 : membre/archiver et groupe/archiver ;
     P2-b, CA23 : notifications/destinataires et notifications/tester ; P3-a,
     CA17 : les cinq commandes recurrence/* ; P3-b, CA16 : envie/proposer,
     etoiles/corriger et etoiles/journal ; P3-e, CA18 : les sept commandes
-    modele/*)."""
+    modele/* ; P3-g, CA14 : ticket/verifier)."""
     noms = {g._ws_command for g in websocket._COMMANDES}
     assert noms == {f"kanban_familial/{c}" for c in COMMANDES}
-    assert len(noms) == 43
+    assert len(noms) == 44
 
 
 async def test_commandes_dans_hass(hass: HomeAssistant, kanban: Kanban) -> None:

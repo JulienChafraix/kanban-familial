@@ -20,6 +20,7 @@ import type { Contexte } from "./contexte.ts";
 import { ElementLeger } from "./element-leger.ts";
 import "./kf-a-prendre.ts";
 import "./kf-a-valider.ts";
+import "./kf-coups-a-verifier.ts";
 import "./kf-avatar.ts";
 import "./kf-tableau.ts";
 
@@ -138,6 +139,9 @@ export class KfVuePersonne extends ElementLeger {
             <h2>${textes.vues.mesTaches}</h2>
             <span class="mention">${resumeMembre(this.aPrendre ?? this.visibles, acteur.membreId, this.statuts)}</span>
           </div>`
+        : nothing}
+      ${mesTaches && acteur.profil === "parent" && this.avecAValider && !ctx.modeEnfants
+        ? html`<kf-a-verifier .ctx=${ctx}></kf-a-verifier>`
         : nothing}
       ${mesTaches && acteur.profil === "parent" && this.avecAValider
         ? html`<kf-a-valider .ctx=${ctx} .idees=${idees}></kf-a-valider>`

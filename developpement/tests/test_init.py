@@ -45,7 +45,7 @@ def test_manifeste() -> None:
         "requirements": ["python-dateutil>=2.8.2"],
         "single_config_entry": True,
         # P3-c : carte Lovelace (chargeur ajouté aux modules du frontend).
-        "version": "1.3.0",
+        "version": "1.4.0",
     }
     for cle, valeur in attendu.items():
         assert manifeste[cle] == valeur, cle
@@ -254,7 +254,9 @@ async def test_plateformes_chargees(
     entites = er.async_entries_for_config_entry(
         er.async_get(hass), entree_chargee.entry_id
     )
-    assert {e.domain for e in entites} == {"todo", "calendar"}  # aucun membre
+    # Aucun membre ; P3-g : le capteur global « à vérifier » est toujours là.
+    assert {e.domain for e in entites} == {"todo", "calendar", "sensor"}
+    assert hass.states.get("sensor.kanban_a_verifier") is not None
     assert {"todo", "sensor", "calendar"} <= hass.config.components
     assert hass.states.get("calendar.kanban_echeances") is not None
     assert hass.states.get("todo.kanban_maison") is not None

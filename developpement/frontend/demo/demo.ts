@@ -48,7 +48,8 @@
  *   panneau ; sans ce paramètre, le choix mémorisé est gardé) ;
  * - ouvrir : idee (« J'ai une idée »), envie (« Une autre envie »), etoiles
  *   (« Mes étoiles » de l'enfant choisi, ou du premier enfant pour un
- *   parent), a-valider (« Idées à valider ») ; avec ecran=parametres :
+ *   parent), a-valider (« Idées à valider »), a-verifier ou a-verifier:<id>
+ *   (P3-g, « À vérifier ») ; avec ecran=parametres :
  *   tirelires (carte « Tirelires »), tirelire:<id> (correction et historique
  *   ouverts), options (carte « Options ») ;
  * - etape : 2 (avec ouvrir=idee : tuile « Sortir » choisie) ;
@@ -308,6 +309,11 @@ quandPret(() => {
   }
   if (ouvrir === "etoiles") interne._ouvrirEcranEnfant({ type: "etoiles", membreId: choisi });
   if (ouvrir === "a-valider") interne._ouvrirEcranEnfant({ type: "a-valider" });
+  // P3-g : « À vérifier » ; « a-verifier:<id> » ouvre le formulaire « Pas encore » de ce ticket.
+  if (ouvrir === "a-verifier") interne._ouvrirEcranEnfant({ type: "a-verifier" });
+  if (ouvrir.startsWith("a-verifier:")) {
+    interne._ouvrirEcranEnfant({ type: "a-verifier", ticketId: ouvrir.slice("a-verifier:".length) });
+  }
   if (parametres.get("felicitation") === "1") interne._feliciter(choisi, "chat-matin", -1);
   // P3-a : captures de la section « Répéter ».
   const defiler = parametres.get("defiler");
@@ -321,6 +327,8 @@ quandPret(() => {
     avatars: ["kf-choix-avatar", "center"],
     // P3-e : la première carte créée par un modèle (avec appliquer=<id>).
     crees: [".depuis-modele", "center"],
+    // P3-g : « Coups de main à vérifier » d'Options › Étoiles.
+    verification: ["kf-param-verification", "center"],
   };
   const cible = defiler ? cibles[defiler] : undefined;
   if (cible) {

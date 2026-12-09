@@ -10,7 +10,9 @@ import {
   reserveAffiche,
   semaineAffichee,
 } from "../etat/etoiles.ts";
+import { enAttente } from "../etat/verification.ts";
 import { textes } from "../textes.ts";
+import { pastilleAttente } from "./attente-verification.ts";
 import type { Contexte } from "./contexte.ts";
 import { ElementLeger } from "./element-leger.ts";
 import { cochon, etoile, iconeCadeau } from "./icones-enfants.ts";
@@ -53,7 +55,10 @@ export class KfTirelire extends ElementLeger {
       <span class="tirelire-chiffres">
         <span class="tirelire-de">${e.tirelire(m.prenom)}</span>
         <span class="tirelire-total"
-          >${dispo}<span role="img" aria-label=${e.etoiles}>${etoile(40)}</span></span
+          >${dispo}<span role="img" aria-label=${e.etoiles}>${etoile(40)}</span>${pastilleAttente(
+            enAttente(etat.tickets.values(), m.id),
+            24,
+          )}</span
         >
         <span class="tirelire-semaine">${e.semaine(semaineAffichee(compte, maintenant))}</span>
         ${reserve ? html`<span class="tirelire-reserve">${e.misesDeCote(reserve)}</span>` : nothing}

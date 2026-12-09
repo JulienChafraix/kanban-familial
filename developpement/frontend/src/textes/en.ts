@@ -610,6 +610,11 @@ export const en = {
           aide: "On its follow-up date, at 8 am.",
           court: "Follow-up",
         },
+        verification: {
+          libelle: "A helping hand is waiting for my check",
+          aide: "Approve or “Not yet” from the notification.",
+          court: "To check",
+        },
       },
       telephones: (n: number) => `${n} phone${s(n)}`,
       sansLien: "without a link to the task",
@@ -626,6 +631,25 @@ export const en = {
       testEnvoye: (n: number) => `Test sent to ${n} phone${s(n)}.`,
       testErreur: (services: string) => `Sending failed: ${services}.`,
       aucunParent: "No active parent.",
+    },
+    verification: {
+      titre: "Helping hands to check",
+      nouveau: "new",
+      aide: "For the ticked children, a parent checks the task before the star arrives. Off by default.",
+      effetOui: "A parent checks first",
+      effetNon: "The star arrives straight away",
+      enAttente: (n: number) => `${n} waiting`,
+      enAttenteLong: (n: number) => `${n} task${s(n)} waiting for a check`,
+      garde: (prenom: string, n: number) =>
+        `${prenom} has ${n} task${s(n)} waiting: ${n > 1 ? "they stay" : "it stays"} to check. The next ones will give the star straight away.`,
+      regle:
+        "Tasks already waiting stay to check, even if the child is unticked. A parent who moves the task to Done themselves gives the star straight away.",
+      enClair: "In short",
+      clairOui: (prenoms: readonly string[]) => `${enumerer(prenoms)}: the star arrives once a parent has checked the task.`,
+      clairNon: (prenoms: readonly string[]) => `${enumerer(prenoms)}: the star arrives as soon as the task is finished.`,
+      clairOu:
+        "To check on the phone: the notification (Approve or Not yet) or the “To check” list in the panel. “Not yet” sends the card back to To do, without a star, with an optional note.",
+      aucunEnfant: "No active child.",
     },
   },
   // ------------------------------------------------------------------
@@ -776,6 +800,46 @@ export const en = {
       quitter: "Some changes are not saved. Discard them?",
       abandonner: "Discard",
       enregistreOk: "Template saved.",
+    },
+  },
+
+  verification: {
+    bouton: "To check",
+    boutonNombre: (n: number) => `To check (${n})`,
+    titre: "To check",
+    nombre: (n: number) => `${n} task${s(n)} to check`,
+    retour: "Back",
+    // Possessive pronoun not derived from the first name: « The star… » (analysis 4.10).
+    intro: (prenoms: readonly string[]) =>
+      `Helping hands finished by ${enumerer(prenoms)}. The star arrives when you approve.`,
+    vide: "Nothing to check right now.",
+    note: "A task you move to Done yourself gives the star straight away.",
+    qui: (prenoms: readonly string[], quand: string) => (quand ? `${enumerer(prenoms)} · ${quand}` : enumerer(prenoms)),
+    valider: "Approve",
+    pasEncore: "Not yet",
+    motPour: (prenoms: readonly string[]) => `A note for ${enumerer(prenoms)} (optional)`,
+    motExemple: "E.g.: the glasses are missing",
+    aideRefus: "The card goes back to “To do”, without a star. Your note shows on it, with your avatar.",
+    aideMixte: (prenoms: readonly string[]) =>
+      `${enumerer(prenoms)} also ${prenoms.length > 1 ? "lose" : "loses"} the star already earned on this task.`,
+    retourFormulaire: "Back",
+    renvoyer: "Send back to do",
+    envoi: "Sending…",
+    valide: (prenoms: readonly string[], titre: string) => `+1 star for ${enumerer(prenoms)} · “${titre}”`,
+    valideSansGain: (titre: string) => `“${titre}” is approved.`,
+    refuse: (titre: string, prenoms: readonly string[]) => `“${titre}” is back in To do for ${enumerer(prenoms)}.`,
+    aLInstant: "just now",
+    ilYA: (n: number) => `${n} min ago`,
+    marque: "To check: the star is waiting for a parent",
+    marqueCourte: "to check",
+    aRefaire: "to redo",
+    motDe: (prenom: string, mot: string) => `Note from ${prenom}: ${mot}`,
+    motParent: (mot: string) => `Note from a parent: ${mot}`,
+    fiche: {
+      titre: "Helping hand to check",
+      texte: (prenoms: readonly string[]) =>
+        `${enumerer(prenoms)} finished this helping hand. The star arrives when you approve.`,
+      refuse: (prenom: string | null) => (prenom ? `“Not yet”, said ${prenom}.` : "“Not yet”, said a parent."),
     },
   },
 
@@ -998,6 +1062,15 @@ export const en = {
     felicitation: {
       etoile: "Well done! +1 star",
       sansEtoile: "Well done, it's done!",
+      attente: "Well done! Mum or Dad will check",
+    },
+    verification: {
+      papaMaman: "Mum or Dad will check",
+      etoileAttente: "Star waiting: a parent will check",
+      enAttente: (n: number) => `${n} star${s(n)} waiting: Mum or Dad will check`,
+      aRefaire: "to redo",
+      motDe: (prenom: string, mot: string) => `Note from ${prenom}: ${mot}`,
+      motParent: (mot: string) => `Note from a parent: ${mot}`,
     },
     etoiles: {
       pastille: (n: number) => `${n} star${s(n)}: see my stars`,

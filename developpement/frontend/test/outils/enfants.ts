@@ -1,5 +1,5 @@
 /** P3-b : montage du panneau en mode enfants. */
-import type { CompteEtoiles, Moi, Reglages, Ticket } from "../../src/api/types.ts";
+import type { CompteEtoiles, Membre, Moi, Reglages, Ticket } from "../../src/api/types.ts";
 import type { ChoixModeEnfants } from "../../src/etat/mode-enfants.ts";
 import { ENFANT_1, ENFANT_2, instantane, MOI_ECRAN } from "./donnees.ts";
 import { compte } from "./etoiles.ts";
@@ -11,6 +11,8 @@ export interface OptionsEnfants {
   moi?: Moi;
   tickets?: Ticket[];
   reglages?: Partial<Reglages>;
+  /** P3-g : membres (par défaut, ceux de donnees.ts). */
+  membres?: Membre[];
   etoiles?: Record<string, CompteEtoiles> | null;
   /** Enfant choisi sur la tablette après le montage. */
   enfant?: string;
@@ -28,7 +30,12 @@ export async function monterEnfants(options: OptionsEnfants = {}): Promise<Monte
       : (options.etoiles ?? { [ENFANT_1]: compte(ENFANT_1), [ENFANT_2]: compte(ENFANT_2, { disponible: 3, semaine: 1 }) });
   const monte = await monterPanneau({
     instantane: {
-      ...instantane({ moi: options.moi ?? MOI_ECRAN, tickets: options.tickets ?? [], reglages: options.reglages }),
+      ...instantane({
+        moi: options.moi ?? MOI_ECRAN,
+        tickets: options.tickets ?? [],
+        reglages: options.reglages,
+        membres: options.membres,
+      }),
       ...(etoiles ? { etoiles } : {}),
     },
     narrow: options.narrow,

@@ -14,6 +14,7 @@ import pytest
 import yaml
 
 from custom_components.kanban_familial.const import (
+    CLE_CAPTEUR_A_VERIFIER,
     CLE_CAPTEUR_ETOILES,
     CLES_CAPTEURS,
     SERVICES,
@@ -53,7 +54,13 @@ def test_entites_traduites(langue: str) -> None:
     # P3-b : étoiles de la semaine d'un enfant (membre_id seulement).
     etoiles = entites["sensor"][CLE_CAPTEUR_ETOILES]
     assert _parametres(etoiles["name"]) == {"prenom"}
-    assert set(etoiles["state_attributes"]) == {"membre_id"}
+    # P3-g : plus les étoiles en attente de vérification.
+    assert set(etoiles["state_attributes"]) == {"membre_id", "en_attente"}
+    # P3-g : le capteur global « à vérifier » (sans prénom).
+    a_verifier = entites["sensor"][CLE_CAPTEUR_A_VERIFIER]
+    assert a_verifier["name"]
+    assert _parametres(a_verifier["name"]) == set()
+    assert set(a_verifier["state_attributes"]) == {"titres"}
     assert "a_prendre" in entites["sensor"]["a_faire"]["state_attributes"]
     assert "limite" in entites["sensor"]["en_cours"]["state_attributes"]
     assert "projet_id" in entites["todo"]["liste"]["state_attributes"]
@@ -85,7 +92,12 @@ def test_memes_cles_et_parametres() -> None:
 def test_icones() -> None:
     """Icônes des capteurs et du calendrier (icons.json)."""
     icones = json.loads((DOSSIER / "icons.json").read_text("utf-8"))["entity"]
-    assert set(icones["sensor"]) == {*CLES_CAPTEURS, CLE_CAPTEUR_ETOILES}
+    assert set(icones["sensor"]) == {
+        *CLES_CAPTEURS,
+        CLE_CAPTEUR_ETOILES,
+        # P3-g.
+        CLE_CAPTEUR_A_VERIFIER,
+    }
     assert icones["calendar"]["echeances"]["default"].startswith("mdi:")
     for icone in icones["sensor"].values():
         assert icone["default"].startswith("mdi:")
@@ -155,6 +167,8 @@ def test_options_des_selecteurs(langue: str) -> None:
             "nature",
             # P3-e : échéance d'un modèle de tâche.
             "echeance_modele",
+            # P3-g : décision d'une vérification.
+            "decision_verification",
         }
     )
 

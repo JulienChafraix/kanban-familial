@@ -19,6 +19,8 @@ export interface DemandeDeplacement {
   statut: Statut;
   ordre?: number;
   attente?: Attente;
+  /** P3-g : le geste vient d'une vue enfants (drapeau mode_enfants). */
+  modeEnfants?: boolean;
 }
 
 export class GestionDeplacements {

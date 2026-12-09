@@ -46,6 +46,7 @@ import "./composants/kf-fiche.ts";
 import "./composants/kf-menu-vues.ts";
 import "./composants/kf-parametres.ts";
 import { ideesAValider } from "./composants/kf-idees-a-valider.ts";
+import { aVerifier } from "./etat/verification.ts";
 import type { ChoixModeEnfants } from "./etat/mode-enfants.ts";
 import {
   basculerModeEnfants,
@@ -577,12 +578,19 @@ export class KanbanFamilialPanel extends KanbanSocle {
     const route = this.route as { prefix?: string; path?: string } | undefined;
     const chemin = route?.path ?? "";
     const trouve = /^\/ticket\/([^/?#]+)(\/modifier)?\/?$/.exec(chemin);
-    if (!trouve) {
+    const verifier = /^\/a-verifier(?:\/([^/?#]+))?\/?$/.exec(chemin);
+    if (!trouve && !verifier) {
       this._cheminTraite = null;
       return;
     }
     if (chemin === this._cheminTraite || !this._etat) return;
     this._cheminTraite = chemin;
+    if (verifier) {
+      this._lienAVerifier(verifier[1]);
+      this._revenirAuPrefixe(route?.prefix);
+      return;
+    }
+    if (!trouve) return;
     let id = trouve[1];
     try {
       id = decodeURIComponent(id);
@@ -600,6 +608,31 @@ export class KanbanFamilialPanel extends KanbanSocle {
       this.notifier(vivant(() => ({ titre: textes.erreurs.introuvable, texte: textes.lien.absent })));
     }
     this._revenirAuPrefixe(route?.prefix);
+  }
+
+  /**
+   * P3-g : /a-verifier ouvre la liste « À vérifier » ; /a-verifier/<id>
+   * (notification) l'ouvre avec le formulaire « Pas encore » de ce ticket.
+   * Un ticket qui n'attend plus : la liste, et le message du lien absent.
+   */
+  private _lienAVerifier(brut: string | undefined): void {
+    const etat = this._etat;
+    if (!etat) return;
+    let id = brut;
+    if (id) {
+      try {
+        id = decodeURIComponent(id);
+      } catch {
+        // Identifiant mal encodé : cherché tel quel.
+      }
+    }
+    this._ecran = "tableau";
+    this._fiche = null;
+    const attend = id ? etat.tickets.get(id)?.verification?.etat === "a_verifier" : false;
+    this._ouvrirEcranEnfant({ type: "a-verifier", ...(id && attend ? { ticketId: id } : {}) });
+    if (id && !etat.tickets.has(id)) {
+      this.notifier(vivant(() => ({ titre: textes.erreurs.introuvable, texte: textes.lien.absent })));
+    }
   }
 
   /** Remplace l'URL par celle du panneau, comme la navigation de HA. */
@@ -831,6 +864,8 @@ export class KanbanFamilialPanel extends KanbanSocle {
         .surParametres=${() => this._ouvrirParametres()}
         .aValider=${acteur.profil === "parent" && !parametres ? ideesAValider(etat.tickets.values()).length : 0}
         .surAValider=${() => this._ouvrirEcranEnfant({ type: "a-valider" })}
+        .aVerifier=${acteur.profil === "parent" && !parametres && !enfants ? aVerifier(etat.tickets.values()).length : 0}
+        .surAVerifier=${() => this._ouvrirEcranEnfant({ type: "a-verifier" })}
       ></kf-entete>
       ${this._bandeaux(etat, acteur)}
       <div class="contenu">

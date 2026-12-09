@@ -110,6 +110,8 @@ export function faitTropAncien(
   jours: number,
 ): boolean {
   if (!archiver || t.statut !== "fait" || !t.fait_le) return false;
+  // P3-g (CA13) : un coup de main à vérifier reste visible tant qu'un parent ne l'a pas vu.
+  if (t.verification?.etat === "a_verifier") return false;
   const fait = new Date(t.fait_le).getTime();
   if (Number.isNaN(fait)) return false;
   return maintenant.getTime() - fait > jours * JOUR_MS;

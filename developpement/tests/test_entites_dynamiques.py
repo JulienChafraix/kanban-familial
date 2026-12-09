@@ -175,17 +175,18 @@ async def test_appareil_unique(
     assert appareil.identifiers == {(DOMAIN, "kanban")}
     assert appareil.name == "Kanban"
     assert appareil.entry_type is dr.DeviceEntryType.SERVICE
-    assert appareil.sw_version == "1.3.0"
+    assert appareil.sw_version == "1.4.0"
     assert appareil.manufacturer == "Kanban familial"
     assert appareil.configuration_url == "homeassistant://kanban-familial"
     entites = er.async_entries_for_device(er.async_get(hass), appareil.id)
-    # Quatre listes et le calendrier (aucun membre).
+    # Quatre listes, le calendrier et le capteur « à vérifier » (aucun membre).
     assert {e.entity_id for e in entites} == {
         "todo.kanban_quotidien",
         "todo.kanban_maison",
         "todo.kanban_vacances",
         "todo.kanban_ecole",
         "calendar.kanban_echeances",
+        "sensor.kanban_a_verifier",
     }
 
 

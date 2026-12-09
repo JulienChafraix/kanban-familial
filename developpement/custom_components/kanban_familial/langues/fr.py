@@ -23,6 +23,8 @@ _TITRES: Final[dict[str, str]] = {
     "relance": "Kanban · Relance",
     # Lot P3-b : une envie d'un enfant (type idee).
     "envie": "Kanban · Envie à valider",
+    # Lot P3-g : un coup de main d'enfant attend la vérification d'un parent.
+    "verification": "Kanban · À vérifier",
 }
 
 _JOURS_ABREGES: Final = ("lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim.")
@@ -48,6 +50,8 @@ class TextesFr:
     code = "fr"
     titre_test = "Kanban · Test"
     message_test = "Les notifications du Kanban arrivent bien sur ce téléphone."
+    bouton_valider = "Valider"
+    bouton_pas_encore = "Pas encore"
 
     def titre(self, cle: str) -> str:
         """« Kanban · Nouvelle tâche »…"""
@@ -111,6 +115,25 @@ class TextesFr:
             Gain.CERTAINS: f" (+1 étoile pour {self.enumerer(gagnants)})",
         }[gain]
         return f"{self.enumerer(noms)} {verbe} {self.citer(titre)}{etoile}."
+
+    def verification(
+        self,
+        noms: Sequence[str],
+        titre: str,
+        retenus: Sequence[str],
+        gagnants: Sequence[str],
+    ) -> str:
+        """« Enfant 1 a fini « … » : à vérifier. »
+
+        Cas mixte : « Enfant 1 et Enfant 2 ont fini « … » : à vérifier pour
+        Enfant 1 (+1 étoile pour Enfant 2). »
+        """
+        verbe = "a fini" if len(noms) == 1 else "ont fini"
+        debut = f"{self.enumerer(noms)} {verbe} {self.citer(titre)} : à vérifier"
+        if set(retenus) == set(noms):
+            return f"{debut}."
+        etoile = f" (+1 étoile pour {self.enumerer(gagnants)})" if gagnants else ""
+        return f"{debut} pour {self.enumerer(retenus)}{etoile}."
 
     def idee(self, titre: str, auteur: str | None) -> str:
         """« Enfant 1 propose « … ». »"""

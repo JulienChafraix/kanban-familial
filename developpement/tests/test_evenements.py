@@ -61,6 +61,8 @@ async def test_noms_courts() -> None:
         "kanban_familial_ticket_assigned",
         "kanban_familial_ticket_archived",
         "kanban_familial_ticket_reminder",
+        # P3-g : étapes de la vérification d'un coup de main.
+        "kanban_familial_ticket_review",
     )
     assert max(len(e) for e in EVENEMENTS) <= 31
 

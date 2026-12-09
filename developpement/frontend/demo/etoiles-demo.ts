@@ -180,7 +180,15 @@ export class MoteurEtoiles {
    * Écriture d'un ticket : débit d'une envie qui quitte Idées, puis gains et
    * retraits par enfant (crédit par paire, retrait au plancher).
    */
-  apresEcriture(avant: Ticket, apres: Ticket, membres: Membre[], reglages: Reglages, par: string | null): Changement[] {
+  apresEcriture(
+    avant: Ticket,
+    apres: Ticket,
+    membres: Membre[],
+    reglages: Reglages,
+    par: string | null,
+    /** P3-g : enfants soumis dont l'étoile attend la vérification d'un parent (aucun gain). */
+    retenus: ReadonlySet<string> = new Set(),
+  ): Changement[] {
     const mvts: MouvementEtoiles[] = [];
     if (avant.statut === "idee" && apres.statut !== "idee" && apres.envie?.etat === "reservee") {
       mvts.push(this.mouvement(apres.envie.membre, "debit", 0, -apres.envie.prix, apres, "validee", par));
@@ -196,6 +204,7 @@ export class MoteurEtoiles {
       const credit = this.credits.get(cle) ?? 0;
       const cause: CauseMouvement =
         avant.statut !== apres.statut ? (apresDue ? "fait" : "sortie_fait") : avant.nature !== apres.nature ? "nature" : "assignes";
+      if (apresDue && retenus.has(id)) continue;
       if (apresDue && credit < 1) {
         mvts.push(this.mouvement(id, "gain", 1, 0, apres, cause, par));
         this.credits.set(cle, credit + 1);
@@ -206,6 +215,28 @@ export class MoteurEtoiles {
       }
     }
     return this.changements(mvts);
+  }
+
+  /**
+   * P3-g : « Valider » d'un parent : l'étoile retenue arrive (une seule par
+   * ticket et par enfant, comme un passage en Fait).
+   */
+  crediter(
+    t: Ticket,
+    enfants: readonly string[],
+    membres: Membre[],
+    reglages: Reglages,
+    par: string | null,
+  ): { changements: Changement[]; gagnants: string[] } {
+    const mvts: MouvementEtoiles[] = [];
+    for (const id of enfants) {
+      const cle = `${t.id}:${id}`;
+      const credit = this.credits.get(cle) ?? 0;
+      if (!this.due(t, id, membres, reglages) || credit >= 1) continue;
+      mvts.push(this.mouvement(id, "gain", 1, 0, t, "fait", par));
+      this.credits.set(cle, credit + 1);
+    }
+    return { changements: this.changements(mvts), gagnants: mvts.map((m) => m.membre) };
   }
 
   /** Écart, archivage ou suppression d'une envie réservée : remboursement. */

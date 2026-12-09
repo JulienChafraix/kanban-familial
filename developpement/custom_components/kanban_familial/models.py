@@ -33,6 +33,7 @@ from .const import (
     MODELE_JOURS_MAX,
     MODELE_MEMBRES_MAX,
     MODELE_NOM_MAX,
+    MOT_MAX,
     MOTIF_CORRECTION_MAX,
     PICTO_LONGUEUR_MAX,
     RE_CODE_LANGUE,
@@ -43,6 +44,7 @@ from .const import (
     BaseRecurrence,
     CauseMouvement,
     EtatEnvie,
+    EtatVerification,
     ModeQui,
     Nature,
     PourModele,
@@ -560,6 +562,10 @@ class Membre:
     # avant ``avatar`` ; None : ``avatar``, sinon les initiales. Un champ à
     # part, pour qu'une version antérieure relise encore le membre.
     avatar_kawaii: str | None = None
+    # Lot P3-g : les coups de main de cet enfant attendent la vérification
+    # d'un parent avant que l'étoile arrive. Faux par défaut ; jamais vrai
+    # pour un parent (`valider`).
+    coups_de_main_a_verifier: bool = False
 
     def __post_init__(self) -> None:
         """Fige les listes en tuples."""
@@ -592,6 +598,9 @@ class Membre:
                 d.get("notifications_coupees"), "notifications_coupees"
             ),
             avatar_kawaii=kawaii,
+            coups_de_main_a_verifier=_booleen(
+                d.get("coups_de_main_a_verifier", False), "coups_de_main_a_verifier"
+            ),
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -607,10 +616,16 @@ class Membre:
             "archive": self.archive,
             "notifications_coupees": list(self.notifications_coupees),
             "avatar_kawaii": self.avatar_kawaii,
+            "coups_de_main_a_verifier": self.coups_de_main_a_verifier,
         }
 
     def valider(self) -> None:
-        """Aucune règle croisée pour un membre."""
+        """Lot P3-g : seul un enfant a ses coups de main vérifiés."""
+        if self.coups_de_main_a_verifier and self.role != Role.ENFANT:
+            raise ErreurValidation(
+                "Seul un enfant peut avoir ses coups de main vérifiés.",
+                "coups_de_main_a_verifier",
+            )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -800,6 +815,112 @@ class Envie:
         return {"membre": self.membre, "prix": self.prix, "etat": self.etat.value}
 
 
+def nettoyer_mot(valeur: Any, champ: str = "mot") -> str | None:
+    """Mot du parent qui dit « Pas encore » (lot P3-g).
+
+    Espaces autour retirés ; vide ou absent : None ; ``MOT_MAX`` caractères
+    au plus.
+    """
+    if valeur is None:
+        return None
+    if not isinstance(valeur, str):
+        raise ErreurValidation(f"{champ} : texte attendu", champ)
+    propre = valeur.strip()
+    if not propre:
+        return None
+    if len(propre) > MOT_MAX:
+        raise ErreurValidation(
+            f"{champ} : {MOT_MAX} caractères au plus ({len(propre)} reçus)", champ
+        )
+    return propre
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Verification:
+    """Vérification d'un coup de main par un parent (lot P3-g, 3.1).
+
+    Champ ``verification`` d'un ticket, calculé par l'intégration et jamais
+    écrit par un client. Deux formes :
+
+    - ``a_verifier`` : ``id`` (jeton neuf à chaque attente, porté par le
+      bouton de la notification), ``enfants`` (ceux dont l'étoile attend,
+      dans l'ordre des assignés) et ``depuis`` ;
+    - ``refusee`` : ``par`` (le parent, ou None), ``le`` et ``mot`` (le mot
+      facultatif), affichés sur la carte jusqu'au prochain passage en Fait.
+
+    Lecture stricte sur ``etat`` (champ nouveau : aucune version plus
+    ancienne ne l'écrit), tolérante sur les clés en trop.
+    """
+
+    etat: EtatVerification
+    id: str | None = None
+    enfants: tuple[str, ...] = ()
+    depuis: datetime | None = None
+    par: str | None = None
+    le: datetime | None = None
+    mot: str | None = None
+
+    def __post_init__(self) -> None:
+        """Fige les listes en tuples."""
+        _figer(self, "enfants")
+
+    @classmethod
+    def lire(cls, valeur: Any, champ: str = "verification") -> Self | None:
+        """Lit une vérification (objet, dictionnaire ou None)."""
+        if valeur is None or isinstance(valeur, cls):
+            return valeur
+        d = _dict(valeur, champ)
+        etat = _enum(EtatVerification, d.get("etat"), f"{champ}.etat")
+        if etat == EtatVerification.A_VERIFIER:
+            return cls(
+                etat=etat,
+                id=_identifiant(d.get("id"), f"{champ}.id"),
+                enfants=tuple(
+                    _liste_ids(
+                        d.get("enfants"), f"{champ}.enfants", retirer_doublons=True
+                    )
+                ),
+                depuis=_horodatage(d.get("depuis"), f"{champ}.depuis"),
+            )
+        return cls(
+            etat=etat,
+            par=_identifiant_facultatif(d.get("par"), f"{champ}.par"),
+            le=_horodatage(d.get("le"), f"{champ}.le"),
+            mot=_mot_lu(d.get("mot"), f"{champ}.mot"),
+        )
+
+    def as_dict(self) -> dict[str, Any]:
+        """Forme JSON (stockage, instantané, événements)."""
+        if self.etat == EtatVerification.A_VERIFIER:
+            return {
+                "etat": self.etat.value,
+                "id": self.id,
+                "enfants": list(self.enfants),
+                "depuis": _iso(self.depuis),
+            }
+        return {
+            "etat": self.etat.value,
+            "par": self.par,
+            "le": _iso(self.le),
+            "mot": self.mot,
+        }
+
+    @property
+    def a_verifier(self) -> bool:
+        """Une étoile attend la décision d'un parent."""
+        return self.etat == EtatVerification.A_VERIFIER
+
+
+def _mot_lu(valeur: Any, champ: str) -> str | None:
+    """Mot relu du stockage : texte ou None (la longueur est contrôlée par
+    ``Ticket.valider``, pour qu'un fichier modifié à la main reste lisible)."""
+    if valeur is None or valeur == "":
+        return None
+    if not isinstance(valeur, str):
+        raise ErreurValidation(f"{champ} : texte attendu", champ)
+    return valeur
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Ticket:
     """Un ticket du tableau."""
@@ -850,6 +971,10 @@ class Ticket:
     # aucun lien vivant). Posé par l'application d'un modèle, jamais par un
     # client ; gardé quand le modèle est supprimé.
     modele_id: str | None = None
+    # Lot P3-g : coup de main à vérifier par un parent, ou refusé avec un
+    # mot (``Verification``). Calculé par le gestionnaire, jamais écrit par
+    # un client ; None quand rien n'attend.
+    verification: Verification | None = None
 
     def __post_init__(self) -> None:
         """Fige les listes en tuples."""
@@ -896,6 +1021,7 @@ class Ticket:
                 d.get("annonce_differee", False), "annonce_differee"
             ),
             modele_id=_identifiant_facultatif(d.get("modele_id"), "modele_id"),
+            verification=Verification.lire(d.get("verification")),
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -928,10 +1054,15 @@ class Ticket:
             "envie": None if self.envie is None else self.envie.as_dict(),
             "annonce_differee": self.annonce_differee,
             "modele_id": self.modele_id,
+            "verification": None
+            if self.verification is None
+            else self.verification.as_dict(),
         }
 
     def valider(self) -> None:
-        """Règles croisées : motif en attente, occurrence, prise, envie réservée."""
+        """Règles croisées : motif en attente, occurrence, prise, envie
+        réservée, vérification (lot P3-g)."""
+        self.valider_verification()
         if self.statut == Statut.EN_ATTENTE and self.attente is None:
             raise ErreurValidation(
                 "attente : un motif est obligatoire pour le statut en_attente",
@@ -962,6 +1093,37 @@ class Ticket:
             raise ErreurValidation(
                 "envie : une envie dont les étoiles sont réservées reste en idée",
                 "envie",
+            )
+
+    def valider_verification(self) -> None:
+        """Lot P3-g : une attente vit dans Fait, un refus hors de Fait.
+
+        Appelée par ``valider`` et, seule, au chargement (normalisation).
+        """
+        verification = self.verification
+        if verification is None:
+            return
+        if verification.a_verifier:
+            if self.statut != Statut.FAIT or self.archive_le is not None:
+                raise ErreurValidation(
+                    "verification : seul un ticket fait, non archivé, attend "
+                    "une vérification",
+                    "verification",
+                )
+            if not verification.enfants:
+                raise ErreurValidation(
+                    "verification : aucun enfant n'attend son étoile", "verification"
+                )
+            return
+        if self.statut == Statut.FAIT:
+            raise ErreurValidation(
+                "verification : un coup de main refusé n'est plus dans Fait",
+                "verification",
+            )
+        if verification.mot is not None and len(verification.mot) > MOT_MAX:
+            raise ErreurValidation(
+                f"verification.mot : {MOT_MAX} caractères au plus",
+                "verification.mot",
             )
 
 
@@ -1423,6 +1585,8 @@ class Reglages:
     prix_envie: int = REGLAGES_PAR_DEFAUT["prix_envie"]
     # Lot P3-f : langue du panneau, de la carte et des notifications.
     langue: str = REGLAGES_PAR_DEFAUT["langue"]
+    # Lot P3-g : notification « Un coup de main attend ma vérification ».
+    notifier_verification: bool = REGLAGES_PAR_DEFAUT["notifier_verification"]
 
     @classmethod
     def from_dict(cls, d: Mapping[str, Any] | None) -> Self:
@@ -1452,6 +1616,9 @@ class Reglages:
             etoiles_actives=_booleen(d["etoiles_actives"], "etoiles_actives"),
             prix_envie=_entier(d["prix_envie"], "prix_envie", 1),
             langue=_langue(d["langue"], "langue"),
+            notifier_verification=_booleen(
+                d["notifier_verification"], "notifier_verification"
+            ),
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -1470,6 +1637,7 @@ class Reglages:
             "etoiles_actives": self.etoiles_actives,
             "prix_envie": self.prix_envie,
             "langue": self.langue,
+            "notifier_verification": self.notifier_verification,
         }
 
     def notifier(self, type_: TypeNotification | str) -> bool:

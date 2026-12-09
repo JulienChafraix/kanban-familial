@@ -54,11 +54,13 @@ import {
 } from "../etat/fiche.ts";
 import { typePicto } from "../etat/picto.ts";
 import { formaterHorodatageCourt, formaterHorodatageLong } from "../etat/temps.ts";
+import { enfantsEnAttente, estAVerifier, estRefuse, motDuParent } from "../etat/verification.ts";
 import { textes } from "../textes.ts";
 import { COULEURS_COLONNES, couleurSure } from "../theme.ts";
 import type { Contexte } from "./contexte.ts";
 import { clicHorsDialogue, ouvrirDialogue } from "./dialogue.ts";
 import { ElementLeger } from "./element-leger.ts";
+import { etoile, etoileAttente } from "./icones-enfants.ts";
 import type { SituationRepeter } from "./kf-repeter.ts";
 import { ICONE_REPETER } from "./kf-repeter.ts";
 import "./kf-avatar.ts";
@@ -1185,6 +1187,70 @@ export class KfFiche extends ElementLeger {
     </p>`;
   }
 
+  /**
+   * P3-g : coup de main à vérifier : Valider ou « Pas encore » (parents,
+   * hors mode enfants) ; « Pas encore » ouvre le formulaire du mot dans la
+   * liste « À vérifier ». Ticket refusé : le mot du parent.
+   */
+  private _bandeauVerification() {
+    const t = this.demande.mode === "edition" ? this.ticket : undefined;
+    if (!t) return nothing;
+    const { etat, acteur, actif, enEnvoi, modeEnfants } = this.ctx;
+    const v = textes.verification;
+    if (estAVerifier(t)) {
+      const prenoms = enfantsEnAttente(t, etat).map((m) => m.prenom);
+      const parent = acteur.profil === "parent" && !modeEnfants;
+      const desactive = !actif || enEnvoi.has(t.id);
+      return html`<div class="bandeau bandeau-verifier" role="status">
+        <span class="texte-bandeau-verifier"
+          >${etoileAttente(18)}<strong>${v.fiche.titre}</strong> ${prenoms.length ? v.fiche.texte(prenoms) : nothing}</span
+        >
+        ${parent
+          ? html`<span class="actions-bandeau-verifier">
+              <button
+                type="button"
+                class="bouton valider-verif"
+                ?disabled=${desactive}
+                @click=${() => this._decider("valider")}
+              >
+                ${etoile(16)}${v.valider}
+              </button>
+              <button
+                type="button"
+                class="bouton pas-encore"
+                ?disabled=${desactive}
+                @click=${() => this._decider("pas_encore")}
+              >
+                ${v.pasEncore}
+              </button>
+            </span>`
+          : nothing}
+      </div>`;
+    }
+    const refus = estRefuse(t) && t.verification?.etat === "refusee" ? t.verification : null;
+    if (refus) {
+      const info = motDuParent(t, etat);
+      return html`<div class="bandeau bandeau-refus" role="note">
+        <span><strong>${v.aRefaire}</strong> · ${v.fiche.refuse(info?.parent?.prenom ?? null)}</span>
+        ${info?.mot ? html`<span class="mot-fiche">${info.mot}</span>` : nothing}
+      </div>`;
+    }
+    return nothing;
+  }
+
+  /** P3-g : Valider ferme la fiche ; « Pas encore » ouvre le formulaire du mot (liste « À vérifier »). */
+  private _decider(decision: "valider" | "pas_encore"): void {
+    const t = this.ticket;
+    if (!t) return;
+    if (decision === "valider") {
+      this.ctx.action({ type: "verifier", ticketId: t.id, decision });
+      if (!this._modifie) this.surFermer();
+      return;
+    }
+    this.surFermer();
+    this.ctx.action({ type: "a-verifier", ticketId: t.id });
+  }
+
   private _bandeaux() {
     const parts = [];
     if (this._disparu) {
@@ -1200,6 +1266,8 @@ export class KfFiche extends ElementLeger {
         </button>
       </div>`);
     }
+    const verification = this._bandeauVerification();
+    if (verification !== nothing) parts.push(verification);
     if (this._global) {
       parts.push(html`<div class="bandeau erreur erreur-globale" role="alert" tabindex="-1">
         <strong>${this._global.titre}</strong> ${this._global.texte}

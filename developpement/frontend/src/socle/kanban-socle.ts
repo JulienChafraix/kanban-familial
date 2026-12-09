@@ -38,6 +38,7 @@ import type {
   ApercuRecurrence,
   Attente,
   Changement,
+  DecisionVerification,
   Instantane,
   Moi,
   Statut,
@@ -60,6 +61,7 @@ import "../composants/kf-vue-enfants.ts";
 import "../composants/kf-idee-enfant.ts";
 import "../composants/kf-idees-a-valider.ts";
 import "../composants/kf-mes-etoiles.ts";
+import "../composants/kf-coups-a-verifier.ts";
 import type { ChampsIdee } from "../composants/kf-idee-enfant.ts";
 import type { Felicitation } from "../composants/kf-felicitation.ts";
 import { DUREE_FELICITATION_MS } from "../composants/kf-felicitation.ts";
@@ -108,6 +110,7 @@ import { textes } from "../textes.ts";
 import { styles } from "../theme.ts";
 import { stylesEnfants } from "../theme-enfants.ts";
 import { stylesModeles } from "../theme-modeles.ts";
+import { stylesVerification } from "../theme-verification.ts";
 
 /** Seul protocole connu de ce panneau (champ protocole de l'instantané). */
 export const PROTOCOLE = 1;
@@ -147,20 +150,24 @@ const VERSION_MODULE = lireVersionModule(import.meta.url);
 export type EcranEnfant =
   | { type: "idee"; envie: boolean }
   | { type: "etoiles"; membreId: string }
-  | { type: "a-valider" };
+  | { type: "a-valider" }
+  /** P3-g : « À vérifier » (parents, hors mode enfants) ; ticketId : formulaire « Pas encore » ouvert. */
+  | { type: "a-verifier"; ticketId?: string };
 
 export interface DemandeAttente {
   /** Ticket tel qu'il était à l'ouverture : sa version est envoyée (CL5). */
   ticket: Ticket;
   statut: Statut;
   ordre?: number;
+  /** P3-g : le geste vient d'une vue enfants (drapeau mode_enfants). */
+  modeEnfants?: boolean;
 }
 
 /** Événements d'activité écoutés en capture sur l'hôte. */
 export const EVENEMENTS_ACTIVITE = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
 
 export abstract class KanbanSocle extends LitElement {
-  static override styles = [styles, stylesEnfants, stylesModeles];
+  static override styles = [styles, stylesEnfants, stylesModeles, stylesVerification];
 
   static override properties: PropertyDeclarations = {
     _etat: { state: true },
@@ -249,7 +256,7 @@ export abstract class KanbanSocle extends LitElement {
       this.delaiEcranPartage(),
     );
     this._deplacements = new GestionDeplacements(
-      (d) => this._exigerClient().deplacer(d.ticket, d.statut, d.ordre, d.attente),
+      (d) => this._exigerClient().deplacer(d.ticket, d.statut, d.ordre, d.attente, { modeEnfants: d.modeEnfants }),
       (m, erreur) => this._notifierRefus(m, erreur),
       () => this.requestUpdate(),
     );
@@ -563,6 +570,7 @@ export abstract class KanbanSocle extends LitElement {
   protected _ecranEnfantPermis(ecran: EcranEnfant, etat: EtatTableau): boolean {
     const acteur = this._acteur(etat);
     if (ecran.type === "a-valider") return acteur.profil === "parent";
+    if (ecran.type === "a-verifier") return acteur.profil === "parent" && !this.gesteEnfants(etat);
     if (ecran.type === "idee") {
       return ecran.envie ? peutProposerEnvie(acteur, etat.reglages) : peutProposerIdee(acteur, etat.reglages);
     }
@@ -688,6 +696,16 @@ export abstract class KanbanSocle extends LitElement {
   }
 
   /**
+   * P3-g : les gestes viennent-ils d'une vue enfants ? Les déplacements
+   * portent alors mode_enfants (le serveur retient l'étoile d'un enfant
+   * soumis même sur le compte d'un parent), et la vérification est masquée.
+   * La carte murale répond toujours oui (analyse 3.3, Q2).
+   */
+  protected gesteEnfants(etat: EtatTableau): boolean {
+    return this._modeEnfantsActif(etat);
+  }
+
+  /**
    * Bulle « Bravo ! » dans le couloir de l'enfant, avec « +1 étoile » si un
    * gain sur ce ticket pour cet enfant est arrivé par les événements (la
    * publication précède toujours la réponse). Elle disparaît après 4 s.
@@ -697,8 +715,11 @@ export abstract class KanbanSocle extends LitElement {
     if (!etat) return;
     const numero = ++this._numeroFelicitation;
     const etoile = nombreGains(etat, ticketId, membreId) > gainsAvant;
+    // P3-g : le ticket revient « à vérifier » pour cet enfant : son étoile attend.
+    const v = etat.tickets.get(ticketId)?.verification;
+    const attente = !etoile && v?.etat === "a_verifier" && v.enfants.includes(membreId);
     const felicitations = new Map(this._felicitations);
-    felicitations.set(membreId, { numero, etoile });
+    felicitations.set(membreId, { numero, etoile, ...(attente ? { attente } : {}) });
     this._felicitations = felicitations;
     const ancienne = this._minuteriesFelicitations.get(membreId);
     if (ancienne !== undefined) this.horloge.clearTimeout(ancienne);
@@ -754,6 +775,13 @@ export abstract class KanbanSocle extends LitElement {
     const fermer = () => (this._ecranEnfant = null);
     if (ecran.type === "a-valider") {
       return html`<kf-idees-a-valider .ctx=${ctx} .surRetour=${fermer}></kf-idees-a-valider>`;
+    }
+    if (ecran.type === "a-verifier") {
+      return html`<kf-coups-a-verifier
+        .ctx=${ctx}
+        .ouvert=${ecran.ticketId ?? null}
+        .surRetour=${fermer}
+      ></kf-coups-a-verifier>`;
     }
     const membreId = ecran.type === "etoiles" ? ecran.membreId : ctx.acteur.membreId;
     const membre = membreId ? ctx.etat.membres.get(membreId) : undefined;
@@ -836,6 +864,7 @@ export abstract class KanbanSocle extends LitElement {
       enEnvoi: this._deplacements.enEnvoi,
       glisse: this._glisse,
       etroit: this._etroit(),
+      modeEnfants: this.gesteEnfants(etat),
       langueProfil: this._hass?.language,
       langueSysteme: this._hass?.config?.language,
       action: (a) => this._agir(a),
@@ -879,6 +908,9 @@ export abstract class KanbanSocle extends LitElement {
       case "modeles":
         // P3-e : le panneau seul ouvre la feuille (la carte murale n'a pas de bouton, Q3).
         return;
+      case "a-verifier":
+        this._ouvrirEcranEnfant({ type: "a-verifier", ...(action.ticketId ? { ticketId: action.ticketId } : {}) });
+        return;
     }
     // P3-c : aucune écriture quand l'hôte l'interdit (aperçu de l'éditeur de
     // la carte), quel que soit le bouton qui l'a demandée.
@@ -909,7 +941,47 @@ export abstract class KanbanSocle extends LitElement {
       case "prendre-pour":
         this._prendrePour(t, action.membreId);
         return;
+      case "verifier":
+        void this._verifier(t, action.decision, action.mot);
+        return;
     }
+  }
+
+  /**
+   * P3-g : Valider ou « Pas encore » (parents, hors mode enfants ; le
+   * serveur refuse tout autre acteur). Le toast de la maquette suit la
+   * réponse : « +1 étoile pour Prénom · « titre » », ou « « titre » revient
+   * dans À faire pour Prénom. ».
+   */
+  protected _verifier(t: Ticket, decision: DecisionVerification, mot?: string): Promise<boolean> {
+    const etat = this._etat;
+    const client = this._client;
+    if (!etat || !client || t.verification?.etat !== "a_verifier") return Promise.resolve(false);
+    const acteur = this._acteur(etat);
+    if (acteur.profil !== "parent" || this.gesteEnfants(etat)) return Promise.resolve(false);
+    const enfants = t.verification.enfants;
+    const titre = t.titre;
+    const prenoms = (ids: readonly string[]) =>
+      ids.map((id) => this._etat?.membres.get(id)?.prenom).filter((p): p is string => Boolean(p));
+    let gagnants: string[] = [];
+    return this._deplacements
+      .action(t.id, async () => {
+        const reponse = await client.verifier(t, decision, mot);
+        gagnants = reponse?.gagnants ?? [];
+      })
+      .then((ok) => {
+        if (!ok) return false;
+        const v = textes.verification;
+        if (decision === "valider") {
+          this.informer(() => {
+            const noms = prenoms(gagnants);
+            return noms.length ? v.valide(noms, titre) : v.valideSansGain(titre);
+          });
+        } else {
+          this.informer(() => v.refuse(titre, prenoms(enfants)));
+        }
+        return true;
+      });
   }
 
   /** Vue changée par un composant (le panneau oublie sa vue enregistrée). */
@@ -921,20 +993,22 @@ export abstract class KanbanSocle extends LitElement {
     ordre: number | undefined,
     felicitation?: string,
   ): void {
+    const etat = this._etat;
+    // P3-g : un geste d'une vue enfants porte le drapeau mode_enfants.
+    const drapeau = etat && this.gesteEnfants(etat) ? { modeEnfants: true } : {};
     if (statut === "en_attente" && t.statut !== "en_attente") {
-      this._attente = { ticket: t, statut, ordre };
+      this._attente = { ticket: t, statut, ordre, ...drapeau };
       return;
     }
-    const etat = this._etat;
     if (felicitation && etat) {
       // P3-b : « Fini ! » du mode enfants, demandé depuis cet écran.
       const avant = nombreGains(etat, t.id, felicitation);
-      void this._deplacements.deplacer({ ticket: t, statut, ordre }).then((ok) => {
+      void this._deplacements.deplacer({ ticket: t, statut, ordre, ...drapeau }).then((ok) => {
         if (ok) this._feliciter(felicitation, t.id, avant);
       });
       return;
     }
-    void this._deplacements.deplacer({ ticket: t, statut, ordre });
+    void this._deplacements.deplacer({ ticket: t, statut, ordre, ...drapeau });
   }
 
   protected _validerAttente(attente: Attente): void {

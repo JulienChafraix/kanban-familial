@@ -6,12 +6,15 @@ import { repereNature } from "../etat/etoile.ts";
 import { actionCarte, avatarsPrise, peutDirePasMoi, priseBloquee } from "../etat/mode-enfants.ts";
 import { typePicto } from "../etat/picto.ts";
 import { dateLocaleISO, estEnRetard, formaterJour } from "../etat/temps.ts";
+import { attendPour, estRefuse, motDuParent } from "../etat/verification.ts";
 import { textes } from "../textes.ts";
 import { couleurSure } from "../theme.ts";
+import { motDuParentHtml } from "./attente-verification.ts";
 import type { Contexte } from "./contexte.ts";
 import { ElementLeger } from "./element-leger.ts";
 import {
   etoile,
+  etoileAttente,
   iconeEpingle,
   iconeEtoileAction,
   iconeHorloge,
@@ -105,12 +108,42 @@ export class KfCarteEnfant extends ElementLeger {
             : "•";
     return html`<span class="picto-enfant-cadre">
       <span class="picto-enfant" aria-hidden="true" style=${styleMap({ background: teinte })}>${contenu}</span>
-      ${repere === "etoile" && t.statut !== "idee"
-        ? html`<span class="coin-etoile" role="img" aria-label=${textes.enfants.reperes.etoile} title=${textes.enfants.reperes.etoile}
-            >${etoile(this.prendre ? 28 : 22)}</span
+      ${this._attend()
+        ? html`<span
+            class="coin-etoile attente"
+            role="img"
+            aria-label=${textes.enfants.verification.etoileAttente}
+            title=${textes.enfants.verification.etoileAttente}
+            >${etoileAttente(22)}</span
           >`
-        : nothing}
+        : repere === "etoile" && t.statut !== "idee"
+          ? html`<span class="coin-etoile" role="img" aria-label=${textes.enfants.reperes.etoile} title=${textes.enfants.reperes.etoile}
+              >${etoile(this.prendre ? 28 : 22)}</span
+            >`
+          : nothing}
     </span>`;
+  }
+
+  /** P3-g : l'étoile de cet enfant (ou d'un enfant, hors couloir) attend un parent. */
+  private _attend(): boolean {
+    return attendPour(this.ticket, this.membreCouloir);
+  }
+
+  /** P3-g : « Papa ou maman va vérifier » sous une carte finie dont l'étoile attend. */
+  private _boiteAttente() {
+    if (!this._attend()) return nothing;
+    return html`<span class="boite-attente">${iconeSablier(26)}${textes.enfants.verification.papaMaman}</span>`;
+  }
+
+  /** P3-g : badge « à refaire » (« Pas encore » d'un parent). */
+  private _badgeARefaire() {
+    if (!estRefuse(this.ticket)) return nothing;
+    return html`<span class="puce-enfant a-refaire">${iconeRendre(14)}${textes.enfants.verification.aRefaire}</span>`;
+  }
+
+  /** P3-g : le mot du parent, avec son avatar. */
+  private _motParent() {
+    return motDuParentHtml(motDuParent(this.ticket, this.ctx.etat), 34, textes.enfants.verification);
   }
 
   private _reperes(repere: ReturnType<typeof repereNature>) {
@@ -126,6 +159,7 @@ export class KfCarteEnfant extends ElementLeger {
             .filter((p): p is string => Boolean(p))
         : [];
     const puces = [
+      this._badgeARefaire(),
       t.recurrence_id
         ? html`<span class="puce-enfant recurrente" role="img" aria-label=${r.recurrente} title=${r.recurrente}
             >${iconeRepetition()}</span
@@ -272,6 +306,7 @@ export class KfCarteEnfant extends ElementLeger {
       .map((id) => this.ctx.etat.membres.get(id)?.prenom)
       .filter((p): p is string => Boolean(p));
     return html`<span class="reperes-enfant">
+      ${this._badgeARefaire()}
       ${etat
         ? html`<span class="puce-enfant etat-ligne ${t.statut} ${echeance?.retard ? "retard" : ""}"
             >${t.statut === "en_cours" ? iconeLecture() : t.statut === "en_attente" ? iconeSablier() : iconeHorloge()}${echeance
@@ -299,6 +334,8 @@ export class KfCarteEnfant extends ElementLeger {
       this.prendre ? "a-prendre" : "",
       this.ligne ? "ligne-enfant" : "",
       this.ctx.enEnvoi.has(t.id) ? "envoi" : "",
+      this._attend() ? "en-attente-verif" : "",
+      estRefuse(t) ? "a-refaire" : "",
     ]
       .filter(Boolean)
       .join(" ");
@@ -315,7 +352,7 @@ export class KfCarteEnfant extends ElementLeger {
         ${this._picto(repere)}
         <span class="corps-carte-enfant">
           <span class="titre-enfant">${t.titre}</span>
-          ${this._reperesLigne(repere)}
+          ${this._reperesLigne(repere)} ${this._motParent()}
         </span>
         ${this._pasMoi()}${this._action()}
       </article>`;
@@ -335,6 +372,7 @@ export class KfCarteEnfant extends ElementLeger {
           ${this._reperes(repere)}
         </span>
       </span>
+      ${this._motParent()} ${this._boiteAttente()}
       ${this.prendre ? this._preneurs() : this._bouton()}
     </article>`;
   }

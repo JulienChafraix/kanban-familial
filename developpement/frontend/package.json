@@ -1,6 +1,6 @@
 {
   "name": "kanban-familial-panneau",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
   "description": "Panneau Kanban de l'intégration Home Assistant kanban_familial",
   "license": "MIT",

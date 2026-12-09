@@ -14,13 +14,20 @@ par ticket et par enfant, même si le ticket ressort de Fait puis y revient.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta
 from typing import Any
 
-from .const import CauseMouvement, Nature, Role, Statut, TypeMouvement
-from .models import Membre, MouvementEtoiles, Reglages, Ticket
+from .const import (
+    CauseMouvement,
+    EtatVerification,
+    Nature,
+    Role,
+    Statut,
+    TypeMouvement,
+)
+from .models import Membre, MouvementEtoiles, Reglages, Ticket, Verification
 from .projections import debut_semaine
 
 # Mouvements qui comptent dans le total de la semaine et dans le crédit d'un
@@ -202,6 +209,22 @@ def cause_transition(avant: Ticket, apres: Ticket, *, gain: bool) -> CauseMouvem
     return CauseMouvement.ASSIGNES
 
 
+@dataclass(frozen=True, slots=True)
+class Rapprochement:
+    """Résultat du rapprochement (lot P3-g) : mouvements et enfants retenus.
+
+    ``retenus`` : enfants dont l'étoile vient d'être due mais attend la
+    vérification d'un parent (aucun gain), dans l'ordre des assignés.
+    """
+
+    mouvements: list[MouvementEtoiles]
+    retenus: list[str]
+
+
+def _jamais(_membre_id: str) -> bool:
+    return False
+
+
 def rapprocher(
     avant: Ticket,
     apres: Ticket,
@@ -214,19 +237,53 @@ def rapprocher(
     maintenant: datetime,
     nouvel_id: Any,
 ) -> list[MouvementEtoiles]:
+    """Gains et retraits dus à une écriture de ticket (3.1.3), sans retenue.
+
+    Voir ``rapprocher_avec_retenue`` ; aucun enfant n'est retenu.
+    """
+    return rapprocher_avec_retenue(
+        avant,
+        apres,
+        membres=membres,
+        reglages=reglages,
+        credits=credits,
+        disponibles=disponibles,
+        par=par,
+        maintenant=maintenant,
+        nouvel_id=nouvel_id,
+    ).mouvements
+
+
+def rapprocher_avec_retenue(
+    avant: Ticket,
+    apres: Ticket,
+    *,
+    membres: Mapping[str, Membre],
+    reglages: Reglages,
+    credits: Mapping[tuple[str, str], int],
+    disponibles: Mapping[str, int],
+    par: str | None,
+    maintenant: datetime,
+    nouvel_id: Any,
+    retenir: Callable[[str], bool] = _jamais,
+) -> Rapprochement:
     """Gains et retraits dus à une écriture de ticket (3.1.3).
 
     Pour chaque enfant assigné avant ou après, on compare l'étoile due avant
     et après :
-    - non due -> due, crédit < 1 : gain +1 ;
+    - non due -> due, crédit < 1 : gain +1, sauf si ``retenir(enfant)`` est
+      vrai (lot P3-g) : l'enfant est alors **retenu**, sans gain ; son
+      étoile attend la vérification d'un parent ;
     - due -> non due, crédit >= 1 : retrait de 1 si le disponible le permet,
       sinon de 0 avec ``plancher`` (le réservé n'est jamais entamé) ;
-    - sinon rien (déjà crédité, jamais crédité, ou inchangé).
+    - sinon rien (déjà crédité, jamais crédité, ou inchangé). Une étoile
+      retenue n'a pas été créditée : sa sortie de Fait ne retire rien.
 
     ``nouvel_id`` fabrique l'identifiant d'un mouvement. Rien n'est modifié :
     le gestionnaire applique les mouvements renvoyés.
     """
     mouvements: list[MouvementEtoiles] = []
+    retenus: list[str] = []
     for membre_id in enfants_concernes(avant, apres, membres):
         membre = membres[membre_id]
         due_avant = etoile_due(avant, membre, reglages)
@@ -234,7 +291,9 @@ def rapprocher(
         if due_avant == due_apres:
             continue
         credit = credits.get((apres.id, membre_id), 0)
-        if due_apres and credit < 1:
+        if due_apres and credit < 1 and retenir(membre_id):
+            retenus.append(membre_id)
+        elif due_apres and credit < 1:
             mouvements.append(
                 MouvementEtoiles(
                     id=nouvel_id(),
@@ -264,4 +323,145 @@ def rapprocher(
                     le=maintenant,
                 )
             )
+    return Rapprochement(mouvements, retenus)
+
+
+# ---------------------------------------------------------------------------
+# Lot P3-g : coups de main à vérifier
+# ---------------------------------------------------------------------------
+
+
+_REGLAGES_ACTIFS = Reglages(etoiles_actives=True)
+
+
+def etoile_possible(ticket: Ticket | None, membre: Membre | None) -> bool:
+    """``etoile_due`` sans la condition « étoiles actives » (lot P3-g).
+
+    Une attente survit à la mise en pause des étoiles (repli Q4) : seule une
+    raison propre au ticket ou au membre la retire.
+    """
+    return etoile_due(ticket, membre, _REGLAGES_ACTIFS)
+
+
+def suivre_verification(
+    avant: Ticket,
+    apres: Ticket,
+    retenus: Sequence[str],
+    *,
+    membres: Mapping[str, Membre],
+    maintenant: datetime,
+    nouveau_jeton: Callable[[], str],
+) -> Verification | None:
+    """Champ ``verification`` du ticket écrit (tableau 3.4 de l'analyse P3-g).
+
+    - entrée en Fait : une attente neuve (jeton neuf) s'il y a des retenus,
+      sinon rien ; un refus précédent est effacé ;
+    - reste en Fait : l'attente garde son jeton, ses enfants filtrés par
+      ``etoile_possible`` (nature changée, enfant désassigné, archivé ou
+      passé parent) ; vide : rien. Un retenu de cette écriture s'y ajoute ;
+    - sortie de Fait : une attente est abandonnée (aucune étoile) ; un refus
+      reste, jusqu'au prochain passage en Fait.
+    """
+    ancienne = avant.verification
+    if apres.statut == Statut.FAIT and apres.archive_le is None:
+        if avant.statut != Statut.FAIT or ancienne is None or not ancienne.a_verifier:
+            enfants: list[str] = []
+            jeton = None
+            depuis = maintenant
+        else:
+            enfants = [
+                e for e in ancienne.enfants if etoile_possible(apres, membres.get(e))
+            ]
+            jeton = ancienne.id
+            depuis = ancienne.depuis or maintenant
+        enfants.extend(e for e in retenus if e not in enfants)
+        if not enfants:
+            return None
+        ordre = {m: i for i, m in enumerate(apres.assignes)}
+        enfants.sort(key=lambda e: ordre.get(e, len(ordre)))
+        return Verification(
+            etat=EtatVerification.A_VERIFIER,
+            id=jeton or nouveau_jeton(),
+            enfants=tuple(enfants),
+            depuis=depuis,
+        )
+    if ancienne is not None and ancienne.a_verifier:
+        return None
+    return ancienne
+
+
+def gains_de_validation(
+    ticket: Ticket,
+    *,
+    membres: Mapping[str, Membre],
+    reglages: Reglages,
+    credits: Mapping[tuple[str, str], int],
+    par: str | None,
+    maintenant: datetime,
+    nouvel_id: Callable[[], str],
+) -> list[MouvementEtoiles]:
+    """Gains d'une validation (lot P3-g, 3.4) : un par enfant encore dû.
+
+    Chaque enfant de l'attente à qui l'étoile est due (``etoile_due``) et
+    dont le crédit de la paire est inférieur à 1 gagne une étoile, cause
+    ``fait``, horodatée à la validation, avec le parent pour auteur.
+    """
+    verification = ticket.verification
+    if verification is None or not verification.a_verifier:
+        return []
+    mouvements: list[MouvementEtoiles] = []
+    for membre_id in verification.enfants:
+        if not etoile_due(ticket, membres.get(membre_id), reglages):
+            continue
+        if credits.get((ticket.id, membre_id), 0) >= 1:
+            continue
+        mouvements.append(
+            MouvementEtoiles(
+                id=nouvel_id(),
+                membre=membre_id,
+                type=TypeMouvement.GAIN,
+                montant=1,
+                ticket_id=ticket.id,
+                titre=ticket.titre,
+                cause=CauseMouvement.FAIT,
+                par=par,
+                le=maintenant,
+            )
+        )
     return mouvements
+
+
+def en_attente(tickets: Iterable[Ticket]) -> dict[str, int]:
+    """Étoiles en attente de vérification, par enfant (tickets non archivés)."""
+    resultat: dict[str, int] = {}
+    for ticket in tickets:
+        verification = ticket.verification
+        if (
+            ticket.archive_le is not None
+            or verification is None
+            or not verification.a_verifier
+        ):
+            continue
+        for membre_id in verification.enfants:
+            resultat[membre_id] = resultat.get(membre_id, 0) + 1
+    return resultat
+
+
+def tickets_a_verifier(tickets: Iterable[Ticket]) -> list[Ticket]:
+    """Tickets non archivés qui attendent une vérification, du plus ancien."""
+    return sorted(
+        (
+            t
+            for t in tickets
+            if t.archive_le is None
+            and t.verification is not None
+            and t.verification.a_verifier
+        ),
+        key=_cle_attente,
+    )
+
+
+def _cle_attente(ticket: Ticket) -> tuple[datetime, str]:
+    """Ordre de la liste « À vérifier » : début de l'attente, puis id."""
+    depuis = ticket.verification.depuis if ticket.verification else None
+    return (depuis or ticket.maj_le, ticket.id)

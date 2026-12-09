@@ -65,6 +65,8 @@ ECRITURES_PARENTS: dict[str, Message] = {
     "ticket/ecarter": lambda k: {**k.cible("idee")},
     "ticket/archiver": lambda k: {**k.cible("fait_groupe")},
     "ticket/supprimer": lambda k: {**k.cible("e1")},
+    # P3-g : valider ou refuser un coup de main (parents seulement).
+    "ticket/verifier": lambda k: {**k.cible("e1"), "decision": "pas_encore"},
     "recurrence/creer": lambda k: {
         "regle": "FREQ=DAILY",
         "base": "dates_fixes",
@@ -173,6 +175,8 @@ ISSUE_ATTENDUE: dict[str, str | None] = {
     # « Enfants » est un groupe par défaut : ni supprimé, ni archivé.
     "groupe/supprimer": "conflict",
     "groupe/archiver": "conflict",
+    # P3-g : le ticket d'Enfant 1 n'attend aucune vérification.
+    "ticket/verifier": "conflict",
 }
 
 # Comptes qui ne peuvent rien écrire : (compte, champs ajoutés).
@@ -267,8 +271,8 @@ async def test_toutes_les_commandes_sont_classees(matrice: Kanban) -> None:
     # Une entrée de la matrice qui ne correspond plus à rien est aussi une
     # erreur (commande renommée ou retirée).
     assert set(CLASSEES) == enregistrees
-    # 43 commandes au protocole 1 (P3-e) : un changement doit être voulu.
-    assert len(enregistrees) == 43
+    # 44 commandes au protocole 1 (P3-g) : un changement doit être voulu.
+    assert len(enregistrees) == 44
 
 
 async def test_une_commande_non_classee_fait_echouer(matrice: Kanban) -> None:

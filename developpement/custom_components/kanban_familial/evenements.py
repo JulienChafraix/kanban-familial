@@ -12,7 +12,10 @@ l'écriture.
 - ``kanban_familial_ticket_assigned`` : ses assignés (comme ensemble) ou
   son groupe changent, prise et rendu compris ;
 - ``kanban_familial_ticket_archived`` : il est archivé ;
-- ``kanban_familial_ticket_reminder`` : le travail quotidien le relance.
+- ``kanban_familial_ticket_reminder`` : le travail quotidien le relance ;
+- ``kanban_familial_ticket_review`` (lot P3-g) : une étape de la
+  vérification d'un coup de main (``a_verifier``, ``validee``, ``refusee``,
+  ``abandonnee``), après les autres événements du lot.
 
 Les données sont petites et sérialisables : ni description, ni étiquettes,
 ni identifiant de compte HA (il est dans le contexte de l'événement).
@@ -29,6 +32,7 @@ from .const import (
     EVENEMENT_CREE,
     EVENEMENT_DEPLACE,
     EVENEMENT_RELANCE,
+    EVENEMENT_VERIFICATION,
 )
 from .models import Ticket
 
@@ -142,4 +146,40 @@ def evenements_de(publication: Publication) -> list[tuple[str, dict[str, Any]]]:
                             },
                         )
                     )
+    resultat.extend(evenements_verification(publication))
+    return resultat
+
+
+def evenements_verification(
+    publication: Publication,
+) -> list[tuple[str, dict[str, Any]]]:
+    """Lot P3-g : ``kanban_familial_ticket_review``, une par étape du lot.
+
+    Données communes du ticket (après l'écriture, ou tel qu'il était s'il est
+    supprimé), plus ``etape``, ``enfants`` (ceux de l'attente), ``gagnants``
+    (à la validation) et ``mot`` (au refus).
+    """
+    tickets: dict[str, Ticket] = {}
+    for changement in publication.changements:
+        if changement.collection is not Collection.TICKET:
+            continue
+        ticket = changement.objet if changement.objet is not None else changement.avant
+        if isinstance(ticket, Ticket):
+            tickets[ticket.id] = ticket
+    resultat: list[tuple[str, dict[str, Any]]] = []
+    for etape in publication.etapes:
+        # Une étape vient toujours d'un ticket du lot (KanbanManager._publier).
+        ticket = tickets[etape.ticket_id]
+        resultat.append(
+            (
+                EVENEMENT_VERIFICATION,
+                {
+                    **donnees_communes(ticket, publication.origine),
+                    "etape": etape.etape,
+                    "enfants": list(etape.enfants),
+                    "gagnants": list(etape.gagnants),
+                    "mot": etape.mot,
+                },
+            )
+        )
     return resultat

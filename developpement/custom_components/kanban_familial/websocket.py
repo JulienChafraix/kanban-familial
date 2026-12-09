@@ -1,6 +1,6 @@
 """API WebSocket du Kanban familial (lot P1-b, carte d03).
 
-43 commandes ``kanban_familial/...`` : la lecture du tableau, l'abonnement en
+44 commandes ``kanban_familial/...`` : la lecture du tableau, l'abonnement en
 temps réel et les écritures, avec les droits appliqués côté serveur
 (``droits.py``). P1-d ajoute ``utilisateurs`` (comptes HA, pour les
 Paramètres) et ``ecrans/modifier`` (écrans partagés), étend les commandes de
@@ -30,6 +30,12 @@ collection ``modele`` des événements, **réservées aux parents**
 ``modifier``, ``archiver``, ``supprimer``, ``ordonner``, ``appliquer`` et
 ``annuler`` ; les tickets portent ``modele_id`` (géré par l'intégration,
 protocole 1 inchangé : tout est additif).
+P3-g ajoute les coups de main à vérifier : la commande ``ticket/verifier``
+(valider ou « Pas encore », parents seulement), le drapeau facultatif
+``mode_enfants`` de ``ticket/deplacer``, le champ ``coups_de_main_a_verifier``
+de ``membre/modifier``, le réglage ``notifier_verification`` ; les tickets
+portent ``verification`` (géré par l'intégration, protocole 1 inchangé : tout
+est additif).
 Le désabonnement passe par la commande standard ``unsubscribe_events``.
 
 Le module s'appelle ``websocket.py`` (et non ``websocket_api.py``) pour éviter
@@ -80,6 +86,7 @@ from .const import (
     MODELE_MEMBRES_MAX,
     MODELE_NOM_MAX,
     MODELES_ORDONNER_MAX,
+    MOT_MAX,
     MOTIF_CORRECTION_MAX,
     OPTION_ECRANS_PARTAGES,
     PRIX_ENVIE_MAX,
@@ -87,6 +94,7 @@ from .const import (
     RECURRENCE_MEMBRES_MAX,
     Apparition,
     BaseRecurrence,
+    DecisionVerification,
     ModeQui,
     Nature,
     PourModele,
@@ -116,6 +124,7 @@ from .droits import (
     verifier_parent,
     verifier_prise,
     verifier_rendu,
+    verifier_verification,
 )
 from .ecrans import comptes_lies, raisons_non_conforme, valider_ecrans
 from .exceptions import (
@@ -327,9 +336,14 @@ class _Requete:
             self.manager, self.ecrans_partages, self.utilisateur, self.au_nom_de
         )
 
-    def origine(self, acteur: Acteur) -> Origine:
-        """Origine des changements, avec le contexte HA de la commande."""
-        return acteur.origine(self.connection.context(self.msg))
+    def origine(self, acteur: Acteur, *, mode_enfants: bool = False) -> Origine:
+        """Origine des changements, avec le contexte HA de la commande.
+
+        ``mode_enfants`` (lot P3-g) : le geste vient d'une vue enfants.
+        """
+        return acteur.origine(
+            self.connection.context(self.msg), mode_enfants=mode_enfants
+        )
 
     def repondre(self, resultat: Any = None) -> None:
         """Résultat de la commande."""
@@ -618,12 +632,17 @@ def _cible(requete: _Requete, *, archive_permis: bool = False) -> Ticket:
 
 
 async def _modifier_ticket(
-    requete: _Requete, acteur: Acteur, ticket: Ticket, **changements: Any
+    requete: _Requete,
+    acteur: Acteur,
+    ticket: Ticket,
+    *,
+    mode_enfants: bool = False,
+    **changements: Any,
 ) -> None:
     nouveau = await requete.manager.async_modifier_ticket(
         ticket.id,
         version_attendue=ticket.version,
-        origine=requete.origine(acteur),
+        origine=requete.origine(acteur, mode_enfants=mode_enfants),
         **changements,
     )
     requete.repondre({"ticket": nouveau.as_dict()})
@@ -694,6 +713,10 @@ async def _ticket_creer(requete: _Requete) -> None:
         vol.Required("statut"): _STATUT,
         vol.Optional("ordre"): _nombre,
         vol.Optional("attente"): _ATTENTE,
+        # Lot P3-g : geste fait depuis une vue enfants (couloirs, vue d'un
+        # enfant, carte murale). Ne change aucun droit ; il ne peut que
+        # faire attendre l'étoile d'un enfant soumis à vérification.
+        vol.Optional("mode_enfants"): bool,
     },
 )
 async def _ticket_deplacer(requete: _Requete) -> None:
@@ -704,7 +727,11 @@ async def _ticket_deplacer(requete: _Requete) -> None:
     verifier_deplacement(acteur, ticket, statut, donnees.get("attente") is not None)
     _verifier_limite(requete, acteur, ticket, statut, ticket.assignes)
     await _modifier_ticket(
-        requete, acteur, ticket, **_extraire(donnees, ("statut", "ordre", "attente"))
+        requete,
+        acteur,
+        ticket,
+        mode_enfants=donnees.get("mode_enfants", False),
+        **_extraire(donnees, ("statut", "ordre", "attente")),
     )
 
 
@@ -880,6 +907,34 @@ async def _ticket_supprimer(requete: _Requete) -> None:
         ticket.id, version_attendue=ticket.version, origine=requete.origine(acteur)
     )
     requete.repondre()
+
+
+@_commande(
+    "ticket/verifier",
+    {
+        **_CIBLE,
+        vol.Required("decision"): vol.In([d.value for d in DecisionVerification]),
+        # Seulement avec « pas_encore » (sinon invalid_format, champ « mot »).
+        vol.Optional("mot"): vol.Any(None, vol.All(str, vol.Length(max=MOT_MAX))),
+    },
+)
+async def _ticket_verifier(requete: _Requete) -> None:
+    """Lot P3-g : valider ou refuser (« Pas encore ») un coup de main.
+
+    Parents seulement. Réponse : le ticket et les enfants qui gagnent une
+    étoile (``gagnants``, vide pour un refus).
+    """
+    acteur = requete.acteur()
+    ticket = _cible(requete)
+    verifier_verification(acteur)
+    nouveau, gagnants = await requete.manager.async_verifier_coup_de_main(
+        ticket.id,
+        decision=requete.donnees["decision"],
+        mot=requete.donnees.get("mot"),
+        version_attendue=ticket.version,
+        origine=requete.origine(acteur),
+    )
+    requete.repondre({"ticket": nouveau.as_dict(), "gagnants": gagnants})
 
 
 # ---------------------------------------------------------------------------
@@ -1338,6 +1393,8 @@ _NOMS_CHAMPS_MEMBRE = (
     "utilisateur_id",
     "notifications_coupees",
     "avatar_kawaii",
+    # Lot P3-g : seulement à la modification (un enfant se crée sans).
+    "coups_de_main_a_verifier",
 )
 
 
@@ -1436,6 +1493,8 @@ async def _membre_creer(requete: _Requete) -> None:
         vol.Optional("role"): _ROLE,
         vol.Optional("couleur"): _TEXTE,
         **_CHAMPS_MEMBRE,
+        # Lot P3-g : refusé à vrai pour un parent (gestionnaire).
+        vol.Optional("coups_de_main_a_verifier"): bool,
     },
     au_moins_un=frozenset(_NOMS_CHAMPS_MEMBRE),
 )
@@ -1627,6 +1686,8 @@ _REGLAGES_BOOLEENS = (
     "notifier_relance",
     # Lot P3-b : étoiles du mode enfants.
     "etoiles_actives",
+    # Lot P3-g : notification « Un coup de main attend ma vérification ».
+    "notifier_verification",
 )
 # Bornes des réglages entiers (P1-d) : hors bornes, invalid_format (range).
 _REGLAGES_ENTIERS = {

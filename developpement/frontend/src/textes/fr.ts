@@ -627,6 +627,12 @@ export const fr = {
           aide: "Le jour de sa date de relance, à 8 h.",
           court: "Relance",
         },
+        /** P3-g : maquette ParametresValidation. */
+        verification: {
+          libelle: "Un coup de main attend ma vérification",
+          aide: "Valider ou « Pas encore » depuis la notification.",
+          court: "À vérifier",
+        },
       },
       telephones: (n: number) => `${n} téléphone${n > 1 ? "s" : ""}`,
       sansLien: "sans lien vers le ticket",
@@ -643,6 +649,27 @@ export const fr = {
       testEnvoye: (n: number) => `Test envoyé à ${n} téléphone${n > 1 ? "s" : ""}.`,
       testErreur: (services: string) => `Échec de l'envoi : ${services}.`,
       aucunParent: "Aucun parent actif.",
+    },
+    /** P3-g : réglage « Coups de main à vérifier » du bloc Étoiles (maquette ParametresValidation). */
+    verification: {
+      titre: "Coups de main à vérifier",
+      nouveau: "nouveau",
+      aide: "Pour les enfants cochés, un parent vérifie la tâche avant que l'étoile arrive. Désactivé par défaut.",
+      effetOui: "Un parent vérifie d'abord",
+      effetNon: "L'étoile arrive tout de suite",
+      enAttente: (n: number) => `${n} en attente`,
+      enAttenteLong: (n: number) => `${n} tâche${n > 1 ? "s" : ""} en attente de vérification`,
+      garde: (prenom: string, n: number) =>
+        `${prenom} a ${n} tâche${n > 1 ? "s" : ""} en attente : ${n > 1 ? "elles restent" : "elle reste"} à vérifier. Les prochaines rapporteront l'étoile tout de suite.`,
+      regle:
+        "Les tâches déjà en attente restent à vérifier, même si on décoche l'enfant. Un parent qui passe lui-même la tâche dans Fait donne l'étoile tout de suite.",
+      enClair: "En clair",
+      clairOui: (prenoms: readonly string[]) =>
+        `${enumerer(prenoms)} : l'étoile arrive quand un parent a vérifié la tâche.`,
+      clairNon: (prenoms: readonly string[]) => `${enumerer(prenoms)} : l'étoile arrive dès que la tâche est finie.`,
+      clairOu:
+        "À vérifier sur le téléphone : la notification (Valider ou Pas encore) ou la liste « À vérifier » du panneau. « Pas encore » renvoie la carte dans À faire, sans étoile, avec un mot facultatif.",
+      aucunEnfant: "Aucun enfant actif.",
     },
   },
   // ------------------------------------------------------------------
@@ -796,6 +823,48 @@ export const fr = {
       quitter: "Des modifications ne sont pas enregistrées. Les abandonner ?",
       abandonner: "Abandonner",
       enregistreOk: "Modèle enregistré.",
+    },
+  },
+
+  /** P3-g : coups de main à vérifier (maquettes ValidationMobile et ValidationEnfants). */
+  verification: {
+    bouton: "À vérifier",
+    boutonNombre: (n: number) => `À vérifier (${n})`,
+    titre: "À vérifier",
+    nombre: (n: number) => `${n} tâche${n > 1 ? "s" : ""} à vérifier`,
+    retour: "Retour",
+    intro: (prenoms: readonly string[]) =>
+      `Des coups de main finis par ${enumerer(prenoms)}. ${prenoms.length > 1 ? "Leur" : "Son"} étoile arrive quand vous validez.`,
+    vide: "Rien à vérifier pour l'instant.",
+    note: "Une tâche que vous passez vous-même dans Fait donne l'étoile tout de suite.",
+    qui: (prenoms: readonly string[], quand: string) => (quand ? `${enumerer(prenoms)} · ${quand}` : enumerer(prenoms)),
+    valider: "Valider",
+    pasEncore: "Pas encore",
+    motPour: (prenoms: readonly string[]) => `Un mot pour ${enumerer(prenoms)} (facultatif)`,
+    motExemple: "Par ex. : il manque les verres",
+    aideRefus: "La carte revient dans « À faire », sans étoile. Votre mot s'affiche dessus, avec votre avatar.",
+    /** Q7 : ticket mixte, l'enfant non soumis perd l'étoile déjà gagnée. */
+    aideMixte: (prenoms: readonly string[]) =>
+      `${enumerer(prenoms)} ${prenoms.length > 1 ? "perdent" : "perd"} aussi l'étoile déjà gagnée sur cette tâche.`,
+    retourFormulaire: "Retour",
+    renvoyer: "Renvoyer à faire",
+    envoi: "Envoi…",
+    valide: (prenoms: readonly string[], titre: string) => `+1 étoile pour ${enumerer(prenoms)} · « ${titre} »`,
+    valideSansGain: (titre: string) => `« ${titre} » est validé.`,
+    refuse: (titre: string, prenoms: readonly string[]) => `« ${titre} » revient dans À faire pour ${enumerer(prenoms)}.`,
+    aLInstant: "à l'instant",
+    ilYA: (n: number) => `il y a ${n} min`,
+    /** Marque d'une carte à vérifier (toutes les vues). */
+    marque: "À vérifier : l'étoile attend un parent",
+    marqueCourte: "à vérifier",
+    aRefaire: "à refaire",
+    motDe: (prenom: string, mot: string) => `Mot de ${prenom} : ${mot}`,
+    motParent: (mot: string) => `Mot d'un parent : ${mot}`,
+    fiche: {
+      titre: "Coup de main à vérifier",
+      texte: (prenoms: readonly string[]) =>
+        `${enumerer(prenoms)} ${prenoms.length > 1 ? "ont" : "a"} fini ce coup de main. L'étoile arrive quand vous validez.`,
+      refuse: (prenom: string | null) => (prenom ? `« Pas encore », a dit ${prenom}.` : "« Pas encore », a dit un parent."),
     },
   },
 
@@ -1032,6 +1101,17 @@ export const fr = {
     felicitation: {
       etoile: "Bravo ! +1 étoile",
       sansEtoile: "Bravo, c'est fait !",
+      /** P3-g : l'étoile attend la vérification d'un parent. */
+      attente: "Bravo ! Papa ou maman va vérifier",
+    },
+    /** P3-g : étoile en attente et « Pas encore » (maquette ValidationEnfants). */
+    verification: {
+      papaMaman: "Papa ou maman va vérifier",
+      etoileAttente: "Étoile en attente : un parent va vérifier",
+      enAttente: (n: number) => `${n} étoile${n > 1 ? "s" : ""} en attente : papa ou maman va vérifier`,
+      aRefaire: "à refaire",
+      motDe: (prenom: string, mot: string) => `Mot de ${prenom} : ${mot}`,
+      motParent: (mot: string) => `Mot d'un parent : ${mot}`,
     },
     etoiles: {
       pastille: (n: number) => `${n} étoile${n > 1 ? "s" : ""} : voir mes étoiles`,

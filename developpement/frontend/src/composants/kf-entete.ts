@@ -12,7 +12,7 @@ import { APPUI_MAINTENU_MS } from "../etat/mode-enfants.ts";
 import { textes } from "../textes.ts";
 import type { Contexte } from "./contexte.ts";
 import { ElementLeger } from "./element-leger.ts";
-import { iconeAmpoule, iconeVisage } from "./icones-enfants.ts";
+import { etoileAttente, iconeAmpoule, iconeVisage } from "./icones-enfants.ts";
 import { ICONE_ECLAIR } from "./icones-modeles.ts";
 import "./kf-avatar.ts";
 
@@ -75,6 +75,7 @@ export class KfEntete extends ElementLeger {
     modeEnfants: { type: Boolean },
     interrupteur: { attribute: false },
     aValider: { type: Number },
+    aVerifier: { type: Number },
     retourAuto: { type: Boolean },
     titre: { attribute: false },
     lienPanneau: { type: Boolean },
@@ -106,6 +107,8 @@ export class KfEntete extends ElementLeger {
   declare interrupteur: "simple" | "maintenu" | null;
   /** P3-b : idées et envies en attente (bouton « À valider (N) » des parents ; 0 : masqué). */
   declare aValider: number;
+  /** P3-g : coups de main à vérifier (bouton « À vérifier (N) » des parents ; 0 : masqué). */
+  declare aVerifier: number;
   /** P3-b : lien « Revenir à l'automatique » (parent dont le choix est mémorisé). */
   declare retourAuto: boolean;
   /**
@@ -143,6 +146,8 @@ export class KfEntete extends ElementLeger {
   surModeEnfants: () => void = () => undefined;
   /** P3-b : ouvre l'écran « Idées à valider ». */
   surAValider: () => void = () => undefined;
+  /** P3-g : ouvre l'écran « À vérifier ». */
+  surAVerifier: () => void = () => undefined;
   /** P3-b : revient au choix automatique du mode enfants. */
   surRetourAuto: () => void = () => undefined;
 
@@ -171,6 +176,7 @@ export class KfEntete extends ElementLeger {
     this.modeEnfants = false;
     this.interrupteur = null;
     this.aValider = 0;
+    this.aVerifier = 0;
     this.retourAuto = false;
     this.titre = null;
     this.lienPanneau = false;
@@ -326,6 +332,17 @@ export class KfEntete extends ElementLeger {
           <span class="icone-a-valider" aria-hidden="true">${iconeAmpoule(18)}</span
           ><span class="libelle-court">${textes.enfants.aValider.bouton}</span
           ><span class="nombre-a-valider" aria-hidden="true">${this.aValider}</span>
+        </button>`
+      : nothing}${this.aVerifier > 0 && !this.modeEnfants
+      ? html`<button
+          type="button"
+          class="bouton a-valider-entete a-verifier-entete"
+          aria-label=${textes.verification.boutonNombre(this.aVerifier)}
+          @click=${() => this.surAVerifier()}
+        >
+          <span class="icone-a-verifier" aria-hidden="true">${etoileAttente(18)}</span
+          ><span class="libelle-court">${textes.verification.bouton}</span
+          ><span class="nombre-a-valider nombre-a-verifier" aria-hidden="true">${this.aVerifier}</span>
         </button>`
       : nothing}${this.modeles && !this.etroit
       ? html`<button

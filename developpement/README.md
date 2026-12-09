@@ -60,12 +60,14 @@ Le zip d'une version (`kanban_familial.zip`) est construit par `outils/paquet.py
 
 ```sh
 python outils/paquet.py construire --sortie dist/kanban_familial.zip
-python outils/paquet.py notes --version 1.3.0
+python outils/paquet.py notes --version 1.4.0
 ```
 
 Les exemples de prénoms (la famille fictive des maquettes) ne sont permis que dans `frontend/demo/`, dans `e2e/` et dans `docs/guide/` (les guides et leurs captures). `tests/test_donnees_neutres.py` les refuse dans le code de l'intégration, les tests et la documentation du panneau. Les vrais prénoms ne vont nulle part dans le dépôt.
 
 ## Où en est le code
+
+**Version 1.4.0** (lot P3-g, stockage 1.11, API : 44 commandes, protocole 1) : les coups de main à vérifier. Pour un enfant choisi, un parent valide le coup de main (panneau, fiche, notification à boutons, action `verifier_coup_de_main`) avant que l'étoile arrive. Voir le lot P3-g plus bas et `analyses/P3-g.md`.
 
 **Version 1.3.0** (lot P3-f, stockage 1.10, API : 43 commandes, protocole 1) : l'interface en anglais. Un réglage de famille `langue` (`auto` « Comme Home Assistant », `fr`, `en`) vaut pour le panneau, la carte murale, son éditeur et les notifications. Voir le lot P3-f plus bas et `analyses/P3-f.md`.
 
@@ -246,6 +248,24 @@ Depuis la version 1.1.0 (lot P3-d), la carte d'une règle « le jour même » na
 **Retour arrière en 0.7.0** : le stockage 1.6 relit un fichier 1.7 et perd à sa prochaine écriture le journal des étoiles, l'état des envies et les avatars kawaii. Au retour en 0.8.0, les tirelires repartent de 0 et les envies redeviennent des idées ordinaires (risque R1 de l'analyse). Faire une sauvegarde de HA avant une mise à jour.
 
 **Non vérifié sans instance de HA** (carte l06) : le mode enfants sur la vraie tablette de 10 pouces (cibles, lisibilité, performance) et dans l'app Companion, la notification « Envie à valider » et « (+1 étoile) » sur un vrai téléphone, le capteur `etoiles_semaine` dans un tableau de bord réel.
+
+**Lot P3-g** (version 1.4.0, stockage 1.11, 44 commandes, protocole 1) : les coups de main à vérifier. Pour un enfant choisi, l'étoile d'un coup de main passé dans Fait attend qu'un parent valide. Voir `analyses/P3-g.md`.
+
+| Fichier | Rôle |
+|---|---|
+| `const.py`, `models.py`, `storage.py` | Store 1.11 : `Ticket.verification` (nul, `{etat: "a_verifier", id, enfants, depuis}` ou `{etat: "refusee", par, le, mot}`), `Membre.coups_de_main_a_verifier` (enfants seulement), réglage `notifier_verification`. `Ticket.valider` refuse une attente hors de Fait, un refus dans Fait, un mot de plus de 200 caractères. Migration 1.10 → 1.11 : champs ajoutés à leur valeur neutre |
+| `etoiles.py` | `rapprocher_avec_retenue` (un enfant soumis dont le geste n'est pas celui d'un parent est retenu au lieu d'être crédité), `suivre_verification` (tableau 3.4 de l'analyse), `gains_de_validation`, `en_attente`, `tickets_a_verifier`. `rapprocher` garde sa signature |
+| `droits.py`, `changements.py` | `geste_parent(origine)` : pas d'origine, ou profil parent hors mode enfants. `Origine.mode_enfants`. `verifier_verification` : parents (et système) seulement, sur toutes les voies. `Publication.etapes` : les étapes de vérification du lot (`EtapeVerif`) |
+| `manager.py` | L'attente se calcule dans la même écriture que le rapprochement (`_verification_ecrite`), sans attente nouvelle. `async_verifier_coup_de_main(ticket_id, decision, mot, version_attendue, jeton, origine)` : une seule publication. Le refus d'une dernière carte « le jour même » efface `attendue_le`. Archiver un ticket, archiver un enfant ou le passer parent abandonne ou filtre les attentes |
+| `websocket.py` | `ticket/verifier` (44ᵉ commande) : `ticket_id`, `version`, `decision` (`valider`, `pas_encore`), `mot` (avec `pas_encore` seulement) ; réponse `{ticket, gagnants}`. `mode_enfants` facultatif dans `ticket/deplacer` (ne fait qu'ajouter une vérification). `coups_de_main_a_verifier` dans `membre/modifier`, `notifier_verification` dans `reglages/modifier` |
+| `services.py`, `evenements.py`, `sensor.py` | Action `verifier_coup_de_main` (réponse `{ticket_id, statut, gagnants}`). Événement `kanban_familial_ticket_review` (`etape` : `a_verifier`, `validee`, `refusee`, `abandonnee` ; `enfants`, `gagnants`, `mot`). Capteur `sensor.kanban_a_verifier` (`unique_id` `a_verifier`, attribut `titres`) et attribut `en_attente` d'`etoiles_semaine` |
+| `notifications.py`, `diffusion.py`, `langues/` | Notification `verification` (remplace `fait_enfant` pour ce ticket ; le parent prêteur en mode enfants est prévenu) avec deux boutons : `KANBAN_FAMILIAL_VALIDER_<ticket>_<jeton>` (`authenticationRequired`) et un `URI` vers `/kanban-familial/a-verifier/<ticket>`. La diffusion écoute `mobile_app_notification_action` (acteur résolu par le contexte de l'enregistrement de l'app, comme une action) et envoie `clear_notification` aux services `notify.mobile_app_*` des parents quand l'attente se termine |
+
+**Le bouton Valider est sûr** (hypothèse H1 vérifiée dans HA 2026.11.3) : `fire_event` par WebSocket ou REST exige un administrateur, et le webhook `mobile_app` émet l'événement avec le compte qui a enregistré l'app. Un téléphone d'enfant ou de tablette est refusé et journalisé ; un jeton périmé ne tranche rien.
+
+**Retour arrière en 1.3.0** : le stockage 1.10 relit un fichier 1.11 et perd à sa prochaine écriture les attentes, les refus et le réglage par enfant. Les étoiles en attente ne seront jamais données : valider ou refuser ce qui attend avant le retour, ou corriger ensuite le solde. Au retour en 1.4.0, il faut recocher les enfants.
+
+**Non vérifié sans instance de HA** (carte l06) : les boutons de la notification et `authenticationRequired` dans l'app Companion (Android et iOS), l'effacement par `clear_notification`, l'événement `mobile_app_notification_action` d'un vrai téléphone.
 
 **Lot P3-f** (version 1.3.0, stockage 1.10, 43 commandes, protocole 1) : l'interface en anglais et le choix de la langue. Voir `analyses/P3-f.md`.
 

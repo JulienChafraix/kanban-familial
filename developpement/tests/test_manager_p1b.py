@@ -31,7 +31,7 @@ from custom_components.kanban_familial.exceptions import (
 from custom_components.kanban_familial.manager import KanbanManager
 from custom_components.kanban_familial.models import Membre
 
-from .common import NB_ECOUTEURS_INTERNES
+from .common import NB_ECOUTEURS_INTERNES, en_attente_de
 
 
 async def _faire_naitre(m: KanbanManager, o: dict[str, Any]) -> Any:
@@ -239,6 +239,8 @@ async def _preparer(manager: KanbanManager) -> dict[str, str]:
         "groupe",
     )
     resultat = await manager.async_appliquer_modele(modele.id)
+    # P3-g : un coup de main d'Enfant 4 (soumis) qui attend la vérification.
+    attente = await en_attente_de(manager, enfant.id, "Plier le linge")
     return {
         "enfant": enfant.id,
         "membre": parent.id,
@@ -254,6 +256,7 @@ async def _preparer(manager: KanbanManager) -> dict[str, str]:
         "modele": modele.id,
         "autre_modele": autre_modele.id,
         "ticket_modele": resultat.tickets[0].id,
+        "ticket_a_verifier": attente.id,
     }
 
 
@@ -369,6 +372,9 @@ ECRITURES: dict[str, Any] = {
     ),
     "async_annuler_application": lambda m, o: m.async_annuler_application(
         [(o["ticket_modele"], 1)], origine=ORIGINE
+    ),
+    "async_verifier_coup_de_main": lambda m, o: m.async_verifier_coup_de_main(
+        o["ticket_a_verifier"], decision="valider", origine=ORIGINE
     ),
 }
 

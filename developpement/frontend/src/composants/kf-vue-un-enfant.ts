@@ -8,12 +8,14 @@ import { repereNature } from "../etat/etoile.ts";
 import { compteVisible, disponibleAffiche } from "../etat/etoiles.ts";
 import { ticketsAPrendre, ticketsDuCouloir } from "../etat/mode-enfants.ts";
 import { typePicto } from "../etat/picto.ts";
+import { attendPour, enAttente } from "../etat/verification.ts";
 import { badgeEnCours } from "../etat/vues.ts";
 import { textes } from "../textes.ts";
 import { couleurSure } from "../theme.ts";
+import { pastilleAttente } from "./attente-verification.ts";
 import type { Contexte } from "./contexte.ts";
 import { ElementLeger } from "./element-leger.ts";
-import { etoile } from "./icones-enfants.ts";
+import { etoile, etoileAttente } from "./icones-enfants.ts";
 import type { Felicitation } from "./kf-felicitation.ts";
 import "./kf-avatar.ts";
 import "./kf-carte-enfant.ts";
@@ -87,6 +89,7 @@ export class KfVueUnEnfant extends ElementLeger {
             ${etoile(28)}${disponibleAffiche(compte)}
           </button>`
         : nothing}
+      ${compte ? pastilleAttente(enAttente(ctx.etat.tickets.values(), m.id), 22) : nothing}
       <kf-felicitation .felicitation=${this.felicitations.get(m.id) ?? null}></kf-felicitation>
     </div>`;
   }
@@ -122,12 +125,18 @@ export class KfVueUnEnfant extends ElementLeger {
             ? html`<kf-icone .icone=${projet.icone} .repli=${"•"}></kf-icone>`
             : "•";
     const etoileFinie = repereNature(t, this.ctx.etat) === "etoile";
+    // P3-g : l'étoile attend la vérification d'un parent.
+    const attente = attendPour(t, this.membreId);
     return html`<span class="fini-un-enfant" data-ticket=${t.id}>
       <span class="picto-fini" role="img" title=${t.titre} aria-label=${`${textes.unEnfant.fini} ${t.titre}`}
         >${contenu}</span
-      >${etoileFinie
-        ? html`<span class="coin-etoile" role="img" aria-label=${textes.enfants.reperes.etoile}>${etoile(16)}</span>`
-        : nothing}
+      >${attente
+        ? html`<span class="coin-etoile attente" role="img" aria-label=${textes.enfants.verification.etoileAttente}
+            >${etoileAttente(16)}</span
+          >`
+        : etoileFinie
+          ? html`<span class="coin-etoile" role="img" aria-label=${textes.enfants.reperes.etoile}>${etoile(16)}</span>`
+          : nothing}
     </span>`;
   }
 

@@ -177,6 +177,7 @@ describe("carte enfant (CA19)", () => {
         version: 1,
         statut,
         au_nom_de: ENFANT_1,
+        mode_enfants: true,
       });
     }
     // Toucher le corps de la carte ouvre l'aperçu.
