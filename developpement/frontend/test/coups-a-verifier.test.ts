@@ -2,6 +2,8 @@
 // le bloc de « Mes tâches » et les routes /a-verifier et /a-verifier/<id>.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Membre, Ticket } from "../src/api/types.ts";
+import { en } from "../src/textes/en.ts";
+import { fr } from "../src/textes/fr.ts";
 import { ENFANT_1, ENFANT_2, instantane, membres, MOI_ENFANT, MOI_PARENT, PARENT_A, ticket } from "./outils/donnees.ts";
 import { FausseConnexion } from "./outils/fausse-connexion.ts";
 import { bouton, monterPanneau, nettoyer, stabiliser, texte, tous } from "./outils/monter.ts";
@@ -100,7 +102,7 @@ describe("liste « À vérifier » (CA22)", () => {
     );
   });
 
-  it("du plus récent au plus ancien ; deux enfants : « Leur étoile »", async () => {
+  it("du plus récent au plus ancien ; deux enfants : « Leurs étoiles arrivent »", async () => {
     const ancien = new Date(Date.now() - 3 * 3600_000).toISOString();
     const monte = await monter({
       tickets: [
@@ -111,7 +113,18 @@ describe("liste « À vérifier » (CA22)", () => {
     const ecran = await ouvrir(monte);
     expect(tous(ecran, ".ligne-verifier").map((l) => l.dataset.ticket)).toEqual(["table", "ancien"]);
     expect(texte(ecran.querySelector(".intro-verifier"))).toBe(
-      "Des coups de main finis par Enfant 1 et Enfant 2. Leur étoile arrive quand vous validez.",
+      "Des coups de main finis par Enfant 1 et Enfant 2. Leurs étoiles arrivent quand vous validez.",
+    );
+  });
+
+  it("intro au singulier et au pluriel, en français et en anglais (relecture, M5)", () => {
+    expect(fr.verification.intro(["Enfant 1"])).toBe("Des coups de main finis par Enfant 1. Son étoile arrive quand vous validez.");
+    expect(fr.verification.intro(["Enfant 1", "Enfant 2"])).toBe(
+      "Des coups de main finis par Enfant 1 et Enfant 2. Leurs étoiles arrivent quand vous validez.",
+    );
+    expect(en.verification.intro(["Enfant 1"])).toBe("Helping hands finished by Enfant 1. The star arrives when you approve.");
+    expect(en.verification.intro(["Enfant 1", "Enfant 2"])).toBe(
+      "Helping hands finished by Enfant 1 and Enfant 2. Their stars arrive when you approve.",
     );
   });
 
@@ -311,6 +324,29 @@ describe("routes /a-verifier (CA22)", () => {
   it("identifiant mal encodé : cherché tel quel", async () => {
     const { racine } = await avecRoute("/a-verifier/%E0%A4%A");
     expect(racine.querySelector("kf-coups-a-verifier")).not.toBeNull();
+  });
+
+  it("parent en mode enfants : pas de liste, un message pour quitter le mode (relecture, M4)", async () => {
+    const connexion = new FausseConnexion();
+    const remplacer = vi.spyOn(history, "replaceState");
+    const monte = await monterPanneau({ connexion, modeEnfants: "allume" });
+    monte.panneau.route = { prefix: "/kanban-familial", path: "/a-verifier/table" };
+    connexion.emettreInstantane(instantane({ moi: MOI_PARENT, membres: soumis(), tickets: [aVerifier()] }));
+    await stabiliser(monte.panneau);
+    expect(monte.racine.querySelector(".mode-enfants")).not.toBeNull();
+    expect(monte.racine.querySelector("kf-coups-a-verifier")).toBeNull();
+    expect(texte(monte.racine.querySelector("kf-notifications"))).toContain("Quittez le mode enfants pour vérifier.");
+    expect(remplacer.mock.calls[0][2]).toBe("/kanban-familial");
+  });
+
+  it("parent en mode enfants, en anglais : « Leave kids mode to check. »", async () => {
+    const connexion = new FausseConnexion();
+    const monte = await monterPanneau({ connexion, modeEnfants: "allume", langue: "en" });
+    monte.panneau.route = { prefix: "/kanban-familial", path: "/a-verifier" };
+    connexion.emettreInstantane(instantane({ moi: MOI_PARENT, membres: soumis(), tickets: [aVerifier()] }));
+    await stabiliser(monte.panneau);
+    expect(monte.racine.querySelector("kf-coups-a-verifier")).toBeNull();
+    expect(texte(monte.racine.querySelector("kf-notifications"))).toContain("Leave kids mode to check.");
   });
 
   it("un enfant n'ouvre pas la liste", async () => {

@@ -144,7 +144,25 @@ class Diffusion:
         if envois:
             await async_envoyer(self.hass, envois, contexte)
         if effacements:
-            await async_effacer(self.hass, effacements, contexte)
+            await async_effacer(
+                self.hass,
+                effacements,
+                contexte,
+                attend_de_nouveau=self._attend_de_nouveau,
+            )
+
+    def _attend_de_nouveau(self, ticket_id: str) -> bool:
+        """Relecture P3-g (M3) : le ticket attend-il de nouveau une vérification ?
+
+        Entre la publication qui tranche une attente et la tâche de fond qui
+        efface sa notification, le ticket peut repasser dans Fait : la
+        notification neuve, de même ``tag``, ne doit pas être effacée.
+        """
+        try:
+            verification = self.manager.ticket(ticket_id).verification
+        except KanbanError:
+            return False
+        return verification is not None and verification.a_verifier
 
     async def _async_sur_action(self, event: Event[Any]) -> None:
         """Bouton « Valider » d'une notification « à vérifier » (lot P3-g, 3.7)."""

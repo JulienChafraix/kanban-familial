@@ -15,7 +15,7 @@ import pytest
 from custom_components.kanban_familial.droits import MSG_VERIFIER
 from custom_components.kanban_familial.manager import MSG_PLUS_EN_ATTENTE
 
-from .common import disponible, soumettre
+from .common import appeler_action, appeler_todo, disponible, soumettre
 from .conftest import Kanban
 
 E1 = {"au_nom_de": "enfant_1"}
@@ -56,6 +56,40 @@ async def test_enfant_lie_met_en_attente(soumis: Kanban) -> None:
     enfant = await soumis.client("enfant_lie")
     resultat = await enfant.ok("ticket/deplacer", **soumis.cible("e2"), statut="fait")
     assert resultat["ticket"]["verification"]["enfants"] == ["enfant_2"]
+
+
+async def test_enfant_lie_coche_l_element_todo(soumis: Kanban) -> None:
+    """Relecture P3-g (M1) : Enfant 2 coche son élément ``todo`` : l'étoile attend."""
+    await appeler_todo(
+        soumis.hass,
+        "update_item",
+        "todo.kanban_maison",
+        soumis.utilisateurs["enfant_lie"],
+        item=soumis.tickets["e2"],
+        status="completed",
+    )
+    ticket = soumis.manager.ticket(soumis.tickets["e2"])
+    assert ticket.statut == "fait"
+    assert ticket.verification is not None and ticket.verification.a_verifier
+    assert list(ticket.verification.enfants) == ["enfant_2"]
+    assert disponible(soumis.manager, "enfant_2") == 0
+
+
+async def test_enfant_lie_action_move_ticket(soumis: Kanban) -> None:
+    """Relecture P3-g (M1) : Enfant 2 passe son ticket dans Fait par l'action
+    ``move_ticket`` : l'étoile attend."""
+    await appeler_action(
+        soumis.hass,
+        "move_ticket",
+        soumis.utilisateurs["enfant_lie"],
+        ticket_id=soumis.tickets["e2"],
+        statut="fait",
+    )
+    ticket = soumis.manager.ticket(soumis.tickets["e2"])
+    assert ticket.statut == "fait"
+    assert ticket.verification is not None and ticket.verification.a_verifier
+    assert list(ticket.verification.enfants) == ["enfant_2"]
+    assert disponible(soumis.manager, "enfant_2") == 0
 
 
 async def test_parent_donne_l_etoile(soumis: Kanban) -> None:

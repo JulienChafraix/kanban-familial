@@ -7,10 +7,12 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
+import pytest
 
 from custom_components.kanban_familial import const, storage
 from custom_components.kanban_familial.const import STORAGE_KEY
 from custom_components.kanban_familial.manager import KanbanManager
+from custom_components.kanban_familial.models import Membre, Ticket
 
 from .common import MockConfigEntry, fichier_stockage
 from .test_storage_p3f import _donnees_1_9
@@ -152,14 +154,50 @@ async def test_verification_incoherente_retiree(
     assert "vérification incohérente" in caplog.text
 
 
-async def test_retour_arriere_simule(
+def _lecteurs_1_3_0(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fige les ``from_dict`` du ticket et du membre tels qu'en 1.3.0.
+
+    La 1.3.0 lit chaque champ connu par ``d.get`` et ne regarde pas les
+    autres : ses lecteurs ignorent ``verification`` et
+    ``coups_de_main_a_verifier``. On le simule en retirant ces clés à
+    l'entrée des lecteurs actuels, le fichier lu gardant les siennes.
+    """
+    for classe, cle in ((Ticket, "verification"), (Membre, "coups_de_main_a_verifier")):
+        lire = classe.from_dict.__func__
+
+        def _sans_cle(cls: Any, d: Any, _lire: Any = lire, _cle: str = cle) -> Any:
+            assert _cle in d  # la clé 1.11 est bien dans le fichier lu
+            return _lire(cls, {k: v for k, v in d.items() if k != _cle})
+
+        monkeypatch.setattr(classe, "from_dict", classmethod(_sans_cle))
+
+
+async def test_retour_arriere_1_3_0_lit_un_fichier_1_11(
+    hass: HomeAssistant, hass_storage: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """CA3 : un fichier 1.11, avec un ticket à vérifier et un enfant soumis,
+    se charge avec des lecteurs qui ignorent les clés nouvelles (ceux de la
+    1.3.0) : le chargement ne casse pas, l'attente est perdue, la carte
+    reste dans Fait (R2)."""
+    donnees = _donnees_1_11_avec_attente()
+    carte_id = _carte(donnees)["id"]
+    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 11)
+    _lecteurs_1_3_0(monkeypatch)
+    entree = await _setup(hass)
+    assert entree.state is ConfigEntryState.LOADED
+    manager: KanbanManager = entree.runtime_data
+    assert manager.tickets_a_verifier() == []
+    carte = manager.ticket(carte_id)
+    assert carte.statut == "fait" and carte.verification is None
+    assert manager.membre("enfant_1").coups_de_main_a_verifier is False
+
+
+async def test_retour_arriere_puis_1_4_0(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """CA3, R2 : la 1.3.0 relit un fichier 1.11 en ignorant les clés nouvelles.
-
-    Ce qu'elle réécrit (sans ces clés) se recharge en 1.4.0 : l'attente est
-    perdue, l'enfant n'est plus soumis, la carte reste dans Fait.
-    """
+    """R2 : ce que la 1.3.0 réécrit (sans les clés de la 1.11, en mineure
+    1.10) se recharge en 1.4.0 : l'attente est perdue, l'enfant n'est plus
+    soumis, la carte reste dans Fait."""
     donnees = _donnees_1_11_avec_attente()
     for collection, cle in NOUVELLES_CLES_1_11.items():
         for objet in donnees[collection].values():

@@ -353,7 +353,7 @@ Termes existants repris : Helping hand, Stars, To do, Done (glossaire P3-f). Le 
 - l'identité d'un appui de notification vient de l'enregistrement de l'app (`registration_context`), pas du téléphone ;
 - le jeton empêche de trancher une attente plus récente avec une vieille notification.
 
-**Limite connue** (R3) : en mode enfants, sur le téléphone d'un parent, la protection est celle de l'interface (comme pour le reste du mode enfants : sortie par appui maintenu, P3-b) ; le serveur voit un parent.
+**Limite connue** (R3) : en mode enfants, sur le téléphone d'un parent, la protection est celle de l'interface ; le serveur voit un parent. Sur ce téléphone, un seul toucher sur l'interrupteur fait sortir du mode enfants (l'appui maintenu de 2 s n'existe que sur la tablette, P3-b). Un enfant peut donc sortir du mode et valider : la vérification compte sur la vigilance du parent qui prête son téléphone (Q9). En mode enfants, toucher une carte ouvre l'aperçu, jamais la fiche d'édition (relecture, I1).
 
 ---
 
@@ -526,7 +526,7 @@ Les captures peuvent montrer les prénoms fictifs des maquettes.
 |---|---|---|
 | R1 | Le serveur ne connaît pas le mode enfants | drapeau `mode_enfants` qui ne peut qu'ajouter une vérification (3.3) ; Q2 |
 | R2 | Retour en 1.3.0 : les attentes sont perdues | documenté ; un parent corrige le solde |
-| R3 | Mode enfants sur le téléphone d'un parent : un enfant pourrait sortir du mode et valider | protection d'interface du mode enfants (appui maintenu) ; liste, fiche et bouton masqués en mode enfants ; documenté |
+| R3 | Mode enfants sur le téléphone d'un parent : un enfant pourrait sortir du mode et valider | sur ce téléphone, un toucher fait sortir du mode enfants (l'appui maintenu n'existe que sur la tablette) : la vérification compte sur la vigilance du parent qui prête son téléphone ; en mode enfants, liste et bouton masqués, et une carte ouvre l'aperçu, jamais la fiche ; documenté (guides, section 5.7) ; Q9 |
 | R4 | Bouton Valider appuyé par un enfant sur le téléphone déverrouillé d'un parent | `authenticationRequired` ; jeton ; repli possible sans boutons (Q3) |
 | R5 | Une cible entité `notify.*` ne reçoit ni boutons ni effacement | comportement P2-b inchangé : texte seul, la liste fait foi |
 | R6 | Une notification Android sur 3 boutons maximum | deux boutons seulement |
@@ -549,7 +549,7 @@ Les captures peuvent montrer les prénoms fictifs des maquettes.
 
 ## 13. Mises à jour de la conception et du brief commun
 
-- Conception, section 11 : remplacer « Un parent va vérifier » par « Papa ou maman va vérifier » ; ajouter les replis Q1 à Q7 du lot ; section 10 : « livré » à la fusion.
+- Conception, section 11 : remplacer « Un parent va vérifier » par « Papa ou maman va vérifier » ; ajouter les replis Q1 à Q9 du lot ; section 10 : « livré » à la fusion.
 - `brief-commun.md` : la ligne P3-g (texte de l'attente, stockage 1.11, 44 commandes, drapeau `mode_enfants`, champ `verification`).
 
 ---
@@ -566,6 +566,7 @@ Chaque choix a un repli, appliqué en attendant.
 - **Q6 · Le refus d'une tâche récurrente.** *Repli :* la carte suivante, déjà née, reste ; si elle n'est qu'attendue, elle ne naît pas, et la série repart quand la carte refusée repasse dans Fait. L'autre choix : laisser la série suivre son cours, avec deux cartes ouvertes.
 - **Q7 · Le refus d'un ticket mixte** (un enfant soumis, un non soumis). *Repli :* la carte revient entière dans À faire et l'enfant non soumis perd l'étoile gagnée (règle actuelle), ce que le formulaire dit. L'autre choix : garder son étoile à l'enfant non soumis.
 - **Q8 · Le glossaire anglais** (4.10) : « To check », « Approve », « Not yet », « Mum or Dad will check », « to redo », « Send back to do ». *Repli :* ces termes.
+- **Q9 · Sortir du mode enfants sur le téléphone d'un parent** (R3, ajoutée à la relecture). Aujourd'hui, un seul toucher sur l'interrupteur en fait sortir ; l'appui maintenu de 2 s n'existe que sur la tablette. Un enfant à qui l'on prête le téléphone peut donc sortir du mode et valider lui-même. *Repli :* le comportement actuel ; la vérification compte sur la vigilance du parent qui prête son téléphone, ce que les guides disent. L'autre choix : exiger l'appui maintenu sur le téléphone d'un parent dès qu'un enfant est coché.
 
 ---
 

@@ -144,12 +144,22 @@ describe("fiche (CA23)", () => {
     expect(bouton(monte.racine, "Valider")).toBeUndefined();
   });
 
-  it("parent en mode enfants : le bandeau sans bouton", async () => {
+  it("parent en mode enfants : l'aperçu, sans fiche ni bouton de vérification (relecture, I1)", async () => {
     const monte = await monterPanneau({
       instantane: instantane({ moi: MOI_PARENT, membres: soumis(), tickets: [aVerifier()] }),
       modeEnfants: "allume",
     });
     monte.panneau._ouvrirTicket("table");
+    await stabiliser(monte.panneau);
+    expect(monte.racine.querySelector("kf-fiche")).toBeNull();
+    expect(monte.racine.querySelector("kf-apercu")).not.toBeNull();
+    expect(bouton(monte.racine, "Valider")).toBeUndefined();
+  });
+
+  it("fiche déjà ouverte quand le mode enfants s'allume : le bandeau perd ses boutons", async () => {
+    const monte = await ouvrirFiche([aVerifier()], "table");
+    expect(fiche(monte.racine).querySelector(".bandeau-verifier button")).not.toBeNull();
+    monte.panneau._basculerModeEnfants();
     await stabiliser(monte.panneau);
     const bandeau = fiche(monte.racine).querySelector(".bandeau-verifier") as HTMLElement;
     expect(bandeau).not.toBeNull();

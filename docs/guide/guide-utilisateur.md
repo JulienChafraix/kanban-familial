@@ -344,7 +344,8 @@ On décide depuis la liste « À vérifier », depuis la fiche du ticket ou depu
 - Une carte qui attend n'est jamais archivée automatiquement : elle reste dans Fait jusqu'à la décision.
 - Étoiles en pause : on ne peut plus valider (ce qui attend reste en attente), mais « Pas encore » reste possible.
 - Tâche récurrente « Le jour prévu, pas avant » : « Pas encore » sur la dernière carte arrête d'attendre la suivante ; la série repart quand cette carte est faite.
-- En mode enfants, le bouton « À vérifier » et les boutons de la fiche sont cachés. La carte murale n'a aucun bouton de validation.
+- En mode enfants, le bouton « À vérifier » est caché, et toucher une carte ouvre son aperçu, jamais la fiche. La carte murale n'a aucun bouton de validation.
+- Sur le téléphone d'un parent, un seul toucher sur l'interrupteur fait sortir du mode enfants : le maintien de 2 secondes n'existe que sur la tablette. Un enfant pourrait donc sortir du mode et valider lui-même. La vérification compte sur la vigilance du parent qui prête son téléphone.
 
 ## 6. Les tâches récurrentes
 

@@ -22,6 +22,7 @@ from custom_components.kanban_familial.const import (
     PREFIXE_ACTION_NOTIF,
     TypeNotification,
 )
+from custom_components.kanban_familial.diffusion import CLE_DIFFUSION, Diffusion
 from custom_components.kanban_familial.notifications import (
     Cible,
     Effacement,
@@ -274,6 +275,62 @@ async def test_effacement_erreur_et_entite(
     assert [dict(a.data) for a in recus] == [
         {"message": "clear_notification", "data": {"tag": "kanban_familial_x"}}
     ]
+
+
+async def test_effacement_saute_une_attente_revenue(
+    hass: HomeAssistant, kanban: Kanban, telephones: Telephones
+) -> None:
+    """Relecture P3-g (M3) : course entre l'effacement et une attente neuve.
+
+    La tâche de fond qui efface la notification d'une attente tranchée passe
+    alors que le ticket attend de nouveau (même ``tag``) : elle saute
+    l'effacement, la notification neuve reste. Un ticket qui n'attend plus,
+    ou disparu, est effacé comme avant.
+    """
+    ticket = await _finir_e2(kanban)
+    await _attendre(hass)
+    telephones.vider()
+    diffusion: Diffusion = hass.data[CLE_DIFFUSION]
+    parent_a = kanban.manager.membre("parent_a")
+    tag = tag_notification(TypeNotification.VERIFICATION, ticket["id"])
+    await diffusion._async_notifier(
+        [], [Effacement(membre=parent_a, tag=tag, ticket_id=ticket["id"])], None
+    )
+    assert telephones.recus(TELEPHONE_A) == []
+    await diffusion._async_notifier(
+        [],
+        [Effacement(membre=parent_a, tag="kanban_familial_x", ticket_id="absent")],
+        None,
+    )
+    assert [d["message"] for d in telephones.recus(TELEPHONE_A)] == [
+        "clear_notification"
+    ]
+
+
+async def test_effacements_portent_le_ticket(
+    hass: HomeAssistant, kanban: Kanban, telephones: Telephones
+) -> None:
+    """Relecture P3-g (M3) : chaque effacement nomme son ticket."""
+    ticket = await _finir_e2(kanban)
+    await _attendre(hass)
+    vus: list[list[Effacement]] = []
+    reel = notifications.effacements_de
+
+    def _espion(manager: Any, publication: Any) -> list[Effacement]:
+        resultat = reel(manager, publication)
+        vus.append(resultat)
+        return resultat
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(
+            "custom_components.kanban_familial.diffusion.effacements_de", _espion
+        )
+        parent = await kanban.client("parent_admin")
+        await parent.ok("ticket/verifier", **kanban.cible("e2"), decision="valider")
+        await _attendre(hass)
+    effaces = [e for lot in vus for e in lot]
+    assert effaces
+    assert {e.ticket_id for e in effaces} == {ticket["id"]}
 
 
 # ---------------------------------------------------------------------------

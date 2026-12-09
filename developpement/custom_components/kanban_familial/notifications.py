@@ -29,7 +29,7 @@ sur ce ticket figure dans la même publication.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 import logging
 from typing import TYPE_CHECKING, Any
@@ -159,6 +159,9 @@ class Effacement:
 
     membre: Membre
     tag: str
+    # Relecture P3-g (M3) : le ticket dont l'attente est tranchée, pour
+    # sauter l'effacement s'il attend de nouveau quand la tâche de fond passe.
+    ticket_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -602,15 +605,23 @@ def effacements_de(
     notification chez chaque parent actif, auteur compris : il l'a peut-être
     encore sur un autre téléphone.
     """
-    tags = [
-        tag_notification(TypeNotification.VERIFICATION, etape.ticket_id)
+    tickets = [
+        etape.ticket_id
         for etape in publication.etapes
         if etape.etape != EtapeVerification.A_VERIFIER
     ]
-    if not tags:
+    if not tickets:
         return []
     parents = _parents_actifs(manager)
-    return [Effacement(membre=p, tag=tag) for tag in tags for p in parents]
+    return [
+        Effacement(
+            membre=p,
+            tag=tag_notification(TypeNotification.VERIFICATION, ticket_id),
+            ticket_id=ticket_id,
+        )
+        for ticket_id in tickets
+        for p in parents
+    ]
 
 
 # ---------------------------------------------------------------------------
@@ -784,19 +795,33 @@ async def async_envoyer(
 
 
 async def async_effacer(
-    hass: HomeAssistant, effacements: Iterable[Effacement], contexte: Context | None
+    hass: HomeAssistant,
+    effacements: Iterable[Effacement],
+    contexte: Context | None,
+    *,
+    attend_de_nouveau: Callable[[str], bool] | None = None,
 ) -> list[tuple[Cible, Exception]]:
     """Lot P3-g : ``clear_notification`` (même ``tag``) à chaque téléphone.
 
     Seul un service hérité ``notify.mobile_app_*`` accepte ``data`` : une
     cible entité ne peut pas être effacée (risque R5), elle est sautée. Une
     erreur est journalisée en avertissement, comme pour un envoi.
+
+    ``attend_de_nouveau`` (relecture P3-g, M3) : relu avant chaque appel.
+    Un ticket qui attend de nouveau a reçu (ou va recevoir) une notification
+    neuve du même ``tag`` : l'effacer la ferait disparaître.
     """
     erreurs: list[tuple[Cible, Exception]] = []
     for effacement in effacements:
         for cible in _iter_cibles(hass, effacement.membre):
             if cible.service is None:
                 continue
+            if (
+                attend_de_nouveau is not None
+                and effacement.ticket_id is not None
+                and attend_de_nouveau(effacement.ticket_id)
+            ):
+                break
             domaine, service = cible.service.split(".", 1)
             try:
                 await hass.services.async_call(

@@ -459,11 +459,16 @@ export class KanbanFamilialPanel extends KanbanSocle {
   // ------------------------------------------------------------------
   // Fiche
 
-  /** Clic sur une carte : la fiche en édition pour un parent, l'aperçu sinon. */
+  /**
+   * Clic sur une carte : la fiche en édition pour un parent, l'aperçu sinon.
+   * P3-g (relecture, I1) : en mode enfants, toujours l'aperçu, comme sur la
+   * carte murale. La fiche enregistre par ticket/modifier, sans le drapeau
+   * mode_enfants : un enfant y passerait la carte dans Fait sans vérification.
+   */
   override _ouvrirTicket(id: string): void {
     const etat = this._etat;
     if (!etat || !etat.tickets.has(id)) return;
-    if (peutEditer(this._acteur(etat))) this._fiche = { mode: "edition", ticketId: id };
+    if (peutEditer(this._acteur(etat)) && !this.gesteEnfants(etat)) this._fiche = { mode: "edition", ticketId: id };
     else this._apercu = id;
   }
 
@@ -628,6 +633,12 @@ export class KanbanFamilialPanel extends KanbanSocle {
     }
     this._ecran = "tableau";
     this._fiche = null;
+    // Relecture P3-g (M4) : un parent en mode enfants ne vérifie pas ; le
+    // lien le lui dit au lieu de ne rien faire.
+    if (this._acteur(etat).profil === "parent" && this.gesteEnfants(etat)) {
+      this.informer(() => textes.verification.quitterModeEnfants);
+      return;
+    }
     const attend = id ? etat.tickets.get(id)?.verification?.etat === "a_verifier" : false;
     this._ouvrirEcranEnfant({ type: "a-verifier", ...(id && attend ? { ticketId: id } : {}) });
     if (id && !etat.tickets.has(id)) {

@@ -346,7 +346,8 @@ You decide from the “To check” list, from the task's form or from the notifi
 - A waiting card is never archived automatically: it stays in Done until someone decides.
 - Stars on pause: you can no longer approve (what waits keeps waiting), but “Not yet” still works.
 - Recurring task set to “On the day, not before”: “Not yet” on the last card stops waiting for the next one; the series starts again when this card is done.
-- In kids mode, the “To check” button and the form's buttons are hidden. The wall card has no approval button.
+- In kids mode, the “To check” button is hidden, and tapping a card opens its preview, never the form. The wall card has no approval button.
+- On a parent's phone, a single tap on the switch leaves kids mode: holding it for 2 seconds only applies on the tablet. A child could therefore leave kids mode and approve by themselves. The check relies on the parent who lends their phone keeping an eye on it.
 
 ## 6. Recurring tasks
 

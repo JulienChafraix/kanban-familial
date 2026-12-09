@@ -7,6 +7,7 @@ import type { Membre, Ticket } from "../src/api/types.ts";
 import { ENFANT_1, ENFANT_2, instantane, membres, MOI_ECRAN, MOI_PARENT, PARENT_A, ticket } from "./outils/donnees.ts";
 import { carteEnfant, monterEnfants } from "./outils/enfants.ts";
 import { compte } from "./outils/etoiles.ts";
+import { FausseConnexion } from "./outils/fausse-connexion.ts";
 import { bouton, monterPanneau, nettoyer, stabiliser, texte } from "./outils/monter.ts";
 import { monterCarte } from "./outils/monter-carte.ts";
 
@@ -135,6 +136,69 @@ describe("tableau des enfants (CA24)", () => {
     monte.panneau["_agir"]({ type: "verifier", ticketId: "table", decision: "valider" });
     await stabiliser(monte.panneau);
     expect(monte.connexion.commandes().filter((c) => c.type === "kanban_familial/ticket/verifier")).toEqual([]);
+  });
+});
+
+describe("parent en mode enfants : l'aperçu, jamais la fiche (relecture, I1)", () => {
+  const enCours = () =>
+    ticket({ id: "c", titre: "Vider le lave-vaisselle", statut: "en_cours", nature: "coup_de_main", assignes: [ENFANT_1] });
+
+  async function monterParent(options: { modeEnfants?: "allume" | "eteint"; connexion?: FausseConnexion } = {}) {
+    return monterPanneau({
+      ...(options.connexion ? { connexion: options.connexion } : {}),
+      instantane: { ...instantane({ moi: MOI_PARENT, membres: soumis(), tickets: [enCours()] }), etoiles: { [ENFANT_1]: compte(ENFANT_1) } },
+      modeEnfants: options.modeEnfants ?? "allume",
+    });
+  }
+
+  it("toucher une carte du tableau des enfants ouvre l'aperçu, pas la fiche d'édition", async () => {
+    const monte = await monterParent();
+    carteEnfant(monte.racine, "c", ENFANT_1)?.click();
+    await stabiliser(monte.panneau);
+    expect(monte.racine.querySelector("kf-apercu")).not.toBeNull();
+    expect(monte.racine.querySelector("kf-fiche")).toBeNull();
+  });
+
+  it("au clavier (Entrée) : l'aperçu aussi", async () => {
+    const monte = await monterParent();
+    const carte = carteEnfant(monte.racine, "c", ENFANT_1) as HTMLElement;
+    carte.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await stabiliser(monte.panneau);
+    expect(monte.racine.querySelector("kf-apercu")).not.toBeNull();
+    expect(monte.racine.querySelector("kf-fiche")).toBeNull();
+  });
+
+  it("« Déplacer vers Fait » de l'aperçu envoie mode_enfants", async () => {
+    const monte = await monterParent();
+    monte.panneau._ouvrirTicket("c");
+    await stabiliser(monte.panneau);
+    const fait = monte.racine.querySelector('kf-apercu .deplacer-vers [data-statut="fait"]') as HTMLButtonElement;
+    fait.click();
+    await stabiliser(monte.panneau);
+    expect(monte.connexion.commandes().at(-1)).toMatchObject({
+      type: "kanban_familial/ticket/deplacer",
+      statut: "fait",
+      mode_enfants: true,
+    });
+    expect(monte.connexion.commandes().some((c) => c.type === "kanban_familial/ticket/modifier")).toBe(false);
+  });
+
+  it("le lien /ticket/<id>/modifier ouvre l'aperçu en mode enfants", async () => {
+    const connexion = new FausseConnexion();
+    const monte = await monterPanneau({ connexion, modeEnfants: "allume" });
+    monte.panneau.route = { prefix: "/kanban-familial", path: "/ticket/c/modifier" };
+    connexion.emettreInstantane(instantane({ moi: MOI_PARENT, membres: soumis(), tickets: [enCours()] }));
+    await stabiliser(monte.panneau);
+    expect(monte.racine.querySelector("kf-apercu")).not.toBeNull();
+    expect(monte.racine.querySelector("kf-fiche")).toBeNull();
+  });
+
+  it("hors mode enfants, le même toucher ouvre toujours la fiche du parent", async () => {
+    const monte = await monterParent({ modeEnfants: "eteint" });
+    monte.panneau._ouvrirTicket("c");
+    await stabiliser(monte.panneau);
+    expect(monte.racine.querySelector("kf-fiche")).not.toBeNull();
+    expect(monte.racine.querySelector("kf-apercu")).toBeNull();
   });
 });
 

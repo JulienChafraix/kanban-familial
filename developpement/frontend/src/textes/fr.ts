@@ -834,8 +834,10 @@ export const fr = {
     nombre: (n: number) => `${n} tâche${n > 1 ? "s" : ""} à vérifier`,
     retour: "Retour",
     intro: (prenoms: readonly string[]) =>
-      `Des coups de main finis par ${enumerer(prenoms)}. ${prenoms.length > 1 ? "Leur" : "Son"} étoile arrive quand vous validez.`,
+      `Des coups de main finis par ${enumerer(prenoms)}. ${prenoms.length > 1 ? "Leurs étoiles arrivent" : "Son étoile arrive"} quand vous validez.`,
     vide: "Rien à vérifier pour l'instant.",
+    /** Relecture P3-g (M4) : lien /a-verifier ouvert en mode enfants. */
+    quitterModeEnfants: "Quittez le mode enfants pour vérifier.",
     note: "Une tâche que vous passez vous-même dans Fait donne l'étoile tout de suite.",
     qui: (prenoms: readonly string[], quand: string) => (quand ? `${enumerer(prenoms)} · ${quand}` : enumerer(prenoms)),
     valider: "Valider",
