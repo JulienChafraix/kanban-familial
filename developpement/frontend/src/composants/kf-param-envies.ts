@@ -28,6 +28,7 @@ import {
   resumeCibles,
 } from "../etat/envies.ts";
 import { deplacer } from "../etat/modeles.ts";
+import { mouvementReduit } from "../etat/mouvement.ts";
 import type { GlisseListe } from "../glisser/liste.ts";
 import { GlisserListe } from "../glisser/liste.ts";
 import { textes } from "../textes.ts";
@@ -56,6 +57,7 @@ export class KfParamEnvies extends ElementLeger {
     _annonce: { state: true },
     _statut: { state: true },
     _erreur: { state: true },
+    _prixEnvoye: { state: true },
   };
 
   declare ctx: Contexte;
@@ -68,6 +70,12 @@ export class KfParamEnvies extends ElementLeger {
   declare _annonce: string;
   declare _statut: Statut | null;
   declare _erreur: string | null;
+  /**
+   * Relecture P3-h (5) : prix en cours d'envoi, par envie (version envoyée).
+   * Le − / + de la ligne attend que l'état passe une version au-delà, ou une
+   * erreur : un double toucher n'envoie pas deux fois la même version.
+   */
+  declare _prixEnvoye: ReadonlyMap<string, number>;
   appel: AppelEnvies = () => Promise.resolve();
 
   private readonly _glisser = new GlisserListe(
@@ -85,6 +93,7 @@ export class KfParamEnvies extends ElementLeger {
     this._annonce = "";
     this._statut = null;
     this._erreur = null;
+    this._prixEnvoye = new Map();
   }
 
   /** Ouvre le formulaire (« nouvelle » ou une envie) et l'amène à l'écran. */
@@ -101,7 +110,7 @@ export class KfParamEnvies extends ElementLeger {
     this._statut = null;
     void this.updateComplete.then(() => {
       const form = this.querySelector<HTMLElement>("kf-formulaire-envie");
-      form?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+      form?.scrollIntoView?.({ block: "nearest", behavior: mouvementReduit() ? "auto" : "smooth" });
       form?.querySelector<HTMLElement>("input[name=titre-envie]")?.focus();
     });
   }
@@ -137,6 +146,8 @@ export class KfParamEnvies extends ElementLeger {
       vers,
     );
     this._ordre = ids;
+    // Relecture P3-h (7) : « Annuler » d'un retrait ne survit pas à un nouvel ordre.
+    if (this._statut?.retiree) this._statut = null;
     await this._executer(() => ordonnerEnviesProposees(this.appel, ids));
     this._ordre = null;
   }
@@ -155,10 +166,26 @@ export class KfParamEnvies extends ElementLeger {
     );
   }
 
-  private _changerPrix(e: EnvieProposee, prix: number): void {
+  /** Un prix de cette envie est parti et l'état n'a pas encore la version suivante. */
+  private _prixEnCours(e: EnvieProposee): boolean {
+    const envoyee = this._prixEnvoye.get(e.id);
+    return envoyee !== undefined && e.version <= envoyee;
+  }
+
+  private _oublierPrix(id: string): void {
+    if (!this._prixEnvoye.has(id)) return;
+    const suite = new Map(this._prixEnvoye);
+    suite.delete(id);
+    this._prixEnvoye = suite;
+  }
+
+  private async _changerPrix(e: EnvieProposee, prix: number): Promise<void> {
     const borne = bornerPrix(prix);
-    if (borne === e.prix || !this.ctx.actif) return;
-    void this._executer(() => modifierEnvieProposee(this.appel, e.id, e.version, { prix: borne }));
+    if (borne === e.prix || !this.ctx.actif || this._prixEnCours(e)) return;
+    this._prixEnvoye = new Map(this._prixEnvoye).set(e.id, e.version);
+    const ok = await this._executer(() => modifierEnvieProposee(this.appel, e.id, e.version, { prix: borne }));
+    // En cas d'échec, la ligne se libère ; en cas de succès, la version de l'état la libère.
+    if (!ok) this._oublierPrix(e.id);
   }
 
   private async _retirer(e: EnvieProposee): Promise<void> {
@@ -196,6 +223,7 @@ export class KfParamEnvies extends ElementLeger {
     const { etat, actif } = this.ctx;
     const glisse = this._glisse && indice === this._glisse.de;
     const vises = e.pour === "certains" ? enfantsVises(e, etat) : [];
+    const enCours = this._prixEnCours(e);
     return html`<li
       class="ligne-param-envie ${this._ouvert === e.id ? "courante" : ""} ${glisse ? "glissee" : ""}"
       data-envie=${e.id}
@@ -233,23 +261,25 @@ export class KfParamEnvies extends ElementLeger {
           </span>
         </span>
       </button>
-      <span class="prix-ligne-envie" role="group" aria-label=${t.prix(e.prix)}>
+      <span class="prix-ligne-envie" role="group" aria-label=${t.prix(e.prix)} aria-busy=${enCours ? "true" : "false"}>
         <button
           type="button"
-          class="bouton-icone"
+          class="bouton-icone moins-cher"
           aria-label=${t.moinsCher(e.titre)}
+          aria-disabled=${enCours ? "true" : "false"}
           ?disabled=${!actif || e.prix <= PRIX_ENVIE_PROPOSEE_MIN}
-          @click=${() => this._changerPrix(e, e.prix - 1)}
+          @click=${() => void this._changerPrix(e, e.prix - 1)}
         >
           −
         </button>
         <span class="valeur-prix-envie" aria-hidden="true">${e.prix}${etoile(16)}</span>
         <button
           type="button"
-          class="bouton-icone"
+          class="bouton-icone plus-cher"
           aria-label=${t.plusCher(e.titre)}
+          aria-disabled=${enCours ? "true" : "false"}
           ?disabled=${!actif || e.prix >= PRIX_ENVIE_PROPOSEE_MAX}
-          @click=${() => this._changerPrix(e, e.prix + 1)}
+          @click=${() => void this._changerPrix(e, e.prix + 1)}
         >
           +
         </button>

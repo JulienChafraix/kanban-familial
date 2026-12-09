@@ -1,7 +1,7 @@
 // CA24 (P3-b) : écran « Mes étoiles » ; P3-h (CA16, CA17, CA19, CA20) : « Choisir une envie ».
 import { afterEach, describe, expect, it } from "vitest";
 import { placesGrille } from "../src/composants/kf-mes-etoiles.ts";
-import { ENFANT_1, ENFANT_2, envieProposee, enviesProposees, MOI_PARENT } from "./outils/donnees.ts";
+import { ENFANT_1, ENFANT_2, envieProposee, enviesProposees, MOI_PARENT, ticket } from "./outils/donnees.ts";
 import { monterEnfants } from "./outils/enfants.ts";
 import { compte } from "./outils/etoiles.ts";
 import { bouton, nettoyer, stabiliser, texte } from "./outils/monter.ts";
@@ -81,6 +81,30 @@ describe("« Mes étoiles » (CA24)", () => {
     expect(texte(idee.querySelector("h1"))).toBe("Une autre envie");
     (idee.querySelector(".fermer-idee") as HTMLButtonElement).click();
     await stabiliser(panneau);
+    expect(racine.querySelector("kf-mes-etoiles")).not.toBeNull();
+  });
+
+  it("liste vide, envie envoyée depuis « Mes étoiles » : la fin dit « Retour à mes étoiles » et y ramène", async () => {
+    const { panneau, racine, connexion } = await mesEtoiles({
+      etoiles: { [ENFANT_1]: compte(ENFANT_1, { disponible: 9 }) },
+      enviesProposees: [envieProposee({ pour: "certains", enfants: [ENFANT_2] })],
+    });
+    (racine.querySelector("kf-mes-etoiles .vers-liste") as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    const idee = racine.querySelector("kf-idee-enfant") as HTMLElement;
+    (idee.querySelector('.tuile-idee[data-picto="🐾"]') as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    bouton(idee, "J'envoie")?.click();
+    await stabiliser(panneau);
+    connexion.resoudre({ ticket: ticket({ statut: "idee" }), etoiles: compte(ENFANT_1, { disponible: 4, reserve: 5 }) });
+    await stabiliser(panneau);
+    const fin = idee.querySelector(".idee-partie .primaire") as HTMLButtonElement;
+    // Relecture P3-h (2) : le libellé suit le retour réel, pas « Retour au tableau ».
+    expect(texte(fin)).toBe("Retour à mes étoiles");
+    expect(bouton(idee, "Retour au tableau")).toBeUndefined();
+    fin.click();
+    await stabiliser(panneau);
+    expect(racine.querySelector("kf-idee-enfant")).toBeNull();
     expect(racine.querySelector("kf-mes-etoiles")).not.toBeNull();
   });
 

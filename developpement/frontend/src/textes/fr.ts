@@ -1222,6 +1222,8 @@ export const fr = {
       regarder: "Papa ou maman va la regarder.",
       uneAutre: "Une autre idée",
       retourTableau: "Retour au tableau",
+      /** P3-h : écriture ouverte depuis « Mes étoiles » (liste des envies vide). */
+      retourEtoiles: "Retour à mes étoiles",
       prix: (n: number) => `Elle coûte ${n} étoile${n > 1 ? "s" : ""}`,
       manque: (n: number) => `Il manque ${n} étoile${n > 1 ? "s" : ""}`,
       fermee: "La boîte à idées est fermée.",

@@ -657,6 +657,11 @@ export const stylesEnvies = css`
     align-items: center;
     gap: 4px;
   }
+  /* Relecture P3-h (5) : − et + attendent la réponse ; le focus reste sur le bouton. */
+  .prix-ligne-envie .bouton-icone[aria-disabled="true"] {
+    opacity: 0.5;
+    cursor: progress;
+  }
   .valeur-prix-envie {
     min-width: 42px;
     display: inline-flex;

@@ -1175,6 +1175,8 @@ export const en = {
       regarder: "Mum or Dad will look at it.",
       uneAutre: "Another idea",
       retourTableau: "Back to the board",
+      /** P3-h: writing opened from “My stars” (empty wish list). */
+      retourEtoiles: "Back to my stars",
       prix: (n: number) => `It costs ${n} star${s(n)}`,
       manque: (n: number) => `${n} more star${s(n)} needed`,
       fermee: "The idea box is closed.",

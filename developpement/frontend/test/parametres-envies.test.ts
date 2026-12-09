@@ -1,12 +1,15 @@
 // P3-h : Paramètres › Options, « Envies proposées par les parents » (CA21, CA23).
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EnvieProposee, Instantane, Reglages } from "../src/api/types.ts";
 import { ENFANT_1, ENFANT_2, envieProposee, enviesProposees, instantane } from "./outils/donnees.ts";
 import { FausseConnexion } from "./outils/fausse-connexion.ts";
 import { saisir } from "./outils/fiche.ts";
 import { bouton, monterPanneau, nettoyer, stabiliser, texte, tous } from "./outils/monter.ts";
 
-afterEach(nettoyer);
+afterEach(() => {
+  nettoyer();
+  vi.unstubAllGlobals();
+});
 
 async function parametres(
   options: { reglages?: Partial<Reglages>; envies?: EnvieProposee[] | null; etat?: Instantane } = {},
@@ -110,6 +113,48 @@ describe("la liste (CA21)", () => {
     expect(texte(section(racine).querySelector("[role=alert]"))).toBe("Modifiée entre-temps.");
   });
 
+  it("double toucher sur + : un seul envoi tant que l'état n'a pas la version suivante (relecture 5)", async () => {
+    const { panneau, racine, connexion } = await parametres({ envies: [envieProposee({ prix: 4, version: 3 })] });
+    const plus = () => ligne(racine, "dessert").querySelector(".plus-cher") as HTMLButtonElement;
+    const moins = () => ligne(racine, "dessert").querySelector(".moins-cher") as HTMLButtonElement;
+    plus().click();
+    await stabiliser(panneau);
+    // Le groupe attend : − et + sont dits indisponibles, le focus reste en place.
+    expect(plus().getAttribute("aria-disabled")).toBe("true");
+    expect(moins().getAttribute("aria-disabled")).toBe("true");
+    plus().click();
+    moins().click();
+    await stabiliser(panneau);
+    expect(envois(connexion)).toHaveLength(1);
+    // La réponse seule ne libère pas la ligne : l'état a encore la version 3.
+    connexion.resoudre({ envie_proposee: envieProposee({ prix: 5, version: 4 }) });
+    await stabiliser(panneau);
+    plus().click();
+    await stabiliser(panneau);
+    expect(envois(connexion)).toHaveLength(1);
+    // L'événement apporte la version 4 : la ligne se libère.
+    connexion.emettreChangements([
+      { collection: "envie_proposee", action: "modifie", id: "dessert", objet: envieProposee({ prix: 5, version: 4 }) },
+    ]);
+    await stabiliser(panneau);
+    expect(plus().getAttribute("aria-disabled")).toBe("false");
+    plus().click();
+    await stabiliser(panneau);
+    expect(envois(connexion).at(-1)).toEqual({
+      type: "kanban_familial/envie_proposee/modifier",
+      envie_proposee_id: "dessert",
+      version: 4,
+      prix: 6,
+    });
+    // Un refus libère aussi la ligne.
+    connexion.rejeter({ code: "version_conflict", message: "Modifiée entre-temps." });
+    await stabiliser(panneau);
+    expect(plus().getAttribute("aria-disabled")).toBe("false");
+    plus().click();
+    await stabiliser(panneau);
+    expect(envois(connexion)).toHaveLength(3);
+  });
+
   it("« Retirer » puis « Annuler » : archiver, puis rétablir avec la nouvelle version", async () => {
     const { panneau, racine, connexion } = await parametres();
     bouton(ligne(racine, "parc"), "Retirer")?.click();
@@ -138,6 +183,25 @@ describe("la liste (CA21)", () => {
     });
     connexion.resoudre({ envie_proposee: { ...retiree, archive: false, version: 3 } });
     await stabiliser(panneau);
+    expect(section(racine).querySelector(".statut-envies")).toBeNull();
+  });
+
+  it("réordonner après un retrait : le message et son « Annuler » disparaissent (relecture 7)", async () => {
+    const { panneau, racine, connexion } = await parametres();
+    bouton(ligne(racine, "parc"), "Retirer")?.click();
+    await stabiliser(panneau);
+    const retiree = envieProposee({ id: "parc", titre: "Une sortie au parc", prix: 12, ordre: 1, archive: true, version: 2 });
+    connexion.emettreChangements([{ collection: "envie_proposee", action: "modifie", id: "parc", objet: retiree }]);
+    connexion.resoudre({ envie_proposee: retiree });
+    await stabiliser(panneau);
+    expect(bouton(section(racine), "Annuler")).toBeDefined();
+    const poignee = ligne(racine, "dessert").querySelector(".poignee-envie") as HTMLButtonElement;
+    poignee.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    await stabiliser(panneau);
+    expect(connexion.commandes().at(-1)).toEqual({
+      type: "kanban_familial/envie_proposee/ordonner",
+      ids: ["histoire", "dessert"],
+    });
     expect(section(racine).querySelector(".statut-envies")).toBeNull();
   });
 
@@ -225,6 +289,32 @@ describe("le formulaire (CA21)", () => {
     await stabiliser(panneau);
     expect(formulaire(racine)).toBeNull();
     expect(texte(section(racine).querySelector(".statut-envies"))).toBe("« Choisir le film du vendredi » ajoutée, à 6 étoiles.");
+  });
+
+  it("le formulaire défile sans animation sous prefers-reduced-motion (relecture 8)", async () => {
+    const comportements: (ScrollBehavior | undefined)[] = [];
+    const origine = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = function (options?: boolean | ScrollIntoViewOptions) {
+      comportements.push(typeof options === "object" ? options.behavior : undefined);
+    };
+    try {
+      const normal = await parametres();
+      bouton(section(normal.racine), "Ajouter une envie")?.click();
+      await stabiliser(normal.panneau);
+      nettoyer();
+      vi.stubGlobal("matchMedia", (requete: string) => ({
+        matches: requete === "(prefers-reduced-motion: reduce)",
+        media: requete,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }));
+      const reduit = await parametres();
+      bouton(section(reduit.racine), "Ajouter une envie")?.click();
+      await stabiliser(reduit.panneau);
+    } finally {
+      HTMLElement.prototype.scrollIntoView = origine;
+    }
+    expect(comportements).toEqual(["smooth", "auto"]);
   });
 
   it("titre vide : message, rien n'est envoyé ; « Annuler » ferme", async () => {

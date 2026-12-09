@@ -1,5 +1,6 @@
 import { html, nothing } from "lit";
 import { definir } from "../definir.ts";
+import { mouvementReduit } from "../etat/mouvement.ts";
 import { textes } from "../textes.ts";
 import { ElementLeger } from "./element-leger.ts";
 import { etoile } from "./icones-enfants.ts";
@@ -7,14 +8,8 @@ import { etoile } from "./icones-enfants.ts";
 /** Durée d'affichage de la bulle « Bravo ! » (analyse 3.9.4). */
 export const DUREE_FELICITATION_MS = 4000;
 
-/** Préférence « réduire les animations » du système (faux si inconnue). */
-export function mouvementReduit(): boolean {
-  try {
-    return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  } catch {
-    return false;
-  }
-}
+/** Déplacée dans etat/mouvement.ts (relecture P3-h), gardée ici pour les imports existants. */
+export { mouvementReduit };
 
 /** Une félicitation en cours (clé : un numéro, pour relancer l'animation). */
 export interface Felicitation {

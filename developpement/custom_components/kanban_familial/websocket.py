@@ -142,6 +142,7 @@ from .droits import (
     verifier_verification,
 )
 from .ecrans import comptes_lies, raisons_non_conforme, valider_ecrans
+from .envies_proposees import CHAMPS_MODIFIABLES as _CHAMPS_ENVIE_PROPOSEE
 from .exceptions import (
     ConflitEtat,
     ConflitReference,
@@ -1878,14 +1879,6 @@ _ENVIE_PROPOSEE_CIBLE = {
     vol.Required("envie_proposee_id"): _ID,
     vol.Required("version"): _entier_pos,
 }
-_CHAMPS_ENVIE_PROPOSEE = (
-    "titre",
-    "picto",
-    "prix",
-    "pour",
-    "enfants",
-    "une_seule_fois",
-)
 
 
 def _envie_proposee_cible(requete: _Requete) -> EnvieProposee:

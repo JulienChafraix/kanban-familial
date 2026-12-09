@@ -206,9 +206,7 @@ _CHAMPS_REGLAGES = frozenset(REGLAGES_PAR_DEFAUT)
 _CHAMPS_MODELE = frozenset({"nom", "contenu", "pour", "membres", "echeance"})
 # Lot P3-h : champs modifiables d'une envie proposée (l'ordre et le retrait
 # ont leurs commandes).
-_CHAMPS_ENVIE_PROPOSEE = frozenset(
-    {"titre", "picto", "prix", "pour", "enfants", "une_seule_fois"}
-)
+_CHAMPS_ENVIE_PROPOSEE = frozenset(calcul_envies.CHAMPS_MODIFIABLES)
 # Messages des envies proposées (lot P3-h, analyse 5.1 et 5.2).
 MSG_ENVIE_INCONNUE = "Cette envie n'existe pas."
 MSG_ENVIE_RETIREE = "Cette envie n'est plus proposée."
@@ -4133,7 +4131,10 @@ class KanbanManager:
         """« Retirer » (archive) ou « Annuler » (rétablit, à la même place).
 
         ``ConflitEtat`` si l'envie est déjà dans cet état, ou si la rétablir
-        dépasserait 50 envies actives. L'ordre est gardé.
+        dépasserait 50 envies actives. L'ordre est gardé ; si, entre-temps,
+        une envie active a pris ce rang (réordonnancement, ajout), l'envie
+        rétablie s'insère à ce rang et les suivantes sont renumérotées
+        (``version + 1``), dans la même publication (relecture P3-h, 7).
         """
         actuel = self._envie_proposee_modifiable(envie_id, version_attendue)
         if archive and actuel.archive:
@@ -4142,23 +4143,65 @@ class KanbanManager:
             raise ConflitEtat("Cette envie est déjà dans la liste.")
         if not archive and self._nb_envies_actives() >= ENVIES_PROPOSEES_MAX:
             raise ConflitEtat(MSG_ENVIES_PROPOSEES_MAX)
+        maintenant = self._maintenant()
         envie = dataclasses.replace(
             actuel,
             archive=archive,
             version=actuel.version + 1,
-            maj_le=self._maintenant(),
+            maj_le=maintenant,
         )
+        decalees: list[Changement] = []
+        if not archive:
+            envie, decalees = self._inserer_envie_retablie(envie, maintenant)
         self._envies_proposees[envie_id] = envie
         self._publier(
             [
                 self._changement_envie_proposee(
                     Action.ARCHIVE if archive else Action.DESARCHIVE, envie, actuel
-                )
+                ),
+                *decalees,
             ],
             origine,
         )
         await self._async_sauver()
         return envie
+
+    def _inserer_envie_retablie(
+        self, envie: EnvieProposee, maintenant: datetime
+    ) -> tuple[EnvieProposee, list[Changement]]:
+        """Rang d'une envie rétablie : le sien s'il est libre ; sinon elle
+        s'insère avant l'envie active qui l'occupe, et la liste active est
+        renumérotée 1, 2, 3... (seules les envies déplacées changent de
+        version). Écrit les envies décalées et renvoie l'envie rétablie (non
+        écrite) avec les changements des autres."""
+        actives = sorted(
+            (
+                e
+                for e in self._envies_proposees.values()
+                if not e.archive and e.id != envie.id
+            ),
+            key=calcul_envies.cle_tri_parents,
+        )
+        if all(e.ordre != envie.ordre for e in actives):
+            return envie, []
+        avant = [e for e in actives if e.ordre < envie.ordre]
+        apres = [e for e in actives if e.ordre >= envie.ordre]
+        envie = dataclasses.replace(envie, ordre=float(len(avant) + 1))
+        decalees: list[Changement] = []
+        for rang, actuelle in enumerate([*avant, envie, *apres], start=1):
+            if actuelle.id == envie.id or actuelle.ordre == float(rang):
+                continue
+            deplacee = dataclasses.replace(
+                actuelle,
+                ordre=float(rang),
+                version=actuelle.version + 1,
+                maj_le=maintenant,
+            )
+            self._envies_proposees[deplacee.id] = deplacee
+            decalees.append(
+                self._changement_envie_proposee(Action.MODIFIE, deplacee, actuelle)
+            )
+        return envie, decalees
 
     async def async_ordonner_envies_proposees(
         self, envie_ids: Iterable[str], *, origine: Origine | None = None

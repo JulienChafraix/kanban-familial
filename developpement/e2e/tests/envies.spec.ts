@@ -1,9 +1,10 @@
 /**
- * Lot P3-h, CA24 (analyse, section 8) : Claire ajoute dans les Paramètres
- * une envie à 3 étoiles ; sur la tablette, Léa la choisit dans « Choisis
- * une envie » et la demande ; Claire dit « Oui » dans « Idées à valider ».
- * Le ticket porte le titre et le prix de l'envie proposée, et son
- * identifiant ; les 3 étoiles sont débitées.
+ * Lot P3-h, CA24 (analyse, sections 8 et 10.3) : Claire ajoute dans les
+ * Paramètres une envie à 3 étoiles, cochée « Une seule fois » ; sur la
+ * tablette, Léa la choisit dans « Choisis une envie » et la demande ; Claire
+ * dit « Oui » dans « Idées à valider ». Le ticket porte le titre et le prix
+ * de l'envie proposée, et son identifiant ; les 3 étoiles sont débitées et
+ * l'envie sort de la liste (archivée).
  *
  * Tourne avec la fumée, après le parcours (la tablette est déjà un écran
  * partagé). En fin de test, même en échec : l'envie est retirée, le ticket
@@ -19,6 +20,7 @@ interface Envie {
   id: string;
   titre: string;
   prix: number;
+  une_seule_fois: boolean;
   version: number;
   archive: boolean;
 }
@@ -41,9 +43,11 @@ test("P3-h : une envie proposée, demandée sur la tablette, accordée par un pa
   const lire = () => claire.envoyer<Tableau>("kanban_familial/tableau");
   const soldeAvant = (await lire()).etoiles?.lea?.disponible ?? 0;
   // De quoi payer l'envie, quel que soit le solde laissé par le parcours.
-  await claire.envoyer("kanban_familial/etoiles/corriger", { membre_id: "lea", montant: 5, motif: "Bout en bout P3-h" });
+  const CREDIT = 5;
+  await claire.envoyer("kanban_familial/etoiles/corriger", { membre_id: "lea", montant: CREDIT, motif: "Bout en bout P3-h" });
   try {
-    // 1. Claire ajoute l'envie dans Paramètres › Options (prix 3, par − depuis le prix d'une envie écrite).
+    // 1. Claire ajoute l'envie dans Paramètres › Options (prix 3, par − depuis
+    // le prix d'une envie écrite ; « Une seule fois » cochée).
     const ctxClaire = await contexte(browser, "claire");
     try {
       const page = await ctxClaire.newPage();
@@ -63,13 +67,16 @@ test("P3-h : une envie proposée, demandée sur la tablette, accordée par un pa
         await (n > 3 ? moins : plus).click();
       }
       await expect(valeur).toHaveText("3 étoiles");
+      const uneFois = form.locator("input[name=une-seule-fois]");
+      await uneFois.check();
+      await expect(uneFois).toBeChecked();
       await form.locator("button.enregistrer-envie").click();
       await expect(section.locator(".ligne-param-envie", { hasText: TITRE })).toBeVisible({ timeout: 30000 });
     } finally {
       await ctxClaire.close();
     }
     const envie = (await lire()).envies_proposees?.find((e) => e.titre === TITRE && !e.archive);
-    expect(envie?.prix).toBe(3);
+    expect(envie).toMatchObject({ prix: 3, une_seule_fois: true });
 
     // 2. Sur la tablette, Léa la choisit et la demande.
     const ctxTablette = await contexte(browser, "tablette");
@@ -108,7 +115,8 @@ test("P3-h : une envie proposée, demandée sur la tablette, accordée par un pa
     try {
       const page = await ctxOui.newPage();
       const panneau = await ouvrirPanneau(page);
-      await panneau.locator("kf-entete .a-valider-entete").click();
+      // P3-g ajoute « À vérifier » avec la même classe de base : on l'écarte.
+      await panneau.locator("kf-entete .a-valider-entete:not(.a-verifier-entete)").click();
       const ligne = panneau.locator(`kf-idees-a-valider .ligne-valider-enfant[data-ticket="${demande?.id}"]`);
       await expect(ligne).toContainText("3 étoiles", { timeout: 30000 });
       await ligne.getByRole("button", { name: "Oui", exact: true }).click();
@@ -122,8 +130,11 @@ test("P3-h : une envie proposée, demandée sur la tablette, accordée par un pa
       (t) => t?.statut !== "idee",
     );
     expect(accordee?.envie).toMatchObject({ prix: 3, etat: "debitee", proposee: envie?.id });
-    // Sans « Une seule fois », l'envie reste dans la liste.
-    expect((await lire()).envies_proposees?.find((e) => e.id === envie?.id)?.archive).toBe(false);
+    // Le solde de Léa : celui d'avant, plus le crédit du test, moins les 3 étoiles.
+    const apres = await lire();
+    expect(apres.etoiles?.lea?.disponible).toBe(soldeAvant + CREDIT - 3);
+    // « Une seule fois » : l'envie sort de la liste dans la même écriture que le débit.
+    expect(apres.envies_proposees?.find((e) => e.id === envie?.id)?.archive).toBe(true);
   } finally {
     // Ménage : l'envie retirée, le ticket archivé, le solde de Léa remis.
     const etat = await lire();

@@ -25,6 +25,16 @@ IDS_INITIALES: Final[tuple[tuple[str, str], ...]] = (
     ("parc", "\U0001f6dd"),
 )
 PRIX_DEFAUT: Final[int] = REGLAGES_PAR_DEFAUT["prix_envie"]
+# Champs modifiables d'une envie proposée (l'ordre et le retrait ont leurs
+# commandes) : une seule définition, pour le gestionnaire et l'API WebSocket.
+CHAMPS_MODIFIABLES: Final[tuple[str, ...]] = (
+    "titre",
+    "picto",
+    "prix",
+    "pour",
+    "enfants",
+    "une_seule_fois",
+)
 
 
 def prix_initial(valeur: Any) -> int:

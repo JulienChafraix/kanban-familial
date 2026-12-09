@@ -41,7 +41,7 @@ export class KfIdeeEnfant extends ElementLeger {
     ctx: { attribute: false },
     membre: { attribute: false },
     envie: { type: Boolean },
-    retourEnvies: { type: Boolean },
+    retourVers: { attribute: false },
     _etape: { state: true },
     _tuile: { state: true },
     _texte: { state: true },
@@ -54,8 +54,11 @@ export class KfIdeeEnfant extends ElementLeger {
   declare membre: Membre;
   /** Mode envie (« Une autre envie »). */
   declare envie: boolean;
-  /** P3-h : ouvert depuis « Choisis une envie » : la fin ramène à la liste. */
-  declare retourEnvies: boolean;
+  /**
+   * P3-h : où ramène le bouton de fin : la liste « Choisis une envie », « Mes
+   * étoiles » (liste vide, écriture ouverte depuis « Mes étoiles ») ou le tableau.
+   */
+  declare retourVers: "tableau" | "envies" | "etoiles";
   declare _etape: 1 | 2 | 3;
   declare _tuile: TuileIdee | null;
   declare _texte: string;
@@ -74,7 +77,7 @@ export class KfIdeeEnfant extends ElementLeger {
   constructor() {
     super();
     this.envie = false;
-    this.retourEnvies = false;
+    this.retourVers = "tableau";
     this._etape = 1;
     this._tuile = null;
     this._texte = "";
@@ -209,7 +212,11 @@ export class KfIdeeEnfant extends ElementLeger {
           ? nothing
           : html`<button type="button" class="bouton une-autre" @click=${() => this._recommencer()}>${i.uneAutre}</button>`}
         <button type="button" class="bouton primaire" @click=${() => this.surFermer()}>
-          ${this.retourEnvies ? textes.enfants.envies.retourListe : i.retourTableau}
+          ${this.retourVers === "envies"
+            ? textes.enfants.envies.retourListe
+            : this.retourVers === "etoiles"
+              ? i.retourEtoiles
+              : i.retourTableau}
         </button>
       </div>
     </div>`;

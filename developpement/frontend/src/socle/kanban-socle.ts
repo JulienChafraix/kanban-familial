@@ -852,7 +852,7 @@ export abstract class KanbanSocle extends LitElement {
         .ctx=${ctx}
         .membre=${membre}
         .envie=${ecran.envie}
-        .retourEnvies=${ecran.retour?.type === "envies"}
+        .retourVers=${ecran.retour?.type === "envies" || ecran.retour?.type === "etoiles" ? ecran.retour.type : "tableau"}
         .envoyerIdee=${(c: ChampsIdee & { statut: "idee"; assignes: string[] }) => this._envoyerIdee(c)}
         .envoyerEnvie=${(c: ChampsIdee) => this._envoyerEnvie(c)}
         .surFermer=${() => this._revenir(ecran.retour)}

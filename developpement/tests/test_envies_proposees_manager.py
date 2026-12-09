@@ -330,6 +330,48 @@ async def test_retirer_puis_annuler_a_la_meme_place(parents: KanbanManager) -> N
     ]
 
 
+async def test_annuler_apres_reordonnancement_s_insere_a_son_rang(
+    parents: KanbanManager,
+) -> None:
+    """Relecture P3-h (7) : l'envie rétablie retrouve son rang même si une
+    autre l'a pris entre-temps ; les suivantes sont décalées, une seule
+    publication, aucun rang en double."""
+    a, b, c, d = (e.id for e in parents.envies_proposees())
+    await parents.async_archiver_envie_proposee(b)  # rang 2 libéré
+    await parents.async_ordonner_envies_proposees([a, c, d])  # c prend le rang 2
+    assert parents.envie_proposee(c).ordre == 2.0
+    version_a = parents.envie_proposee(a).version
+    recues = _ecouter(parents)
+    retablie = await parents.async_archiver_envie_proposee(b, False)
+    assert (retablie.archive, retablie.ordre) == (False, 2.0)
+    actives = [e for e in parents.envies_proposees() if not e.archive]
+    assert [e.id for e in actives] == [a, b, c, d]
+    assert [e.ordre for e in actives] == [1.0, 2.0, 3.0, 4.0]
+    # Seules les envies décalées changent de version.
+    assert parents.envie_proposee(a).version == version_a
+    (publication,) = recues
+    assert _resume(publication) == [
+        ("envie_proposee", "desarchive"),
+        ("envie_proposee", "modifie"),
+        ("envie_proposee", "modifie"),
+    ]
+    assert {ch.id for ch in publication.changements[1:]} == {c, d}
+
+
+async def test_annuler_rang_libre_garde_l_ordre(parents: KanbanManager) -> None:
+    """Relecture P3-h (7) : rang encore libre (ici le dernier, après un
+    réordonnancement des autres) : l'ordre est gardé, rien d'autre ne bouge."""
+    a, b, c, d = (e.id for e in parents.envies_proposees())
+    await parents.async_archiver_envie_proposee(d)
+    await parents.async_ordonner_envies_proposees([c, a, b])
+    recues = _ecouter(parents)
+    retablie = await parents.async_archiver_envie_proposee(d, False)
+    assert retablie.ordre == 4.0
+    assert [e.id for e in parents.envies_proposees() if not e.archive] == [c, a, b, d]
+    (publication,) = recues
+    assert _resume(publication) == [("envie_proposee", "desarchive")]
+
+
 async def test_ordonner(parents: KanbanManager) -> None:
     """CA7 : la liste complète des actives ; seules les envies déplacées
     changent de version ; une publication."""

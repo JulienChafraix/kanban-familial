@@ -628,6 +628,8 @@ Comportement croisé vérifié par des tests ajoutés après le rebase : `tests/
 - Picto du formulaire : le sélecteur existant au lieu d'un bouton qui fait défiler les pictos.
 - Prix de la maquette de 2 à 12 : la migration reprend le prix en vigueur (brief).
 - La page `ParametresEnvies` répète l'interrupteur Étoiles en tête ; dans le panneau, la section vit sous cet interrupteur, dans le bloc existant.
+- Tuile d'une envie trop chère (relecture, constat 6) : grisée comme dans `EnviesEnfant`, mais **activable** (`aria-disabled="false"`) : la toucher ouvre la confirmation courte « encore N » de la maquette, avec un seul « Retour ». Pas d'`aria-disabled="true"`, qui contredirait une tuile qui réagit ; son nom accessible dit ce qui manque (« Une sortie au parc, 12 étoiles, il en manque 3 »). Seules la tuile « Demandée » et celles vues par un parent sont inertes (`aria-disabled="true"`).
+- − et + d'une envie dans les Paramètres (relecture, constat 5) : pendant l'envoi d'un prix, les deux boutons de la ligne passent en `aria-disabled="true"` (grisés) et ignorent les touchers jusqu'à ce que l'état reçoive la version suivante, ou jusqu'au refus ; `disabled` aurait fait perdre le focus au clavier.
 
 **Questions ouvertes** : Q1 à Q9 (section 3), toutes avec un repli ; aucune ne bloque.
 

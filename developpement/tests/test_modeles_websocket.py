@@ -12,6 +12,9 @@ from typing import Any
 from freezegun.api import FrozenDateTimeFactory
 import pytest
 
+from custom_components.kanban_familial import websocket
+from custom_components.kanban_familial.exceptions import NonAutorise
+
 from .common import LUNDI_10H
 from .conftest import Kanban
 
@@ -269,4 +272,25 @@ async def test_parent_delie_en_cours(tableau: Kanban) -> None:
     await admin.ok("membre/modifier", membre_id="parent_b", utilisateur_id=None)
     await parent.evenements_en_attente(abonnement)
     await _creer(tableau)
+    assert await parent.evenements_en_attente(abonnement) == []
+
+
+async def test_acteur_incalculable_ne_recoit_aucun_modele(
+    tableau: Kanban, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """CA18 : si l'acteur d'un abonné ne se calcule plus (entrée en
+    déchargement), il ne reçoit aucun modèle, sans erreur (relecture P3-h,
+    couverture du repli de l'abonnement)."""
+    parent = await tableau.client("parent")
+    abonnement, _ = await parent.abonner()
+
+    def refus(*_args: Any) -> Any:
+        raise NonAutorise("Acteur incalculable.")
+
+    monkeypatch.setattr(websocket, "resoudre_acteur", refus)
+    await tableau.manager.async_creer_modele(
+        LINGE["contenu"], LINGE["pour"], membres=LINGE["membres"]
+    )
+    # Les commandes suivantes du client recalculent l'acteur normalement.
+    monkeypatch.undo()
     assert await parent.evenements_en_attente(abonnement) == []
