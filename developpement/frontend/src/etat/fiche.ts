@@ -7,12 +7,13 @@
  * celle du projet tant que le parent n'y a pas touché.
  */
 import type { MessageErreur } from "../api/erreurs.ts";
-import { champsErreur, codeErreur, messageServeur, traduireErreur } from "../api/erreurs.ts";
+import { champsErreur, codeErreur, texteServeur, traduireErreur } from "../api/erreurs.ts";
 import { ERR_CONNECTION_LOST } from "../api/connexion.ts";
 import type { Nature, Priorite, Statut, Ticket } from "../api/types.ts";
 import { textes } from "../textes.ts";
 import { estPictoValide } from "./picto.ts";
 import type { EtatTableau } from "./tableau.ts";
+import { localeCourante } from "../i18n/langue.ts";
 
 export const TITRE_MAX = 200;
 export const MOTIF_MAX = 200;
@@ -274,7 +275,7 @@ export function erreursDepuisServeur(erreur: unknown): {
       global: { titre: textes.erreurs.connexionPerdue, texte: textes.fiche.connexionPerdue },
     };
   }
-  const message = messageServeur(erreur) ?? textes.erreurs.inattendue;
+  const message = texteServeur(erreur) ?? textes.erreurs.inattendue;
   const champs: ErreursFiche = {};
   let inconnu = false;
   if (!CODES_GLOBAUX.has(String(code))) {
@@ -310,7 +311,7 @@ export const ORDRE_CHAMPS: readonly ChampFiche[] = [
 export function suggestionsEtiquettes(etat: EtatTableau): string[] {
   const toutes = new Set<string>();
   for (const t of etat.tickets.values()) for (const e of t.etiquettes) toutes.add(e);
-  return [...toutes].sort((a, b) => a.localeCompare(b, "fr"));
+  return [...toutes].sort((a, b) => a.localeCompare(b, localeCourante()));
 }
 
 /** Ajoute des étiquettes saisies (la virgule sépare), sans doublon. */

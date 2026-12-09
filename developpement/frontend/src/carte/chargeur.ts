@@ -4,7 +4,8 @@
  *
  * L'intégration l'ajoute aux modules du frontend (`add_extra_js_url`) : il
  * est importé sur chaque page de HA. Il reste donc petit et n'importe ni
- * Lit, ni textes.ts, ni le code du Kanban. Il :
+ * Lit, ni textes.ts, ni le code du Kanban (P3-f : ses quelques textes ont
+ * leur propre table par langue, TEXTES_CHARGEUR). Il :
  * 1. ajoute une seule fois la carte au sélecteur de cartes (window.customCards) ;
  * 2. définit `kanban-familial-card`, un élément mandataire qui valide la
  *    configuration tout de suite (config.ts), donne sa taille conseillée, et
@@ -13,6 +14,8 @@
  * 3. importe le bundle à l'URL exacte du module du panneau, pour que le
  *    navigateur ne le charge et ne l'évalue qu'une fois.
  */
+import type { CodeLangue } from "../i18n/codes.ts";
+import { langueDePage } from "../i18n/codes.ts";
 import type { ConfigCarte } from "./config.ts";
 import { avertirClesInconnues, CONFIG_STUB, optionsGrille, tailleMasonry, validerConfig } from "./config.ts";
 
@@ -25,14 +28,42 @@ export const ELEMENT_EDITEUR = "kanban-familial-card-editor";
 /** Bundle du panneau, servi à côté du chargeur. */
 export const FICHIER_BUNDLE = "kanban-familial-panel.js";
 
-/** Textes du chargeur (textes.ts n'est pas importé : il est dans le bundle). */
-export const TEXTES_CHARGEUR = {
-  nom: "Kanban familial",
-  description: "Le tableau des tâches de la famille, avec le mode enfants pour la tablette.",
-  chargement: "Chargement du Kanban…",
-  echec: "Le Kanban n'a pas pu se charger.",
-  recharger: "Recharger la page",
-} as const;
+interface TextesChargeur {
+  nom: string;
+  description: string;
+  chargement: string;
+  echec: string;
+  recharger: string;
+}
+
+/**
+ * Textes du chargeur (textes.ts n'est pas importé : il est dans le bundle),
+ * par langue. Celle de la page : hass.language s'il est connu, sinon
+ * l'attribut lang que HA pose sur <html>. Le nom du sélecteur de cartes est
+ * enregistré au chargement du module, avant toute connexion : il suit donc
+ * la langue du profil, pas un réglage forcé de la famille.
+ */
+export const TEXTES_CHARGEUR: Readonly<Record<CodeLangue, TextesChargeur>> = {
+  fr: {
+    nom: "Kanban familial",
+    description: "Le tableau des tâches de la famille, avec le mode enfants pour la tablette.",
+    chargement: "Chargement du Kanban…",
+    echec: "Le Kanban n'a pas pu se charger.",
+    recharger: "Recharger la page",
+  },
+  en: {
+    nom: "Family Kanban",
+    description: "The family's task board, with kids mode for the tablet.",
+    chargement: "Loading the Kanban…",
+    echec: "The Kanban could not load.",
+    recharger: "Reload the page",
+  },
+};
+
+/** Textes du chargeur dans la langue de la page. */
+export function textesChargeur(langueHA?: string | null): TextesChargeur {
+  return TEXTES_CHARGEUR[langueDePage(langueHA)];
+}
 
 export const DOCUMENTATION = "https://github.com/JulienChafraix/kanban-familial";
 
@@ -143,12 +174,12 @@ export class KanbanFamilialCard extends HTMLElement {
     this.style.height = "100%";
     if (this._interne || this._montage) return;
     this._montage = true;
-    this._message(TEXTES_CHARGEUR.chargement, false);
+    this._message(this._textes().chargement, false);
     chargerBundle().then(
       () => this._monter(),
       () => {
         this._montage = false;
-        this._message(TEXTES_CHARGEUR.echec, true);
+        this._message(this._textes().echec, true);
       },
     );
   }
@@ -164,6 +195,12 @@ export class KanbanFamilialCard extends HTMLElement {
     this.replaceChildren(interne);
   }
 
+  /** Textes dans la langue du profil (hass.language), sinon de la page. */
+  private _textes(): TextesChargeur {
+    const langue = (this._hass as { language?: unknown } | undefined)?.language;
+    return textesChargeur(typeof langue === "string" ? langue : null);
+  }
+
   /** Carte d'attente ou d'échec (ha-card, sans Lit ni HTML brut). */
   private _message(texte: string, echec: boolean): void {
     const carte = document.createElement("ha-card");
@@ -176,7 +213,7 @@ export class KanbanFamilialCard extends HTMLElement {
     if (echec) {
       const bouton = document.createElement("button");
       bouton.type = "button";
-      bouton.textContent = TEXTES_CHARGEUR.recharger;
+      bouton.textContent = this._textes().recharger;
       bouton.addEventListener("click", () => KanbanFamilialCard.recharger());
       carte.append(bouton);
     }
@@ -197,10 +234,11 @@ export function enregistrerCarte(): void {
   const w = window as unknown as { customCards?: EntreeCarte[] };
   w.customCards ??= [];
   if (!w.customCards.some((c) => c?.type === TYPE_CARTE)) {
+    const t = textesChargeur();
     w.customCards.push({
       type: TYPE_CARTE,
-      name: TEXTES_CHARGEUR.nom,
-      description: TEXTES_CHARGEUR.description,
+      name: t.nom,
+      description: t.description,
       // Le sélecteur de cartes ne charge pas le bundle pour un aperçu.
       preview: false,
       documentationURL: DOCUMENTATION,

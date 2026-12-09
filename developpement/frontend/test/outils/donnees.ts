@@ -69,6 +69,7 @@ export const REGLAGES: Reglages = {
   notifier_relance: true,
   etoiles_actives: true,
   prix_envie: 5,
+  langue: "auto",
 };
 
 export const MOI_PARENT: Moi = {

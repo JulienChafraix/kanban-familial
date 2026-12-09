@@ -8,6 +8,26 @@ Toutes les versions de l'intégration Kanban familial sont notées ici, de la pl
 
 **Faites une sauvegarde de Home Assistant avant toute mise à jour.** Lisez aussi la rubrique « À savoir avant de mettre à jour » de la version visée. Les guides expliquent comment revenir en arrière : [guide utilisateur](docs/guide/guide-utilisateur.md), [user guide](docs/guide/user-guide.md).
 
+## [1.3.0] - 2026-12-09
+
+### Nouveautés
+
+- Le Kanban parle anglais. Paramètres › Options › Langue : « Comme Home Assistant » (par défaut), « Français » ou « English ». Le réglage vaut pour toute la famille : le panneau, la carte murale, son éditeur et les notifications.
+- « Comme Home Assistant » : chaque écran suit la langue du profil Home Assistant de son compte (le français si elle commence par `fr`, l'anglais sinon) ; la tablette suit son propre compte. Seul un parent change ce réglage, et le changement s'applique tout de suite à tous les écrans ouverts.
+
+### Changements
+
+- Les notifications suivent la langue : en « Comme Home Assistant », celle du système Home Assistant (Paramètres › Système › Général) ; sinon, la langue choisie. Elles étaient toujours en français. Le `message` de l'action `appliquer_modele` suit la même règle.
+- Les dates, les heures et les nombres suivent la langue (« 15 déc. » ou « 15 Dec »).
+- Les données de la famille (projets, groupes, tickets, modèles) ne se traduisent pas : elles restent telles qu'on les a saisies. Les projets et groupes créés à l'installation gardent leurs noms français ; on les renomme dans les Paramètres.
+- En anglais, les refus du serveur s'affichent par un texte générique selon le type de refus (les champs fautifs restent surlignés) : les messages détaillés du serveur sont encore en français.
+
+### À savoir avant de mettre à jour
+
+- Stockage en version **1.10** (migration automatique depuis 1.9) : la langue démarre sur « Comme Home Assistant ».
+- Avec un Home Assistant réglé dans une autre langue que le français, les notifications passent en anglais dès la mise à jour. Pour les garder en français : Paramètres › Options › Langue › Français.
+- Revenir en 1.2.0 perd le réglage : au retour en 1.3.0, il revient à « Comme Home Assistant » et il faut le refaire.
+
 ## [1.2.0] - 2026-12-08
 
 ### Nouveautés

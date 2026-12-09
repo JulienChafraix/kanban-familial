@@ -3,7 +3,7 @@
  */
 import { html, nothing } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
-import { champsErreur, codeErreur, messageServeur } from "../api/erreurs.ts";
+import { champsErreur, codeErreur, texteServeur } from "../api/erreurs.ts";
 import { ERR_CONNECTION_LOST } from "../api/connexion.ts";
 import { PALETTE } from "../etat/parametres.ts";
 import { textes } from "../textes.ts";
@@ -25,7 +25,7 @@ export function erreursFormulaire(erreur: unknown, connus: readonly string[]): E
   if (code === ERR_CONNECTION_LOST) {
     return { champs: {}, global: `${textes.erreurs.connexionPerdue} : ${textes.erreurs.actionPerdue}` };
   }
-  const message = messageServeur(erreur) ?? textes.erreurs.inattendue;
+  const message = texteServeur(erreur) ?? textes.erreurs.inattendue;
   const champs: Record<string, string> = {};
   if (code === "invalid_format") {
     for (const brut of champsErreur(erreur)) {

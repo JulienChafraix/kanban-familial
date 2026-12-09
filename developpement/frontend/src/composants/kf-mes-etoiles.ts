@@ -3,7 +3,7 @@ import { manqueErreur, traduireErreur } from "../api/erreurs.ts";
 import type { Membre } from "../api/types.ts";
 import { definir } from "../definir.ts";
 import type { EnvieSuggeree } from "../donnees/envies.ts";
-import { ENVIES_SUGGEREES, PROJET_ENVIES } from "../donnees/envies.ts";
+import { ENVIES_SUGGEREES, PROJET_ENVIES, titreEnvie } from "../donnees/envies.ts";
 import { peutProposerEnvie } from "../etat/droits.ts";
 import {
   compteVisible,
@@ -68,7 +68,7 @@ export class KfMesEtoiles extends ElementLeger {
     this._envoi = true;
     this._erreur = null;
     try {
-      await this.envoyerEnvie({ titre: s.titre, picto: s.picto, projet: projetDevine(this.ctx.etat, PROJET_ENVIES) });
+      await this.envoyerEnvie({ titre: titreEnvie(s), picto: s.picto, projet: projetDevine(this.ctx.etat, PROJET_ENVIES) });
     } catch (erreur) {
       const n = manqueErreur(erreur);
       this._erreur = n !== null ? textes.enfants.mesEtoiles.insuffisantes(n) : traduireErreur(erreur, false).texte;
@@ -93,7 +93,7 @@ export class KfMesEtoiles extends ElementLeger {
     const m = textes.enfants.mesEtoiles;
     const { etat, acteur } = this.ctx;
     const compte = compteVisible(acteur, etat, this.membre.id);
-    const demandee = envieDemandee(etat, this.membre.id, s.titre);
+    const demandee = envieDemandee(etat, this.membre.id, titreEnvie(s));
     const il = manque(compte, prix);
     let action;
     if (demandee) {
@@ -114,10 +114,10 @@ export class KfMesEtoiles extends ElementLeger {
         ${iconeCadeau()}${m.jeLaVeux}
       </button>`;
     }
-    return html`<div class="envie-suggeree" data-envie=${s.titre}>
+    return html`<div class="envie-suggeree" data-envie=${titreEnvie(s)}>
       <span class="picto-enfant" aria-hidden="true">${s.picto}</span>
       <span class="corps-carte-enfant">
-        <span class="titre-enfant">${s.titre}</span>
+        <span class="titre-enfant">${titreEnvie(s)}</span>
         <span class="puce-enfant prix-envie">${etoile(16)}${m.prix(prix)}</span>
       </span>
       <span class="action-envie">${action}</span>

@@ -45,6 +45,11 @@ export class MoteurEtoiles {
   private credits = new Map<string, number>();
   private numero = 0;
 
+  /** P3-f : titres et motifs du journal passés par la traduction de la démonstration. */
+  traduire(enAnglais: <T>(v: T) => T): void {
+    this.journal = enAnglais(this.journal);
+  }
+
   constructor() {
     // Comptes de départ de la maquette VueEnfants (5 étoiles réservées pour le film).
     this.comptes.set(LEA, { disponible: 9, reserve: 5, semaine: 4 });

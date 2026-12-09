@@ -1,4 +1,6 @@
 /** Traduction d'un refus du serveur en message pour l'utilisateur (4.8). */
+import type { CodeLangue } from "../i18n/langue.ts";
+import { langueCourante } from "../i18n/langue.ts";
 import { textes } from "../textes.ts";
 import { ERR_CONNECTION_LOST } from "./connexion.ts";
 
@@ -6,6 +8,26 @@ export interface MessageErreur {
   titre: string;
   texte: string;
 }
+
+/**
+ * P3-f : message affiché qui se recalcule quand la langue change (le titre
+ * et le texte sont relus par recalculer à chaque rendu des messages).
+ */
+export interface MessageVivant extends MessageErreur {
+  recalculer?: () => MessageErreur;
+}
+
+/** Message calculé maintenant, et recalculé dans la nouvelle langue si elle change. */
+export function vivant(calcul: () => MessageErreur): MessageVivant {
+  return { ...calcul(), recalculer: calcul };
+}
+
+/**
+ * P3-f, repli Q1 (analyse 3.8) : langue des messages d'erreur du serveur.
+ * Dans une autre langue, le panneau ne les montre pas : il les remplace par
+ * un texte du dictionnaire choisi par le code du refus.
+ */
+export const LANGUE_MESSAGES_SERVEUR: CodeLangue = "fr";
 
 function champ(objet: unknown, nom: "code" | "message" | "champs" | "manque"): unknown {
   if (objet && typeof objet === "object" && nom in objet) {
@@ -70,11 +92,41 @@ export function messageServeur(erreur: unknown): string | undefined {
 }
 
 /**
+ * P3-f (analyse 3.8) : texte d'un refus du serveur dans la langue de l'écran.
+ * Dans la langue des messages du serveur, son message tel quel ; sinon un
+ * texte du dictionnaire choisi par le code (les étoiles qui manquent sont
+ * reprises), jamais le message du serveur. undefined : rien à montrer.
+ */
+export function texteServeur(erreur: unknown): string | undefined {
+  const message = messageServeur(erreur);
+  if (langueCourante() === LANGUE_MESSAGES_SERVEUR) return message;
+  const s = textes.erreurs.serveur;
+  switch (codeErreur(erreur)) {
+    case "unauthorized":
+      return s.unauthorized;
+    case "invalid_format":
+      return s.invalid_format;
+    case "conflict":
+      return s.conflict;
+    case "not_found":
+      return s.not_found;
+    case "limite_en_cours":
+      return s.limite_en_cours;
+    case "etoiles_insuffisantes": {
+      const manque = manqueErreur(erreur);
+      return manque === null ? s.autre : s.etoiles_insuffisantes(manque);
+    }
+    default:
+      return message === undefined ? undefined : s.autre;
+  }
+}
+
+/**
  * @param deplacement vrai pour un déplacement (texte de la perte de connexion).
  */
 export function traduireErreur(erreur: unknown, deplacement = true): MessageErreur {
   const code = codeErreur(erreur);
-  const message = messageServeur(erreur);
+  const message = texteServeur(erreur);
   const t = textes.erreurs;
   switch (code) {
     case "unauthorized":

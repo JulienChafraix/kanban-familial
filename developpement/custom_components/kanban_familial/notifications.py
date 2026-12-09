@@ -14,7 +14,13 @@ Trois étapes :
 
 Seuls les parents actifs reçoivent quelque chose, jamais l'auteur de
 l'action, et seulement les types activés pour la famille et non coupés par
-le parent. Les messages sont en français, quelle que soit la langue de HA.
+le parent.
+
+Lot P3-f : les phrases viennent de ``langues/`` (``TextesServeur``). Leur
+langue est celle du réglage ``langue`` de la famille ; en ``auto``, celle du
+système HA (``hass.config.language``) : le français si elle commence par
+``fr``, l'anglais sinon. Le serveur ne connaît pas la langue du profil de
+chaque parent.
 
 Lot P3-b : une envie est une idée (type ``idee``, même réglage), avec son
 titre et son message ; « Tâche finie » annonce « +1 étoile » quand un gain
@@ -25,7 +31,6 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
-from datetime import date
 import logging
 from typing import TYPE_CHECKING, Any
 
@@ -46,6 +51,7 @@ from .const import (
     TypeNotification,
 )
 from .evenements import relance_vient_d_etre_faite
+from .langues import Gain, TextesServeur
 from .models import Membre, Ticket
 
 if TYPE_CHECKING:
@@ -57,21 +63,6 @@ DOMAINE_NOTIFY = "notify"
 DOMAINE_MOBILE_APP = "mobile_app"
 # Repli sans lien : l'entité notify de l'app (titre et message seulement).
 SERVICE_ENTITE = "send_message"
-
-TITRE_TEST = "Kanban · Test"
-MESSAGE_TEST = "Les notifications du Kanban arrivent bien sur ce téléphone."
-
-_TITRES: dict[str, str] = {
-    "assignation": "Kanban · Nouvelle tâche",
-    "groupe": "Kanban · Tâche à prendre",
-    # Lot P3-a : carte d'une tâche récurrente générée pour un parent.
-    "tour": "Kanban · À votre tour",
-    TypeNotification.FAIT_ENFANT: "Kanban · Tâche finie",
-    TypeNotification.IDEE: "Kanban · Idée à valider",
-    TypeNotification.RELANCE: "Kanban · Relance",
-    # Lot P3-b : une envie d'un enfant (type idee).
-    "envie": "Kanban · Envie à valider",
-}
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -133,13 +124,6 @@ def couper(titre: str, maximum: int = TITRE_NOTIFICATION_MAX) -> str:
     return titre if len(titre) <= maximum else titre[: maximum - 1] + "…"
 
 
-def enumerer(noms: list[str]) -> str:
-    """« A », « A et B », « A, B et C »."""
-    if len(noms) <= 1:
-        return "".join(noms)
-    return f"{', '.join(noms[:-1])} et {noms[-1]}"
-
-
 # ---------------------------------------------------------------------------
 # Quoi envoyer, et à qui (pur)
 # ---------------------------------------------------------------------------
@@ -173,38 +157,17 @@ def _nom_projet(manager: KanbanManager, ticket: Ticket) -> str:
 
 
 def _message_assignation(
-    manager: KanbanManager, ticket: Ticket, origine: Origine | None
+    manager: KanbanManager,
+    ticket: Ticket,
+    origine: Origine | None,
+    textes: TextesServeur,
 ) -> str:
-    sujet = f"« {couper(ticket.titre)} » ({_nom_projet(manager, ticket)})"
-    if origine is not None and origine.systeme:
-        return f"Une automatisation vous confie {sujet}."
     auteur = _membre(manager, origine.membre_id if origine else None)
-    if auteur is not None:
-        return f"{auteur.prenom} vous confie {sujet}."
-    return f"Nouvelle tâche pour vous : {sujet}."
-
-
-_JOURS_ABREGES = ("lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim.")
-_MOIS_ABREGES = (
-    "janv.",
-    "févr.",
-    "mars",
-    "avr.",
-    "mai",
-    "juin",
-    "juil.",
-    "août",
-    "sept.",
-    "oct.",
-    "nov.",
-    "déc.",
-)
-
-
-def date_courte(jour: date) -> str:
-    """« jeu. 3 déc. » (français, comme le panneau)."""
-    return (
-        f"{_JOURS_ABREGES[jour.weekday()]} {jour.day} {_MOIS_ABREGES[jour.month - 1]}"
+    return textes.assignation(
+        couper(ticket.titre),
+        _nom_projet(manager, ticket),
+        auteur.prenom if auteur is not None else None,
+        origine is not None and origine.systeme,
     )
 
 
@@ -213,25 +176,21 @@ def est_carte_generee(ticket: Ticket) -> bool:
     return ticket.recurrence_id is not None and ticket.cree_par_systeme
 
 
-def _message_tour(manager: KanbanManager, ticket: Ticket) -> str:
-    """« « Sortir les poubelles » (Quotidien), pour le jeu. 3 déc. »
-
-    Personne ne « confie » une carte générée : le membre qui a fini la carte
-    précédente n'a fait que la déclencher.
-    """
-    sujet = f"« {couper(ticket.titre)} » ({_nom_projet(manager, ticket)})"
-    if ticket.echeance is None:
-        return f"{sujet}."
-    return f"{sujet}, pour le {date_courte(ticket.echeance.date)}"
+def _message_tour(manager: KanbanManager, ticket: Ticket, textes: TextesServeur) -> str:
+    """« « Sortir les poubelles » (Quotidien), pour le jeu. 3 déc. »"""
+    return textes.tour(
+        couper(ticket.titre),
+        _nom_projet(manager, ticket),
+        ticket.echeance.date if ticket.echeance is not None else None,
+    )
 
 
-def _message_groupe(manager: KanbanManager, ticket: Ticket) -> str:
+def _message_groupe(
+    manager: KanbanManager, ticket: Ticket, textes: TextesServeur
+) -> str:
     groupe = next((g for g in manager.groupes() if g.id == ticket.groupe), None)
     nom = groupe.nom if groupe is not None else str(ticket.groupe)
-    return (
-        f"« {couper(ticket.titre)} » ({_nom_projet(manager, ticket)}) attend "
-        f"quelqu'un du groupe {nom}."
-    )
+    return textes.groupe(couper(ticket.titre), _nom_projet(manager, ticket), nom)
 
 
 def _enfants_assignes(manager: KanbanManager, ticket: Ticket) -> list[Membre]:
@@ -244,7 +203,10 @@ def _enfants_assignes(manager: KanbanManager, ticket: Ticket) -> list[Membre]:
 
 
 def _message_fait(
-    enfants: list[Membre], ticket: Ticket, gagnants: frozenset[str] = frozenset()
+    enfants: list[Membre],
+    ticket: Ticket,
+    textes: TextesServeur,
+    gagnants: frozenset[str] = frozenset(),
 ) -> str:
     """« Enfant 1 a fini « … » », avec l'étoile gagnée dans cette publication.
 
@@ -252,46 +214,51 @@ def _message_fait(
     enfants nommés en gagnent une ; sinon les gagnants sont nommés.
     """
     noms = [e.prenom for e in enfants]
-    verbe = "a fini" if len(noms) == 1 else "ont fini"
     recompenses = [e.prenom for e in enfants if e.id in gagnants]
     if not recompenses:
-        etoile = ""
+        gain = Gain.AUCUN
     elif len(recompenses) == len(noms):
-        etoile = " (+1 étoile)" if len(noms) == 1 else " (+1 étoile chacun)"
+        gain = Gain.UN if len(noms) == 1 else Gain.CHACUN
     else:
-        etoile = f" (+1 étoile pour {enumerer(recompenses)})"
-    return f"{enumerer(noms)} {verbe} « {couper(ticket.titre)} »{etoile}."
+        gain = Gain.CERTAINS
+    return textes.fait(noms, couper(ticket.titre), gain, recompenses)
 
 
 def _message_idee(
-    manager: KanbanManager, ticket: Ticket, origine: Origine | None
+    manager: KanbanManager,
+    ticket: Ticket,
+    origine: Origine | None,
+    textes: TextesServeur,
 ) -> str:
     auteur = _membre(manager, origine.membre_id if origine else None)
-    if auteur is not None:
-        return f"{auteur.prenom} propose « {couper(ticket.titre)} »."
-    return f"Nouvelle idée à valider : « {couper(ticket.titre)} »."
+    return textes.idee(
+        couper(ticket.titre), auteur.prenom if auteur is not None else None
+    )
 
 
-def _message_envie(manager: KanbanManager, ticket: Ticket) -> str:
+def _message_envie(
+    manager: KanbanManager, ticket: Ticket, textes: TextesServeur
+) -> str:
     """« Enfant 1 a envie de « … » (5 étoiles mises de côté). » (lot P3-b)."""
     assert ticket.envie is not None
-    prix = ticket.envie.prix
-    reserve = (
-        f"{prix} étoile mise de côté" if prix == 1 else f"{prix} étoiles mises de côté"
-    )
     enfant = _membre(manager, ticket.envie.membre)
-    if enfant is not None:
-        return f"{enfant.prenom} a envie de « {couper(ticket.titre)} » ({reserve})."
-    return f"Nouvelle envie à valider : « {couper(ticket.titre)} » ({reserve})."
+    return textes.envie(
+        couper(ticket.titre),
+        ticket.envie.prix,
+        enfant.prenom if enfant is not None else None,
+    )
 
 
-def _message_relance(ticket: Ticket) -> str:
-    motif = f" ({ticket.attente.motif})" if ticket.attente is not None else ""
-    return f"« {couper(ticket.titre)} » est à relancer{motif}."
+def _message_relance(ticket: Ticket, textes: TextesServeur) -> str:
+    motif = ticket.attente.motif if ticket.attente is not None else None
+    return textes.relance(couper(ticket.titre), motif)
 
 
 def _annonce(
-    manager: KanbanManager, ticket: Ticket, parents: list[Membre]
+    manager: KanbanManager,
+    ticket: Ticket,
+    parents: list[Membre],
+    textes: TextesServeur,
 ) -> list[tuple[TypeNotification, list[Membre], str, str]]:
     """Annonce différée d'une carte née la nuit (lot P3-d, 3.5).
 
@@ -309,8 +276,8 @@ def _annonce(
             (
                 TypeNotification.ASSIGNATION,
                 assignes,
-                _TITRES["tour"],
-                _message_tour(manager, ticket),
+                textes.titre("tour"),
+                _message_tour(manager, ticket, textes),
             )
         ]
     if ticket.groupe is not None and not ticket.assignes:
@@ -321,8 +288,8 @@ def _annonce(
                 (
                     TypeNotification.ASSIGNATION,
                     du_groupe,
-                    _TITRES["groupe"],
-                    _message_groupe(manager, ticket),
+                    textes.titre("groupe"),
+                    _message_groupe(manager, ticket, textes),
                 )
             ]
     return []
@@ -334,6 +301,7 @@ def _candidats(
     avant: Ticket | None,
     action: Action,
     origine: Origine | None,
+    textes: TextesServeur,
     gagnants: frozenset[str] = frozenset(),
 ) -> list[tuple[TypeNotification, list[Membre], str, str]]:
     """Déclencheurs de 3.10 : (type, destinataires bruts, titre, message).
@@ -349,10 +317,11 @@ def _candidats(
         # envie (P3-b) passe par le même type et le même réglage.
         if origine is not None and origine.profil not in (None, Role.PARENT.value):
             if ticket.envie is not None:
-                titre, message = _TITRES["envie"], _message_envie(manager, ticket)
+                titre = textes.titre("envie")
+                message = _message_envie(manager, ticket, textes)
             else:
-                titre = _TITRES[TypeNotification.IDEE]
-                message = _message_idee(manager, ticket, origine)
+                titre = textes.titre(TypeNotification.IDEE)
+                message = _message_idee(manager, ticket, origine, textes)
             resultat.append((TypeNotification.IDEE, parents, titre, message))
         return resultat
 
@@ -366,7 +335,7 @@ def _candidats(
         and avant.annonce_differee
         and not ticket.annonce_differee
     ):
-        return _annonce(manager, ticket, parents)
+        return _annonce(manager, ticket, parents, textes)
 
     if action is Action.MODIFIE and avant is not None:
         if ticket.statut == Statut.FAIT and avant.statut != Statut.FAIT:
@@ -376,8 +345,8 @@ def _candidats(
                     (
                         TypeNotification.FAIT_ENFANT,
                         parents,
-                        _TITRES[TypeNotification.FAIT_ENFANT],
-                        _message_fait(enfants, ticket, gagnants),
+                        textes.titre(TypeNotification.FAIT_ENFANT),
+                        _message_fait(enfants, ticket, textes, gagnants),
                     )
                 )
             return resultat
@@ -387,8 +356,8 @@ def _candidats(
                 (
                     TypeNotification.RELANCE,
                     assignes or parents,
-                    _TITRES[TypeNotification.RELANCE],
-                    _message_relance(ticket),
+                    textes.titre(TypeNotification.RELANCE),
+                    _message_relance(ticket, textes),
                 )
             )
             return resultat
@@ -404,8 +373,8 @@ def _candidats(
             (
                 TypeNotification.ASSIGNATION,
                 ajoutes,
-                _TITRES["tour"],
-                _message_tour(manager, ticket),
+                textes.titre("tour"),
+                _message_tour(manager, ticket, textes),
             )
         )
     elif ajoutes:
@@ -413,8 +382,8 @@ def _candidats(
             (
                 TypeNotification.ASSIGNATION,
                 ajoutes,
-                _TITRES["assignation"],
-                _message_assignation(manager, ticket, origine),
+                textes.titre("assignation"),
+                _message_assignation(manager, ticket, origine, textes),
             )
         )
     elif (
@@ -429,22 +398,31 @@ def _candidats(
                 (
                     TypeNotification.ASSIGNATION,
                     du_groupe,
-                    _TITRES["groupe"],
-                    _message_groupe(manager, ticket),
+                    textes.titre("groupe"),
+                    _message_groupe(manager, ticket, textes),
                 )
             )
     return resultat
 
 
-def envois_de(manager: KanbanManager, publication: Publication) -> list[Envoi]:
+def envois_de(
+    manager: KanbanManager,
+    publication: Publication,
+    textes: TextesServeur | None = None,
+) -> list[Envoi]:
     """Notifications d'une publication, filtrées (3.10), sans doublon.
 
     Filtres, dans l'ordre : parent actif, pas l'auteur, type activé pour la
     famille, type non coupé par le parent. Un parent reçoit au plus une
     notification par ticket et par publication.
+
+    ``textes`` (P3-f) : la langue des phrases ; par défaut, celle du réglage
+    ``langue`` de la famille, ou du système HA en ``auto``.
     """
     origine = publication.origine
     reglages = manager.reglages()
+    if textes is None:
+        textes = manager.textes_serveur()
     envois: list[Envoi] = []
     vus: set[tuple[str, str]] = set()
     # P3-b : gains de cette publication, par ticket (changements etoiles).
@@ -467,6 +445,7 @@ def envois_de(manager: KanbanManager, publication: Publication) -> list[Envoi]:
             avant,
             changement.action,
             origine,
+            textes,
             frozenset(gains.get(ticket.id, ())),
         ):
             if not reglages.notifier(type_):
@@ -669,9 +648,15 @@ async def async_envoyer(
 
 
 async def async_tester(
-    hass: HomeAssistant, membre: Membre, contexte: Context | None
+    hass: HomeAssistant,
+    membre: Membre,
+    contexte: Context | None,
+    textes: TextesServeur,
 ) -> dict[str, Any]:
     """Message de test à tous les téléphones d'un parent, sans lien.
+
+    ``textes`` (P3-f) : la langue des notifications
+    (``KanbanManager.textes_serveur``).
 
     Réponse de ``notifications/tester`` : ``envoyees`` (cibles atteintes) et
     ``erreurs`` (``service``, ``message``).
@@ -683,8 +668,8 @@ async def async_tester(
             await _async_appeler(
                 hass,
                 cible,
-                TITRE_TEST,
-                MESSAGE_TEST,
+                textes.titre_test,
+                textes.message_test,
                 {"tag": TAG_TEST, "group": GROUPE_NOTIFICATIONS},
                 contexte,
             )

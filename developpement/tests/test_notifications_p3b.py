@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 from homeassistant.core import HomeAssistant
+import pytest
 
 from custom_components.kanban_familial.notifications import lien_ticket
 
 from .common import donner_etoiles
 from .conftest import TELEPHONE_A, TELEPHONE_B, Kanban, Telephones
+
+# Lot P3-f : textes français (système HA en français, réglage « auto »).
+pytestmark = pytest.mark.usefixtures("langue_fr")
 
 ENVIE = {"titre": "Choisir le film du vendredi", "picto": "🎬", "projet": "quotidien"}
 TITRE_ENVIE = "Kanban · Envie à valider"

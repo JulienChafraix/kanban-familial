@@ -3,21 +3,26 @@
  * émoji et un mot (E5 : émojis, et non les icônes au trait de la maquette).
  * Le mot sert de titre quand l'enfant n'écrit rien ; le projet est deviné
  * (« La maison » va dans Maison, le reste dans Quotidien), avec repli sur le
- * projet par défaut.
+ * projet par défaut. P3-f : les mots sont dans les dictionnaires, par
+ * identifiant (textes.donnees.idees).
  */
-export interface TuileIdee {
-  picto: string;
-  mot: string;
-  projet: "quotidien" | "maison";
-}
+import { textes } from "../textes.ts";
 
-export const TUILES_IDEES: readonly TuileIdee[] = [
-  { picto: "🎲", mot: "Jouer", projet: "quotidien" },
-  { picto: "🌳", mot: "Sortir", projet: "quotidien" },
-  { picto: "🍰", mot: "Manger", projet: "quotidien" },
-  { picto: "🎬", mot: "Un film", projet: "quotidien" },
-  { picto: "🖍️", mot: "Dessiner", projet: "quotidien" },
-  { picto: "🐾", mot: "Un animal", projet: "quotidien" },
-  { picto: "🏠", mot: "La maison", projet: "maison" },
-  { picto: "✨", mot: "Autre chose", projet: "quotidien" },
-];
+export const TUILES_IDEES = [
+  { id: "jouer", picto: "🎲", projet: "quotidien" },
+  { id: "sortir", picto: "🌳", projet: "quotidien" },
+  { id: "manger", picto: "🍰", projet: "quotidien" },
+  { id: "film", picto: "🎬", projet: "quotidien" },
+  { id: "dessiner", picto: "🖍️", projet: "quotidien" },
+  { id: "animal", picto: "🐾", projet: "quotidien" },
+  { id: "maison", picto: "🏠", projet: "maison" },
+  { id: "autre", picto: "✨", projet: "quotidien" },
+] as const satisfies readonly { id: string; picto: string; projet: "quotidien" | "maison" }[];
+
+export type TuileIdee = (typeof TUILES_IDEES)[number];
+export type IdIdee = TuileIdee["id"];
+
+/** Mot de la tuile dans la langue courante (titre de l'idée quand l'enfant n'écrit rien). */
+export function motIdee(t: TuileIdee): string {
+  return textes.donnees.idees[t.id];
+}

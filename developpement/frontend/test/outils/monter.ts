@@ -57,6 +57,10 @@ export async function monterPanneau(
      * par défaut : les tests des lots précédents visent l'interface de P1-c.
      */
     modeEnfants?: ChoixModeEnfants;
+    /** P3-f : langue du profil HA (hass.language), "fr" par défaut ; null : absente. */
+    langue?: string | null;
+    /** P3-f : langue du système HA (hass.config.language). */
+    langueSysteme?: string;
   } = {},
 ): Promise<Monte> {
   const connexion = options.connexion ?? new FausseConnexion();
@@ -65,7 +69,11 @@ export async function monterPanneau(
   panneau.versionModule = options.versionModule === undefined ? "essai" : options.versionModule;
   panneau.panel = options.panel ?? { config: { version: "essai" } };
   panneau.narrow = Boolean(options.narrow);
-  panneau.hass = { connection: connexion };
+  panneau.hass = {
+    connection: connexion,
+    ...(options.langue === null ? {} : { language: options.langue ?? "fr" }),
+    ...(options.langueSysteme ? { config: { language: options.langueSysteme } } : {}),
+  };
   document.body.appendChild(panneau);
   const attendre = options.fauxTemps ? stabiliserFaux : stabiliser;
   await attendre(panneau);

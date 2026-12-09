@@ -5,9 +5,15 @@
  * Module pur : ni Lit ni textes.ts. Il est inclus dans le chargeur léger
  * (kanban-familial-carte.js), qui valide la configuration avant tout
  * chargement du bundle, et dans le bundle (carte, éditeur).
+ *
+ * P3-f : ses messages d'erreur ont leur propre petite table par langue
+ * (ERREURS), choisie à l'appel d'après la langue de la page : le chargeur
+ * n'embarque pas les dictionnaires.
  */
 import type { Statut } from "../api/types.ts";
 import { STATUTS } from "../api/types.ts";
+import type { CodeLangue } from "../i18n/codes.ts";
+import { langueDePage } from "../i18n/codes.ts";
 
 export type VueCarte = "depart" | "globale" | "projet" | "personne";
 export type RegroupementCarte = "aucun" | "projet" | "personne";
@@ -99,14 +105,65 @@ export const CLES_CARTE: readonly (keyof ConfigCarte)[] = [
 
 const PREFIXE = "Kanban familial : ";
 
-function erreur(message: string): Error {
-  return new Error(PREFIXE + message);
+/** Messages d'erreur de la configuration, montrés par HA à la place de la carte. */
+interface ErreursConfig {
+  prefixe: string;
+  /** « a, b, c ou d » */
+  ou: (valeurs: readonly string[]) => string;
+  choix: (cle: string, valeurs: string) => string;
+  identifiant: (cle: string, valeur: string) => string;
+  liste: (cle: string, max: number) => string;
+  colonnes: (statuts: string) => string;
+  objet: string;
+  titre: (max: number) => string;
+  retour: (min: number, max: number) => string;
+  vueEnregistree: (max: number) => string;
 }
 
-/** « a, b, c ou d » */
+const derniers = (valeurs: readonly string[], mot: string): string =>
+  valeurs.length < 2 ? valeurs.join("") : `${valeurs.slice(0, -1).join(", ")} ${mot} ${valeurs[valeurs.length - 1]}`;
+
+export const ERREURS: Readonly<Record<CodeLangue, ErreursConfig>> = {
+  fr: {
+    prefixe: PREFIXE,
+    ou: (valeurs) => derniers(valeurs, "ou"),
+    choix: (cle, valeurs) => `« ${cle} » doit valoir ${valeurs}.`,
+    identifiant: (cle, valeur) =>
+      `« ${cle} » : identifiant invalide « ${valeur} » (lettres minuscules, chiffres, _ et -).`,
+    liste: (cle, max) => `« ${cle} » est une liste de 1 à ${max} identifiants.`,
+    colonnes: (statuts) => `« colonnes » doit lister au moins une colonne parmi ${statuts}, sans doublon.`,
+    objet: "la configuration de la carte doit être un objet.",
+    titre: (max) => `« titre » est un texte de ${max} caractères au plus.`,
+    retour: (min, max) => `« retour_auto » est un nombre entier de minutes, de ${min} à ${max}.`,
+    vueEnregistree: (max) => `« vue_enregistree » est un texte de 1 à ${max} caractères.`,
+  },
+  en: {
+    prefixe: "Family Kanban: ",
+    ou: (valeurs) => derniers(valeurs, "or"),
+    choix: (cle, valeurs) => `“${cle}” must be ${valeurs}.`,
+    identifiant: (cle, valeur) =>
+      `“${cle}”: invalid identifier “${valeur}” (lowercase letters, digits, _ and -).`,
+    liste: (cle, max) => `“${cle}” is a list of 1 to ${max} identifiers.`,
+    colonnes: (statuts) => `“colonnes” must list at least one column among ${statuts}, with no duplicates.`,
+    objet: "the card configuration must be an object.",
+    titre: (max) => `“titre” is a text of at most ${max} characters.`,
+    retour: (min, max) => `“retour_auto” is a whole number of minutes, from ${min} to ${max}.`,
+    vueEnregistree: (max) => `“vue_enregistree” is a text of 1 to ${max} characters.`,
+  },
+};
+
+/** Messages de la langue de la page (hass.language, sinon <html lang>, sinon le navigateur). */
+function messages(): ErreursConfig {
+  return ERREURS[langueDePage()];
+}
+
+function erreur(message: string): Error {
+  return new Error(messages().prefixe + message);
+}
+
+/** « a, b, c ou d », « a, b, c or d » */
 function enumeration(valeurs: readonly string[]): string {
-  if (valeurs.length < 2) return valeurs.join("");
-  return `${valeurs.slice(0, -1).join(", ")} ou ${valeurs[valeurs.length - 1]}`;
+  return messages().ou(valeurs);
 }
 
 function estObjet(x: unknown): x is Record<string, unknown> {
@@ -117,7 +174,7 @@ function choix<T extends string>(brute: Record<string, unknown>, cle: string, va
   const v = brute[cle];
   if (v === undefined) return defaut;
   if (typeof v !== "string" || !(valeurs as readonly string[]).includes(v)) {
-    throw erreur(`« ${cle} » doit valoir ${enumeration(valeurs)}.`);
+    throw erreur(messages().choix(cle, enumeration(valeurs)));
   }
   return v as T;
 }
@@ -125,7 +182,7 @@ function choix<T extends string>(brute: Record<string, unknown>, cle: string, va
 function identifiant(cle: string, v: unknown): string {
   if (typeof v !== "string" || !MOTIF_IDENTIFIANT.test(v)) {
     const affiche = typeof v === "string" ? v : JSON.stringify(v);
-    throw erreur(`« ${cle} » : identifiant invalide « ${affiche} » (lettres minuscules, chiffres, _ et -).`);
+    throw erreur(messages().identifiant(cle, affiche));
   }
   return v;
 }
@@ -134,7 +191,7 @@ function listeIdentifiants(brute: Record<string, unknown>, cle: string): string[
   const v = brute[cle];
   if (v === undefined || v === null) return null;
   if (!Array.isArray(v) || v.length === 0 || v.length > LISTE_MAX) {
-    throw erreur(`« ${cle} » est une liste de 1 à ${LISTE_MAX} identifiants.`);
+    throw erreur(messages().liste(cle, LISTE_MAX));
   }
   const ids = v.map((x) => identifiant(cle, x));
   // Doublons retirés, ordre gardé.
@@ -144,7 +201,7 @@ function listeIdentifiants(brute: Record<string, unknown>, cle: string): string[
 function colonnes(brute: Record<string, unknown>): Statut[] {
   const v = brute.colonnes;
   if (v === undefined) return [...STATUTS];
-  const message = `« colonnes » doit lister au moins une colonne parmi ${STATUTS.join(", ")}, sans doublon.`;
+  const message = messages().colonnes(STATUTS.join(", "));
   if (!Array.isArray(v) || v.length === 0) throw erreur(message);
   const vues = new Set<string>();
   for (const s of v) {
@@ -160,16 +217,16 @@ function colonnes(brute: Record<string, unknown>): Statut[] {
 /**
  * Valide la configuration écrite par l'utilisateur (YAML ou éditeur) et
  * renvoie la configuration normalisée. Lève `Error("Kanban familial : …")`,
- * en français, en nommant la clé. Aucune conversion de type ; les clés de HA
+ * dans la langue de la page (P3-f), en nommant la clé. Aucune conversion de type ; les clés de HA
  * sont acceptées et les clés inconnues ignorées (`clesInconnues`).
  */
 export function validerConfig(brute: unknown): ConfigCarte {
-  if (!estObjet(brute)) throw erreur("la configuration de la carte doit être un objet.");
+  if (!estObjet(brute)) throw erreur(messages().objet);
   const c = brute;
   let titre = CONFIG_PAR_DEFAUT.titre;
   if (c.titre !== undefined) {
     if (typeof c.titre !== "string" || [...c.titre].length > TITRE_MAX) {
-      throw erreur(`« titre » est un texte de ${TITRE_MAX} caractères au plus.`);
+      throw erreur(messages().titre(TITRE_MAX));
     }
     titre = c.titre;
   }
@@ -179,9 +236,7 @@ export function validerConfig(brute: unknown): ConfigCarte {
   if (c.retour_auto !== undefined) {
     const r = c.retour_auto;
     if (typeof r !== "number" || !Number.isInteger(r) || r < RETOUR_AUTO_MIN || r > RETOUR_AUTO_MAX) {
-      throw erreur(
-        `« retour_auto » est un nombre entier de minutes, de ${RETOUR_AUTO_MIN} à ${RETOUR_AUTO_MAX}.`,
-      );
+      throw erreur(messages().retour(RETOUR_AUTO_MIN, RETOUR_AUTO_MAX));
     }
     retour = r;
   }
@@ -189,7 +244,7 @@ export function validerConfig(brute: unknown): ConfigCarte {
   if (c.vue_enregistree !== undefined && c.vue_enregistree !== null) {
     const v = c.vue_enregistree;
     if (typeof v !== "string" || v.trim().length === 0 || [...v].length > VUE_ENREGISTREE_MAX) {
-      throw erreur(`« vue_enregistree » est un texte de 1 à ${VUE_ENREGISTREE_MAX} caractères.`);
+      throw erreur(messages().vueEnregistree(VUE_ENREGISTREE_MAX));
     }
     vueEnregistree = v;
   }

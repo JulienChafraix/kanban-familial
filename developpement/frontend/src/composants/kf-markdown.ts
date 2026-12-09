@@ -3,6 +3,7 @@ import type { TemplateResult } from "lit";
 import { definir } from "../definir.ts";
 import type { Bloc, EnLigne } from "../etat/markdown.ts";
 import { analyserMarkdown } from "../etat/markdown.ts";
+import { textes } from "../textes.ts";
 import { ElementLeger } from "./element-leger.ts";
 
 function enLigne(noeuds: readonly EnLigne[]): TemplateResult {
@@ -36,7 +37,7 @@ function bloc(b: Bloc): TemplateResult {
         (e) => html`<li class=${e.coche === null ? "" : "case"}>
           ${e.coche === null
             ? nothing
-            : html`<span class="md-case" role="img" aria-label=${e.coche ? "fait" : "à faire"}
+            : html`<span class="md-case" role="img" aria-label=${e.coche ? textes.markdown.coche : textes.markdown.nonCoche}
                 >${e.coche ? "☑" : "☐"}</span
               >`}${enLigne(e.enfants)}
         </li>`,

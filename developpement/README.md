@@ -58,12 +58,14 @@ Le zip d'une version (`kanban_familial.zip`) est construit par `outils/paquet.py
 
 ```sh
 python outils/paquet.py construire --sortie dist/kanban_familial.zip
-python outils/paquet.py notes --version 1.2.0
+python outils/paquet.py notes --version 1.3.0
 ```
 
 Les exemples de prénoms (la famille fictive des maquettes) ne sont permis que dans `frontend/demo/`, dans `e2e/` et dans `docs/guide/` (les guides et leurs captures). `tests/test_donnees_neutres.py` les refuse dans le code de l'intégration, les tests et la documentation du panneau. Les vrais prénoms ne vont nulle part dans le dépôt.
 
 ## Où en est le code
+
+**Version 1.3.0** (lot P3-f, stockage 1.10, API : 43 commandes, protocole 1) : l'interface en anglais. Un réglage de famille `langue` (`auto` « Comme Home Assistant », `fr`, `en`) vaut pour le panneau, la carte murale, son éditeur et les notifications. Voir le lot P3-f plus bas et `analyses/P3-f.md`.
 
 **Version 1.2.0** (lot P3-e, stockage 1.9, API : 43 commandes, protocole 1) : les modèles de tâches, un ticket prérempli qu'un parent ajoute en un toucher (bouton « Modèles », bouton Home Assistant par modèle, action `appliquer_modele`). Voir le lot P3-e plus bas et `analyses/P3-e.md`.
 
@@ -243,6 +245,26 @@ Depuis la version 1.1.0 (lot P3-d), la carte d'une règle « le jour même » na
 
 **Non vérifié sans instance de HA** (carte l06) : le mode enfants sur la vraie tablette de 10 pouces (cibles, lisibilité, performance) et dans l'app Companion, la notification « Envie à valider » et « (+1 étoile) » sur un vrai téléphone, le capteur `etoiles_semaine` dans un tableau de bord réel.
 
+**Lot P3-f** (version 1.3.0, stockage 1.10, 43 commandes, protocole 1) : l'interface en anglais et le choix de la langue. Voir `analyses/P3-f.md`.
+
+| Fichier | Rôle |
+|---|---|
+| `const.py`, `models.py`, `storage.py` | Store 1.10 : réglage `langue` (`auto` par défaut). À la lecture, `auto` ou tout code de 2 ou 3 lettres minuscules (une version plus récente peut en avoir écrit un autre, lu comme `auto`). Migration 1.9 → 1.10 : `langue` à `auto` |
+| `websocket.py` | `reglages/modifier` accepte `langue` ∈ `LANGUES_REGLAGE` (`auto`, `fr`, `en`), parents seulement (`verifier_administration` : ni enfant, ni écran partagé, ni lecteur). Champ facultatif : le protocole reste 1 |
+| `langues/` | Les textes que le serveur envoie tels quels, une classe par langue (`fr.py`, reprise exacte des textes de la 1.2.0 ; `en.py`), conformes au contrat `TextesServeur` (`contrat.py`). `langue_serveur(reglage, hass.config.language)` : le réglage forcé, sinon `fr*` → français, sinon anglais |
+| `notifications.py`, `modeles.py`, `manager.py` | Les phrases des notifications, du message de test et des messages des modèles (action `appliquer_modele`, `modele/appliquer`, `modele/annuler`) passent par `KanbanManager.textes_serveur()`. La logique (quel cas, quels destinataires) ne change pas |
+| `frontend/` | Dictionnaires `textes/fr.ts` et `textes/en.ts`, langue résolue par écran (`hass.language` en `auto`), choix « Langue » en tête de Paramètres › Options. Voir `frontend/README.md` |
+
+**Pourquoi des modules Python plutôt que `translations/`** : les catégories de `translations/*.json` sont fermées (pas de place pour des notifications), elles n'ont que des paramètres nommés (ni pluriel, ni énumération, ni date), et `async_get_translations` est une coroutine alors que les notifications se calculent dans un rappel synchrone. `translations/` ne change pas : le réglage n'apparaît ni dans les options de l'entrée ni dans une entité. Les noms des entités suivent la langue du système HA, par le mécanisme de HA.
+
+**Ajouter une langue** : côté serveur, un module `langues/xx.py` (une classe qui remplit `TextesServeur`), une entrée dans `langues.TEXTES` et la valeur dans `const.LANGUES_REGLAGE` ; côté panneau, un dictionnaire `textes/xx.ts` et une entrée dans le choix (voir `frontend/README.md`).
+
+**Comportements à confirmer** (questions Q1 à Q3 de l'analyse, replis appliqués) : Q1, les quelque 230 messages d'erreur du serveur restent en français ; en anglais, le panneau affiche un texte générique selon le code du refus (les champs fautifs restent surlignés) ; Q2, les projets et groupes créés à l'installation gardent leurs noms français ; Q3, l'aide de « Comme Home Assistant » précise que les notifications suivent la langue du système.
+
+**Retour arrière en 1.2.0** : le stockage 1.9 relit un fichier 1.10 et perd le réglage à sa prochaine écriture. Au retour en 1.3.0, la migration le remet à `auto` : il faut le refaire. Les notifications d'une maison dont le système HA n'est pas en français passent en anglais dès la mise à jour (réglage `fr` pour les garder en français).
+
+**Non vérifié sans instance de HA** (carte l06) : les notifications en anglais sur un vrai téléphone, le choix de la langue dans l'app Companion et sur la tablette.
+
 **Lot P3-e** (version 1.2.0, stockage 1.9, 43 commandes) : les modèles de tâches. Voir `analyses/P3-e.md`.
 
 | Fichier | Rôle |
@@ -288,7 +310,7 @@ Depuis la version 1.1.0 (lot P3-d), la carte d'une règle « le jour même » na
 | `frontend/kanban-familial-panel.js` | Le bundle unique : le panneau, la carte (`kf-carte-murale`) et son éditeur visuel (`kanban-familial-card-editor`). La carte et le panneau l'importent à la même URL : il n'est téléchargé et évalué qu'une fois |
 | `frontend/` (sources) | Socle commun du panneau et de la carte, carte, disposition « un enfant à la fois », éditeur, retour automatique, visibilité. Voir `frontend/README.md` |
 
-La carte n'a besoin d'aucune ressource Lovelace : l'intégration la charge toute seule. Elle se configure dans l'éditeur visuel (en français) ou en YAML. Ses options :
+La carte n'a besoin d'aucune ressource Lovelace : l'intégration la charge toute seule. Elle se configure dans l'éditeur visuel (dans la langue du Kanban) ou en YAML. Ses options :
 
 | Clé | Valeurs | Défaut | Rôle |
 |---|---|---|---|
@@ -305,7 +327,7 @@ La carte n'a besoin d'aucune ressource Lovelace : l'intégration la charge toute
 | `retour_auto` | entier, de 1 à 30 minutes | `2` | Sans qu'on touche la carte pendant ce délai, elle revient à sa vue et, sur l'écran partagé, à « Qui es-tu ? ». Sur la carte, il remplace les 2 minutes de l'écran partagé |
 | `vue_enregistree` | texte de 1 à 40 caractères | aucun | Indicatif : le nom de la vue enregistrée dont l'éditeur a recopié les réglages (une copie : changer la vue ensuite ne change pas la carte) |
 
-Les clés gérées par HA (`type`, `grid_options`, `layout_options`, `view_layout`, `visibility`) sont acceptées ; une clé inconnue est ignorée, avec un avertissement dans la console et dans l'éditeur. Une valeur invalide affiche une erreur en français à la place de la carte. Les identifiants sont ceux du Kanban (`maison`, `quotidien`, `enfants`…), stables quand on renomme. La carte se configure aussi dans l'éditeur visuel.
+Les clés gérées par HA (`type`, `grid_options`, `layout_options`, `view_layout`, `visibility`) sont acceptées ; une clé inconnue est ignorée, avec un avertissement dans la console et dans l'éditeur. Une valeur invalide affiche une erreur à la place de la carte, dans la langue du profil de l'utilisateur. Les identifiants sont ceux du Kanban (`maison`, `quotidien`, `enfants`…), stables quand on renomme. La carte se configure aussi dans l'éditeur visuel.
 
 ```yaml
 # Tablette murale (compte de l'écran partagé) : le tableau des enfants,

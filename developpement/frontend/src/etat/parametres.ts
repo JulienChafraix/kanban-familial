@@ -6,6 +6,7 @@ import type { Membre, Ticket, UtilisateurHA } from "../api/types.ts";
 import { textes } from "../textes.ts";
 import type { EtatTableau } from "./tableau.ts";
 import { trierTickets } from "./tableau.ts";
+import { localeCourante } from "../i18n/langue.ts";
 
 /** État d'une entité vu dans hass.states. */
 export interface EtatEntite {
@@ -41,7 +42,7 @@ export function personnesHA(
       const utilisateur = typeof attributs.user_id === "string" ? attributs.user_id : null;
       return { entityId: id, nom, utilisateurId: utilisateur };
     })
-    .sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+    .sort((a, b) => a.nom.localeCompare(b.nom, localeCourante()));
 }
 
 export interface CompteLiable {

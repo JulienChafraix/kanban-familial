@@ -29,11 +29,13 @@ from urllib.parse import unquote
 
 from .const import (
     AVATARS_KAWAII,
+    LANGUE_AUTO,
     MODELE_JOURS_MAX,
     MODELE_MEMBRES_MAX,
     MODELE_NOM_MAX,
     MOTIF_CORRECTION_MAX,
     PICTO_LONGUEUR_MAX,
+    RE_CODE_LANGUE,
     RECURRENCE_FOIS_MAX,
     RECURRENCE_MEMBRES_MAX,
     REGLAGES_PAR_DEFAUT,
@@ -363,6 +365,21 @@ def _booleen(valeur: Any, champ: str) -> bool:
     if not isinstance(valeur, bool):
         raise ErreurValidation(f"{champ} : booléen attendu", champ)
     return valeur
+
+
+def _langue(valeur: Any, champ: str) -> str:
+    """Réglage de langue relu (lot P3-f) : « auto » ou un code de 2 ou 3 lettres.
+
+    Un code bien formé mais inconnu de cette version (écrit par une version
+    plus récente) est gardé tel quel : il se lit comme « auto ».
+    """
+    if isinstance(valeur, str) and (
+        valeur == LANGUE_AUTO or RE_CODE_LANGUE.fullmatch(valeur)
+    ):
+        return valeur
+    raise ErreurValidation(
+        f"{champ} : « auto » ou code de langue attendu, reçu {valeur!r}", champ
+    )
 
 
 def _entier(valeur: Any, champ: str, minimum: int | None = None) -> int:
@@ -1386,7 +1403,8 @@ class Reglages:
     Appliqués en P1-b : ``enfants_creent_directement`` et la limite
     d'en-cours des enfants (``limite_en_cours_active``, active par défaut, et
     ``limite_en_cours``). L'archivage automatique s'applique depuis P2-b ; la
-    boîte à idées, les étoiles et le prix d'une envie depuis P3-b.
+    boîte à idées, les étoiles et le prix d'une envie depuis P3-b ; la langue
+    (``auto``, ``fr``, ``en``) depuis P3-f.
     """
 
     boite_a_idees: bool = REGLAGES_PAR_DEFAUT["boite_a_idees"]
@@ -1403,6 +1421,8 @@ class Reglages:
     # Lot P3-b : étoiles du mode enfants (gelées quand faux) et prix d'une envie.
     etoiles_actives: bool = REGLAGES_PAR_DEFAUT["etoiles_actives"]
     prix_envie: int = REGLAGES_PAR_DEFAUT["prix_envie"]
+    # Lot P3-f : langue du panneau, de la carte et des notifications.
+    langue: str = REGLAGES_PAR_DEFAUT["langue"]
 
     @classmethod
     def from_dict(cls, d: Mapping[str, Any] | None) -> Self:
@@ -1431,6 +1451,7 @@ class Reglages:
             notifier_relance=_booleen(d["notifier_relance"], "notifier_relance"),
             etoiles_actives=_booleen(d["etoiles_actives"], "etoiles_actives"),
             prix_envie=_entier(d["prix_envie"], "prix_envie", 1),
+            langue=_langue(d["langue"], "langue"),
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -1448,6 +1469,7 @@ class Reglages:
             "notifier_relance": self.notifier_relance,
             "etoiles_actives": self.etoiles_actives,
             "prix_envie": self.prix_envie,
+            "langue": self.langue,
         }
 
     def notifier(self, type_: TypeNotification | str) -> bool:

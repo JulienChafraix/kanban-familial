@@ -37,6 +37,18 @@ def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
 
 
 @pytest.fixture
+def langue_fr(hass: HomeAssistant) -> None:
+    """Système HA en français (lot P3-f).
+
+    ``hass.config.language`` vaut ``en`` dans les tests : sans cette fixture,
+    les notifications et les messages des modèles (réglage ``auto``) seraient
+    en anglais. Non automatique : les fichiers qui vérifient les textes
+    français la demandent (``pytestmark``) ; les tests anglais sont à part.
+    """
+    hass.config.language = "fr"
+
+
+@pytest.fixture
 def entree() -> MockConfigEntry:
     """Entrée de configuration du Kanban, pas encore ajoutée."""
     return MockConfigEntry(domain=DOMAIN, title="Kanban familial", data={})

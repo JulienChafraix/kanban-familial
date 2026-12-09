@@ -1869,6 +1869,16 @@ export const styles = css`
     padding: 10px 0;
     border-top: 1px solid var(--kf-bordure);
   }
+  /* P3-f : le choix « Langue », en tête des Options. */
+  .ligne-langue {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 4px 0 12px;
+  }
+  .choix-langue {
+    align-self: flex-start;
+  }
   .texte-option {
     flex: 1;
     min-width: 200px;

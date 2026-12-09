@@ -1,6 +1,6 @@
 import { html, nothing } from "lit";
 import { definir } from "../definir.ts";
-import { PICTOS } from "../donnees/pictos.ts";
+import { libellePicto, PICTOS } from "../donnees/pictos.ts";
 import { textes } from "../textes.ts";
 import { ElementLeger } from "./element-leger.ts";
 import "./kf-icone.ts";
@@ -72,8 +72,8 @@ export class KfSelecteurPicto extends ElementLeger {
             role="radio"
             class="picto-choix"
             aria-checked=${v === p.emoji ? "true" : "false"}
-            aria-label=${p.libelle}
-            title=${p.libelle}
+            aria-label=${libellePicto(p)}
+            title=${libellePicto(p)}
             ?disabled=${this.desactive}
             @click=${() => this._choisir(p.emoji)}
           >

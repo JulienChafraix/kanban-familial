@@ -15,6 +15,7 @@ from custom_components.kanban_familial.const import (
     Statut,
     TypeEcheanceModele,
 )
+from custom_components.kanban_familial.langues import TEXTES
 from custom_components.kanban_familial.models import (
     Echeance,
     EcheanceModele,
@@ -22,6 +23,8 @@ from custom_components.kanban_familial.models import (
     Ticket,
 )
 
+# Lot P3-f : les fonctions pures reçoivent les textes ; ici, le français.
+FR = TEXTES["fr"]
 INSTANT = datetime(2026, 12, 8, 10, tzinfo=UTC)
 LUNDI = date(2026, 11, 30)
 
@@ -242,7 +245,7 @@ def test_message_application(
     """Chaque message de 3.4.5, au singulier et au pluriel."""
     assert (
         calcul.message_application(
-            nom="Ranger son linge", pour=pour, crees=crees, sautes_=sautes
+            FR, nom="Ranger son linge", pour=pour, crees=crees, sautes_=sautes
         )
         == attendu
     )
@@ -252,6 +255,7 @@ def test_message_groupe() -> None:
     """Le groupe créé, puis sauté."""
     assert (
         calcul.message_application(
+            FR,
             nom="Mettre la table",
             pour=PourModele.GROUPE,
             crees=[],
@@ -263,6 +267,7 @@ def test_message_groupe() -> None:
     )
     assert (
         calcul.message_application(
+            FR,
             nom="Mettre la table",
             pour=PourModele.GROUPE,
             crees=[],
@@ -284,11 +289,11 @@ def test_message_groupe() -> None:
 )
 def test_message_annulation(archives: int, gardes: int, attendu: str) -> None:
     """Chaque message de 3.5."""
-    assert calcul.message_annulation(archives, gardes) == attendu
+    assert calcul.message_annulation(FR, archives, gardes) == attendu
 
 
 def test_joindre() -> None:
-    """Virgules, puis « et » avant le dernier."""
-    assert calcul.joindre([]) == ""
-    assert calcul.joindre(["A"]) == "A"
-    assert calcul.joindre(["A", "B", "C"]) == "A, B et C"
+    """Virgules, puis « et » avant le dernier (``enumerer`` depuis P3-f)."""
+    assert FR.enumerer([]) == ""
+    assert FR.enumerer(["A"]) == "A"
+    assert FR.enumerer(["A", "B", "C"]) == "A, B et C"

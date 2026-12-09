@@ -196,13 +196,14 @@ describe("un toucher et « Annuler »", () => {
       ticket_ids: ["n1", "n2"],
       membres_sautes: [],
       tickets_existants: [],
-      message: "« Ranger son linge » créé pour Enfant 1 et Enfant 2.",
+      message: "message du serveur, que le panneau recompose (P3-f)",
     });
     await stabiliser(panneau);
     const region = racine.querySelector(".notifications-info") as HTMLElement;
     expect(region.getAttribute("role")).toBe("status");
+    // P3-f (analyse 3.7) : le panneau recompose le message à partir des tickets créés.
     expect(texte(region.querySelector(".notification.info .texte"))).toBe(
-      "« Ranger son linge » créé pour Enfant 1 et Enfant 2.",
+      "« Ranger son linge » créé pour Parent A et Enfant 2.",
     );
     expect(carte(racine, "n1")?.classList.contains("depuis-modele")).toBe(true);
     expect(texte(carte(racine, "n1")?.querySelector(".pastille-modele"))).toBe("depuis un modèle");

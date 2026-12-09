@@ -1,6 +1,6 @@
 // CA25, CA13 (P3-b) : « J'ai une idée » par pictos, et « Une autre envie ».
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { TUILES_IDEES } from "../src/donnees/idees.ts";
+import { motIdee, TUILES_IDEES } from "../src/donnees/idees.ts";
 import { ENVIES_SUGGEREES } from "../src/donnees/envies.ts";
 import { estPictoValide } from "../src/etat/picto.ts";
 import { DELAI_INACTIVITE_MS } from "../src/etat/ecran-partage.ts";
@@ -41,7 +41,7 @@ describe("« J'ai une idée » (CA25)", () => {
     await stabiliser(panneau);
     const etape = () => racine.querySelector(".etapes-idee")?.getAttribute("aria-label");
     expect(etape()).toBe("Étape 1 sur 3 : pour quoi");
-    expect(tous(racine, ".tuile-idee").map(texte)).toEqual(TUILES_IDEES.map((t) => `${t.picto} ${t.mot}`));
+    expect(tous(racine, ".tuile-idee").map(texte)).toEqual(TUILES_IDEES.map((t) => `${t.picto} ${motIdee(t)}`));
     tuile(racine, "🌳").click();
     await stabiliser(panneau);
     expect(etape()).toBe("Étape 2 sur 3 : la raconter");

@@ -15,6 +15,9 @@ import pytest
 from .common import LUNDI_10H
 from .conftest import Kanban
 
+# Lot P3-f : textes français (système HA en français, réglage « auto »).
+pytestmark = pytest.mark.usefixtures("langue_fr")
+
 LINGE: dict[str, Any] = {
     "contenu": {"titre": "Ranger son linge", "projet": "maison", "picto": "🧺"},
     "pour": "chacun",

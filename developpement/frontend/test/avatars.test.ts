@@ -5,7 +5,7 @@ import credits from "../CREDITS.md?raw";
 import type { Membre } from "../src/api/types.ts";
 import "../src/composants/kf-avatar.ts";
 import type { KfAvatar } from "../src/composants/kf-avatar.ts";
-import { AVATARS_KAWAII, avatarKawaii, urlAvatarKawaii } from "../src/donnees/avatars.ts";
+import { AVATARS_KAWAII, avatarKawaii, libelleAvatar, urlAvatarKawaii } from "../src/donnees/avatars.ts";
 import { ENFANT_1, instantane, membres } from "./outils/donnees.ts";
 import { FausseConnexion } from "./outils/fausse-connexion.ts";
 import { bouton, monterPanneau, nettoyer, stabiliser } from "./outils/monter.ts";
@@ -35,7 +35,7 @@ describe("avatars kawaii : le jeu (CA17)", () => {
   it("douze avatars, mêmes identifiants et même ordre que le serveur", () => {
     expect(AVATARS_KAWAII).toHaveLength(12);
     expect(AVATARS_KAWAII.map((a) => a.id)).toEqual(catalogueServeur());
-    expect(new Set(AVATARS_KAWAII.map((a) => a.libelle)).size).toBe(12);
+    expect(new Set(AVATARS_KAWAII.map((a) => libelleAvatar(a))).size).toBe(12);
   });
 
   it("SVG simples : 120 × 120, sans script, lien, texte, police ni gestionnaire", () => {
@@ -116,7 +116,7 @@ describe("Paramètres : choix de l'avatar (CA17)", () => {
     expect(radios[1].getAttribute("data-choix")).toBe("actuel");
     expect(radios[1].getAttribute("aria-checked")).toBe("true");
     const kawaii = radios.slice(2);
-    expect(kawaii.map((r) => r.getAttribute("aria-label"))).toEqual(AVATARS_KAWAII.map((a) => a.libelle));
+    expect(kawaii.map((r) => r.getAttribute("aria-label"))).toEqual(AVATARS_KAWAII.map((a) => libelleAvatar(a)));
     expect(kawaii.every((r) => r.getAttribute("title") === r.getAttribute("aria-label"))).toBe(true);
     expect(kawaii.every((r) => r.getAttribute("aria-checked") === "false")).toBe(true);
   });

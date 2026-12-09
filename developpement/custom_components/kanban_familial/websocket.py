@@ -73,6 +73,7 @@ from .const import (
     JOURNAL_ETOILES_DEFAUT,
     JOURNAL_ETOILES_MAX,
     JOURS_FAIT_VISIBLES_MAX,
+    LANGUES_REGLAGE,
     LIMITE_EN_COURS_MAX,
     MODELE_ANNULER_MAX,
     MODELE_JOURS_MAX,
@@ -1294,7 +1295,9 @@ async def _modele_annuler(requete: _Requete) -> None:
         {
             "archives": [t.id for t in archives],
             "gardes": gardes,
-            "message": calcul_modeles.message_annulation(len(archives), len(gardes)),
+            "message": calcul_modeles.message_annulation(
+                requete.manager.textes_serveur(), len(archives), len(gardes)
+            ),
         }
     )
 
@@ -1639,8 +1642,10 @@ _REGLAGES_ENTIERS = {
     {
         **{vol.Optional(cle): bool for cle in _REGLAGES_BOOLEENS},
         **{vol.Optional(cle): v for cle, v in _REGLAGES_ENTIERS.items()},
+        # Lot P3-f : « auto » (comme Home Assistant), « fr » ou « en ».
+        vol.Optional("langue"): vol.In(LANGUES_REGLAGE),
     },
-    au_moins_un=frozenset((*_REGLAGES_BOOLEENS, *_REGLAGES_ENTIERS)),
+    au_moins_un=frozenset((*_REGLAGES_BOOLEENS, *_REGLAGES_ENTIERS, "langue")),
 )
 async def _reglages_modifier(requete: _Requete) -> None:
     acteur = requete.acteur()
@@ -1876,7 +1881,10 @@ async def _notifications_tester(requete: _Requete) -> None:
             "membre_id : seul un parent actif reçoit les notifications", "membre_id"
         )
     resultat = await async_tester(
-        requete.hass, membre, requete.connection.context(requete.msg)
+        requete.hass,
+        membre,
+        requete.connection.context(requete.msg),
+        requete.manager.textes_serveur(),
     )
     verifier_administration(requete.acteur())
     requete.repondre(resultat)

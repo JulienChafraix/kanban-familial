@@ -330,7 +330,7 @@ describe("gestion des déplacements (unité)", () => {
     expect(g.surcouches.size).toBe(0);
     // P3-b : l'erreur brute suit le message (refus doux en mode enfants).
     expect(notifier).toHaveBeenCalledWith(
-      { titre: "Action refusée", texte: "Non." },
+      expect.objectContaining({ titre: "Action refusée", texte: "Non." }),
       { code: "unauthorized", message: "Non." },
     );
   });

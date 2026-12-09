@@ -9,7 +9,7 @@
 import type { TemplateResult } from "lit";
 import { html, nothing } from "lit";
 import { live } from "lit/directives/live.js";
-import { champsErreur, codeErreur, messageServeur } from "../api/erreurs.ts";
+import { champsErreur, codeErreur, texteServeur } from "../api/erreurs.ts";
 import { ERR_CONNECTION_LOST } from "../api/connexion.ts";
 import type { Modele, Nature, PourModele, Priorite, TypeEcheanceModele } from "../api/types.ts";
 import { definir } from "../definir.ts";
@@ -182,7 +182,7 @@ export class KfFicheModele extends ElementLeger {
       this._global = `${textes.erreurs.connexionPerdue} : ${textes.erreurs.actionPerdue}`;
       return;
     }
-    const message = messageServeur(erreur) ?? textes.erreurs.inattendue;
+    const message = texteServeur(erreur) ?? textes.erreurs.inattendue;
     const erreurs: Partial<Record<ChampModele, string>> = {};
     for (const brut of champsErreur(erreur)) {
       const champ = champDeLaFiche(brut);

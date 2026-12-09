@@ -7,7 +7,7 @@
  */
 import { html, nothing, svg } from "lit";
 import type { Modele } from "../api/types.ts";
-import { messageServeur } from "../api/erreurs.ts";
+import { texteServeur } from "../api/erreurs.ts";
 import { definir } from "../definir.ts";
 import type { BrouillonModele } from "../etat/modeles.ts";
 import {
@@ -151,7 +151,7 @@ export class KfParamModeles extends ElementLeger {
     try {
       await this.appel("modele/ordonner", { modele_ids: ids });
     } catch (erreur) {
-      this._erreur = messageServeur(erreur) ?? textes.erreurs.inattendue;
+      this._erreur = texteServeur(erreur) ?? textes.erreurs.inattendue;
     } finally {
       this._ordre = null;
     }

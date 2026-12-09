@@ -198,6 +198,12 @@ export interface Reglages {
   etoiles_actives: boolean;
   /** P3-b : prix d'une envie, de 1 à 20 étoiles. */
   prix_envie: number;
+  /**
+   * P3-f : langue de la famille : "auto" (« Comme Home Assistant »), "fr",
+   * "en", ou le code d'une langue d'une version future (traité comme auto).
+   * Absent : serveur d'avant 1.3.0, donc auto.
+   */
+  langue?: string;
 }
 
 export interface Moi {

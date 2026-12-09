@@ -6,6 +6,7 @@ import type { Membre } from "../api/types.ts";
 import { definir } from "../definir.ts";
 import { PROJET_ENVIES } from "../donnees/envies.ts";
 import type { TuileIdee } from "../donnees/idees.ts";
+import { motIdee } from "../donnees/idees.ts";
 import { TUILES_IDEES } from "../donnees/idees.ts";
 import { compteVisible, manque, projetDevine, rangeeEtoiles } from "../etat/etoiles.ts";
 import { textes } from "../textes.ts";
@@ -95,7 +96,7 @@ export class KfIdeeEnfant extends ElementLeger {
   private _champs(): ChampsIdee | null {
     const tuile = this._tuile;
     if (!tuile) return null;
-    const titre = this._texte.trim().slice(0, TITRE_IDEE_MAX) || tuile.mot;
+    const titre = this._texte.trim().slice(0, TITRE_IDEE_MAX) || motIdee(tuile);
     const projet = projetDevine(this.ctx.etat, this.envie ? PROJET_ENVIES : tuile.projet);
     return { titre, picto: tuile.picto, projet };
   }
@@ -147,7 +148,7 @@ export class KfIdeeEnfant extends ElementLeger {
         ${TUILES_IDEES.map(
           (t) => html`<button type="button" class="tuile-idee" data-picto=${t.picto} @click=${() => this._choisir(t)}>
             <span class="picto-tuile" aria-hidden="true">${t.picto}</span>
-            <span class="mot-tuile">${t.mot}</span>
+            <span class="mot-tuile">${motIdee(t)}</span>
           </button>`,
         )}
       </div>`;

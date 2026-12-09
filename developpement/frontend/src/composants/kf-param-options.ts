@@ -1,6 +1,9 @@
 import { html, nothing } from "lit";
 import type { Reglages, UtilisateurHA } from "../api/types.ts";
 import { definir } from "../definir.ts";
+import type { ReglageLangue } from "../i18n/codes.ts";
+import { estCodeLangue, langueDeEtiquette, resoudreLangue } from "../i18n/codes.ts";
+import { LANGUES, langueCourante } from "../i18n/langue.ts";
 import { textes } from "../textes.ts";
 import type { Contexte } from "./contexte.ts";
 import { ElementLeger } from "./element-leger.ts";
@@ -17,6 +20,9 @@ export const BORNES = {
 } as const;
 
 type ReglageEntier = keyof typeof BORNES;
+/** P3-f : le choix « Langue » (« Comme Home Assistant », puis chaque langue). */
+type ChoixLangue = { valeur: ReglageLangue; nom: string; lang: string };
+
 type ReglageBooleen =
   | "enfants_creent_directement"
   | "archiver_fait"
@@ -47,7 +53,7 @@ export class KfParamOptions extends ElementLeger {
   /** Compte dont on confirme l'ajout ou le retrait. */
   declare _ecranDemande: { id: string; ajout: boolean } | null;
   declare _erreurEcrans: string | null;
-  declare _erreurs: Partial<Record<ReglageBooleen | ReglageEntier, string>>;
+  declare _erreurs: Partial<Record<ReglageBooleen | ReglageEntier | "langue", string>>;
   declare _envoi: boolean;
   appel: Appel = () => Promise.resolve();
   /** Relit les comptes HA juste avant d'écrire la liste des écrans (M5). */
@@ -68,7 +74,10 @@ export class KfParamOptions extends ElementLeger {
     this._ecranDemande = { id, ajout };
   }
 
-  private async _reglage(champs: Partial<Reglages>, cle: ReglageBooleen | ReglageEntier): Promise<void> {
+  private async _reglage(
+    champs: Partial<Reglages>,
+    cle: ReglageBooleen | ReglageEntier | "langue",
+  ): Promise<void> {
     this._erreurs = { ...this._erreurs, [cle]: undefined };
     try {
       await this.appel("reglages/modifier", champs as Record<string, unknown>);
@@ -284,12 +293,92 @@ export class KfParamOptions extends ElementLeger {
     </span>`;
   }
 
+  // ------------------------------------------------------------------
+  // P3-f : le choix « Langue » (maquettes Parametres et ParametresEN)
+
+  /** Valeur affichée : celle de l'état ; absente ou inconnue (version future) : « Comme Home Assistant ». */
+  private _langueActuelle(): ReglageLangue {
+    const reglage = this.ctx.etat.reglages.langue;
+    return estCodeLangue(reglage) ? reglage : "auto";
+  }
+
+  private _choixLangues(): ChoixLangue[] {
+    return [
+      { valeur: "auto", nom: textes.parametres.options.langueAuto, lang: langueCourante() },
+      ...LANGUES.map((l) => ({ valeur: l.code, nom: l.nom, lang: l.code })),
+    ];
+  }
+
+  /** Aide sous le choix, dans la langue de l'interface (repli Q3 : la langue des notifications). */
+  private _aideLangue(actuelle: ReglageLangue): string {
+    const t = textes.parametres.options;
+    const noms = textes.langues.noms;
+    if (actuelle !== "auto") return t.langueAideForcee(noms[actuelle]);
+    const profil = noms[resoudreLangue("auto", this.ctx.langueProfil)];
+    // Le serveur suit la langue du système (anglais si elle n'a pas de dictionnaire).
+    const systeme = langueDeEtiquette(this.ctx.langueSysteme);
+    return systeme ? `${t.langueAideAuto(profil)} ${t.langueAideNotifications(noms[systeme])}` : t.langueAideAuto(profil);
+  }
+
+  private _choisirLangue(valeur: ReglageLangue): void {
+    if (valeur === this._langueActuelle() || !this.ctx.actif) return;
+    void this._reglage({ langue: valeur }, "langue");
+  }
+
+  /** Flèches : le choix voisin (motif « Radio Group » de l'APG), qui prend le focus. */
+  private _clavierLangue(e: KeyboardEvent, index: number): void {
+    const pas = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    if (!pas) return;
+    e.preventDefault();
+    const choix = this._choixLangues();
+    const suivant = (index + pas + choix.length) % choix.length;
+    const groupe = (e.currentTarget as HTMLElement).parentElement;
+    groupe?.querySelectorAll<HTMLButtonElement>("[role=radio]")[suivant]?.focus();
+    this._choisirLangue((choix[suivant] as ChoixLangue).valeur);
+  }
+
+  private _langue() {
+    const t = textes.parametres.options;
+    const actuelle = this._langueActuelle();
+    return html`<div class="ligne-langue" data-reglage="langue">
+      <span class="texte-option"
+        ><strong id="kf-lbl-langue">${t.langue}</strong><span class="aide" id="kf-aide-langue"
+          >${this._aideLangue(actuelle)}</span
+        ></span
+      >
+      <div
+        class="segment-fiche choix-langue"
+        role="radiogroup"
+        aria-labelledby="kf-lbl-langue"
+        aria-describedby="kf-aide-langue"
+      >
+        ${this._choixLangues().map(
+          (c, i) => html`<button
+            type="button"
+            role="radio"
+            lang=${c.lang}
+            data-langue=${c.valeur}
+            aria-checked=${c.valeur === actuelle ? "true" : "false"}
+            tabindex=${c.valeur === actuelle ? "0" : "-1"}
+            ?disabled=${!this.ctx.actif}
+            @click=${() => this._choisirLangue(c.valeur)}
+            @keydown=${(e: KeyboardEvent) => this._clavierLangue(e, i)}
+          >
+            ${c.nom}
+          </button>`,
+        )}
+      </div>
+      ${this._erreurs.langue ? html`<span class="erreur-champ">${this._erreurs.langue}</span>` : nothing}
+    </div>`;
+  }
+
   override render() {
     const t = textes.parametres.options;
     const r = this.ctx.etat.reglages;
     return html`${this._ecrans()}
       <section class="carte-param options" aria-labelledby="kf-param-options">
         <div class="tete-param"><h2 id="kf-param-options">${t.titre}</h2></div>
+        ${this._langue()}
         ${this._interrupteur("boite_a_idees", t.boite, t.boiteAide)}
         ${this._interrupteur("enfants_creent_directement", t.enfantsCreent, t.enfantsCreentAide)}
         ${this._interrupteur(

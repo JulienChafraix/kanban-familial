@@ -2,7 +2,7 @@ import { html, nothing } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import type { Membre } from "../api/types.ts";
 import { definir } from "../definir.ts";
-import { AVATARS_KAWAII, avatarKawaii, urlAvatarKawaii } from "../donnees/avatars.ts";
+import { AVATARS_KAWAII, avatarKawaii, libelleAvatar, urlAvatarKawaii } from "../donnees/avatars.ts";
 import { textes } from "../textes.ts";
 import { couleurSure } from "../theme.ts";
 import { ElementLeger } from "./element-leger.ts";
@@ -86,8 +86,8 @@ export class KfChoixAvatar extends ElementLeger {
             class="kawaii-choix"
             data-kawaii=${a.id}
             aria-checked=${coche ? "true" : "false"}
-            aria-label=${a.libelle}
-            title=${a.libelle}
+            aria-label=${libelleAvatar(a)}
+            title=${libelleAvatar(a)}
             style=${styleMap({
               background: `color-mix(in srgb, ${couleur} 22%, var(--kf-surface))`,
               boxShadow: coche ? `0 0 0 3px ${couleur}` : "none",

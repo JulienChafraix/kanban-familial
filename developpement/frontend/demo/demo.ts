@@ -38,7 +38,10 @@
  *   statut : colonne préremplie de fiche=nouveau (idee, a_faire…) ;
  * - ecran (P1-d) : parametres ;
  * - narrow : 1 ou 0 pour forcer la disposition (sinon : largeur ≤ 870 px,
- *   comme HA).
+ *   comme HA) ;
+ * - P3-f : langue (fr par défaut, en, de… : profil et système HA) et
+ *   reglage-langue (auto, fr, en) ; donnees (fr, en ; par défaut celles de
+ *   la langue affichée, voir langue-demo.ts).
  *
  * P3-b (mode enfants, étoiles, envies) :
  * - mode : auto, allume, eteint (choix de cet écran, mémorisé comme dans le
@@ -71,6 +74,8 @@ import { dateLocaleISO } from "../src/etat/temps.ts";
 import { ecrireModeEnfants } from "../src/etat/mode-enfants.ts";
 import type { EcranEnfant } from "../src/kanban-familial-panel.ts";
 import { appliquerThemeSombre } from "./theme-demo.ts";
+import { langueDemo } from "./langue-demo.ts";
+import { enAnglaisSi } from "./donnees-anglais.ts";
 
 const parametres = new URLSearchParams(location.search);
 const profil = (parametres.get("profil") ?? "parent") as ProfilDemo;
@@ -89,7 +94,9 @@ if (mode === "auto" || mode === "allume" || mode === "eteint") {
   ecrireModeEnfants(localStorage, mode);
 }
 
-const serveur = new FauxServeur(profil, scenario);
+const langue = langueDemo(parametres);
+const serveur = new FauxServeur(profil, scenario, langue.anglais);
+serveur.reglerLangue(langue.reglage);
 if (parametres.get("limite") === "atteinte") serveur.limiteAtteinte("mediatheque");
 if (parametres.get("prix")) serveur.prixEnvie(Number(parametres.get("prix")));
 const panneau = document.createElement("kanban-familial-panel") as KanbanFamilialPanel;
@@ -105,8 +112,9 @@ requete.addEventListener("change", majEtroit);
 panneau.hass = {
   connection: serveur,
   user: { id: "demo", name: "Démonstration", is_admin: profil === "admin" },
-  language: "fr",
-  states: { ...personnesDemo(), ...entitesDemo(), ...boutonsModelesDemo() },
+  language: langue.langue,
+  config: { language: langue.langue },
+  states: enAnglaisSi(langue.anglais, { ...personnesDemo(), ...entitesDemo(), ...boutonsModelesDemo() }),
 };
 panneau.ouvrirIcones = ouvrir === "icones";
 // P3-e : « Choisir… » ouvert dans la feuille ; fiche d'un modèle des Paramètres.

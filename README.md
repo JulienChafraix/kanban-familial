@@ -1,6 +1,6 @@
 # Kanban familial pour Home Assistant
 
-*English: see the [user guide](docs/guide/user-guide.md). The Kanban interface is in French.*
+*English: see the [user guide](docs/guide/user-guide.md). The Kanban interface is in French and English.*
 
 Un tableau Kanban pour toute la famille, dans Home Assistant : les tâches du quotidien, de la maison, des vacances et de l'école, partagées entre les parents et les enfants, sur l'ordinateur, le téléphone et une tablette murale.
 
@@ -11,6 +11,7 @@ Un tableau Kanban pour toute la famille, dans Home Assistant : les tâches du qu
 - Des vues globale, par projet, par personne ou par groupe, et « Mes tâches » pour chacun.
 - Un mode enfants avec de gros boutons et des pictos : les enfants proposent des idées, prennent les tâches de leur groupe et gagnent des étoiles.
 - Une carte pour la tablette murale, des listes de tâches, des capteurs, un calendrier, des actions et des événements pour vos automatisations.
+- En français ou en anglais : le panneau, la carte et les notifications suivent la langue de Home Assistant, ou celle que vous choisissez (Paramètres › Options › Langue).
 
 ![Le tableau d'un parent, en vue globale : les cinq colonnes, les pictos et les étoiles](docs/guide/images/01-01-vue-globale.webp)
 

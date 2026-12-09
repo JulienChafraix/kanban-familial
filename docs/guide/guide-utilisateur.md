@@ -35,7 +35,7 @@ Le Kanban familial est un tableau de tâches pour toute la famille, dans Home As
 
 > **Ce qu'il faut savoir**
 >
-> - L'interface du Kanban (le panneau et la carte) est **en français**.
+> - L'interface du Kanban (le panneau, la carte et les notifications) est **en français ou en anglais** (Paramètres › Options › Langue, section 3.6).
 > - Les données restent **dans votre Home Assistant**. L'intégration ne contacte aucun service extérieur, sauf pour les notifications, envoyées par l'application Companion.
 > - Les prénoms de ce guide (Claire, Marc, Léa, Tom, Inès) sont ceux d'une **famille fictive**.
 
@@ -139,6 +139,7 @@ Dans la carte **Options** des Paramètres :
 
 | Option | Par défaut | Effet |
 |---|---|---|
+| Langue | Comme Home Assistant | La langue du Kanban pour toute la famille (voir ci-dessous) |
 | Limite d'en-cours des enfants | 3 par enfant | Un enfant ne peut pas avoir plus de tickets En cours. Un parent peut la dépasser pour lui |
 | Les enfants créent des tickets directement | non | Sinon, leurs ajouts arrivent dans Idées |
 | Boîte à idées | oui | Tout le monde propose, un parent valide ou écarte |
@@ -147,6 +148,13 @@ Dans la carte **Options** des Paramètres :
 | Tickets faits visibles pendant | 14 jours | Puis ils passent dans l'historique (archivés) |
 
 Les notifications aux parents ont leur propre carte (section 8.4).
+
+**La langue** est le premier choix des options. Seul un parent la change, et elle s'applique tout de suite à tous les écrans ouverts :
+
+- **Comme Home Assistant** (par défaut) : chaque écran suit la langue du profil Home Assistant de son compte. Le français si cette langue est le français, l'anglais sinon. La tablette suit le profil de son propre compte. Les notifications, elles, suivent la langue du système Home Assistant (Paramètres › Système › Général), parce que le Kanban ne connaît pas le profil de chaque parent ;
+- **Français** ou **English** : tout le Kanban dans cette langue, pour toute la famille, quel que soit le profil. Les notifications aussi.
+
+La langue vaut pour le panneau, la carte murale, son éditeur et les notifications. Les données de la famille ne se traduisent pas : les noms des projets, des groupes, des tickets et des modèles restent tels que vous les avez saisis. Les projets et groupes créés à l'installation (Quotidien, Maison, Vacances, École ; Parents, Enfants, Tout le monde) gardent donc leurs noms français ; renommez-les si besoin. En anglais, quelques messages d'erreur détaillés de l'intégration sont remplacés par un message plus général.
 
 ## 4. Le quotidien
 
@@ -446,7 +454,7 @@ tap_action:
 
 Projets, membres et groupes se désignent par leur identifiant ou par leur nom (`quotidien`, `enfants`). Les noms et les champs des actions sont traduits dans l'éditeur d'automatisations de Home Assistant.
 
-`appliquer_modele` renvoie, avec `response_variable`, les tickets créés (`ticket_ids`), les membres sautés parce qu'ils ont déjà le leur (`membres_sautes`) et un `message` en clair, prêt pour une notification ou une annonce :
+`appliquer_modele` renvoie, avec `response_variable`, les tickets créés (`ticket_ids`), les membres sautés parce qu'ils ont déjà le leur (`membres_sautes`) et un `message` en clair, dans la langue des notifications (section 8.4), prêt pour une notification ou une annonce :
 
 ```json
 {"modele_id": "linge", "ticket_ids": ["…"], "membres_sautes": ["tom"],
@@ -476,6 +484,8 @@ Les parents reçoivent des notifications sur leur téléphone, par l'application
 - une idée attend d'être validée ;
 - un ticket en attente arrive à sa date de relance ;
 - une tâche récurrente leur revient. Une carte née la nuit est annoncée à 8 h, pas à minuit.
+
+Les notifications sont dans la langue choisie dans les options (section 3.6). En « Comme Home Assistant », elles suivent la langue du système Home Assistant : en français si elle est en français, en anglais sinon.
 
 Dans les Paramètres, la carte **Notifications aux parents** règle chaque type pour toute la famille, puis pour chaque parent. **Envoyer un test** vérifie qu'un téléphone reçoit bien. Le Kanban trouve les téléphones par la personne (`person.…`) du parent et par son compte.
 
@@ -610,7 +620,7 @@ Il a un historique. Archivez-le : il disparaît des choix, et vous pourrez le r�
 Dans Home Assistant, chaque compte peut lire toutes les entités. `sensor.kanban_<enfant>_etoiles_semaine` ne donne que le total de la semaine. Si c'est gênant, désactivez l'entité.
 
 **L'interface est-elle en anglais ?**
-Non. Le panneau et la carte n'existent qu'en français. Les textes de Home Assistant (ajout de l'intégration, actions, entités) suivent la langue de Home Assistant, en français ou en anglais.
+Oui. Le panneau, la carte murale et les notifications existent en français et en anglais : Paramètres › Options › Langue (section 3.6). Les textes de Home Assistant (ajout de l'intégration, actions, noms des entités) suivent, eux, la langue de Home Assistant, en français ou en anglais.
 
 ### 9.3 Dépannage
 

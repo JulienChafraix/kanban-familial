@@ -9,6 +9,7 @@ import pytest
 from pytest_homeassistant.common import async_mock_service
 
 from custom_components.kanban_familial.const import TypeNotification
+from custom_components.kanban_familial.langues import TEXTES
 from custom_components.kanban_familial.notifications import (
     Cible,
     Envoi,
@@ -25,6 +26,9 @@ from .conftest import (
     Telephones,
     installer_telephone,
 )
+
+# Lot P3-f : textes français (système HA en français, réglage « auto »).
+pytestmark = pytest.mark.usefixtures("langue_fr")
 
 
 async def test_par_la_personne_et_par_le_compte(
@@ -249,7 +253,7 @@ async def test_app_du_meme_nom_ajoutee_pendant_l_envoi(
         )
         assert await async_envoyer(hass, [envoi], None) == []
     else:
-        assert await async_tester(hass, membre_a, None) == {
+        assert await async_tester(hass, membre_a, None, TEXTES["fr"]) == {
             "envoyees": ["notify.mobile_app_tel_a1", entite_a2],
             "erreurs": [],
         }

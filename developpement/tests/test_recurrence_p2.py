@@ -28,6 +28,9 @@ from .common import (
 )
 from .conftest import TELEPHONE_A, TELEPHONE_B, Kanban, Telephones, recharger
 
+# Lot P3-f : textes français (système HA en français, réglage « auto »).
+pytestmark = pytest.mark.usefixtures("langue_fr")
+
 QUOTIDIEN = "todo.kanban_quotidien"
 CALENDRIER = "calendar.kanban_echeances"
 E1 = {"au_nom_de": "enfant_1"}

@@ -36,6 +36,8 @@ export interface OptionsCarte {
   /** hass.panels (bandeau de version). */
   panels?: Record<string, { config?: { version?: string } }>;
   versionModule?: string | null;
+  /** P3-f : langue du profil HA (hass.language), "fr" par défaut. */
+  langue?: string;
 }
 
 export async function monterCarte(options: OptionsCarte = {}): Promise<CarteMontee> {
@@ -44,7 +46,11 @@ export async function monterCarte(options: OptionsCarte = {}): Promise<CarteMont
   carte.setConfig({ type: "custom:kanban-familial-card", ...options.config });
   carte.preview = Boolean(options.preview);
   carte.versionModule = options.versionModule === undefined ? "essai" : options.versionModule;
-  carte.hass = { connection: connexion, ...(options.panels ? { panels: options.panels } : {}) };
+  carte.hass = {
+    connection: connexion,
+    language: options.langue ?? "fr",
+    ...(options.panels ? { panels: options.panels } : {}),
+  };
   document.body.appendChild(carte);
   const attendre = options.fauxTemps ? stabiliserFaux : stabiliser;
   await attendre(carte);

@@ -9,6 +9,7 @@
 import type {
   ContenuModele,
   EcheanceModele,
+  ResultatApplication,
   Membre,
   Modele,
   Nature,
@@ -94,7 +95,7 @@ export function libelleEcheance(echeance: EcheanceModele): string {
 function quand(b: BrouillonModele, clair: boolean): string {
   const base = libelleEcheance(b.echeance);
   if (b.echeance.type === "aucune" || !b.contenu.heure) return base;
-  return clair ? `${base} à ${b.contenu.heure}` : `${base} ${b.contenu.heure}`;
+  return clair ? textes.temps.aHeure(base, b.contenu.heure) : `${base} ${b.contenu.heure}`;
 }
 
 function prenom(id: string, etat: EtatTableau): string {
@@ -386,4 +387,41 @@ export function entiteBouton(
     if (id.startsWith("button.") && etat?.attributes?.modele_id === modeleId) return id;
   }
   return null;
+}
+
+// ---------------------------------------------------------------------------
+// Messages d'une application (lot P3-f, analyse 3.7)
+
+/**
+ * Message affiché après modele/appliquer, recomposé dans la langue de
+ * l'écran (le serveur ne connaît pas la langue du profil). En français, il
+ * est identique à modeles.message_application du serveur : créés et sautés
+ * se lisent sur la réponse, prénoms et groupe dans l'état.
+ */
+export function messageApplication(
+  modele: Pick<Modele, "nom" | "pour" | "contenu">,
+  r: Pick<ResultatApplication, "tickets" | "membres_sautes">,
+  etat: EtatTableau,
+): string {
+  const nom = (id: string) => etat.membres.get(id)?.prenom ?? id;
+  const crees =
+    modele.pour === "chacun"
+      ? r.tickets.flatMap((ticket) => ticket.assignes.slice(0, 1))
+      : modele.pour === "ensemble"
+        ? [...(r.tickets[0]?.assignes ?? [])]
+        : [];
+  const groupe = modele.contenu.groupe ?? "";
+  return t().messages.application({
+    nom: modele.nom,
+    pour: modele.pour,
+    crees: crees.map(nom),
+    sautes: r.membres_sautes.map(nom),
+    groupe: etat.groupes.get(groupe)?.nom ?? groupe,
+    groupeCree: modele.pour === "groupe" && r.tickets.length > 0,
+  });
+}
+
+/** Message de « Annuler » (modele/annuler) : tickets archivés, tickets gardés. */
+export function messageAnnulation(archives: number, gardes: number): string {
+  return t().messages.annulation(archives, gardes);
 }

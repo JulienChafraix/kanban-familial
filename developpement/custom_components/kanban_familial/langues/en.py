@@ -1,0 +1,177 @@
+"""Textes du serveur en anglais (lot P3-f).
+
+Vocabulaire du glossaire du brief P3-f (task, Kids, stars, wish, to
+approve…) ; guillemets anglais “…”, comme ``translations/en.json`` ; dates
+à la britannique (« Thu 3 Dec »), comme le panneau en ``en-GB``.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from datetime import date
+from typing import Final
+
+from ..const import PourModele
+from .contrat import Gain
+
+_TITRES: Final[dict[str, str]] = {
+    "assignation": "Kanban · New task",
+    "groupe": "Kanban · Task up for grabs",
+    "tour": "Kanban · Your turn",
+    "fait_enfant": "Kanban · Task done",
+    "idee": "Kanban · Idea to approve",
+    "relance": "Kanban · Follow-up",
+    "envie": "Kanban · Wish to approve",
+}
+
+_JOURS_ABREGES: Final = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+_MOIS_ABREGES: Final = (
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+)
+
+
+def _etoiles(nombre: int) -> str:
+    """« 1 star », « 5 stars »."""
+    return f"{nombre} star" if nombre == 1 else f"{nombre} stars"
+
+
+class TextesEn:
+    """Server texts in English."""
+
+    code = "en"
+    titre_test = "Kanban · Test"
+    message_test = "Kanban notifications reach this phone."
+
+    def titre(self, cle: str) -> str:
+        """“Kanban · New task”…"""
+        return _TITRES[cle]
+
+    def citer(self, texte: str) -> str:
+        """“text”."""
+        return f"“{texte}”"
+
+    def enumerer(self, noms: Sequence[str]) -> str:
+        """“A”, “A and B”, “A, B and C” (no Oxford comma, British usage)."""
+        if len(noms) <= 1:
+            return "".join(noms)
+        return f"{', '.join(noms[:-1])} and {noms[-1]}"
+
+    def date_courte(self, jour: date) -> str:
+        """“Thu 3 Dec” (like the panel in en-GB)."""
+        return (
+            f"{_JOURS_ABREGES[jour.weekday()]} {jour.day} "
+            f"{_MOIS_ABREGES[jour.month - 1]}"
+        )
+
+    def _sujet(self, titre: str, projet: str) -> str:
+        return f"{self.citer(titre)} ({projet})"
+
+    def assignation(
+        self, titre: str, projet: str, auteur: str | None, systeme: bool
+    ) -> str:
+        """“Parent A gives you “…” (Home).”"""
+        sujet = self._sujet(titre, projet)
+        if systeme:
+            return f"An automation gives you {sujet}."
+        if auteur is not None:
+            return f"{auteur} gives you {sujet}."
+        return f"New task for you: {sujet}."
+
+    def tour(self, titre: str, projet: str, jour: date | None) -> str:
+        """““Take out the bins” (Daily), for Thu 3 Dec”."""
+        sujet = self._sujet(titre, projet)
+        if jour is None:
+            return f"{sujet}."
+        return f"{sujet}, for {self.date_courte(jour)}"
+
+    def groupe(self, titre: str, projet: str, groupe: str) -> str:
+        """““…” (Home) is waiting for someone from the Kids group.”"""
+        return (
+            f"{self._sujet(titre, projet)} is waiting for someone from the "
+            f"{groupe} group."
+        )
+
+    def fait(
+        self, noms: Sequence[str], titre: str, gain: Gain, gagnants: Sequence[str]
+    ) -> str:
+        """“Enfant 1 finished “…” (+1 star).”"""
+        etoile = {
+            Gain.AUCUN: "",
+            Gain.UN: " (+1 star)",
+            Gain.CHACUN: " (+1 star each)",
+            Gain.CERTAINS: f" (+1 star for {self.enumerer(gagnants)})",
+        }[gain]
+        return f"{self.enumerer(noms)} finished {self.citer(titre)}{etoile}."
+
+    def idee(self, titre: str, auteur: str | None) -> str:
+        """“Enfant 1 suggests “…”.”"""
+        if auteur is not None:
+            return f"{auteur} suggests {self.citer(titre)}."
+        return f"New idea to approve: {self.citer(titre)}."
+
+    def envie(self, titre: str, prix: int, enfant: str | None) -> str:
+        """“Enfant 1 wants “…” (5 stars set aside).”"""
+        reserve = f"{_etoiles(prix)} set aside"
+        if enfant is not None:
+            return f"{enfant} wants {self.citer(titre)} ({reserve})."
+        return f"New wish to approve: {self.citer(titre)} ({reserve})."
+
+    def relance(self, titre: str, motif: str | None) -> str:
+        """““…” needs a follow-up (reason).”"""
+        complement = f" ({motif})" if motif is not None else ""
+        return f"{self.citer(titre)} needs a follow-up{complement}."
+
+    def application(
+        self,
+        *,
+        nom: str,
+        pour: PourModele,
+        crees: Sequence[str],
+        sautes: Sequence[str],
+        groupe: str | None,
+        groupe_cree: bool,
+    ) -> str:
+        """““Tidy away laundry” added for Enfant 1. Enfant 2 already has his.”"""
+        if pour == PourModele.GROUPE:
+            if groupe_cree:
+                return f"{self.citer(nom)} added for the {groupe} group."
+            return f"Nothing added: the {groupe} group already has it."
+        if pour == PourModele.ENSEMBLE:
+            deja = ""
+            if sautes:
+                verbe = "already has it" if len(sautes) == 1 else "already have it"
+                deja = f"{self.enumerer(sautes)} {verbe}."
+            if not crees:
+                return f"Nothing added: {deja}"
+            ensemble = ", together" if len(crees) > 1 else ""
+            debut = f"{self.citer(nom)} added for {self.enumerer(crees)}{ensemble}."
+            return f"{debut} {deja}" if deja else debut
+        deja = ""
+        if sautes:
+            verbe = "already has his" if len(sautes) == 1 else "already have theirs"
+            deja = f"{self.enumerer(sautes)} {verbe}."
+        if not crees:
+            return f"Nothing added: {deja}"
+        debut = f"{self.citer(nom)} added for {self.enumerer(crees)}."
+        return f"{debut} {deja}" if deja else debut
+
+    def annulation(self, archives: int, gardes: int) -> str:
+        """“Undone.”, “Undone, except 1 task already changed.”…"""
+        if not archives:
+            return "Nothing to undo: the tasks have already been changed."
+        if not gardes:
+            return "Undone."
+        if gardes == 1:
+            return "Undone, except 1 task already changed."
+        return f"Undone, except {gardes} tasks already changed."

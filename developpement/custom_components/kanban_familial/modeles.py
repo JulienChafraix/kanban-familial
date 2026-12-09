@@ -1,7 +1,8 @@
 """Calculs des modèles de tâches (lot P3-e).
 
 Module pur, sans ``hass`` : échéance relative, membres visés, membres sautés
-(doublon Q1) et messages en clair. Le gestionnaire (``manager.py``) s'en sert
+(doublon Q1) et messages en clair (leurs phrases sont dans ``langues/``, lot
+P3-f). Le gestionnaire (``manager.py``) s'en sert
 dans la même écriture que la création des tickets.
 """
 
@@ -13,6 +14,7 @@ from datetime import date, time, timedelta
 import logging
 
 from .const import PourModele, Statut, TypeEcheanceModele
+from .langues import TextesServeur
 from .models import Echeance, EcheanceModele, Membre, Ticket
 
 _LOGGER = logging.getLogger(__name__)
@@ -111,14 +113,8 @@ def sautes(
     return membres_sautes, en_cause, False
 
 
-def joindre(noms: Sequence[str]) -> str:
-    """« A », « A et B », « A, B et C »."""
-    if len(noms) < 2:
-        return "".join(noms)
-    return f"{', '.join(noms[:-1])} et {noms[-1]}"
-
-
 def message_application(
+    textes: TextesServeur,
     *,
     nom: str,
     pour: PourModele,
@@ -130,37 +126,18 @@ def message_application(
     """Message en clair d'une application (analyse P3-e, 3.4.5).
 
     ``crees`` et ``sautes_`` sont des prénoms ; ``groupe`` le nom du groupe.
+    ``textes`` (P3-f) : la langue du serveur (``KanbanManager.textes_serveur``).
     """
-    if pour == PourModele.GROUPE:
-        if groupe_cree:
-            return f"« {nom} » créé pour le groupe {groupe}."
-        return f"Rien de créé : le groupe {groupe} l'a déjà."
-    if pour == PourModele.ENSEMBLE:
-        deja = ""
-        if sautes_:
-            verbe = "l'a déjà" if len(sautes_) == 1 else "l'ont déjà"
-            deja = f"{joindre(sautes_)} {verbe}."
-        if not crees:
-            return f"Rien de créé : {deja}"
-        ensemble = ", ensemble" if len(crees) > 1 else ""
-        debut = f"« {nom} » créé pour {joindre(crees)}{ensemble}."
-        return f"{debut} {deja}" if deja else debut
-    deja = ""
-    if sautes_:
-        verbe = "a déjà le sien" if len(sautes_) == 1 else "ont déjà le leur"
-        deja = f"{joindre(sautes_)} {verbe}."
-    if not crees:
-        return f"Rien de créé : {deja}"
-    debut = f"« {nom} » créé pour {joindre(crees)}."
-    return f"{debut} {deja}" if deja else debut
+    return textes.application(
+        nom=nom,
+        pour=pour,
+        crees=crees,
+        sautes=sautes_,
+        groupe=groupe,
+        groupe_cree=groupe_cree,
+    )
 
 
-def message_annulation(archives: int, gardes: int) -> str:
-    """Message de « Annuler » (analyse P3-e, 3.5)."""
-    if not archives:
-        return "Rien à annuler : les tickets ont déjà été modifiés."
-    if not gardes:
-        return "Annulé."
-    if gardes == 1:
-        return "Annulé, sauf 1 ticket déjà modifié."
-    return f"Annulé, sauf {gardes} tickets déjà modifiés."
+def message_annulation(textes: TextesServeur, archives: int, gardes: int) -> str:
+    """Message de « Annuler » (analyse P3-e, 3.5), dans la langue du serveur."""
+    return textes.annulation(archives, gardes)

@@ -286,6 +286,23 @@ def _migrer_1_9(donnees: dict[str, Any]) -> dict[str, Any]:
     return donnees
 
 
+def _migrer_1_10(donnees: dict[str, Any]) -> dict[str, Any]:
+    """1.9 -> 1.10 (idempotente) : réglage de langue (lot P3-f).
+
+    - Réglages : ``langue`` (``auto``, « Comme Home Assistant »). Une langue
+      déjà présente (retour d'une version plus récente) est gardée.
+
+    Retour arrière en 1.9 : le réglage est perdu à la prochaine écriture ; au
+    retour en 1.10, cette étape le remet à ``auto`` (il faut le refaire).
+    """
+    if not isinstance(donnees, dict):
+        return donnees
+    reglages = donnees.get("reglages")
+    if isinstance(reglages, dict):
+        reglages.setdefault("langue", "auto")
+    return donnees
+
+
 # Version cible (majeure, mineure) -> étape qui y mène depuis la version
 # précédente.
 MIGRATIONS: dict[tuple[int, int], EtapeMigration] = {
@@ -297,6 +314,7 @@ MIGRATIONS: dict[tuple[int, int], EtapeMigration] = {
     (1, 7): _migrer_1_7,
     (1, 8): _migrer_1_8,
     (1, 9): _migrer_1_9,
+    (1, 10): _migrer_1_10,
 }
 
 

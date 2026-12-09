@@ -67,5 +67,9 @@ export interface Contexte {
   modeles?: boolean;
   /** P3-e : la feuille des modèles est ouverte (aria-expanded du bouton). */
   menuModeles?: boolean;
+  /** P3-f : langue du profil HA (hass.language), pour l'aide du choix « Langue ». */
+  langueProfil?: string;
+  /** P3-f : langue du système HA (hass.config.language), celle des notifications en « auto ». */
+  langueSysteme?: string;
   action(action: ActionPanneau): void;
 }
