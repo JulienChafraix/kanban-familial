@@ -47,12 +47,13 @@ Tiens-les à jour au fil du projet :
 ## Où en est le projet
 
 - **Développement terminé (P1 à P4).** Les lots P1-a à P3-c sont fusionnés. P4 (bout en bout, paquet HACS, guides, guide de mise en service) est fusionné le 01/12/2026 (PR #12) ; l'intégration y passe en 1.0.0.
+- **Version 1.3.0 (lot P3-f) publiée le 09/12/2026.** Elle apporte l'interface en anglais : un réglage Langue (« Comme Home Assistant », Français, English) dans Paramètres › Options, pour le panneau, la carte murale et les notifications. Le stockage passe en 1.10. La PR #18 a été fusionnée, et le tag et la release ont été faits par la session de pilotage, sur mandat de l'utilisateur. Les replis Q1 à Q3 de P3-f sont à confirmer (section 11 de la conception).
 - **Version 1.2.0 (lot P3-e) publiée le 08/12/2026.** Elle apporte les modèles de tâches : un ticket prérempli qu'un parent ajoute en un clic, depuis le panneau, un bouton HA ou l'action `appliquer_modele`. La PR #17 a été fusionnée, et le tag et la release ont été faits par la session de pilotage. Les replis Q1 à Q3 de P3-e sont à confirmer (section 11 de la conception).
 - **Prochaine étape, la documentation complète (carte d24) :** site FR/EN, captures et vidéos, demandée le 08/12/2026.
 - **Version 1.1.0 (lot P3-d) publiée le 07/12/2026.** Elle apporte la tâche récurrente visible le jour même seulement, par défaut, et le couloir de l'enfant choisi en premier. La PR #16 a été fusionnée, et le tag et la release ont été faits par la session de pilotage, sur mandat de l'utilisateur. Les replis Q1 à Q4 de P3-d sont à confirmer (section 11 de la conception).
 - **Fait le 06/12/2026 :** le dépôt est passé en public et la release 1.0.0 est publiée.
 - **Reste à l'utilisateur :**
-  - suivre `developpement/mise-en-service.md` (carte d17, avec l05 et l06), en installant la 1.1.0 ;
+  - suivre `developpement/mise-en-service.md` (carte d17, avec l05 et l06), en installant la 1.3.0 ;
   - ajouter des « topics » au dépôt GitHub (par exemple `home-assistant`, `hacs`, `kanban`), sans lesquels la validation HACS échoue.
 - **Cadrage (P0) terminé.** La conception et les maquettes sont publiées. Les maquettes comprennent le mode enfants et la tâche récurrente.
 - **Décidé le 27/11/2026 :** l'option D, une intégration maison `kanban_familial`.
