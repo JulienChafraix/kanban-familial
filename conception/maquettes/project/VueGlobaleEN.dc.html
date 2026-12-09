@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>All tasks</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,700&display=swap">
+<style>
+body{margin:0}
+a{color:#1f62c4}a:hover{color:#174a94}
+</style>
+</helmet>
+<div style="min-height: 980px; display: flex; flex-wrap: wrap; background: #f3f5f8; color: #17212c; font-family: Figtree, 'Segoe UI', system-ui, sans-serif">
+  <aside aria-label="Home Assistant menu" style="flex: 1 1 200px; max-width: 100%; box-sizing: border-box; background: #ffffff; border-right: 1px solid #dde3ea; padding: 16px 12px; display: flex; flex-direction: column; gap: 2px">
+    <div style="display: flex; align-items: center; gap: 12px; padding: 4px 10px 16px; font-weight: 700; font-size: 17px">
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="#3d4955" stroke-width="1.8" stroke-linecap="round" fill="none"></path></svg>
+      Home
+    </div>
+    <sc-for list="{{nav}}" as="n" hint-placeholder-count="7">
+      <span style="display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: {{n.weight}}; background: {{n.bg}}; color: {{n.fg}}">
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="2" width="14" height="14" rx="4" stroke="currentColor" stroke-width="1.6" fill="none"></rect></svg>
+        {{n.label}}
+      </span>
+    </sc-for>
+  </aside>
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 20px 28px 28px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px">
+      <h1 style="margin: 0; font-family: 'Bricolage Grotesque', Figtree, sans-serif; font-size: 28px; letter-spacing: -0.02em">Family Kanban</h1>
+      <nav aria-label="Views" style="display: inline-flex; gap: 2px; padding: 3px; background: #e3e8ee; border-radius: 10px">
+        <a href="VueGlobaleEN.dc.html" aria-current="page" style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 8px; background: #ffffff; color: #17212c; font-weight: 700; font-size: 14px; text-decoration: none; box-shadow: 0 1px 2px rgba(20, 32, 48, 0.08)">All</a>
+        <a href="VueProjet.dc.html" style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 8px; color: #4b5866; font-weight: 600; font-size: 14px; text-decoration: none">By project</a>
+        <a href="VuePersonne.dc.html" style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 8px; color: #4b5866; font-weight: 600; font-size: 14px; text-decoration: none">By person</a>
+      </nav>
+      <span style="flex: 1"></span>
+      <label for="q-globale" style="display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; background: #ffffff; border: 1px solid #d7dde5; border-radius: 10px; color: #566373">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.6" fill="none"></circle><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>
+        <input id="q-globale" type="search" placeholder="Search tasks" aria-label="Search tasks" style="border: 0; outline: none; background: transparent; font: inherit; font-size: 14px; width: 180px; color: #17212c">
+      </label>
+      <a href="FicheTicketEN.dc.html" style="display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border-radius: 10px; background: #1f62c4; color: #ffffff; font-weight: 700; font-size: 14px; text-decoration: none">
+        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2v10M2 7h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+        New task
+      </a>
+      <a href="ParametresEN.dc.html" aria-label="Kanban settings" style="display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; border: 1px solid #d7dde5; background: #ffffff; color: #3d4955">
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="2.6" stroke="currentColor" stroke-width="1.6" fill="none"></circle><path d="M9 1.8v2.1M9 14.1v2.1M1.8 9h2.1M14.1 9h2.1M3.9 3.9l1.5 1.5M12.6 12.6l1.5 1.5M3.9 14.1l1.5-1.5M12.6 5.4l1.5-1.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>
+      </a>
+    </div>
+
+    <div role="group" aria-label="Filters" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 10px 14px; background: #ffffff; border: 1px solid #dde3ea; border-radius: 12px">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #566373">Projects</span>
+      <div style="display: flex; flex-wrap: wrap; gap: 6px">
+        <sc-for list="{{projects}}" as="pr" hint-placeholder-count="4">
+          <button type="button" aria-pressed="true" style="display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border-radius: 99px; border: 1px solid #b9cbe9; background: #e9f0fb; font: inherit; font-size: 13px; font-weight: 600; color: #17212c"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{pr.color}}"></span>{{pr.name}}</button>
+        </sc-for>
+      </div>
+      <span style="width: 1px; height: 24px; background: #dde3ea"></span>
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #566373">People</span>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
+        <button type="button" aria-pressed="true" style="min-height: 32px; padding: 0 12px; border-radius: 99px; border: 1px solid #b9cbe9; background: #e9f0fb; font: inherit; font-size: 13px; font-weight: 700; color: #17212c">Everyone</button>
+        <button type="button" aria-pressed="false" style="min-height: 32px; padding: 0 12px; border-radius: 99px; border: 1px solid #d7dde5; background: #ffffff; font: inherit; font-size: 13px; font-weight: 600; color: #3d4955">Parents</button>
+        <button type="button" aria-pressed="false" style="min-height: 32px; padding: 0 12px; border-radius: 99px; border: 1px solid #d7dde5; background: #ffffff; font: inherit; font-size: 13px; font-weight: 600; color: #3d4955">Kids</button>
+        <sc-for list="{{people}}" as="p" hint-placeholder-count="5">
+          <button type="button" aria-label="{{p.name}}" title="{{p.name}}" style="width: 34px; height: 34px; box-sizing: border-box; padding: 0; border-radius: 50%; border: 2px solid {{p.color}}; background: {{p.tint}}; overflow: hidden; display: grid; place-items: center"><img src="{{p.av}}" alt="" style="width: 100%; height: 100%; display: block"></button>
+        </sc-for>
+      </div>
+      <span style="width: 1px; height: 24px; background: #dde3ea"></span>
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #566373">Group by</span>
+      <div style="display: inline-flex; gap: 2px; padding: 3px; background: #eef1f5; border-radius: 9px">
+        <button type="button" aria-pressed="true" style="min-height: 30px; padding: 0 10px; border: 0; border-radius: 7px; background: #ffffff; font: inherit; font-size: 13px; font-weight: 700; color: #17212c; box-shadow: 0 1px 2px rgba(20, 32, 48, 0.08)">None</button>
+        <button type="button" aria-pressed="false" style="min-height: 30px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: #4b5866">Project</button>
+        <button type="button" aria-pressed="false" style="min-height: 30px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: #4b5866">Person</button>
+      </div>
+      <span style="margin-left: auto; font-size: 13px; color: #566373">16 tasks · Done: last 14 days</span>
+    </div>
+
+    <div style="overflow-x: auto; padding-bottom: 6px">
+      <div style="display: grid; grid-template-columns: repeat(5, minmax(210px, 1fr)); gap: 14px; align-items: start">
+        <sc-for list="{{cols}}" as="col" hint-placeholder-count="5">
+          <section aria-label="{{col.label}}" style="background: #e7ebf0; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 8px">
+            <div style="display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px">
+              <span style="width: 10px; height: 10px; border-radius: 50%; background: {{col.color}}"></span>
+              <h2 style="margin: 0; font-size: 15px; font-weight: 700">{{col.label}}</h2>
+              <span style="font-size: 13px; font-weight: 600; color: #566373">{{col.count}}</span>
+              <span style="margin-left: auto; font-size: 12px; color: #566373">{{col.hint}}</span>
+            </div>
+            <sc-for list="{{col.ideas}}" as="idea" hint-placeholder-count="0">
+              <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; background: #ffffff; border: 1px dashed #a993d9; border-radius: 12px">
+                <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #4b5866"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{idea.projColor}}"></span>{{idea.proj}}</span>
+                <span style="font-size: 15px; font-weight: 600; line-height: 1.35">{{idea.pt}}{{idea.title}}<sc-if value="{{idea.help}}" hint-placeholder-val="{{false}}"><svg role="img" aria-label="helping hand: earns a star" width="13" height="13" viewBox="0 0 24 24" style="margin-left: 5px; vertical-align: -1px"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" stroke="#b07a00" stroke-width="2" stroke-linejoin="round" fill="#f7c234"></path></svg></sc-if></span>
+                <span style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #566373"><span style="width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid {{idea.byColor}}; background: {{idea.byTint}}; overflow: hidden; display: grid; place-items: center"><img src="{{idea.byAv}}" alt="" style="width: 100%; height: 100%; display: block"></span>Suggested by {{idea.by}}</span>
+                <span style="display: flex; gap: 6px">
+                  <button type="button" style="flex: 1; min-height: 34px; border-radius: 8px; border: 0; background: #21804a; color: #ffffff; font: inherit; font-size: 13px; font-weight: 700">Approve</button>
+                  <button type="button" style="flex: 1; min-height: 34px; border-radius: 8px; border: 1px solid #d7dde5; background: #ffffff; color: #3d4955; font: inherit; font-size: 13px; font-weight: 600">Dismiss</button>
+                </span>
+              </div>
+            </sc-for>
+            <sc-for list="{{col.cards}}" as="card" hint-placeholder-count="3">
+              <a href="FicheTicketEN.dc.html" style="display: flex; flex-direction: column; gap: 8px; padding: 12px; background: #ffffff; border: 1px solid #dde3ea; border-radius: 12px; text-decoration: none; color: #17212c; box-shadow: 0 1px 2px rgba(20, 32, 48, 0.06)">
+                <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #4b5866">
+                  <span style="width: 8px; height: 8px; border-radius: 50%; background: {{card.projColor}}"></span>{{card.proj}}
+                  <sc-if value="{{card.high}}" hint-placeholder-val="{{false}}"><span style="margin-left: auto; padding: 1px 7px; border-radius: 6px; background: #fbe5eb; color: #a3304f; font-size: 11px; font-weight: 700">High priority</span></sc-if>
+                </span>
+                <span style="font-size: 15px; font-weight: 600; line-height: 1.35; color: {{card.titleColor}}">{{card.pt}}{{card.title}}<sc-if value="{{card.help}}" hint-placeholder-val="{{false}}"><svg role="img" aria-label="helping hand: earns a star" width="13" height="13" viewBox="0 0 24 24" style="margin-left: 5px; vertical-align: -1px"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" stroke="#b07a00" stroke-width="2" stroke-linejoin="round" fill="#f7c234"></path></svg></sc-if></span>
+                <sc-if value="{{card.hasWaiting}}" hint-placeholder-val="{{false}}">
+                  <span style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #b0304f"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1" width="3" height="10" rx="1" fill="currentColor"></rect><rect x="7" y="1" width="3" height="10" rx="1" fill="currentColor"></rect></svg>{{card.waiting}}</span>
+                </sc-if>
+                <span style="display: flex; align-items: center; gap: 8px; min-height: 26px">
+                  <span style="display: flex; padding-right: 6px">
+                    <sc-for list="{{card.people}}" as="p" hint-placeholder-count="1">
+                      <span title="{{p.name}}" style="width: 28px; height: 28px; box-sizing: border-box; border-radius: 50%; background: {{p.tint}}; overflow: hidden; display: grid; place-items: center; border: 2px solid #ffffff; box-shadow: 0 0 0 1.5px {{p.color}}; margin-right: -4px"><img src="{{p.av}}" alt="" style="width: 100%; height: 100%; display: block"></span>
+                    </sc-for>
+                  </span>
+                  <sc-if value="{{card.hasGroup}}" hint-placeholder-val="{{false}}"><span style="padding: 2px 8px; border-radius: 99px; background: #f3f5f8; border: 1px dashed #8d99a6; font-size: 12px; font-weight: 600; color: #3d4955">{{card.group}} · up for grabs</span></sc-if>
+                  <sc-if value="{{card.hasDue}}" hint-placeholder-val="{{false}}"><span style="margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: {{card.dueColor}}"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="1.5" y="2.5" width="9" height="8" rx="1.5" stroke="currentColor" stroke-width="1.3" fill="none"></rect><path d="M1.5 5h9M4 1v3M8 1v3" stroke="currentColor" stroke-width="1.3"></path></svg>{{card.due}}</span></sc-if>
+                </span>
+              </a>
+            </sc-for>
+            <sc-if value="{{col.isIdeas}}" hint-placeholder-val="{{false}}">
+              <a href="FicheTicketEN.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border-radius: 10px; border: 1px dashed #8d99a6; color: #3d4955; font-size: 13px; font-weight: 700; text-decoration: none">+ Suggest an idea</a>
+            </sc-if>
+          </section>
+        </sc-for>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":980}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const PIC = { 'Tidy the bedroom': '🛏️', 'School supplies list for January': '✏️', 'Sort toys for the yard sale': '🧸', 'Volcano presentation': '🌋', 'Set the table': '🍽️', 'Feed the cat': '🐱', 'Return the library book': '📚', 'Water the plants': '🌱', 'Pack games for the drive': '🎲', 'Build a den at the bottom of the garden': '🔨', 'Board game night on Fridays': '🎲', 'Pick a bucket and spade': '🏖️', 'Build sandcastles': '🏰', 'Go sea kayaking': '🛶', 'Pick the Friday film': '🎬', 'Order football boots': '⚽', 'Fix the leaking sink': '🔧', 'Léa\'s passport': '🛂', 'Book a dentist appointment for Inès': '🦷' };
+    const pt = (t) => (PIC[t] ? PIC[t] + ' ' : ''); // optional pictogram, shown before the title
+    // helping hands given to the kids: small discreet star after the title
+    const HELP = {"Tidy the bedroom":1,"Sort toys for the yard sale":1,"Set the table":1,"Feed the cat":1,"Water the plants":1,"Put away the cutlery":1,"Pack games for the drive":1,"Take out the bins":1};
+    const hp = (t) => !!HELP[t];
+    const P = {
+      C: { name: 'Claire', color: '#c2410c', tint: '#ffedd5', av: '/_blob/f67cf43981684740f03de5b8f74e6725' },
+      M: { name: 'Marc', color: '#1d4ed8', tint: '#dbeafe', av: '/_blob/8646842519e22e089ce2959eb4cd889f' },
+      L: { name: 'Léa', color: '#7e22ce', tint: '#f3e8ff', av: '/_blob/6ec911bfea1bc5cec77d078f90e59b3b' },
+      I: { name: 'Inès', color: '#be185d', tint: '#fce7f3', av: '/_blob/d673c22d9bb9c20bc080ff6203016ca8' }
+    };
+    const PR = {
+      q: { name: 'Daily', color: '#4f46e5' }, m: { name: 'Home', color: '#b45309' },
+      v: { name: 'Holidays', color: '#0891b2' }, e: { name: 'School', color: '#65a30d' }
+    };
+    const card = (title, pr, people, o) => {
+      o = o || {};
+      return {
+        title: title, pt: pt(title), help: hp(title), proj: PR[pr].name, projColor: PR[pr].color, people: people.map((k) => P[k]),
+        due: o.due || '', hasDue: !!o.due, dueColor: o.late ? '#b0304f' : '#4b5866',
+        waiting: o.waiting || '', hasWaiting: !!o.waiting, group: o.group || '', hasGroup: !!o.group,
+        high: !!o.high, titleColor: o.done ? '#4b5866' : '#17212c'
+      };
+    };
+    const idea = (title, pr, by) => ({ title: title, pt: pt(title), help: hp(title), proj: PR[pr].name, projColor: PR[pr].color, by: P[by].name, byAv: P[by].av, byTint: P[by].tint, byColor: P[by].color });
+    const cols = [
+      { label: 'Ideas', color: '#7650c4', hint: 'to approve', isIdeas: true, cards: [],
+        ideas: [idea('Board game night on Fridays', 'q', 'I'), idea('Build a den at the bottom of the garden', 'm', 'L')] },
+      { label: 'To do', color: '#56636f', hint: '', isIdeas: false, ideas: [], cards: [
+        card('Book the cottage in Brittany', 'v', ['C'], { due: '15 Dec', high: true }),
+        card('Tidy the bedroom', 'q', [], { group: 'Kids', due: 'Saturday' }),
+        card('Repaint the gate', 'm', ['M']),
+        card('School supplies list for January', 'e', ['L'], { due: '5 Jan' })
+      ] },
+      { label: 'In progress', color: '#b56f00', hint: '', isIdeas: false, ideas: [], cards: [
+        card('Sort toys for the yard sale', 'm', ['L', 'I']),
+        card('Compare train tickets', 'v', ['M']),
+        card('Volcano presentation', 'e', ['L'], { due: 'tomorrow', late: true })
+      ] },
+      { label: 'Waiting', color: '#c0375b', hint: '', isIdeas: false, ideas: [], cards: [
+        card('Fix the leaking sink', 'm', ['M'], { waiting: 'Plumber on 4 Dec' }),
+        card('Léa\'s passport', 'v', ['C'], { waiting: 'Town hall appt on 12 Dec' })
+      ] },
+      { label: 'Done', color: '#21804a', hint: '14 days', isIdeas: false, ideas: [], cards: [
+        card('Set the table', 'q', ['I'], { due: 'yesterday', done: true }),
+        card('Order football boots', 'q', ['C'], { done: true }),
+        card('Change the garage light bulb', 'm', ['M'], { done: true })
+      ] }
+    ];
+    cols.forEach((c) => { c.count = String(c.cards.length + c.ideas.length); });
+    const navItems = ['Overview', 'Energy', 'Map', 'Logbook', 'History', 'Kanban', 'Settings'];
+    return {
+      nav: navItems.map((l) => ({ label: l, bg: l === 'Kanban' ? '#e1ebfa' : 'transparent', fg: l === 'Kanban' ? '#1f62c4' : '#3d4955', weight: l === 'Kanban' ? '700' : '500' })),
+      projects: Object.keys(PR).map((k) => PR[k]),
+      people: Object.keys(P).map((k) => P[k]),
+      cols: cols
+    };
+  }
+}
+</script>
+</body>
+</html>

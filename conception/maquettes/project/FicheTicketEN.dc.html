@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Task details</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,700&display=swap">
+<style>
+body{margin:0}
+a{color:#1f62c4}a:hover{color:#174a94}
+.filled::placeholder{color:#17212c;opacity:1}
+</style>
+</helmet>
+<div style="width: 760px; height: 1220px; box-sizing: border-box; padding: 32px; background: #5d6875; font-family: Figtree, 'Segoe UI', system-ui, sans-serif; color: #17212c; display: flex; align-items: flex-start; justify-content: center">
+  <form aria-labelledby="fiche-titre" style="width: 100%; background: #ffffff; border-radius: 18px; box-shadow: 0 24px 60px rgba(10, 20, 35, 0.35); display: flex; flex-direction: column">
+    <div style="display: flex; align-items: center; gap: 12px; padding: 20px 24px 8px">
+      <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #4b5866"><span style="width: 9px; height: 9px; border-radius: 50%; background: #b45309"></span>Home</span>
+      <h2 id="fiche-titre" style="margin: 0; font-size: 13px; font-weight: 600; color: #566373">· Task</h2>
+      <a href="VueGlobaleEN.dc.html" aria-label="Close task" style="margin-left: auto; width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; color: #3d4955; text-decoration: none">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>
+      </a>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 18px; padding: 4px 24px 8px">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <label for="f-titre" style="font-size: 13px; font-weight: 600; color: #4b5866">Title</label>
+        <div style="display: flex; align-items: center; gap: 10px">
+          <sc-if value="{{hasPicto}}" hint-placeholder-val="{{true}}"><span aria-label="Task icon" role="img" style="width: 50px; height: 50px; flex: none; border-radius: 12px; background: #fdebd3; display: grid; place-items: center; font-size: 30px; line-height: 1">{{pictoNow}}</span></sc-if>
+          <input id="f-titre" class="filled" placeholder="Fix the leaking sink" style="flex: 1; min-width: 0; font: inherit; font-family: 'Bricolage Grotesque', Figtree, sans-serif; font-size: 24px; font-weight: 700; border: 1px solid #d7dde5; border-radius: 10px; padding: 8px 12px; color: #17212c">
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <span id="lbl-colonne" style="font-size: 13px; font-weight: 600; color: #4b5866">Column</span>
+        <div role="radiogroup" aria-labelledby="lbl-colonne" style="display: flex; flex-wrap: wrap; gap: 6px">
+          <sc-for list="{{statuses}}" as="s" hint-placeholder-count="5">
+            <button type="button" role="radio" aria-checked="{{s.checked}}" onClick="{{s.pick}}" style="display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 12px; border-radius: 9px; border: 1.5px solid {{s.bd}}; background: {{s.bg}}; font: inherit; font-size: 14px; font-weight: {{s.weight}}; color: #17212c; cursor: pointer"><span style="width: 10px; height: 10px; border-radius: 50%; background: {{s.color}}"></span>{{s.label}}</button>
+          </sc-for>
+        </div>
+      </div>
+
+      <sc-if value="{{waiting}}" hint-placeholder-val="{{true}}">
+        <div style="display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 12px; padding: 14px; border-radius: 12px; background: #fbe5eb">
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <label for="f-motif" style="font-size: 13px; font-weight: 700; color: #8f2944">Waiting for what? (required)</label>
+            <input id="f-motif" class="filled" placeholder="Plumber on 4 December" style="font: inherit; font-size: 15px; border: 1px solid #e7a9b9; border-radius: 9px; padding: 9px 11px; background: #ffffff">
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <label for="f-relance" style="font-size: 13px; font-weight: 700; color: #8f2944">Follow up on</label>
+            <input id="f-relance" class="filled" placeholder="4 Dec 2026" style="font: inherit; font-size: 15px; border: 1px solid #e7a9b9; border-radius: 9px; padding: 9px 11px; background: #ffffff">
+          </div>
+        </div>
+      </sc-if>
+
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <span id="lbl-qui" style="font-size: 13px; font-weight: 600; color: #4b5866">Assigned to</span>
+        <div role="group" aria-labelledby="lbl-qui" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
+          <sc-for list="{{people}}" as="p" hint-placeholder-count="5">
+            <button type="button" aria-pressed="{{p.pressed}}" onClick="{{p.toggle}}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px 0 4px; border-radius: 99px; border: 1.5px solid {{p.bd}}; background: {{p.bg}}; font: inherit; font-size: 14px; font-weight: 600; color: #17212c; cursor: pointer"><span style="width: 30px; height: 30px; box-sizing: border-box; border-radius: 50%; background: {{p.tint}}; border: 1.5px solid {{p.color}}; overflow: hidden; display: grid; place-items: center"><img src="{{p.av}}" alt="" style="width: 100%; height: 100%; display: block"></span>{{p.name}}</button>
+          </sc-for>
+          <span style="font-size: 13px; color: #566373; padding: 0 4px">or a group</span>
+          <button type="button" aria-pressed="false" style="min-height: 36px; padding: 0 12px; border-radius: 99px; border: 1.5px dashed #8d99a6; background: #ffffff; font: inherit; font-size: 14px; font-weight: 600; color: #3d4955">Parents</button>
+          <button type="button" aria-pressed="false" style="min-height: 36px; padding: 0 12px; border-radius: 99px; border: 1.5px dashed #8d99a6; background: #ffffff; font: inherit; font-size: 14px; font-weight: 600; color: #3d4955">Kids</button>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="f-projet" style="font-size: 13px; font-weight: 600; color: #4b5866">Project</label>
+          <input id="f-projet" class="filled" placeholder="Home" style="font: inherit; font-size: 15px; border: 1px solid #d7dde5; border-radius: 9px; padding: 9px 11px">
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="f-echeance" style="font-size: 13px; font-weight: 600; color: #4b5866">Due</label>
+          <input id="f-echeance" class="filled" placeholder="6 Dec 2026" style="font: inherit; font-size: 15px; border: 1px solid #d7dde5; border-radius: 9px; padding: 9px 11px">
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <span id="lbl-prio" style="font-size: 13px; font-weight: 600; color: #4b5866">Priority</span>
+          <div role="radiogroup" aria-labelledby="lbl-prio" style="display: flex; gap: 4px; padding: 3px; background: #eef1f5; border-radius: 9px">
+            <button type="button" role="radio" aria-checked="false" style="flex: 1; min-height: 34px; border: 0; border-radius: 7px; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: #4b5866">Low</button>
+            <button type="button" role="radio" aria-checked="false" style="flex: 1; min-height: 34px; border: 0; border-radius: 7px; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: #4b5866">Normal</button>
+            <button type="button" role="radio" aria-checked="true" style="flex: 1; min-height: 34px; border: 0; border-radius: 7px; background: #ffffff; font: inherit; font-size: 13px; font-weight: 700; color: #a3304f; box-shadow: 0 1px 2px rgba(20, 32, 48, 0.08)">High</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <span id="lbl-nature" style="font-size: 13px; font-weight: 600; color: #4b5866">Type <span style="font-weight: 500; color: #566373">· only a helping hand earns a star for the child who finishes it</span></span>
+          <button type="button" aria-pressed="{{asKid}}" onClick="{{toggleKid}}" style="margin-left: auto; min-height: 30px; padding: 0 10px; border-radius: 99px; border: 1px solid #d7dde5; background: #ffffff; font: inherit; font-size: 12px; font-weight: 600; color: #3d4955; cursor: pointer">{{kidBtn}}</button>
+        </div>
+        <sc-if value="{{natureEdit}}" hint-placeholder-val="{{true}}">
+          <div role="radiogroup" aria-labelledby="lbl-nature" style="display: inline-flex; align-self: flex-start; gap: 4px; padding: 3px; background: #eef1f5; border-radius: 10px">
+            <sc-for list="{{natures}}" as="nt" hint-placeholder-count="2">
+              <button type="button" role="radio" aria-checked="{{nt.checked}}" onClick="{{nt.pick}}" style="display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 12px; border: 0; border-radius: 8px; background: {{nt.bg}}; font: inherit; font-size: 14px; font-weight: {{nt.weight}}; color: {{nt.fg}}; box-shadow: {{nt.shadow}}; cursor: pointer">
+                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="{{nt.icon}}" stroke="{{nt.stroke}}" stroke-width="{{nt.sw}}" stroke-linecap="round" stroke-linejoin="round" fill="{{nt.fill}}"></path></svg>
+                {{nt.label}}
+              </button>
+            </sc-for>
+          </div>
+          <span style="font-size: 12px; color: #566373">Prefilled from the project (Home: helping hand). Parents only.</span>
+        </sc-if>
+        <sc-if value="{{natureRead}}" hint-placeholder-val="{{false}}">
+          <span style="align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 12px; border-radius: 10px; background: #f3f5f8; font-size: 14px; font-weight: 700; color: #17212c">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="{{natureNow.icon}}" stroke="{{natureNow.stroke}}" stroke-width="{{natureNow.sw}}" stroke-linecap="round" stroke-linejoin="round" fill="{{natureNow.fill}}"></path></svg>
+            {{natureNow.label}}
+            <span style="font-size: 12px; font-weight: 600; color: #566373">· chosen by a parent</span>
+          </span>
+        </sc-if>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <span id="lbl-picto" style="font-size: 13px; font-weight: 600; color: #4b5866">Icon <span style="font-weight: 500; color: #566373">· optional: next to the title on cards, large in kids mode</span></span>
+        <div role="radiogroup" aria-labelledby="lbl-picto" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
+          <sc-for list="{{pictos}}" as="pc" hint-placeholder-count="8">
+            <button type="button" role="radio" aria-checked="{{pc.checked}}" aria-label="{{pc.label}}" title="{{pc.label}}" onClick="{{pc.pick}}" style="width: 44px; height: 44px; padding: 0; border-radius: 12px; border: 1.5px solid {{pc.bd}}; background: {{pc.bg}}; display: grid; place-items: center; font-size: 24px; line-height: 1; cursor: pointer">{{pc.e}}</button>
+          </sc-for>
+          <button type="button" style="display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1.5px solid #d7dde5; background: #ffffff; font: inherit; font-size: 14px; font-weight: 600; color: #17212c; cursor: pointer">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M20 20l-4.8-4.8" stroke="#4b5866" stroke-width="2.2" stroke-linecap="round" fill="none"></path></svg>
+            Search icons
+          </button>
+          <button type="button" role="radio" aria-checked="{{none.checked}}" onClick="{{none.pick}}" style="min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1.5px solid {{none.bd}}; background: {{none.bg}}; font: inherit; font-size: 14px; font-weight: 600; color: #17212c; cursor: pointer">None</button>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span id="lbl-repeter" style="font-size: 13px; font-weight: 600; color: #4b5866">Repeat</span>
+        <a href="FicheRecurrente.dc.html" aria-describedby="lbl-repeter" style="display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border-radius: 9px; border: 1px solid #d7dde5; background: #ffffff; font-size: 14px; font-weight: 600; color: #17212c; text-decoration: none">
+          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4" stroke="#4b5866" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>
+          Once
+          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" stroke="#4b5866" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>
+        </a>
+        <span style="font-size: 13px; color: #566373">Every day, every week, every month, taking turns…</span>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <label for="f-desc" style="font-size: 13px; font-weight: 600; color: #4b5866">Description</label>
+        <textarea id="f-desc" class="filled" rows="3" placeholder="The seal under the bathroom sink is leaking. Turn off the water under the sink until the plumber comes." style="font: inherit; font-size: 15px; line-height: 1.5; border: 1px solid #d7dde5; border-radius: 9px; padding: 9px 11px; resize: vertical"></textarea>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
+        <span style="font-size: 13px; font-weight: 600; color: #4b5866; margin-right: 4px">Labels</span>
+        <span style="padding: 3px 10px; border-radius: 99px; background: #eef1f5; font-size: 13px; font-weight: 600">plumbing</span>
+        <span style="padding: 3px 10px; border-radius: 99px; background: #eef1f5; font-size: 13px; font-weight: 600">bathroom</span>
+        <button type="button" style="padding: 3px 10px; border-radius: 99px; border: 1px dashed #8d99a6; background: #ffffff; font: inherit; font-size: 13px; font-weight: 600; color: #3d4955">+ Add</button>
+      </div>
+
+      <p style="margin: 0; font-size: 13px; color: #566373">Created by Claire on 25 Nov · Moved to Waiting by Marc yesterday · Visible in the All, Home and Marc views.</p>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px; padding: 16px 24px 22px; margin-top: 4px; border-top: 1px solid #e3e8ee">
+      <button type="button" style="min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid #e7a9b9; background: #ffffff; font: inherit; font-size: 14px; font-weight: 700; color: #a3304f">Delete</button>
+      <span style="flex: 1"></span>
+      <a href="VueGlobaleEN.dc.html" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid #d7dde5; background: #ffffff; font-size: 14px; font-weight: 700; color: #17212c; text-decoration: none">Cancel</a>
+      <a href="VueGlobaleEN.dc.html" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px; border-radius: 10px; background: #1f62c4; font-size: 14px; font-weight: 700; color: #ffffff; text-decoration: none">Save</a>
+    </div>
+  </form>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":760,"height":1220}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { status: 'en_attente', assigned: { M: true }, picto: '🔧', nature: 'coup_de_main', asKid: false };
+  }
+  renderVals() {
+    const st = this.state.status;
+    const statuses = [
+      { id: 'idee', label: 'Ideas', color: '#7650c4' }, { id: 'a_faire', label: 'To do', color: '#56636f' },
+      { id: 'en_cours', label: 'In progress', color: '#b56f00' }, { id: 'en_attente', label: 'Waiting', color: '#c0375b' },
+      { id: 'fait', label: 'Done', color: '#21804a' }
+    ].map((s) => Object.assign(s, {
+      checked: s.id === st ? 'true' : 'false', bd: s.id === st ? s.color : '#d7dde5',
+      bg: s.id === st ? '#f7f9fb' : '#ffffff', weight: s.id === st ? '700' : '600',
+      pick: () => this.setState({ status: s.id })
+    }));
+    const a = this.state.assigned;
+    const people = [
+      { k: 'C', name: 'Claire', color: '#c2410c', tint: '#ffedd5', av: '/_blob/f67cf43981684740f03de5b8f74e6725' },
+      { k: 'M', name: 'Marc', color: '#1d4ed8', tint: '#dbeafe', av: '/_blob/8646842519e22e089ce2959eb4cd889f' },
+      { k: 'L', name: 'Léa', color: '#7e22ce', tint: '#f3e8ff', av: '/_blob/6ec911bfea1bc5cec77d078f90e59b3b' },
+      { k: 'I', name: 'Inès', color: '#be185d', tint: '#fce7f3', av: '/_blob/d673c22d9bb9c20bc080ff6203016ca8' }
+    ].map((p) => Object.assign(p, {
+      pressed: a[p.k] ? 'true' : 'false', bd: a[p.k] ? '#1f62c4' : '#d7dde5', bg: a[p.k] ? '#e1ebfa' : '#ffffff',
+      toggle: () => { const n = Object.assign({}, this.state.assigned); n[p.k] = !n[p.k]; this.setState({ assigned: n }); }
+    }));
+    const natures = (cur, pick) => [
+      { id: 'obligatoire', label: 'Mandatory', icon: 'M8 3h8M9 3v6l-3 4h12l-3-4V3M12 13v8', fill: 'none', stroke: 'currentColor', sw: '2' },
+      { id: 'coup_de_main', label: 'Helping hand', icon: 'M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z', fill: '#f7c234', stroke: '#b07a00', sw: '1.6' }
+    ].map((n) => Object.assign(n, {
+      checked: n.id === cur ? 'true' : 'false', bg: n.id === cur ? '#ffffff' : 'transparent',
+      fg: n.id === cur ? '#17212c' : '#4b5866', weight: n.id === cur ? '700' : '600',
+      shadow: n.id === cur ? '0 1px 2px rgba(20, 32, 48, 0.12)' : 'none',
+      pick: () => pick(n.id)
+    }));
+    const nats = natures(this.state.nature, (id) => this.setState({ nature: id }));
+    const kid = this.state.asKid;
+    const PICTOS = [
+      { e: '🔧', label: 'DIY' }, { e: '🧸', label: 'Toys' }, { e: '🪥', label: 'Teeth' }, { e: '🛏️', label: 'Bedroom' },
+      { e: '🍽️', label: 'Meals' }, { e: '🧺', label: 'Laundry' }, { e: '📚', label: 'Books' }, { e: '🛒', label: 'Shopping' }
+    ];
+    const cur = this.state.picto;
+    const pictos = PICTOS.map((pc) => {
+      const on = pc.e === cur;
+      return Object.assign({}, pc, {
+        checked: on ? 'true' : 'false', bd: on ? '#1f62c4' : '#d7dde5', bg: on ? '#e1ebfa' : '#ffffff',
+        pick: () => this.setState({ picto: pc.e })
+      });
+    });
+    const none = { checked: cur ? 'false' : 'true', bd: cur ? '#d7dde5' : '#1f62c4', bg: cur ? '#ffffff' : '#e1ebfa', pick: () => this.setState({ picto: '' }) };
+    return { natures: nats, natureNow: nats.filter((n) => n.checked === 'true')[0], natureEdit: !kid, natureRead: kid,
+      asKid: kid ? 'true' : 'false', kidBtn: kid ? 'Child’s view · back' : 'View as a child',
+      toggleKid: () => this.setState({ asKid: !this.state.asKid }),
+      statuses: statuses, people: people, pictos: pictos, none: none, hasPicto: !!cur, pictoNow: cur, waiting: st === 'en_attente' };
+  }
+}
+</script>
+</body>
+</html>

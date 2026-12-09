@@ -126,6 +126,49 @@
       "h": 1320,
       "title": "Paramètres : modèles de tâches",
       "is_interactive": true
+    },
+    "VueGlobaleEN.dc.html": {
+      "x": 0,
+      "y": 4300,
+      "w": 1440,
+      "h": 980,
+      "title": "All tasks (English)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "VueEnfantsEN.dc.html": {
+      "x": 1520,
+      "y": 4300,
+      "w": 1440,
+      "h": 1200,
+      "title": "Kids mode (English)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ParametresEN.dc.html": {
+      "x": 3040,
+      "y": 4300,
+      "w": 1440,
+      "h": 1100,
+      "title": "Settings, with Language (English)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "FicheTicketEN.dc.html": {
+      "x": 4560,
+      "y": 4300,
+      "w": 760,
+      "h": 1220,
+      "title": "Task details (English)",
+      "is_interactive": true
+    },
+    "MobileEN.dc.html": {
+      "x": 5400,
+      "y": 4300,
+      "w": 390,
+      "h": 844,
+      "title": "A parent's phone (English)",
+      "is_interactive": true
     }
   },
   "order": [
@@ -142,7 +185,12 @@
     "IdeeEnfant.dc.html",
     "EtoilesA.dc.html",
     "ModelesMobile.dc.html",
-    "ParametresModeles.dc.html"
+    "ParametresModeles.dc.html",
+    "VueGlobaleEN.dc.html",
+    "VueEnfantsEN.dc.html",
+    "ParametresEN.dc.html",
+    "FicheTicketEN.dc.html",
+    "MobileEN.dc.html"
   ],
   "notes": {
     "t1": {
@@ -200,6 +248,20 @@
       "w": 380,
       "text": "Modèles de tâches (lot P3-e, 08/12) : un ticket prérempli qu'un parent ajoute quand il en a besoin, comme « Ranger son linge » une fois le linge plié. Un toucher crée tout de suite, pour chacun des membres choisis, avec Annuler. « Choisir… » pour changer qui ou quand. Qui a encore le sien n'en reçoit pas un second. Aussi en bouton Home Assistant (tableau de bord, NFC, Assist). Parents seulement.",
       "fill": "purple"
+    },
+    "t4": {
+      "x": 0,
+      "y": 4040,
+      "text": "In English : les écrans clés en anglais (lot P3-f)",
+      "kind": "title1",
+      "maxW": 5790
+    },
+    "n7": {
+      "x": 5870,
+      "y": 4300,
+      "w": 380,
+      "text": "Langue, décidée le 09/12/2026 (lot P3-f) : Paramètres › Options › Langue. « Comme Home Assistant » par défaut, chaque compte suit la langue de son profil HA (la tablette, celle de son compte) ; « Français » ou « English » s'imposent à toute la famille. Panneau, carte murale et notifications. Les noms saisis par la famille (projets, tickets) ne se traduisent pas : ici, une famille installée en anglais.",
+      "fill": "blue"
     }
   },
   "designSystems": []

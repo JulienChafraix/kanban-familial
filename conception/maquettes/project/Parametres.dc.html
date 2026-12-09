@@ -160,6 +160,14 @@ a{color:#1f62c4}a:hover{color:#174a94}
 
         <section aria-labelledby="h-regles" style="background: #ffffff; border: 1px solid #dde3ea; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px">
           <h2 id="h-regles" style="margin: 0 0 6px; font-size: 18px; font-weight: 700">Options</h2>
+          <div style="display: flex; flex-direction: column; gap: 8px; padding: 4px 0 12px">
+            <span style="display: flex; flex-direction: column"><span id="lbl-langue" style="font-weight: 600; font-size: 15px">Langue</span><span style="font-size: 13px; color: #566373">{{langHelp}}</span></span>
+            <span role="radiogroup" aria-labelledby="lbl-langue" style="display: inline-flex; flex-wrap: wrap; align-self: flex-start; gap: 2px; padding: 3px; border-radius: 10px; background: #eef1f5">
+              <sc-for list="{{langs}}" as="g" hint-placeholder-count="3">
+                <button type="button" role="radio" aria-checked="{{g.checked}}" lang="{{g.code}}" onClick="{{g.pick}}" style="min-height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: {{g.bg}}; box-shadow: {{g.shadow}}; font: inherit; font-size: 14px; font-weight: {{g.weight}}; color: {{g.fg}}; cursor: pointer">{{g.label}}</button>
+              </sc-for>
+            </span>
+          </div>
           <sc-for list="{{rules}}" as="r" hint-placeholder-count="5">
             <div style="display: flex; align-items: center; gap: 14px; padding: 10px 0; border-top: 1px solid #eef1f5">
               <span style="display: flex; flex-direction: column; flex: 1; min-width: 0"><span style="font-weight: 600; font-size: 15px">{{r.label}}</span><span style="font-size: 13px; color: #566373">{{r.help}}</span></span>
@@ -192,7 +200,7 @@ class Component extends DCLogic {
     super(props);
     this.state = { rules: { ideas: true, kidsCreate: false, wip: true, archive: true, stars: true }, editing: 'L', avL: 'chat', price: 5,
       natures: { quotidien: 'coup_de_main', maison: 'coup_de_main', vacances: 'coup_de_main', ecole: 'obligatoire' },
-      screens: { cuisine: true, invite: false }, notifs: { assign: true, kidDone: true, validate: true, remind: true } };
+      screens: { cuisine: true, invite: false }, lang: 'auto', notifs: { assign: true, kidDone: true, validate: true, remind: true } };
   }
   renderVals() {
     const AV = {
@@ -271,6 +279,19 @@ class Component extends DCLogic {
         rule('stars', 'Étoiles en mode enfants', 'Une par coup de main fini. Chaque enfant ne voit que les siennes.')
       ],
       starsOn: !!r.stars,
+      langs: [
+        { id: 'auto', code: 'fr', label: 'Comme Home Assistant' },
+        { id: 'fr', code: 'fr', label: 'Français' },
+        { id: 'en', code: 'en', label: 'English' }
+      ].map((g) => Object.assign(g, {
+        checked: g.id === s.lang ? 'true' : 'false', bg: g.id === s.lang ? '#ffffff' : 'transparent',
+        fg: g.id === s.lang ? '#17212c' : '#4b5866', weight: g.id === s.lang ? '700' : '600',
+        shadow: g.id === s.lang ? '0 1px 2px rgba(20, 32, 48, 0.12)' : 'none',
+        pick: () => this.setState({ lang: g.id })
+      })),
+      langHelp: s.lang === 'auto'
+        ? 'Panneau, carte murale et notifications. Chaque compte suit la langue de son profil Home Assistant (ici : français).'
+        : 'Panneau, carte murale et notifications, en ' + (s.lang === 'fr' ? 'français' : 'anglais') + ' pour toute la famille, quel que soit le profil.',
       screens: [
         { id: 'cuisine', name: 'Tablette cuisine', help: 'non administrateur · droits d’un enfant' },
         { id: 'invite', name: 'Invités', help: 'non administrateur · lecture seule' }
@@ -283,7 +304,7 @@ class Component extends DCLogic {
         { id: 'remind', label: 'Relance', help: 'Échéance demain, ticket en retard ou en attente depuis longtemps.' }
       ].map((x) => ({ label: x.label, help: x.help, checked: s.notifs[x.id] ? 'true' : 'false', boxBg: s.notifs[x.id] ? '#1f62c4' : '#ffffff', boxBd: s.notifs[x.id] ? '#1f62c4' : '#9aa6b2',
         toggle: () => { const n = Object.assign({}, this.state.notifs); n[x.id] = !n[x.id]; this.setState({ notifs: n }); } })),
-      priceText: s.price + ' étoiles',
+      priceText: s.price + (s.price > 1 ? ' étoiles' : ' étoile'),
       priceDown: () => this.setState({ price: Math.max(1, this.state.price - 1) }),
       priceUp: () => this.setState({ price: Math.min(20, this.state.price + 1) })
     };

@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kids mode</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:#1f62c4}a:hover{color:#174a94}
+</style>
+</helmet>
+<div style="min-height: 1200px; display: flex; flex-wrap: wrap; background: #eaf3fb; color: #1b2433; font-family: Nunito, 'Segoe UI', system-ui, sans-serif">
+  <aside aria-label="Home Assistant menu" style="flex: 1 1 200px; max-width: 100%; box-sizing: border-box; background: #ffffff; border-right: 1px solid #dde3ea; padding: 16px 12px; display: flex; flex-direction: column; gap: 2px">
+    <div style="display: flex; align-items: center; gap: 12px; padding: 4px 10px 16px; font-weight: 800; font-size: 17px">
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="#3d4955" stroke-width="1.8" stroke-linecap="round" fill="none"></path></svg>
+      Home
+    </div>
+    <sc-for list="{{nav}}" as="n" hint-placeholder-count="7">
+      <span style="display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: {{n.weight}}; background: {{n.bg}}; color: {{n.fg}}">
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="2" width="14" height="14" rx="4" stroke="currentColor" stroke-width="1.6" fill="none"></rect></svg>
+        {{n.label}}
+      </span>
+    </sc-for>
+  </aside>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 22px 28px 32px; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px">
+      <h1 style="margin: 0; font-family: Fredoka, Nunito, sans-serif; font-weight: 700; font-size: 34px; letter-spacing: -0.01em">The kids’ board</h1>
+      <nav aria-label="Views" style="display: inline-flex; gap: 4px; padding: 4px; background: #d7e6f3; border-radius: 99px">
+        <a href="VueGlobaleEN.dc.html" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 99px; color: #33475e; font-weight: 700; font-size: 15px; text-decoration: none">All</a>
+        <a href="VueProjet.dc.html" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 99px; color: #33475e; font-weight: 700; font-size: 15px; text-decoration: none">By project</a>
+        <a href="VuePersonne.dc.html" aria-current="page" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 99px; background: #ffffff; color: #1b2433; font-weight: 800; font-size: 15px; text-decoration: none; box-shadow: 0 2px 0 #c3d6e8">By person</a>
+      </nav>
+      <span style="flex: 1"></span>
+      <a href="IdeeEnfant.dc.html" style="display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 99px; background: #6d3fc0; color: #ffffff; font-weight: 800; font-size: 16px; text-decoration: none; box-shadow: 0 4px 0 #4a2a86">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>
+        I have an idea
+      </a>
+      <a href="VuePersonne.dc.html" style="display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px 0 8px; border-radius: 99px; border: 2px solid #c3d6e8; background: #ffffff; color: #33475e; font-weight: 700; font-size: 14px; text-decoration: none">
+        <span aria-hidden="true" style="width: 40px; height: 24px; border-radius: 99px; background: #21804a; display: flex; align-items: center; justify-content: flex-end; padding: 0 3px; box-sizing: border-box"><span style="width: 18px; height: 18px; border-radius: 50%; background: #ffffff"></span></span>
+        Kids mode
+      </a>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 18px; align-items: stretch">
+      <section aria-labelledby="h-qui" style="flex: 1 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; background: #ffffff; border: 2px solid #d3e2ef; border-radius: 26px">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px">
+          <h2 id="h-qui" style="margin: 0; font-family: Fredoka, Nunito, sans-serif; font-weight: 700; font-size: 26px">Who are you?</h2>
+          <span style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px; background: #eef3f8; color: #33475e; font-size: 13px; font-weight: 800">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5" stroke="currentColor" stroke-width="2" fill="none"></rect><path d="M11 16h2" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+            Kitchen tablet · shared screen
+          </span>
+        </div>
+        <div role="radiogroup" aria-labelledby="h-qui" style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
+          <sc-for list="{{kids}}" as="k" hint-placeholder-count="2">
+            <button type="button" role="radio" aria-checked="{{k.checked}}" onClick="{{k.pick}}" style="display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 18px; border-radius: 26px; border: 4px solid {{k.ringSel}}; background: {{k.cardBg}}; font: inherit; cursor: pointer; box-shadow: {{k.shadow}}">
+              <span style="width: 92px; height: 92px; box-sizing: border-box; border-radius: 50%; background: {{k.tint}}; border: 3px solid {{k.color}}; overflow: hidden"><img src="{{k.av}}" alt="" style="width: 100%; height: 100%; display: block"></span>
+              <span style="font-family: Fredoka, Nunito, sans-serif; font-size: 22px; font-weight: 600; color: #1b2433">{{k.name}}</span>
+            </button>
+          </sc-for>
+          <span style="flex: 1 1 180px; display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; line-height: 1.4; color: #4f5f71">
+            <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" style="flex: none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" fill="none"></circle><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"></path></svg>
+            {{whoHint}}
+          </span>
+        </div>
+      </section>
+
+      <section aria-label="Star piggy bank" style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; background: #fff7d6; border: 2px solid #f1dc8c; border-radius: 26px">
+        <sc-if value="{{hasMe}}" hint-placeholder-val="{{true}}">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px">
+            <span style="width: 76px; height: 76px; flex: none; border-radius: 22px; background: #ffffff; color: #c2557a; display: grid; place-items: center; box-shadow: 0 3px 0 #ead68a">
+              <svg width="54" height="54" viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="23" cy="27" rx="15" ry="11.5" fill="#ffd3e0" stroke="currentColor" stroke-width="2.2"></ellipse><path d="M14 18l-1.5-6 6 3.5" fill="#ffd3e0" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"></path><rect x="36" y="23" width="6" height="7" rx="2.5" fill="#ffd3e0" stroke="currentColor" stroke-width="2.2"></rect><path d="M17 37.5v4M29 37.5v4M19 15.5h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path><circle cx="30" cy="24" r="1.6" fill="currentColor"></circle><circle cx="23" cy="8" r="4.5" fill="#f7c234" stroke="#b07a00" stroke-width="1.6"></circle></svg>
+            </span>
+            <div style="display: flex; flex-direction: column; gap: 4px">
+              <span style="font-family: Fredoka, Nunito, sans-serif; font-size: 19px; font-weight: 600; color: #6b5310">{{me.name}}’s piggy bank</span>
+              <span style="display: flex; align-items: center; gap: 8px; font-family: Fredoka, Nunito, sans-serif; font-size: 46px; font-weight: 700; line-height: 1">
+                {{me.stars}}
+                <svg width="40" height="40" viewBox="0 0 24 24" aria-label="stars" role="img"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" stroke="#b07a00" stroke-width="1.6" stroke-linejoin="round" fill="#f7c234"></path></svg>
+              </span>
+              <span style="font-size: 15px; font-weight: 800; color: #6b5310">this week: {{me.week}}</span>
+            </div>
+            <div style="margin-left: auto; display: flex; flex-direction: column; align-items: stretch; gap: 8px">
+              <a href="EtoilesA.dc.html" aria-disabled="{{envie.disabled}}" aria-label="{{envie.label}}" style="display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 72px; padding: 10px 18px; border-radius: 22px; background: {{envie.bg}}; color: {{envie.fg}}; font-size: 17px; font-weight: 800; text-decoration: none; box-shadow: 0 5px 0 {{envie.shadow}}">
+                <span style="display: inline-flex; align-items: center; gap: 8px">
+                  <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="9" width="17" height="11.5" rx="2" stroke="currentColor" stroke-width="2" fill="none"></rect><path d="M2.5 9h19M12 9v11.5M12 9c-2.5 0-5-1.2-5-3.2 0-1.5 1.3-2.3 2.6-2C11.2 4.2 12 6.5 12 9zM12 9c2.5 0 5-1.2 5-3.2 0-1.5-1.3-2.3-2.6-2C12.8 4.2 12 6.5 12 9z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"></path></svg>
+                  Make a wish
+                </span>
+                <span style="display: flex; gap: 3px" aria-hidden="true">
+                  <sc-for list="{{envie.stars}}" as="s" hint-placeholder-count="5">
+                    <svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" stroke="{{s.stroke}}" stroke-width="1.6" stroke-linejoin="round" fill="{{s.fill}}"></path></svg>
+                  </sc-for>
+                </span>
+              </a>
+              <span style="font-size: 13px; font-weight: 800; color: #6b5310; text-align: center">Ideas are free</span>
+            </div>
+          </div>
+        </sc-if>
+        <sc-if value="{{noMe}}" hint-placeholder-val="{{false}}">
+          <div style="display: flex; align-items: center; gap: 16px; min-height: 96px">
+            <span style="width: 76px; height: 76px; flex: none; border-radius: 22px; background: #ffffff; color: #b3aa92; display: grid; place-items: center">
+              <svg width="54" height="54" viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="23" cy="27" rx="15" ry="11.5" fill="none" stroke="currentColor" stroke-width="2.2"></ellipse><path d="M14 18l-1.5-6 6 3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"></path><rect x="36" y="23" width="6" height="7" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.2"></rect><path d="M17 37.5v4M29 37.5v4M19 15.5h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path></svg>
+            </span>
+            <span style="font-family: Fredoka, Nunito, sans-serif; font-size: 20px; font-weight: 600; color: #6b5310">Tap your picture to see your stars.</span>
+          </div>
+        </sc-if>
+      </section>
+    </div>
+
+    <section aria-label="Tasks to take" style="display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 28px; background: #fff7d6; border: 2px solid #f1dc8c">
+      <div style="display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap">
+        <h2 style="margin: 0; font-family: Fredoka, Nunito, sans-serif; font-weight: 700; font-size: 24px">Who wants to do it?</h2>
+        <span style="font-size: 15px; font-weight: 700; color: #6b5310">Tap your picture to take the task.</span>
+      </div>
+      <sc-if value="{{poolEmpty}}" hint-placeholder-val="{{false}}">
+        <span style="font-size: 16px; font-weight: 800; color: #6b5310">All taken, well done!</span>
+      </sc-if>
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px">
+        <sc-for list="{{pool}}" as="g" hint-placeholder-count="3">
+          <div style="display: flex; flex-direction: column; gap: 14px; padding: 16px; background: #ffffff; border: 2px solid #ead68a; border-radius: 22px; box-shadow: 0 4px 0 #ead68a">
+            <span style="display: flex; align-items: center; gap: 14px">
+              <span style="position: relative; flex: none; display: flex"><span aria-hidden="true" style="width: 64px; height: 64px; flex: none; border-radius: 18px; background: {{g.tint}}; display: grid; place-items: center; font-size: 40px; line-height: 1">{{g.pic}}</span><sc-if value="{{g.isHelp}}" hint-placeholder-val="{{true}}"><span role="img" aria-label="Helping hand: earns a star" style="position: absolute; top: -10px; right: -10px; width: 36px; height: 36px; box-sizing: border-box; border-radius: 50%; background: #ffffff; border: 2px solid #f1d36b; display: grid; place-items: center; box-shadow: 0 2px 0 rgba(27, 36, 51, 0.12)"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" stroke="#b07a00" stroke-width="1.6" stroke-linejoin="round" fill="#f7c234"></path></svg></span></sc-if></span>
+              <span style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+                <span style="font-size: 18px; font-weight: 800; line-height: 1.25">{{g.title}}</span>
+                <span style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px; background: #eef3f8; color: #33475e; font-size: 13px; font-weight: 800">
+                  <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.4" fill="none"></circle><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"></path></svg>
+                  {{g.due}}
+                </span>
+                <sc-if value="{{g.isHelp}}" hint-placeholder-val="{{true}}"><span style="align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 99px; background: #fff3c4; color: #5c4400; font-size: 13px; font-weight: 800"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" stroke="#b07a00" stroke-width="1.6" stroke-linejoin="round" fill="#f7c234"></path></svg>+1 star</span></sc-if>
+                <sc-if value="{{g.isMust}}" hint-placeholder-val="{{false}}"><span style="align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 99px; background: #e3edf9; color: #24476e; font-size: 13px; font-weight: 800"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8M9 3v6l-3 4h12l-3-4V3M12 13v8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>must do</span></sc-if>
+              </span>
+            </span>
+            <div style="display: flex; align-items: center; gap: 12px">
+              <span style="font-size: 14px; font-weight: 800; color: #5b6b7d">It’s me:</span>
+              <sc-for list="{{g.takers}}" as="k" hint-placeholder-count="2">
+                <button type="button" aria-label="{{k.name}} will do it" onClick="{{k.take}}" style="width: 60px; height: 60px; box-sizing: border-box; border-radius: 50%; border: 3px solid #ffffff; background: {{k.tint}}; box-shadow: 0 0 0 3px {{k.color}}; padding: 0; overflow: hidden; cursor: pointer"><img src="{{k.av}}" alt="" style="width: 100%; height: 100%; display: block"></button>
+              </sc-for>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+
+    <div style="overflow-x: auto; padding-bottom: 6px">
+      <div style="min-width: 1180px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: grid; grid-template-columns: 170px repeat(5, minmax(0, 1fr)); gap: 12px; padding: 0 14px">
+          <span></span>
+          <sc-for list="{{cols}}" as="c" hint-placeholder-count="5">
+            <span style="display: flex; align-items: center; gap: 10px; font-family: Fredoka, Nunito, sans-serif; font-size: 18px; font-weight: 600; padding: 4px 2px">
+              <span style="width: 34px; height: 34px; flex: none; border-radius: 12px; background: {{c.color}}; color: #ffffff; display: grid; place-items: center">
+                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="{{c.icon}}" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="{{c.fill}}"></path></svg>
+              </span>
+              {{c.label}}
+            </span>
+          </sc-for>
+        </div>
+        <sc-for list="{{lanes}}" as="lane" hint-placeholder-count="2">
+          <div style="display: grid; grid-template-columns: 170px repeat(5, minmax(0, 1fr)); gap: 12px; padding: 14px; background: {{lane.laneBg}}; border: 3px solid {{lane.border}}; border-radius: 26px; align-items: start">
+            <div style="display: flex; flex-direction: column; gap: 12px; padding: 2px">
+              <span style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px">
+                <span style="width: 76px; height: 76px; box-sizing: border-box; border-radius: 50%; background: {{lane.tint}}; border: 3px solid {{lane.color}}; overflow: hidden"><img src="{{lane.av}}" alt="" style="width: 100%; height: 100%; display: block"></span>
+                <span style="font-family: Fredoka, Nunito, sans-serif; font-weight: 700; font-size: 22px">{{lane.name}}</span>
+              </span>
+              <span role="img" aria-label="{{lane.wipLabel}}" style="display: flex; align-items: center; gap: 5px">
+                <sc-for list="{{lane.slots}}" as="s" hint-placeholder-count="3">
+                  <span style="width: 22px; height: 12px; border-radius: 99px; background: {{s.bg}}; border: 2px solid {{lane.color}}"></span>
+                </sc-for>
+                <span style="margin-left: 4px; padding: 1px 9px; border-radius: 99px; background: #ffffff; font-family: Fredoka, Nunito, sans-serif; font-size: 16px; font-weight: 600">{{lane.wipText}}</span>
+              </span>
+              <sc-if value="{{lane.isMe}}" hint-placeholder-val="{{true}}">
+                <a href="EtoilesA.dc.html" aria-label="{{lane.starLabel}}" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px 0 10px; border-radius: 99px; background: #fff3c4; border: 2px solid #f1d36b; color: #5c4400; font-family: Fredoka, Nunito, sans-serif; font-size: 22px; font-weight: 700; text-decoration: none">
+                  <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" stroke="#b07a00" stroke-width="1.6" stroke-linejoin="round" fill="#f7c234"></path></svg>
+                  {{lane.stars}}
+                </a>
+              </sc-if>
+              <sc-if value="{{lane.cheer}}" hint-placeholder-val="{{false}}">
+                <span style="align-self: flex-start; padding: 6px 12px; border-radius: 14px; background: #1f7a45; color: #ffffff; font-size: 15px; font-weight: 800">{{lane.cheerText}}</span>
+              </sc-if>
+            </div>
+            <sc-for list="{{lane.cells}}" as="cell" hint-placeholder-count="5">
+              <div style="display: flex; flex-direction: column; gap: 10px; min-height: 60px">
+                <sc-for list="{{cell.items}}" as="it" hint-placeholder-count="1">
+                  <div style="display: flex; flex-direction: column; gap: 10px; padding: 12px; background: {{it.bg}}; border: 2px {{it.borderStyle}} {{it.border}}; border-radius: 18px; box-shadow: 0 3px 0 {{it.shadow}}">
+                    <span style="display: flex; align-items: center; gap: 10px">
+                      <span style="position: relative; flex: none; display: flex"><span aria-hidden="true" style="width: 52px; height: 52px; flex: none; border-radius: 15px; background: {{it.tint}}; display: grid; place-items: center; font-size: 32px; line-height: 1">{{it.pic}}</span><sc-if value="{{it.isHelp}}" hint-placeholder-val="{{true}}"><span role="img" aria-label="Helping hand: earns a star" style="position: absolute; top: -9px; right: -9px; width: 30px; height: 30px; box-sizing: border-box; border-radius: 50%; background: #ffffff; border: 2px solid #f1d36b; display: grid; place-items: center; box-shadow: 0 2px 0 rgba(27, 36, 51, 0.12)"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" stroke="#b07a00" stroke-width="1.6" stroke-linejoin="round" fill="#f7c234"></path></svg></span></sc-if></span>
+                      <span style="font-size: 16px; font-weight: 800; line-height: 1.25; flex: 1; min-width: 0">{{it.title}}</span>
+                    </span>
+                    <span style="display: flex; flex-wrap: wrap; gap: 6px">
+                      <sc-if value="{{it.isMust}}" hint-placeholder-val="{{false}}"><span style="align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 99px; background: #e3edf9; color: #24476e; font-size: 13px; font-weight: 800"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8M9 3v6l-3 4h12l-3-4V3M12 13v8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>must do</span></sc-if>
+                      <sc-if value="{{it.hasMeta}}" hint-placeholder-val="{{false}}">
+                        <span style="align-self: flex-start; padding: 3px 10px; border-radius: 99px; background: {{it.metaBg}}; color: {{it.metaFg}}; font-size: 13px; font-weight: 800">{{it.meta}}</span>
+                      </sc-if>
+                    </span>
+                    <sc-if value="{{it.hasAction}}" hint-placeholder-val="{{false}}">
+                      <button type="button" onClick="{{it.act}}" aria-disabled="{{it.actDisabled}}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border: 0; border-radius: 14px; background: {{it.actBg}}; color: {{it.actFg}}; font: inherit; font-size: 16px; font-weight: 800; box-shadow: 0 3px 0 {{it.actShadow}}; cursor: pointer">
+                        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{it.actIcon}}" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="{{it.actFill}}"></path></svg>
+                        {{it.actLabel}}
+                      </button>
+                    </sc-if>
+                    <sc-if value="{{it.canGive}}" hint-placeholder-val="{{false}}">
+                      <button type="button" onClick="{{it.give}}" aria-label="Not me: give the task back to the group" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border-radius: 14px; border: 2px solid #c9b46a; background: #fffaf0; color: #6b5310; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer">
+                        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>
+                        Not me
+                      </button>
+                    </sc-if>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-for>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    <p style="margin: 0; font-size: 14px; font-weight: 700; color: #4b5d70">A child moves their tasks with the big buttons; they cannot edit them. “Not me” gives a task taken by mistake back to the group, as long as it has not started. Three tasks in progress at most per child. Only helping hands, marked with a star, earn one; pinned tasks (homework, music practice) must be done anyway. Each child sees only their own stars.</p>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      me: 'L',
+      t: {
+        cabane: { kid: 'L', col: 'idee' }, fournitures: { kid: 'L', col: 'afaire' }, piano: { kid: 'L', col: 'afaire' }, volcans: { kid: 'L', col: 'encours' },
+        jouetsL: { kid: 'L', col: 'encours' }, livre: { kid: 'L', col: 'pause' }, chat: { kid: 'L', col: 'fait' },
+        jeux: { kid: 'I', col: 'idee' }, plante: { kid: 'I', col: 'afaire' }, dents: { kid: 'I', col: 'afaire' }, jouetsI: { kid: 'I', col: 'encours' }, table: { kid: 'I', col: 'fait' },
+        chambre: { kid: '', col: 'pool' }, couverts: { kid: '', col: 'pool' }, route: { kid: '', col: 'pool' }
+      },
+      stars: { L: 9, I: 4 },
+      week: { L: 4, I: 3 },
+      cheer: '', cheerStar: false
+    };
+  }
+  renderVals() {
+    const PR = { q: '#e9e7fd', m: '#fdebd3', v: '#d9f3f8', e: '#e6f4d4' };
+    const K = {
+      L: { k: 'L', name: 'Léa', color: '#7e22ce', tint: '#f3e8ff', laneBg: '#f3eafe', av: '/_blob/6ec911bfea1bc5cec77d078f90e59b3b' },
+      I: { k: 'I', name: 'Inès', color: '#be185d', tint: '#fce7f3', laneBg: '#fdebf3', av: '/_blob/d673c22d9bb9c20bc080ff6203016ca8' }
+    };
+    // title, icon, project, due date or note, kind, taken from the group
+    const T = {
+      cabane: ['Build a den in the garden', '🔨', 'm', 'Mum or Dad must say yes'],
+      fournitures: ['School things to buy for January', '✏️', 'e', 'before 5 Jan'],
+      piano: ['Play the piano for 10 minutes', '🎹', 'q', 'every day'],
+      volcans: ['Volcano talk for school', '🌋', 'e', 'for tomorrow!', 'late'],
+      jouetsL: ['Sort old toys to sell', '🧸', 'm', 'with Inès'],
+      livre: ['Take the book back to the library', '📚', 'q', 'it opens again on 2 Dec', 'wait'],
+      chat: ['Feed the cat', '🐱', 'q', 'yesterday'],
+      jeux: ['Board game night on Friday', '🎲', 'q', 'Mum or Dad must say yes'],
+      plante: ['Water the plants', '🌱', 'm', 'Wednesday', '', true],
+      dents: ['Brush your teeth', '🪥', 'q', 'tonight'],
+      jouetsI: ['Sort old toys to sell', '🧸', 'm', 'with Léa'],
+      table: ['Set the table', '🍽️', 'q', 'yesterday'],
+      chambre: ['Tidy your room', '🛏️', 'q', 'before Saturday', '', true],
+      couverts: ['Put the forks and spoons away', '🍴', 'q', 'tonight', '', true],
+      route: ['Pick games for the car trip', '🎲', 'v', 'in July', '', true]
+    };
+    // nature: helping hand (earns a star) or mandatory; ideas do not have one yet
+    const HELP = { jouetsL: 1, jouetsI: 1, chat: 1, plante: 1, table: 1, chambre: 1, couverts: 1, route: 1 };
+    const MUST = { fournitures: 1, piano: 1, volcans: 1, livre: 1, dents: 1 };
+    const META = {
+      late: { bg: '#ffe6cc', fg: '#8a3d00' }, wait: { bg: '#fde2ea', fg: '#9b2747' }, idea: { bg: '#ede4fb', fg: '#5b34a3' },
+      done: { bg: '#d8f1e0', fg: '#1a6b3c' }, plain: { bg: '#eef3f8', fg: '#33475e' }
+    };
+    const ACT = {
+      afaire: { label: 'Start', to: 'encours', bg: '#9a5b00', shadow: '#6e4100', icon: 'M8 5l11 7-11 7z', fill: 'currentColor' },
+      encours: { label: 'Done!', to: 'fait', bg: '#1f7a45', shadow: '#145230', icon: 'M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z', fill: 'currentColor' },
+      pause: { label: 'Back to it', to: 'encours', bg: '#5b6b7d', shadow: '#3d4955', icon: 'M8 5l11 7-11 7z', fill: 'currentColor' }
+    };
+    const LIMIT = 3;
+    const PRICE = 5;
+    const s = this.state;
+    const wipOf = (k) => Object.keys(s.t).filter((id) => s.t[id].kid === k && s.t[id].col === 'encours').length;
+    const move = (id, to, kid) => {
+      const t = Object.assign({}, this.state.t);
+      const who = kid === undefined ? t[id].kid : kid;
+      t[id] = { kid: who, col: to };
+      const stars = Object.assign({}, this.state.stars);
+      const week = Object.assign({}, this.state.week);
+      let cheer = '';
+      const help = !!HELP[id];
+      if (to === 'fait') { cheer = who; if (help) { stars[who] = stars[who] + 1; week[who] = week[who] + 1; } }
+      this.setState({ t: t, stars: stars, week: week, cheer: cheer, cheerStar: help });
+    };
+    const card = (id) => {
+      const d = T[id];
+      const st = s.t[id];
+      const col = st.col;
+      const kind = col === 'idee' ? 'idea' : (col === 'fait' ? 'done' : (d[4] || 'plain'));
+      const m = META[kind];
+      const a = ACT[col];
+      const blocked = !!a && a.to === 'encours' && wipOf(st.kid) >= LIMIT;
+      return {
+        title: d[0], pic: d[1], tint: PR[d[2]],
+        isHelp: col !== 'idee' && !!HELP[id], isMust: col !== 'idee' && col !== 'fait' && !!MUST[id],
+        meta: col === 'fait' && d[3] !== 'yesterday' ? 'just now' : d[3], hasMeta: true, metaBg: m.bg, metaFg: m.fg,
+        bg: kind === 'done' ? '#f3fbf6' : '#ffffff',
+        border: kind === 'idea' ? '#a98ae0' : (kind === 'done' ? '#b5e0c4' : '#ffffff'),
+        borderStyle: kind === 'idea' ? 'dashed' : 'solid',
+        shadow: kind === 'done' ? '#b5e0c4' : 'rgba(27, 36, 51, 0.10)',
+        hasAction: !!a, actLabel: a ? (blocked ? 'Finish a task first' : a.label) : '',
+        actBg: blocked ? '#e4e8ed' : (a ? a.bg : ''), actFg: blocked ? '#4b5866' : '#ffffff', actShadow: blocked ? '#c9d0d8' : (a ? a.shadow : ''),
+        actIcon: a ? a.icon : '', actFill: a ? a.fill : 'none', actDisabled: blocked ? 'true' : 'false',
+        act: () => { if (a && !blocked) move(id, a.to); },
+        canGive: col === 'afaire' && !!d[5],
+        give: () => move(id, 'pool', '')
+      };
+    };
+    const COLS = ['idee', 'afaire', 'encours', 'pause', 'fait'];
+    const lane = (k) => {
+      const ids = Object.keys(s.t).filter((id) => s.t[id].kid === k.k);
+      const wip = wipOf(k.k);
+      const isMe = s.me === k.k;
+      return Object.assign({}, k, {
+        border: isMe ? k.color : 'transparent',
+        cells: COLS.map((c) => ({ items: ids.filter((id) => s.t[id].col === c).map(card) })),
+        slots: [0, 1, 2].map((i) => ({ bg: i < wip ? k.color : '#ffffff' })),
+        wipText: wip + '/' + LIMIT,
+        wipLabel: wip + ' of ' + LIMIT + ' tasks in progress',
+        isMe: isMe,
+        stars: String(s.stars[k.k]), starLabel: s.stars[k.k] + (s.stars[k.k] === 1 ? ' star' : ' stars') + ': see my stars',
+        cheer: isMe && s.cheer === k.k,
+        cheerText: s.cheerStar ? 'Well done! +1 star' : 'Well done, it’s done!'
+      });
+    };
+    const list = [K.L, K.I];
+    const kids = list.map((k) => Object.assign({}, k, {
+      checked: k.k === s.me ? 'true' : 'false',
+      ringSel: k.k === s.me ? '#1b2433' : '#ffffff',
+      cardBg: k.k === s.me ? '#fff7d6' : '#ffffff',
+      shadow: k.k === s.me ? '0 5px 0 #1b2433' : 'none',
+      pick: () => this.setState({ me: this.state.me === k.k ? '' : k.k, cheer: '', cheerStar: false })
+    }));
+    const cur = K[s.me] || null;
+    const have = cur ? s.stars[cur.k] : 0;
+    const enough = have >= PRICE;
+    const poolIds = Object.keys(s.t).filter((id) => s.t[id].col === 'pool');
+    return {
+      nav: ['Overview', 'Energy', 'Map', 'Logbook', 'History', 'Kanban', 'Settings'].map((l) => ({ label: l, bg: l === 'Kanban' ? '#e1ebfa' : 'transparent', fg: l === 'Kanban' ? '#1f62c4' : '#3d4955', weight: l === 'Kanban' ? '800' : '600' })),
+      kids: kids,
+      whoHint: cur ? 'It’s ' + cur.name + '. Back to “nobody” after 2 minutes with no tap.' : 'Nobody yet. Tap your picture to start.',
+      hasMe: !!cur, noMe: !cur,
+      me: cur ? { name: cur.name, stars: String(have), week: String(s.week[cur.k]) } : { name: '', stars: '', week: '' },
+      envie: {
+        disabled: enough ? 'false' : 'true',
+        label: 'Make a wish: ' + PRICE + ' stars' + (enough ? '' : ', ' + (PRICE - have) + ' more to go'),
+        bg: enough ? '#c2410c' : '#efe8d2', fg: enough ? '#ffffff' : '#6e5f33', shadow: enough ? '#8a2e08' : '#d9cfae',
+        stars: [0, 1, 2, 3, 4].map((i) => {
+          const ok = i < have;
+          return { fill: ok ? '#f7c234' : '#d6d0c0', stroke: ok ? (enough ? '#ffffff' : '#b07a00') : '#b3aa92' };
+        })
+      },
+      pool: poolIds.map((id) => ({
+        title: T[id][0], pic: T[id][1], tint: PR[T[id][2]], due: T[id][3],
+        isHelp: !!HELP[id], isMust: !!MUST[id],
+        takers: list.map((k) => Object.assign({}, k, { take: () => move(id, 'afaire', k.k) }))
+      })),
+      poolEmpty: poolIds.length === 0,
+      cols: [
+        { label: 'My ideas', color: '#7650c4', icon: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3', fill: 'none' },
+        { label: 'To do', color: '#56636f', icon: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01', fill: 'none' },
+        { label: 'Doing it', color: '#9a5b00', icon: 'M8 5l11 7-11 7z', fill: 'currentColor' },
+        { label: 'Paused', color: '#c0375b', icon: 'M9 5v14M15 5v14', fill: 'none' },
+        { label: 'All done!', color: '#21804a', icon: 'M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z', fill: 'currentColor' }
+      ],
+      lanes: list.map(lane)
+    };
+  }
+}
+</script>
+</body>
+</html>
