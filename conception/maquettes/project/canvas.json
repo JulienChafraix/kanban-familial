@@ -169,6 +169,31 @@
       "h": 844,
       "title": "A parent's phone (English)",
       "is_interactive": true
+    },
+    "ValidationEnfants.dc.html": {
+      "x": 0,
+      "y": 6060,
+      "w": 1440,
+      "h": 1200,
+      "title": "Mode enfants : étoile à vérifier",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ParametresValidation.dc.html": {
+      "x": 1520,
+      "y": 6060,
+      "w": 760,
+      "h": 1040,
+      "title": "Paramètres : coups de main à vérifier",
+      "is_interactive": true
+    },
+    "ValidationMobile.dc.html": {
+      "x": 2360,
+      "y": 6060,
+      "w": 390,
+      "h": 844,
+      "title": "Coups de main à vérifier (téléphone d'un parent)",
+      "is_interactive": true
     }
   },
   "order": [
@@ -190,7 +215,10 @@
     "VueEnfantsEN.dc.html",
     "ParametresEN.dc.html",
     "FicheTicketEN.dc.html",
-    "MobileEN.dc.html"
+    "MobileEN.dc.html",
+    "ValidationEnfants.dc.html",
+    "ParametresValidation.dc.html",
+    "ValidationMobile.dc.html"
   ],
   "notes": {
     "t1": {
@@ -262,6 +290,20 @@
       "w": 380,
       "text": "Langue, décidée le 09/12/2026 (lot P3-f) : Paramètres › Options › Langue. « Comme Home Assistant » par défaut, chaque compte suit la langue de son profil HA (la tablette, celle de son compte) ; « Français » ou « English » s'imposent à toute la famille. Panneau, carte murale et notifications. Les noms saisis par la famille (projets, tickets) ne se traduisent pas : ici, une famille installée en anglais.",
       "fill": "blue"
+    },
+    "t5": {
+      "x": 0,
+      "y": 5800,
+      "text": "Coups de main à vérifier (lot P3-g)",
+      "kind": "title1",
+      "maxW": 2750
+    },
+    "n8": {
+      "x": 2830,
+      "y": 6060,
+      "w": 380,
+      "text": "Coups de main à vérifier, décidé le 09/12/2026 (lot P3-g) : réglage par enfant, dans Paramètres › Options › Étoiles, désactivé par défaut. Quand un enfant coché finit un coup de main, la carte va dans Fait avec une étoile en attente (grise, en pointillés, avec un sablier). Le parent reçoit une notification avec « Valider » et « Pas encore », et retrouve la tâche dans la liste « À vérifier ». Valider : l'étoile devient dorée et la tirelire monte. « Pas encore » : retour dans À faire, sans étoile, avec un mot facultatif ; la refinir relance une vérification. Si c'est un parent qui passe la tâche dans Fait, son geste vaut validation. Décocher un enfant laisse ses tâches déjà en attente à vérifier.",
+      "fill": "green"
     }
   },
   "designSystems": []
