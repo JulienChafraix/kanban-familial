@@ -186,8 +186,10 @@ describe("la liste (CA21)", () => {
     expect(section(racine).querySelector(".statut-envies")).toBeNull();
   });
 
-  it("réordonner après un retrait : le message et son « Annuler » disparaissent (relecture 7)", async () => {
-    const { panneau, racine, connexion } = await parametres();
+  /** Retire le parc, puis réordonne au clavier ; rend la commande `ordonner` en attente. */
+  async function retirerPuisOrdonner() {
+    const monte = await parametres();
+    const { panneau, racine, connexion } = monte;
     bouton(ligne(racine, "parc"), "Retirer")?.click();
     await stabiliser(panneau);
     const retiree = envieProposee({ id: "parc", titre: "Une sortie au parc", prix: 12, ordre: 1, archive: true, version: 2 });
@@ -202,7 +204,33 @@ describe("la liste (CA21)", () => {
       type: "kanban_familial/envie_proposee/ordonner",
       ids: ["histoire", "dessert"],
     });
+    // Pendant l'envoi, le message et son « Annuler » restent (relecture 7, second tour).
+    expect(bouton(section(racine), "Annuler")).toBeDefined();
+    return monte;
+  }
+
+  it("réordonner après un retrait, ordre accepté : le message et son « Annuler » disparaissent (relecture 7)", async () => {
+    const { panneau, racine, connexion } = await retirerPuisOrdonner();
+    connexion.resoudre({ envies_proposees: [] });
+    await stabiliser(panneau);
     expect(section(racine).querySelector(".statut-envies")).toBeNull();
+  });
+
+  it("réordonner après un retrait, ordre refusé : « Annuler » reste disponible (relecture 7, second tour)", async () => {
+    const { panneau, racine, connexion } = await retirerPuisOrdonner();
+    connexion.rejeter({ code: "conflict", message: "La liste a changé." });
+    await stabiliser(panneau);
+    expect(texte(racine.querySelector("kf-param-envies .bandeau.erreur"))).toBe("La liste a changé.");
+    const statut = section(racine).querySelector(".statut-envies") as HTMLElement;
+    expect(texte(statut)).toContain("« Une sortie au parc » retirée de la liste.");
+    bouton(statut, "Annuler")?.click();
+    await stabiliser(panneau);
+    expect(connexion.commandes().at(-1)).toEqual({
+      type: "kanban_familial/envie_proposee/archiver",
+      envie_proposee_id: "parc",
+      version: 2,
+      archive: false,
+    });
   });
 
   it("réordonner au clavier : flèches sur la poignée, liste complète envoyée, annonce", async () => {

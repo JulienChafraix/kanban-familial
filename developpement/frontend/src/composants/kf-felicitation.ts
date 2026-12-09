@@ -8,9 +8,6 @@ import { etoile } from "./icones-enfants.ts";
 /** Durée d'affichage de la bulle « Bravo ! » (analyse 3.9.4). */
 export const DUREE_FELICITATION_MS = 4000;
 
-/** Déplacée dans etat/mouvement.ts (relecture P3-h), gardée ici pour les imports existants. */
-export { mouvementReduit };
-
 /** Une félicitation en cours (clé : un numéro, pour relancer l'animation). */
 export interface Felicitation {
   numero: number;

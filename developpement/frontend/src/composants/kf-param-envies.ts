@@ -146,10 +146,12 @@ export class KfParamEnvies extends ElementLeger {
       vers,
     );
     this._ordre = ids;
-    // Relecture P3-h (7) : « Annuler » d'un retrait ne survit pas à un nouvel ordre.
-    if (this._statut?.retiree) this._statut = null;
-    await this._executer(() => ordonnerEnviesProposees(this.appel, ids));
+    const statut = this._statut;
+    const reussi = await this._executer(() => ordonnerEnviesProposees(this.appel, ids));
     this._ordre = null;
+    // Relecture P3-h (7, second tour) : « Annuler » d'un retrait ne survit pas
+    // à un nouvel ordre réussi ; un ordre refusé le laisse en place.
+    if (reussi && statut?.retiree && this._statut === statut) this._statut = null;
   }
 
   private _clavier(ev: KeyboardEvent, indice: number, e: EnvieProposee): void {

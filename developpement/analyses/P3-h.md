@@ -186,6 +186,10 @@ lot.extend(self._sortir_envie_une_fois(actuel, ticket, maintenant))
 
 La fonction rend une liste vide sauf si : `actuel.envie` est réservée et vise une envie proposée, le ticket quitte Idées par cette écriture (même condition que le débit), l'envie proposée existe, n'est pas archivée et a `une_seule_fois`. Elle met alors `archive=True`, `version+1`, `maj_le`, dans `self._envies_proposees`, et rend un `Changement(Collection.ENVIE_PROPOSEE, Action.MODIFIE, …)`. Pas d'`await` : même écriture, même publication. La condition est recalculée dans la fonction (pas de dépendance à la variable locale `debit`, que P3-g réécrit).
 
+### 4.5 Rang d'une envie rétablie (`manager.py`, relecture P3-h)
+
+« Retirer » garde `ordre`. « Annuler » (`archiver` avec `archive: false`) reprend ce rang s'il est libre parmi les envies actives. S'il est pris entre-temps (un ordre ou un ajout), l'envie rétablie s'insère avant l'envie active qui l'occupe, et la liste active est renumérotée 1, 2, 3… : seules les envies déplacées changent d'`ordre`, avec `version + 1` et `maj_le`. Le rétablissement et les décalages partent dans **une seule publication** (`_inserer_envie_retablie`), chacun filtré par profil comme tout changement `envie_proposee` (5.3).
+
 ---
 
 ## 5. API WebSocket
@@ -227,7 +231,7 @@ Droits : `droits.verifier_envies_proposees(acteur)` (section 5.4). Chaque écrit
 | `envie_proposee/archiver` | `envie_proposee_id`, `version`, `archive` (défaut `true`) | `{envie_proposee}` | `not_found`, `version_conflict` ; `archive: false` au-delà de 50 actives : `conflict` |
 | `envie_proposee/ordonner` | `ids` : la liste complète des envies actives, dans l'ordre voulu | `{envies_proposees}` (toutes) | `conflict` si la liste diffère de l'ensemble des actives (motif de `modele/ordonner`) |
 
-`creer` place la nouvelle envie en fin d'ordre (`max(ordre) + 1`). `archiver` garde `ordre` : « Annuler » la remet à sa place. `ordonner` réécrit `ordre` (1.0, 2.0…) et la version des seules envies déplacées. `pour: tous` vide `enfants` à l'écriture.
+`creer` place la nouvelle envie en fin d'ordre (`max(ordre) + 1`). `archiver` garde `ordre` ; « Annuler » reprend ce rang et, s'il est pris, décale les envies actives suivantes dans la même publication (4.5). `ordonner` réécrit `ordre` (1.0, 2.0…) et la version des seules envies déplacées. `pour: tous` vide `enfants` à l'écriture.
 
 Le prix d'une envie demandée n'est jamais touché par `modifier` ou `archiver` (aucun lien vivant).
 
@@ -414,7 +418,7 @@ Côté serveur (`langues/contrat.py`, `fr.py`, `en.py`) : une méthode `envie_in
 **Gestion de la liste**
 - **CA4.** Un parent crée une envie (titre, picto, prix 1..50, `tous` ou `certains` avec 1 à 20 enfants actifs, « Une seule fois ») ; elle arrive en fin d'ordre et tous les clients concernés la reçoivent par un seul événement.
 - **CA5.** Un parent la modifie (dont le prix par − et +) avec la version attendue ; une version périmée donne `version_conflict` ; prix 0 ou 51, titre vide ou de plus de 100 caractères, picto invalide, enfant inconnu ou non actif, `certains` sans enfant : `invalid_format`, rien n'est écrit.
-- **CA6.** « Retirer » archive l'envie (elle disparaît chez les enfants et du panneau), « Annuler » la rétablit à la même place ; au-delà de 50 envies actives, créer ou rétablir donne `conflict`.
+- **CA6.** « Retirer » archive l'envie (elle disparaît chez les enfants et du panneau), « Annuler » la rétablit à la même place (si une envie active a pris ce rang entre-temps, l'envie rétablie s'y insère et les suivantes sont renumérotées, `version + 1`, dans une seule publication, 4.5) ; au-delà de 50 envies actives, créer ou rétablir donne `conflict`.
 - **CA7.** « Ordonner » prend la liste complète des actives ; une liste incomplète ou périmée donne `conflict`. À prix égal, l'enfant voit l'ordre des parents.
 - **CA8.** Un enfant, l'écran partagé (avec ou sans enfant choisi), un lecteur et Assist ne peuvent pas utiliser les quatre commandes de gestion (`unauthorized`, messages de 5.4).
 
@@ -629,6 +633,7 @@ Comportement croisé vérifié par des tests ajoutés après le rebase : `tests/
 - Prix de la maquette de 2 à 12 : la migration reprend le prix en vigueur (brief).
 - La page `ParametresEnvies` répète l'interrupteur Étoiles en tête ; dans le panneau, la section vit sous cet interrupteur, dans le bloc existant.
 - Tuile d'une envie trop chère (relecture, constat 6) : grisée comme dans `EnviesEnfant`, mais **activable** (`aria-disabled="false"`) : la toucher ouvre la confirmation courte « encore N » de la maquette, avec un seul « Retour ». Pas d'`aria-disabled="true"`, qui contredirait une tuile qui réagit ; son nom accessible dit ce qui manque (« Une sortie au parc, 12 étoiles, il en manque 3 »). Seules la tuile « Demandée » et celles vues par un parent sont inertes (`aria-disabled="true"`).
+- « Annuler » après un réordonnancement (relecture, constat 7) : l'analyse gardait seulement `ordre` ; un rang pris donnait deux envies au même rang. L'envie rétablie s'insère et les suivantes sont renumérotées (4.5). Dans les Paramètres, un ordre **réussi** efface le message « Retirée » et son « Annuler » ; un ordre refusé les laisse.
 - − et + d'une envie dans les Paramètres (relecture, constat 5) : pendant l'envoi d'un prix, les deux boutons de la ligne passent en `aria-disabled="true"` (grisés) et ignorent les touchers jusqu'à ce que l'état reçoive la version suivante, ou jusqu'au refus ; `disabled` aurait fait perdre le focus au clavier.
 
 **Questions ouvertes** : Q1 à Q9 (section 3), toutes avec un repli ; aucune ne bloque.

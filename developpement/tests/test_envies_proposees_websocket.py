@@ -389,6 +389,53 @@ async def test_evenements_par_profil(kanban: Kanban) -> None:
     }
 
 
+async def test_retablir_decale_par_profil(kanban: Kanban) -> None:
+    """CA6, CA9 (relecture P3-h, second tour) : « Annuler » sur un rang pris
+    renumérote les envies suivantes dans une seule publication, filtrée par
+    abonné ; une envie décalée qui ne vise qu'Enfant 1 n'arrive pas à
+    l'enfant lié (Enfant 2), mais arrive au parent et à la tablette."""
+    parent = await kanban.client("parent_admin")
+    initiales = [e.id for e in kanban.manager.envies_proposees()]
+    pour_1 = await _creer(
+        kanban, titre="Pour Enfant 1", pour="certains", enfants=["enfant_1"]
+    )
+    retiree = (
+        await parent.ok(
+            "envie_proposee/archiver",
+            envie_proposee_id=initiales[0],
+            version=kanban.manager.envies_proposees()[0].version,
+        )
+    )["envie_proposee"]
+    # L'envie d'Enfant 1 prend le rang 1, celui de l'envie retirée.
+    await parent.ok("envie_proposee/ordonner", ids=[pour_1["id"], *initiales[1:]])
+    abonnes = await _abonnes(kanban)
+
+    await parent.ok("envie_proposee/archiver", **_cible(retiree), archive=False)
+
+    recus: dict[str, list[list[tuple[str, str]]]] = {}
+    for compte, (client, abonnement) in abonnes.items():
+        recus[compte] = [
+            [(c["id"], c["action"]) for c in evenement["changements"]]
+            for evenement in await client.evenements_en_attente(abonnement)
+        ]
+    retablie = (retiree["id"], "desarchive")
+    decalees_tous = [(i, "modifie") for i in initiales[1:]]
+    assert recus == {
+        "parent": [[retablie, (pour_1["id"], "modifie"), *decalees_tous]],
+        "enfant_lie": [[retablie, *decalees_tous]],
+        "tablette": [[retablie, (pour_1["id"], "modifie"), *decalees_tous]],
+        "invite": [],
+    }
+    ordres = {e.id: e.ordre for e in kanban.manager.envies_proposees()}
+    assert [ordres[i] for i in (retiree["id"], pour_1["id"], *initiales[1:])] == [
+        1.0,
+        2.0,
+        3.0,
+        4.0,
+        5.0,
+    ]
+
+
 async def test_enfant_delie_en_cours_d_abonnement(kanban: Kanban) -> None:
     """5.3 : l'acteur se recalcule à chaque publication ; un enfant délié en
     cours d'abonnement ne reçoit plus les envies (il devient lecteur)."""

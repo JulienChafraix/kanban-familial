@@ -8,10 +8,10 @@
  */
 import { expect, test } from "@playwright/test";
 import { clientClaire } from "../outils/ha.ts";
+import { contexte, ouvrirPanneau } from "../outils/navigateur.ts";
 
 /** P3-h : une envie proposée à tous, pour que la tirelire de Léa mène à la liste. */
 const TITRE_ENVIE = "Bout en bout P3-h : langue";
-import { contexte, ouvrirPanneau } from "../outils/navigateur.ts";
 
 test.afterEach(async () => {
   const claire = await clientClaire();
