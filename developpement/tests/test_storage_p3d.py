@@ -64,7 +64,7 @@ async def test_fichier_1_7_migre(
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     fichier = hass_storage[STORAGE_KEY]
-    assert (fichier["version"], fichier["minor_version"]) == (1, 11)
+    assert (fichier["version"], fichier["minor_version"]) == (1, 12)
     assert fichier["data"]["recurrences"]["r1"]["apparition"] == "le_jour_meme"
     assert fichier["data"]["recurrences"]["r1"]["attendue_le"] is None
     assert {t["annonce_differee"] for t in fichier["data"]["tickets"].values()} == {
@@ -84,24 +84,24 @@ async def test_fichier_1_1_migre_jusqu_a_1_8(
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     fichier = hass_storage[STORAGE_KEY]
-    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 11
+    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 12
     for ticket in fichier["data"]["tickets"].values():
         assert ticket["annonce_differee"] is False
     for regle in fichier["data"]["recurrences"].values():
         assert regle["apparition"] == "le_jour_meme"
 
 
-async def test_mineure_1_12_acceptee(
+async def test_mineure_1_13_acceptee(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """CA1 : une mineure 1.12 est acceptée telle quelle (valeurs P3-d gardées)."""
+    """CA1 : une mineure 1.13 est acceptée telle quelle (valeurs P3-d gardées)."""
     donnees = storage._migrer_1_10(
         storage._migrer_1_9(storage._migrer_1_8(_donnees_1_7()))
     )
     donnees["recurrences"]["r1"]["apparition"] = "des_que_faite"
-    # P3-g : la 1.11 existe ; la mineure future est 1.12.
-    donnees = storage._migrer_1_11(donnees)
-    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 12)
+    # P3-g puis P3-h : la 1.12 existe ; la mineure future est 1.13.
+    donnees = storage._migrer_1_12(storage._migrer_1_11(donnees))
+    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 13)
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     manager: KanbanManager = entree.runtime_data
@@ -114,7 +114,7 @@ async def test_premier_demarrage_en_1_8(
 ) -> None:
     """CA1 : le premier démarrage écrit en 1.8."""
     await _setup(hass)
-    assert hass_storage[STORAGE_KEY]["minor_version"] == 11
+    assert hass_storage[STORAGE_KEY]["minor_version"] == 12
 
 
 async def test_carte_future_gardee(

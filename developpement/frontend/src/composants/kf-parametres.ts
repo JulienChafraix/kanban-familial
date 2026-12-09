@@ -11,6 +11,7 @@ import type { KfParamEtoiles } from "./kf-param-etoiles.ts";
 import type { KfParamGroupes } from "./kf-param-groupes.ts";
 import type { KfParamMembres } from "./kf-param-membres.ts";
 import type { KfParamNotifications } from "./kf-param-notifications.ts";
+import type { KfParamEnvies } from "./kf-param-envies.ts";
 import type { KfParamOptions } from "./kf-param-options.ts";
 import type { KfParamProjets } from "./kf-param-projets.ts";
 import type { KfParamRecurrences } from "./kf-param-recurrences.ts";
@@ -115,6 +116,14 @@ export class KfParametres extends ElementLeger {
       const carte = this.querySelector<HTMLElement>(quoi === "options" ? "kf-param-options .options" : "kf-param-etoiles");
       carte?.scrollIntoView?.({ block: "start" });
       if (quoi === "tirelire" && id) this.querySelector<KfParamEtoiles>("kf-param-etoiles")?.ouvrir(id);
+    }
+    // P3-h : section des envies proposées amenée à l'écran ; envies:ajouter ouvre le formulaire.
+    if (quoi === "envies") {
+      const section = this.querySelector<KfParamEnvies>("kf-param-envies");
+      if (id === "ajouter") section?.ouvrir();
+      else if (id) section?.ouvrir(id);
+      await section?.updateComplete;
+      section?.scrollIntoView?.({ block: "start" });
     }
     if (quoi === "notifications") {
       const carte = this.querySelector<KfParamNotifications>("kf-param-notifications");

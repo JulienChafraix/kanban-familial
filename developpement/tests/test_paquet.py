@@ -338,3 +338,13 @@ def test_notes_1_4_0_du_journal() -> None:
     assert "kanban_familial_ticket_review" in texte
     assert "**1.11**" in texte
     assert "1.3.0" in texte
+
+
+def test_notes_1_5_0_du_journal() -> None:
+    """P3-h, CA24 : la section 1.5.0, datée, dit les envies proposées, le
+    stockage 1.12 et le retour en arrière."""
+    texte = paquet.notes("1.5.0", exiger_date=True)
+    assert "Envies proposées par les parents" in texte
+    assert "Une seule fois" in texte
+    assert "**1.12**" in texte
+    assert "1.4.0" in texte

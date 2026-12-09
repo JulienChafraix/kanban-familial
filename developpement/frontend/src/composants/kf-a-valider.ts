@@ -5,7 +5,7 @@ import { definir } from "../definir.ts";
 import { textes } from "../textes.ts";
 import type { Contexte } from "./contexte.ts";
 import { ElementLeger } from "./element-leger.ts";
-import { ideesAValider } from "./kf-idees-a-valider.ts";
+import { boutonEnvies, ideesAValider } from "./kf-idees-a-valider.ts";
 import "./kf-idees-a-valider.ts";
 
 /**
@@ -32,6 +32,7 @@ export class KfAValider extends ElementLeger {
       <div class="tete-colonne">
         <h2 id="kf-titre-a-valider">${textes.personne.aValider}</h2>
         <span class="nombre">${idees.length}</span>
+        ${boutonEnvies(this.ctx)}
       </div>
       ${idees.length === 0
         ? html`<span class="aide">${textes.personne.rienAValider}</span>`

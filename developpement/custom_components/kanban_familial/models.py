@@ -29,6 +29,8 @@ from urllib.parse import unquote
 
 from .const import (
     AVATARS_KAWAII,
+    ENVIE_PROPOSEE_ENFANTS_MAX,
+    ENVIE_PROPOSEE_TITRE_MAX,
     LANGUE_AUTO,
     MODELE_JOURS_MAX,
     MODELE_MEMBRES_MAX,
@@ -47,6 +49,7 @@ from .const import (
     EtatVerification,
     ModeQui,
     Nature,
+    PourEnvie,
     PourModele,
     Priorite,
     RegleAuto,
@@ -792,11 +795,18 @@ class Envie:
     Gérée par l'intégration : absente des schémas de création et de
     modification. ``prix`` est celui du jour de la proposition : on débite ou
     on rembourse exactement ce qui a été réservé.
+
+    Lot P3-h : ``proposee`` est l'identifiant de l'envie proposée par les
+    parents d'où vient la demande (None : envie écrite par l'enfant). Ce
+    n'est qu'une origine : le titre, le picto et le prix sont figés dans le
+    ticket le jour de la demande, et l'envie proposée peut être retirée ou
+    absente (retour arrière) sans rendre le ticket invalide.
     """
 
     membre: str
     prix: int
     etat: EtatEnvie = EtatEnvie.RESERVEE
+    proposee: str | None = None
 
     @classmethod
     def lire(cls, valeur: Any, champ: str = "envie") -> Self | None:
@@ -808,11 +818,17 @@ class Envie:
             membre=_identifiant(d.get("membre"), f"{champ}.membre"),
             prix=_entier(d.get("prix"), f"{champ}.prix", minimum=1),
             etat=_enum(EtatEnvie, d.get("etat"), f"{champ}.etat"),
+            proposee=_identifiant_facultatif(d.get("proposee"), f"{champ}.proposee"),
         )
 
     def as_dict(self) -> dict[str, Any]:
-        """Forme JSON de l'envie."""
-        return {"membre": self.membre, "prix": self.prix, "etat": self.etat.value}
+        """Forme JSON de l'envie (``proposee`` toujours présent, lot P3-h)."""
+        return {
+            "membre": self.membre,
+            "prix": self.prix,
+            "etat": self.etat.value,
+            "proposee": self.proposee,
+        }
 
 
 def nettoyer_mot(valeur: Any, champ: str = "mot") -> str | None:
@@ -1555,6 +1571,110 @@ class ModeleTache:
         ):
             raise ErreurValidation(
                 "contenu.heure : une heure demande une échéance", "contenu.heure"
+            )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class EnvieProposee:
+    """Envie proposée par les parents, avec son prix (lot P3-h).
+
+    Un enfant visé la demande depuis « Choisis une envie » : le ticket créé
+    recopie son titre, son picto et son prix (figés) et garde son
+    identifiant dans ``envie.proposee``. « Retirer » l'archive (``archive``)
+    sans perdre sa place (``ordre``), pour qu'« Annuler » la rétablisse.
+    """
+
+    id: str
+    titre: str
+    picto: str
+    # Lu avec un minimum de 1 ; l'API borne à PRIX_ENVIE_PROPOSEE_MAX (une
+    # valeur stockée au-delà reste lisible, comme prix_envie).
+    prix: int
+    pour: PourEnvie = PourEnvie.TOUS
+    enfants: tuple[str, ...] = ()
+    # Cochée : l'envie sort de la liste quand un parent dit oui à une demande.
+    une_seule_fois: bool = False
+    # Rang choisi par les parents (départage à prix égal chez l'enfant).
+    ordre: float = 0.0
+    archive: bool = False
+    # Concurrence : + 1 à chaque écriture (gérée par le gestionnaire).
+    version: int = 1
+    # Parent auteur ; None pour le préremplissage et l'acteur système.
+    cree_par: str | None = None
+    cree_le: datetime
+    maj_le: datetime
+
+    def __post_init__(self) -> None:
+        """Fige les listes en tuples."""
+        _figer(self, "enfants")
+
+    @classmethod
+    def from_dict(cls, d: Mapping[str, Any]) -> Self:
+        """Lit une envie proposée.
+
+        « Pour certains » sans enfant est refusé dès la lecture (CA3 de
+        l'analyse P3-h) : aucun nettoyage de références ne peut produire cet
+        état (un membre visé ne se supprime pas), c'est donc un fichier mal
+        formé. Les autres règles (bornes, cible « tous ») sont dans
+        ``valider``.
+        """
+        d = _dict(d, "envie_proposee")
+        pour = _enum(PourEnvie, d.get("pour", PourEnvie.TOUS), "pour")
+        enfants = _liste_ids(d.get("enfants"), "enfants", retirer_doublons=True)
+        if pour == PourEnvie.CERTAINS and not enfants:
+            raise ErreurValidation("enfants : choisissez au moins un enfant", "enfants")
+        return cls(
+            id=_identifiant(d.get("id")),
+            titre=_texte(d.get("titre"), "titre"),
+            picto=valider_picto(d.get("picto")),
+            prix=_entier(d.get("prix"), "prix", minimum=1),
+            pour=pour,
+            enfants=enfants,
+            une_seule_fois=_booleen(d.get("une_seule_fois", False), "une_seule_fois"),
+            ordre=_nombre(d.get("ordre", 0), "ordre"),
+            archive=_booleen(d.get("archive", False), "archive"),
+            version=_entier(d.get("version", 1), "version", minimum=1),
+            cree_par=_identifiant_facultatif(d.get("cree_par"), "cree_par"),
+            cree_le=_horodatage(d.get("cree_le"), "cree_le"),
+            maj_le=_horodatage(d.get("maj_le"), "maj_le"),
+        )
+
+    def as_dict(self) -> dict[str, Any]:
+        """Forme JSON de l'envie proposée."""
+        return {
+            "id": self.id,
+            "titre": self.titre,
+            "picto": self.picto,
+            "prix": self.prix,
+            "pour": self.pour.value,
+            "enfants": list(self.enfants),
+            "une_seule_fois": self.une_seule_fois,
+            "ordre": self.ordre,
+            "archive": self.archive,
+            "version": self.version,
+            "cree_par": self.cree_par,
+            "cree_le": _iso(self.cree_le),
+            "maj_le": _iso(self.maj_le),
+        }
+
+    def valider(self) -> None:
+        """Règles d'écriture (analyse P3-h, 4.1).
+
+        Titre de 100 caractères au plus ; « tous » sans enfant ; « certains »
+        avec 1 à 20 enfants. Le prix maximal et les enfants actifs sont
+        contrôlés par le gestionnaire.
+        """
+        if len(self.titre) > ENVIE_PROPOSEE_TITRE_MAX:
+            raise ErreurValidation(
+                f"titre : {ENVIE_PROPOSEE_TITRE_MAX} caractères au plus", "titre"
+            )
+        if self.pour == PourEnvie.TOUS and self.enfants:
+            raise ErreurValidation(
+                "enfants : pour tous les enfants, pas de liste d'enfants", "enfants"
+            )
+        if len(self.enfants) > ENVIE_PROPOSEE_ENFANTS_MAX:
+            raise ErreurValidation(
+                f"enfants : {ENVIE_PROPOSEE_ENFANTS_MAX} enfants au plus", "enfants"
             )
 
 

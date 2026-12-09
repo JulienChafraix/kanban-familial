@@ -29,6 +29,13 @@ export type ActionPanneau =
   | { type: "choisir-enfant"; membreId: string }
   /** P3-b : écran « Mes étoiles » d'un enfant. */
   | { type: "mes-etoiles"; membreId: string }
+  /**
+   * P3-h : « Choisis une envie » d'un enfant (bouton de la tirelire, ou
+   * « Choisir une envie » de « Mes étoiles ») ; liste vide : l'écriture libre.
+   */
+  | { type: "envies"; membreId: string }
+  /** P3-h : écran « Envies » d'un parent (bouton « Envies » de « À valider »). */
+  | { type: "envies-parents" }
   /** « + » d'une colonne, de l'en-tête ou flottant (P1-d) : ouvre la fiche. */
   | { type: "creer"; statut: Statut }
   | { type: "vue"; vue: Vue }

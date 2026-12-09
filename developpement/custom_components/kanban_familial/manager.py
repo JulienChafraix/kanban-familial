@@ -40,7 +40,12 @@ import uuid
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util, slugify
 
-from . import etoiles as calcul_etoiles, modeles as calcul_modeles, recurrence as moteur
+from . import (
+    envies_proposees as calcul_envies,
+    etoiles as calcul_etoiles,
+    modeles as calcul_modeles,
+    recurrence as moteur,
+)
 from .changements import (
     Action,
     Changement,
@@ -52,13 +57,16 @@ from .changements import (
 from .const import (
     APERCU_DEFAUT,
     CORRECTION_ETOILES_MAX,
+    ENVIES_PROPOSEES_MAX,
     GROUPES_PAR_DEFAUT,
+    LANGUE_AUTO,
     LANGUES_REGLAGE,
     MODELE_MEMBRES_MAX,
     MODELE_NOM_MAX,
     MOTIF_CORRECTION_MAX,
     NATURES_PROJETS_PAR_DEFAUT,
     PRIX_ENVIE_MAX,
+    PRIX_ENVIE_PROPOSEE_MAX,
     PROJETS_PAR_DEFAUT,
     PROTOCOLE_WS,
     REGLAGES_PAR_DEFAUT,
@@ -71,6 +79,7 @@ from .const import (
     EtatVerification,
     ModeQui,
     Nature,
+    PourEnvie,
     PourModele,
     RegleAuto,
     Role,
@@ -88,6 +97,7 @@ from .exceptions import (
     ElementIntrouvable,
     ErreurValidation,
     EtoilesInsuffisantes,
+    NonAutorise,
 )
 from .langues import TextesServeur, langue_serveur, textes_pour
 from .modeles import ResultatApplication
@@ -95,6 +105,7 @@ from .models import (
     Echeance,
     EcheanceModele,
     Envie,
+    EnvieProposee,
     FinRecurrence,
     Groupe,
     Membre,
@@ -193,6 +204,16 @@ _CHAMPS_REGLAGES = frozenset(REGLAGES_PAR_DEFAUT)
 # Lot P3-e : champs modifiables d'un modèle de tâche (l'ordre et l'archivage
 # ont leurs commandes).
 _CHAMPS_MODELE = frozenset({"nom", "contenu", "pour", "membres", "echeance"})
+# Lot P3-h : champs modifiables d'une envie proposée (l'ordre et le retrait
+# ont leurs commandes).
+_CHAMPS_ENVIE_PROPOSEE = frozenset(
+    {"titre", "picto", "prix", "pour", "enfants", "une_seule_fois"}
+)
+# Messages des envies proposées (lot P3-h, analyse 5.1 et 5.2).
+MSG_ENVIE_INCONNUE = "Cette envie n'existe pas."
+MSG_ENVIE_RETIREE = "Cette envie n'est plus proposée."
+MSG_ENVIE_DEJA_DEMANDEE = "Tu l'as déjà demandée."
+MSG_ENVIES_PROPOSEES_MAX = f"{ENVIES_PROPOSEES_MAX} envies proposées au plus."
 # Recalcul de la carte ouverte refusé (relecture P3-a, tour 2, M-3).
 _CARTE_APRES_FIN = (
     "La carte ouverte tomberait après la fin de la répétition : décochez "
@@ -326,13 +347,19 @@ def _nombre(n: int, singulier: str, pluriel: str) -> str:
 
 
 def _references_en_clair(
-    tickets: int, archives: int, regles: int, mouvements: int, modeles: int = 0
+    tickets: int,
+    archives: int,
+    regles: int,
+    mouvements: int,
+    modeles: int = 0,
+    envies: int = 0,
 ) -> str:
     """Ce qui retient un membre, sans les compteurs nuls (relecture P3-b, M5).
 
     « 2 tickets, dont 1 archivé, 1 règle de récurrence et 3 mouvements
     d'étoiles » : une virgule entre les éléments, « et » avant le dernier.
-    Lot P3-e : les modèles de tâches, après les règles.
+    Lot P3-e : les modèles de tâches, après les règles. Lot P3-h : les
+    envies proposées, après les modèles.
     """
     elements: list[str] = []
     if tickets:
@@ -344,6 +371,8 @@ def _references_en_clair(
         elements.append(_nombre(regles, "règle de récurrence", "règles de récurrence"))
     if modeles:
         elements.append(_nombre(modeles, "modèle de tâche", "modèles de tâches"))
+    if envies:
+        elements.append(_nombre(envies, "envie proposée", "envies proposées"))
     if mouvements:
         elements.append(
             _nombre(mouvements, "mouvement d'étoiles", "mouvements d'étoiles")
@@ -367,6 +396,8 @@ class KanbanManager:
         self._recurrences: dict[str, RegleRecurrence] = {}
         # Lot P3-e : modèles de tâches.
         self._modeles: dict[str, ModeleTache] = {}
+        # Lot P3-h : envies proposées par les parents.
+        self._envies_proposees: dict[str, EnvieProposee] = {}
         self._reglages = Reglages()
         # Lot P3-b : journal des étoiles (ajout seul) et comptes calculés à
         # partir de lui, tenus à jour à chaque mouvement.
@@ -515,6 +546,16 @@ class KanbanManager:
         self._tickets = {}
         self._recurrences = {}
         self._modeles = {}
+        # Lot P3-h : les quatre envies d'avant, à 5 étoiles, dans la langue du
+        # système (comme à la migration, avec le réglage « auto »).
+        self._envies_proposees = {
+            ident: EnvieProposee.from_dict(brut)
+            for ident, brut in calcul_envies.initiales(
+                calcul_envies.PRIX_DEFAUT,
+                langue_serveur(LANGUE_AUTO, self.hass.config.language),
+                self._maintenant(),
+            ).items()
+        }
         self._reglages = Reglages()
         self._mouvements = []
         self._mouvements_json = []
@@ -568,6 +609,9 @@ class KanbanManager:
         recurrences = collection("recurrences", RegleRecurrence.from_dict)
         # Lot P3-e : un modèle n'est contrôlé (valider) qu'au déclenchement.
         modeles = collection("modeles", ModeleTache.from_dict)
+        # Lot P3-h : une clé absente d'un fichier déjà migré donne une liste
+        # vide (on ne préremplit qu'à la migration).
+        envies_proposees = collection("envies_proposees", EnvieProposee.from_dict)
 
         # Une RRULE valide écrite à la main (espaces, zéros de tête, ordre des
         # clés) est remise sous forme canonique ; une RRULE invalide reste
@@ -654,6 +698,7 @@ class KanbanManager:
         self._tickets = tickets
         self._recurrences = recurrences
         self._modeles = modeles
+        self._envies_proposees = envies_proposees
         self._reglages = reglages
         self._mouvements = mouvements
         self._mouvements_json = [m.as_dict() for m in mouvements]
@@ -673,6 +718,9 @@ class KanbanManager:
             "tickets": {i: t.as_dict() for i, t in self._tickets.items()},
             "recurrences": {i: r.as_dict() for i, r in self._recurrences.items()},
             "modeles": {i: m.as_dict() for i, m in self._modeles.items()},
+            "envies_proposees": {
+                i: e.as_dict() for i, e in self._envies_proposees.items()
+            },
             "reglages": self._reglages.as_dict(),
             # Copie de la liste seulement : les formes JSON sont figées.
             "mouvements_etoiles": list(self._mouvements_json),
@@ -801,6 +849,7 @@ class KanbanManager:
         pris.update(t.cree_par for t in self._tickets.values() if t.cree_par)
         pris.update(r.cree_par for r in self._recurrences.values() if r.cree_par)
         pris.update(m.cree_par for m in self._modeles.values() if m.cree_par)
+        pris.update(e.cree_par for e in self._envies_proposees.values() if e.cree_par)
         return pris
 
     def _verifier_reference(
@@ -1182,6 +1231,22 @@ class KanbanManager:
         """Un modèle de tâche par son identifiant."""
         return self._obtenir(self._modeles, "modele", modele_id)
 
+    def envies_proposees(self) -> list[EnvieProposee]:
+        """Envies proposées (lot P3-h), actives et retirées, dans l'ordre des
+        parents."""
+        return sorted(
+            self._envies_proposees.values(), key=calcul_envies.cle_tri_parents
+        )
+
+    def envie_proposee(self, envie_id: str) -> EnvieProposee:
+        """Une envie proposée par son identifiant (« Cette envie n'existe pas. »)."""
+        try:
+            return self._envies_proposees[envie_id]
+        except KeyError:
+            raise ElementIntrouvable(
+                "envie_proposee", envie_id, MSG_ENVIE_INCONNUE
+            ) from None
+
     # ------------------------------------------------------------------
     # Étoiles : lecture (lot P3-b)
     # ------------------------------------------------------------------
@@ -1375,13 +1440,15 @@ class KanbanManager:
         await self._async_sauver()
         return membre
 
-    def _references_membre(self, membre_id: str) -> tuple[int, int, int, int, int]:
-        """Tickets (dont archivés), règles, mouvements d'étoiles et modèles.
+    def _references_membre(self, membre_id: str) -> tuple[int, int, int, int, int, int]:
+        """Tickets (dont archivés), règles, mouvements, modèles et envies.
 
         Assigné, ``pris_par`` ou ``cree_par`` d'un ticket, archivé compris ;
         membre de la rotation ou ``cree_par`` d'une règle ; lot P3-b :
         mouvements d'étoiles dont il est l'enfant ou l'auteur ; lot P3-e :
-        membre ou ``cree_par`` d'un modèle de tâche, archivé compris.
+        membre ou ``cree_par`` d'un modèle de tâche, archivé compris ; lot
+        P3-h : enfant visé ou ``cree_par`` d'une envie proposée, retirée
+        comprise.
         """
         tickets = [
             t
@@ -1400,7 +1467,12 @@ class KanbanManager:
             for m in self._modeles.values()
             if membre_id in m.membres or m.cree_par == membre_id
         )
-        return len(tickets), archives, regles, mouvements, modeles
+        envies = sum(
+            1
+            for e in self._envies_proposees.values()
+            if membre_id in e.enfants or e.cree_par == membre_id
+        )
+        return len(tickets), archives, regles, mouvements, modeles, envies
 
     async def async_supprimer_membre(
         self, membre_id: str, *, origine: Origine | None = None
@@ -1413,12 +1485,17 @@ class KanbanManager:
         (``_ids_membres_pris``).
         """
         actuel = self.membre(membre_id)
-        nb_tickets, nb_archives, nb_regles, nb_mouvements, nb_modeles = (
+        nb_tickets, nb_archives, nb_regles, nb_mouvements, nb_modeles, nb_envies = (
             self._references_membre(membre_id)
         )
-        if nb_tickets or nb_regles or nb_mouvements or nb_modeles:
+        if nb_tickets or nb_regles or nb_mouvements or nb_modeles or nb_envies:
             references = _references_en_clair(
-                nb_tickets, nb_archives, nb_regles, nb_mouvements, nb_modeles
+                nb_tickets,
+                nb_archives,
+                nb_regles,
+                nb_mouvements,
+                nb_modeles,
+                nb_envies,
             )
             raise ConflitReference(
                 f"Impossible de supprimer {actuel.prenom} : il apparaît dans "
@@ -2123,6 +2200,9 @@ class KanbanManager:
 
         self._tickets[ticket_id] = ticket
         lot = [self._changement_ticket(Action.MODIFIE, ticket, actuel)]
+        # Lot P3-h : une envie proposée « Une seule fois » sort de la liste
+        # quand la demande est accordée, dans la même publication.
+        lot.extend(self._sortir_envie_une_fois(actuel, ticket, maintenant))
         # Lot P3-a : la dernière carte d'une règle active passe en Fait (une
         # transition, pas un état) : la carte suivante est créée dans la même
         # écriture et la même publication (3.6). Toutes les voies passent ici :
@@ -3747,21 +3827,33 @@ class KanbanManager:
     async def async_proposer_envie(
         self,
         enfant_id: str,
-        titre: str,
-        picto: str,
+        titre: str | None,
+        picto: str | None,
         projet: str,
         *,
+        envie_proposee_id: str | None = None,
         origine: Origine | None = None,
     ) -> tuple[Ticket, CompteEtoiles]:
-        """Un enfant propose une envie : ticket en Idées et réservation (3.2).
+        """Un enfant demande une envie : ticket en Idées et réservation (3.2).
+
+        Deux modes (lot P3-h) :
+        - envie écrite (``envie_proposee_id`` None) : ``titre`` et ``picto``
+          de l'enfant, au prix ``prix_envie`` (P3-b) ;
+        - envie proposée par les parents : ``titre`` et ``picto`` sont
+          ignorés ; le titre, le picto et le prix sont ceux de l'envie
+          proposée **à cet instant**, recopiés (figés) dans le ticket, avec
+          son identifiant dans ``envie.proposee``.
 
         Contrôles, sans attente avant la publication : étoiles actives et
-        boîte à idées ouverte (``ConflitEtat``), enfant actif, titre, picto
-        (obligatoire) et projet actif (``ErreurValidation``), puis disponible
-        au moins égal au prix (``EtoilesInsuffisantes``, rien n'est écrit).
+        boîte à idées ouverte (``ConflitEtat``), enfant actif ; pour une
+        envie proposée, existence (``ElementIntrouvable``), retrait
+        (``ConflitEtat``), cible (``NonAutorise``), demande déjà en attente
+        du même enfant (``ConflitEtat``, Q3) ; titre, picto (obligatoire) et
+        projet actif (``ErreurValidation``) ; enfin disponible au moins égal
+        au prix (``EtoilesInsuffisantes``, rien n'est écrit).
 
         Le ticket est assigné à l'enfant, créé par lui, de nature
-        obligatoire, avec ``envie = {enfant, prix, reservee}``. Une
+        obligatoire, avec ``envie = {enfant, prix, reservee, proposee}``. Une
         publication : le ticket créé, puis le compte de l'enfant.
         """
         if not self._reglages.etoiles_actives:
@@ -3773,9 +3865,13 @@ class KanbanManager:
             raise ErreurValidation(
                 "membre : une envie se propose par un enfant actif", "membre"
             )
-        # Le picto est obligatoire : c'est ce que l'enfant a choisi.
-        valider_picto(picto)
-        prix = self._reglages.prix_envie
+        if envie_proposee_id is not None:
+            proposee = self._envie_demandable(enfant, envie_proposee_id)
+            titre, picto, prix = proposee.titre, proposee.picto, proposee.prix
+        else:
+            # Le picto est obligatoire : c'est ce que l'enfant a choisi.
+            valider_picto(picto)
+            prix = self._reglages.prix_envie
         maintenant = self._maintenant()
         ticket = Ticket.from_dict(
             {
@@ -3790,7 +3886,9 @@ class KanbanManager:
                 "maj_le": maintenant,
                 "picto": picto,
                 "nature": Nature.OBLIGATOIRE,
-                "envie": Envie(membre=enfant_id, prix=prix).as_dict(),
+                "envie": Envie(
+                    membre=enfant_id, prix=prix, proposee=envie_proposee_id
+                ).as_dict(),
             }
         )
         self._verifier_ticket(ticket)
@@ -3823,6 +3921,277 @@ class KanbanManager:
         self._publier(lot, origine)
         await self._async_sauver()
         return ticket, self.compte_etoiles(enfant_id)
+
+    def _envie_demandable(self, enfant: Membre, envie_id: str) -> EnvieProposee:
+        """L'envie proposée qu'un enfant demande, après les contrôles 5.1 (P3-h).
+
+        Inconnue (``ElementIntrouvable``), retirée (``ConflitEtat``), pas
+        pour cet enfant (``NonAutorise``), déjà demandée par lui et en
+        attente (``ConflitEtat``, Q3 : un double toucher ne réserve pas deux
+        fois le prix).
+        """
+        proposee = self.envie_proposee(envie_id)
+        if proposee.archive:
+            raise ConflitEtat(MSG_ENVIE_RETIREE)
+        if not calcul_envies.visible_pour(proposee, enfant.id):
+            raise NonAutorise(f"Cette envie n'est pas proposée à {enfant.prenom}.")
+        if any(
+            t.envie is not None
+            and t.archive_le is None
+            and t.envie.membre == enfant.id
+            and t.envie.etat == EtatEnvie.RESERVEE
+            and t.envie.proposee == envie_id
+            for t in self._tickets.values()
+        ):
+            raise ConflitEtat(MSG_ENVIE_DEJA_DEMANDEE)
+        return proposee
+
+    # ------------------------------------------------------------------
+    # Envies proposées par les parents (lot P3-h)
+    # ------------------------------------------------------------------
+    #
+    # Le prix d'une envie demandée est figé dans son ticket : aucune de ces
+    # écritures ne touche aux tickets. Seul « Une seule fois » relie les deux,
+    # à l'accord (``_sortir_envie_une_fois``).
+
+    def _sortir_envie_une_fois(
+        self, actuel: Ticket, ticket: Ticket, maintenant: datetime
+    ) -> list[Changement]:
+        """Accord d'une envie proposée « Une seule fois » : elle sort de la liste.
+
+        Rend un changement ``envie_proposee`` (l'envie archivée) quand la
+        demande réservée quitte Idées par cette écriture (même condition que
+        le débit), et que l'envie d'origine existe, n'est pas retirée et a la
+        case cochée **maintenant** (Q2). Sinon, rien. Pas d'attente : même
+        écriture et même publication que le débit.
+        """
+        envie = actuel.envie
+        if (
+            envie is None
+            or envie.etat != EtatEnvie.RESERVEE
+            or envie.proposee is None
+            or actuel.statut != Statut.IDEE
+            or ticket.statut == Statut.IDEE
+        ):
+            return []
+        proposee = self._envies_proposees.get(envie.proposee)
+        if proposee is None or proposee.archive or not proposee.une_seule_fois:
+            return []
+        sortie = dataclasses.replace(
+            proposee, archive=True, version=proposee.version + 1, maj_le=maintenant
+        )
+        self._envies_proposees[sortie.id] = sortie
+        return [self._changement_envie_proposee(Action.MODIFIE, sortie, proposee)]
+
+    @staticmethod
+    def _changement_envie_proposee(
+        action: Action, envie: EnvieProposee, avant: EnvieProposee | None
+    ) -> Changement:
+        return Changement(
+            collection=Collection.ENVIE_PROPOSEE,
+            action=action,
+            id=envie.id,
+            objet=envie,
+            avant=avant,
+        )
+
+    def _nb_envies_actives(self) -> int:
+        return sum(1 for e in self._envies_proposees.values() if not e.archive)
+
+    def _fin_des_envies(self) -> float:
+        """Ordre juste après la dernière envie proposée active."""
+        ordres = [e.ordre for e in self._envies_proposees.values() if not e.archive]
+        return max(ordres) + 1.0 if ordres else 1.0
+
+    def _verifier_envie_proposee(
+        self, envie: EnvieProposee, actuel: EnvieProposee | None = None
+    ) -> None:
+        """Règles d'écriture d'une envie proposée (analyse P3-h, 4.1).
+
+        Prix de 1 à 50 (un prix stocké au-delà et inchangé reste permis),
+        titre et cible (``valider``) ; chaque enfant **ajouté** à la cible
+        doit être un enfant actif : un enfant déjà visé, archivé ou passé
+        parent depuis, reste dans la liste sans effet.
+        """
+        envie.valider()
+        if envie.prix > PRIX_ENVIE_PROPOSEE_MAX and (
+            actuel is None or envie.prix != actuel.prix
+        ):
+            raise ErreurValidation(
+                f"prix : de 1 à {PRIX_ENVIE_PROPOSEE_MAX} étoiles", "prix"
+            )
+        deja = set(actuel.enfants) if actuel is not None else set()
+        for ident in envie.enfants:
+            if ident in deja:
+                continue
+            membre = self._membres.get(ident)
+            if membre is None or membre.role != Role.ENFANT or membre.archive:
+                nom = ident if membre is None else membre.prenom
+                raise ErreurValidation(
+                    f"enfants : {nom} n'est pas un enfant actif", "enfants"
+                )
+
+    async def async_creer_envie_proposee(
+        self,
+        titre: str,
+        picto: str,
+        prix: int,
+        *,
+        pour: PourEnvie | str = PourEnvie.TOUS,
+        enfants: Iterable[str] | None = None,
+        une_seule_fois: bool = False,
+        cree_par: str | None = None,
+        origine: Origine | None = None,
+    ) -> EnvieProposee:
+        """Ajoute une envie proposée (version 1, en fin d'ordre).
+
+        Au plus 50 envies actives (``ConflitEtat``).
+        """
+        maintenant = self._maintenant()
+        envie = EnvieProposee.from_dict(
+            {
+                "id": uuid.uuid4().hex,
+                "titre": titre,
+                "picto": picto,
+                "prix": prix,
+                "pour": pour,
+                "enfants": None if enfants is None else list(enfants),
+                "une_seule_fois": une_seule_fois,
+                "ordre": self._fin_des_envies(),
+                "archive": False,
+                "version": 1,
+                "cree_par": cree_par,
+                "cree_le": maintenant,
+                "maj_le": maintenant,
+            }
+        )
+        self._verifier_envie_proposee(envie)
+        if cree_par is not None and cree_par not in self._membres:
+            raise ErreurValidation(f"cree_par : membre inconnu {cree_par}", "cree_par")
+        if self._nb_envies_actives() >= ENVIES_PROPOSEES_MAX:
+            raise ConflitEtat(MSG_ENVIES_PROPOSEES_MAX)
+        self._envies_proposees[envie.id] = envie
+        self._publier(
+            [self._changement_envie_proposee(Action.CREE, envie, None)], origine
+        )
+        await self._async_sauver()
+        return envie
+
+    def _envie_proposee_modifiable(
+        self, envie_id: str, version_attendue: int | None
+    ) -> EnvieProposee:
+        actuel = self.envie_proposee(envie_id)
+        if version_attendue is not None and version_attendue != actuel.version:
+            raise ConflitVersion(actuel.version, version_attendue, "envie_proposee")
+        return actuel
+
+    async def async_modifier_envie_proposee(
+        self,
+        envie_id: str,
+        *,
+        version_attendue: int | None = None,
+        origine: Origine | None = None,
+        **changements: Any,
+    ) -> EnvieProposee:
+        """Modifie une envie proposée (retirée comprise) : ``version + 1``.
+
+        Passer à « tous » sans donner ``enfants`` vide la liste d'enfants.
+        Une demande déjà faite garde son titre, son picto et son prix.
+        """
+        _verifier_champs(changements, _CHAMPS_ENVIE_PROPOSEE)
+        actuel = self._envie_proposee_modifiable(envie_id, version_attendue)
+        donnees = {**actuel.as_dict(), **changements}
+        if (
+            "enfants" not in changements
+            and "pour" in changements
+            and changements["pour"] == PourEnvie.TOUS
+        ):
+            donnees["enfants"] = []
+        envie = EnvieProposee.from_dict(
+            {
+                **donnees,
+                "version": actuel.version + 1,
+                "maj_le": self._maintenant(),
+            }
+        )
+        self._verifier_envie_proposee(envie, actuel)
+        self._envies_proposees[envie_id] = envie
+        self._publier(
+            [self._changement_envie_proposee(Action.MODIFIE, envie, actuel)], origine
+        )
+        await self._async_sauver()
+        return envie
+
+    async def async_archiver_envie_proposee(
+        self,
+        envie_id: str,
+        archive: bool = True,
+        *,
+        version_attendue: int | None = None,
+        origine: Origine | None = None,
+    ) -> EnvieProposee:
+        """« Retirer » (archive) ou « Annuler » (rétablit, à la même place).
+
+        ``ConflitEtat`` si l'envie est déjà dans cet état, ou si la rétablir
+        dépasserait 50 envies actives. L'ordre est gardé.
+        """
+        actuel = self._envie_proposee_modifiable(envie_id, version_attendue)
+        if archive and actuel.archive:
+            raise ConflitEtat("Cette envie est déjà retirée de la liste.")
+        if not archive and not actuel.archive:
+            raise ConflitEtat("Cette envie est déjà dans la liste.")
+        if not archive and self._nb_envies_actives() >= ENVIES_PROPOSEES_MAX:
+            raise ConflitEtat(MSG_ENVIES_PROPOSEES_MAX)
+        envie = dataclasses.replace(
+            actuel,
+            archive=archive,
+            version=actuel.version + 1,
+            maj_le=self._maintenant(),
+        )
+        self._envies_proposees[envie_id] = envie
+        self._publier(
+            [
+                self._changement_envie_proposee(
+                    Action.ARCHIVE if archive else Action.DESARCHIVE, envie, actuel
+                )
+            ],
+            origine,
+        )
+        await self._async_sauver()
+        return envie
+
+    async def async_ordonner_envies_proposees(
+        self, envie_ids: Iterable[str], *, origine: Origine | None = None
+    ) -> list[EnvieProposee]:
+        """Range les envies actives dans l'ordre donné (1, 2, 3...).
+
+        La liste doit être exactement celle des envies actives, sans doublon :
+        sinon ``ConflitEtat`` et rien ne change. Chaque envie dont l'ordre
+        change prend ``version + 1`` ; une seule publication. Renvoie toutes
+        les envies, dans l'ordre des parents.
+        """
+        ids = list(envie_ids)
+        actives = {e.id for e in self._envies_proposees.values() if not e.archive}
+        if len(ids) != len(set(ids)) or set(ids) != actives:
+            raise ConflitEtat("La liste des envies a changé : rechargez.")
+        maintenant = self._maintenant()
+        lot: list[Changement] = []
+        for rang, ident in enumerate(ids, start=1):
+            actuel = self._envies_proposees[ident]
+            if actuel.ordre == float(rang):
+                continue
+            envie = dataclasses.replace(
+                actuel,
+                ordre=float(rang),
+                version=actuel.version + 1,
+                maj_le=maintenant,
+            )
+            self._envies_proposees[ident] = envie
+            lot.append(self._changement_envie_proposee(Action.MODIFIE, envie, actuel))
+        if lot:
+            self._publier(lot, origine)
+            await self._async_sauver()
+        return self.envies_proposees()
 
     async def async_corriger_etoiles(
         self,

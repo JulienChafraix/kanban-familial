@@ -8,10 +8,27 @@ import type { EtatTableau } from "../etat/tableau.ts";
 import { textes } from "../textes.ts";
 import type { Contexte } from "./contexte.ts";
 import { ElementLeger } from "./element-leger.ts";
-import { etoile, iconeEpingle } from "./icones-enfants.ts";
+import { etoile, iconeCadeau, iconeEpingle } from "./icones-enfants.ts";
 import "./kf-avatar.ts";
 import "./kf-confirmation-inline.ts";
 import "./kf-icone.ts";
+
+/**
+ * P3-h : bouton « Envies » (écran des envies d'un parent), en tête de « À
+ * valider » et de « Idées à valider » : pour un parent, étoiles actives,
+ * serveur qui envoie les envies proposées.
+ */
+export function boutonEnvies(ctx: Contexte) {
+  const { etat, acteur } = ctx;
+  if (acteur.profil !== "parent" || !etat.enviesProposees || etat.reglages.etoiles_actives === false) return nothing;
+  return html`<button
+    type="button"
+    class="bouton petit bouton-envies-parents"
+    @click=${() => ctx.action({ type: "envies-parents" })}
+  >
+    ${iconeCadeau(18)}${textes.enviesParents.bouton}
+  </button>`;
+}
 
 /** Idées et envies en attente, la plus ancienne d'abord. */
 export function ideesAValider(tickets: Iterable<Ticket>): Ticket[] {
@@ -209,6 +226,8 @@ export class KfIdeesAValider extends ElementLeger {
         <button type="button" class="bouton" @click=${() => this.surRetour()}>← ${a.retour}</button>
         <h1 id="kf-titre-idees-a-valider">${a.titre}</h1>
         <span class="nombre">${idees.length}</span>
+        <span class="espace"></span>
+        ${boutonEnvies(this.ctx)}
       </div>
       ${idees.length === 0 ? html`<p class="aide">${a.vide}</p>` : nothing}
       <div class="liste-a-valider">

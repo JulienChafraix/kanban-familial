@@ -22,19 +22,24 @@ coupe les idées et les envies des enfants, de l'écran partagé et d'Assist
 Lot P3-e : les modèles de tâches sont réservés aux parents sur toutes les
 voies (WebSocket, action, bouton). Ni un enfant, ni l'écran partagé, ni un
 lecteur ne les gèrent, ne les déclenchent ni ne les reçoivent.
+
+Lot P3-h : seuls les parents gèrent les envies proposées. Un enfant reçoit
+celles qui le visent, l'écran partagé toutes les actives (comme les étoiles,
+3.3.2 de P3-b), un parent toutes, retirées comprises.
 """
 
 from __future__ import annotations
 
-from collections.abc import Collection as Ensemble, Iterable, Mapping
+from collections.abc import Callable, Collection as Ensemble, Iterable, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
 from .changements import Origine
 from .const import Nature, Role, Statut
+from .envies_proposees import visible_pour
 from .exceptions import ConflitEtat, LimiteEnCours, NonAutorise
-from .models import Membre, Reglages, Ticket
+from .models import EnvieProposee, Membre, Reglages, Ticket
 
 if TYPE_CHECKING:
     from homeassistant.auth.models import User
@@ -104,6 +109,8 @@ MSG_JOURNAL_LECTEUR = "Les étoiles se lisent par un parent, ou par l'enfant lui
 MSG_MODELE = "Seul un parent peut gérer ou déclencher un modèle de tâche."
 # Lot P3-g.
 MSG_VERIFIER = "Seul un parent peut vérifier un coup de main."
+# Lot P3-h.
+MSG_ENVIES_PROPOSEES = "Seul un parent peut gérer les envies proposées."
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -700,6 +707,54 @@ def verifier_envie(acteur: Acteur, reglages: Reglages) -> None:
         raise ConflitEtat(MSG_ETOILES_EN_PAUSE)
     if not reglages.boite_a_idees:
         raise ConflitEtat(MSG_BOITE_FERMEE)
+
+
+def verifier_envies_proposees(acteur: Acteur) -> None:
+    """Gestion des envies proposées (lot P3-h) : parents seulement.
+
+    Parent lié, administrateur HA non lié ou acteur système. Un lecteur
+    reçoit son message habituel, Assist le sien ; un enfant et l'écran
+    partagé, avec ou sans enfant choisi, le même refus (choisir un enfant
+    sur la tablette ne donnerait pas le droit : le message ne le suggère
+    pas).
+    """
+    if acteur.profil is Profil.PARENT:
+        return
+    if acteur.profil is Profil.LECTEUR:
+        raise NonAutorise(message_lecteur(acteur))
+    if acteur.profil is Profil.INCONNU:
+        raise NonAutorise(MSG_ASSIST)
+    raise NonAutorise(MSG_ENVIES_PROPOSEES)
+
+
+def _toutes(_envie: EnvieProposee) -> bool:
+    return True
+
+
+def _actives(envie: EnvieProposee) -> bool:
+    return not envie.archive
+
+
+def _aucune(_envie: EnvieProposee) -> bool:
+    return False
+
+
+def envies_proposees_visibles(acteur: Acteur) -> Callable[[EnvieProposee], bool]:
+    """Envies proposées qu'un client reçoit (instantané et événements, P3-h).
+
+    Un parent : toutes, retirées comprises (Paramètres, « Annuler »).
+    L'écran partagé, avec ou sans enfant choisi : toutes les actives (le
+    panneau ne montre que celles de l'enfant choisi). Un enfant au compte
+    lié : les actives qui le visent. Un lecteur, Assist : aucune.
+    """
+    if acteur.profil is Profil.PARENT:
+        return _toutes
+    if acteur.ecran_partage:
+        return _actives
+    if acteur.profil is Profil.ENFANT and acteur.membre is not None:
+        enfant_id = acteur.membre.id
+        return lambda envie: visible_pour(envie, enfant_id)
+    return _aucune
 
 
 def verifier_correction(acteur: Acteur) -> None:

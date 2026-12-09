@@ -151,7 +151,8 @@ Dans la carte **Options** des Paramètres :
 | Les enfants créent des tickets directement | non | Sinon, leurs ajouts arrivent dans Idées |
 | Boîte à idées | oui | Tout le monde propose, un parent valide ou écarte |
 | Étoiles en mode enfants | oui | Un coup de main fini rapporte une étoile |
-| Prix d'une envie | 5 étoiles | Ce que coûte une envie (section 5.6) |
+| Prix d'une envie écrite par un enfant | 5 étoiles | Ce que coûte une envie que l'enfant écrit lui-même (section 5.6) |
+| Envies proposées par les parents | les quatre envies d'avant | La liste que les enfants voient d'abord, chaque envie avec son prix (section 5.6) |
 | Tickets faits visibles pendant | 14 jours | Puis ils passent dans l'historique (archivés) |
 
 Les notifications aux parents ont leur propre carte (section 8.4).
@@ -303,10 +304,30 @@ Seuls les parents choisissent la nature d'un ticket.
 ### 5.6 Les étoiles et les envies
 
 - Chaque coup de main fini rapporte une étoile à l'enfant. Une tâche faite à deux en rapporte une à chacun.
-- **Mes étoiles** montre la tirelire de l'enfant, ce qu'elle lui permet, et des envies à proposer.
-- Une **envie** coûte 5 étoiles (réglable). Les étoiles sont mises de côté à la demande, prises quand un parent dit oui, rendues sinon.
+- **Mes étoiles** montre la tirelire de l'enfant et ce qu'elle lui permet.
+- Une **envie** se paie en étoiles. Les étoiles sont mises de côté à la demande, prises quand un parent dit oui, rendues sinon.
 
 ![« Mes étoiles » : la tirelire et les envies](images/05-05-mes-etoiles.webp)
+
+**Côté enfant.** **Proposer une envie** (sous la tirelire) et **Choisir une envie** (dans « Mes étoiles ») ouvrent **Choisis une envie** : les envies que les parents ont prévues pour cet enfant, de la moins chère à la plus chère.
+
+- Une envie à portée est vive : l'enfant la touche, voit son prix en étoiles, puis touche **Je la demande !**. L'écran dit **Demandé !** et l'envie porte **Demandée** jusqu'à la réponse.
+- Une envie trop chère est grisée. Les étoiles qui manquent sont en pointillé, avec « encore 3 » : rien à lire pour comprendre.
+- En bas, **J'ai une autre envie** permet d'écrire la sienne, au prix d'une envie écrite (5 étoiles, réglable).
+- Si aucune envie n'est prévue pour cet enfant, les mêmes boutons ouvrent directement l'écriture, comme avant.
+
+Une envie demandée garde son titre et son prix, même si un parent les change ensuite.
+
+**Côté parent.** Dans les Paramètres, carte **Options**, bloc Étoiles, la section **Envies proposées par les parents** tient la liste :
+
+- **+ Ajouter une envie** : une idée en un toucher, ou un picto et un titre ; le prix (de 1 à 50 étoiles) ; **Pour qui** (tous les enfants, ou certains) ; **Une seule fois** si l'envie doit sortir de la liste une fois accordée ;
+- **−** et **+** changent le prix d'une envie ; la toucher l'ouvre pour la modifier ; **Retirer** la sort de la liste, **Annuler** la remet à sa place ;
+- la poignée change l'ordre (à la souris, au doigt, ou avec les flèches du clavier). À prix égal, les enfants voient cet ordre ;
+- sous la liste, un résumé dit ce que voit chaque enfant.
+
+À la mise à jour, la liste reprend les quatre envies d'avant, au même prix. Vidée, elle laisse les enfants écrire directement leur envie.
+
+Sur le téléphone, le bouton **Envies** du bloc « À valider » de « Mes tâches » (ou de l'écran « Idées à valider ») ouvre l'écran **Envies** : les envies demandées, à **Oui** ou **Pas maintenant**, puis la liste triée par prix comme sur la tablette. **Gérer** mène aux Paramètres ; **Ajouter une envie** ouvre un formulaire court, avec **Annuler** dans le message qui suit.
 
 Dans les Paramètres, la carte **Tirelires** montre le solde de chaque enfant et son historique. **Corriger** ajoute ou retire des étoiles, avec un motif.
 
@@ -649,6 +670,7 @@ Il en va de même pour le bouton d'un modèle **exposé à Assist** : sur un sat
 | Modifier une fiche | oui | non | non | non | en partie (actions) | non | non |
 | Gérer membres, groupes, projets et réglages | oui | non | non | non | non | non | non |
 | Proposer une envie | non | oui | oui | non | non | non | non |
+| Gérer les envies proposées | oui | non | non | non | non | non | non |
 | Corriger les étoiles | oui | non | non | non | non | non | non |
 | Modèles de tâches (ajouter, gérer) | oui | non | non | non | oui (action, bouton) | oui (bouton exposé) | non |
 | Valider un coup de main, ou dire « Pas encore » | oui (panneau, fiche, notification) | non | non | non | oui (action) | non | non |

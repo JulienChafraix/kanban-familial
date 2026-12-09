@@ -42,8 +42,13 @@ export default defineConfig({
   projects: [
     { name: "parcours", testMatch: "parcours.spec.ts" },
     // P3-f : le scénario de la langue tourne avec la fumée (même job de CI) ;
-    // P3-g : celui des coups de main à vérifier aussi.
-    { name: "fumee", testMatch: ["fumee.spec.ts", "langue.spec.ts", "verification.spec.ts"], dependencies: ["parcours"] },
+    // P3-g : celui des coups de main à vérifier aussi ; P3-h : celui des envies
+    // proposées aussi.
+    {
+      name: "fumee",
+      testMatch: ["fumee.spec.ts", "langue.spec.ts", "verification.spec.ts", "envies.spec.ts"],
+      dependencies: ["parcours"],
+    },
     // Captures du guide (analyse 3.2.7, section 7) : lancées à part, après le
     // parcours et la fumée, sur la même instance (job de référence seulement).
     // Pas de dépendance déclarée : elle relancerait le parcours.

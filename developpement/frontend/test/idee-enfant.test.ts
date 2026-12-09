@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { motIdee, TUILES_IDEES } from "../src/donnees/idees.ts";
 import { definirLangue } from "../src/i18n/langue.ts";
-import { ENVIES_SUGGEREES } from "../src/donnees/envies.ts";
+import { IDEES_ENVIES } from "../src/donnees/envies.ts";
 import { estPictoValide } from "../src/etat/picto.ts";
 import { DELAI_INACTIVITE_MS } from "../src/etat/ecran-partage.ts";
 import { ENFANT_1, MOI_ENFANT, projets, ticket } from "./outils/donnees.ts";
@@ -25,10 +25,10 @@ function tuile(racine: ParentNode, picto: string): HTMLButtonElement {
 }
 
 describe("« J'ai une idée » (CA25)", () => {
-  it("pictos valides pour le serveur ; huit tuiles et quatre envies", () => {
+  it("pictos valides pour le serveur ; huit tuiles et huit idées d'envies (P3-h)", () => {
     expect(TUILES_IDEES).toHaveLength(8);
-    expect(ENVIES_SUGGEREES).toHaveLength(4);
-    for (const p of [...TUILES_IDEES.map((t) => t.picto), ...ENVIES_SUGGEREES.map((e) => e.picto)]) {
+    expect(IDEES_ENVIES).toHaveLength(8);
+    for (const p of [...TUILES_IDEES.map((t) => t.picto), ...IDEES_ENVIES.map((e) => e.picto)]) {
       expect(estPictoValide(p), p).toBe(true);
     }
   });

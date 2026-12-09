@@ -2,7 +2,7 @@
 // livrées dans la langue courante ; en français, les sorties d'avant.
 import { describe, expect, it } from "vitest";
 import { AVATARS_KAWAII, libelleAvatar } from "../src/donnees/avatars.ts";
-import { ENVIES_SUGGEREES, titreEnvie } from "../src/donnees/envies.ts";
+import { IDEES_ENVIES, titreIdeeEnvie } from "../src/donnees/envies.ts";
 import { chercherIcones } from "../src/donnees/icones-mdi.ts";
 import { motIdee, TUILES_IDEES } from "../src/donnees/idees.ts";
 import { libellePicto, PICTOS } from "../src/donnees/pictos.ts";
@@ -79,13 +79,13 @@ describe("données livrées (CA14)", () => {
     expect(dents && libellePicto(dents)).toBe("Dents");
     const renard = AVATARS_KAWAII[0];
     expect(libelleAvatar(renard)).toBe("Renard");
-    expect(titreEnvie(ENVIES_SUGGEREES[0])).toBe("Une histoire en plus ce soir");
+    expect(titreIdeeEnvie(IDEES_ENVIES[0])).toBe("Une histoire en plus ce soir");
     expect(motIdee(TUILES_IDEES[0])).toBe("Jouer");
     definirLangue("en");
     expect(dents && libellePicto(dents)).toBe("Teeth");
     expect(dents?.emoji).toBe("🪥");
     expect(libelleAvatar(renard)).toBe("Fox");
-    expect(titreEnvie(ENVIES_SUGGEREES[0])).toBe("An extra story tonight");
+    expect(titreIdeeEnvie(IDEES_ENVIES[0])).toBe("An extra story tonight");
     expect(motIdee(TUILES_IDEES[0])).toBe("Play");
     expect(PICTOS).toHaveLength(28);
   });

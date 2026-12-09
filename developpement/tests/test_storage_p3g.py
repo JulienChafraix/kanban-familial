@@ -102,12 +102,14 @@ def test_etape_1_11() -> None:
 async def test_fichier_1_10_migre(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """CA2 : un fichier 1.10 passe en 1.11 ; rien n'attend."""
+    """CA2 : un fichier 1.10 passe en 1.11 ; rien n'attend.
+
+    P3-h : l'étape 1.12 suit dans la même migration."""
     hass_storage[STORAGE_KEY] = fichier_stockage(_donnees_1_10(), 1, 10)
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     fichier = hass_storage[STORAGE_KEY]
-    assert (fichier["version"], fichier["minor_version"]) == (1, 11)
+    assert (fichier["version"], fichier["minor_version"]) == (1, 12)
     assert fichier["data"]["reglages"]["notifier_verification"] is True
     manager: KanbanManager = entree.runtime_data
     assert manager.tickets_a_verifier() == []
@@ -216,8 +218,9 @@ async def test_retour_arriere_puis_1_4_0(
 async def test_premier_demarrage_en_1_11(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """CA2 : le premier démarrage écrit en 1.11."""
+    """CA2 : le premier démarrage écrit les clés de la 1.11 (en 1.12 depuis
+    P3-h)."""
     await _setup(hass)
     fichier = hass_storage[STORAGE_KEY]
-    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 11
+    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 12
     assert fichier["data"]["reglages"]["notifier_verification"] is True

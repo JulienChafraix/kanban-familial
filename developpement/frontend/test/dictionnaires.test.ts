@@ -90,6 +90,7 @@ const EGALES = new Set([
   "enfants.jaugeCourte", // « 2/2 »
   "enfants.reperes.prixEnvie", // « 2 ★ »
   "parametres.tirelires.disponible", // « 2 ★ »
+  "enviesParents.prixCourt", // « 2 ★ » (P3-h)
   "parametres.tirelires.apercu", // « 2 → 2 »
   "parametres.tirelires.lignes.gain", // « +1 · titre »
   "parametres.tirelires.lignes.retrait", // « −2 · raison · titre » (raison et titre viennent d'ailleurs)

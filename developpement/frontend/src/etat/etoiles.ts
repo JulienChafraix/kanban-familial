@@ -3,7 +3,7 @@
  * calcule les comptes ; le panneau ne prédit aucun gain, il lit ceux qui
  * sont publiés.
  */
-import type { CompteEtoiles, MouvementEtoiles, Ticket } from "../api/types.ts";
+import type { CompteEtoiles, MouvementEtoiles } from "../api/types.ts";
 import { textes } from "../textes.ts";
 import type { Acteur } from "./droits.ts";
 import { projetParDefaut } from "./fiche.ts";
@@ -108,12 +108,4 @@ export function auteurMouvement(m: MouvementEtoiles, etat: EtatTableau): string 
   const t = textes.parametres.tirelires;
   if (!m.par) return t.parAutomatisation;
   return t.par(etat.membres.get(m.par)?.prenom ?? m.par);
-}
-
-/** Envie réservée de cet enfant, de ce titre (« Demandée »). */
-export function envieDemandee(etat: EtatTableau, membreId: string, titre: string): Ticket | undefined {
-  for (const t of etat.tickets.values()) {
-    if (t.envie?.etat === "reservee" && t.envie.membre === membreId && t.titre === titre) return t;
-  }
-  return undefined;
 }

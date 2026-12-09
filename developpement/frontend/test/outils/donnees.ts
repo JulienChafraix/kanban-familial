@@ -3,6 +3,7 @@
  * côté Python : aucun prénom d'exemple dans les tests.
  */
 import type {
+  EnvieProposee,
   Groupe,
   Instantane,
   Membre,
@@ -207,6 +208,8 @@ export function instantane(
     protocole?: number;
     /** P3-e : modèles de tâches (absent : serveur sans modèles). */
     modeles?: Modele[];
+    /** P3-h : envies proposées par les parents (absent : serveur d'avant P3-h). */
+    enviesProposees?: EnvieProposee[];
   } = {},
 ): Instantane {
   const liste = options.membres ?? membres();
@@ -220,7 +223,40 @@ export function instantane(
     tickets: options.tickets ?? [],
     recurrences: options.recurrences ?? [],
     ...(options.modeles ? { modeles: options.modeles } : {}),
+    ...(options.enviesProposees ? { envies_proposees: options.enviesProposees } : {}),
   };
+}
+
+/**
+ * P3-h : envie proposée « Choisir le dessert » (5 étoiles, tous les
+ * enfants), par Parent A.
+ */
+export function envieProposee(champs: Partial<EnvieProposee> = {}): EnvieProposee {
+  return {
+    id: "dessert",
+    titre: "Choisir le dessert",
+    picto: "🍨",
+    prix: 5,
+    pour: "tous",
+    enfants: [],
+    une_seule_fois: false,
+    ordre: 0,
+    archive: false,
+    version: 1,
+    cree_par: PARENT_A,
+    cree_le: "2026-12-09T08:00:00+01:00",
+    maj_le: "2026-12-09T08:00:00+01:00",
+    ...champs,
+  };
+}
+
+/** P3-h : trois envies proposées (3, 5 et 12 étoiles), dans l'ordre des parents 5, 12, 3. */
+export function enviesProposees(): EnvieProposee[] {
+  return [
+    envieProposee(),
+    envieProposee({ id: "parc", titre: "Une sortie au parc", picto: "🛝", prix: 12, ordre: 1 }),
+    envieProposee({ id: "histoire", titre: "Une histoire en plus ce soir", picto: "📖", prix: 3, ordre: 2 }),
+  ];
 }
 
 /**

@@ -128,6 +128,12 @@ export interface Envie {
   /** Prix du jour de la proposition. */
   prix: number;
   etat: EtatEnvie;
+  /**
+   * P3-h : envie proposée par les parents dont elle vient (identifiant) ;
+   * null ou absent : envie écrite par l'enfant. Le titre et le prix du
+   * ticket restent ceux du jour de la demande.
+   */
+  proposee?: string | null;
 }
 
 /** P3-b : compte d'étoiles d'un enfant (calculé par le serveur). */
@@ -387,6 +393,36 @@ export interface ResultatAnnulation {
   message: string;
 }
 
+// ---------------------------------------------------------------------------
+// P3-h : envies proposées par les parents
+
+/** P3-h : à qui s'adresse une envie proposée. */
+export type PourEnvie = "tous" | "certains";
+
+/** P3-h : une envie de la liste tenue par les parents, avec son prix. */
+export interface EnvieProposee {
+  id: string;
+  /** Titre vu par l'enfant (1 à 100 caractères), donnée de la famille. */
+  titre: string;
+  /** Émoji ou icône mdi:nom. */
+  picto: string;
+  /** Prix en étoiles, de 1 à 50. */
+  prix: number;
+  pour: PourEnvie;
+  /** Enfants visés (« certains ») ; vide pour « tous ». */
+  enfants: string[];
+  /** Elle sort de la liste une fois accordée. */
+  une_seule_fois: boolean;
+  /** Rang choisi par les parents (départage à prix égal). */
+  ordre: number;
+  /** Retirée de la liste (« Retirer »). */
+  archive: boolean;
+  version: number;
+  cree_par: string | null;
+  cree_le: string;
+  maj_le: string;
+}
+
 export interface Instantane {
   protocole: number;
   moi: Moi;
@@ -404,12 +440,19 @@ export interface Instantane {
   etoiles?: Record<string, CompteEtoiles>;
   /** P3-e : modèles de tâches (liste complète pour un parent, [] sinon). */
   modeles?: Modele[];
+  /**
+   * P3-h : envies proposées par les parents (toutes pour un parent, les
+   * actives pour l'écran partagé, celles qui le visent pour un enfant).
+   * Absent : serveur d'avant 1.5.0.
+   */
+  envies_proposees?: EnvieProposee[];
 }
 
 /**
  * « ecrans » (P1-d) : écrans partagés changés, sans contenu : relire moi.
  * « recurrence » (P3-a) : règles des tâches récurrentes.
  * « etoiles » (P3-b) : compte d'un enfant (id), avec les mouvements de la publication.
+ * « envie_proposee » (P3-h) : une envie de la liste des parents.
  */
 export type Collection =
   | "ticket"
@@ -420,7 +463,8 @@ export type Collection =
   | "ecrans"
   | "recurrence"
   | "etoiles"
-  | "modele";
+  | "modele"
+  | "envie_proposee";
 export type ActionChangement =
   | "cree"
   | "modifie"

@@ -55,6 +55,13 @@ export const TRADUCTIONS_DEMO: Readonly<Record<string, string>> = {
   "Ranger son linge": "Tidy away laundry",
   "Préparer les jeux pour la route": "Pack games for the drive",
   "Choisir le film du vendredi": "Pick the Friday film",
+  // P3-h : envies proposées par les parents.
+  "Une histoire en plus ce soir": "An extra story tonight",
+  "Choisir le dessert": "Choose dessert",
+  "Choisir le goûter": "Choose the afternoon snack",
+  "Pizza maison le samedi": "Homemade pizza on Saturday",
+  "Un quart d'heure de jeu vidéo": "Fifteen minutes of video games",
+  "Sortie au parc avec papa ou maman": "A trip to the park with Mum or Dad",
   "Commander les chaussures de foot": "Order football boots",
   "Changer l’ampoule du garage": "Change the garage light bulb",
   "Poser les congés d’été": "Book summer leave",

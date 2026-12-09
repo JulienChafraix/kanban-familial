@@ -2,6 +2,7 @@ import { html, nothing } from "lit";
 import type { Membre } from "../api/types.ts";
 import { definir } from "../definir.ts";
 import { peutProposerEnvie } from "../etat/droits.ts";
+import { prixLePlusBas } from "../etat/envies.ts";
 import {
   compteVisible,
   disponibleAffiche,
@@ -23,7 +24,9 @@ import { cochon, etoile, iconeCadeau } from "./icones-enfants.ts";
  * envie » avec la rangée d'étoiles du prix : pleines pour celles que
  * l'enfant a, grises pour celles qui manquent (le manque se voit sans
  * texte). Sans compte visible : rien (la vue ne la montre qu'avec un enfant
- * choisi).
+ * choisi). P3-h : le bouton ouvre « Choisis une envie » (ou l'écriture si la
+ * liste de l'enfant est vide) ; sa rangée montre le prix le plus bas
+ * accessible (ses envies proposées et le prix d'une envie écrite, Q9).
  */
 export class KfTirelire extends ElementLeger {
   static override properties = {
@@ -45,7 +48,7 @@ export class KfTirelire extends ElementLeger {
     const m = this.membre;
     const compte = m ? compteVisible(acteur, etat, m.id) : null;
     if (!m || !compte) return nothing;
-    const prix = etat.reglages.prix_envie;
+    const prix = prixLePlusBas(etat, m.id);
     const dispo = disponibleAffiche(compte);
     const reserve = reserveAffiche(compte);
     const il = manque(compte, prix);
@@ -69,7 +72,7 @@ export class KfTirelire extends ElementLeger {
               type="button"
               class="bouton-envie ${il ? "manque" : ""}"
               aria-label=${e.proposerLabel(prix, il)}
-              @click=${() => this.ctx.action({ type: "mes-etoiles", membreId: m.id })}
+              @click=${() => this.ctx.action({ type: "envies", membreId: m.id })}
             >
               <span class="libelle-envie">${iconeCadeau()}${e.proposer}</span>
               <span class="rangee-etoiles" aria-hidden="true">${rangeeEtoiles(compte, prix).map((p) => etoile(22, p))}</span>

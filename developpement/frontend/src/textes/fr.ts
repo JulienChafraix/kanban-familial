@@ -537,8 +537,10 @@ export const fr = {
       boiteAide: "Tout le monde propose, un parent valide ou écarte.",
       etoiles: "Étoiles en mode enfants",
       etoilesAide: "Un coup de main fini rapporte une étoile. Chaque enfant ne voit que les siennes.",
-      prixEnvie: "Prix d'une envie",
-      prixEnvieAide: "Les étoiles sont mises de côté à la demande, prises quand un parent dit oui, rendues sinon.",
+      /** P3-h : renommé (nom technique prix_envie inchangé). */
+      prixEnvie: "Prix d'une envie écrite par un enfant",
+      prixEnvieAide:
+        "Quand un enfant écrit sa propre envie (« J'ai une autre envie »). C'est l'ancien « Prix d'une envie ».",
       prixEtoiles: (n: number) => `${n} étoile${n > 1 ? "s" : ""}`,
       moinsCher: "Moins cher",
       plusCher: "Plus cher",
@@ -670,6 +672,78 @@ export const fr = {
       clairOu:
         "À vérifier sur le téléphone : la notification (Valider ou Pas encore) ou la liste « À vérifier » du panneau. « Pas encore » renvoie la carte dans À faire, sans étoile, avec un mot facultatif.",
       aucunEnfant: "Aucun enfant actif.",
+    },
+    /** P3-h : section « Envies proposées par les parents » (maquette ParametresEnvies). */
+    envies: {
+      titre: "Envies proposées par les parents",
+      nombre: (n: number) => `${n} envie${n > 1 ? "s" : ""}`,
+      vide: "liste vide",
+      aide: "Les enfants les voient d'abord, de la moins chère à la plus chère, avant d'écrire la leur. Liste vide : ils écrivent directement leur envie. À la mise à jour, la liste reprend les quatre envies d'avant, au même prix.",
+      liste: "Liste des envies proposées",
+      glisser: "Glisser pour réordonner",
+      poignee: (titre: string) => `Glisser pour réordonner « ${titre} »`,
+      position: (titre: string, rang: number, total: number) => `« ${titre} » : ${rang} sur ${total}`,
+      modifier: (titre: string) => `Modifier « ${titre} »`,
+      retirer: (titre: string) => `Retirer « ${titre} »`,
+      retirerCourt: "Retirer",
+      prix: (n: number) => `Prix : ${n} étoile${n > 1 ? "s" : ""}`,
+      moinsCher: (titre: string) => `« ${titre} » moins chère`,
+      plusCher: (titre: string) => `« ${titre} » plus chère`,
+      tous: "Tous les enfants",
+      certains: "Certains",
+      seulement: (noms: readonly string[]) => `${enumerer(noms)} seulement`,
+      uneSeuleFois: "Une seule fois",
+      uneSeuleFoisCourt: "une seule fois",
+      uneSeuleFoisAide: "Elle sort de la liste une fois accordée. Sinon, elle reste.",
+      listeVide: (n: number) =>
+        `Aucune envie proposée. Les enfants écrivent directement la leur, à ${n} étoile${n > 1 ? "s" : ""}.`,
+      /** « Enfant 1 voit 6 envies (de 2 à 12 étoiles), Enfant 2 7 (…). Enfant 3 n’en voit aucune. » */
+      resume: (vues: readonly { prenom: string; nombre: number; min: number; max: number }[]) => {
+        const etoiles = (n: number) => `${n} étoile${n > 1 ? "s" : ""}`;
+        const fourchette = (v: { min: number; max: number }) =>
+          v.min === v.max ? `(${etoiles(v.min)})` : `(de ${v.min} à ${etoiles(v.max)})`;
+        const avec = vues.filter((v) => v.nombre > 0);
+        const sans = vues.filter((v) => v.nombre === 0);
+        const phrases: string[] = [];
+        if (avec.length) {
+          const morceaux = avec.map((v, i) =>
+            i === 0
+              ? `${v.prenom} voit ${v.nombre} envie${v.nombre > 1 ? "s" : ""} ${fourchette(v)}`
+              : `${v.prenom} ${v.nombre} ${fourchette(v)}`,
+          );
+          phrases.push(`${morceaux.join(", ")}.`);
+        }
+        if (sans.length) {
+          const noms = enumerer(sans.map((v) => v.prenom));
+          phrases.push(sans.length > 1 ? `${noms} n'en voient aucune.` : `${noms} n'en voit aucune.`);
+        }
+        phrases.push("Une envie demandée garde son titre et son prix, même si vous les changez ensuite.");
+        return phrases.join(" ");
+      },
+      retiree: (titre: string) => `« ${titre} » retirée de la liste.`,
+      annuler: "Annuler",
+      ajouter: "Ajouter une envie",
+      nouvelle: "Nouvelle envie",
+      idees: "Des idées en un toucher",
+      ideesPrefixe: "Idées :",
+      dejaLa: (n: number) =>
+        n > 1 ? `(${n} autres idées sont déjà dans la liste)` : "(une autre idée est déjà dans la liste)",
+      pictoLibelle: "Picto",
+      picto: (picto: string) => `Picto ${picto} : toucher pour changer`,
+      champTitre: "Titre (ce que voit l'enfant)",
+      champTitreCourt: "Titre de l'envie",
+      exemple: "Par ex. : Pizza maison le samedi",
+      champPrix: "Prix (1 à 50)",
+      champPrixCourt: "Prix",
+      pourQui: "Pour qui",
+      boutonAjouter: (n: number) => `Ajouter l'envie · ${n} étoile${n > 1 ? "s" : ""}`,
+      enregistrer: "Enregistrer",
+      fermer: "Annuler",
+      auMoinsUn: "Choisissez au moins un enfant",
+      titreObligatoire: "Donnez un titre à l'envie.",
+      envoi: "Envoi…",
+      ajoutee: (titre: string, n: number) => `« ${titre} » ajoutée, à ${n} étoile${n > 1 ? "s" : ""}.`,
+      enregistree: (titre: string) => `« ${titre} » enregistrée. Une demande déjà faite garde son ancien prix.`,
     },
   },
   // ------------------------------------------------------------------
@@ -1165,10 +1239,10 @@ export const fr = {
       regleCoup: "Un coup de main fini = 1 étoile",
       regleOblig: "Devoirs, instrument : à faire quand même, sans étoile",
       proposer: "Proposer une envie",
-      jeLaVeux: "Je la veux !",
-      encore: (n: number) => `Encore ${n} étoile${n > 1 ? "s" : ""}`,
-      prix: (n: number) => `${n} étoile${n > 1 ? "s" : ""}`,
-      autre: "Une autre envie",
+      /** P3-h : ouvre « Choisis une envie » (le nom choisir est déjà pris). */
+      choisirEnvie: "Choisir une envie",
+      choisirEnvieLabel: (prix: number, manque: number) =>
+        `Choisir une envie : dès ${prix} étoile${prix > 1 ? "s" : ""}${manque ? `, il en manque ${manque}` : ""}`,
       parentSansBouton: "Seul un enfant propose une envie, depuis son écran ou la tablette.",
       insuffisantes: (n: number) => `Il manque ${n} étoile${n > 1 ? "s" : ""}.`,
     },
@@ -1203,6 +1277,48 @@ export const fr = {
           : "Écarter cette envie ?",
       ouiEcarter: "Oui, écarter",
     },
+    /** P3-h : « Choisis une envie » (maquette EnviesEnfant). */
+    envies: {
+      titre: "Choisis une envie",
+      retour: "Retour",
+      tirelire: "Ma tirelire",
+      region: "Les envies proposées par papa et maman",
+      /** Nom accessible d'une tuile : « {titre}, N étoiles[, demandée | , il en manque M] ». */
+      tuile: (titre: string, n: number, demandee: boolean, manque: number) =>
+        `${titre}, ${n} étoile${n > 1 ? "s" : ""}${demandee ? ", demandée" : manque > 0 ? `, il en manque ${manque}` : ""}`,
+      demandee: "Demandée",
+      encore: (n: number) => `encore ${n}`,
+      autre: "J'ai une autre envie",
+      autreAide: (n: number) => `Une envie écrite coûte ${n} étoile${n > 1 ? "s" : ""}`,
+      confirmer: "Je la demande !",
+      envoi: "Envoi…",
+      coute: (n: number, manque: number) =>
+        `Coûte ${n} étoile${n > 1 ? "s" : ""}${manque > 0 ? `, il en manque ${manque}` : ""}`,
+      demande: "Demandé !",
+      direOui: "Papa ou maman va dire oui.",
+      misesDeCote: (n: number) => `${n} étoile${n > 1 ? "s" : ""} mise${n > 1 ? "s" : ""} de côté`,
+      retourListe: "Retour à mes envies",
+      aucune: "Aucune envie proposée pour l'instant.",
+    },
+  },
+  /** P3-h : écran « Envies » d'un parent (maquette EnviesMobile). */
+  enviesParents: {
+    titre: "Envies",
+    bouton: "Envies",
+    mesTaches: "Mes tâches",
+    intro: "Ce que les enfants peuvent s'offrir avec leurs étoiles.",
+    aRepondre: "À répondre",
+    aRepondreAria: (n: number) => (n ? `${n} envie${n > 1 ? "s" : ""} à répondre` : "aucune envie à répondre"),
+    rien: "Rien à répondre pour l'instant.",
+    proposees: "Envies proposées",
+    gerer: "Gérer",
+    triees: "Triées par prix, comme sur la tablette.",
+    prixCourt: (n: number) => `${n} ★`,
+    fermer: "Fermer",
+    ajouterPour: (n: number, noms: readonly string[] | null) =>
+      `Ajouter · ${n} étoile${n > 1 ? "s" : ""}, ${noms ? `pour ${enumerer(noms)}` : "pour tous"}`,
+    ajouteeVue: (titre: string, n: number, noms: readonly string[]) =>
+      `« ${titre} » ajoutée, à ${n} étoile${n > 1 ? "s" : ""}.${noms.length ? ` ${enumerer(noms)} ${noms.length > 1 ? "la voient" : "la voit"}.` : ""}`,
   },
   /** P3-c : carte Lovelace de la tablette murale (analyse, section 9). */
   carteMurale: {
@@ -1356,6 +1472,10 @@ export const fr = {
       dessert: "Choisir le dessert",
       film: "Choisir le film du vendredi",
       parc: "Sortie au parc avec papa ou maman",
+      gouter: "Choisir le goûter",
+      jeu_video: "Un quart d'heure de jeu vidéo",
+      pizza: "Pizza maison le samedi",
+      copine: "Inviter une copine à la maison",
     } satisfies Record<IdEnvie, string>,
     idees: {
       jouer: "Jouer",
