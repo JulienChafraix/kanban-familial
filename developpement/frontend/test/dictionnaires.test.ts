@@ -178,6 +178,11 @@ describe("règles de langue (CA15)", () => {
     expect([en.indicationFait(1), en.indicationFait(2)]).toEqual(["1 day", "2 days"]);
     expect([fr.faitsRecents(1), fr.faitsRecents(2)]).toEqual(["1 dernier jour", "2 derniers jours"]);
     expect([fr.indicationFait(1), fr.indicationFait(2)]).toEqual(["1 jour", "2 jours"]);
+    // Unité du réglage « Tickets faits visibles pendant N jours ».
+    const ue = en.parametres.options.jours;
+    expect([ue(1), ue(2)]).toEqual(["day", "days"]);
+    const uf = fr.parametres.options.jours;
+    expect([uf(1), uf(2)]).toEqual(["jour", "jours"]);
   });
 
   it("rythmes et ordinaux", () => {

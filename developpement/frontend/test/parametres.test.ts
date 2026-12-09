@@ -340,12 +340,21 @@ describe("Paramètres : options (CA34)", () => {
     expect(connexion.commandes().at(-1)).toEqual({ type: "kanban_familial/reglages/modifier", limite_en_cours: 5 });
     connexion.resoudre({});
     const jours = s.querySelector('input[data-reglage="archiver_fait_apres_jours"]') as HTMLInputElement;
+    // P3-f : l'unité suit le nombre (« 14 jours » ; « 1 jour » ci-dessous).
+    expect(texte(jours.parentElement)).toContain("jours");
     jours.value = "400";
     jours.dispatchEvent(new Event("change"));
     await stabiliser(panneau);
     expect(texte(s)).toContain("Entre 1 et 365.");
     expect(jours.value).toBe("14");
     expect(connexion.commandes().at(-1)).toEqual({ type: "kanban_familial/reglages/modifier", limite_en_cours: 5 });
+    connexion.emettreChangements([
+      { collection: "reglages", action: "modifie", id: null, objet: { ...instantane().reglages, enfants_creent_directement: true, archiver_fait_apres_jours: 1 } },
+    ]);
+    await stabiliser(panneau);
+    const unite = texte(s.querySelector('input[data-reglage="archiver_fait_apres_jours"]')?.parentElement ?? null);
+    expect(unite).toContain("jour");
+    expect(unite).not.toContain("jours");
     (s.querySelector('[data-reglage="limite_en_cours_active"] [role=switch]') as HTMLButtonElement).click();
     await stabiliser(panneau);
     expect(connexion.commandes().at(-1)).toEqual({ type: "kanban_familial/reglages/modifier", limite_en_cours_active: false });

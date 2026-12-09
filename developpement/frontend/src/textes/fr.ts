@@ -526,7 +526,8 @@ export const fr = {
       faitsVisibles: "Tickets faits visibles pendant",
       faitsVisiblesAide: "Puis ils passent dans l'historique.",
       faitsTousVisibles: "Les tickets faits restent visibles.",
-      jours: "jours",
+      /** Unité après le nombre de jours (« 1 jour », « 2 jours »). */
+      jours: (n: number) => (n > 1 ? "jours" : "jour"),
       limite: "Limite d'en-cours des enfants",
       limiteAide: "Pour les enfants seulement. Un parent peut la dépasser.",
       parEnfant: "par enfant",

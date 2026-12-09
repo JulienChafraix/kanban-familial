@@ -514,7 +514,8 @@ export const en = {
       faitsVisibles: "Done tasks visible for",
       faitsVisiblesAide: "Then they move to the history.",
       faitsTousVisibles: "Done tasks stay visible.",
-      jours: "days",
+      /** Unit after the number of days (« 1 day », « 2 days »). */
+      jours: (n: number) => `day${s(n)}`,
       limite: "Kids' work-in-progress limit",
       limiteAide: "For kids only. A parent can go over it.",
       parEnfant: "per child",

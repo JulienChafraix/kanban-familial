@@ -158,7 +158,7 @@ export const MOTS_FRANCAIS = [
   "à", "au", "aux", "ou", "ce", "cette", "mes", "tes", "ses", "votre", "vos", "fait", "faire",
   "ticket", "tâche", "un", "de", "et", "aucun", "aucune", "nouveau", "nouvelle", "ajouter",
   "supprimer", "fermer", "annuler", "enregistrer", "ouvrir", "choisir", "modifier", "valider",
-  "rien", "tous", "toutes", "chargement", "connexion", "perdue",
+  "rien", "tous", "toutes", "chargement", "connexion", "perdue", "jour", "jours",
 ];
 
 // Frontières de mot : lettres (accentuées comprises), chiffres et « _ » font partie du mot.
@@ -177,6 +177,8 @@ export function texteLisible(l: Litteral): string {
   if (l.etiquette === "html" || l.etiquette === "svg") {
     return l.texte
       .replace(ATTRIBUTS_TECHNIQUES, " ")
+      // Attribut data-* sans valeur (« <article data-carte-enfant> ») : un repère du code.
+      .replace(/\sdata-[\w-]+(?=[\s>/]|$)/g, " ")
       .replace(/<\/?[a-zA-Z][\w-]*/g, " ")
       .replace(/[\s.?@][\w-]+=/g, " ");
   }

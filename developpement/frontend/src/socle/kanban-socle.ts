@@ -103,7 +103,7 @@ import {
 import type { Cible } from "../glisser/cible.ts";
 import type { DescriptionZone } from "../glisser/controleur.ts";
 import { ControleurGlisser } from "../glisser/controleur.ts";
-import { definirLangue, ecouterLangue, resoudreLangue } from "../i18n/langue.ts";
+import { definirLangue, ecouterLangue, langueCourante, langueFixeeParReglage, resoudreLangue } from "../i18n/langue.ts";
 import { textes } from "../textes.ts";
 import { styles } from "../theme.ts";
 import { stylesEnfants } from "../theme-enfants.ts";
@@ -377,8 +377,15 @@ export abstract class KanbanSocle extends LitElement {
   /**
    * P3-f (analyse 3.2) : langue de l'écran, d'après le réglage de la famille
    * et le profil HA ; posée sur l'hôte (attribut lang) et sur la page.
+   * Avant son instantané, le socle ne connaît que le profil : si un autre
+   * écran de la page a déjà fixé la langue d'après le réglage, il la garde
+   * (sinon la page basculerait un instant dans la langue du profil).
    */
   protected _appliquerLangue(): void {
+    if (!this._etat && langueFixeeParReglage()) {
+      this.lang = langueCourante();
+      return;
+    }
     const code = resoudreLangue(this._etat?.reglages.langue, this._hass?.language);
     this.lang = code;
     definirLangue(code, Boolean(this._etat));

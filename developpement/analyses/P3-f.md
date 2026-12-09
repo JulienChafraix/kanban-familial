@@ -520,7 +520,7 @@ Conforme à `Parametres.dc.html` et `ParametresEN.dc.html` :
 **Les textes du serveur**
 
 - **CA16 : messages des modèles.**
-  - Après « Modèles » puis un modèle, le message affiché est celui de `messageApplication` dans la langue de l'écran : « “Tidy away laundry” added for Léa. Tom already has his. » ; « Nothing added: the Kids group already has it. ».
+  - Après « Modèles » puis un modèle, le message affiché est celui de `messageApplication` dans la langue de l'écran : « “Tidy away laundry” added for Léa. Tom already has one. » ; « Nothing created: the Kids group already has one. ». (Choix fait en cours de lot : forme non genrée « already has one » plutôt que « already has his », et « Nothing created: » comme dans le code.)
   - En français, il est identique, caractère pour caractère, à celui de `modeles.message_application` pour les mêmes cas.
   - « Annuler » suit la même règle (« Undone. », « Undone, except 1 task already changed. »).
 - **CA17 : erreurs.**
@@ -853,7 +853,7 @@ L'ancien user-guide employait aussi « That's me! », « Children » et « up fo
 4. **Messages des notifications** : « Claire gives you “Empty the dishwasher” (Home). », « An automation gives you … », « … is waiting for someone from the Kids group », « Léa finished “…” (+1 star). », « Léa wants “…” (5 stars set aside). », « “…” needs a follow-up (waiting for the plumber). ».
 5. **Guillemets anglais “…”** dans les notifications et les messages des modèles, comme `en.json`.
 6. **Message de test** : « Kanban notifications reach this phone. ».
-7. **Messages des modèles** : « “X” added for Léa and Tom. », « Tom already has his. » ; pour plusieurs sautés, « Léa and Tom already have theirs. » ; « Nothing added: … », « Undone. ».
+7. **Messages des modèles** : « “X” added for Léa and Tom. », « Tom already has one. » ; pour plusieurs sautés, « Léa and Tom already have one. » ; « Nothing created: … » (forme non genrée, choisie en cours de lot), « Undone. ».
 8. **Erreurs génériques** (3.8) : « You're not allowed to do this. », « Some fields aren't valid. », « This can't be done right now. », « Not found: it may have been deleted. ».
 9. **« 0 stars »** au pluriel en anglais (le français garde « 0 étoile »).
 10. **« Inès's »** toujours, jamais « Inès' ».

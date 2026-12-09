@@ -118,6 +118,8 @@ MOTIFS_INTERDITS: dict[str, re.Pattern[str]] = {
     # que le minifieur écrit pointée ("…".split(".")) dans le bundle.
     "nom d'hôte": re.compile(
         r"\b[\w-]+(?:\.[\w-]+)*\.(?:local|lan|home|internal)(?![\w-]|\.[\w-])"
+        # RFC 8375 : « home.arpa » est réservé aux réseaux domestiques.
+        r"|\b[\w-]+(?:\.[\w-]+)*\.home\.arpa\b"
         r"|\b[\w-]+\.(?:ui\.)?nabu\.casa\b"
         r"|\b[\w-]+\.duckdns\.org\b",
         re.IGNORECASE,
@@ -185,6 +187,8 @@ EXEMPLES_INTERDITS = (
     ("nom d'hôte", "ha." + "internal" + "/chemin"),
     ("nom d'hôte", "abcdef123." + "ui.nabu" + ".casa"),
     ("nom d'hôte", "maison." + "duckdns" + ".org"),
+    ("nom d'hôte", "homeassistant." + "home" + ".arpa"),
+    ("nom d'hôte", "http://nas." + "home" + ".arpa" + ":8123"),
     ("chemin du poste", "C:" + "\\Users\\" + "quelqu-un\\projet"),
     ("chemin du poste", "D:" + "\\Dev\\" + "Projets"),
     ("chemin du poste", "…\\" + "AppData" + "\\Local\\Temp"),

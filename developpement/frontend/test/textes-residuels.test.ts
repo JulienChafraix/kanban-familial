@@ -104,8 +104,9 @@ function residus(fichier: string, source: string): string[] {
     // Règle 1 : une valeur de fr.ts, même d'un seul mot (« Fermer »).
     // Règle 2 : l'heuristique (accent, mot de la liste), hors exemptions.
     // Un identifiant du code (« fait », « enfant », « jours ») est en
-    // minuscules ASCII, sans espace : jamais montré tel quel.
-    const identifiant = /^[a-z0-9_\-./:#]*$/.test(texte.trim());
+    // minuscules ASCII, sans espace : jamais montré tel quel. Dans un gabarit
+    // (html`…`), le même mot est du texte affiché : il reste vérifié.
+    const identifiant = l.etiquette === null && /^[a-z0-9_\-./:#]*$/.test(texte.trim());
     const valeur = !identifiant && contientValeurFrancaise(texte) && !/console_?\.\w+\(\s*$/.test(l.avant);
     if (!valeur && (!semblefrancais(texte) || exempte(fichier, l, texte))) continue;
     trouves.push(`${fichier}:${l.ligne} ${JSON.stringify(texte.trim())}`);
@@ -143,6 +144,11 @@ describe("chaînes françaises résiduelles (CA12)", () => {
     expect(trouve(`console.warn("Kanban familial : vues non lues");`)).toBe(false);
     expect(trouve(`const r = /^[aeiouyàâ]"/i.test(x); const s = "ok";`)).toBe(false);
     expect(trouve("const m = html`<p>${a ? html`<b>Échec</b>` : nothing}</p>`;")).toBe(true);
+    // Un mot isolé en minuscules ASCII : identifiant hors gabarit, texte dans un gabarit.
+    expect(trouve("const u = html`<span>jours</span>`;")).toBe(true);
+    expect(trouve("const u2 = html`${n} enfant`;")).toBe(true); // valeur de fr.ts (icônes)
+    expect(trouve(`const v = "jours";`)).toBe(false);
+    expect(trouve('const w = html`<article\n  data-carte-enfant\n  tabindex="0"></article>`;')).toBe(false);
     // Une valeur de fr.ts, même d'un seul mot ou sans mot de la liste.
     expect(trouve(`const n = "Je m'en occupe";`)).toBe(true);
     expect(trouve(`const o = "Fermer";`)).toBe(true);

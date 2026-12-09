@@ -45,6 +45,29 @@ describe("carte murale en anglais (CA8)", () => {
     expect(carte.lang).toBe("fr");
     expect(texte(racine.querySelector("kf-qui-es-tu h1, kf-qui-es-tu h2"))).toBe("Qui es-tu ?");
   });
+
+  it("langue déjà fixée par un autre écran : pas de bascule vers le profil avant l'instantané", async () => {
+    // Le panneau ou une autre carte a fixé « fr » d'après le réglage (forcé) de la famille.
+    definirLangue("fr", true);
+    const vues: string[] = [];
+    const arreter = ecouterLangue(() => vues.push(langueCourante()));
+    try {
+      const { carte, connexion } = await monterCarte({ langue: "en" });
+      expect(vues).toEqual([]);
+      expect(carte.lang).toBe("fr");
+      // Un nouvel objet hass (profil anglais) ne la fait pas basculer non plus.
+      carte.hass = { connection: connexion, language: "en" };
+      await stabiliser(carte);
+      expect(vues).toEqual([]);
+      // L'instantané arrive avec le réglage « auto » : le profil s'applique.
+      connexion.emettreInstantane(instantane({ moi: MOI_ECRAN, reglages: { langue: "auto" } }));
+      await stabiliser(carte);
+      expect(carte.lang).toBe("en");
+      expect(vues).toEqual(["en"]);
+    } finally {
+      arreter();
+    }
+  });
 });
 
 async function monterEditeur(hass: { language?: string }, reglage?: string) {

@@ -385,7 +385,7 @@ export class KfParamOptions extends ElementLeger {
           "archiver_fait",
           t.faitsVisibles,
           r.archiver_fait ? t.faitsVisiblesAide : t.faitsTousVisibles,
-          this._champNombre("archiver_fait_apres_jours", t.faitsVisibles, t.jours, r.archiver_fait),
+          this._champNombre("archiver_fait_apres_jours", t.faitsVisibles, t.jours(r.archiver_fait_apres_jours), r.archiver_fait),
         )}
         ${this._interrupteur(
           "limite_en_cours_active",
