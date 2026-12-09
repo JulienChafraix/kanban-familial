@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import "../src/kanban-familial-panel.ts";
 import { ELEMENT_EDITEUR } from "../src/carte/chargeur.ts";
 import type { KfEditeurCarte } from "../src/carte/kf-editeur-carte.ts";
+import { definirLangue, ecouterLangue, langueCourante } from "../src/i18n/langue.ts";
 import { ENFANT_1, instantane, MOI_ECRAN, REGLAGES, ticket } from "./outils/donnees.ts";
 import { FausseConnexion } from "./outils/fausse-connexion.ts";
 import { monterCarte } from "./outils/monter-carte.ts";
@@ -80,6 +81,32 @@ describe("éditeur de la carte (CA8)", () => {
     expect(legendes()).toContain("Affichage");
     editeur.hass = { connection: connexion, language: "en" };
     await stabiliser(editeur);
+    expect(legendes()).toContain("Display");
+  });
+
+  it("langue déjà fixée par une carte : pas de bascule vers le profil avant l'instantané", async () => {
+    // Une carte de la page a fixé « fr » d'après le réglage (forcé) de la famille.
+    definirLangue("fr", true);
+    const vues: string[] = [];
+    const arreter = ecouterLangue(() => vues.push(langueCourante()));
+    try {
+      const { editeur, legendes } = await monterEditeur({ language: "en" }, "fr");
+      expect(vues).toEqual([]);
+      expect(editeur.lang).toBe("fr");
+      expect(legendes()).toContain("Affichage");
+      // Un nouvel objet hass (profil anglais) ne la fait pas basculer non plus.
+      editeur.hass = { connection: editeur.hass?.connection, language: "en" } as typeof editeur.hass;
+      await stabiliser(editeur);
+      expect(vues).toEqual([]);
+    } finally {
+      arreter();
+    }
+  });
+
+  it("langue fixée par une carte, réglage « auto » : le profil s'applique à l'arrivée de l'instantané", async () => {
+    definirLangue("fr", true);
+    const { editeur, legendes } = await monterEditeur({ language: "en" }, "auto");
+    expect(editeur.lang).toBe("en");
     expect(legendes()).toContain("Display");
   });
 

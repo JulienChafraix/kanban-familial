@@ -271,19 +271,19 @@ Les images du guide (`docs/guide/images/` à la racine du dépôt) ne viennent p
 2. créer `src/textes/de.ts` (`export const de = {...} satisfies Textes`), en partant de `en.ts`, règles de langue comprises ;
 3. l'ajouter à `DICTIONNAIRES` et à `LANGUES` (nom écrit dans sa langue) dans `src/i18n/langue.ts`, et son nom dans `langues.noms` de chaque dictionnaire ;
 4. ajouter son entrée aux tables `TEXTES_CHARGEUR` (`carte/chargeur.ts`) et `ERREURS` (`carte/config.ts`) ;
-5. côté serveur, un `langues/de.py` (notifications, messages des modèles) et la valeur dans la validation du réglage `langue` ;
+5. côté serveur, un `langues/de.py` (notifications, messages des modèles), son entrée dans `langues.TEXTES` (`langues/__init__.py`) et la valeur dans la validation du réglage `langue` ;
 6. `npm test` : le test des dictionnaires jumeaux compare toutes les langues au français.
 
 ## Captures du lot P3-f
 
-Captures du lot P3-f (analyse, section 9.2), dans `captures/P3-f/`. Toutes viennent de Playwright en local, avec Edge (`npx playwright screenshot --channel msedge --viewport-size "<taille>" --wait-for-timeout 2500 <URL> <fichier>`, depuis `../e2e/` après `npm ci`), sur la page de démonstration, sur un profil vide (mode enfants automatique). Les URL sont relatives à `/demo/`. En anglais, les données de la famille viennent de `demo/donnees-anglais.ts`, avec des prénoms d'exemple anglais :
+Captures du lot P3-f (analyse, section 9.2), dans `captures/P3-f/`. Toutes viennent de Playwright en local, avec Edge (`npx playwright screenshot --channel msedge --viewport-size "<taille>" --wait-for-timeout 2500 <URL> <fichier>`, depuis `../e2e/` après `npm ci`), sur la page de démonstration, sur un profil vide (mode enfants automatique). Les URL sont relatives à `/demo/`. En anglais, les données de la famille viennent de `demo/donnees-anglais.ts` ; les prénoms restent ceux de la démonstration, qui ne se traduisent pas :
 
 | # | Écran | Taille | URL | Maquette |
 |---|---|---|---|---|
 | 1 | Vue globale d'un parent | 1280 × 800 | `?profil=parent&langue=en&vue=globale&narrow=0` | VueGlobaleEN |
 | 2 | Fiche d'un ticket en attente (coup de main, picto, échéance) | 1280 × 800 | `?profil=parent&langue=en&fiche=lavabo&narrow=0` | FicheTicketEN |
 | 3 | Paramètres › Options, « Language » en tête, « Same as Home Assistant » coché | 1280 × 800 | `?profil=parent&langue=en&ecran=parametres&ouvrir=options&narrow=0` | ParametresEN |
-| 4 | Le même écran en français | 1280 × 800 | `?profil=parent&langue=fr&donnees=en&ecran=parametres&ouvrir=options&narrow=0` | Parametres |
+| 4 | Le même écran en français | 1280 × 800 | `?profil=parent&langue=fr&ecran=parametres&ouvrir=options&narrow=0` | Parametres |
 | 5 | Mode enfants, couloirs | 1280 × 800 | `?profil=ecran&langue=en&enfant=<enfant>&mode=allume&narrow=0&defiler=couloirs` (`<enfant>` : premier enfant de `demo/donnees-demo.ts`) | VueEnfantsEN |
 | 6 | Téléphone : « My tasks » | 390 × 844 | `?profil=parent&langue=en&narrow=1&vue=mes-taches&onglet=a_faire` | MobileEN |
 | 7 | Téléphone : « Ideas to approve » (deux idées, une envie) | 390 × 844 | `?profil=parent&langue=en&narrow=1&ouvrir=a-valider` | MobileEN |

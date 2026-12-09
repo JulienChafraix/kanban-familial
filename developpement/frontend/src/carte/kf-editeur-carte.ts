@@ -28,7 +28,7 @@ import { STATUTS } from "../api/types.ts";
 import { definir } from "../definir.ts";
 import type { VueEnregistree } from "../etat/vues-enregistrees.ts";
 import { StockageVues } from "../etat/vues-enregistrees.ts";
-import { definirLangue, ecouterLangue, resoudreLangue } from "../i18n/langue.ts";
+import { definirLangue, ecouterLangue, langueCourante, langueFixeeParReglage, resoudreLangue } from "../i18n/langue.ts";
 import { textes } from "../textes.ts";
 import type { ConfigCarte } from "./config.ts";
 import {
@@ -183,6 +183,8 @@ export class KfEditeurCarte extends LitElement {
   private _hass: HassEditeur | undefined;
   /** P3-f : réglage langue de la famille, lu dans l'instantané (absent : profil). */
   private _reglageLangue: string | undefined;
+  /** P3-f : l'instantané de la connexion courante est-il arrivé ? */
+  private _instantaneLu = false;
   private _arreterLangue: (() => void) | undefined;
   private _connexion: Connexion | null = null;
 
@@ -227,10 +229,12 @@ export class KfEditeurCarte extends LitElement {
 
   private async _lire(connexion: Connexion): Promise<void> {
     this._listes = "attente";
+    this._instantaneLu = false;
     try {
       const r = await connexion.sendMessagePromise<Instantane>({ type: "kanban_familial/tableau" });
       if (connexion !== this._connexion) return;
       this._reglageLangue = r?.reglages?.langue;
+      this._instantaneLu = true;
       this._appliquerLangue();
       this._listes = {
         projets: (r?.projets ?? []).filter((p) => !p.archive),
@@ -247,11 +251,18 @@ export class KfEditeurCarte extends LitElement {
   /**
    * P3-f : la langue de l'éditeur suit le réglage de la famille, sinon le
    * profil ; il suit aussi un changement fixé par une carte de la page.
+   * Avant son instantané, il ne connaît que le profil : si une carte de la
+   * page a déjà fixé la langue d'après le réglage, il la garde (sinon la
+   * page basculerait un instant dans la langue du profil).
    */
   private _appliquerLangue(): void {
+    if (!this._instantaneLu && langueFixeeParReglage()) {
+      this.lang = langueCourante();
+      return;
+    }
     const langue = resoudreLangue(this._reglageLangue, this._hass?.language);
     this.lang = langue;
-    definirLangue(langue);
+    definirLangue(langue, this._instantaneLu);
   }
 
   override connectedCallback(): void {

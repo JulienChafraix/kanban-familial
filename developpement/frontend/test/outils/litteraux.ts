@@ -156,7 +156,9 @@ export const ACCENTS = /[àâäçéèêëîïôöùûüÿœæ]/i;
 export const MOTS_FRANCAIS = [
   "le", "la", "les", "des", "du", "une", "pour", "avec", "sans", "dans", "est", "sont", "pas",
   "à", "au", "aux", "ou", "ce", "cette", "mes", "tes", "ses", "votre", "vos", "fait", "faire",
-  "ticket", "tâche",
+  "ticket", "tâche", "un", "de", "et", "aucun", "aucune", "nouveau", "nouvelle", "ajouter",
+  "supprimer", "fermer", "annuler", "enregistrer", "ouvrir", "choisir", "modifier", "valider",
+  "rien", "tous", "toutes", "chargement", "connexion", "perdue",
 ];
 
 // Frontières de mot : lettres (accentuées comprises), chiffres et « _ » font partie du mot.

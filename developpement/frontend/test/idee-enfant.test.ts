@@ -1,6 +1,7 @@
 // CA25, CA13 (P3-b) : « J'ai une idée » par pictos, et « Une autre envie ».
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { motIdee, TUILES_IDEES } from "../src/donnees/idees.ts";
+import { definirLangue } from "../src/i18n/langue.ts";
 import { ENVIES_SUGGEREES } from "../src/donnees/envies.ts";
 import { estPictoValide } from "../src/etat/picto.ts";
 import { DELAI_INACTIVITE_MS } from "../src/etat/ecran-partage.ts";
@@ -190,5 +191,22 @@ describe("« Une autre envie » (CA25, CA24)", () => {
     await stabiliser(panneau);
     expect(racine.querySelector(".raconter-idee .manque-envie")?.getAttribute("aria-label")).toBe("Il manque 4 étoiles");
     expect(racine.querySelector(".idee-partie")).toBeNull();
+  });
+
+  it("P3-f : le message d'erreur se retraduit si la langue change", async () => {
+    const { panneau, racine, connexion } = await monterEnfants({ enfant: ENFANT_1 });
+    ouvrirIdee(racine);
+    await stabiliser(panneau);
+    tuile(racine, "🌳").click();
+    await stabiliser(panneau);
+    bouton(racine, "J'envoie")?.click();
+    await stabiliser(panneau);
+    connexion.rejeter({ code: 3, message: "Connection lost" });
+    await stabiliser(panneau);
+    const alerte = () => texte(racine.querySelector("kf-idee-enfant [role=alert]"));
+    expect(alerte()).toBe("L'action n'a pas été enregistrée.");
+    definirLangue("en");
+    await stabiliser(panneau);
+    expect(alerte()).toBe("The action was not saved.");
   });
 });

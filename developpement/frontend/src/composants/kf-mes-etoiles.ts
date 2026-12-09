@@ -50,7 +50,8 @@ export class KfMesEtoiles extends ElementLeger {
   /** Rangée d'avatars (parents seulement : E7). */
   declare enfants: Membre[];
   declare _envoi: boolean;
-  declare _erreur: string | null;
+  /** Message d'erreur, calculé au rendu dans la langue courante. */
+  declare _erreur: (() => string) | null;
   envoyerEnvie: (champs: ChampsIdee) => Promise<unknown> = () => Promise.resolve();
   surRetour: () => void = () => undefined;
   surChoisir: (membreId: string) => void = () => undefined;
@@ -71,7 +72,8 @@ export class KfMesEtoiles extends ElementLeger {
       await this.envoyerEnvie({ titre: titreEnvie(s), picto: s.picto, projet: projetDevine(this.ctx.etat, PROJET_ENVIES) });
     } catch (erreur) {
       const n = manqueErreur(erreur);
-      this._erreur = n !== null ? textes.enfants.mesEtoiles.insuffisantes(n) : traduireErreur(erreur, false).texte;
+      // Recalculé à chaque rendu : le message suit un changement de langue.
+      this._erreur = () => (n !== null ? textes.enfants.mesEtoiles.insuffisantes(n) : traduireErreur(erreur, false).texte);
     } finally {
       this._envoi = false;
     }
@@ -172,7 +174,7 @@ export class KfMesEtoiles extends ElementLeger {
       <section class="envies" aria-labelledby="kf-titre-envies">
         <h2 id="kf-titre-envies">${m.proposer}</h2>
         ${parent ? html`<span class="aide">${m.parentSansBouton}</span>` : nothing}
-        ${this._erreur ? html`<div class="bandeau erreur" role="alert">${this._erreur}</div>` : nothing}
+        ${this._erreur ? html`<div class="bandeau erreur" role="alert">${this._erreur()}</div>` : nothing}
         <div class="liste-envies">${ENVIES_SUGGEREES.map((s) => this._envie(s, enfant, prix))}</div>
         ${enfant
           ? html`<button type="button" class="bouton autre-envie" @click=${() => this.surAutreEnvie()}>

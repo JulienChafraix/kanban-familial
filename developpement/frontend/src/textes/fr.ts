@@ -203,9 +203,9 @@ export const fr = {
   },
   compteur: (n: number, faits: string) =>
     `${n} ticket${n > 1 ? "s" : ""} · Fait : ${faits}`,
-  faitsRecents: (jours: number) => `${jours} derniers jours`,
+  faitsRecents: (jours: number) => (jours > 1 ? `${jours} derniers jours` : `${jours} dernier jour`),
   faitsTous: "tous",
-  indicationFait: (jours: number) => `${jours} jours`,
+  indicationFait: (jours: number) => `${jours} jour${jours > 1 ? "s" : ""}`,
   etat: {
     chargement: "Chargement du tableau…",
     deconnecte: "Connexion perdue · reconnexion…",

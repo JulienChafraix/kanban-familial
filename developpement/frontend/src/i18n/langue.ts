@@ -26,6 +26,8 @@ export const LANGUES: readonly { code: CodeLangue; nom: string }[] = [
 ];
 
 let courante: CodeLangue = "fr";
+/** Un socle a-t-il déjà fixé la langue d'après le réglage de la famille (instantané reçu) ? */
+let fixeeParReglage = false;
 const ecouteurs = new Set<() => void>();
 
 export function langueCourante(): CodeLangue {
@@ -42,8 +44,13 @@ export function dictionnaireCourant(): Textes {
   return DICTIONNAIRES[courante];
 }
 
-/** Change la langue de la page ; les écouteurs ne sont prévenus que si elle change. */
-export function definirLangue(code: CodeLangue): void {
+/**
+ * Change la langue de la page ; les écouteurs ne sont prévenus que si elle
+ * change. `depuisReglage` : la langue vient du réglage de la famille (le
+ * socle a reçu son instantané), pas seulement du profil.
+ */
+export function definirLangue(code: CodeLangue, depuisReglage = false): void {
+  if (depuisReglage) fixeeParReglage = true;
   if (code === courante) return;
   courante = code;
   for (const rappel of [...ecouteurs]) rappel();
@@ -55,4 +62,19 @@ export function ecouterLangue(rappel: () => void): () => void {
   return () => {
     ecouteurs.delete(rappel);
   };
+}
+
+/**
+ * La langue de la page a-t-elle déjà été fixée d'après le réglage de la
+ * famille ? L'éditeur de la carte, avant son propre instantané, ne la
+ * remplace alors pas par celle du profil (pas de bascule d'un instant).
+ */
+export function langueFixeeParReglage(): boolean {
+  return fixeeParReglage;
+}
+
+/** Tests : retour à l'état d'une page neuve (français, rien de fixé). */
+export function reinitialiserLangue(): void {
+  fixeeParReglage = false;
+  definirLangue("fr");
 }

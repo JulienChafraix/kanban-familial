@@ -3,6 +3,8 @@
 import { describe, expect, it } from "vitest";
 import type { Litteral } from "./outils/litteraux.ts";
 import { extraireLitteraux, semblefrancais, texteLisible } from "./outils/litteraux.ts";
+import { en } from "../src/textes/en.ts";
+import { fr } from "../src/textes/fr.ts";
 
 const SOURCES = import.meta.glob<string>("../src/**/*.ts", { query: "?raw", import: "default", eager: true });
 
@@ -57,6 +59,41 @@ function exempte(fichier: string, l: Litteral, texte: string): boolean {
   return FAUX_POSITIFS.has(`${fichier}|${texte.trim()}`);
 }
 
+/** Toutes les valeurs texte d'un dictionnaire, par chemin (« etat.deconnecte »). */
+function valeursTexte(objet: unknown, chemin = "", sortie = new Map<string, string>()): Map<string, string> {
+  if (typeof objet === "string") sortie.set(chemin, objet);
+  else if (objet && typeof objet === "object") {
+    for (const [cle, v] of Object.entries(objet)) valeursTexte(v, chemin ? `${chemin}.${cle}` : cle, sortie);
+  }
+  return sortie;
+}
+
+/**
+ * Valeurs de fr.ts qu'un littéral ne doit ni égaler ni contenir hors des
+ * dictionnaires : 4 caractères ou plus, et différentes de l'anglais au même
+ * chemin (« Total », « Parents », « Notes » sont les mêmes mots dans les deux
+ * langues, et peuvent être des identifiants). Exceptions, avec leur raison :
+ */
+const VALEURS_PERMISES = new Set<string>([
+  // Nom de l'intégration et du panneau, identique dans le code (domaine, titre HA).
+  "Kanban familial",
+]);
+const ANGLAIS = valeursTexte(en);
+const VALEURS_FRANCAISES = [...valeursTexte(fr)]
+  .filter(([chemin, v]) => v.trim().length >= 4 && ANGLAIS.get(chemin) !== v && !VALEURS_PERMISES.has(v.trim()))
+  .map(([, v]) => v.trim());
+const LETTRE = /[\p{L}\p{N}_]/u;
+
+/** Le littéral est-il, ou contient-il (mot entier), une valeur texte de fr.ts ? */
+function contientValeurFrancaise(texte: string): boolean {
+  return VALEURS_FRANCAISES.some((v) => {
+    for (let i = texte.indexOf(v); i >= 0; i = texte.indexOf(v, i + 1)) {
+      if (!LETTRE.test(texte[i - 1] ?? " ") && !LETTRE.test(texte[i + v.length] ?? " ")) return true;
+    }
+    return false;
+  });
+}
+
 /** Les littéraux qui ressemblent à du français, hors exemptions. */
 function residus(fichier: string, source: string): string[] {
   const table = TABLES_LOCALES.has(fichier) ? lignesTableFrancaise(source) : new Set<number>();
@@ -64,7 +101,13 @@ function residus(fichier: string, source: string): string[] {
   for (const l of extraireLitteraux(source)) {
     if (table.has(l.ligne)) continue;
     const texte = texteLisible(l);
-    if (!semblefrancais(texte) || exempte(fichier, l, texte)) continue;
+    // Règle 1 : une valeur de fr.ts, même d'un seul mot (« Fermer »).
+    // Règle 2 : l'heuristique (accent, mot de la liste), hors exemptions.
+    // Un identifiant du code (« fait », « enfant », « jours ») est en
+    // minuscules ASCII, sans espace : jamais montré tel quel.
+    const identifiant = /^[a-z0-9_\-./:#]*$/.test(texte.trim());
+    const valeur = !identifiant && contientValeurFrancaise(texte) && !/console_?\.\w+\(\s*$/.test(l.avant);
+    if (!valeur && (!semblefrancais(texte) || exempte(fichier, l, texte))) continue;
     trouves.push(`${fichier}:${l.ligne} ${JSON.stringify(texte.trim())}`);
   }
   return trouves;
@@ -100,6 +143,18 @@ describe("chaînes françaises résiduelles (CA12)", () => {
     expect(trouve(`console.warn("Kanban familial : vues non lues");`)).toBe(false);
     expect(trouve(`const r = /^[aeiouyàâ]"/i.test(x); const s = "ok";`)).toBe(false);
     expect(trouve("const m = html`<p>${a ? html`<b>Échec</b>` : nothing}</p>`;")).toBe(true);
+    // Une valeur de fr.ts, même d'un seul mot ou sans mot de la liste.
+    expect(trouve(`const n = "Je m'en occupe";`)).toBe(true);
+    expect(trouve(`const o = "Fermer";`)).toBe(true);
+    expect(trouve("const p = html`<span>Connexion perdue</span>`;")).toBe(true);
+    // Une valeur identique en anglais, ou un morceau de mot, n'est pas du français.
+    expect(trouve(`const q = "Fermeture";`)).toBe(false);
+  });
+
+  it("la règle des valeurs de fr.ts couvre presque tout le dictionnaire", () => {
+    const toutes = [...valeursTexte(fr).values()].filter((v) => v.trim().length >= 4);
+    expect(VALEURS_FRANCAISES.length / toutes.length).toBeGreaterThan(0.9);
+    expect(VALEURS_FRANCAISES).toContain("Fermer");
   });
 
   it("auto-test : la table française du chargeur est permise, pas le reste du fichier", () => {

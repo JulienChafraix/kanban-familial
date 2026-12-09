@@ -1,7 +1,8 @@
 """Messages des modèles de tâches en anglais (lot P3-f) : CA16, CA19.
 
 Les mêmes cas que ``test_modeles_calcul.py`` (analyse P3-e, 3.4.5 et 3.5),
-avec les textes anglais ; puis le ``message`` de l'action ``appliquer_modele``
+avec les textes anglais, les mêmes que le panneau (``CAS`` de
+``frontend/test/modeles-message.test.ts``) ; puis le ``message`` de l'action ``appliquer_modele``
 et des commandes ``modele/*`` selon la langue du serveur.
 """
 
@@ -36,26 +37,26 @@ EN = TEXTES["en"]
             PourModele.CHACUN,
             ["Enfant 1"],
             ["Enfant 2"],
-            "“Ranger son linge” added for Enfant 1. Enfant 2 already has his.",
+            "“Ranger son linge” added for Enfant 1. Enfant 2 already has one.",
         ),
         (
             PourModele.CHACUN,
             ["Enfant 1"],
             ["Enfant 2", "Enfant 3"],
             "“Ranger son linge” added for Enfant 1. Enfant 2 and Enfant 3 already "
-            "have theirs.",
+            "have one.",
         ),
         (
             PourModele.CHACUN,
             [],
             ["Enfant 1", "Enfant 2"],
-            "Nothing added: Enfant 1 and Enfant 2 already have theirs.",
+            "Nothing created: Enfant 1 and Enfant 2 already have one.",
         ),
         (
             PourModele.CHACUN,
             [],
             ["Enfant 1"],
-            "Nothing added: Enfant 1 already has his.",
+            "Nothing created: Enfant 1 already has one.",
         ),
         (
             PourModele.CHACUN,
@@ -85,7 +86,7 @@ EN = TEXTES["en"]
             PourModele.ENSEMBLE,
             [],
             ["Enfant 1", "Enfant 2"],
-            "Nothing added: Enfant 1 and Enfant 2 already have it.",
+            "Nothing created: Enfant 1 and Enfant 2 already have it.",
         ),
     ],
 )
@@ -116,7 +117,7 @@ def test_message_groupe() -> None:
     )
     assert (
         calcul.message_application(EN, **commun)
-        == "Nothing added: the Enfants group already has it."
+        == "Nothing created: the Enfants group already has one."
     )
 
 
@@ -132,6 +133,25 @@ def test_message_groupe() -> None:
 def test_message_annulation(archives: int, gardes: int, attendu: str) -> None:
     """CA16 : chaque message de 3.5 en anglais."""
     assert calcul.message_annulation(EN, archives, gardes) == attendu
+
+
+def test_message_identique_au_panneau() -> None:
+    """CA16 : cas croisé, le même texte que le panneau en anglais.
+
+    La chaîne attendue est écrite telle quelle dans
+    ``frontend/test/modeles-message.test.ts`` (« le panneau affiche le message
+    recomposé ») : serveur et panneau disent la même chose.
+    """
+    assert (
+        calcul.message_application(
+            EN,
+            nom="Ranger son linge",
+            pour=PourModele.CHACUN,
+            crees=["Parent A"],
+            sautes_=["Enfant 1"],
+        )
+        == "“Ranger son linge” added for Parent A. Enfant 1 already has one."
+    )
 
 
 @pytest.fixture

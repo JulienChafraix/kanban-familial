@@ -381,7 +381,7 @@ export abstract class KanbanSocle extends LitElement {
   protected _appliquerLangue(): void {
     const code = resoudreLangue(this._etat?.reglages.langue, this._hass?.language);
     this.lang = code;
-    definirLangue(code);
+    definirLangue(code, Boolean(this._etat));
   }
 
   private _arreterLangue: (() => void) | undefined;

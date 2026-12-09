@@ -20,7 +20,7 @@ function feuilles(objet: unknown, chemin = ""): Feuille[] {
 
 const FR = new Map(feuilles(fr).map((f) => [f.chemin, f.valeur]));
 const EN = new Map(feuilles(en).map((f) => [f.chemin, f.valeur]));
-const PRENOM = "Anaïs";
+const PRENOM = "Élève 1";
 
 /**
  * Arguments types d'une fonction : on essaie, paramètre par paramètre, un
@@ -173,6 +173,13 @@ describe("règles de langue (CA15)", () => {
     expect(en.erreurs.serveur.etoiles_insuffisantes(1)).toBe("1 more star needed.");
   });
 
+  it("jours des tickets faits : « 1 day », « 2 days » (pas « 1 days »)", () => {
+    expect([en.faitsRecents(1), en.faitsRecents(2)]).toEqual(["last 1 day", "last 2 days"]);
+    expect([en.indicationFait(1), en.indicationFait(2)]).toEqual(["1 day", "2 days"]);
+    expect([fr.faitsRecents(1), fr.faitsRecents(2)]).toEqual(["1 dernier jour", "2 derniers jours"]);
+    expect([fr.indicationFait(1), fr.indicationFait(2)]).toEqual(["1 jour", "2 jours"]);
+  });
+
   it("rythmes et ordinaux", () => {
     const r = en.recurrence;
     expect([r.tousLesJours(1), r.tousLesJours(2)]).toEqual(["Every day", "Every 2 days"]);
@@ -189,9 +196,9 @@ describe("règles de langue (CA15)", () => {
   });
 
   it("possessif et énumération", () => {
-    expect(en.enfants.mesEtoiles.titreDe(PRENOM)).toBe("Anaïs's stars");
+    expect(en.enfants.mesEtoiles.titreDe(PRENOM)).toBe("Élève 1's stars");
     expect(en.personne.ideeDe("Bob")).toBe("Bob's idea");
-    expect(fr.enfants.mesEtoiles.titreDe(PRENOM)).toBe("Les étoiles d'Anaïs");
+    expect(fr.enfants.mesEtoiles.titreDe(PRENOM)).toBe("Les étoiles d'Élève 1");
     expect(en.grammaire.enumerer(["A", "B", "C"])).toBe("A, B and C");
     expect(en.grammaire.enumerer(["A"])).toBe("A");
     expect(en.grammaire.enumerer([])).toBe("");

@@ -239,8 +239,7 @@ export function libelleCreerPour(m: Modele, membres: readonly string[], etat: Et
   if (m.pour === "groupe") return t().choisir.creerGroupe(nomGroupe(m, etat));
   if (!membres.length) return t().choisir.personne;
   const noms = membres.map((id) => etat.membres.get(id)?.prenom ?? id);
-  const liste = noms.length < 2 ? noms.join("") : `${noms.slice(0, -1).join(", ")} et ${noms[noms.length - 1]}`;
-  return t().choisir.creerPour(liste);
+  return t().choisir.creerPour(textes.grammaire.enumerer(noms));
 }
 
 // ---------------------------------------------------------------------------

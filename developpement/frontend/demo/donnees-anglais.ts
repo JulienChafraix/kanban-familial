@@ -3,20 +3,13 @@
  * Les données de la famille (titres, projets, groupes, motifs…) sont saisies
  * par les parents : le panneau ne les traduit pas. Pour les captures et la
  * démonstration en anglais, le faux serveur part donc d'une copie traduite,
- * avec les titres des maquettes EN quand elles en ont. Les prénoms y sont
- * aussi remplacés par des prénoms d'exemple anglais : les captures en
- * anglais (captures/P3-f/) n'en montrent pas d'autres.
+ * avec les titres des maquettes EN quand elles en ont. Les prénoms, eux, ne
+ * se traduisent pas : ce sont les prénoms d'exemple du projet (Claire, Marc,
+ * Léa, Tom, Inès, Mamie), en français comme en anglais.
  */
 
 /** Texte français de la démonstration → texte anglais. */
 export const TRADUCTIONS_DEMO: Readonly<Record<string, string>> = {
-  // Prénoms d'exemple.
-  Claire: "Sarah",
-  Marc: "James",
-  Léa: "Emma",
-  Inès: "Lily",
-  Tom: "Noah",
-  Mamie: "Granny",
   // Projets et groupes.
   Quotidien: "Daily",
   Maison: "Home",
@@ -44,11 +37,11 @@ export const TRADUCTIONS_DEMO: Readonly<Record<string, string>> = {
   "Trier les jouets pour le vide-grenier": "Sort toys for the car boot sale",
   "Comparer les billets de train": "Compare train tickets",
   "Souscrire l’assurance annulation": "Take out cancellation insurance",
-  "Prendre rendez-vous chez le dentiste pour Inès": "Book a dentist appointment for Lily",
+  "Prendre rendez-vous chez le dentiste pour Inès": "Book a dentist appointment for Inès",
   "Exposé sur les volcans": "Volcano presentation",
   "Réparer la fuite du lavabo": "Fix the leaking sink",
   "Appeler le chauffagiste": "Call the heating engineer",
-  "Passeport de Léa": "Emma's passport",
+  "Passeport de Léa": "Léa's passport",
   "Mettre la table": "Set the table",
   "Jouer du piano 10 minutes": "Play the piano for 10 minutes",
   "Rendre les DVD à la médiathèque": "Return the DVDs to the library",

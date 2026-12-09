@@ -6,17 +6,17 @@
  * de la carte et sa configuration la lisent).
  */
 import { afterEach, beforeEach } from "vitest";
-import { definirLangue } from "../../src/i18n/langue.ts";
+import { reinitialiserLangue } from "../../src/i18n/langue.ts";
 
 // Dès l'import des modules du test (le chargeur enregistre la carte à l'import).
 document.documentElement.lang = "fr";
 
 beforeEach(() => {
   document.documentElement.lang = "fr";
-  definirLangue("fr");
+  reinitialiserLangue();
 });
 
 afterEach(() => {
-  definirLangue("fr");
+  reinitialiserLangue();
   document.documentElement.lang = "fr";
 });

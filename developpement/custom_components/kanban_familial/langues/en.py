@@ -142,27 +142,30 @@ class TextesEn:
         groupe: str | None,
         groupe_cree: bool,
     ) -> str:
-        """““Tidy away laundry” added for Enfant 1. Enfant 2 already has his.”"""
+        """““Tidy away laundry” added for Enfant 1. Enfant 2 already has one.”
+
+        Mêmes formes que le panneau (``src/textes/en.ts``, ``application``).
+        """
         if pour == PourModele.GROUPE:
             if groupe_cree:
                 return f"{self.citer(nom)} added for the {groupe} group."
-            return f"Nothing added: the {groupe} group already has it."
+            return f"Nothing created: the {groupe} group already has one."
         if pour == PourModele.ENSEMBLE:
             deja = ""
             if sautes:
                 verbe = "already has it" if len(sautes) == 1 else "already have it"
                 deja = f"{self.enumerer(sautes)} {verbe}."
             if not crees:
-                return f"Nothing added: {deja}"
+                return f"Nothing created: {deja}"
             ensemble = ", together" if len(crees) > 1 else ""
             debut = f"{self.citer(nom)} added for {self.enumerer(crees)}{ensemble}."
             return f"{debut} {deja}" if deja else debut
         deja = ""
         if sautes:
-            verbe = "already has his" if len(sautes) == 1 else "already have theirs"
+            verbe = "already has one" if len(sautes) == 1 else "already have one"
             deja = f"{self.enumerer(sautes)} {verbe}."
         if not crees:
-            return f"Nothing added: {deja}"
+            return f"Nothing created: {deja}"
         debut = f"{self.citer(nom)} added for {self.enumerer(crees)}."
         return f"{debut} {deja}" if deja else debut
 

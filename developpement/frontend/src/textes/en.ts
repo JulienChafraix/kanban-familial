@@ -11,7 +11,7 @@ import type { Textes } from "./types.ts";
 /** « 1 star », « 2 stars », « 0 stars ». */
 const s = (n: number) => (n === 1 ? "" : "s");
 
-/** Possessive: always « 's » (« Anaïs's stars »). */
+/** Possessive: always « 's » (« Élève 1's stars »). */
 const poss = (prenom: string) => `${prenom}'s`;
 
 /** « A », « A and B », « A, B and C » (no Oxford comma). */
@@ -205,9 +205,9 @@ export const en = {
     vide: "Nothing here yet.",
   },
   compteur: (n: number, faits: string) => `${n} task${s(n)} · Done: ${faits}`,
-  faitsRecents: (n: number) => `last ${n} days`,
+  faitsRecents: (n: number) => `last ${jours(n)}`,
   faitsTous: "all",
-  indicationFait: (n: number) => `${n} days`,
+  indicationFait: (n: number) => jours(n),
   etat: {
     chargement: "Loading the board…",
     deconnecte: "Connection lost · reconnecting…",

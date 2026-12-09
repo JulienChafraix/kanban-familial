@@ -126,4 +126,24 @@ describe("le panneau affiche le message recomposé, pas r.message (CA16)", () =>
     await stabiliser(panneau);
     expect(texte(zone().querySelector(".texte"))).toBe("Undone.");
   });
+
+  it("en anglais, identique au message du serveur (cas croisé avec test_modeles_langue.py)", async () => {
+    const monte = await monterPanneau({ langue: "en", instantane: instantane({ modeles: quatreModeles() }) });
+    const { panneau, racine, connexion } = monte;
+    (racine.querySelector("[data-modeles]") as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    (racine.querySelector('kf-menu-modeles [data-modele="linge"] .appliquer-modele') as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    // Le message tel que le serveur l'écrit en anglais (test_message_identique_au_panneau).
+    const duServeur = "“Ranger son linge” added for Parent A. Enfant 1 already has one.";
+    connexion.resoudre({
+      tickets: [ticket({ id: "n1", titre: "Ranger son linge", assignes: [PARENT_A], modele_id: "linge" })],
+      ticket_ids: ["n1"],
+      membres_sautes: [ENFANT_1],
+      tickets_existants: [],
+      message: duServeur,
+    });
+    await stabiliser(panneau);
+    expect(texte(racine.querySelector(".notification.info .texte"))).toBe(duServeur);
+  });
 });

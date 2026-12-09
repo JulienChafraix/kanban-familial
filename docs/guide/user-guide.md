@@ -129,7 +129,7 @@ Each project has its own Home Assistant list: `todo.kanban_<project>` (section 8
 
 In the screenshot, the account being declared is called “Invité” (*Guest*): it is only an example, tick your tablet's account.
 
-![The confirmation, for an example account called “Invité” (Guest): “Declare Invité a shared screen? It will have a child's permissions”](images/03-04-ecran-partage.webp)
+![The confirmation, for an example account called “Invité” (Guest): “Declare Invité a shared screen? It will have a child's rights…”](images/03-04-ecran-partage.webp)
 
 An administrator can do the same in Settings › Devices & services › Kanban familial › **Configure**.
 
@@ -227,7 +227,7 @@ Some chores come back with no fixed date: folded laundry waiting on the bed, set
 - **The “Templates” button.** It sits in the panel header, next to “New task” (at the bottom of the screen on a phone). Only parents see it: not children, not the tablet, not the wall card.
 - **One tap creates right away.** A message says what was done (“Put away laundry” added for Léa and Inès.) and offers **Undo** for 8 seconds. The new cards are highlighted, marked “from a template”. **Undo** only removes tasks that are still unchanged.
 - **Choose…** changes, before creating, who gets it or the due date (today, tomorrow, none). The rest of the template stays as is.
-- **No duplicates.** A child who still has an open task from the same template does not get a second one: “Tom already has his”. A group template creates nothing if the group already has its task.
+- **No duplicates.** A child who still has an open task from the same template does not get a second one: “Tom already has one.” A group template creates nothing if the group already has its task.
 - **Who gets it.** A template targets **each** chosen member (one task each), these members **together** (a single task), or a **group** (the first to say “It's me!” takes it). The due date (today, tomorrow, in N days) is computed when the template is added.
 
 Templates are managed in **Settings › Task templates**: create, edit, reorder (drag the handle, or use the arrow keys), archive, delete. The “In plain words” box says what the template will do. Editing or deleting a template does not change tasks already created.
@@ -262,7 +262,7 @@ After 2 minutes without a touch, the tablet goes back to “Who are you?”.
 The child sees their tasks in large print, column by column, and their groups' tasks under “Who wants to do it?”.
 
 - **Start** moves the task to In progress.
-- **I'm done** moves it to Done.
+- **Done!** moves it to Done.
 - **Not me** gives back a group task that has not been started.
 
 The chosen child's lane (the child who touched their avatar, or the child linked to the account) comes first; the other children's lanes follow, in the usual order. The wall card in lanes does the same.
@@ -301,7 +301,7 @@ Only parents choose a task's type.
 
 ![“My stars”: the piggy bank and the wishes](images/05-05-mes-etoiles.webp)
 
-In the settings, the **Piggy banks** card shows each child's balance and history. **Adjust** adds or removes stars, with a reason.
+In the settings, the **Piggy banks** card shows each child's balance and history. **Correct** adds or removes stars, with a reason.
 
 ![The “Piggy banks” settings card](images/05-07-tirelires.webp)
 
@@ -318,7 +318,7 @@ A task that comes back (taking out the bins, changing the sheets) is set up once
 5. Choose **When does the card appear?**:
    - **On the day, not before** (the default): the next card does not exist before its day;
    - **As soon as the previous one is done**: the next card is created at once and waits on the board until its day.
-6. Choose when it **Stops**: never, on a date, or after a number of times.
+6. Choose when it **Ends**: never, on a date, or after a number of times.
 7. The summary and the next three dates appear. Select **Save**. If the first date is later, the form says so: “The first card will appear on …”.
 
 ![The form's “Repeat” section: the summary and the next dates](images/06-01-repeter.webp)
@@ -456,11 +456,11 @@ tap_action:
 
 Projects, members and groups can be named by their ID or by their name (`quotidien`, `enfants`). The action names and fields are translated in Home Assistant's automation editor.
 
-With `response_variable`, `appliquer_modele` returns the created tasks (`ticket_ids`), the members skipped because they already have theirs (`membres_sautes`) and a plain-language `message`, in the language of the notifications (section 8.4), ready for a notification or an announcement:
+With `response_variable`, `appliquer_modele` returns the created tasks (`ticket_ids`), the members skipped because they already have one (`membres_sautes`) and a plain-language `message`, in the language of the notifications (section 8.4), ready for a notification or an announcement:
 
 ```json
 {"modele_id": "linge", "ticket_ids": ["…"], "membres_sautes": ["tom"],
- "tickets_existants": ["…"], "message": "“Ranger son linge” added for Léa. Tom already has his."}
+ "tickets_existants": ["…"], "message": "“Ranger son linge” added for Léa. Tom already has one."}
 ```
 
 ### 8.3 Events

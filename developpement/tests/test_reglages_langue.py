@@ -69,6 +69,20 @@ async def test_refus(kanban: Kanban, compte: str, champs: dict[str, Any]) -> Non
     assert kanban.manager.reglages().langue == "auto"
 
 
+@pytest.mark.parametrize(
+    ("compte", "membre"), [("parent", "parent_b"), ("parent_admin", "parent_a")]
+)
+async def test_refus_compte_lie_a_un_membre_archive(
+    kanban: Kanban, compte: str, membre: str
+) -> None:
+    """CA4 : un compte lié à un parent archivé est lecteur, même administrateur HA."""
+    await kanban.manager.async_archiver_membre(membre)
+    client = await kanban.client(compte)
+    erreur = await client.erreur("reglages/modifier", langue="en")
+    assert erreur["code"] == "unauthorized"
+    assert kanban.manager.reglages().langue == "auto"
+
+
 async def test_gestionnaire_n_ecrit_qu_une_langue_connue(kanban: Kanban) -> None:
     """Le gestionnaire refuse un code bien formé mais inconnu, sans rien changer."""
     with pytest.raises(ErreurValidation) as erreur:
