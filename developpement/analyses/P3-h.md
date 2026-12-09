@@ -1,9 +1,9 @@
 # Analyse du lot P3-h : les envies proposées par les parents
 
 Lot P3-h du Kanban familial, carte **d27** (envies proposées par les parents, chacune avec son prix en étoiles).
-Analyse rédigée le 09/12/2026 sur la branche `p3h-envies-proposees`, tirée de `main` (intégration 1.3.0, stockage 1.10, protocole 1, 43 commandes WebSocket). Le lot P3-g (PR #19, 1.4.0, stockage 1.11, 44 commandes) n'est pas encore fusionné : voir la section 12, « Rebase sur P3-g ».
+Analyse rédigée le 09/12/2026 sur la branche `p3h-envies-proposees`, tirée de `main` (intégration 1.3.0, stockage 1.10, protocole 1, 43 commandes WebSocket). Le lot P3-g (PR #19, 1.4.0, stockage 1.11, 44 commandes) n'était pas encore fusionné. **Mise à jour du 09/12/2026 :** la branche est rebasée sur `main` (6805a09), qui contient P3-g ; le stockage du lot est donc **1.12** (étape 1.11 → 1.12) et l'API compte **48 commandes**. La section 12 dit comment les conflits ont été résolus ; le reste du document est mis à jour en conséquence.
 
-**Version cible : 1.5.0.** Fonction nouvelle avec une migration du stockage, donc une *minor* (règle SemVer du projet). Le stockage passe en **1.11** sur `main` actuel, puis en **1.12** après le rebase sur P3-g. **HA de référence : 2026.11.3**, Python 3.14 ; Node 26 et npm 11 pour le panneau.
+**Version cible : 1.5.0.** Fonction nouvelle avec une migration du stockage, donc une *minor* (règle SemVer du projet). Le stockage passe en **1.12** (étape 1.11 → 1.12, après l'étape 1.10 → 1.11 de P3-g). **HA de référence : 2026.11.3**, Python 3.14 ; Node 26 et npm 11 pour le panneau.
 
 **Sources lues :**
 - `CLAUDE.md`, `developpement/brief-commun.md` (en entier, résumé des échanges compris), `developpement/brief-P3-h.md`, `developpement/README.md`, `developpement/frontend/README.md` (plan), `docs/guide/guide-utilisateur.md` (sections 3.6 et 5.6) ;
@@ -53,7 +53,7 @@ Aujourd'hui (P3-b), un enfant choisit parmi quatre envies fixes du panneau (hist
 
 | Domaine | Contenu |
 |---|---|
-| Modèle et stockage | Collection `envies_proposees` ; champ `proposee` dans l'`envie` d'un ticket ; migration 1.10 → 1.11 (1.11 → 1.12 après rebase) qui préremplit les quatre envies ; même préremplissage à la première installation |
+| Modèle et stockage | Collection `envies_proposees` ; champ `proposee` dans l'`envie` d'un ticket ; migration 1.11 → 1.12 qui préremplit les quatre envies ; même préremplissage à la première installation |
 | API WebSocket | `envie/proposer` étendu (`envie_proposee_id`) ; quatre commandes parents `envie_proposee/creer`, `envie_proposee/modifier`, `envie_proposee/archiver`, `envie_proposee/ordonner` ; clé `envies_proposees` de l'instantané ; collection `envie_proposee` des événements, filtrée par abonné |
 | Règles serveur | Prix, titre et picto pris côté serveur ; « Une seule fois » archivée à l'accord, dans la même écriture ; refus d'une demande en double ; suppression d'un membre visé refusée |
 | Panneau et carte murale | Écran « Choisis une envie » (tablette, téléphone de l'enfant, carte murale) ; tirelire et « Mes étoiles » qui y mènent ; section « Envies proposées par les parents » dans le bloc Étoiles des Options ; écran « Envies » du parent (téléphone et grand écran) avec « À répondre », la liste et l'ajout rapide ; renommage du prix des envies écrites |
@@ -96,7 +96,7 @@ Pourquoi : un double toucher sur la tablette ne doit pas réserver deux fois le 
 Repli : autoriser les demandes multiples, comme pour les envies écrites.
 
 **Q4. Le préremplissage : les quatre envies d'avant, au prix en vigueur, dans la langue de la famille.**
-Choix : quand la clé `envies_proposees` est absente (migration depuis 1.10 ou avant, première installation), on crée quatre envies : « histoire » (U+1F4D6), « dessert » (U+1F368), « film » (U+1F3AC), « parc » (U+1F6DD, toboggan, le picto actuel du code), dans cet ordre, `pour: tous`, `une_seule_fois: false`, prix = `reglages.prix_envie` (5 s'il est absent ou invalide, borné à 1..50). La langue est celle du serveur pour les notifications (`langues.langue_serveur(reglages.langue, hass.config.language)`) : `fr` ou `en` forcé ; « Comme Home Assistant » suit la langue du système, repli anglais. Les titres sont ceux du panneau aujourd'hui. Ensuite ce sont des données de la famille : changer la langue ne les retraduit pas.
+Choix : quand la clé `envies_proposees` est absente (migration depuis 1.11 ou avant, première installation), on crée quatre envies : « histoire » (U+1F4D6), « dessert » (U+1F368), « film » (U+1F3AC), « parc » (U+1F6DD, toboggan, le picto actuel du code), dans cet ordre, `pour: tous`, `une_seule_fois: false`, prix = `reglages.prix_envie` (5 s'il est absent ou invalide, borné à 1..50). La langue est celle du serveur pour les notifications (`langues.langue_serveur(reglages.langue, hass.config.language)`) : `fr` ou `en` forcé ; « Comme Home Assistant » suit la langue du système, repli anglais. Les titres sont ceux du panneau aujourd'hui. Ensuite ce sont des données de la famille : changer la langue ne les retraduit pas.
 Pourquoi : « rien ne change tant qu'un parent n'y touche pas » ; le serveur ne connaît pas la langue de profil de chaque parent, comme pour les notifications (Q3 de P3-f).
 Repli : titres toujours en français.
 
@@ -105,7 +105,7 @@ Choix : un parent (lié, administrateur non lié) reçoit tout, retirées compri
 Repli : la tablette ne reçoit que les envies visant au moins un enfant actif (pas de différence pratique).
 
 **Q6. La demande passe par `envie/proposer`, étendue.**
-Choix : un champ facultatif `envie_proposee_id`. Avec lui, `titre` et `picto` sont interdits et le serveur prend titre, picto et prix de l'envie proposée ; sans lui, la commande reste celle de P3-b (titre et picto obligatoires, prix `prix_envie`). Le protocole reste 1 : un panneau 1.3.0 encore ouvert continue de proposer des envies écrites.
+Choix : un champ facultatif `envie_proposee_id`. Avec lui, `titre` et `picto` sont interdits et le serveur prend titre, picto et prix de l'envie proposée ; sans lui, la commande reste celle de P3-b (titre et picto obligatoires, prix `prix_envie`). Le protocole reste 1 : un panneau 1.4.0 encore ouvert continue de proposer des envies écrites.
 Repli : une commande `envie/demander` séparée.
 
 **Q7. Entités et automatisations : reportées.**
@@ -154,15 +154,15 @@ Constantes dans `const.py` : `PRIX_ENVIE_PROPOSEE_MAX`, `ENVIE_PROPOSEE_TITRE_MA
 
 ### 4.2 `Envie.proposee` (modifié, `models.py`)
 
-`Envie` gagne `proposee: str | None = None` (identifiant, `_identifiant` si présent). `Envie.lire` ignore déjà les clés inconnues : une 1.3.0 relit un fichier 1.11 sans erreur (elle perd le champ en réécrivant). `as_dict` écrit toujours `"proposee"` (valeur `None` pour une envie écrite).
+`Envie` gagne `proposee: str | None = None` (identifiant, `_identifiant` si présent). `Envie.lire` ignore déjà les clés inconnues : une 1.4.0 relit un fichier 1.12 sans erreur (elle perd le champ en réécrivant). `as_dict` écrit toujours `"proposee"` (valeur `None` pour une envie écrite).
 
 Aucune règle ne lie `proposee` à une envie existante : l'envie proposée peut être archivée, ou absente après un retour arrière. Le ticket reste valide.
 
-### 4.3 Migration 1.10 → 1.11 (`storage.py`)
+### 4.3 Migration 1.11 → 1.12 (`storage.py`)
 
-`STORAGE_MINOR_VERSION = 11`, avec la ligne de commentaire dans `const.py` : « 1.11 (lot P3-h) : collection envies_proposees, proposee des envies. »
+`STORAGE_MINOR_VERSION = 12`, avec la ligne de commentaire dans `const.py` : « 1.12 (lot P3-h) : collection envies_proposees, proposee des envies. »
 
-Étape `_migrer_1_11(donnees, *, langue_systeme: str | None = None)`, idempotente et tolérante (même forme que `_migrer_1_10`) :
+Étape `_migrer_1_12(donnees, *, langue_systeme: str | None = None)`, idempotente et tolérante (même forme que `_migrer_1_10`) :
 1. `donnees` qui n'est pas un dict : rendu tel quel ;
 2. pour chaque ticket dont `envie` est un dict : `setdefault("proposee", None)` ;
 3. si la clé `envies_proposees` est **absente** : elle reçoit les quatre envies de Q4 (`envies_proposees.initiales(prix, langue, maintenant)`), `langue = langue_serveur(reglages.get("langue", "auto"), langue_systeme)`, `prix` de `reglages.prix_envie` (entier ≥ 1, sinon 5, puis `min(prix, 50)`), `ordre` 1.0 à 4.0, `cree_le = maj_le` = maintenant (UTC), `version` 1 ;
@@ -172,9 +172,9 @@ La langue arrive par un mot-clé de `migrer` : `migrer(majeure, mineure, donnees
 
 **Première installation** : `KanbanManager._initialiser` appelle la même fonction `initiales`, avec `langue_serveur("auto", hass.config.language)` et le prix par défaut 5.
 
-**Chargement** : `_charger` lit `envies_proposees` avec l'aide `collection(cle, EnvieProposee.from_dict)` ; une clé absente d'un fichier déjà en 1.11 donne `{}` (comme `modeles`) : on ne repréremplit qu'à la migration. `_serialiser` écrit la clé.
+**Chargement** : `_charger` lit `envies_proposees` avec l'aide `collection(cle, EnvieProposee.from_dict)` ; une clé absente d'un fichier déjà en 1.12 donne `{}` (comme `modeles`) : on ne repréremplit qu'à la migration. `_serialiser` écrit la clé.
 
-**Retour arrière et retour** : une 1.3.0 relit la mineure 11, ignore la collection et `proposee`, et réécrit en 1.10 sans eux ; les envies en attente gardent leur prix et leur réservation. Revenir en 1.5.0 repasse par l'étape : la liste est préremplie à nouveau (les changements faits entre-temps sont perdus). À écrire dans le `CHANGELOG.md`.
+**Retour arrière et retour** : une 1.4.0 relit la mineure 12, ignore la collection et `proposee`, et réécrit en 1.11 sans eux (les champs de P3-g restent) ; les envies en attente gardent leur prix et leur réservation. Revenir en 1.5.0 repasse par l'étape : la liste est préremplie à nouveau (les changements faits entre-temps sont perdus). À écrire dans le `CHANGELOG.md`.
 
 ### 4.4 Effet de « Une seule fois » (`manager.py`)
 
@@ -190,7 +190,7 @@ La fonction rend une liste vide sauf si : `actuel.envie` est réservée et vise 
 
 ## 5. API WebSocket
 
-Protocole **1** inchangé. 43 + 4 = **47 commandes** (48 après le rebase sur P3-g). Toutes les écritures portent `version` quand elles visent un objet existant (`version_conflict` sinon).
+Protocole **1** inchangé. 44 + 4 = **48 commandes** depuis le rebase sur P3-g (43 + 4 = 47 avant). Toutes les écritures portent `version` quand elles visent un objet existant (`version_conflict` sinon).
 
 ### 5.1 `kanban_familial/envie/proposer` (étendue)
 
@@ -407,9 +407,9 @@ Côté serveur (`langues/contrat.py`, `fr.py`, `en.py`) : une méthode `envie_in
 ## 8. Critères d'acceptation
 
 **Modèle et stockage**
-- **CA1.** Un fichier 1.10 (ou plus ancien) migre en 1.11 : `envies_proposees` contient quatre envies (histoire, dessert, film, parc ; pictos actuels ; ordre 1 à 4 ; `pour: tous` ; `une_seule_fois: false`), chacune au `prix_envie` du fichier ; chaque `envie` de ticket a `proposee: null`. L'étape est idempotente et une liste déjà présente (même vide) est gardée.
+- **CA1.** Un fichier 1.11 (ou plus ancien) migre en 1.12 : `envies_proposees` contient quatre envies (histoire, dessert, film, parc ; pictos actuels ; ordre 1 à 4 ; `pour: tous` ; `une_seule_fois: false`), chacune au `prix_envie` du fichier ; chaque `envie` de ticket a `proposee: null`. L'étape est idempotente et une liste déjà présente (même vide) est gardée.
 - **CA2.** Les titres préremplis sont en anglais si la famille a choisi `en`, en français si `fr`, et suivent la langue du système en `auto` (repli anglais pour une langue sans dictionnaire). La première installation préremplit de la même façon, à 5 étoiles.
-- **CA3.** Une mineure 1.12 est relue (champs inconnus ignorés) ; un fichier 1.11 mal formé (picto invalide, prix 0, `pour` inconnu, `certains` sans enfant) refuse le chargement sans réécrire le fichier.
+- **CA3.** Une mineure 1.13 est relue (champs inconnus ignorés) ; un fichier 1.12 mal formé (picto invalide, prix 0, `pour` inconnu, `certains` sans enfant) refuse le chargement sans réécrire le fichier.
 
 **Gestion de la liste**
 - **CA4.** Un parent crée une envie (titre, picto, prix 1..50, `tous` ou `certains` avec 1 à 20 enfants actifs, « Une seule fois ») ; elle arrive en fin d'ordre et tous les clients concernés la reçoivent par un seul événement.
@@ -427,7 +427,7 @@ Côté serveur (`langues/contrat.py`, `fr.py`, `en.py`) : une méthode `envie_in
 - **CA12.** Modifier ou retirer l'envie proposée pendant qu'une demande attend ne change ni le titre, ni le picto, ni le prix réservé de la demande ; le parent peut toujours dire « Oui » ou « Pas maintenant ».
 - **CA13.** « Oui » débite le prix figé ; « Pas maintenant » le rembourse ; l'envie proposée reste dans la liste, sauf si elle est cochée « Une seule fois » et que la réponse est « Oui » : elle est alors archivée dans la même publication que le débit, quel que soit le chemin qui fait quitter Idées (bouton, glisser, action HA).
 - **CA14.** Deux enfants qui demandent la même envie « Une seule fois » ont deux demandes en attente ; après le « Oui » au premier, l'envie sort de la liste et la seconde demande peut encore recevoir « Oui » ou « Pas maintenant ».
-- **CA15.** Une envie écrite (« J'ai une autre envie ») fonctionne comme en 1.3.0, au prix `prix_envie`, avec `proposee: null` ; un client 1.3.0 (sans `envie_proposee_id`) est toujours accepté.
+- **CA15.** Une envie écrite (« J'ai une autre envie ») fonctionne comme en 1.4.0, au prix `prix_envie`, avec `proposee: null` ; un client 1.4.0 (sans `envie_proposee_id`) est toujours accepté.
 
 **Panneau et carte murale**
 - **CA16.** Sur la tablette, la carte murale et le téléphone d'un enfant, le bouton « Proposer une envie » de la tirelire et « Choisir une envie » de « Mes étoiles » ouvrent « Choisis une envie » ; les envies de cet enfant y sont triées par prix croissant ; à portée : vives ; trop chères : grisées avec « encore N » ; demandées : « Demandée » ; « J'ai une autre envie » en bas, avec le prix des envies écrites.
@@ -440,7 +440,7 @@ Côté serveur (`langues/contrat.py`, `fr.py`, `en.py`) : une méthode `envie_in
 - **CA23.** Tous les nouveaux textes existent en français et en anglais ; les titres saisis par un parent s'affichent tels quels dans les deux langues.
 
 **Livraison**
-- **CA24.** Version 1.5.0 dans le manifeste, la vitrine, `frontend/package.json` et son verrou ; `CHANGELOG.md` a une section `[1.5.0] - 2026-12-09` (après 1.4.0 une fois rebasé) ; les guides FR et EN décrivent la liste côté parent et côté enfant ; le scénario de bout en bout passe ; les seuils de couverture tiennent (Python 97 %, panneau 94/86/91).
+- **CA24.** Version 1.5.0 dans le manifeste, la vitrine, `frontend/package.json` et son verrou ; `CHANGELOG.md` a une section `[1.5.0] - 2026-12-09` (au-dessus de `[1.4.0]`) ; les guides FR et EN décrivent la liste côté parent et côté enfant ; le scénario de bout en bout passe ; les seuils de couverture tiennent (Python 97 %, panneau 94/86/91).
 
 ---
 
@@ -454,11 +454,11 @@ Ordre de réalisation : modèle et stockage, manager, droits et WebSocket, tests
 | 2 | `models.py` | `PourEnvie` (StrEnum) ; `Envie.proposee` (lecture, `as_dict`) ; classe `EnvieProposee` **après `ModeleTache`** (pas juste après `Envie`, où P3-g insère `Verification`) |
 | 3 | `envies_proposees.py` (nouveau) | `IDS_INITIALES` et pictos ; `initiales(prix, langue, maintenant) -> dict[str, dict]` ; `visible_pour(envie, enfant_id)` ; `cle_tri_enfant(envie)` ; aucune dépendance à HA (testable seul) |
 | 4 | `langues/contrat.py`, `fr.py`, `en.py` | `envie_initiale(cle)`, en fin de classe |
-| 5 | `storage.py` | `_migrer_1_11` ; `MIGRATIONS[11]` ; `ETAPES_AVEC_LANGUE` ; `migrer(..., *, langue_systeme=None)` ; `_async_migrate_func` qui passe `self.hass.config.language` ; docstring du module (contrat) |
+| 5 | `storage.py` | `_migrer_1_12` ; `MIGRATIONS[12]` ; `ETAPES_AVEC_LANGUE` ; `migrer(..., *, langue_systeme=None)` ; `_async_migrate_func` qui passe `self.hass.config.language` ; docstring du module (contrat) |
 | 6 | `changements.py` | `Collection.ENVIE_PROPOSEE` |
 | 7 | `manager.py` | `self._envies_proposees` (`__init__`, `_initialiser`, `_charger`, `_serialiser`) ; `envies_proposees()`, `envie_proposee(id)` ; `async_creer_envie_proposee`, `async_modifier_envie_proposee`, `async_archiver_envie_proposee`, `async_ordonner_envies_proposees` (motif des modèles : validation, version, un `_publier`, `_async_sauver`) ; `async_proposer_envie(..., envie_proposee_id=None)` ; `_sortir_envie_une_fois` et son appel dans `_async_ecrire_ticket` (4.4) ; `_references_membre` (6e valeur) et `_references_en_clair(..., envies=0)` ; `verifier_donnees` couvre la collection |
 | 8 | `droits.py` | `MSG_ENVIES_PROPOSEES`, `verifier_envies_proposees`, `envies_proposees_visibles`, après `verifier_envie` |
-| 9 | `websocket.py` | docstring (47 commandes) ; schéma de `envie/proposer` (titre, picto facultatifs, `envie_proposee_id`) et contrôle « un seul mode » ; les quatre commandes `envie_proposee/*` **regroupées juste après `_envie_proposer`** ; `_instantane` ; `evenement_changements(..., envie_visible=None)` ; `_subscribe` (prédicat recalculé) |
+| 9 | `websocket.py` | docstring (48 commandes) ; schéma de `envie/proposer` (titre, picto facultatifs, `envie_proposee_id`) et contrôle « un seul mode » ; les quatre commandes `envie_proposee/*` **regroupées juste après `_envie_proposer`** ; `_instantane` ; `evenement_changements(..., envie_visible=None)` ; `_subscribe` (prédicat recalculé) |
 | 10 | `manifest.json` (intégration et vitrine) | 1.5.0 |
 | 11 | Tests Python (section 10.1) | nouveaux fichiers et mises à jour |
 | 12 | `frontend/src/api/types.ts`, `api/client.ts` | 6.1 |
@@ -488,13 +488,13 @@ Ordre de réalisation : modèle et stockage, manager, droits et WebSocket, tests
 
 | Fichier | Tests | CA |
 |---|---|---|
-| `tests/test_storage_p3h.py` (nouveau) | étape seule : quatre envies, prix repris (5, 7, 20, absent → 5, 0 → 5), langue `fr` / `en` / `auto` + système `fr` / `de` (→ anglais), `proposee` ajouté, idempotence, liste vide gardée, entrées mal formées tolérées ; fichier 1.10 migré par HA (hass_storage, `minor_version == 11`) ; fichier 1.1 jusqu'à 1.11 ; mineure 1.12 acceptée telle quelle ; premier démarrage ; fichier 1.11 mal formé refusé sans réécriture | CA1, CA2, CA3 |
+| `tests/test_storage_p3h.py` (nouveau) | étape seule : quatre envies, prix repris (5, 7, 20, absent → 5, 0 → 5), langue `fr` / `en` / `auto` + système `fr` / `de` (→ anglais), `proposee` ajouté, idempotence, liste vide gardée, entrées mal formées tolérées ; fichier 1.11 réaliste (avec les champs de P3-g : enfant soumis, ticket à vérifier, réglage) migré par HA (hass_storage, `minor_version == 12`, champs de P3-g intacts) ; fichier 1.1 jusqu'à 1.12 ; mineure 1.13 acceptée telle quelle ; premier démarrage ; fichier 1.12 mal formé refusé sans réécriture | CA1, CA2, CA3 |
 | `tests/test_envies_proposees_manager.py` (nouveau) | créer, modifier, archiver, rétablir, ordonner ; bornes (prix 1 et 50, 0 et 51 refusés, titre 100/101, picto) ; cible (`tous` vide `enfants`, `certains` sans enfant, enfant inconnu, enfant parent, enfant archivé) ; 50 actives ; version périmée ; une publication par écriture | CA4 à CA7 |
 | `tests/test_envies_proposees_websocket.py` (nouveau) | les quatre commandes de bout en bout ; instantané et événements par profil (parent, enfant lié visé et non visé, tablette, lecteur) ; changement de cible qui fait disparaître une envie chez un enfant (événement `supprime`) | CA4 à CA9 |
 | `tests/test_envies.py` (P3-b, complété) | `envie/proposer` avec `envie_proposee_id` : ticket, prix, titre et picto du serveur ; mélange des deux modes refusé ; inconnue, retirée, non visée, en double, insuffisante ; tablette au nom de l'enfant ; envie écrite inchangée (`proposee: null`) | CA10, CA11, CA15 |
 | `tests/test_envies_une_fois.py` (nouveau) | « Oui » archive l'envie « Une seule fois » dans la même publication que le débit, par `ticket/valider`, `ticket/deplacer` et l'action `move_ticket` ; « Pas maintenant » ne l'archive pas ; envie sans la case : reste ; case cochée après la demande : compte ; envie déjà retirée : rien ; deux enfants ; envie modifiée ou retirée pendant l'attente : prix et titre figés | CA12, CA13, CA14 |
 | `tests/test_envies_proposees_droits.py` (nouveau) | `verifier_envies_proposees` et `envies_proposees_visibles` pour chaque profil (parent lié, admin non lié, système, enfant, écran avec et sans enfant, lecteur, Supervisor, archivé, Assist) | CA8, CA9 |
-| `tests/test_matrice_commandes.py` | 47 commandes ; les quatre nouvelles dans `ECRITURES_PARENTS` | CA8 |
+| `tests/test_matrice_commandes.py` | 48 commandes ; les quatre nouvelles dans `ECRITURES_PARENTS` | CA8 |
 | `tests/test_langues.py` | `envie_initiale` pour les quatre clés dans chaque langue | CA2 |
 | `tests/test_membres*` (selon le fichier existant des suppressions) | suppression d'un enfant visé par une envie proposée refusée, message « envie proposée » | 5.4 |
 | `tests/test_storage*.py` existants, `test_paquet.py`, `test_init.py`, `test_entites_dynamiques.py` | mineure 11, version 1.5.0 ; comparer les `envie` sérialisées avec `proposee` | CA1, CA24 |
@@ -540,9 +540,9 @@ Le scénario tourne en français ; `langue.spec.ts` gagne une vérification du t
 | `envies-tablette-en.png`, `parametres-envies-en.png` | les mêmes, en anglais |
 
 **Documentation :**
-- `CHANGELOG.md` : `[1.5.0] - 2026-12-09` (Ajouté : envies proposées ; Modifié : « Prix d'une envie » devient « Prix d'une envie écrite par un enfant », la tirelire mène à la liste ; Stockage : 1.11 (1.12 après rebase), retour arrière décrit en 4.3).
+- `CHANGELOG.md` : `[1.5.0] - 2026-12-09` (Ajouté : envies proposées ; Modifié : « Prix d'une envie » devient « Prix d'une envie écrite par un enfant », la tirelire mène à la liste ; Stockage : 1.12, retour arrière décrit en 4.3).
 - Guides FR (`docs/guide/guide-utilisateur.md`) et EN (`docs/guide/user-guide.md`) : tableau 3.6 (libellé renommé), section 5.6 réécrite (côté enfant : la liste, « J'ai une autre envie » ; côté parent : la section des Options, l'écran « Envies », « Une seule fois ») ; capture `05-05` remplacée si le jeu de captures du guide est régénéré. `test_docs_langue.py` vérifie la parité des deux guides.
-- `developpement/README.md` (« Où en est le code », commandes, stockage 1.11), `developpement/frontend/README.md` (« Captures du lot P3-h », ouvertures de la démonstration).
+- `developpement/README.md` (« Où en est le code », commandes, stockage 1.12), `developpement/frontend/README.md` (« Captures du lot P3-h », ouvertures de la démonstration).
 
 ---
 
@@ -576,6 +576,37 @@ P3-g (PR #19) change 1.4.0, stockage 1.11, 44 commandes. Après sa fusion :
 | `developpement/README.md`, `frontend/README.md` | sections voisines | garder les deux |
 
 Après le rebase : `pytest` complet, `npm test`, `npm run build`, bout en bout ; la PR ne sort pas du brouillon avant.
+
+### 12.1 Rebase fait le 09/12/2026
+
+Branche rebasée sur `main` 6805a09 (P3-g fusionné, PR #19). Conflits réels et résolution :
+
+| Zone | Résolution |
+|---|---|
+| `const.py` | `STORAGE_MINOR_VERSION = 12` ; ligne « 1.12 (lot P3-h) » sous celle de P3-g |
+| `storage.py` | `_migrer_1_11` de P3-g gardée intacte ; la nôtre devient `_migrer_1_12` (1.11 → 1.12) ; `MIGRATIONS[(1, 12)]` ; `ETAPES_AVEC_LANGUE = {(1, 12)}` ; docstring (retour arrière en 1.11, intégration 1.4.0) |
+| `manager.py` | imports seulement (`EtapeVerif` de P3-g et `envies_proposees`). `_async_ecrire_ticket` a fusionné sans conflit : `_verification_ecrite` (P3-g) puis `_sortir_envie_une_fois` (P3-h), puis le débit. Une envie n'est jamais un coup de main (`etoiles.etoile_due` exige `envie is None`), donc jamais en attente |
+| `websocket.py` | docstring : 48 commandes, paragraphes P3-g et P3-h |
+| `droits.py` | `MSG_VERIFIER` et `MSG_ENVIES_PROPOSEES` |
+| Tests de stockage (p1d à p3f, `test_storage.py`) | mineure courante 12 ; mineure future 1.13, construite par `_migrer_1_12(_migrer_1_11(...))` ; étape fictive 1.13 ; `NOUVELLES_CLES_1_7` avec les clés des deux lots |
+| `test_storage_p3g.py` | un fichier 1.10 migre désormais en 1.12 ; premier démarrage en 1.12 |
+| `test_storage_p3h.py` | décalé d'un cran (1.11 → 1.12, mineure future 1.13) ; le fichier 1.11 de départ porte les champs de P3-g (Enfant 1 soumis, `notifier_verification` faux, carte à vérifier), vérifiés intacts après la migration |
+| `test_websocket_api.py`, `test_matrice_commandes.py` | 48 commandes |
+| `test_manager_p1b.py` | les écritures des deux lots dans la liste paramétrée |
+| `test_paquet.py`, `test_init.py`, `test_entites_dynamiques.py` | notes 1.4.0 (P3-g) et 1.5.0 (`**1.12**`, retour en 1.4.0) ; version 1.5.0 |
+| `CHANGELOG.md` | `[1.5.0]` au-dessus de `[1.4.0]` ; stockage **1.12** depuis 1.11 ; retour arrière en 1.4.0 |
+| Manifestes, `package.json`, verrou | 1.5.0 |
+| `textes/fr.ts`, `textes/en.ts` | `parametres.verification` (P3-g) et `parametres.envies` (P3-h) côte à côte |
+| `socle/kanban-socle.ts` | imports des trois écrans ; `EcranEnfant` avec `envies`, `a-verifier` et `envies-parents` ; styles `stylesVerification` et `stylesEnvies` ; permissions des deux lots ; rendu de `kf-coups-a-verifier` puis de `kf-envies-parents` |
+| `kf-param-options.ts` | bloc Étoiles : « Envies proposées par les parents » sous le prix d'une envie écrite, puis « Coups de main à vérifier » |
+| `kf-carte-murale.ts` | styles des deux lots |
+| `demo/demo.ts`, `demo/faux-serveur.ts` | ouvertures des deux lots ; le faux serveur garde `retenus` (P3-g) et `uneSeuleFois` (P3-h) |
+| `test/outils/enfants.ts` | options `membres` (P3-g) et `enviesProposees` (P3-h) |
+| `e2e/playwright.config.ts` | projet `fumee` : `verification.spec.ts` et `envies.spec.ts` |
+| `frontend/README.md` | sections des captures P3-g puis P3-h |
+| Bundle | pris d'un côté pour finir le rebase, puis reconstruit (`npm run build`) |
+
+Comportement croisé vérifié par des tests ajoutés après le rebase : `tests/test_envies_verification_p3h.py` (un « oui » en mode enfants à l'envie d'un enfant soumis débite et retire l'envie « Une seule fois » dans la même publication, sans attente ni étape de vérification ; l'étoile en attente ne se dépense pas, le refus dit « il en manque 1 ») et `frontend/test/envies-verification.test.ts` (« +1 » en attente et réservé coexistent dans la tirelire, prix le plus bas mesuré au disponible ; l'aperçu d'une carte en mode enfants se ferme à l'ouverture de « Choisis une envie », qui n'ouvre jamais d'aperçu).
 
 ---
 

@@ -60,12 +60,14 @@ Le zip d'une version (`kanban_familial.zip`) est construit par `outils/paquet.py
 
 ```sh
 python outils/paquet.py construire --sortie dist/kanban_familial.zip
-python outils/paquet.py notes --version 1.4.0
+python outils/paquet.py notes --version 1.5.0
 ```
 
 Les exemples de prénoms (la famille fictive des maquettes) ne sont permis que dans `frontend/demo/`, dans `e2e/` et dans `docs/guide/` (les guides et leurs captures). `tests/test_donnees_neutres.py` les refuse dans le code de l'intégration, les tests et la documentation du panneau. Les vrais prénoms ne vont nulle part dans le dépôt.
 
 ## Où en est le code
+
+**Version 1.5.0** (lot P3-h, stockage 1.12, API : 48 commandes, protocole 1) : les envies proposées par les parents, chacune avec son prix en étoiles, montrées aux enfants avant l'écriture libre. Voir le lot P3-h plus bas et `analyses/P3-h.md`.
 
 **Version 1.4.0** (lot P3-g, stockage 1.11, API : 44 commandes, protocole 1) : les coups de main à vérifier. Pour un enfant choisi, un parent valide le coup de main (panneau, fiche, notification à boutons, action `verifier_coup_de_main`) avant que l'étoile arrive. Voir le lot P3-g plus bas et `analyses/P3-g.md`.
 
@@ -248,6 +250,8 @@ Depuis la version 1.1.0 (lot P3-d), la carte d'une règle « le jour même » na
 **Retour arrière en 0.7.0** : le stockage 1.6 relit un fichier 1.7 et perd à sa prochaine écriture le journal des étoiles, l'état des envies et les avatars kawaii. Au retour en 0.8.0, les tirelires repartent de 0 et les envies redeviennent des idées ordinaires (risque R1 de l'analyse). Faire une sauvegarde de HA avant une mise à jour.
 
 **Non vérifié sans instance de HA** (carte l06) : le mode enfants sur la vraie tablette de 10 pouces (cibles, lisibilité, performance) et dans l'app Companion, la notification « Envie à valider » et « (+1 étoile) » sur un vrai téléphone, le capteur `etoiles_semaine` dans un tableau de bord réel.
+
+**Lot P3-h** (version 1.5.0, stockage 1.12, 48 commandes, protocole 1) : les envies proposées par les parents. Collection `envies_proposees` (titre, picto, prix de 1 à 50, `pour` tous ou certains enfants, « Une seule fois »), préremplie par la migration 1.11 → 1.12 avec les quatre suggestions d'avant, dans la langue de la famille ; `envie.proposee` dans les tickets. Quatre commandes parents `envie_proposee/creer`, `modifier`, `archiver`, `ordonner` ; `envie_proposee_id` dans `envie/proposer` (titre, picto et prix pris côté serveur). Une envie « Une seule fois » sort de la liste dans la même écriture que le débit. Une envie n'est jamais un coup de main : la vérification de P3-g ne la touche pas. Voir `analyses/P3-h.md`.
 
 **Lot P3-g** (version 1.4.0, stockage 1.11, 44 commandes, protocole 1) : les coups de main à vérifier. Pour un enfant choisi, l'étoile d'un coup de main passé dans Fait attend qu'un parent valide. Voir `analyses/P3-g.md`.
 
