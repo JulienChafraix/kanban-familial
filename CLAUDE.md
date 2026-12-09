@@ -86,7 +86,7 @@ Chaque lot est développé par une session orchestratrice, qui enchaîne quatre 
 | P3-e | Modèles de tâches : un ticket prérempli ajouté en un clic (demandé le 08/12/2026, version 1.2.0) | d23 |
 | P3-f | Interface en anglais : réglage Langue (comme HA, français, English) pour le panneau, la carte murale et les notifications (demandé le 09/12/2026, version 1.3.0, fusion et release sur mandat) | d25 |
 | P3-g | Coups de main à vérifier : un parent valide la tâche d'un enfant avant que l'étoile arrive, réglage par enfant (demandé le 09/12/2026, version 1.4.0, fusion et release sur mandat) | d26 |
-| P3-h | Envies proposées par les parents, chacune avec son prix en étoiles, montrées aux enfants avant l'écriture libre (demandé le 09/12/2026, version 1.5.0, après P3-g) | d27 |
+| P3-h | Envies proposées par les parents, chacune avec son prix en étoiles, montrées aux enfants avant l'écriture libre (demandé le 09/12/2026, version 1.5.0, après P3-g, fusion et release sur mandat) | d27 |
 
 Pour lancer un lot : une session dans ce dossier, avec un worktree depuis `main`, et le message « Lis `developpement/brief-commun.md` puis `developpement/brief-<lot>.md` et exécute-les ». Quand une décision change, mets à jour `brief-commun.md` en même temps que la conception.
 

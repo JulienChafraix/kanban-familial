@@ -63,7 +63,7 @@ Les maquettes montrent une famille qui a déjà ajusté ses prix (de 2 à 12) ; 
 
 ## Après la PR
 
-L'orchestrateur **ne fusionne pas** et ne crée **ni tag ni release**. Il rend la main avec le lien de la PR. La fusion, le tag `v1.5.0` et la release se décident avec l'utilisateur par la session de pilotage.
+L'orchestrateur **ne fusionne pas** et ne crée **ni tag ni release**. Il rend la main avec le lien de la PR. La session de pilotage, mandatée par l'utilisateur le 09/12/2026, fusionne, pousse le tag `v1.5.0` et publie la release.
 
 ## Questions bloquantes
 
