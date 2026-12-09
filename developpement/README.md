@@ -22,7 +22,7 @@ Les fichiers HTML s'ouvrent dans un navigateur. Les maquettes utilisent la famil
 | Dossier | Contenu |
 |---|---|
 | `/` | Le README pour l'utilisateur, la licence, `hacs.json`, le journal des versions, le Kanban de suivi |
-| `custom_components/kanban_familial/` (racine) | La **vitrine HACS** : le manifeste et l'icône, copiés de l'intégration (voir plus bas). Ce n'est pas l'intégration |
+| `custom_components/kanban_familial/` (racine) | La **vitrine HACS**, lue par le Marketplace : le manifeste et l'icône, copiés de l'intégration (voir plus bas). Ce n'est pas l'intégration |
 | `docs/guide/` | Les guides utilisateur en français et en anglais, et leurs images |
 | `conception/` | La page de conception et le canevas des maquettes |
 | `developpement/` | Le code (ce dossier) |
@@ -51,6 +51,8 @@ Dans `developpement/` :
 | P4 | Mise en service : tests, intégration continue, paquet HACS, guides, installation | livré à la fusion ; l'installation reste à faire ([`mise-en-service.md`](mise-en-service.md)) |
 
 ### HACS, la vitrine et le paquet
+
+Depuis Home Assistant 2026.11, HACS est intégré à Home Assistant sous le nom de **Marketplace**, et l'intégration HACS ne s'installe plus. Le Kanban familial demandant 2026.11, ses utilisateurs l'installent tous par le Marketplace (voir le [README](../README.md#installation-par-le-marketplace-conseillée)). Pour le dépôt, rien ne change : le Marketplace lit toujours `hacs.json`, la validation reste l'action `hacs/action`, et le catalogue par défaut exige toujours des « topics » GitHub. Les fichiers, workflows et tests gardent donc le nom « HACS ». Dans la suite, « HACS » désigne le Marketplace.
 
 HACS lit `custom_components/<domaine>/manifest.json` **dans l'arbre du dépôt**, même quand il installe le zip d'une release (`zip_release`). Le code vit dans `developpement/` : la racine porte donc une vitrine, `custom_components/kanban_familial/`, qui ne contient que `manifest.json`, `brand/icon.png`, `brand/icon@2x.png` et `LISEZMOI.md`. `tests/test_vitrine_hacs.py` vérifie qu'ils sont identiques à ceux de l'intégration. `hacs.json` déclare `hide_default_branch` : HACS ne propose que les releases, jamais `main`. Ce choix est un repli, à confirmer (question Q1 de `analyses/P4.md`) ; l'autre choix serait de déplacer `developpement/custom_components/` à la racine.
 
@@ -513,4 +515,4 @@ Pour publier la version X.Y.Z :
 
 Les numéros suivent la gestion sémantique de version : un correctif donne une *patch*, une fonction ou une migration du stockage une *minor*, une rupture de l'API ou un retour arrière impossible une *major*.
 
-La validation HACS (`.github/workflows/validate.yml`) reste informative tant que le dépôt est privé : HACS ne lit pas les dépôts privés.
+La validation HACS (`.github/workflows/validate.yml`) vérifie le dépôt comme le fait le Marketplace. Elle échoue tant que le dépôt n'a pas de « topics » GitHub, sans bloquer la publication : les topics ne sont exigés que pour entrer dans le catalogue par défaut.

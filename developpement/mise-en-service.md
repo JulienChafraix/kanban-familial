@@ -1,6 +1,6 @@
 # Mise en service du Kanban familial
 
-Ce guide accompagne l'installation du Kanban familial sur le Home Assistant de la maison, pas à pas. Il suppose Home Assistant avec HACS, des parents qui ont un compte et un téléphone avec l'application Companion, des enfants sans compte, une tablette murale.
+Ce guide accompagne l'installation du Kanban familial sur le Home Assistant de la maison, pas à pas. Il suppose Home Assistant en 2026.11 ou plus récent, avec son Marketplace (anciennement HACS), des parents qui ont un compte et un téléphone avec l'application Companion, des enfants sans compte, une tablette murale.
 
 Cochez chaque case au fur et à mesure. Le détail des écrans est dans le [guide utilisateur](../docs/guide/guide-utilisateur.md) : ce guide y renvoie plutôt que de le recopier.
 
@@ -8,9 +8,10 @@ Cochez chaque case au fur et à mesure. Le détail des écrans est dans le [guid
 
 ## Avant de commencer
 
-- [ ] Le dépôt est public : HACS ne lit pas les dépôts privés.
-- [ ] La dernière version (1.1.0 ou plus récente) est publiée sur GitHub, avec `kanban_familial.zip` (voir [Publier une version](README.md#publier-une-version)).
+- [ ] Le dépôt est public : le Marketplace n'ajoute que des dépôts GitHub publics.
+- [ ] La dernière version (1.3.0 ou plus récente) est publiée sur GitHub, avec `kanban_familial.zip` (voir [Publier une version](README.md#publier-une-version)).
 - [ ] Home Assistant est en **2026.11** ou plus récent (Paramètres › À propos).
+- [ ] Vous avez un compte GitHub : le Marketplace en demande la connexion pour ajouter un dépôt.
 - [ ] Vous avez une heure devant vous, la tablette et les téléphones des parents à portée de main.
 
 ## 1. Faire une sauvegarde complète (carte l05)
@@ -34,19 +35,20 @@ Sans instance de test, les tests de bout en bout du dépôt tiennent lieu d'essa
 
 ## 3. Installer l'intégration
 
-**Par HACS (conseillé)**
+**Par le Marketplace (conseillé)**
 
-- [ ] Ajoutez le dépôt `https://github.com/JulienChafraix/kanban-familial` comme dépôt personnalisé de type **Intégration**, comme l'explique le [README](../README.md#installation-par-hacs-conseillée).
-- [ ] Ouvrez **Kanban familial** dans HACS, **Télécharger**, la dernière version (**1.1.0** ou plus récente).
-- [ ] Redémarrez Home Assistant.
+- [ ] Ouvrez Paramètres › Marketplace et acceptez l'avertissement sur les contenus de la communauté.
+- [ ] Ajoutez le dépôt `https://github.com/JulienChafraix/kanban-familial` par **Add from link** (« Ajouter depuis un lien »), de type **Integration**, en connectant le Marketplace à GitHub s'il le demande, comme l'explique le [README](../README.md#installation-par-le-marketplace-conseillée).
+- [ ] Sur la page du dépôt **Kanban familial**, **Install**, la dernière version (**1.3.0** ou plus récente), puis **Install** de nouveau.
+- [ ] Redémarrez Home Assistant (la réparation de Paramètres › Système › Réparations peut le faire).
 
-**À la main (si HACS pose problème)**
+**À la main (si le Marketplace pose problème)**
 
-- [ ] Téléchargez `kanban_familial.zip` dans la release de la dernière version (1.1.0 ou plus récente).
+- [ ] Téléchargez `kanban_familial.zip` dans la release de la dernière version (1.3.0 ou plus récente).
 - [ ] Décompressez-le dans `config/custom_components/kanban_familial/` : `manifest.json` doit être directement dans ce dossier.
 - [ ] Redémarrez Home Assistant.
 
-Ne copiez pas le dossier `custom_components/` de la racine du dépôt : il ne sert qu'à HACS.
+Ne copiez pas le dossier `custom_components/` de la racine du dépôt : il ne contient pas l'intégration, il sert seulement au Marketplace.
 
 ## 4. Ajouter l'intégration
 
@@ -157,12 +159,12 @@ Du plus léger au plus lourd :
 
 1. **Lire les journaux** : Paramètres › Système › Journaux, en cherchant `kanban_familial`. Pour plus de détails, lancez l'action `logger.set_level` avec `custom_components.kanban_familial: debug`.
 2. **Désactiver l'intégration** : Paramètres › Appareils et services › Kanban familial › ⋮ › **Désactiver**. Les données restent.
-3. **Revenir à une version précédente** par HACS (Kanban familial › ⋮ › **Retélécharger**, puis la version), et redémarrer. Lisez d'abord « À savoir avant de mettre à jour » dans le [journal des versions](../CHANGELOG.md) : une version ancienne ne relit pas toujours sans perte les données d'une version plus récente.
+3. **Revenir à une version précédente** par le Marketplace (page du dépôt Kanban familial › ⋮ › **Install another version**, « Installer une autre version », puis la version), et redémarrer. Home Assistant déconseille ce chemin après une mise à jour : s'il reste un doute, préférez l'étape 5. Lisez d'abord « À savoir avant de mettre à jour » dans le [journal des versions](../CHANGELOG.md) : une version ancienne ne relit pas toujours sans perte les données d'une version plus récente.
 4. **Désinstaller** : voir le [README](../README.md#désinstallation). Les données restent dans `config/.storage/kanban_familial` ; une réinstallation les retrouve. Les écrans partagés, rangés dans les options de l'intégration, sont perdus : déclarez de nouveau la tablette (section 7 ; guide utilisateur, section 3.5).
 5. **Restaurer la sauvegarde de la section 1** : Paramètres › Système › Sauvegardes, choisissez-la, puis restaurez les paramètres de Home Assistant. Tout ce qui a changé depuis la sauvegarde est perdu, pas seulement le Kanban.
 6. **Le plan B** : si le Kanban familial ne convient pas, Vikunja s'installe en module complémentaire et s'affiche dans un panneau. On garde le même process et les mêmes vues, avec une intégration moins fine.
 
-Pour signaler un défaut, ouvrez une [issue](https://github.com/JulienChafraix/kanban-familial/issues), **sans prénom ni capture de la maison**. Les correctifs arriveront en versions 1.0.x.
+Pour signaler un défaut, ouvrez une [issue](https://github.com/JulienChafraix/kanban-familial/issues), **sans prénom ni capture de la maison**. Les correctifs arrivent dans de nouvelles versions, proposées dans Paramètres › Mises à jour.
 
 ## 13. La recette sur la vraie Home Assistant
 

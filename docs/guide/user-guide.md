@@ -46,17 +46,24 @@ Kanban familial is a task board for the whole family, inside Home Assistant.
 ### What you need
 
 - Home Assistant **2026.11** or newer.
-- [HACS](https://hacs.xyz), for the recommended installation.
+- A GitHub account, for the recommended installation through the Home Assistant Marketplace.
 - Children do not need a Home Assistant account. Parents usually have one. The wall tablet will have its own.
 
-### Install with HACS
+### Install through the Marketplace
 
-1. Open **HACS**.
-2. Open the **⋮** menu at the top right, then **Custom repositories**.
-3. Paste the address `https://github.com/JulienChafraix/kanban-familial`. Choose the **Integration** type. Confirm with **Add**.
-4. Search for **Kanban familial** in HACS and open it.
-5. Select **Download**. Choose a version: HACS only offers published releases.
-6. Restart Home Assistant (Settings, ⋮ menu at the top right, **Restart Home Assistant**).
+Since version 2026.11, Home Assistant includes the **Marketplace**, formerly HACS. Kanban familial is not in its catalog: you add its repository by link. You must be an administrator.
+
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=JulienChafraix&repository=kanban-familial&category=integration)
+
+This button opens your Home Assistant and offers to add the repository: it replaces steps 1 and 2.
+
+1. Open **Settings › Marketplace**. The first time, accept the warning about community content.
+2. Select **Add from link**, at the top right. In **GitHub link**, paste `https://github.com/JulienChafraix/kanban-familial`. Confirm with **Add**. If the Marketplace asks for the type (**Type**), choose **Integration**, then **Add** again.
+3. The first time, the Marketplace asks you to connect to GitHub: without it, it does not add a repository. Select **Continue**, open the link, then enter the code shown. It asks for no access to your private repositories.
+4. On the **Kanban familial** repository page, select **Install**. Check the version, then **Install** again. The Marketplace only offers published releases.
+5. Restart Home Assistant. A repair reminds you (Settings › System › Repairs) and can restart for you.
+
+Updates then show up in Settings › Updates (section 9.3).
 
 ### Install by hand
 
@@ -65,7 +72,7 @@ Kanban familial is a task board for the whole family, inside Home Assistant.
 3. Unzip the file into this folder. `manifest.json` must sit directly inside it.
 4. Restart Home Assistant.
 
-Do not copy the `custom_components/` folder at the root of the repository: it is only there for HACS.
+Do not copy the `custom_components/` folder at the root of the repository: it does not hold the integration, it is only there for the Marketplace.
 
 ### Add the integration
 
@@ -628,6 +635,8 @@ Yes. The panel, the wall card and the notifications exist in English and French:
 
 - **Logs**: Settings › System › Logs. Search for `kanban_familial`. For more detail, run the `logger.set_level` action with `custom_components.kanban_familial: debug`.
 - **Version**: Settings › Devices & services › Kanban familial. The [changelog](../../CHANGELOG.md) (in French) lists what changes.
-- **Backup and rollback**: the data lives in `config/.storage/kanban_familial`, included in every Home Assistant backup. Make a backup before each update. To go back to an earlier version: HACS › Kanban familial › ⋮ › **Redownload**, choose the version, restart. If things still go wrong, restore your backup (Settings › System › Backups). The [README](../../README.md#sauvegarde-retour-arrière-et-plan-b) (in French) gives the details.
-- **Uninstalling**: delete the integration (Settings › Devices & services › Kanban familial › ⋮ › **Delete**), remove the Kanban cards from your dashboards, remove it in HACS, then restart. The data stays in `config/.storage/kanban_familial`; a new installation finds it again. Shared screens, however, are stored in the integration's options and disappear with it: declare the tablet again (section 3.5). To erase it, delete that file. See the [README](../../README.md#désinstallation) (in French).
+- **Updates**: a new version shows up in Settings › Updates. The Marketplace checks the repository every 48 hours. Read the [changelog](../../CHANGELOG.md) (in French), make a backup, install, then restart Home Assistant.
+- **The Marketplace no longer reaches GitHub**: connect again. Settings › Devices & services › Marketplace, ⋮ menu, **Reconfigure**.
+- **Backup and rollback**: the data lives in `config/.storage/kanban_familial`, included in every Home Assistant backup. Make a backup before each update. To go back to an earlier version, restore that backup (Settings › System › Backups). The Marketplace can also install an earlier version (repository page, ⋮ menu at the top right, **Install another version**, then restart), but Home Assistant advises against it to go back after an update. Before going back, read “À savoir avant de mettre à jour” in the changelog: an older version does not always read a newer version's data without loss. The [README](../../README.md#sauvegarde-retour-arrière-et-plan-b) (in French) gives the details.
+- **Uninstalling**: remove the Kanban cards from your dashboards. Then, in Settings › Marketplace, open the Kanban familial repository page, ⋮ menu, **Uninstall**. While the integration is still set up, choose **Delete and uninstall**: the Marketplace deletes the integration, its devices and its entities, then uninstalls it. Installed by hand: delete the integration (Settings › Devices & services › Kanban familial › ⋮ › **Delete**) and the folder `config/custom_components/kanban_familial/`. Then restart. The data stays in `config/.storage/kanban_familial`; a new installation finds it again. Shared screens, however, are stored in the integration's options and disappear with it: declare the tablet again (section 3.5). To erase it, delete that file. See the [README](../../README.md#désinstallation) (in French).
 - **Reporting a problem**: open an [issue](https://github.com/JulienChafraix/kanban-familial/issues), without real first names or pictures of your home.

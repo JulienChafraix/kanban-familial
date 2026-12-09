@@ -54,13 +54,14 @@ Tiens-les à jour au fil du projet :
 - **Fait le 06/12/2026 :** le dépôt est passé en public et la release 1.0.0 est publiée.
 - **Reste à l'utilisateur :**
   - suivre `developpement/mise-en-service.md` (carte d17, avec l05 et l06), en installant la 1.3.0 ;
-  - ajouter des « topics » au dépôt GitHub (par exemple `home-assistant`, `hacs`, `kanban`), sans lesquels la validation HACS échoue.
+  - ajouter des « topics » au dépôt GitHub (par exemple `home-assistant`, `hacs`, `kanban`), sans lesquels la validation HACS échoue (ils ne sont exigés que pour entrer dans le catalogue par défaut du Marketplace).
 - **Cadrage (P0) terminé.** La conception et les maquettes sont publiées. Les maquettes comprennent le mode enfants et la tâche récurrente.
 - **Décidé le 27/11/2026 :** l'option D, une intégration maison `kanban_familial`.
   - Données dans `.storage`, API WebSocket, panneau Lit et carte Lovelace.
   - Entités exposées : `todo.kanban_*`, des capteurs par membre et un calendrier des échéances.
   - Vikunja (add-on) reste le plan B.
 - **Dépôt GitHub (public depuis le 06/12/2026) :** https://github.com/JulienChafraix/kanban-familial. Il contient tout ce dossier. Les fichiers HTML sont les sources des artefacts : après chaque publication d'un artefact, committer sa source.
+- **Distribution :** depuis Home Assistant 2026.11, HACS est intégré à HA sous le nom de Marketplace (Paramètres › Marketplace › Add from link, compte GitHub connecté). Le Kanban demandant HA 2026.11, la doc ne décrit que le Marketplace (« anciennement HACS ») ; `hacs.json`, `hacs/action` et les noms d'outillage restent inchangés. Doc mise à jour le 09/12/2026.
 - **Questions ouvertes :** voir la section 11 de la conception.
 
 ## Développement par lots
