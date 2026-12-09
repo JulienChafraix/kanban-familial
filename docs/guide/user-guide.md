@@ -256,6 +256,8 @@ In the panel, the **Kids mode** switch in the header turns it on or off. On the 
 
 The wall card has no switch: its `mode_enfants` option (`auto`, `oui` or `non`) decides (section 7.2).
 
+In kids mode, tapping a card opens its preview, even on a parent's account: the edit form no longer opens. On the wall card, the preview does not offer **Edit in the Kanban** in kids mode either.
+
 ### 5.2 The tablet and “Who are you?”
 
 On the shared screen, each child touches their avatar before doing anything. What they do next is recorded under their name.
@@ -348,6 +350,7 @@ You decide from the “To check” list, from the task's form or from the notifi
 - Recurring task set to “On the day, not before”: “Not yet” on the last card stops waiting for the next one; the series starts again when this card is done.
 - In kids mode, the “To check” button is hidden, and tapping a card opens its preview, never the form. The wall card has no approval button.
 - On a parent's phone, a single tap on the switch leaves kids mode: holding it for 2 seconds only applies on the tablet. A child could therefore leave kids mode and approve by themselves. The check relies on the parent who lends their phone keeping an eye on it.
+- In kids mode, a parent keeps deliberate ways out: **+ New task**, the **Settings** and, on the wall card, **Open the Kanban**. A task this account creates directly in Done gives the star straight away.
 
 ## 6. Recurring tasks
 
@@ -447,7 +450,7 @@ taille: compacte
 
 ### 7.4 What the card does not do
 
-- A parent does not create tasks from the card. **Open the Kanban** leads to the panel, and a task's preview offers **Edit in the Kanban**.
+- A parent does not create tasks from the card. **Open the Kanban** leads to the panel, and a task's preview offers **Edit in the Kanban** (outside kids mode).
 - A child can suggest an idea from the card, in kids mode.
 - In the editor's preview, the card is read-only.
 

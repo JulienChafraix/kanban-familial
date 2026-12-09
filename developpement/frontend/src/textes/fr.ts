@@ -833,8 +833,9 @@ export const fr = {
     titre: "À vérifier",
     nombre: (n: number) => `${n} tâche${n > 1 ? "s" : ""} à vérifier`,
     retour: "Retour",
+    /** Relecture P3-g (tour 2) : la seconde phrase ne dépend ni du nombre d'enfants ni du nombre de tâches. */
     intro: (prenoms: readonly string[]) =>
-      `Des coups de main finis par ${enumerer(prenoms)}. ${prenoms.length > 1 ? "Leurs étoiles arrivent" : "Son étoile arrive"} quand vous validez.`,
+      `Des coups de main finis par ${enumerer(prenoms)}. Chaque étoile arrive quand vous validez.`,
     vide: "Rien à vérifier pour l'instant.",
     /** Relecture P3-g (M4) : lien /a-verifier ouvert en mode enfants. */
     quitterModeEnfants: "Quittez le mode enfants pour vérifier.",

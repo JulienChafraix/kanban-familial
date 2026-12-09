@@ -198,8 +198,14 @@ export class KfCarteMurale extends KanbanSocle {
     if (projets) this._vue = { ...this._vue, projets };
   }
 
+  /**
+   * « Modifier dans le Kanban » : pour qui peut éditer, hors mode enfants. En
+   * mode enfants, la fiche du panneau ouvrirait l'édition sans vérification
+   * (P3-g) ; seul « Ouvrir le Kanban » de l'en-tête reste, sortie délibérée (Q9).
+   */
   protected override lienEdition(ticket: Ticket, ctx: Contexte): string | null {
-    return peutEditer(ctx.acteur) ? cheminModifier(ticket.id) : null;
+    if (!peutEditer(ctx.acteur) || this._modeEnfantsActif(ctx.etat)) return null;
+    return cheminModifier(ticket.id);
   }
 
   protected override surLienEdition(chemin: string): void {

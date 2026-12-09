@@ -24,6 +24,7 @@ Toutes les versions de l'intégration Kanban familial sont notées ici, de la pl
 - L'archivage automatique des faits saute les tickets à vérifier : ils restent visibles dans Fait jusqu'à la décision.
 - Sortir le ticket de Fait, l'archiver, désassigner l'enfant ou le passer parent abandonne l'attente, sans étoile. Décocher l'enfant ne tranche pas ce qui attend déjà.
 - Tâche récurrente « le jour prévu » : « Pas encore » sur la dernière carte fait repartir la série au prochain passage en Fait.
+- En mode enfants, toucher une carte ouvre son aperçu, même pour un parent, et plus la fiche d'édition. Sur la carte murale, l'aperçu ne propose plus « Modifier dans le Kanban » en mode enfants.
 
 ### À savoir avant de mettre à jour
 

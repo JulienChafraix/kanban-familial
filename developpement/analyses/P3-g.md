@@ -323,7 +323,7 @@ Les boutons et le lien ne partent que vers un service hérité `notify.mobile_ap
 | « titre » revient dans À faire pour Inès. | “title” is back in To do for Inès. |
 | Rien à vérifier pour l'instant. | Nothing to check right now. |
 | Une tâche que vous passez vous-même dans Fait donne l'étoile tout de suite. | A task you move to Done yourself gives the star straight away. |
-| Des coups de main finis par Inès. Son étoile arrive quand vous validez. | Helping hands finished by Inès. Her star arrives when you approve. (possessif neutre si besoin : « The star arrives… ») |
+| Des coups de main finis par Inès. Chaque étoile arrive quand vous validez. (relecture, tour 2 : la maquette dit « Son étoile arrive… », faux dès deux tâches) | Helping hands finished by Inès. Each star arrives when you approve. |
 | Un parent vérifie d'abord / L'étoile arrive tout de suite | A parent checks first / The star arrives straight away |
 | N en attente | N waiting |
 | Un coup de main attend ma vérification | A helping hand is waiting for my check |
@@ -331,7 +331,7 @@ Les boutons et le lien ne partent que vers un service hérité `notify.mobile_ap
 | Bravo ! Papa ou maman va vérifier | Well done! Mum or Dad will check |
 | Inès a fini « … » : à vérifier. | Inès finished “…”: to check. |
 
-Termes existants repris : Helping hand, Stars, To do, Done (glossaire P3-f). Le pronom anglais de la phrase « Son étoile… » ne se déduit pas du prénom : la formulation retenue est « The star arrives when you approve. »
+Termes existants repris : Helping hand, Stars, To do, Done (glossaire P3-f). Le pronom anglais de la phrase « Son étoile… » ne se déduit pas du prénom, et un enfant peut avoir plusieurs coups de main à vérifier : la formulation retenue est « Chaque étoile arrive quand vous validez. » / « Each star arrives when you approve. » (relecture, tour 2).
 
 ---
 
@@ -353,7 +353,7 @@ Termes existants repris : Helping hand, Stars, To do, Done (glossaire P3-f). Le 
 - l'identité d'un appui de notification vient de l'enregistrement de l'app (`registration_context`), pas du téléphone ;
 - le jeton empêche de trancher une attente plus récente avec une vieille notification.
 
-**Limite connue** (R3) : en mode enfants, sur le téléphone d'un parent, la protection est celle de l'interface ; le serveur voit un parent. Sur ce téléphone, un seul toucher sur l'interrupteur fait sortir du mode enfants (l'appui maintenu de 2 s n'existe que sur la tablette, P3-b). Un enfant peut donc sortir du mode et valider : la vérification compte sur la vigilance du parent qui prête son téléphone (Q9). En mode enfants, toucher une carte ouvre l'aperçu, jamais la fiche d'édition (relecture, I1).
+**Limite connue** (R3) : en mode enfants, sur le téléphone d'un parent, la protection est celle de l'interface ; le serveur voit un parent. Sur ce téléphone, un seul toucher sur l'interrupteur fait sortir du mode enfants (l'appui maintenu de 2 s n'existe que sur la tablette, P3-b). Un enfant peut donc sortir du mode et valider : la vérification compte sur la vigilance du parent qui prête son téléphone (Q9). En mode enfants, toucher une carte ouvre l'aperçu, jamais la fiche d'édition (relecture, I1), et l'aperçu de la carte murale ne propose pas « Modifier dans le Kanban » (relecture, tour 2). Restent des sorties délibérées pour un parent : « + Nouveau ticket », les Paramètres et, sur la carte murale, « Ouvrir le Kanban » ; un ticket que ce compte crée directement dans Fait donne l'étoile tout de suite.
 
 ---
 
@@ -526,7 +526,7 @@ Les captures peuvent montrer les prénoms fictifs des maquettes.
 |---|---|---|
 | R1 | Le serveur ne connaît pas le mode enfants | drapeau `mode_enfants` qui ne peut qu'ajouter une vérification (3.3) ; Q2 |
 | R2 | Retour en 1.3.0 : les attentes sont perdues | documenté ; un parent corrige le solde |
-| R3 | Mode enfants sur le téléphone d'un parent : un enfant pourrait sortir du mode et valider | sur ce téléphone, un toucher fait sortir du mode enfants (l'appui maintenu n'existe que sur la tablette) : la vérification compte sur la vigilance du parent qui prête son téléphone ; en mode enfants, liste et bouton masqués, et une carte ouvre l'aperçu, jamais la fiche ; documenté (guides, section 5.7) ; Q9 |
+| R3 | Mode enfants sur le téléphone d'un parent : un enfant pourrait sortir du mode et valider | sur ce téléphone, un toucher fait sortir du mode enfants (l'appui maintenu n'existe que sur la tablette) : la vérification compte sur la vigilance du parent qui prête son téléphone ; en mode enfants, liste et bouton masqués, une carte ouvre l'aperçu, jamais la fiche, et la carte murale n'offre pas « Modifier dans le Kanban » ; sorties délibérées restantes : « + Nouveau ticket », Paramètres, « Ouvrir le Kanban » (un ticket créé directement dans Fait donne l'étoile) ; documenté (guides, section 5.7) ; Q9 |
 | R4 | Bouton Valider appuyé par un enfant sur le téléphone déverrouillé d'un parent | `authenticationRequired` ; jeton ; repli possible sans boutons (Q3) |
 | R5 | Une cible entité `notify.*` ne reçoit ni boutons ni effacement | comportement P2-b inchangé : texte seul, la liste fait foi |
 | R6 | Une notification Android sur 3 boutons maximum | deux boutons seulement |
@@ -566,7 +566,7 @@ Chaque choix a un repli, appliqué en attendant.
 - **Q6 · Le refus d'une tâche récurrente.** *Repli :* la carte suivante, déjà née, reste ; si elle n'est qu'attendue, elle ne naît pas, et la série repart quand la carte refusée repasse dans Fait. L'autre choix : laisser la série suivre son cours, avec deux cartes ouvertes.
 - **Q7 · Le refus d'un ticket mixte** (un enfant soumis, un non soumis). *Repli :* la carte revient entière dans À faire et l'enfant non soumis perd l'étoile gagnée (règle actuelle), ce que le formulaire dit. L'autre choix : garder son étoile à l'enfant non soumis.
 - **Q8 · Le glossaire anglais** (4.10) : « To check », « Approve », « Not yet », « Mum or Dad will check », « to redo », « Send back to do ». *Repli :* ces termes.
-- **Q9 · Sortir du mode enfants sur le téléphone d'un parent** (R3, ajoutée à la relecture). Aujourd'hui, un seul toucher sur l'interrupteur en fait sortir ; l'appui maintenu de 2 s n'existe que sur la tablette. Un enfant à qui l'on prête le téléphone peut donc sortir du mode et valider lui-même. *Repli :* le comportement actuel ; la vérification compte sur la vigilance du parent qui prête son téléphone, ce que les guides disent. L'autre choix : exiger l'appui maintenu sur le téléphone d'un parent dès qu'un enfant est coché.
+- **Q9 · Sortir du mode enfants sur le téléphone d'un parent** (R3, ajoutée à la relecture). Aujourd'hui, un seul toucher sur l'interrupteur en fait sortir ; l'appui maintenu de 2 s n'existe que sur la tablette. Un enfant à qui l'on prête le téléphone peut donc sortir du mode et valider lui-même. *Repli :* le comportement actuel ; la vérification compte sur la vigilance du parent qui prête son téléphone, ce que les guides disent. Le mode enfants laisse aussi à un parent des sorties délibérées : « + Nouveau ticket », les Paramètres et, sur la carte murale, « Ouvrir le Kanban » ; un ticket que ce compte crée directement dans Fait donne l'étoile tout de suite. L'autre choix : exiger l'appui maintenu sur le téléphone d'un parent dès qu'un enfant est coché.
 
 ---
 

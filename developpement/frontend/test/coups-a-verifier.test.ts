@@ -89,7 +89,7 @@ describe("liste « À vérifier » (CA22)", () => {
     const ecran = await ouvrir(monte);
     expect(texte(ecran.querySelector("h1"))).toBe("À vérifier");
     expect(texte(ecran.querySelector(".intro-verifier"))).toBe(
-      "Des coups de main finis par Enfant 1. Son étoile arrive quand vous validez.",
+      "Des coups de main finis par Enfant 1. Chaque étoile arrive quand vous validez.",
     );
     const l = ligne(monte.racine, "table");
     expect(texte(l.querySelector(".qui-verifier"))).toBe("Enfant 1 · il y a 5 min");
@@ -102,7 +102,7 @@ describe("liste « À vérifier » (CA22)", () => {
     );
   });
 
-  it("du plus récent au plus ancien ; deux enfants : « Leurs étoiles arrivent »", async () => {
+  it("du plus récent au plus ancien ; deux enfants : les deux prénoms, « Chaque étoile arrive »", async () => {
     const ancien = new Date(Date.now() - 3 * 3600_000).toISOString();
     const monte = await monter({
       tickets: [
@@ -113,18 +113,29 @@ describe("liste « À vérifier » (CA22)", () => {
     const ecran = await ouvrir(monte);
     expect(tous(ecran, ".ligne-verifier").map((l) => l.dataset.ticket)).toEqual(["table", "ancien"]);
     expect(texte(ecran.querySelector(".intro-verifier"))).toBe(
-      "Des coups de main finis par Enfant 1 et Enfant 2. Leurs étoiles arrivent quand vous validez.",
+      "Des coups de main finis par Enfant 1 et Enfant 2. Chaque étoile arrive quand vous validez.",
     );
   });
 
-  it("intro au singulier et au pluriel, en français et en anglais (relecture, M5)", () => {
-    expect(fr.verification.intro(["Enfant 1"])).toBe("Des coups de main finis par Enfant 1. Son étoile arrive quand vous validez.");
-    expect(fr.verification.intro(["Enfant 1", "Enfant 2"])).toBe(
-      "Des coups de main finis par Enfant 1 et Enfant 2. Leurs étoiles arrivent quand vous validez.",
+  it("un enfant, plusieurs coups de main : l'intro ne dit pas « Son étoile » (relecture, tour 2)", async () => {
+    const monte = await monter({
+      tickets: [aVerifier({ id: "autre", verification: { etat: "a_verifier", id: "v0", enfants: [ENFANT_1], depuis: new Date().toISOString() } }), aVerifier()],
+    });
+    const ecran = await ouvrir(monte);
+    expect(tous(ecran, ".ligne-verifier")).toHaveLength(2);
+    expect(texte(ecran.querySelector(".intro-verifier"))).toBe(
+      "Des coups de main finis par Enfant 1. Chaque étoile arrive quand vous validez.",
     );
-    expect(en.verification.intro(["Enfant 1"])).toBe("Helping hands finished by Enfant 1. The star arrives when you approve.");
+  });
+
+  it("intro : une seconde phrase qui ne dépend pas du nombre, en français et en anglais (relecture, M5 et tour 2)", () => {
+    expect(fr.verification.intro(["Enfant 1"])).toBe("Des coups de main finis par Enfant 1. Chaque étoile arrive quand vous validez.");
+    expect(fr.verification.intro(["Enfant 1", "Enfant 2"])).toBe(
+      "Des coups de main finis par Enfant 1 et Enfant 2. Chaque étoile arrive quand vous validez.",
+    );
+    expect(en.verification.intro(["Enfant 1"])).toBe("Helping hands finished by Enfant 1. Each star arrives when you approve.");
     expect(en.verification.intro(["Enfant 1", "Enfant 2"])).toBe(
-      "Helping hands finished by Enfant 1 and Enfant 2. Their stars arrive when you approve.",
+      "Helping hands finished by Enfant 1 and Enfant 2. Each star arrives when you approve.",
     );
   });
 

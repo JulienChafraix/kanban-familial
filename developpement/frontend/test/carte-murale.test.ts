@@ -169,6 +169,28 @@ describe("en-tête et contenu de la carte (CA11)", () => {
     expect(racine.querySelector("kf-apercu a.lien-edition")).toBeNull();
   });
 
+  it("mode enfants : l'aperçu d'un parent sans « Modifier dans le Kanban » (P3-g, Q9)", async () => {
+    const { carte, racine } = await monterCarte({
+      moi: MOI_PARENT,
+      tickets: tickets(),
+      config: { mode_enfants: "oui", disposition_enfants: "couloirs" },
+    });
+    expect(racine.querySelector("kf-vue-enfants")).not.toBeNull();
+    carte._ouvrirTicket("c");
+    await stabiliser(carte);
+    expect(racine.querySelector("kf-apercu")).not.toBeNull();
+    expect(racine.querySelector("kf-fiche")).toBeNull();
+    expect(racine.querySelector("kf-apercu a.lien-edition")).toBeNull();
+  });
+
+  it("hors mode enfants : le même parent garde « Modifier dans le Kanban »", async () => {
+    const { carte, racine } = await monterCarte({ moi: MOI_PARENT, tickets: tickets(), config: { mode_enfants: "non" } });
+    expect(racine.querySelector("kf-vue-enfants")).toBeNull();
+    carte._ouvrirTicket("c");
+    await stabiliser(carte);
+    expect(racine.querySelector("kf-apercu a.lien-edition")?.getAttribute("href")).toBe("/kanban-familial/ticket/c/modifier");
+  });
+
   it("l'identifiant du lien d'édition est encodé", async () => {
     const t = ticket({ id: "a b/c", statut: "a_faire" });
     const { carte, racine } = await monterCarte({ moi: MOI_PARENT, tickets: [t], config: { vue: "globale" } });

@@ -254,6 +254,8 @@ Dans le panneau, l'interrupteur **Mode enfants** de l'en-tête l'allume ou l'ét
 
 La carte murale n'a pas d'interrupteur : son option `mode_enfants` (`auto`, `oui` ou `non`) décide (section 7.2).
 
+En mode enfants, toucher une carte ouvre son aperçu, même sur le compte d'un parent : la fiche d'édition ne s'ouvre plus. Sur la carte murale, l'aperçu ne propose pas non plus **Modifier dans le Kanban** en mode enfants.
+
 ### 5.2 La tablette et « Qui es-tu ? »
 
 Sur l'écran partagé, chaque enfant touche son avatar avant d'agir. Ce qu'il fait ensuite est noté à son nom.
@@ -346,6 +348,7 @@ On décide depuis la liste « À vérifier », depuis la fiche du ticket ou depu
 - Tâche récurrente « Le jour prévu, pas avant » : « Pas encore » sur la dernière carte arrête d'attendre la suivante ; la série repart quand cette carte est faite.
 - En mode enfants, le bouton « À vérifier » est caché, et toucher une carte ouvre son aperçu, jamais la fiche. La carte murale n'a aucun bouton de validation.
 - Sur le téléphone d'un parent, un seul toucher sur l'interrupteur fait sortir du mode enfants : le maintien de 2 secondes n'existe que sur la tablette. Un enfant pourrait donc sortir du mode et valider lui-même. La vérification compte sur la vigilance du parent qui prête son téléphone.
+- En mode enfants, un parent garde des sorties délibérées : **+ Nouveau ticket**, les **Paramètres** et, sur la carte murale, **Ouvrir le Kanban**. Un ticket que ce compte crée directement dans Fait donne l'étoile tout de suite.
 
 ## 6. Les tâches récurrentes
 
@@ -445,7 +448,7 @@ taille: compacte
 
 ### 7.4 Ce que la carte ne fait pas
 
-- Un parent ne crée pas de ticket depuis la carte. **Ouvrir le Kanban** mène au panneau, et l'aperçu d'un ticket propose **Modifier dans le Kanban**.
+- Un parent ne crée pas de ticket depuis la carte. **Ouvrir le Kanban** mène au panneau, et l'aperçu d'un ticket propose **Modifier dans le Kanban** (hors mode enfants).
 - Un enfant propose une idée depuis la carte, en mode enfants.
 - Dans l'aperçu de l'éditeur, la carte est en lecture seule.
 

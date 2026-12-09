@@ -809,10 +809,10 @@ export const en = {
     titre: "To check",
     nombre: (n: number) => `${n} task${s(n)} to check`,
     retour: "Back",
-    // Possessive pronoun not derived from the first name: « The star… » for one
-    // child, « Their stars… » for several (analysis 4.10).
+    // No possessive pronoun (not derived from the first name), and the second
+    // sentence depends neither on the number of children nor of tasks.
     intro: (prenoms: readonly string[]) =>
-      `Helping hands finished by ${enumerer(prenoms)}. ${prenoms.length > 1 ? "Their stars arrive" : "The star arrives"} when you approve.`,
+      `Helping hands finished by ${enumerer(prenoms)}. Each star arrives when you approve.`,
     vide: "Nothing to check right now.",
     quitterModeEnfants: "Leave kids mode to check.",
     note: "A task you move to Done yourself gives the star straight away.",
