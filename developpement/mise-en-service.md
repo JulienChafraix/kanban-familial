@@ -9,7 +9,7 @@ Cochez chaque case au fur et à mesure. Le détail des écrans est dans le [guid
 ## Avant de commencer
 
 - [ ] Le dépôt est public : le Marketplace n'ajoute que des dépôts GitHub publics.
-- [ ] La dernière version (1.3.0 ou plus récente) est publiée sur GitHub, avec `kanban_familial.zip` (voir [Publier une version](README.md#publier-une-version)).
+- [ ] La dernière version (1.4.0 ou plus récente) est publiée sur GitHub, avec `kanban_familial.zip` (voir [Publier une version](README.md#publier-une-version)).
 - [ ] Home Assistant est en **2026.11** ou plus récent (Paramètres › À propos).
 - [ ] Vous avez un compte GitHub : le Marketplace en demande la connexion pour ajouter un dépôt.
 - [ ] Vous avez une heure devant vous, la tablette et les téléphones des parents à portée de main.
@@ -44,7 +44,7 @@ Sans instance de test, les tests de bout en bout du dépôt tiennent lieu d'essa
 
 **À la main (si le Marketplace pose problème)**
 
-- [ ] Téléchargez `kanban_familial.zip` dans la release de la dernière version (1.3.0 ou plus récente).
+- [ ] Téléchargez `kanban_familial.zip` dans la release de la dernière version (1.4.0 ou plus récente).
 - [ ] Décompressez-le dans `config/custom_components/kanban_familial/` : `manifest.json` doit être directement dans ce dossier.
 - [ ] Redémarrez Home Assistant.
 
