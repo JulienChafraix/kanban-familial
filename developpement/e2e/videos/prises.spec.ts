@@ -15,7 +15,7 @@
  */
 import { chromium, expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { ClientHA, attendre, clientClaire, type NomCompte } from "../outils/ha.ts";
-import { contexte, type OptionsContexte } from "../outils/navigateur.ts";
+import { contexte, lancementLangue, type OptionsContexte } from "../outils/navigateur.ts";
 import { ajouterCurseur } from "./outils/curseur.ts";
 import { Gestes } from "./outils/geste.ts";
 import { LANGUE, Prise, type NomEcran } from "./outils/prise.ts";
@@ -63,9 +63,11 @@ function nomProjet(id: keyof typeof NOMS_PROJETS_FR): string {
 let navigateurTelephone: Browser | null = null;
 
 async function pourTelephone(): Promise<Browser> {
+  const { args, env } = lancementLangue(LANGUE);
   navigateurTelephone ??= await chromium.launch({
     channel: process.env.PW_CANAL ?? "chromium",
-    args: [`--lang=${LANGUE === "en" ? "en-GB" : "fr-FR"}`, "--force-device-scale-factor=2"],
+    args: [...args, "--force-device-scale-factor=2"],
+    env,
   });
   return navigateurTelephone;
 }
@@ -119,6 +121,15 @@ async function arreter(): Promise<void> {
   const prise = courante;
   courante = null;
   await prise?.arreter();
+}
+
+/** La cible est entière à l'écran (ni coupée en haut, ni en bas). */
+async function enEntier(page: Page, cible: Locator, quoi: string): Promise<void> {
+  const boite = await cible.boundingBox();
+  const vue = page.viewportSize();
+  if (!boite || !vue) throw new Error(`${quoi} : invisible`);
+  expect(boite.y, `${quoi} : coupé en haut`).toBeGreaterThanOrEqual(0);
+  expect(boite.y + boite.height, `${quoi} : coupé en bas`).toBeLessThanOrEqual(vue.height);
 }
 
 async function statutDe(cle: Parameters<typeof ticketDe>[1]): Promise<string> {
@@ -208,11 +219,11 @@ test("T3 fiche", async ({ browser }) => {
   await gestes.toucher(panneau.locator("kf-entete button.creer"));
   const fiche = panneau.locator("kf-fiche");
   gestes.repere("titre");
-  await gestes.ecrire(fiche.locator('input[name="titre"]'), JEU.nouveauTicket.titre, 600);
+  await gestes.ecrire(fiche.locator('input[name="titre"]'), JEU.nouveauTicket.titre);
   const projet = fiche.locator("select#kf-fiche-projet");
   await gestes.survoler(projet, 300);
   await projet.selectOption("maison");
-  await gestes.pause(900);
+  await gestes.pause(1000);
   gestes.repere("echeance");
   const echeance = fiche.locator("#kf-fiche-echeance");
   await gestes.survoler(echeance, 300);
@@ -220,7 +231,7 @@ test("T3 fiche", async ({ browser }) => {
   await echeance.fill(
     `${demain.getFullYear()}-${String(demain.getMonth() + 1).padStart(2, "0")}-${String(demain.getDate()).padStart(2, "0")}`,
   );
-  await gestes.pause(900);
+  await gestes.pause(1000);
   gestes.repere("assigne");
   await gestes.toucher(fiche.locator('button.puce.membre[data-membre="lea"]'));
   gestes.repere("picto");
@@ -284,6 +295,18 @@ test("T5 verification", async ({ browser }) => {
   const couloir = pTablette.locator('div.couloir-enfant[data-membre="ines"]');
   const carteTable = couloir.locator(`[data-carte-enfant][data-ticket="${table.id}"]`);
   await expect(carteTable).toBeVisible({ timeout: 20000 });
+  // La carte est en bas de la tablette (1280×800) : on fait défiler juste
+  // assez pour la voir en entière, avec la place de « Papa ou maman va
+  // vérifier », sans perdre la tirelire, où l'étoile arrive à la fin.
+  await carteTable.evaluate((el) => {
+    const carte = el as HTMLElement;
+    carte.style.scrollMarginBottom = "48px";
+    carte.scrollIntoView({ block: "end" });
+    carte.style.scrollMarginBottom = "";
+  });
+  const tirelire = pTablette.locator('.tirelire[data-membre="ines"] .tirelire-total');
+  await enEntier(tablette.page, carteTable, "carte « table »");
+  await enEntier(tablette.page, tirelire, "tirelire d'Inès");
   const telephone = await ecran(browser, "claire", "telephone");
   const pTelephone = await panneauPret(telephone.page);
   const ecoute = await ecouterTelephone();
@@ -296,6 +319,7 @@ test("T5 verification", async ({ browser }) => {
     tablette.gestes.repere("fini");
     await tablette.gestes.toucher(carteTable.locator('button[data-action="finir"]'), 300);
     await expect(carteTable.locator(".boite-attente")).toBeVisible({ timeout: 20000 });
+    await enEntier(tablette.page, carteTable, "carte « table » en attente");
     tablette.gestes.repere("attente");
     await tablette.gestes.pause(2200);
 
@@ -330,6 +354,8 @@ test("T5 verification", async ({ browser }) => {
     await telephone.gestes.toucher(ligne.locator("button.valider-verif"), 300);
     await attendre("table validée", () => statutDe("table"), (s) => s === "fait");
     await expect(pTablette.locator(".tirelire .pastille-attente")).toHaveCount(0, { timeout: 20000 });
+    await enEntier(tablette.page, tirelire, "tirelire d'Inès");
+    await enEntier(tablette.page, carteTable, "carte « table » validée");
     tablette.gestes.repere("etoile");
     await tablette.gestes.pause(3500);
     await arreter();
@@ -363,11 +389,11 @@ test("T6 envies", async ({ browser }) => {
 
   await tablette.gestes.pause(1200);
   // Le parent : « À valider », puis « Envies » (la liste et les prix).
-  await telephone.gestes.toucher(pTelephone.locator("kf-entete .a-valider-entete:not(.a-verifier-entete)"), 600);
-  await telephone.gestes.toucher(pTelephone.locator("button.bouton-envies-parents"), 600);
+  await telephone.gestes.toucher(pTelephone.locator("kf-entete .a-valider-entete:not(.a-verifier-entete)"), 1000);
+  await telephone.gestes.toucher(pTelephone.locator("button.bouton-envies-parents"), 1000);
   telephone.gestes.repere("envies_parent");
   // L'enfant : « Choisis une envie ».
-  await tablette.gestes.toucher(boutonEnvie, 600);
+  await tablette.gestes.toucher(boutonEnvie, 1000);
   const choix = pTablette.locator("kf-choix-envie");
   await expect(choix.locator("h1")).toBeVisible({ timeout: 20000 });
   tablette.gestes.repere("liste");
@@ -380,7 +406,7 @@ test("T6 envies", async ({ browser }) => {
   await expect(dialogue.locator("button.retour-envies")).toBeVisible({ timeout: 20000 });
   tablette.gestes.repere("demande_ok");
   await tablette.gestes.pause(2200);
-  await tablette.gestes.toucher(dialogue.locator("button.retour-envies"), 800);
+  await tablette.gestes.toucher(dialogue.locator("button.retour-envies"), 1000);
 
   // Le parent dit oui.
   const oui = pTelephone.locator("kf-envies-parents .a-repondre button.oui").first();
@@ -408,31 +434,31 @@ test("T7 recurrente", async ({ browser }) => {
   const repeter = panneau.locator("kf-fiche kf-repeter");
   await expect(repeter).toBeVisible({ timeout: 20000 });
   gestes.repere("repeter");
-  await gestes.toucher(repeter.locator('.frequences [role="radio"][data-valeur="semaine"]'), 900);
+  await gestes.toucher(repeter.locator('.frequences [role="radio"][data-valeur="semaine"]'), 1000);
   // Le samedi seul.
   const jours = repeter.locator("button.jour");
   for (let i = 0; i < 7; i += 1) {
     const jour = jours.nth(i);
     const presse = (await jour.getAttribute("aria-pressed")) === "true";
-    if (presse !== (i === 5)) await gestes.toucher(jour, 600);
+    if (presse !== (i === 5)) await gestes.toucher(jour, 1000);
   }
   gestes.repere("rotation");
-  await gestes.toucher(repeter.locator('.modes-qui [role="radio"][data-valeur="tour_de_role"]'), 800);
+  await gestes.toucher(repeter.locator('.modes-qui [role="radio"][data-valeur="tour_de_role"]'), 1000);
   for (const id of ["claire", "marc", "lea", "ines"]) {
     const puce = repeter.locator(`button.puce.membre[data-membre="${id}"]`);
     if (!(await puce.isVisible().catch(() => false))) continue;
     const presse = (await puce.getAttribute("aria-pressed")) === "true";
-    if (presse !== (id === "lea" || id === "ines")) await gestes.toucher(puce, 600);
+    if (presse !== (id === "lea" || id === "ines")) await gestes.toucher(puce, 1000);
   }
   const jourMeme = repeter.locator('.choix-apparitions [role="radio"][data-valeur="le_jour_meme"]');
-  if (await jourMeme.isVisible().catch(() => false)) await gestes.toucher(jourMeme, 800);
+  if (await jourMeme.isVisible().catch(() => false)) await gestes.toucher(jourMeme, 1000);
   gestes.repere("apercu");
   await gestes.survoler(repeter.locator(".resume-repeter"), 3200);
   gestes.repere("enregistre");
   await gestes.toucher(panneau.locator("kf-fiche button.enregistrer"), 600);
   await expect(panneau.locator("kf-fiche")).toBeHidden({ timeout: 20000 });
   await gestes.pause(1000);
-  await gestes.toucher(panneau.locator("kf-entete button.roue"), 600);
+  await gestes.toucher(panneau.locator("kf-entete button.roue"), 1000);
   gestes.repere("parametres");
   await gestes.survoler(panneau.locator("kf-param-recurrences").first(), 3000);
   await arreter();
@@ -461,9 +487,9 @@ test("T8 modeles", async ({ browser }) => {
   gestes.repere("message");
   await gestes.pause(3500);
   gestes.repere("parametres");
-  await gestes.toucher(panneau.locator("kf-entete button.roue"), 800);
-  await gestes.toucher(panneau.locator("kf-parametres button.ligne-nav-modeles"), 900);
-  await gestes.toucher(panneau.locator("kf-param-modeles .choisir-param-modele").first(), 600);
+  await gestes.toucher(panneau.locator("kf-entete button.roue"), 1000);
+  await gestes.toucher(panneau.locator("kf-parametres button.ligne-nav-modeles"), 1000);
+  await gestes.toucher(panneau.locator("kf-param-modeles .choisir-param-modele").first(), 1000);
   const clair = panneau.locator("#kf-modele-clair");
   if (await clair.isVisible({ timeout: 10000 }).catch(() => false)) await gestes.survoler(clair, 3000);
   else await gestes.pause(3000);
@@ -481,7 +507,7 @@ test("T9 langue", async ({ browser }) => {
   try {
     await demarrer("langue", [["ordinateur", page]]);
     await gestes.pause(1000);
-    await gestes.toucher(panneau.locator("kf-entete button.roue"), 800);
+    await gestes.toucher(panneau.locator("kf-entete button.roue"), 1000);
     const choix = panneau.locator(".options [role=radiogroup].choix-langue");
     await expect(choix).toBeAttached({ timeout: 20000 });
     gestes.repere("options");
@@ -494,7 +520,7 @@ test("T9 langue", async ({ browser }) => {
     await gestes.toucher(panneau.locator(".tete-parametres button.retour"), 300);
     gestes.repere("autre_langue");
     await gestes.pause(3000);
-    await gestes.toucher(panneau.locator("kf-entete button.roue"), 800);
+    await gestes.toucher(panneau.locator("kf-entete button.roue"), 1000);
     await gestes.survoler(choix, 600);
     gestes.repere("retour");
     await gestes.toucher(choix.locator('[role=radio][data-langue="auto"]'), 300);

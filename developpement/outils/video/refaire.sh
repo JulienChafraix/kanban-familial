@@ -69,7 +69,15 @@ echo "::group::Home Assistant ($HA_IMAGE)"
 docker rm -f "$conteneur" > /dev/null 2>&1 || true
 docker run -d --name "$conteneur" -p "$HA_PORT:8123" -e TZ=Europe/Paris \
   -v "$config:/config" "$HA_IMAGE" > /dev/null
-timeout 240 bash -c "until curl -sf '$HA_URL/api/onboarding' > /dev/null; do sleep 3; done"
+# Sans « timeout », absent de macOS : 240 s au plus.
+limite=$((SECONDS + 240))
+until curl -sf "$HA_URL/api/onboarding" > /dev/null; do
+  if [ "$SECONDS" -ge "$limite" ]; then
+    echo "::error::Home Assistant ne répond pas après 240 s." >&2
+    exit 1
+  fi
+  sleep 3
+done
 echo "::endgroup::"
 
 echo "::group::Playwright et Chromium"
@@ -89,6 +97,8 @@ rm -rf "$VIDEO_PRISES/$langue"
 # commande finit en échec.
 statut_prises=0
 npx playwright test -c playwright.videos.config.ts || statut_prises=$?
+# Sous « set -u », bash 3.2 (macOS) refuse "${tolerant[@]}" sur un tableau
+# vide : d'où la forme ${tolerant[@]+"${tolerant[@]}"} plus bas.
 tolerant=()
 if [ "$statut_prises" != 0 ]; then
   echo "::error::Des prises ont échoué ($langue) : vidéos incomplètes."
@@ -99,7 +109,7 @@ echo "::endgroup::"
 echo "::group::Montage ($langue)"
 cd "$dev"
 "$python" "$ici/montage.py" tout --langue "$langue" --prises "$VIDEO_PRISES" \
-  --sortie "$SORTIE" --effacer-jpeg "${tolerant[@]}"
+  --sortie "$SORTIE" --effacer-jpeg ${tolerant[@]+"${tolerant[@]}"}
 echo "::endgroup::"
 
 echo "::group::Vérification et planches ($langue)"

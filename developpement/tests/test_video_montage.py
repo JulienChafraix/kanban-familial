@@ -577,3 +577,131 @@ def test_controle_du_gif() -> None:
     debut = propre.index(b"!\xff\x0bNETSCAPE2.0")
     avec_xmp = propre[:debut] + xmp + propre[debut:]
     assert any("interdites" in e for e in verifier.controler_gif(avec_xmp, 5_000_000))
+
+
+# ---------------------------------------------------------------------------
+# Corrections de la relecture (P4-b) : ce qui ne se voyait que sur les
+# planches ou sur un autre système.
+
+E2E = DEVELOPPEMENT / "e2e"
+
+
+def test_dates_dans_la_langue_de_la_video() -> None:
+    """I1 : sous Linux, Chromium prend le format des dates dans LANG et LANGUAGE.
+
+    ``--lang`` ne suffit pas : l'échéance s'affichait en mm/jj/aaaa. Les deux
+    navigateurs des prises (ordinateur et tablette, téléphone) sont lancés
+    avec l'environnement de ``lancementLangue``.
+    """
+    navigateur = (E2E / "outils" / "navigateur.ts").read_text(encoding="utf-8")
+    assert 'LANG: "fr_FR.UTF-8", LANGUAGE: "fr_FR:fr"' in navigateur
+    assert 'LANG: "en_GB.UTF-8", LANGUAGE: "en_GB:en"' in navigateur
+    config = (E2E / "playwright.videos.config.ts").read_text(encoding="utf-8")
+    assert re.search(r"launchOptions: \{[^}]*env: LANCEMENT\.env", config)
+    spec = (E2E_VIDEOS / "prises.spec.ts").read_text(encoding="utf-8")
+    telephone = spec[spec.index("async function pourTelephone") :]
+    telephone = telephone[: telephone.index("\n}\n")]
+    assert "lancementLangue(LANGUE)" in telephone and "env," in telephone
+    assert "--lang=" not in spec
+
+
+def test_verification_cadree() -> None:
+    """I3 : dans T5, la carte et la tirelire sont entières à l'écran.
+
+    La prise elle-même échoue sinon (``enEntier``), au début, pendant
+    l'attente et quand l'étoile arrive.
+    """
+    spec = (E2E_VIDEOS / "prises.spec.ts").read_text(encoding="utf-8")
+    t5 = spec[spec.index('test("T5') : spec.index('test("T6')]
+    assert t5.count("enEntier(tablette.page, carteTable") == 3
+    assert t5.count("enEntier(tablette.page, tirelire") == 2
+    assert t5.index("scrollIntoView") < t5.index("await demarrer(")
+
+
+def test_refaire_portable() -> None:
+    """M1 : refaire.sh tourne avec bash 3.2 (macOS), sans « timeout »."""
+    script = (VIDEO / "refaire.sh").read_text(encoding="utf-8")
+    code = "\n".join(
+        ligne for ligne in script.splitlines() if not ligne.lstrip().startswith("#")
+    )
+    assert not re.search(r"(^|[\s;(])timeout\s", code)
+    # Un tableau peut être vide : jamais "${t[@]}" seul sous « set -u ».
+    for nom in re.findall(r"\$\{(\w+)\[@\]\}", code):
+        assert f'${{{nom}[@]+"${{{nom}[@]}}"}}' in code, nom
+        assert not re.search(rf'(?<!\+)"\$\{{{nom}\[@\]\}}"(?!\}})', code), nom
+
+
+GESTE_COURT = re.compile(r"\.(?:toucher|ecrire)\(.*,\s*(\d+)\);\s*$")
+SUITE_SERVEUR = re.compile(r"\bexpect\b|\battendre\(")
+PAUSE = re.compile(r"\.pause\((\d+)\)")
+
+
+def _gestes_trop_courts(lignes: list[str]) -> list[str]:
+    """Les gestes suivis de moins de 1 s, sans attente du serveur ensuite."""
+    fautes = []
+    for i, ligne in enumerate(lignes):
+        court = GESTE_COURT.search(ligne)
+        if not court or int(court.group(1)) >= 1000:
+            continue
+        suite = next(
+            (
+                s.strip()
+                for s in lignes[i + 1 :]
+                if s.strip() and ".repere(" not in s and not s.strip().startswith("//")
+            ),
+            "",
+        )
+        pause = PAUSE.search(suite)
+        if not (SUITE_SERVEUR.search(suite) or (pause and int(pause.group(1)) >= 1000)):
+            fautes.append(f"{i + 1} : {ligne.strip()}")
+    return fautes
+
+
+def test_pause_apres_chaque_geste() -> None:
+    """M3 et CA3 : au moins 1 s après chaque geste.
+
+    Une pause plus courte n'est permise que si l'instruction suivante attend
+    le serveur (``expect``, ``attendre``) ou est elle-même une pause d'au
+    moins 1 s (les repères ne comptent pas).
+    """
+    lignes = (E2E_VIDEOS / "prises.spec.ts").read_text(encoding="utf-8").splitlines()
+    assert _gestes_trop_courts(lignes) == []
+
+
+def test_pause_apres_chaque_geste_refuse_un_geste_trop_court() -> None:
+    """Le contrôle voit un toucher trop court suivi d'un autre geste."""
+    lignes = [
+        "  await gestes.toucher(jour, 600);",
+        "  await gestes.toucher(puce, 1000);",
+        "  await gestes.toucher(valider, 300);",
+        '  gestes.repere("valide");',
+        '  await attendre("validé", () => statutDe("table"), (s) => s === "fait");',
+        "  await gestes.toucher(retour, 300);",
+        "  await gestes.pause(3000);",
+    ]
+    assert _gestes_trop_courts(lignes) == ["1 : await gestes.toucher(jour, 600);"]
+
+
+def test_typescript_effacable() -> None:
+    """M4 : pas de propriété déclarée dans les paramètres d'un constructeur.
+
+    Node lance les .ts en retirant les types (« strip-only ») : cette syntaxe
+    y est refusée (ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX).
+    """
+    fautes = []
+    for chemin in sorted(E2E.rglob("*.ts")):
+        if "node_modules" in chemin.parts:
+            continue
+        texte = chemin.read_text(encoding="utf-8")
+        for parametres in re.findall(r"constructor\(([^)]*)\)", texte):
+            if re.search(
+                r"\b(readonly|private|public|protected)\s+\w+\s*:", parametres
+            ):
+                fautes.append(chemin.relative_to(E2E).as_posix())
+    assert fautes == []
+
+
+def test_affiche_des_vues_hors_du_glisser(montage: dict[str, Any]) -> None:
+    """M6 : le rond « lecture », au centre, ne couvre pas la carte glissée."""
+    affiche = montage["clips"]["vues"]["affiche"]
+    assert affiche["a_repere"] not in {"glisser", "depose"}

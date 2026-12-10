@@ -51,17 +51,20 @@ interface Image {
 }
 
 class Enregistreur {
+  readonly ecran: NomEcran;
+  readonly page: Page;
+  readonly dossier: string;
   readonly images: Image[] = [];
   private file: Promise<unknown> = Promise.resolve();
   private compteur = 0;
   debut = 0;
   fin = 0;
 
-  constructor(
-    readonly ecran: NomEcran,
-    readonly page: Page,
-    readonly dossier: string,
-  ) {}
+  constructor(ecran: NomEcran, page: Page, dossier: string) {
+    this.ecran = ecran;
+    this.page = page;
+    this.dossier = dossier;
+  }
 
   async demarrer(): Promise<void> {
     rmSync(this.dossier, { recursive: true, force: true });
@@ -100,14 +103,13 @@ class Enregistreur {
 
 /** Une prise : un ou deux écrans filmés en même temps, et leurs repères. */
 export class Prise {
+  readonly nom: string;
   private readonly reperes: Record<string, number> = {};
   private readonly enregistreurs: Enregistreur[];
   readonly dossier: string;
 
-  private constructor(
-    readonly nom: string,
-    ecrans: [NomEcran, Page][],
-  ) {
+  private constructor(nom: string, ecrans: [NomEcran, Page][]) {
+    this.nom = nom;
     this.dossier = join(RACINE, LANGUE, nom);
     this.enregistreurs = ecrans.map(([ecran, page]) => new Enregistreur(ecran, page, join(this.dossier, ecran)));
   }
@@ -141,10 +143,5 @@ export class Prise {
     this.ecrireJson("reperes.json", this.reperes);
     const resume = this.enregistreurs.map((e) => `${e.ecran} ${e.images.length} images`).join(", ");
     console.log(`Prise ${LANGUE}/${this.nom} : ${resume}.`);
-  }
-
-  /** Nombre d'images reçues par écran (contrôle en fin de prise). */
-  images(): Record<string, number> {
-    return Object.fromEntries(this.enregistreurs.map((e) => [e.ecran, e.images.length]));
   }
 }

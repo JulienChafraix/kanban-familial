@@ -339,13 +339,17 @@ TAILLE_MAX_GIF = 5_000_000
 LARGEUR_MAX_GIF = 800
 
 
-def _controle_gif() -> object:
-    """``verifier.controler_gif`` de l'outillage des vidéos (sans ffmpeg)."""
+def _controle_gif(monkeypatch: pytest.MonkeyPatch) -> object:
+    """``verifier.controler_gif`` de l'outillage des vidéos (sans ffmpeg).
+
+    Les dossiers de l'outillage ne sont dans ``sys.path`` que le temps du
+    test (``monkeypatch``), pas pour le reste de la suite.
+    """
     import importlib.util
-    import sys
 
     chemin = DEVELOPPEMENT / "outils" / "video" / "verifier.py"
-    sys.path[:0] = [str(chemin.parent), str(chemin.parent.parent)]
+    monkeypatch.syspath_prepend(str(chemin.parent.parent))
+    monkeypatch.syspath_prepend(str(chemin.parent))
     spec = importlib.util.spec_from_file_location("verifier_videos", chemin)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -353,9 +357,9 @@ def _controle_gif() -> object:
     return module.controler_gif
 
 
-def test_medias_des_videos() -> None:
+def test_medias_des_videos(monkeypatch: pytest.MonkeyPatch) -> None:
     """WebP de 1280 px et 250 Ko au plus sans métadonnées ; GIF sous 5 Mo, sans commentaire ni XMP."""
-    controler_gif = _controle_gif()
+    controler_gif = _controle_gif(monkeypatch)
     erreurs = []
     for chemin in sorted(p for p in MEDIAS.rglob("*") if p.is_file()):
         nom = chemin.relative_to(DEPOT).as_posix()

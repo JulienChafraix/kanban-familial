@@ -20,7 +20,7 @@ import type { BrowserContext, Page } from "@playwright/test";
 /** Le script tel qu'il tourne dans la page (aucune dépendance). */
 function installer(options: { tactile: boolean }): void {
   const w = window as unknown as {
-    __curseurKanban?: { remonter: () => void; placer: (x: number, y: number) => void };
+    __curseurKanban?: { remonter: () => void };
   };
   if (w.__curseurKanban) return;
   const NS = "http://www.w3.org/2000/svg";
@@ -118,7 +118,7 @@ function installer(options: { tactile: boolean }): void {
     }
   };
 
-  w.__curseurKanban = { remonter, placer };
+  w.__curseurKanban = { remonter };
   window.addEventListener(
     "pointermove",
     (e) => {
@@ -151,19 +151,5 @@ export async function ajouterCurseur(contexte: BrowserContext, tactile: boolean)
 export async function remonterCurseur(page: Page): Promise<void> {
   await page
     .evaluate(() => (window as unknown as { __curseurKanban?: { remonter: () => void } }).__curseurKanban?.remonter())
-    .catch(() => undefined);
-}
-
-/** Place la flèche (ordinateur) sans événement, après un rechargement. */
-export async function placerCurseur(page: Page, x: number, y: number): Promise<void> {
-  await page
-    .evaluate(
-      ([px, py]) =>
-        (window as unknown as { __curseurKanban?: { placer: (x: number, y: number) => void } }).__curseurKanban?.placer(
-          px,
-          py,
-        ),
-      [x, y] as const,
-    )
     .catch(() => undefined);
 }

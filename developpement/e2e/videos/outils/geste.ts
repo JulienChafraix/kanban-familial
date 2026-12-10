@@ -31,13 +31,15 @@ function doux(t: number): number {
 }
 
 export class Gestes {
+  readonly page: Page;
+  readonly tactile: boolean;
+  private readonly prise: () => Prise | null;
   private position: [number, number];
 
-  constructor(
-    readonly page: Page,
-    readonly tactile: boolean,
-    private readonly prise: () => Prise | null,
-  ) {
+  constructor(page: Page, tactile: boolean, prise: () => Prise | null) {
+    this.page = page;
+    this.tactile = tactile;
+    this.prise = prise;
     const taille = page.viewportSize() ?? { width: 1280, height: 800 };
     this.position = [taille.width * 0.62, taille.height * 0.72];
   }

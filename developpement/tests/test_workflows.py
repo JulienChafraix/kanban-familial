@@ -266,3 +266,37 @@ def test_motif_d_injection(commande: str) -> None:
     """Le motif attrape les interpolations avec ou sans espaces."""
     assert RE_INJECTION.search(commande)
     assert not RE_INJECTION.search("echo ${{ github.sha }} ${{ matrix.ha }}")
+
+
+def test_videos_deposees_seulement_si_refaire_reussit() -> None:
+    """Vidéos et médias : seulement après un refaire.sh réussi (P4-b, relecture M2).
+
+    Un dépôt ``videos-<l>`` ou ``medias-<l>`` issu d'une exécution ratée
+    pourrait être recommité dans docs/media/. Les planches, les prises et le
+    diagnostic restent déposés dès que la purge a réussi.
+    """
+    etapes = _charger("videos.yml")["jobs"]["videos"]["steps"]
+    depots = {
+        e["with"]["name"].split("-${{")[0]: e["if"]
+        for e in etapes
+        if "upload-artifact" in e.get("uses", "")
+    }
+    assert set(depots) == {
+        "videos",
+        "medias",
+        "planches",
+        "prises",
+        "diagnostic-videos",
+    }
+    for nom, condition in depots.items():
+        assert "steps.purge.outcome == 'success'" in condition, nom
+        reussite = "steps.refaire.outcome == 'success'" in condition
+        assert reussite == (nom in {"videos", "medias"}), nom
+
+
+def test_videos_locales_des_dates() -> None:
+    """Les locales fr_FR et en_GB existent sur le runner (P4-b, relecture I1)."""
+    etapes = _charger("videos.yml")["jobs"]["videos"]["steps"]
+    commandes = "\n".join(e.get("run", "") for e in etapes)
+    assert re.search(r"locale-gen .*fr_FR\.UTF-8", commandes)
+    assert re.search(r"locale-gen .*en_GB\.UTF-8", commandes)

@@ -38,6 +38,26 @@ export function locale(langue: "fr" | "en" | undefined): string {
   return langue === "en" ? "en-GB" : "fr-FR";
 }
 
+/**
+ * Lancement de Chromium pour une langue de vidéo (lot P4-b) : `--lang` et
+ * l'environnement. Sous Linux, Chromium ignore `--lang` et prend sa langue
+ * dans LANGUAGE et LANG, dont dépend le format des champs de date
+ * (jj/mm/aaaa en fr-FR comme en en-GB, et non mm/jj/aaaa).
+ */
+export function lancementLangue(langue: "fr" | "en" | undefined): {
+  args: string[];
+  env: Record<string, string>;
+} {
+  const env: Record<string, string> = {};
+  for (const [cle, valeur] of Object.entries(process.env)) if (valeur !== undefined) env[cle] = valeur;
+  delete env.LC_ALL;
+  delete env.LC_MESSAGES;
+  delete env.LC_TIME;
+  if (langue === "en") Object.assign(env, { LANG: "en_GB.UTF-8", LANGUAGE: "en_GB:en" });
+  else Object.assign(env, { LANG: "fr_FR.UTF-8", LANGUAGE: "fr_FR:fr" });
+  return { args: [`--lang=${locale(langue)}`], env };
+}
+
 export async function contexte(
   browser: Browser,
   nom: NomCompte,

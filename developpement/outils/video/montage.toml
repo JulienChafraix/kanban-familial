@@ -307,7 +307,9 @@ marque = "cartons.titre"
 [clips.vues]
 titre = "cartons.clip_vues"
 section = "4.1"
-affiche = { segment = 2, a_repere = "glisser", decalage = 1.0 }
+# Le tableau entier et sa légende, avant le glisser : le rond « lecture », au
+# centre, couvrirait la carte glissée vers « En cours ».
+affiche = { segment = 2, a_repere = "colonnes", decalage = 1.2 }
 
 [[clips.vues.segments]]
 prise = "globale"

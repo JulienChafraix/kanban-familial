@@ -11,9 +11,12 @@
  * nouvel essai : les prises s'enchaînent sur la même instance.
  */
 import { defineConfig, devices } from "@playwright/test";
+import { lancementLangue, locale } from "./outils/navigateur.ts";
 
 const CI = Boolean(process.env.CI);
-const LOCALE = process.env.VIDEO_LANGUE === "en" ? "en-GB" : "fr-FR";
+const LANGUE = process.env.VIDEO_LANGUE === "en" ? "en" : "fr";
+const LOCALE = locale(LANGUE);
+const LANCEMENT = lancementLangue(LANGUE);
 
 export default defineConfig({
   testDir: "videos",
@@ -49,6 +52,8 @@ export default defineConfig({
     // Le screencast livre ses images à la densité de la fenêtre, pas à celle
     // émulée par le contexte : la fenêtre est donc forcée à 1,5 (ordinateur et
     // tablette, 1920×1200). Le téléphone a son navigateur, à 2 (prises.spec.ts).
-    launchOptions: { args: [`--lang=${LOCALE}`, "--force-device-scale-factor=1.5"] },
+    // La langue passe aussi par l'environnement (LANG, LANGUAGE) : sous Linux,
+    // Chromium ignore --lang pour le format des champs de date.
+    launchOptions: { args: [...LANCEMENT.args, "--force-device-scale-factor=1.5"], env: LANCEMENT.env },
   },
 });

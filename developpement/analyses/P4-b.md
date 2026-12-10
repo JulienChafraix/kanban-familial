@@ -83,6 +83,7 @@ Le 09/12/2026, l'utilisateur a demandé « une petite vidéo d'utilisation » qu
 - **CA3 · Curseur, toucher et rythme.**
   - Chaque geste montre un curseur qui se déplace (ordinateur) ou un cercle de toucher (tablette, téléphone).
   - Chaque geste est suivi d'une pause d'au moins 1 s, et la saisie se fait caractère par caractère.
+  - Précision (correction de la relecture) : quand un geste attend une réponse du serveur (enregistrer, « Fini ! », valider, demander, appliquer, changer de langue), sa pause propre peut être plus courte. L'attente du serveur suit alors aussitôt, puis une pause d'au moins 1 s une fois le résultat à l'écran. `tests/test_video_montage.py::test_pause_apres_chaque_geste` le vérifie.
   - Ce code vit seulement dans `developpement/e2e/videos/`.
   - `git diff main -- developpement/custom_components developpement/frontend` est vide.
 - **CA4 · La langue de l'interface est celle de la vidéo.**
@@ -207,7 +208,8 @@ Les contextes des prises suivent `prefers-reduced-motion: no-preference` : on vo
 
 **Langue.**
 - Le workflow copie `config/configuration.yaml` et y règle `language: en`, `name: Demo home` pour l'anglais. C'est la langue des notifications et des envies préremplies (P3-f, P3-h Q4).
-- Les contextes de navigateur prennent la locale `fr-FR` ou `en-GB`, et Chromium `--lang` de même (dates des champs, comme le projet `captures`). L'anglais britannique est celui du guide anglais (« colour », « Mum or Dad »).
+- Les contextes de navigateur prennent la locale `fr-FR` ou `en-GB`, et Chromium `--lang` de même. L'anglais britannique est celui du guide anglais (« colour », « Mum or Dad »).
+- Sous Linux, Chromium ignore `--lang` pour le format des champs de date : il suit `LANG` et `LANGUAGE`. Le lancement leur donne donc `fr_FR.UTF-8` et `fr_FR:fr`, ou `en_GB.UTF-8` et `en_GB:en` (`lancementLangue`, `outils/navigateur.ts`). L'échéance s'affiche alors en jj/mm/aaaa dans les deux langues. Le workflow génère ces deux locales.
 - Le frontend de HA suit la langue du navigateur, faute de langue enregistrée pour le compte. Le panneau, en « Comme Home Assistant », suit `hass.language`. Le réglage `langue` de la famille reste donc `auto`, comme chez un utilisateur.
 
 **Projets et groupes.** Ils sont créés en français à l'installation (P3-f, Q2). En anglais, `projet/modifier` et `groupe/modifier` les renomment : Daily, Home, Holidays, School ; Parents, Kids, Everyone. Les identifiants (`quotidien`…) ne se voient pas.

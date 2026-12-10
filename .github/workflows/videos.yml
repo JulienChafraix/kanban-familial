@@ -57,10 +57,13 @@ jobs:
         with:
           python-version: "3.14"
 
-      - name: ffmpeg, police et Pillow
+      # Les locales fr_FR et en_GB : sous Linux, Chromium prend dans LANG et
+      # LANGUAGE le format des champs de date (outils/navigateur.ts).
+      - name: ffmpeg, police, locales et Pillow
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends ffmpeg fonts-noto-core
+          sudo apt-get install -y -q --no-install-recommends ffmpeg fonts-noto-core locales
+          sudo locale-gen fr_FR.UTF-8 en_GB.UTF-8
           python3 -m pip install --quiet pillow==13.0.0
           ffmpeg -hide_banner -version | head -n 1
           {
@@ -105,8 +108,12 @@ jobs:
           resume="$RUNNER_TEMP/videos/planches/resume.md"
           if [ -f "$resume" ]; then cat "$resume" >> "$GITHUB_STEP_SUMMARY"; fi
 
+      # Les vidéos et les médias ne sont déposés que si tout a réussi (prises,
+      # montage et vérification) : un dépôt incomplet pourrait être recommité.
+      # Les planches, les prises et le diagnostic le sont dès que la purge a
+      # réussi, pour comprendre un échec.
       - name: Artefact des vidéos
-        if: always() && steps.purge.outcome == 'success'
+        if: always() && steps.purge.outcome == 'success' && steps.refaire.outcome == 'success'
         uses: actions/upload-artifact@v6
         with:
           name: videos-${{ matrix.langue }}
@@ -115,7 +122,7 @@ jobs:
           compression-level: 0
           path: ${{ runner.temp }}/videos/release/
       - name: Artefact des médias du dépôt
-        if: always() && steps.purge.outcome == 'success'
+        if: always() && steps.purge.outcome == 'success' && steps.refaire.outcome == 'success'
         uses: actions/upload-artifact@v6
         with:
           name: medias-${{ matrix.langue }}
