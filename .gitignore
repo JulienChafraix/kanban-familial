@@ -20,6 +20,11 @@ developpement/e2e/test-results/
 developpement/e2e/playwright-report/
 developpement/e2e/captures/
 developpement/e2e/test-results-captures/
+# Vidéos (lot P4-b) : prises, sorties du montage, rapports des prises.
+developpement/e2e/prises/
+developpement/e2e/videos-sortie/
+developpement/e2e/test-results-videos/
+developpement/e2e/playwright-report-videos/
 
 # Home Assistant de test
 developpement/config/

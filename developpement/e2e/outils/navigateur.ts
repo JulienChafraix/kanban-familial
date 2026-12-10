@@ -20,6 +20,22 @@ export interface OptionsContexte {
   telephone?: boolean;
   /** Barre latérale de HA masquée (comme sur une tablette en mode kiosque). */
   sansBarreLaterale?: boolean;
+  /**
+   * Lot P4-b (vidéos) : langue du navigateur, « fr » (fr-FR, par défaut) ou
+   * « en » (en-GB, l'anglais du guide).
+   */
+  langue?: "fr" | "en";
+  /** Lot P4-b : densité de l'écran (deviceScaleFactor), pour des images nettes. */
+  densite?: number;
+  /** Lot P4-b : écran tactile (hasTouch), pour les gestes au doigt. */
+  tactile?: boolean;
+  /** Lot P4-b : animations du panneau visibles (« no-preference ») ou réduites (par défaut). */
+  animations?: boolean;
+}
+
+/** Locale du navigateur pour une langue de vidéo (lot P4-b). */
+export function locale(langue: "fr" | "en" | undefined): string {
+  return langue === "en" ? "en-GB" : "fr-FR";
 }
 
 export async function contexte(
@@ -32,9 +48,11 @@ export async function contexte(
     baseURL: HA_URL,
     viewport: options.telephone ? TELEPHONE : TABLETTE,
     ...(options.telephone ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {}),
-    locale: "fr-FR",
+    ...(options.densite ? { deviceScaleFactor: options.densite } : {}),
+    ...(options.tactile ? { hasTouch: true } : {}),
+    locale: locale(options.langue),
     timezoneId: "Europe/Paris",
-    reducedMotion: "reduce",
+    reducedMotion: options.animations ? "no-preference" : "reduce",
   });
   if (options.sansBarreLaterale) {
     await context.addInitScript(() => {

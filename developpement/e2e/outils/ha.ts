@@ -290,7 +290,8 @@ export default async function miseEnRoute(): Promise<void> {
       name: "Claire",
       username: "claire",
       password: mdpClaire,
-      language: "fr",
+      // Lot P4-b : la langue de la vidéo (HA_LANGUE), le français sinon.
+      language: process.env.HA_LANGUE ?? "fr",
     },
   });
   const jetonsClaire = await jetonsDepuisCode(auth_code);
