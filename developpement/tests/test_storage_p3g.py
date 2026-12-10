@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 from typing import Any
 
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 import pytest
@@ -119,9 +120,15 @@ async def test_fichier_1_10_migre(
 
 
 async def test_fichier_1_11_relu_a_l_identique(
-    hass: HomeAssistant, hass_storage: dict[str, Any]
+    hass: HomeAssistant, hass_storage: dict[str, Any], freezer: FrozenDateTimeFactory
 ) -> None:
-    """CA2 : un fichier 1.11 avec une attente se relit à l'identique."""
+    """CA2 : un fichier 1.11 avec une attente se relit à l'identique.
+
+    L'horloge est gelée au lendemain de la carte faite : sinon, une fois la
+    date de la carte suivante passée, la règle la crée au chargement et le
+    test dépend du jour où il tourne.
+    """
+    freezer.move_to("2026-12-01T10:00:00+00:00")
     donnees = _donnees_1_11_avec_attente()
     hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 11)
     entree = await _setup(hass)
