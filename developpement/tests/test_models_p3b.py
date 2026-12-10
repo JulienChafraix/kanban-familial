@@ -133,6 +133,8 @@ def test_envie_lecture_ecriture() -> None:
         "membre": "enfant_1",
         "prix": 5,
         "etat": "reservee",
+        # P3-h : une envie écrite (ou lue d'un fichier 1.10).
+        "proposee": None,
     }
     assert Ticket.from_dict(ticket.as_dict()) == ticket
     for invalide in (

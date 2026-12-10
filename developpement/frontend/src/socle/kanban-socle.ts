@@ -62,10 +62,14 @@ import "../composants/kf-idee-enfant.ts";
 import "../composants/kf-idees-a-valider.ts";
 import "../composants/kf-mes-etoiles.ts";
 import "../composants/kf-coups-a-verifier.ts";
+import "../composants/kf-choix-envie.ts";
+import "../composants/kf-envies-parents.ts";
 import type { ChampsIdee } from "../composants/kf-idee-enfant.ts";
+import { PROJET_ENVIES } from "../donnees/envies.ts";
+import { enviesPour } from "../etat/envies.ts";
 import type { Felicitation } from "../composants/kf-felicitation.ts";
 import { DUREE_FELICITATION_MS } from "../composants/kf-felicitation.ts";
-import { nombreGains } from "../etat/etoiles.ts";
+import { nombreGains, projetDevine } from "../etat/etoiles.ts";
 import type { ChoixModeEnfants } from "../etat/mode-enfants.ts";
 import { enfantsActifs, modeEnfantsActif, priseBloquee } from "../etat/mode-enfants.ts";
 import { appliquerSurcouches, GestionDeplacements } from "../etat/deplacements.ts";
@@ -109,6 +113,7 @@ import { definirLangue, ecouterLangue, langueCourante, langueFixeeParReglage, re
 import { textes } from "../textes.ts";
 import { styles } from "../theme.ts";
 import { stylesEnfants } from "../theme-enfants.ts";
+import { stylesEnvies } from "../theme-envies.ts";
 import { stylesModeles } from "../theme-modeles.ts";
 import { stylesVerification } from "../theme-verification.ts";
 
@@ -146,13 +151,17 @@ const VERSION_MODULE = lireVersionModule(import.meta.url);
 /**
  * P3-b : écran plein du mode enfants et des parents : « J'ai une idée » (ou
  * « Une autre envie »), « Mes étoiles » d'un enfant, « Idées à valider ».
+ * P3-h : « Choisis une envie » d'un enfant et « Envies » d'un parent ;
+ * retour : l'écran où ramène « Retour » (absent : le tableau).
  */
 export type EcranEnfant =
-  | { type: "idee"; envie: boolean }
+  | { type: "idee"; envie: boolean; retour?: EcranEnfant }
   | { type: "etoiles"; membreId: string }
+  | { type: "envies"; membreId: string; retour?: EcranEnfant }
   | { type: "a-valider" }
   /** P3-g : « À vérifier » (parents, hors mode enfants) ; ticketId : formulaire « Pas encore » ouvert. */
-  | { type: "a-verifier"; ticketId?: string };
+  | { type: "a-verifier"; ticketId?: string }
+  | { type: "envies-parents" };
 
 export interface DemandeAttente {
   /** Ticket tel qu'il était à l'ouverture : sa version est envoyée (CL5). */
@@ -167,7 +176,7 @@ export interface DemandeAttente {
 export const EVENEMENTS_ACTIVITE = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
 
 export abstract class KanbanSocle extends LitElement {
-  static override styles = [styles, stylesEnfants, stylesModeles, stylesVerification];
+  static override styles = [styles, stylesEnfants, stylesModeles, stylesVerification, stylesEnvies];
 
   static override properties: PropertyDeclarations = {
     _etat: { state: true },
@@ -569,7 +578,7 @@ export abstract class KanbanSocle extends LitElement {
   /** L'écran plein ouvert correspond-il encore à l'acteur et aux réglages ? */
   protected _ecranEnfantPermis(ecran: EcranEnfant, etat: EtatTableau): boolean {
     const acteur = this._acteur(etat);
-    if (ecran.type === "a-valider") return acteur.profil === "parent";
+    if (ecran.type === "a-valider" || ecran.type === "envies-parents") return acteur.profil === "parent";
     if (ecran.type === "a-verifier") return acteur.profil === "parent" && !this.gesteEnfants(etat);
     if (ecran.type === "idee") {
       return ecran.envie ? peutProposerEnvie(acteur, etat.reglages) : peutProposerIdee(acteur, etat.reglages);
@@ -753,6 +762,47 @@ export abstract class KanbanSocle extends LitElement {
   /** Avant l'ouverture d'un écran plein (le panneau ferme sa fiche). */
   protected avantEcranEnfant(): void {}
 
+  /** « Retour » d'un écran plein : l'écran d'où l'on vient s'il est encore permis, sinon le tableau. */
+  protected _revenir(retour: EcranEnfant | undefined): void {
+    const etat = this._etat;
+    this._ecranEnfant = retour && etat && this._ecranEnfantPermis(retour, etat) ? retour : null;
+  }
+
+  /**
+   * P3-h : « Proposer une envie » de la tirelire ou « Choisir une envie » de
+   * « Mes étoiles » : la liste des envies de cet enfant ; si elle est vide
+   * pour lui, l'écriture libre directement (CA17), comme avant P3-h.
+   */
+  protected _ouvrirEnvies(membreId: string): void {
+    const etat = this._etat;
+    if (!etat) return;
+    const retour = this._ecranEnfant ?? undefined;
+    const acteur = this._acteur(etat);
+    const ecrire = peutProposerEnvie(acteur, etat.reglages) && acteur.membreId === membreId;
+    if (ecrire && enviesPour(etat, membreId).length === 0) {
+      this._ouvrirEcranEnfant({ type: "idee", envie: true, retour });
+      return;
+    }
+    this._ouvrirEcranEnfant({ type: "envies", membreId, retour });
+  }
+
+  /**
+   * P3-h : « Je la demande ! » : envie/proposer avec le seul identifiant de
+   * l'envie proposée (le serveur prend titre, picto et prix ; au_nom_de sur
+   * la tablette).
+   */
+  protected _demanderEnvie(envieId: string): Promise<unknown> {
+    if (!this.ecritureAutorisee()) return Promise.reject(this._refusLecture());
+    const etat = this._exigerEtat();
+    return this._exigerClient().proposerEnvie({
+      envie_proposee_id: envieId,
+      projet: projetDevine(etat, PROJET_ENVIES),
+    });
+  }
+
+  /** P3-h : « Gérer » de l'écran « Envies » (le panneau ouvre les Paramètres). */
+  protected surGererEnvies(): void {}
+
   /** « J'ai une idée » : une idée assignée à l'enfant (ticket/creer, au_nom_de). */
   protected _envoyerIdee(champs: ChampsIdee & { statut: "idee"; assignes: string[] }): Promise<unknown> {
     if (!this.ecritureAutorisee()) return Promise.reject(this._refusLecture());
@@ -764,7 +814,7 @@ export abstract class KanbanSocle extends LitElement {
     return { code: "unauthorized", titre: textes.erreurs.refusee, texte: textes.carteMurale.apercuLectureSeule };
   }
 
-  /** « Je la veux ! », « Une autre envie » : envie/proposer (au_nom_de). */
+  /** « J'ai une autre envie » (écriture libre) : envie/proposer (au_nom_de). */
   protected _envoyerEnvie(champs: ChampsIdee): Promise<unknown> {
     if (!this.ecritureAutorisee()) return Promise.reject(this._refusLecture());
     return this._exigerClient().proposerEnvie(champs);
@@ -783,7 +833,18 @@ export abstract class KanbanSocle extends LitElement {
         .surRetour=${fermer}
       ></kf-coups-a-verifier>`;
     }
-    const membreId = ecran.type === "etoiles" ? ecran.membreId : ctx.acteur.membreId;
+    if (ecran.type === "envies-parents") {
+      return html`<kf-envies-parents
+        .ctx=${ctx}
+        .appel=${(nom: string, champs?: Record<string, unknown>) =>
+          this.ecritureAutorisee() ? this._exigerClient().appel(nom, champs) : Promise.reject(this._refusLecture())}
+        .informer=${(texte: () => string, action?: { libelle: () => string; faire: () => void }) =>
+          this.informer(texte, action)}
+        .surRetour=${fermer}
+        .surGerer=${() => this.surGererEnvies()}
+      ></kf-envies-parents>`;
+    }
+    const membreId = ecran.type === "etoiles" || ecran.type === "envies" ? ecran.membreId : ctx.acteur.membreId;
     const membre = membreId ? ctx.etat.membres.get(membreId) : undefined;
     if (!membre) return nothing;
     if (ecran.type === "idee") {
@@ -791,19 +852,27 @@ export abstract class KanbanSocle extends LitElement {
         .ctx=${ctx}
         .membre=${membre}
         .envie=${ecran.envie}
+        .retourVers=${ecran.retour?.type === "envies" || ecran.retour?.type === "etoiles" ? ecran.retour.type : "tableau"}
         .envoyerIdee=${(c: ChampsIdee & { statut: "idee"; assignes: string[] }) => this._envoyerIdee(c)}
         .envoyerEnvie=${(c: ChampsIdee) => this._envoyerEnvie(c)}
-        .surFermer=${fermer}
+        .surFermer=${() => this._revenir(ecran.retour)}
       ></kf-idee-enfant>`;
+    }
+    if (ecran.type === "envies") {
+      return html`<kf-choix-envie
+        .ctx=${ctx}
+        .membre=${membre}
+        .demander=${(id: string) => this._demanderEnvie(id)}
+        .surRetour=${() => this._revenir(ecran.retour)}
+        .surAutre=${() => this._ouvrirEcranEnfant({ type: "idee", envie: true, retour: ecran })}
+      ></kf-choix-envie>`;
     }
     return html`<kf-mes-etoiles
       .ctx=${ctx}
       .membre=${membre}
       .enfants=${ctx.acteur.profil === "parent" ? enfantsActifs(ctx.etat) : []}
-      .envoyerEnvie=${(c: ChampsIdee) => this._envoyerEnvie(c)}
       .surRetour=${fermer}
       .surChoisir=${(id: string) => this._ouvrirEcranEnfant({ type: "etoiles", membreId: id })}
-      .surAutreEnvie=${() => this._ouvrirEcranEnfant({ type: "idee", envie: true })}
     ></kf-mes-etoiles>`;
   }
 
@@ -904,6 +973,12 @@ export abstract class KanbanSocle extends LitElement {
         return;
       case "mes-etoiles":
         this._ouvrirEcranEnfant({ type: "etoiles", membreId: action.membreId });
+        return;
+      case "envies":
+        this._ouvrirEnvies(action.membreId);
+        return;
+      case "envies-parents":
+        this._ouvrirEcranEnfant({ type: "envies-parents" });
         return;
       case "modeles":
         // P3-e : le panneau seul ouvre la feuille (la carte murale n'a pas de bouton, Q3).

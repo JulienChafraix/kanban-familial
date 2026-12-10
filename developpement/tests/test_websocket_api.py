@@ -21,8 +21,15 @@ from .conftest import Kanban
 
 type Champs = Callable[[Kanban], dict[str, Any]]
 
+
 # Commande -> (message minimal valide, champs obligatoires). Tous passent avec
 # le compte de Parent A (parent, administrateur HA).
+def _envie_cible(k: Kanban) -> dict[str, Any]:
+    """P3-h : la première envie proposée et sa version."""
+    envie = k.manager.envies_proposees()[0]
+    return {"envie_proposee_id": envie.id, "version": envie.version}
+
+
 COMMANDES: dict[str, tuple[Champs, tuple[str, ...]]] = {
     "tableau": (lambda k: {}, ()),
     "subscribe": (lambda k: {}, ()),
@@ -151,6 +158,23 @@ COMMANDES: dict[str, tuple[Champs, tuple[str, ...]]] = {
         lambda k: {"tickets": [k.cible("linge")]},
         ("tickets",),
     ),
+    # P3-h : envies proposées par les parents (préremplies à l'installation).
+    "envie_proposee/creer": (
+        lambda k: {"titre": "Pizza", "picto": "🍕", "prix": 3},
+        ("titre", "picto", "prix"),
+    ),
+    "envie_proposee/modifier": (
+        lambda k: {**_envie_cible(k), "prix": 6},
+        ("envie_proposee_id", "version"),
+    ),
+    "envie_proposee/archiver": (
+        lambda k: _envie_cible(k),
+        ("envie_proposee_id", "version"),
+    ),
+    "envie_proposee/ordonner": (
+        lambda k: {"ids": [e.id for e in k.manager.envies_proposees()]},
+        ("ids",),
+    ),
 }
 
 # P3-b : commandes qu'un parent n'a pas le droit d'envoyer (message valide
@@ -165,6 +189,7 @@ AU_MOINS_UN = {
     "reglages/modifier": lambda k: {},
     "recurrence/modifier": lambda k: k.regle_cible("poubelles"),
     "modele/modifier": lambda k: k.modele_cible("linge"),
+    "envie_proposee/modifier": _envie_cible,
 }
 
 
@@ -206,16 +231,17 @@ async def kanban_libre(kanban: Kanban) -> Kanban:
     return kanban
 
 
-def test_44_commandes_enregistrees(hass: HomeAssistant) -> None:
-    """CA12 : 44 commandes sous le préfixe kanban_familial/ (P1-d : utilisateurs
+def test_48_commandes_enregistrees(hass: HomeAssistant) -> None:
+    """CA12 : 48 commandes sous le préfixe kanban_familial/ (P1-d : utilisateurs
     et ecrans/modifier ; P2-a, CA24 : membre/archiver et groupe/archiver ;
     P2-b, CA23 : notifications/destinataires et notifications/tester ; P3-a,
     CA17 : les cinq commandes recurrence/* ; P3-b, CA16 : envie/proposer,
     etoiles/corriger et etoiles/journal ; P3-e, CA18 : les sept commandes
-    modele/* ; P3-g, CA14 : ticket/verifier)."""
+    modele/* ; P3-g, CA14 : ticket/verifier ; P3-h, CA7 : les quatre commandes
+    envie_proposee/*)."""
     noms = {g._ws_command for g in websocket._COMMANDES}
     assert noms == {f"kanban_familial/{c}" for c in COMMANDES}
-    assert len(noms) == 44
+    assert len(noms) == 48
 
 
 async def test_commandes_dans_hass(hass: HomeAssistant, kanban: Kanban) -> None:
@@ -475,6 +501,8 @@ async def test_tableau(kanban: Kanban) -> None:
         "etoiles",
         # P3-e : modèles de tâches (parents seulement).
         "modeles",
+        # P3-h : envies proposées (filtrées par profil).
+        "envies_proposees",
     }
     assert tableau["protocole"] == 1
     assert tableau["reglages"]["enfants_creent_directement"] is False

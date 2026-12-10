@@ -7,6 +7,7 @@
 import type {
   Changement,
   CompteEtoiles,
+  EnvieProposee,
   Groupe,
   Instantane,
   Membre,
@@ -50,6 +51,12 @@ export interface EtatTableau {
    * ou un rechargement). Côté client seulement.
    */
   readonly derniersCrees: ReadonlySet<string>;
+  /**
+   * P3-h : envies proposées par les parents, telles que le serveur les
+   * envoie à cet utilisateur (retirées comprises pour un parent). null : le
+   * serveur n'en envoie pas (avant 1.5.0) ; rien ne s'affiche alors.
+   */
+  readonly enviesProposees: ReadonlyMap<string, EnvieProposee> | null;
 }
 
 /** Clé d'une paire (ticket, enfant) dans EtatTableau.gains. */
@@ -77,6 +84,7 @@ export function depuisInstantane(instantane: Instantane): EtatTableau {
     gains: new Map(),
     modeles: instantane.modeles ? parId(instantane.modeles) : null,
     derniersCrees: new Set(),
+    enviesProposees: instantane.envies_proposees ? parId(instantane.envies_proposees) : null,
   };
 }
 
@@ -191,6 +199,8 @@ function appliquerUn(etat: EtatTableau, c: Changement): EtatTableau {
       return appliquerEtoiles(etat, c);
     case "modele":
       return appliquerModele(etat, c);
+    case "envie_proposee":
+      return appliquerEnvieProposee(etat, c);
     default:
       return etat;
   }
@@ -229,6 +239,25 @@ function appliquerModele(etat: EtatTableau, c: Changement): EtatTableau {
   const connu = etat.modeles.get(id);
   if (connu && connu.version >= modele.version) return etat;
   return { ...etat, modeles: remplacerDans(etat.modeles, id, modele) };
+}
+
+/**
+ * P3-h : une envie proposée n'est remplacée que par une version plus
+ * récente ; supprimée (ou devenue invisible pour cet utilisateur), elle
+ * part. Sans liste (serveur ancien), rien.
+ */
+function appliquerEnvieProposee(etat: EtatTableau, c: Changement): EtatTableau {
+  if (!etat.enviesProposees) return etat;
+  const envie = c.objet as EnvieProposee | null;
+  const id = c.id ?? envie?.id;
+  if (!id) return etat;
+  if (c.action === "supprime" || !envie) {
+    if (!etat.enviesProposees.has(id)) return etat;
+    return { ...etat, enviesProposees: remplacerDans(etat.enviesProposees, id, null) };
+  }
+  const connue = etat.enviesProposees.get(id);
+  if (connue && connue.version >= envie.version) return etat;
+  return { ...etat, enviesProposees: remplacerDans(etat.enviesProposees, id, envie) };
 }
 
 /**

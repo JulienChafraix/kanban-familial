@@ -20,24 +20,31 @@ un fichier écrit par une plus récente (retour arrière) :
   défaut. Elle n'ajoute jamais de valeur à une énumération (statut, rôle,
   priorité...) : la version précédente refuserait le fichier au chargement.
   Ces changements-là demandent une nouvelle majeure.
+
+Une étape reçoit les données seules. Exception (lot P3-h) : les étapes listées
+dans ``ETAPES_AVEC_LANGUE`` reçoivent aussi le mot-clé ``langue_systeme``
+(``hass.config.language``), pour écrire des textes dans la langue de la
+famille.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
 import copy
+from datetime import UTC, datetime
 import logging
 from typing import Any
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 
-from . import const
+from . import const, envies_proposees
 from .exceptions import VersionStockageIncompatible
+from .langues import langue_serveur
 
 _LOGGER = logging.getLogger(__name__)
 
-type EtapeMigration = Callable[[dict[str, Any]], dict[str, Any]]
+type EtapeMigration = Callable[..., dict[str, Any]]
 
 
 def _migrer_1_2(donnees: dict[str, Any]) -> dict[str, Any]:
@@ -335,6 +342,52 @@ def _migrer_1_11(donnees: dict[str, Any]) -> dict[str, Any]:
     return donnees
 
 
+def _migrer_1_12(
+    donnees: dict[str, Any], *, langue_systeme: str | None = None
+) -> dict[str, Any]:
+    """1.11 -> 1.12 (idempotente) : envies proposées par les parents (lot P3-h).
+
+    - Tickets : ``envie.proposee`` (null) dans chaque envie : toutes les envies
+      existantes ont été écrites (ou choisies parmi les suggestions fixes).
+    - ``envies_proposees`` : si la clé est **absente**, les quatre suggestions
+      fixes d'avant (histoire, dessert, film, parc), pour tous les enfants, au
+      ``prix_envie`` en vigueur (5 s'il est invalide, 50 au plus), avec les
+      titres de la langue de la famille (``langue_serveur`` : réglage forcé,
+      sinon la langue du système, sinon l'anglais). Une clé présente, même
+      vide, est gardée : une famille qui a vidé sa liste la garde vide. Une
+      valeur qui n'est pas un objet est laissée telle quelle (le chargement
+      la refusera, sans réécrire le fichier).
+
+    Retour arrière en 1.11 (intégration 1.4.0) : la collection et
+    ``proposee`` sont perdus à la prochaine écriture ; les envies en attente
+    gardent leur prix et leur réservation. Au retour en 1.12, cette étape
+    repréremplit la liste (les changements faits entre-temps sont perdus).
+    """
+    if not isinstance(donnees, dict):
+        return donnees
+    tickets = donnees.get("tickets")
+    if isinstance(tickets, dict):
+        for ticket in tickets.values():
+            envie = ticket.get("envie") if isinstance(ticket, dict) else None
+            if isinstance(envie, dict):
+                envie.setdefault("proposee", None)
+    if "envies_proposees" not in donnees:
+        reglages = donnees.get("reglages")
+        if not isinstance(reglages, dict):
+            reglages = {}
+        reglage_langue = reglages.get("langue", const.LANGUE_AUTO)
+        langue = langue_serveur(
+            reglage_langue if isinstance(reglage_langue, str) else const.LANGUE_AUTO,
+            langue_systeme,
+        )
+        donnees["envies_proposees"] = envies_proposees.initiales(
+            envies_proposees.prix_initial(reglages.get("prix_envie")),
+            langue,
+            datetime.now(UTC),
+        )
+    return donnees
+
+
 # Version cible (majeure, mineure) -> étape qui y mène depuis la version
 # précédente.
 MIGRATIONS: dict[tuple[int, int], EtapeMigration] = {
@@ -348,16 +401,26 @@ MIGRATIONS: dict[tuple[int, int], EtapeMigration] = {
     (1, 9): _migrer_1_9,
     (1, 10): _migrer_1_10,
     (1, 11): _migrer_1_11,
+    (1, 12): _migrer_1_12,
 }
+
+# Étapes qui reçoivent ``langue_systeme`` (lot P3-h) ; les autres gardent leur
+# signature à un argument.
+ETAPES_AVEC_LANGUE: frozenset[tuple[int, int]] = frozenset({(1, 12)})
 
 
 def migrer(
-    ancienne_majeure: int, ancienne_mineure: int, donnees: dict[str, Any]
+    ancienne_majeure: int,
+    ancienne_mineure: int,
+    donnees: dict[str, Any],
+    *,
+    langue_systeme: str | None = None,
 ) -> dict[str, Any]:
     """Amène des données d'une version antérieure à la version courante.
 
     Les versions et les étapes sont lues au moment de l'appel, ce qui permet
-    aux tests de les remplacer.
+    aux tests de les remplacer. ``langue_systeme`` (``hass.config.language``)
+    n'est passée qu'aux étapes de ``ETAPES_AVEC_LANGUE``.
     """
     courante = (const.STORAGE_VERSION, const.STORAGE_MINOR_VERSION)
     ancienne = (ancienne_majeure, ancienne_mineure)
@@ -384,7 +447,10 @@ def migrer(
     resultat = copy.deepcopy(donnees)
     for cible in etapes:
         _LOGGER.info("Migration du stockage vers la version %s.%s", *cible)
-        resultat = MIGRATIONS[cible](resultat)
+        if cible in ETAPES_AVEC_LANGUE:
+            resultat = MIGRATIONS[cible](resultat, langue_systeme=langue_systeme)
+        else:
+            resultat = MIGRATIONS[cible](resultat)
     return resultat
 
 
@@ -403,7 +469,12 @@ class KanbanStore(Store[dict[str, Any]]):
         sont donc d'abord relues comme au chargement : un fichier illisible
         lève ``ErreurValidation`` ici et reste intact sur le disque.
         """
-        resultat = migrer(old_major_version, old_minor_version, old_data)
+        resultat = migrer(
+            old_major_version,
+            old_minor_version,
+            old_data,
+            langue_systeme=self.hass.config.language,
+        )
         # Import tardif : manager.py importe ce module.
         from .manager import KanbanManager
 

@@ -46,7 +46,13 @@ async def test_envie_proposer(tableau: Kanban) -> None:
         ["enfant_2"],
         "obligatoire",
     )
-    assert ticket["envie"] == {"membre": "enfant_2", "prix": 5, "etat": "reservee"}
+    # P3-h : une envie écrite porte ``proposee: null``.
+    assert ticket["envie"] == {
+        "membre": "enfant_2",
+        "prix": 5,
+        "etat": "reservee",
+        "proposee": None,
+    }
     assert ticket["picto"] == "🎬"
     assert resultat["etoiles"]["membre_id"] == "enfant_2"
     assert (resultat["etoiles"]["disponible"], resultat["etoiles"]["reserve"]) == (1, 5)

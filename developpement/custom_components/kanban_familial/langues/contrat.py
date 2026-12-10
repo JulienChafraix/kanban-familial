@@ -118,3 +118,13 @@ class TextesServeur(Protocol):
     def annulation(self, archives: int, gardes: int) -> str:
         """Message de « Annuler » après un modèle (analyse P3-e, 3.5)."""
         ...
+
+    def envie_initiale(self, cle: str) -> str:
+        """Titre d'une des quatre envies proposées préremplies (lot P3-h).
+
+        ``cle`` : ``histoire``, ``dessert``, ``film`` ou ``parc`` (mêmes
+        titres que les suggestions fixes du panneau avant 1.5.0). Écrit une
+        fois, à la migration ou à la première installation : ensuite, c'est
+        une donnée de la famille, qui ne se retraduit pas.
+        """
+        ...

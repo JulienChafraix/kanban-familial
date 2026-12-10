@@ -158,6 +158,8 @@ export class KanbanFamilialPanel extends KanbanSocle {
   /** Page de démonstration : recherche d'icônes ouverte, section ouverte. */
   ouvrirIcones = false;
   ouvrirParametres = "";
+  /** P3-h : section des Paramètres à amener à l'écran à l'ouverture (« Gérer » des envies). */
+  private _sectionParametres = "";
 
   private _stockage: StockageVues | null = null;
   /** Lecture des vues en cours : une écriture l'attend. */
@@ -208,6 +210,11 @@ export class KanbanFamilialPanel extends KanbanSocle {
 
   protected override avantEcranEnfant(): void {
     this._fiche = null;
+  }
+
+  /** P3-h : « Gérer » de l'écran « Envies » : Paramètres, section des envies proposées. */
+  protected override surGererEnvies(): void {
+    this._ouvrirParametres("", "envies");
   }
 
   // ------------------------------------------------------------------
@@ -529,7 +536,8 @@ export class KanbanFamilialPanel extends KanbanSocle {
   // ------------------------------------------------------------------
   // Paramètres
 
-  private _ouvrirParametres(page: "" | "modeles" = ""): void {
+  private _ouvrirParametres(page: "" | "modeles" = "", section = ""): void {
+    this._sectionParametres = section;
     this._ecran = "parametres";
     this._pageParametres = page;
     this._menuModeles = false;
@@ -896,7 +904,7 @@ export class KanbanFamilialPanel extends KanbanSocle {
               .lireComptes=${() => this._chargerUtilisateurs()}
               .ouvrirCarte=${(id: string) => this._ouvrirCarteDepuisParametres(id)}
               .lireApercu=${(champs: Record<string, unknown>) => this._exigerClient().apercuRecurrence(champs)}
-              .ouvrir=${this.ouvrirParametres}
+              .ouvrir=${this._sectionParametres || this.ouvrirParametres}
               .page=${this._pageParametres}
               .modeleOuvert=${this.modeleParametres}
               .surPage=${(page: "" | "modeles") => (this._pageParametres = page)}

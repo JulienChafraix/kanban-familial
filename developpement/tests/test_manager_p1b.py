@@ -376,6 +376,19 @@ ECRITURES: dict[str, Any] = {
     "async_verifier_coup_de_main": lambda m, o: m.async_verifier_coup_de_main(
         o["ticket_a_verifier"], decision="valider", origine=ORIGINE
     ),
+    # P3-h : envies proposées par les parents (préremplies à l'installation).
+    "async_creer_envie_proposee": lambda m, o: m.async_creer_envie_proposee(
+        "Pizza", "🍕", 3, origine=ORIGINE
+    ),
+    "async_modifier_envie_proposee": lambda m, o: m.async_modifier_envie_proposee(
+        m.envies_proposees()[0].id, prix=6, origine=ORIGINE
+    ),
+    "async_archiver_envie_proposee": lambda m, o: m.async_archiver_envie_proposee(
+        m.envies_proposees()[0].id, origine=ORIGINE
+    ),
+    "async_ordonner_envies_proposees": lambda m, o: m.async_ordonner_envies_proposees(
+        [e.id for e in reversed(m.envies_proposees())], origine=ORIGINE
+    ),
 }
 
 

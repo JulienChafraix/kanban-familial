@@ -3,6 +3,9 @@
 Les tuiles de « J'ai une idée » (frontend/src/donnees/idees.ts) et les envies
 suggérées (frontend/src/donnees/envies.ts) sont lues dans leur source unique :
 chaque émoji envoyé par le panneau doit être accepté par ``valider_picto``.
+
+Lot P3-h : ``envies.ts`` tient les huit idées du formulaire d'une envie
+proposée ; les quatre premières sont les envies que le serveur préremplit.
 """
 
 from __future__ import annotations
@@ -12,6 +15,7 @@ import re
 
 import pytest
 
+from custom_components.kanban_familial.envies_proposees import IDS_INITIALES
 from custom_components.kanban_familial.models import valider_picto
 
 _DONNEES = Path(__file__).parents[1] / "frontend" / "src" / "donnees"
@@ -27,9 +31,11 @@ ENVIES = _pictos("envies.ts")
 
 
 def test_sources_lues() -> None:
-    """Huit tuiles d'idées et quatre envies suggérées (repli Q4)."""
+    """Huit tuiles d'idées et huit idées d'envies (P3-h), dont les quatre
+    envies préremplies par le serveur, dans le même ordre."""
     assert len(IDEES) == 8
-    assert len(ENVIES) == 4
+    assert len(ENVIES) == 8
+    assert ENVIES[:4] == tuple(picto for _, picto in IDS_INITIALES)
 
 
 @pytest.mark.parametrize("picto", (*IDEES, *ENVIES))

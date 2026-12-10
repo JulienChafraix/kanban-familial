@@ -53,6 +53,13 @@
  *   tirelires (carte « Tirelires »), tirelire:<id> (correction et historique
  *   ouverts), options (carte « Options ») ;
  * - etape : 2 (avec ouvrir=idee : tuile « Sortir » choisie) ;
+ * - P3-h : ouvrir=envies (« Choisis une envie » de l'enfant choisi),
+ *   envies:<id> (avec la confirmation de cette envie ouverte),
+ *   envies-parents (écran « Envies » d'un parent), envies-ajout (le même,
+ *   feuille « Ajouter une envie » ouverte) ; avec ecran=parametres :
+ *   envies (section des envies proposées), envies:ajouter (formulaire
+ *   ouvert), envies:<id> (formulaire de cette envie) ; envies=vide (liste
+ *   vide au départ : écriture directe) ;
  * - limite : atteinte (le ticket en pause de Léa passe en cours : 3/3,
  *   « En pause » repliée) ;
  * - felicitation : 1 (bulle « Bravo ! +1 étoile » dans le couloir de
@@ -100,6 +107,7 @@ const serveur = new FauxServeur(profil, scenario, langue.anglais);
 serveur.reglerLangue(langue.reglage);
 if (parametres.get("limite") === "atteinte") serveur.limiteAtteinte("mediatheque");
 if (parametres.get("prix")) serveur.prixEnvie(Number(parametres.get("prix")));
+if (parametres.get("envies") === "vide") serveur.viderEnvies();
 const panneau = document.createElement("kanban-familial-panel") as KanbanFamilialPanel;
 panneau.versionModule = "demo";
 panneau.panel = { config: { version: "demo" } };
@@ -130,9 +138,12 @@ const OUVERTURES_PARAMETRES = [
   "reprise:",
   "tirelire:",
 ];
+// P3-h : avec ecran=parametres, envies et envies:<…> visent les Paramètres.
+const versParametres = parametres.get("ecran") === "parametres";
 if (
   OUVERTURES_PARAMETRES.some((prefixe) => ouvrir.startsWith(prefixe)) ||
-  ["refus-membre", "confirmer-ecran", "archives", "notifications", "recurrences", "tirelires", "options"].includes(ouvrir)
+  ["refus-membre", "confirmer-ecran", "archives", "notifications", "recurrences", "tirelires", "options"].includes(ouvrir) ||
+  (versParametres && (ouvrir === "envies" || ouvrir.startsWith("envies:")))
 ) {
   panneau.ouvrirParametres = ouvrir;
 }
@@ -314,6 +325,24 @@ quandPret(() => {
   if (ouvrir.startsWith("a-verifier:")) {
     interne._ouvrirEcranEnfant({ type: "a-verifier", ticketId: ouvrir.slice("a-verifier:".length) });
   }
+  // P3-h : « Choisis une envie », confirmation ; écran « Envies » d'un parent.
+  if (!versParametres && (ouvrir === "envies" || ouvrir.startsWith("envies:"))) {
+    interne._agir({ type: "envies", membreId: choisi });
+    const id = ouvrir.split(":")[1];
+    if (id) {
+      setTimeout(() => {
+        interne.renderRoot.querySelector<HTMLButtonElement>(`kf-choix-envie .tuile-envie[data-envie="${id}"]`)?.click();
+      }, 200);
+    }
+  }
+  if (ouvrir === "envies-parents" || ouvrir === "envies-ajout") {
+    interne._ouvrirEcranEnfant({ type: "envies-parents" });
+    if (ouvrir === "envies-ajout") {
+      setTimeout(() => {
+        interne.renderRoot.querySelector<HTMLButtonElement>("kf-envies-parents .ajouter-envie-flottant")?.click();
+      }, 200);
+    }
+  }
   if (parametres.get("felicitation") === "1") interne._feliciter(choisi, "chat-matin", -1);
   // P3-a : captures de la section « Répéter ».
   const defiler = parametres.get("defiler");
@@ -324,6 +353,8 @@ quandPret(() => {
     // P3-b : couloirs du tableau des enfants ; carte « Tirelires ».
     couloirs: ["kf-vue-enfants .tableau-enfants", "start"],
     tirelires: ["kf-param-etoiles", "start"],
+    // P3-h : section des envies proposées.
+    envies: ["kf-param-envies", "start"],
     avatars: ["kf-choix-avatar", "center"],
     // P3-e : la première carte créée par un modèle (avec appliquer=<id>).
     crees: [".depuis-modele", "center"],

@@ -153,7 +153,8 @@ In the **Options** card of the settings:
 | Kids create tasks directly | no | Otherwise, what they add goes to Ideas |
 | Idea box | yes | Everyone suggests, a parent approves or dismisses |
 | Stars in kids mode | yes | A finished helping hand earns a star |
-| Price of a wish | 5 stars | What a wish costs (section 5.6) |
+| Price of a wish written by a child | 5 stars | What a wish the child writes themselves costs (section 5.6) |
+| Wishes offered by parents | the four previous wishes | The list children see first, each wish with its price (section 5.6) |
 | Done tasks visible for | 14 days | Then they move to the history (archived) |
 
 Parent notifications have their own card (section 8.4).
@@ -305,10 +306,30 @@ Only parents choose a task's type.
 ### 5.6 Stars and wishes
 
 - Each finished helping hand earns the child a star. A task done by two children earns one for each.
-- **My stars** shows the child's piggy bank, what it can buy, and wishes to suggest.
-- A **wish** costs 5 stars (adjustable). The stars are set aside when the child asks, taken when a parent says yes, and given back otherwise.
+- **My stars** shows the child's piggy bank and what it can buy.
+- A **wish** is paid for in stars. The stars are set aside when the child asks, taken when a parent says yes, and given back otherwise.
 
 ![“My stars”: the piggy bank and the wishes](images/05-05-mes-etoiles.webp)
+
+**On the child's side.** **Make a wish** (under the piggy bank) and **Pick a wish** (in “My stars”) open **Pick a wish**: the wishes the parents have planned for this child, from cheapest to most expensive.
+
+- A wish within reach is bright: the child taps it, sees its price in stars, then taps **I'm asking for it!**. The screen says **Asked!** and the wish shows **Requested** until the answer.
+- A wish that costs too much is greyed out. The missing stars are dotted, with “3 more”: nothing to read to understand.
+- At the bottom, **I have another wish** lets the child write their own, at the price of a written wish (5 stars, adjustable).
+- If no wish is planned for this child, the same buttons go straight to writing, as before.
+
+A requested wish keeps its title and price, even if a parent changes them afterwards.
+
+**On the parent's side.** In the settings, **Options** card, Stars block, the **Wishes offered by parents** section holds the list:
+
+- **+ Add a wish**: a one-tap idea, or a picture and a title; the price (from 1 to 50 stars); **For whom** (all children, or some); **Once only** if the wish should leave the list once granted;
+- **−** and **+** change a wish's price; tapping it opens it for editing; **Remove** takes it off the list, **Undo** puts it back in its place;
+- the handle changes the order (with the mouse, a finger, or the keyboard arrows). At equal price, children see this order;
+- under the list, a summary says what each child sees.
+
+After the update, the list holds the four previous wishes, at the same price. Emptied, it lets children write their wish straight away.
+
+On the phone, the **Wishes** button in the “To approve” block of “My tasks” (or of the “Ideas to approve” screen) opens the **Wishes** screen: the requested wishes, to answer **Yes** or **Not now**, then the list sorted by price as on the tablet. **Manage** leads to the settings; **Add a wish** opens a short form, with **Undo** in the message that follows.
 
 In the settings, the **Piggy banks** card shows each child's balance and history. **Correct** adds or removes stars, with a reason.
 
@@ -651,6 +672,7 @@ The same goes for a template button **exposed to Assist**: on a voice satellite,
 | Edit a task's form | yes | no | no | no | partly (actions) | no | no |
 | Manage members, groups, projects and settings | yes | no | no | no | no | no | no |
 | Suggest a wish | no | yes | yes | no | no | no | no |
+| Manage offered wishes | yes | no | no | no | no | no | no |
 | Adjust stars | yes | no | no | no | no | no | no |
 | Task templates (add, manage) | yes | no | no | no | yes (action, button) | yes (exposed button) | no |
 | Approve a helping hand, or say “Not yet” | yes (panel, form, notification) | no | no | no | yes (action) | no | no |

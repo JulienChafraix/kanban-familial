@@ -25,6 +25,15 @@ _TITRES: Final[dict[str, str]] = {
     "verification": "Kanban · To check",
 }
 
+# Lot P3-h : titres des quatre envies proposées préremplies (ceux du panneau
+# jusqu'à 1.4.0, textes/en.ts, donnees.envies).
+_ENVIES_INITIALES: Final[dict[str, str]] = {
+    "histoire": "An extra story tonight",
+    "dessert": "Choose dessert",
+    "film": "Pick the Friday film",
+    "parc": "A trip to the park with Mum or Dad",
+}
+
 _JOURS_ABREGES: Final = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 _MOIS_ABREGES: Final = (
     "Jan",
@@ -199,3 +208,7 @@ class TextesEn:
         if gardes == 1:
             return "Undone, except 1 task already changed."
         return f"Undone, except {gardes} tasks already changed."
+
+    def envie_initiale(self, cle: str) -> str:
+        """“An extra story tonight”…"""
+        return _ENVIES_INITIALES[cle]

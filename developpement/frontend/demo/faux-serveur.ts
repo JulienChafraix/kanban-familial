@@ -22,6 +22,7 @@ import type { Connexion, EvenementConnexion } from "../src/api/connexion.ts";
 import type {
   Changement,
   Collection,
+  EnvieProposee,
   Groupe,
   Instantane,
   Membre,
@@ -66,6 +67,7 @@ import {
   groupesDemo,
   LEA,
   membresDemo,
+  enviesDemo,
   modelesDemo,
   projetsDemo,
   REGLAGES_DEMO,
@@ -155,6 +157,8 @@ export class FauxServeur implements Connexion {
   private etoiles = new MoteurEtoiles();
   /** P3-e : modèles de tâches. */
   private modeles = new Map<string, Modele>(modelesDemo().map((m) => [m.id, m]));
+  /** P3-h : envies proposées par les parents. */
+  private envies = new Map<string, EnvieProposee>(enviesDemo().map((e) => [e.id, e]));
 
   /**
    * @param anglais P3-f : données de la famille en anglais (titres,
@@ -177,6 +181,7 @@ export class FauxServeur implements Connexion {
       this.groupesLibres = enAnglais(this.groupesLibres);
       this.nomsGroupes = { enfants: "Kids", tout_le_monde: "Everyone" };
       this.modeles = new Map([...this.modeles].map(([id, m]) => [id, enAnglais(m)]));
+      this.envies = new Map([...this.envies].map(([id, e]) => [id, enAnglais(e)]));
       this.etoiles.traduire(enAnglais);
     }
     if (scenario === "refus") {
@@ -327,7 +332,21 @@ export class FauxServeur implements Connexion {
       recurrences: [...this.recurrences.values()],
       // P3-e : les modèles ne vont qu'aux parents.
       ...(moi.profil === "parent" ? { modeles: [...this.modeles.values()] } : {}),
+      // P3-h : toutes aux parents, les actives à l'écran, celles qui le visent à un enfant.
+      envies_proposees: [...this.envies.values()].filter((e) => this.envieVisible(e, moi.profil, moi.membre_id)),
     };
+  }
+
+  private envieVisible(e: EnvieProposee, profil: string, membre: string | null): boolean {
+    if (profil === "parent") return true;
+    if (profil === "ecran") return !e.archive;
+    if (profil === "enfant" && membre) return !e.archive && (e.pour === "tous" || e.enfants.includes(membre));
+    return false;
+  }
+
+  /** P3-h, page de démonstration (envies=vide) : liste vide au départ. */
+  viderEnvies(): void {
+    this.envies.clear();
   }
 
   // ------------------------------------------------------------------
@@ -939,7 +958,121 @@ export class FauxServeur implements Connexion {
     }
     this.exigerParent(acteur);
     if (nom.startsWith("modele/")) return this.traiterModele(nom, m, acteur);
+    if (nom.startsWith("envie_proposee/")) return this.traiterEnvieProposee(nom, m, acteur);
     return this.traiterGestion(nom, m);
+  }
+
+  // ------------------------------------------------------------------
+  // P3-h : envies proposées par les parents (comme websocket.py et manager.py)
+
+  private envieCible(m: Record<string, unknown>): EnvieProposee {
+    const e = this.envies.get(String(m.envie_proposee_id));
+    if (!e) throw erreur("not_found", `envie introuvable : ${String(m.envie_proposee_id)}`);
+    if (m.version !== e.version) {
+      throw erreur(
+        "version_conflict",
+        `Cette envie a été modifiée entre-temps (version ${e.version}, vous aviez la ${String(m.version)}).`,
+      );
+    }
+    return e;
+  }
+
+  private verifierEnvie(c: Partial<EnvieProposee>): void {
+    if (c.titre !== undefined && (!c.titre.trim() || c.titre.length > 100)) {
+      throw erreur("invalid_format", "titre : de 1 à 100 caractères", ["titre"]);
+    }
+    if (c.picto !== undefined && !estPictoValide(c.picto)) throw erreur("invalid_format", "picto : invalide", ["picto"]);
+    if (c.prix !== undefined && (!Number.isInteger(c.prix) || c.prix < 1 || c.prix > 50)) {
+      throw erreur("invalid_format", "prix : de 1 à 50 étoiles", ["prix"]);
+    }
+    if (c.pour === "certains" && !c.enfants?.length) {
+      throw erreur("invalid_format", "enfants : choisissez au moins un enfant", ["enfants"]);
+    }
+  }
+
+  private ecrireEnvie(e: EnvieProposee, action: Changement["action"]): EnvieProposee {
+    this.envies.set(e.id, e);
+    this.publierObjet("envie_proposee", action, e.id, e);
+    return e;
+  }
+
+  private traiterEnvieProposee(nom: string, m: Record<string, unknown>, acteur: Acteur): unknown {
+    const maintenant = new Date().toISOString();
+    const actives = () => [...this.envies.values()].filter((x) => !x.archive);
+    const champs = (): Partial<EnvieProposee> => {
+      const c: Partial<EnvieProposee> = {};
+      for (const cle of ["titre", "picto", "prix", "pour", "enfants", "une_seule_fois"] as const) {
+        if (m[cle] !== undefined) (c as Record<string, unknown>)[cle] = m[cle];
+      }
+      if (c.pour === "tous") c.enfants = [];
+      return c;
+    };
+    switch (nom) {
+      case "envie_proposee/creer": {
+        const c = { pour: "tous" as const, enfants: [], une_seule_fois: false, ...champs() };
+        this.verifierEnvie(c);
+        if (actives().length >= 50) throw erreur("conflict", "Au plus 50 envies proposées.");
+        this.numero += 1;
+        const e: EnvieProposee = {
+          id: `envie-${Date.now()}-${this.numero}`,
+          titre: String(c.titre).trim(),
+          picto: String(c.picto),
+          prix: Number(c.prix),
+          pour: c.pour,
+          enfants: c.enfants,
+          une_seule_fois: c.une_seule_fois,
+          ordre: Math.max(0, ...actives().map((x) => x.ordre)) + 1,
+          archive: false,
+          version: 1,
+          cree_par: acteur.membreId,
+          cree_le: maintenant,
+          maj_le: maintenant,
+        };
+        return { envie_proposee: this.ecrireEnvie(e, "cree") };
+      }
+      case "envie_proposee/modifier": {
+        const avant = this.envieCible(m);
+        const c = champs();
+        this.verifierEnvie({ ...avant, ...c });
+        return { envie_proposee: this.ecrireEnvie({ ...avant, ...c, version: avant.version + 1, maj_le: maintenant }, "modifie") };
+      }
+      case "envie_proposee/archiver": {
+        const avant = this.envieCible(m);
+        const archive = m.archive !== false;
+        if (!archive && avant.archive && actives().length >= 50) throw erreur("conflict", "Au plus 50 envies proposées.");
+        return {
+          envie_proposee: this.ecrireEnvie({ ...avant, archive, version: avant.version + 1, maj_le: maintenant }, "modifie"),
+        };
+      }
+      case "envie_proposee/ordonner": {
+        const ids = m.ids as string[];
+        const idsActifs = actives().map((x) => x.id);
+        if (ids.length !== idsActifs.length || !ids.every((id) => idsActifs.includes(id))) {
+          throw erreur("conflict", "La liste a changé entre-temps : rechargez-la.");
+        }
+        const changes = ids.map((id, i) => {
+          const avant = this.envies.get(id) as EnvieProposee;
+          const e = { ...avant, ordre: i + 1, version: avant.version + 1, maj_le: maintenant };
+          this.envies.set(id, e);
+          return e;
+        });
+        this.publierChangements(changes.map((x) => ({ collection: "envie_proposee", action: "modifie", id: x.id, objet: x })));
+        return { envies_proposees: changes };
+      }
+      default:
+        throw erreur("unknown_command", `Commande inconnue : ${nom}`);
+    }
+  }
+
+  /** P3-h : « Oui » à une envie « Une seule fois » : elle sort de la liste. */
+  private uneSeuleFois(avant: Ticket, apres: Ticket): Changement[] {
+    const id = avant.envie?.proposee;
+    if (!id || avant.statut !== "idee" || apres.statut === "idee" || avant.envie?.etat !== "reservee") return [];
+    const e = this.envies.get(id);
+    if (!e || !e.une_seule_fois || e.archive) return [];
+    const archivee = { ...e, archive: true, version: e.version + 1, maj_le: new Date().toISOString() };
+    this.envies.set(id, archivee);
+    return [{ collection: "envie_proposee", action: "modifie", id, objet: archivee }];
   }
 
   // ------------------------------------------------------------------
@@ -1165,6 +1298,7 @@ export class FauxServeur implements Connexion {
         const suite =
           t.statut !== "fait" && statut === "fait" ? this.genererSiDerniere(nouveau, dateLocaleISO(new Date())) : [];
         const retenus = new Set(verification?.etat === "a_verifier" ? verification.enfants : []);
+        suite.push(...this.uneSeuleFois(t, nouveau));
         suite.push(...this.etoiles.apresEcriture(t, nouveau, this.membres, this.reglages, acteur.membreId, retenus));
         this.publierAvec(nouveau, "modifie", suite);
         return { ticket: nouveau };
@@ -1243,8 +1377,12 @@ export class FauxServeur implements Connexion {
           ordre: this.finDeColonne("a_faire", t.id),
           nature: (m.nature as Nature | undefined) ?? this.natureProjet(t.projet),
         });
-        // P3-b : une envie validée est débitée et reste obligatoire.
-        this.publierAvec(nouveau, "modifie", this.etoiles.apresEcriture(t, nouveau, this.membres, this.reglages, acteur.membreId));
+        // P3-b : une envie validée est débitée et reste obligatoire ; P3-h : « Une seule fois ».
+        const uneFois = this.uneSeuleFois(t, nouveau);
+        this.publierAvec(nouveau, "modifie", [
+          ...uneFois,
+          ...this.etoiles.apresEcriture(t, nouveau, this.membres, this.reglages, acteur.membreId),
+        ]);
         return { ticket: nouveau };
       }
       case "ticket/ecarter":
@@ -1284,9 +1422,28 @@ export class FauxServeur implements Connexion {
         if (acteur.profil !== "enfant" || !acteur.membreId) throw erreur("unauthorized", "Une envie se propose par un enfant.");
         if (!this.reglages.etoiles_actives) throw erreur("conflict", "Les étoiles sont en pause.");
         if (!this.reglages.boite_a_idees) throw erreur("conflict", "La boîte à idées est fermée.");
+        // P3-h : envie proposée (identifiant seul : titre, picto et prix viennent du serveur).
+        let proposee: EnvieProposee | null = null;
+        if (m.envie_proposee_id !== undefined) {
+          if (m.titre !== undefined || m.picto !== undefined) {
+            throw erreur("invalid_format", "titre, picto : pas avec envie_proposee_id", ["envie_proposee_id"]);
+          }
+          proposee = this.envies.get(String(m.envie_proposee_id)) ?? null;
+          if (!proposee) throw erreur("not_found", "Cette envie n'existe pas.");
+          if (proposee.archive) throw erreur("conflict", "Cette envie n'est plus proposée.");
+          if (proposee.pour === "certains" && !proposee.enfants.includes(acteur.membreId)) {
+            throw erreur("unauthorized", "Cette envie n'est pas proposée à cet enfant.");
+          }
+          const id = proposee.id;
+          const membre = acteur.membreId;
+          if ([...this.tickets.values()].some((x) => !x.archive_le && x.envie?.etat === "reservee" && x.envie.membre === membre && x.envie.proposee === id)) {
+            throw erreur("conflict", "Cette envie est déjà demandée.");
+          }
+          m = { ...m, titre: proposee.titre, picto: proposee.picto };
+        }
         if (!m.picto) throw erreur("invalid_format", "picto : obligatoire", ["picto"]);
         this.verifierTicket(m);
-        const prix = this.reglages.prix_envie;
+        const prix = proposee?.prix ?? this.reglages.prix_envie;
         const manque = this.etoiles.manque(acteur.membreId, prix);
         if (manque > 0) {
           throw { code: "etoiles_insuffisantes", message: `Il manque ${manque} étoile${manque > 1 ? "s" : ""}.`, manque };
@@ -1294,7 +1451,7 @@ export class FauxServeur implements Connexion {
         const ticket = this.nouveauTicket(m, acteur, "idee", {
           assignes: [acteur.membreId],
           nature: "obligatoire",
-          envie: { membre: acteur.membreId, prix, etat: "reservee" },
+          envie: { membre: acteur.membreId, prix, etat: "reservee", proposee: proposee?.id ?? null },
         });
         this.tickets.set(ticket.id, ticket);
         this.publierChangements([

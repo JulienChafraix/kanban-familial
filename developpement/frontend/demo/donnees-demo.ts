@@ -7,7 +7,7 @@
  * Ce dossier n'est pas construit dans le bundle et n'est pas analysé par le
  * test des données neutres : les prénoms d'exemple n'apparaissent qu'ici.
  */
-import type { Groupe, Membre, Modele, Projet, Reglages, Ticket, UtilisateurHA } from "../src/api/types.ts";
+import type { EnvieProposee, Groupe, Membre, Modele, Projet, Reglages, Ticket, UtilisateurHA } from "../src/api/types.ts";
 import type { EtatEntite } from "../src/etat/parametres.ts";
 import { dateLocaleISO } from "../src/etat/temps.ts";
 
@@ -338,7 +338,8 @@ export function ticketsDemo(): Ticket[] {
       picto: "🎬",
       nature: "obligatoire",
       cree_le: horodatage(-1),
-      envie: { membre: LEA, prix: 5, etat: "reservee" },
+      // P3-h : demandée dans la liste des parents.
+      envie: { membre: LEA, prix: 5, etat: "reservee", proposee: "film" },
     }),
     t("chaussures", "Commander les chaussures de foot", "quotidien", "fait", {
       assignes: [CLAIRE],
@@ -348,6 +349,41 @@ export function ticketsDemo(): Ticket[] {
     t("conges", "Poser les congés d’été", "vacances", "fait", { assignes: [CLAIRE], fait_le: horodatage(-8) }),
     // Fait il y a plus de 14 jours : masqué par le panneau.
     t("grenier", "Ranger le grenier", "maison", "fait", { assignes: [MARC], fait_le: horodatage(-20) }),
+  ];
+}
+
+/**
+ * P3-h : sept envies proposées par les parents (maquettes EnviesEnfant et
+ * ParametresEnvies), de 2 à 12 étoiles : « Pizza maison » une seule fois,
+ * « Un quart d'heure de jeu vidéo » pour Léa seulement. Léa en voit 7,
+ * Inès 6.
+ */
+export function enviesDemo(): EnvieProposee[] {
+  const cree = horodatage(-10);
+  const e = (id: string, titre: string, picto: string, prix: number, ordre: number, champs: Partial<EnvieProposee> = {}) => ({
+    id,
+    titre,
+    picto,
+    prix,
+    pour: "tous" as const,
+    enfants: [],
+    une_seule_fois: false,
+    ordre,
+    archive: false,
+    version: 1,
+    cree_par: CLAIRE,
+    cree_le: cree,
+    maj_le: cree,
+    ...champs,
+  });
+  return [
+    e("histoire", "Une histoire en plus ce soir", "📖", 2, 1),
+    e("dessert", "Choisir le dessert", "🍨", 3, 2),
+    e("film", "Choisir le film du vendredi", "🎬", 5, 3),
+    e("parc", "Sortie au parc avec papa ou maman", "🛝", 12, 4),
+    e("gouter", "Choisir le goûter", "🧁", 4, 5),
+    e("pizza", "Pizza maison le samedi", "🍕", 8, 6, { une_seule_fois: true }),
+    e("jeu_video", "Un quart d'heure de jeu vidéo", "🎮", 6, 7, { pour: "certains", enfants: [LEA] }),
   ];
 }
 

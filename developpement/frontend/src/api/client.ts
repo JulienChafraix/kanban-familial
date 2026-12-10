@@ -13,6 +13,7 @@ import type {
   CompteEtoiles,
   DecisionVerification,
   Destinataire,
+  EnvieProposee,
   EvenementAbonnement,
   Instantane,
   Moi,
@@ -25,6 +26,13 @@ import type {
   Ticket,
 } from "./types.ts";
 import type { Connexion, Desabonnement, Horloge } from "./connexion.ts";
+import type { ChampsEnvieProposee } from "./envies.ts";
+import {
+  archiverEnvieProposee,
+  creerEnvieProposee,
+  modifierEnvieProposee,
+  ordonnerEnviesProposees,
+} from "./envies.ts";
 import { ERR_CONNECTION_LOST, HORLOGE_REELLE } from "./connexion.ts";
 import { codeErreur } from "./erreurs.ts";
 
@@ -43,6 +51,14 @@ export interface ResultatEnvie {
   ticket: Ticket;
   etoiles: CompteEtoiles;
 }
+
+/**
+ * P3-h : une envie écrite (titre et picto), ou une envie de la liste des
+ * parents (son identifiant seul : le serveur prend titre, picto et prix).
+ */
+export type ChampsEnvie =
+  | { titre: string; picto: string; projet: string }
+  | { envie_proposee_id: string; projet: string };
 
 /** Délais entre deux essais d'abonnement (le dernier se répète). */
 export const DELAIS_REESSAI_MS: readonly number[] = [1000, 2000, 5000, 10000, 30000];
@@ -400,11 +416,31 @@ export class ClientKanban {
   /**
    * Un enfant propose une envie (au_nom_de sur la tablette) : le ticket
    * renvoyé est appliqué ; le compte, lui, arrive par les événements.
+   * P3-h : avec envie_proposee_id, ni titre, ni picto, ni prix ne partent.
    */
-  async proposerEnvie(champs: { titre: string; picto: string; projet: string }): Promise<ResultatEnvie> {
-    const r = await this.appel<ResultatEnvie>("envie/proposer", champs);
+  async proposerEnvie(champs: ChampsEnvie): Promise<ResultatEnvie> {
+    const r = await this.appel<ResultatEnvie>("envie/proposer", { ...champs });
     if (r?.ticket) this.observateur.surTicket(r.ticket);
     return r;
+  }
+
+  // ------------------------------------------------------------------
+  // P3-h : envies proposées par les parents (parents seulement)
+
+  creerEnvieProposee(champs: ChampsEnvieProposee): Promise<EnvieProposee> {
+    return creerEnvieProposee((n, c) => this.appel(n, c), champs);
+  }
+
+  modifierEnvieProposee(id: string, version: number, champs: Partial<ChampsEnvieProposee>): Promise<EnvieProposee> {
+    return modifierEnvieProposee((n, c) => this.appel(n, c), id, version, champs);
+  }
+
+  archiverEnvieProposee(id: string, version: number, archive = true): Promise<EnvieProposee> {
+    return archiverEnvieProposee((n, c) => this.appel(n, c), id, version, archive);
+  }
+
+  ordonnerEnviesProposees(ids: readonly string[]): Promise<EnvieProposee[]> {
+    return ordonnerEnviesProposees((n, c) => this.appel(n, c), ids);
   }
 
   /** Un parent corrige le solde d'un enfant (montant signé, motif facultatif). */

@@ -305,6 +305,33 @@ Captures du lot P3-g (analyse, section 9), dans `captures/P3-g/`. Toutes viennen
 
 Écarts avec les maquettes : le bloc des Paramètres est dans Options › Étoiles, sous l'interrupteur « Étoiles en mode enfants » (la carte « Tirelires » n'a pas de réglages) ; l'avatar du parent dans la bulle du mot est son avatar du Kanban (kawaii ou initiales), pas une photo ; la carte en attente de la vue globale garde la mise en page des autres cartes (seuls le bord, l'étoile et le sablier changent) ; comme pour P3-b, les pictos mdi s'affichent par leur repli (« • ») faute de `<ha-icon>` dans la démonstration.
 
+## Captures du lot P3-h
+
+Captures du lot P3-h (envies proposées par les parents), dans `captures/P3-h/`. Elles viennent de Playwright en local, avec Edge, sur la page de démonstration (`npx playwright screenshot --channel msedge --viewport-size "<taille>" --wait-for-timeout 2500 <URL> <fichier>`, depuis `../e2e/` après `npm ci` ; les captures 3, 6, 8, 9 et 10 avec un petit script Playwright qui touche les boutons indiqués). Les URL sont relatives à `/demo/` ; `<enfant>` est le premier enfant de `demo/donnees-demo.ts`. Paramètres de la démonstration ajoutés : `ouvrir=envies`, `envies:<id>`, `envies-parents`, `envies-ajout`, et avec `ecran=parametres` : `envies`, `envies:ajouter`, `envies:<id>` ; `envies=vide` (liste vide au départ).
+
+| # | Écran | Taille | URL | Maquette |
+|---|---|---|---|---|
+| 1 | Tablette : « Choisis une envie » (tirelire, envies triées par prix, une « Demandée ») | 1280 × 800 | `?profil=ecran&enfant=<enfant>&mode=allume&narrow=0&ouvrir=envies` | EnviesEnfant |
+| 2 | La confirmation d'une envie à portée | 1280 × 800 | `…&ouvrir=envies:dessert` | EnviesEnfant (confirmation) |
+| 3 | « Demandé ! » après « Je la demande ! » | 1280 × 800 | la même, puis « Je la demande ! » | EnviesEnfant (fait) |
+| 4 | Une envie trop chère : « encore 3 » et « Retour » | 1280 × 800 | `…&ouvrir=envies:parc` | EnviesEnfant (court) |
+| 5 | Liste vide : l'écriture libre directement | 1280 × 800 | `?profil=ecran&enfant=<enfant>&mode=allume&narrow=0&envies=vide`, puis le bouton de la tirelire | — |
+| 6 | Téléphone d'un enfant : la même liste, en une colonne | 390 × 844 | `?profil=enfant&mode=allume&narrow=1&ouvrir=envies` | EnviesEnfant |
+| 7 | Paramètres › Options : « Envies proposées par les parents » | 1280 × 800 | `?profil=parent&ecran=parametres&ouvrir=envies&narrow=0` | ParametresEnvies |
+| 8 | Le formulaire : une idée, « Certains », un enfant décoché | 1280 × 800 | `?profil=parent&ecran=parametres&ouvrir=envies:ajouter&narrow=0` | ParametresEnvies |
+| 9 | Téléphone d'un parent : l'écran « Envies » | 390 × 844 | `?profil=parent&narrow=1&ouvrir=envies-parents` | EnviesMobile |
+| 10 | La feuille « Ajouter une envie » | 390 × 844 | `?profil=parent&narrow=1&ouvrir=envies-ajout` | EnviesMobile |
+| 11 | Tablette en anglais : « Pick a wish » | 1280 × 800 | `?profil=ecran&langue=en&enfant=<enfant>&mode=allume&narrow=0&ouvrir=envies` | — |
+| 12 | Paramètres en anglais : « Wishes offered by parents » | 1280 × 800 | `?profil=parent&langue=en&ecran=parametres&ouvrir=envies&narrow=0` | — |
+
+Écarts avec les maquettes :
+
+- au téléphone, la tirelire de « Choisis une envie » tient sur une ligne (sans la grille ni la règle), pour que les envies restent à l'écran ; « Demandée » s'y réduit au sablier, le bord violet et le nom accessible le disent ;
+- une envie trop chère reste touchable : elle ouvre la confirmation courte (« encore N », « Retour »), comme la maquette ;
+- les boutons de réponse gardent les libellés du panneau, « Oui » et « Pas maintenant » (la maquette disait « Oui » / « Non ») ;
+- en cas de refus, le message s'affiche dans la confirmation (pas dans un message en bas d'écran) ;
+- dans les Paramètres, la section suit la ligne « Étoiles en mode enfants » au lieu d'être imbriquée dans l'encadré du prix.
+
 ## Organisation
 
 | Dossier | Contenu |

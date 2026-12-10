@@ -6,7 +6,16 @@ import { APPUI_MAINTENU_MS, CLE_MODE_ENFANTS } from "../src/etat/mode-enfants.ts
 import { textes } from "../src/textes.ts";
 import { carteEnfant, monterEnfants } from "./outils/enfants.ts";
 import { compte, mouvement } from "./outils/etoiles.ts";
-import { ENFANT_1, ENFANT_2, instantane, MOI_ENFANT, MOI_PARENT, PARENT_B, ticket } from "./outils/donnees.ts";
+import {
+  ENFANT_1,
+  ENFANT_2,
+  enviesProposees,
+  instantane,
+  MOI_ENFANT,
+  MOI_PARENT,
+  PARENT_B,
+  ticket,
+} from "./outils/donnees.ts";
 import { FausseConnexion } from "./outils/fausse-connexion.ts";
 import { enregistrer, fiche, saisir, tableauGlobal } from "./outils/fiche.ts";
 import { bouton, monterPanneau, nettoyer, stabiliser, stabiliserFaux, texte, tous } from "./outils/monter.ts";
@@ -116,18 +125,22 @@ describe("B2 : les étoiles manquantes ne portent jamais la classe « vide »", 
   }
 
   it("tirelire, « Mes étoiles » et « Une autre envie »", async () => {
-    const { panneau, racine } = await monterEnfants({ moi: MOI_ENFANT, etoiles: ETOILES });
-    // Tirelire : rangée du manque (2 sur 5).
+    const { panneau, racine } = await monterEnfants({ moi: MOI_ENFANT, etoiles: ETOILES, enviesProposees: enviesProposees() });
+    // Tirelire : rangée du manque (2 sur 3, l'envie la moins chère).
     sansVide(racine, "kf-tirelire");
-    expect(tous(racine, "kf-tirelire .rangee-etoiles .etoile-svg.manquante")).toHaveLength(3);
+    expect(tous(racine, "kf-tirelire .rangee-etoiles .etoile-svg.manquante")).toHaveLength(1);
     // « Mes étoiles » : grille (pleines, réservée, libres) et manques des envies.
     (racine.querySelector(".pastille-etoiles") as HTMLButtonElement).click();
     await stabiliser(panneau);
     sansVide(racine, "kf-mes-etoiles");
     expect(tous(racine, "kf-mes-etoiles .case-etoile.libre").length).toBeGreaterThan(0);
-    expect(tous(racine, "kf-mes-etoiles .manque-envie .etoile-svg.manquante").length).toBeGreaterThan(0);
-    // « Une autre envie » : la rangée du manque remplace « J'envoie ».
-    (racine.querySelector("kf-mes-etoiles .autre-envie") as HTMLButtonElement).click();
+    expect(tous(racine, "kf-mes-etoiles .vers-liste .etoile-svg.manquante").length).toBeGreaterThan(0);
+    // P3-h : la liste des envies, puis « J'ai une autre envie » : la rangée du manque remplace « J'envoie ».
+    (racine.querySelector("kf-mes-etoiles .vers-liste") as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    sansVide(racine, "kf-choix-envie");
+    expect(tous(racine, "kf-choix-envie .etoile-envie.manquante").length).toBeGreaterThan(0);
+    (racine.querySelector("kf-choix-envie .autre-envie-bas") as HTMLButtonElement).click();
     await stabiliser(panneau);
     sansVide(racine, "kf-idee-enfant");
   });

@@ -25,9 +25,13 @@ class ErreurValidation(KanbanError):
 class ElementIntrouvable(KanbanError):
     """L'élément demandé n'existe pas."""
 
-    def __init__(self, collection: str, id_: str) -> None:
-        """Garde la collection et l'identifiant cherchés."""
-        super().__init__(f"{collection} introuvable : {id_}")
+    def __init__(self, collection: str, id_: str, message: str | None = None) -> None:
+        """Garde la collection et l'identifiant cherchés.
+
+        ``message`` remplace le texte par défaut (lot P3-h : « Cette envie
+        n'existe pas. », montré tel quel à un enfant).
+        """
+        super().__init__(message or f"{collection} introuvable : {id_}")
         self.collection = collection
         self.id = id_
 
@@ -46,6 +50,8 @@ _SUJETS_CONFLIT: dict[str, tuple[str, str]] = {
     "ticket": ("Ce ticket a été modifié", "Rechargez-le"),
     "modele": ("Ce modèle a été modifié", "Rechargez-le"),
     "recurrence": ("Cette répétition a été modifiée", "Rechargez-la"),
+    # Lot P3-h : une envie proposée par les parents.
+    "envie_proposee": ("Cette envie a été modifiée", "Rechargez-la"),
 }
 
 

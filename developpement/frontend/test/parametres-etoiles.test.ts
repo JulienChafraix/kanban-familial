@@ -55,7 +55,8 @@ describe("options des étoiles (CA27)", () => {
   it("prix d'une envie : − et +, de 1 à 20 ; caché quand les étoiles sont en pause", async () => {
     const { panneau, racine, connexion } = await parametres({ reglages: { prix_envie: 5 } });
     const prix = racine.querySelector(".prix-envie-param") as HTMLElement;
-    expect(texte(prix)).toContain("Prix d'une envie");
+    // P3-h (CA21) : le prix des envies écrites, renommé.
+    expect(texte(prix)).toContain("Prix d'une envie écrite par un enfant");
     expect(texte(prix.querySelector("output"))).toBe("5 étoiles");
     (prix.querySelector('[aria-label="Plus cher"]') as HTMLButtonElement).click();
     await stabiliser(panneau);

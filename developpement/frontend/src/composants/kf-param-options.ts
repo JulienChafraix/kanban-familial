@@ -10,6 +10,7 @@ import { ElementLeger } from "./element-leger.ts";
 import type { Appel } from "./parametres-commun.ts";
 import { erreursFormulaire } from "./parametres-commun.ts";
 import "./kf-confirmation-inline.ts";
+import "./kf-param-envies.ts";
 import "./kf-param-verification.ts";
 
 /** Bornes acceptées par le serveur (const.py, P1-d). */
@@ -257,7 +258,11 @@ export class KfParamOptions extends ElementLeger {
     </section>`;
   }
 
-  /** P3-b : encadré « Prix d'une envie » (− et +, de 1 à 20). */
+  /**
+   * P3-b : encadré « Prix d'une envie » (− et +, de 1 à 20). P3-h : il
+   * devient « Prix d'une envie écrite par un enfant » ; la section
+   * « Envies proposées par les parents » suit la ligne des étoiles.
+   */
   private _prixEnvie() {
     const t = textes.parametres.options;
     const prix = this.ctx.etat.reglages.prix_envie;
@@ -400,6 +405,7 @@ export class KfParamOptions extends ElementLeger {
           t.etoilesAide,
           r.etoiles_actives ? this._prixEnvie() : nothing,
         )}
+        ${r.etoiles_actives ? html`<kf-param-envies .ctx=${this.ctx} .appel=${this.appel}></kf-param-envies>` : nothing}
         ${r.etoiles_actives
           ? html`<kf-param-verification .ctx=${this.ctx} .appel=${this.appel}></kf-param-verification>`
           : nothing}

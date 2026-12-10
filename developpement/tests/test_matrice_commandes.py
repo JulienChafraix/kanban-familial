@@ -38,6 +38,13 @@ type Message = Callable[[Kanban], dict[str, Any]]
 
 E1 = {"au_nom_de": "enfant_1"}
 
+
+def _envie_cible(k: Kanban) -> dict[str, Any]:
+    """P3-h : la première envie proposée (préremplie à l'installation)."""
+    envie = k.manager.envies_proposees()[0]
+    return {"envie_proposee_id": envie.id, "version": envie.version}
+
+
 # ---------------------------------------------------------------------------
 # Classement des commandes
 # ---------------------------------------------------------------------------
@@ -118,6 +125,13 @@ ECRITURES_PARENTS: dict[str, Message] = {
     "modele/ordonner": lambda k: {"modele_ids": [k.modeles["linge"]]},
     "modele/appliquer": lambda k: {"modele_id": k.modeles["linge"]},
     "modele/annuler": lambda k: {"tickets": [k.cible("linge")]},
+    # P3-h : envies proposées, parents seulement.
+    "envie_proposee/creer": lambda k: {"titre": "Pizza", "picto": "🍕", "prix": 3},
+    "envie_proposee/modifier": lambda k: {**_envie_cible(k), "prix": 6},
+    "envie_proposee/archiver": lambda k: {**_envie_cible(k)},
+    "envie_proposee/ordonner": lambda k: {
+        "ids": [e.id for e in k.manager.envies_proposees() if not e.archive]
+    },
 }
 
 # Lectures réservées aux parents : elles n'écrivent rien, mais montrent des
@@ -271,8 +285,8 @@ async def test_toutes_les_commandes_sont_classees(matrice: Kanban) -> None:
     # Une entrée de la matrice qui ne correspond plus à rien est aussi une
     # erreur (commande renommée ou retirée).
     assert set(CLASSEES) == enregistrees
-    # 44 commandes au protocole 1 (P3-g) : un changement doit être voulu.
-    assert len(enregistrees) == 44
+    # 48 commandes au protocole 1 (P3-h) : un changement doit être voulu.
+    assert len(enregistrees) == 48
 
 
 async def test_une_commande_non_classee_fait_echouer(matrice: Kanban) -> None:

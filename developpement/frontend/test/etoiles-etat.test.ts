@@ -4,7 +4,6 @@ import { acteurEffectif } from "../src/etat/droits.ts";
 import {
   compteVisible,
   disponibleAffiche,
-  envieDemandee,
   manque,
   nombreGains,
   rangeeEtoiles,
@@ -13,7 +12,7 @@ import {
 } from "../src/etat/etoiles.ts";
 import { appliquerChangements, depuisInstantane } from "../src/etat/tableau.ts";
 import { compte, mouvement } from "./outils/etoiles.ts";
-import { ENFANT_1, ENFANT_2, instantane, MOI_ECRAN, MOI_ENFANT, MOI_LECTEUR, MOI_PARENT, PARENT_A, ticket } from "./outils/donnees.ts";
+import { ENFANT_1, ENFANT_2, instantane, MOI_ECRAN, MOI_ENFANT, MOI_LECTEUR, MOI_PARENT, PARENT_A } from "./outils/donnees.ts";
 
 describe("comptes dans l'état (CA11)", () => {
   it("lus dans l'instantané (clé etoiles), absente : aucun compte", () => {
@@ -94,19 +93,4 @@ describe("calculs d'affichage (CA24)", () => {
     expect(compteVisible(acteurEffectif(MOI_PARENT, null), pause, ENFANT_1)).toBeNull();
   });
 
-  it("envie demandée : réservée, de cet enfant, de ce titre", () => {
-    const t = ticket({
-      statut: "idee",
-      titre: "Choisir le dessert",
-      assignes: [ENFANT_1],
-      envie: { membre: ENFANT_1, prix: 5, etat: "reservee" },
-    });
-    const etat = depuisInstantane(instantane({ tickets: [t] }));
-    expect(envieDemandee(etat, ENFANT_1, "Choisir le dessert")?.id).toBe(t.id);
-    expect(envieDemandee(etat, ENFANT_2, "Choisir le dessert")).toBeUndefined();
-    const debitee = depuisInstantane(
-      instantane({ tickets: [{ ...t, envie: { membre: ENFANT_1, prix: 5, etat: "debitee" } }] }),
-    );
-    expect(envieDemandee(debitee, ENFANT_1, "Choisir le dessert")).toBeUndefined();
-  });
 });

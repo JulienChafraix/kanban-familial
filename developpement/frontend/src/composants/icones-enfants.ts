@@ -84,3 +84,21 @@ export function cochon(taille = 54) {
     ${svg`<circle cx="30" cy="24" r="1.6" fill="currentColor"></circle><circle cx="23" cy="8" r="4.5" fill="#f7c234" stroke="#b07a00" stroke-width="1.6"></circle>`}
   </svg>`;
 }
+
+/**
+ * P3-h : étoile d'une envie, selon ce que l'enfant a : pleine (à dépenser),
+ * mise de côté (pâle) ou manquante (blanche, bord en pointillé : ce qui
+ * manque se voit sans texte, maquette EnviesEnfant).
+ */
+export function etoileEnvie(taille: number, etat: "pleine" | "reservee" | "manquante") {
+  return html`<svg class="etoile-envie ${etat}" width=${taille} height=${taille} viewBox="0 0 24 24" aria-hidden="true">
+    ${svg`<path d=${TRACE_ETOILE} stroke-width="1.8" stroke-linejoin="round" stroke-dasharray=${etat === "manquante" ? "2.4 1.8" : "none"}></path>`}
+  </svg>`;
+}
+
+/** P3-h : flèche « Retour » des écrans des envies. */
+export const iconeRetour = (taille = 22) => trace("M15 5l-7 7 7 7", taille, false, 2.6);
+/** P3-h : flèche vers le haut (« Cette semaine : +N »). */
+export const iconeHausse = (taille = 20) => trace("M12 19V5M6 11l6-6 6 6", taille, false, 2.4);
+/** P3-h : avion en papier (« Je la demande ! »). */
+export const iconeEnvoi = (taille = 34) => trace("M4 12l16-8-6 16-3-6z", taille, false, 2);

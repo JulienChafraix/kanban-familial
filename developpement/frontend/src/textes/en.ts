@@ -524,8 +524,8 @@ export const en = {
       boiteAide: "Everyone suggests, a parent approves or dismisses.",
       etoiles: "Stars in kids mode",
       etoilesAide: "A finished helping hand earns a star. Each child only sees their own.",
-      prixEnvie: "Price of a wish",
-      prixEnvieAide: "Stars are set aside when asked, taken when a parent says yes, given back otherwise.",
+      prixEnvie: "Price of a wish written by a child",
+      prixEnvieAide: 'When a child writes their own wish ("I have another wish"). This was "Price of a wish".',
       prixEtoiles: (n: number) => `${n} star${s(n)}`,
       moinsCher: "Cheaper",
       plusCher: "More expensive",
@@ -650,6 +650,75 @@ export const en = {
       clairOu:
         "To check on the phone: the notification (Approve or Not yet) or the “To check” list in the panel. “Not yet” sends the card back to To do, without a star, with an optional note.",
       aucunEnfant: "No active child.",
+    },
+    envies: {
+      titre: "Wishes offered by parents",
+      nombre: (n: number) => `${n} wish${n === 1 ? "" : "es"}`,
+      vide: "empty list",
+      aide: "Children see these first, from cheapest to most expensive, before writing their own. Empty list: they write their wish straight away. After the update, the list holds the four previous wishes, at the same price.",
+      liste: "List of offered wishes",
+      glisser: "Drag to reorder",
+      poignee: (titre: string) => `Drag to reorder "${titre}"`,
+      position: (titre: string, rang: number, total: number) => `"${titre}": ${rang} of ${total}`,
+      modifier: (titre: string) => `Edit "${titre}"`,
+      retirer: (titre: string) => `Remove "${titre}"`,
+      retirerCourt: "Remove",
+      prix: (n: number) => `Price: ${n} star${s(n)}`,
+      moinsCher: (titre: string) => `"${titre}" cheaper`,
+      plusCher: (titre: string) => `"${titre}" dearer`,
+      tous: "All children",
+      certains: "Some",
+      seulement: (noms: readonly string[]) => `${enumerer(noms)} only`,
+      uneSeuleFois: "Once only",
+      uneSeuleFoisCourt: "once only",
+      uneSeuleFoisAide: "It leaves the list once granted. Otherwise, it stays.",
+      listeVide: (n: number) => `No wishes offered. Children write their own, for ${n} star${s(n)}.`,
+      resume: (vues: readonly { prenom: string; nombre: number; min: number; max: number }[]) => {
+        const etoiles = (n: number) => `${n} star${s(n)}`;
+        const fourchette = (v: { min: number; max: number }) =>
+          v.min === v.max ? `(${etoiles(v.min)})` : `(${v.min} to ${etoiles(v.max)})`;
+        const avec = vues.filter((v) => v.nombre > 0);
+        const sans = vues.filter((v) => v.nombre === 0);
+        const phrases: string[] = [];
+        if (avec.length) {
+          const morceaux = avec.map((v, i) =>
+            i === 0
+              ? `${v.prenom} sees ${v.nombre} wish${v.nombre === 1 ? "" : "es"} ${fourchette(v)}`
+              : `${v.prenom} ${v.nombre} ${fourchette(v)}`,
+          );
+          phrases.push(`${morceaux.join(", ")}.`);
+        }
+        if (sans.length) {
+          const noms = enumerer(sans.map((v) => v.prenom));
+          phrases.push(sans.length > 1 ? `${noms} see none.` : `${noms} sees none.`);
+        }
+        phrases.push("A wish already asked for keeps its title and price, even if you change them later.");
+        return phrases.join(" ");
+      },
+      retiree: (titre: string) => `"${titre}" removed from the list.`,
+      annuler: "Undo",
+      ajouter: "Add a wish",
+      nouvelle: "New wish",
+      idees: "One-tap ideas",
+      ideesPrefixe: "Ideas:",
+      dejaLa: (n: number) =>
+        n > 1 ? `(${n} other ideas are already in the list)` : "(one other idea is already in the list)",
+      pictoLibelle: "Picture",
+      picto: (picto: string) => `Picture ${picto}: tap to change`,
+      champTitre: "Title (what the child sees)",
+      champTitreCourt: "Wish title",
+      exemple: "E.g. Homemade pizza on Saturday",
+      champPrix: "Price (1 to 50)",
+      champPrixCourt: "Price",
+      pourQui: "For whom",
+      boutonAjouter: (n: number) => `Add the wish · ${n} star${s(n)}`,
+      enregistrer: "Save",
+      fermer: "Cancel",
+      auMoinsUn: "Choose at least one child",
+      titreObligatoire: "Give the wish a title.",
+      envoi: "Sending…",
+      ajoutee: (titre: string, n: number) => `"${titre}" added, for ${n} star${s(n)}.`,
+      enregistree: (titre: string) => `"${titre}" saved. A wish already asked for keeps its old price.`,
     },
   },
   // ------------------------------------------------------------------
@@ -1106,6 +1175,8 @@ export const en = {
       regarder: "Mum or Dad will look at it.",
       uneAutre: "Another idea",
       retourTableau: "Back to the board",
+      /** P3-h: writing opened from “My stars” (empty wish list). */
+      retourEtoiles: "Back to my stars",
       prix: (n: number) => `It costs ${n} star${s(n)}`,
       manque: (n: number) => `${n} more star${s(n)} needed`,
       fermee: "The idea box is closed.",
@@ -1123,10 +1194,9 @@ export const en = {
       regleCoup: "A finished helping hand = 1 star",
       regleOblig: "Homework, music practice: must be done anyway, no star",
       proposer: "Make a wish",
-      jeLaVeux: "I want it!",
-      encore: (n: number) => `${n} more star${s(n)}`,
-      prix: (n: number) => `${n} star${s(n)}`,
-      autre: "Another wish",
+      choisirEnvie: "Pick a wish",
+      choisirEnvieLabel: (prix: number, manque: number) =>
+        `Pick a wish: from ${prix} star${s(prix)}${manque ? `, ${manque} more needed` : ""}`,
       parentSansBouton: "Only a child makes a wish, from their screen or the tablet.",
       insuffisantes: (n: number) => `${n} more star${s(n)} needed.`,
     },
@@ -1157,6 +1227,44 @@ export const en = {
           : "Dismiss this wish?",
       ouiEcarter: "Yes, dismiss",
     },
+    envies: {
+      titre: "Pick a wish",
+      retour: "Back",
+      tirelire: "My piggy bank",
+      region: "Wishes from Mum and Dad",
+      tuile: (titre: string, n: number, demandee: boolean, manque: number) =>
+        `${titre}, ${n} star${s(n)}${demandee ? ", requested" : manque > 0 ? `, ${manque} more needed` : ""}`,
+      demandee: "Requested",
+      encore: (n: number) => `${n} more`,
+      autre: "I have another wish",
+      autreAide: (n: number) => `A wish you write costs ${n} star${s(n)}`,
+      confirmer: "I'm asking for it!",
+      envoi: "Sending…",
+      coute: (n: number, manque: number) => `Costs ${n} star${s(n)}${manque > 0 ? `, ${manque} more needed` : ""}`,
+      demande: "Asked!",
+      direOui: "Mum or Dad will say yes.",
+      misesDeCote: (n: number) => `${n} star${s(n)} set aside`,
+      retourListe: "Back to my wishes",
+      aucune: "No wishes offered yet.",
+    },
+  },
+  enviesParents: {
+    titre: "Wishes",
+    bouton: "Wishes",
+    mesTaches: "My tasks",
+    intro: "What the children can treat themselves to with their stars.",
+    aRepondre: "To answer",
+    aRepondreAria: (n: number) => (n ? `${n} wish${n === 1 ? "" : "es"} to answer` : "no wish to answer"),
+    rien: "Nothing to answer for now.",
+    proposees: "Offered wishes",
+    gerer: "Manage",
+    triees: "Sorted by price, as on the tablet.",
+    prixCourt: (n: number) => `${n} ★`,
+    fermer: "Close",
+    ajouterPour: (n: number, noms: readonly string[] | null) =>
+      `Add · ${n} star${s(n)}, ${noms ? `for ${enumerer(noms)}` : "for everyone"}`,
+    ajouteeVue: (titre: string, n: number, noms: readonly string[]) =>
+      `"${titre}" added, for ${n} star${s(n)}.${noms.length ? ` ${enumerer(noms)} can see it.` : ""}`,
   },
   carteMurale: {
     titre: "Kanban",
@@ -1301,6 +1409,10 @@ export const en = {
       dessert: "Choose dessert",
       film: "Pick the Friday film",
       parc: "A trip to the park with Mum or Dad",
+      gouter: "Choose the afternoon snack",
+      jeu_video: "Fifteen minutes of video games",
+      pizza: "Homemade pizza on Saturday",
+      copine: "Invite a friend over",
     },
     idees: {
       jouer: "Play",

@@ -34,7 +34,8 @@ STORAGE_VERSION = 1
 # 1.10 (lot P3-f) : réglage langue.
 # 1.11 (P3-g) : vérification des coups de main (verification des tickets,
 # coups_de_main_a_verifier des membres, réglage notifier_verification).
-STORAGE_MINOR_VERSION = 11
+# 1.12 (lot P3-h) : collection envies_proposees, proposee des envies.
+STORAGE_MINOR_VERSION = 12
 
 # Options de l'entrée (flux d'options, réservé aux administrateurs HA) :
 # identifiants des comptes HA des écrans partagés (tablette murale).
@@ -204,6 +205,13 @@ LIMITE_EN_COURS_MAX: Final = 20
 JOURS_FAIT_VISIBLES_MAX: Final = 365
 # Lot P3-b : prix d'une envie (1 à 20, comme la maquette Parametres).
 PRIX_ENVIE_MAX: Final = 20
+# Lot P3-h : envies proposées par les parents. Prix de 1 à 50 (le modèle ne
+# borne que le minimum), titre de 100 caractères au plus, 50 envies actives
+# au plus, 20 enfants au plus pour une envie « pour certains ».
+PRIX_ENVIE_PROPOSEE_MAX: Final = 50
+ENVIE_PROPOSEE_TITRE_MAX: Final = 100
+ENVIES_PROPOSEES_MAX: Final = 50
+ENVIE_PROPOSEE_ENFANTS_MAX: Final = 20
 
 # Tâches récurrentes (lot P3-a) : bornes de la rotation, de la fin « après N
 # fois » et de l'aperçu des prochaines cartes ; horizon de calcul des dates.
@@ -363,6 +371,13 @@ class EtatEnvie(StrEnum):
     RESERVEE = "reservee"
     DEBITEE = "debitee"
     REMBOURSEE = "remboursee"
+
+
+class PourEnvie(StrEnum):
+    """À qui s'adresse une envie proposée par les parents (lot P3-h)."""
+
+    TOUS = "tous"
+    CERTAINS = "certains"
 
 
 # ---------------------------------------------------------------------------

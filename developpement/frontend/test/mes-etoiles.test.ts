@@ -1,12 +1,10 @@
-// CA24 (P3-b) : écran « Mes étoiles », envies suggérées, manque, « Demandée », parent.
+// CA24 (P3-b) : écran « Mes étoiles » ; P3-h (CA16, CA17, CA19, CA20) : « Choisir une envie ».
 import { afterEach, describe, expect, it } from "vitest";
 import { placesGrille } from "../src/composants/kf-mes-etoiles.ts";
-import { ENVIES_SUGGEREES, titreEnvie } from "../src/donnees/envies.ts";
-import { definirLangue } from "../src/i18n/langue.ts";
-import { ENFANT_1, ENFANT_2, MOI_PARENT, ticket } from "./outils/donnees.ts";
+import { ENFANT_1, ENFANT_2, envieProposee, enviesProposees, MOI_PARENT, ticket } from "./outils/donnees.ts";
 import { monterEnfants } from "./outils/enfants.ts";
 import { compte } from "./outils/etoiles.ts";
-import { bouton, nettoyer, stabiliser, texte, tous } from "./outils/monter.ts";
+import { bouton, nettoyer, stabiliser, texte } from "./outils/monter.ts";
 
 afterEach(nettoyer);
 
@@ -15,10 +13,6 @@ async function mesEtoiles(options: Parameters<typeof monterEnfants>[0] = {}) {
   (monte.racine.querySelector(`.pastille-etoiles[data-membre="${options.moi ? ENFANT_2 : ENFANT_1}"]`) as HTMLButtonElement).click();
   await stabiliser(monte.panneau);
   return monte;
-}
-
-function envie(racine: ParentNode, titre: string): HTMLElement {
-  return racine.querySelector(`.envie-suggeree[data-envie="${titre}"]`) as HTMLElement;
 }
 
 describe("« Mes étoiles » (CA24)", () => {
@@ -51,74 +45,90 @@ describe("« Mes étoiles » (CA24)", () => {
     expect(placesGrille(200, 0, 5)).toBe(40);
   });
 
-  it("assez d'étoiles : « Je la veux ! » envoie envie/proposer (bouton désactivé pendant l'envoi)", async () => {
-    const { panneau, racine, connexion } = await mesEtoiles();
-    expect(tous(racine, ".envie-suggeree").map((e) => e.getAttribute("data-envie"))).toEqual(
-      ENVIES_SUGGEREES.map((s) => titreEnvie(s)),
-    );
-    const carte = envie(racine, "Choisir le film du vendredi");
-    expect(texte(carte)).toContain("5 étoiles");
-    const veux = bouton(carte, "Je la veux !") as HTMLButtonElement;
-    veux.click();
-    await stabiliser(panneau);
-    expect(connexion.commandes().at(-1)).toEqual({
-      type: "kanban_familial/envie/proposer",
-      titre: "Choisir le film du vendredi",
-      picto: "🎬",
-      projet: "quotidien",
-      au_nom_de: ENFANT_1,
+  it("« Choisir une envie » : rangée du prix le plus bas, ouvre « Choisis une envie » (CA16, CA19)", async () => {
+    const { panneau, racine } = await mesEtoiles({
+      etoiles: { [ENFANT_1]: compte(ENFANT_1, { disponible: 2 }) },
+      enviesProposees: enviesProposees(),
     });
-    expect((bouton(envie(racine, "Choisir le dessert"), "Je la veux !") as HTMLButtonElement).disabled).toBe(true);
-    veux.click();
+    const choisir = racine.querySelector("kf-mes-etoiles .vers-liste") as HTMLButtonElement;
+    expect(texte(choisir)).toContain("Choisir une envie");
+    // L'envie la moins chère : 3 étoiles (« Une histoire »), il en manque 1.
+    expect(choisir.getAttribute("aria-label")).toBe("Choisir une envie : dès 3 étoiles, il en manque 1");
+    expect(choisir.querySelectorAll(".etoile-svg.pleine")).toHaveLength(2);
+    expect(choisir.querySelectorAll(".etoile-svg.manquante")).toHaveLength(1);
+    choisir.click();
     await stabiliser(panneau);
-    expect(connexion.commandes()).toHaveLength(1);
-    // La publication puis la réponse : « Demandée ».
-    const t = ticket({
-      id: "film",
-      statut: "idee",
-      titre: "Choisir le film du vendredi",
-      assignes: [ENFANT_1],
-      envie: { membre: ENFANT_1, prix: 5, etat: "reservee" },
+    expect(racine.querySelector("kf-mes-etoiles")).toBeNull();
+    const liste = racine.querySelector("kf-choix-envie") as HTMLElement;
+    expect(texte(liste.querySelector("h1"))).toBe("Choisis une envie");
+    // « Retour » ramène à « Mes étoiles ».
+    bouton(liste, "Retour")?.click();
+    await stabiliser(panneau);
+    expect(racine.querySelector("kf-mes-etoiles")).not.toBeNull();
+  });
+
+  it("aucune envie pour cet enfant : l'écriture libre directement, puis retour à « Mes étoiles » (CA17)", async () => {
+    const { panneau, racine } = await mesEtoiles({
+      enviesProposees: [envieProposee({ pour: "certains", enfants: [ENFANT_2] })],
     });
-    connexion.emettreChangements([
-      { collection: "ticket", action: "cree", id: t.id, objet: t },
-      { collection: "etoiles", action: "modifie", id: ENFANT_1, objet: compte(ENFANT_1, { disponible: 4, reserve: 5 }) },
-    ]);
-    connexion.resoudre({ ticket: t, etoiles: compte(ENFANT_1, { disponible: 4, reserve: 5 }) });
+    const choisir = racine.querySelector("kf-mes-etoiles .vers-liste") as HTMLButtonElement;
+    // Le prix des envies écrites (5) : rien d'autre ne vise Enfant 1.
+    expect(choisir.getAttribute("aria-label")).toBe("Choisir une envie : dès 5 étoiles");
+    choisir.click();
     await stabiliser(panneau);
-    expect(texte(envie(racine, "Choisir le film du vendredi"))).toContain("Demandée : papa ou maman va dire oui");
-    expect(bouton(envie(racine, "Choisir le film du vendredi"), "Je la veux !")).toBeUndefined();
-    // Le manque se voit maintenant sur les autres.
-    expect(texte(envie(racine, "Choisir le dessert"))).toContain("Encore 1 étoile");
+    expect(racine.querySelector("kf-choix-envie")).toBeNull();
+    const idee = racine.querySelector("kf-idee-enfant") as HTMLElement;
+    expect(texte(idee.querySelector("h1"))).toBe("Une autre envie");
+    (idee.querySelector(".fermer-idee") as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    expect(racine.querySelector("kf-mes-etoiles")).not.toBeNull();
   });
 
-  it("pas assez : étoiles grises et « Encore 2 étoiles », pas de bouton", async () => {
-    const { racine } = await mesEtoiles({ etoiles: { [ENFANT_1]: compte(ENFANT_1, { disponible: 3 }) } });
-    const carte = envie(racine, "Choisir le dessert");
-    expect(bouton(carte, "Je la veux !")).toBeUndefined();
-    expect(texte(carte)).toContain("Encore 2 étoiles");
-    expect(carte.querySelector(".manque-envie")?.getAttribute("aria-label")).toBe("Encore 2 étoiles");
-    expect(carte.querySelectorAll(".manque-envie .etoile-svg.manquante")).toHaveLength(2);
+  it("liste vide, envie envoyée depuis « Mes étoiles » : la fin dit « Retour à mes étoiles » et y ramène", async () => {
+    const { panneau, racine, connexion } = await mesEtoiles({
+      etoiles: { [ENFANT_1]: compte(ENFANT_1, { disponible: 9 }) },
+      enviesProposees: [envieProposee({ pour: "certains", enfants: [ENFANT_2] })],
+    });
+    (racine.querySelector("kf-mes-etoiles .vers-liste") as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    const idee = racine.querySelector("kf-idee-enfant") as HTMLElement;
+    (idee.querySelector('.tuile-idee[data-picto="🐾"]') as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    bouton(idee, "J'envoie")?.click();
+    await stabiliser(panneau);
+    connexion.resoudre({ ticket: ticket({ statut: "idee" }), etoiles: compte(ENFANT_1, { disponible: 4, reserve: 5 }) });
+    await stabiliser(panneau);
+    const fin = idee.querySelector(".idee-partie .primaire") as HTMLButtonElement;
+    // Relecture P3-h (2) : le libellé suit le retour réel, pas « Retour au tableau ».
+    expect(texte(fin)).toBe("Retour à mes étoiles");
+    expect(bouton(idee, "Retour au tableau")).toBeUndefined();
+    fin.click();
+    await stabiliser(panneau);
+    expect(racine.querySelector("kf-idee-enfant")).toBeNull();
+    expect(racine.querySelector("kf-mes-etoiles")).not.toBeNull();
   });
 
-  it("refus etoiles_insuffisantes : le manque est dit", async () => {
-    const { panneau, racine, connexion } = await mesEtoiles();
-    bouton(envie(racine, "Choisir le dessert"), "Je la veux !")?.click();
+  it("serveur d'avant P3-h (pas de liste) : l'écriture libre, comme en 1.3.0 (CA17)", async () => {
+    const { panneau, racine } = await mesEtoiles();
+    (racine.querySelector("kf-mes-etoiles .vers-liste") as HTMLButtonElement).click();
     await stabiliser(panneau);
-    connexion.rejeter({ code: "etoiles_insuffisantes", message: "Il manque 3 étoiles.", manque: 3 });
-    await stabiliser(panneau);
-    expect(texte(racine.querySelector("kf-mes-etoiles [role=alert]"))).toBe("Il manque 3 étoiles.");
-    // P3-f : le message se retraduit si la langue change.
-    definirLangue("en");
-    await stabiliser(panneau);
-    expect(texte(racine.querySelector("kf-mes-etoiles [role=alert]"))).toBe("3 more stars needed.");
+    expect(racine.querySelector("kf-idee-enfant")).not.toBeNull();
   });
 
-  it("parent : les étoiles de chaque enfant, sans « Je la veux ! » ni « Une autre envie »", async () => {
+  it("boîte à idées fermée : pas de bouton, la boîte est dite fermée (CA20)", async () => {
+    const { racine } = await mesEtoiles({ reglages: { boite_a_idees: false }, enviesProposees: enviesProposees() });
+    const ecran = racine.querySelector("kf-mes-etoiles") as HTMLElement;
+    expect(ecran.querySelector(".vers-liste")).toBeNull();
+    expect(texte(ecran)).toContain("La boîte à idées est fermée.");
+  });
+
+  it("parent : les étoiles de chaque enfant ; la liste en lecture, sans écriture", async () => {
     const { panneau, racine } = await mesEtoiles({ moi: MOI_PARENT, modeEnfants: "allume", enfant: undefined });
     const ecran = racine.querySelector("kf-mes-etoiles") as HTMLElement;
     expect(texte(ecran.querySelector("h1"))).toBe("Les étoiles d'Enfant 2");
-    expect(bouton(ecran, "Je la veux !")).toBeUndefined();
+    expect(texte(ecran)).toContain("Seul un enfant propose une envie");
+    // Serveur d'avant P3-h : pas de liste à montrer, pas de bouton.
+    expect(ecran.querySelector(".vers-liste")).toBeNull();
     expect(bouton(ecran, "Une autre envie")).toBeUndefined();
     const rangee = ecran.querySelector(".rangee-qui[role=radiogroup]") as HTMLElement;
     expect(rangee.querySelector(`[data-membre="${ENFANT_2}"]`)?.getAttribute("aria-checked")).toBe("true");

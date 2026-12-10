@@ -1,25 +1,29 @@
 /**
- * Envies suggérées (P3-b, analyse 3.9.5 ; repli Q4, à confirmer) : quatre
- * suggestions fixes, au prix réglé par les parents, plus « Une autre envie »
- * libre avec un picto. Elles vont dans le projet Quotidien (repli : le
- * projet par défaut). P3-f : leurs titres sont dans les dictionnaires, par
- * identifiant ; une envie envoyée garde le titre de la langue de l'écran
- * qui l'a envoyée (c'est alors une donnée de la famille).
+ * Idées d'envies (P3-h, analyse 6.1) : les huit idées « en un toucher » du
+ * formulaire des parents. Les quatre premières sont les envies suggérées
+ * de P3-b, que la migration du serveur reprend dans la liste des envies
+ * proposées (avec le même picto). Leurs titres sont dans les dictionnaires,
+ * par identifiant ; une fois ajoutée, une envie est une donnée de la
+ * famille et ne se traduit plus.
  */
 import { textes } from "../textes.ts";
 
-export const ENVIES_SUGGEREES = [
+export const IDEES_ENVIES = [
   { id: "histoire", picto: "📖" },
   { id: "dessert", picto: "🍨" },
   { id: "film", picto: "🎬" },
   { id: "parc", picto: "🛝" },
+  { id: "gouter", picto: "🧁" },
+  { id: "jeu_video", picto: "🎮" },
+  { id: "pizza", picto: "🍕" },
+  { id: "copine", picto: "🧸" },
 ] as const;
 
-export type EnvieSuggeree = (typeof ENVIES_SUGGEREES)[number];
-export type IdEnvie = EnvieSuggeree["id"];
+export type IdeeEnvie = (typeof IDEES_ENVIES)[number];
+export type IdEnvie = IdeeEnvie["id"];
 
-/** Titre de l'envie dans la langue courante. */
-export function titreEnvie(e: EnvieSuggeree): string {
+/** Titre de l'idée dans la langue courante. */
+export function titreIdeeEnvie(e: IdeeEnvie): string {
   return textes.donnees.envies[e.id];
 }
 

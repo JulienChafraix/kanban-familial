@@ -27,6 +27,15 @@ _TITRES: Final[dict[str, str]] = {
     "verification": "Kanban · À vérifier",
 }
 
+# Lot P3-h : titres des quatre envies proposées préremplies (ceux du panneau
+# jusqu'à 1.4.0, textes/fr.ts, donnees.envies).
+_ENVIES_INITIALES: Final[dict[str, str]] = {
+    "histoire": "Une histoire en plus ce soir",
+    "dessert": "Choisir le dessert",
+    "film": "Choisir le film du vendredi",
+    "parc": "Sortie au parc avec papa ou maman",
+}
+
 _JOURS_ABREGES: Final = ("lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim.")
 _MOIS_ABREGES: Final = (
     "janv.",
@@ -200,3 +209,7 @@ class TextesFr:
         if gardes == 1:
             return "Annulé, sauf 1 ticket déjà modifié."
         return f"Annulé, sauf {gardes} tickets déjà modifiés."
+
+    def envie_initiale(self, cle: str) -> str:
+        """« Une histoire en plus ce soir »…"""
+        return _ENVIES_INITIALES[cle]

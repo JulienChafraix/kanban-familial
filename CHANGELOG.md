@@ -8,6 +8,28 @@ Toutes les versions de l'intégration Kanban familial sont notées ici, de la pl
 
 **Faites une sauvegarde de Home Assistant avant toute mise à jour.** Lisez aussi la rubrique « À savoir avant de mettre à jour » de la version visée. Les guides expliquent comment revenir en arrière : [guide utilisateur](docs/guide/guide-utilisateur.md), [user guide](docs/guide/user-guide.md).
 
+## [1.5.0] - 2026-12-09
+
+### Nouveautés
+
+- Envies proposées par les parents : une liste d'envies, chacune avec son titre, son picto et son prix en étoiles (de 1 à 50), pour tous les enfants ou pour certains. Une envie cochée « Une seule fois » sort de la liste quand un parent dit oui ; sinon, elle reste.
+- Paramètres › Options, bloc Étoiles : la section « Envies proposées par les parents » pour ajouter (avec des idées en un toucher), modifier, changer le prix par − et +, retirer (avec « Annuler ») et ranger les envies, à la souris, au doigt ou au clavier. Un résumé dit ce que voit chaque enfant.
+- Côté enfant, sur la tablette, la carte murale et son téléphone : la tirelire et « Mes étoiles » mènent à l'écran « Choisis une envie ». Les envies de l'enfant y sont triées de la moins chère à la plus chère ; celles à sa portée sont vives, les autres montrent les étoiles qui manquent ; une envie déjà demandée affiche « Demandée ». « J'ai une autre envie », en bas, ouvre l'écriture libre, comme avant. Si aucune envie ne vise l'enfant, on va directement à l'écriture.
+- Côté parent, sur le téléphone : un écran « Envies », ouvert depuis « À valider », avec les demandes « À répondre » (« Oui » / « Pas maintenant »), la liste triée par prix, « Gérer » et « Ajouter une envie ».
+
+### Changements
+
+- Les quatre suggestions fixes (histoire, dessert, film, parc) deviennent les premières envies de la liste : les parents peuvent les modifier ou les retirer.
+- « Prix d'une envie » s'appelle désormais « Prix d'une envie écrite par un enfant » : c'est le prix de « J'ai une autre envie ». Une envie de la liste coûte son propre prix.
+- Une envie demandée garde son titre et son prix, même si un parent modifie ou retire ensuite l'envie de la liste. Un enfant ne peut pas demander deux fois la même envie de la liste tant que la première attend une réponse.
+- Le bouton « Proposer une envie » de la tirelire montre le prix le plus bas à la portée de l'enfant.
+- La notification d'envie ne change pas : elle porte le titre et le prix de l'envie demandée.
+
+### À savoir avant de mettre à jour
+
+- Stockage en version **1.12** (migration automatique depuis 1.11) : la liste reprend les quatre suggestions d'avant, pour tous les enfants, au « Prix d'une envie » en vigueur, avec des titres dans la langue de la famille (réglage Langue ; « Comme Home Assistant » suit la langue du système, l'anglais par défaut). Rien ne change tant qu'un parent n'y touche pas.
+- Revenir en 1.4.0 perd la liste : les envies déjà demandées gardent leur prix et leurs étoiles mises de côté. Au retour en 1.5.0, la liste reprend les quatre envies d'avant : les envies ajoutées ou modifiées entre-temps sont à refaire.
+
 ## [1.4.0] - 2026-12-09
 
 ### Nouveautés

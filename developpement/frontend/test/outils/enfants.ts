@@ -1,5 +1,5 @@
 /** P3-b : montage du panneau en mode enfants. */
-import type { CompteEtoiles, Membre, Moi, Reglages, Ticket } from "../../src/api/types.ts";
+import type { CompteEtoiles, EnvieProposee, Membre, Moi, Reglages, Ticket } from "../../src/api/types.ts";
 import type { ChoixModeEnfants } from "../../src/etat/mode-enfants.ts";
 import { ENFANT_1, ENFANT_2, instantane, MOI_ECRAN } from "./donnees.ts";
 import { compte } from "./etoiles.ts";
@@ -20,6 +20,8 @@ export interface OptionsEnfants {
   modeEnfants?: ChoixModeEnfants;
   fauxTemps?: boolean;
   connexion?: FausseConnexion;
+  /** P3-h : envies proposées (absent : serveur d'avant P3-h). */
+  enviesProposees?: EnvieProposee[];
 }
 
 /** Panneau monté en mode automatique (tablette par défaut), enfant choisi s'il est donné. */
@@ -35,6 +37,7 @@ export async function monterEnfants(options: OptionsEnfants = {}): Promise<Monte
         tickets: options.tickets ?? [],
         reglages: options.reglages,
         membres: options.membres,
+        enviesProposees: options.enviesProposees,
       }),
       ...(etoiles ? { etoiles } : {}),
     },

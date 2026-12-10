@@ -45,6 +45,7 @@ import { textes } from "../textes.ts";
 import { styles } from "../theme.ts";
 import { stylesCarte } from "../theme-carte.ts";
 import { stylesEnfants } from "../theme-enfants.ts";
+import { stylesEnvies } from "../theme-envies.ts";
 import { stylesVerification } from "../theme-verification.ts";
 import type { ConfigCarte } from "./config.ts";
 import { choixModeEnfants as choixDeLaConfig, validerConfig } from "./config.ts";
@@ -76,7 +77,7 @@ function fenetreEtroite(): boolean {
 }
 
 export class KfCarteMurale extends KanbanSocle {
-  static override styles = [styles, stylesEnfants, stylesVerification, stylesCarte];
+  static override styles = [styles, stylesEnfants, stylesVerification, stylesEnvies, stylesCarte];
 
   static override properties: PropertyDeclarations = {
     preview: { type: Boolean },

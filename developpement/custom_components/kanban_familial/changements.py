@@ -41,6 +41,10 @@ class Collection(StrEnum):
     # Lot P3-e : modèles de tâches. Transmis aux seuls abonnés parents
     # (websocket.py) ; appliquer un modèle ne publie que des tickets.
     MODELE = "modele"
+    # Lot P3-h : envies proposées par les parents. Filtrées par abonné
+    # (websocket.py, droits.envies_proposees_visibles) : une envie qui cesse
+    # d'être visible part en « supprime ».
+    ENVIE_PROPOSEE = "envie_proposee"
 
 
 class Action(StrEnum):

@@ -101,7 +101,7 @@ async def test_premier_demarrage(
     fichier = hass_storage[STORAGE_KEY]
     assert fichier["version"] == 1
     # P3-a : premier démarrage écrit en 1.6 (CA1).
-    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 11
+    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 12
     donnees = fichier["data"]
     assert donnees["groupes"] == {
         "parents": {
@@ -306,22 +306,22 @@ async def test_migration_appliquee(
 ) -> None:
     """CA8a : une étape enregistrée est appliquée et le fichier réécrit.
 
-    P3-g : l'étape fictive vise 1.12, après les étapes réelles 1.2 à 1.11.
+    P3-h : l'étape fictive vise 1.13, après les étapes réelles 1.2 à 1.12.
     """
 
-    def etape_1_12(donnees: dict[str, Any]) -> dict[str, Any]:
+    def etape_1_13(donnees: dict[str, Any]) -> dict[str, Any]:
         donnees["vues"] = {}
         return donnees
 
-    monkeypatch.setattr(const, "STORAGE_MINOR_VERSION", 12)
+    monkeypatch.setattr(const, "STORAGE_MINOR_VERSION", 13)
     monkeypatch.setattr(
-        storage, "MIGRATIONS", {**storage.MIGRATIONS, (1, 12): etape_1_12}
+        storage, "MIGRATIONS", {**storage.MIGRATIONS, (1, 13): etape_1_13}
     )
     hass_storage[STORAGE_KEY] = fichier_stockage(_donnees_minimales(), 1, 1)
 
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
-    assert hass_storage[STORAGE_KEY]["minor_version"] == 12
+    assert hass_storage[STORAGE_KEY]["minor_version"] == 13
     assert hass_storage[STORAGE_KEY]["data"]["vues"] == {}
     assert entree.runtime_data.membre("parent_a").prenom == "Parent A"
 
@@ -366,7 +366,7 @@ async def test_migration_1_1_vers_1_2(
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     fichier = hass_storage[STORAGE_KEY]
-    assert (fichier["version"], fichier["minor_version"]) == (1, 11)
+    assert (fichier["version"], fichier["minor_version"]) == (1, 12)
     for ident in ("t1", "t2"):
         attendu = {
             **donnees["tickets"][ident],
@@ -481,14 +481,14 @@ def test_migration_1_2_idempotente() -> None:
 async def test_mineure_plus_recente_acceptee(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """CA8b : des données 1.12 sont chargées telles quelles (CA1 de P3-e)."""
+    """CA8b : des données 1.13 sont chargées telles quelles (CA1 de P3-e)."""
     donnees = storage._migrer_1_6(_donnees_1_5())
     donnees = storage._migrer_1_7(donnees)
     donnees = storage._migrer_1_8(donnees)
     donnees = storage._migrer_1_10(storage._migrer_1_9(donnees))
-    # P3-g : la 1.11 existe ; la mineure future est 1.12.
-    donnees = storage._migrer_1_11(donnees)
-    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 12)
+    # P3-g puis P3-h : la 1.12 existe ; la mineure future est 1.13.
+    donnees = storage._migrer_1_12(storage._migrer_1_11(donnees))
+    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 13)
 
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED

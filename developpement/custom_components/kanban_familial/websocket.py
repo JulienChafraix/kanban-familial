@@ -1,6 +1,6 @@
 """API WebSocket du Kanban familial (lot P1-b, carte d03).
 
-44 commandes ``kanban_familial/...`` : la lecture du tableau, l'abonnement en
+48 commandes ``kanban_familial/...`` : la lecture du tableau, l'abonnement en
 temps réel et les écritures, avec les droits appliqués côté serveur
 (``droits.py``). P1-d ajoute ``utilisateurs`` (comptes HA, pour les
 Paramètres) et ``ecrans/modifier`` (écrans partagés), étend les commandes de
@@ -36,6 +36,14 @@ P3-g ajoute les coups de main à vérifier : la commande ``ticket/verifier``
 de ``membre/modifier``, le réglage ``notifier_verification`` ; les tickets
 portent ``verification`` (géré par l'intégration, protocole 1 inchangé : tout
 est additif).
+P3-h ajoute les envies proposées par les parents : la clé
+``envies_proposees`` de l'instantané et la collection ``envie_proposee`` des
+événements, **filtrées par abonné** (``droits.envies_proposees_visibles`` :
+une envie qui cesse d'être visible part en ``supprime``), quatre commandes
+``envie_proposee/creer``, ``modifier``, ``archiver`` et ``ordonner``
+(parents), et le champ ``envie_proposee_id`` de ``envie/proposer`` (titre,
+picto et prix pris côté serveur) ; les envies portent ``proposee``
+(protocole 1 inchangé : tout est additif).
 Le désabonnement passe par la commande standard ``unsubscribe_events``.
 
 Le module s'appelle ``websocket.py`` (et non ``websocket_api.py``) pour éviter
@@ -71,6 +79,9 @@ from .const import (
     APERCU_MAX,
     CORRECTION_ETOILES_MAX,
     DOMAIN,
+    ENVIE_PROPOSEE_ENFANTS_MAX,
+    ENVIE_PROPOSEE_TITRE_MAX,
+    ENVIES_PROPOSEES_MAX,
     ERR_CONFLICT,
     ERR_ETOILES_INSUFFISANTES,
     ERR_LIMITE_EN_COURS,
@@ -90,6 +101,7 @@ from .const import (
     MOTIF_CORRECTION_MAX,
     OPTION_ECRANS_PARTAGES,
     PRIX_ENVIE_MAX,
+    PRIX_ENVIE_PROPOSEE_MAX,
     RECURRENCE_FOIS_MAX,
     RECURRENCE_MEMBRES_MAX,
     Apparition,
@@ -97,6 +109,7 @@ from .const import (
     DecisionVerification,
     ModeQui,
     Nature,
+    PourEnvie,
     PourModele,
     Priorite,
     Role,
@@ -107,6 +120,7 @@ from .const import (
 )
 from .droits import (
     Acteur,
+    envies_proposees_visibles,
     etoiles_visibles,
     modeles_visibles,
     resoudre_acteur,
@@ -116,6 +130,7 @@ from .droits import (
     verifier_creation,
     verifier_deplacement,
     verifier_envie,
+    verifier_envies_proposees,
     verifier_journal,
     verifier_liaison,
     verifier_limite_en_cours,
@@ -127,6 +142,7 @@ from .droits import (
     verifier_verification,
 )
 from .ecrans import comptes_lies, raisons_non_conforme, valider_ecrans
+from .envies_proposees import CHAMPS_MODIFIABLES as _CHAMPS_ENVIE_PROPOSEE
 from .exceptions import (
     ConflitEtat,
     ConflitReference,
@@ -138,7 +154,13 @@ from .exceptions import (
     LimiteEnCours,
     NonAutorise,
 )
-from .models import ModeleTache, RegleRecurrence, Ticket, valider_person
+from .models import (
+    EnvieProposee,
+    ModeleTache,
+    RegleRecurrence,
+    Ticket,
+    valider_person,
+)
 from .notifications import async_tester, cibles
 
 if TYPE_CHECKING:
@@ -489,6 +511,14 @@ def _instantane(requete: _Requete) -> dict[str, Any]:
         "modeles": [m.as_dict() for m in manager.modeles()]
         if modeles_visibles(acteur)
         else [],
+        # Lot P3-h : les envies proposées que l'appelant peut voir, dans
+        # l'ordre des parents.
+        "envies_proposees": [
+            e.as_dict()
+            for e in filter(
+                envies_proposees_visibles(acteur), manager.envies_proposees()
+            )
+        ],
         "moi": acteur.moi(),
     }
 
@@ -515,12 +545,37 @@ def _changement_en_dict(manager: KanbanManager, changement: Any) -> dict[str, An
     return resultat
 
 
+def _changement_envie_proposee(
+    manager: KanbanManager,
+    changement: Any,
+    envie_visible: Callable[[EnvieProposee], bool] | None,
+) -> dict[str, Any] | None:
+    """Changement ``envie_proposee`` vu par un abonné (lot P3-h, 5.3).
+
+    Visible après : transmis tel quel. Visible avant seulement (retirée, ou
+    cible changée) : ``supprime``, sans objet. Jamais visible : rien.
+    """
+    if envie_visible is None or (
+        changement.objet is not None and envie_visible(changement.objet)
+    ):
+        return _changement_en_dict(manager, changement)
+    if changement.avant is not None and envie_visible(changement.avant):
+        return {
+            "collection": changement.collection.value,
+            "action": "supprime",
+            "id": changement.id,
+            "objet": None,
+        }
+    return None
+
+
 def evenement_changements(
     manager: KanbanManager,
     publication: Publication,
     visibles: frozenset[str] | None = None,
     *,
     modeles_visibles: bool = True,
+    envie_visible: Callable[[EnvieProposee], bool] | None = None,
 ) -> dict[str, Any] | None:
     """Événement ``changements`` d'une publication, ou None s'il est vide.
 
@@ -533,17 +588,23 @@ def evenement_changements(
 
     Lot P3-e : ``modeles_visibles`` faux retire les changements ``modele``
     (abonné qui n'est pas parent).
+
+    Lot P3-h : ``envie_visible`` filtre les changements ``envie_proposee``
+    (None : tous) ; voir ``_changement_envie_proposee``.
     """
-    changements = [
-        _changement_en_dict(manager, c)
-        for c in publication.changements
+    changements: list[dict[str, Any]] = []
+    for c in publication.changements:
+        if c.collection is Collection.ENVIE_PROPOSEE:
+            filtre = _changement_envie_proposee(manager, c, envie_visible)
+            if filtre is not None:
+                changements.append(filtre)
+            continue
         if (
             c.collection is not Collection.ETOILES
             or visibles is None
             or c.id in visibles
-        )
-        and (modeles_visibles or c.collection is not Collection.MODELE)
-    ]
+        ) and (modeles_visibles or c.collection is not Collection.MODELE):
+            changements.append(_changement_en_dict(manager, c))
     if not changements:
         return None
     return {
@@ -553,6 +614,11 @@ def evenement_changements(
         else publication.origine.as_dict(),
         "changements": changements,
     }
+
+
+def _aucune_envie(_envie: EnvieProposee) -> bool:
+    """Prédicat d'un abonné dont l'acteur ne se calcule plus (déchargement)."""
+    return False
 
 
 @_commande("tableau", ecriture=False)
@@ -593,6 +659,13 @@ def _subscribe(requete: _Requete) -> None:
         except _ERREURS_TRADUITES:
             return False
 
+    def envie_visible() -> Callable[[EnvieProposee], bool]:
+        """Lot P3-h : envies proposées visibles de l'abonné. Acteur recalculé."""
+        try:
+            return envies_proposees_visibles(requete.acteur())
+        except _ERREURS_TRADUITES:
+            return _aucune_envie
+
     @callback
     def sur_publication(publication: Publication) -> None:
         collections = {c.collection for c in publication.changements}
@@ -602,6 +675,9 @@ def _subscribe(requete: _Requete) -> None:
             publication,
             filtre,
             modeles_visibles=parent() if Collection.MODELE in collections else True,
+            envie_visible=envie_visible()
+            if Collection.ENVIE_PROPOSEE in collections
+            else None,
         )
         if evenement is not None:
             connection.send_event(msg_id, evenement)
@@ -1732,32 +1808,178 @@ def _non_nul(valeur: int) -> int:
 @_commande(
     "envie/proposer",
     {
-        vol.Required("titre"): vol.All(str, vol.Length(min=1, max=200)),
-        # Obligatoire : c'est ce que l'enfant a choisi (format contrôlé par
-        # models.valider_picto).
-        vol.Required("picto"): vol.All(str, vol.Length(min=1, max=64)),
+        # Envie écrite : titre et picto obligatoires (le picto est ce que
+        # l'enfant a choisi ; format contrôlé par models.valider_picto).
+        # Envie proposée par les parents (lot P3-h) : envie_proposee_id seul ;
+        # titre, picto et prix viennent du serveur.
+        vol.Optional("titre"): vol.All(str, vol.Length(min=1, max=200)),
+        vol.Optional("picto"): vol.All(str, vol.Length(min=1, max=64)),
         vol.Required("projet"): _ID,
+        vol.Optional("envie_proposee_id"): _ID,
     },
 )
 async def _envie_proposer(requete: _Requete) -> None:
-    """Un enfant propose une envie : idée assignée à lui, étoiles réservées.
+    """Un enfant demande une envie : idée assignée à lui, étoiles réservées.
 
-    Réponse : le ticket et le compte de l'enfant. Pas assez d'étoiles :
-    ``etoiles_insuffisantes`` (clé ``manque``), et rien n'est écrit.
+    Exactement un des deux modes (lot P3-h, Q6) : ``envie_proposee_id``, ou
+    ``titre`` et ``picto`` (``invalid_format`` sinon). Réponse : le ticket et
+    le compte de l'enfant. Pas assez d'étoiles : ``etoiles_insuffisantes``
+    (clé ``manque``), et rien n'est écrit.
     """
+    donnees = requete.donnees
+    _verifier_mode_envie(donnees)
     acteur = requete.acteur()
     manager = requete.manager
     verifier_envie(acteur, manager.reglages())
     assert acteur.membre is not None  # garanti par verifier_envie
-    donnees = requete.donnees
     ticket, compte = await manager.async_proposer_envie(
         acteur.membre.id,
-        donnees["titre"],
-        donnees["picto"],
+        donnees.get("titre"),
+        donnees.get("picto"),
         donnees["projet"],
+        envie_proposee_id=donnees.get("envie_proposee_id"),
         origine=requete.origine(acteur),
     )
     requete.repondre({"ticket": ticket.as_dict(), "etoiles": compte.as_dict()})
+
+
+def _verifier_mode_envie(donnees: Mapping[str, Any]) -> None:
+    """``envie/proposer`` : une envie proposée **ou** une envie écrite (P3-h).
+
+    Avec ``envie_proposee_id``, ``titre`` et ``picto`` sont refusés : jamais
+    le client ne fixe le titre ou le prix d'une envie proposée. Sans lui,
+    ``titre`` et ``picto`` sont obligatoires (comme en P3-b).
+    """
+    if "envie_proposee_id" in donnees:
+        en_trop = [c for c in ("titre", "picto") if c in donnees]
+        if en_trop:
+            raise ErreurValidation(
+                f"Message mal formé : {', '.join(en_trop)} (interdit avec "
+                "envie_proposee_id).",
+                "envie_proposee_id",
+            )
+        return
+    for champ in ("titre", "picto"):
+        if champ not in donnees:
+            raise ErreurValidation(
+                f"Message mal formé : {champ} (champ obligatoire manquant).", champ
+            )
+
+
+# ---------------------------------------------------------------------------
+# Envies proposées par les parents (lot P3-h) : gestion réservée aux parents
+# ---------------------------------------------------------------------------
+
+_TITRE_ENVIE_PROPOSEE = vol.All(str, vol.Length(min=1, max=ENVIE_PROPOSEE_TITRE_MAX))
+_PICTO_ENVIE_PROPOSEE = vol.All(str, vol.Length(min=1, max=64))
+_PRIX_ENVIE_PROPOSEE = borne(1, PRIX_ENVIE_PROPOSEE_MAX)
+_POUR_ENVIE = vol.In([p.value for p in PourEnvie])
+_ENFANTS_ENVIE = vol.All([_ID], vol.Length(max=ENVIE_PROPOSEE_ENFANTS_MAX))
+_ENVIE_PROPOSEE_CIBLE = {
+    vol.Required("envie_proposee_id"): _ID,
+    vol.Required("version"): _entier_pos,
+}
+
+
+def _envie_proposee_cible(requete: _Requete) -> EnvieProposee:
+    """Envie visée : existence (``not_found``), puis version.
+
+    Toujours appelé **après** ``verifier_envies_proposees`` : un non-parent
+    n'apprend ni l'existence d'une envie retirée ni sa version.
+    """
+    envie = requete.manager.envie_proposee(requete.donnees["envie_proposee_id"])
+    version = requete.donnees["version"]
+    if envie.version != version:
+        raise ConflitVersion(envie.version, version, "envie_proposee")
+    return envie
+
+
+@_commande(
+    "envie_proposee/creer",
+    {
+        vol.Required("titre"): _TITRE_ENVIE_PROPOSEE,
+        vol.Required("picto"): _PICTO_ENVIE_PROPOSEE,
+        vol.Required("prix"): _PRIX_ENVIE_PROPOSEE,
+        vol.Optional("pour", default=PourEnvie.TOUS.value): _POUR_ENVIE,
+        vol.Optional("enfants", default=list): _ENFANTS_ENVIE,
+        vol.Optional("une_seule_fois", default=False): bool,
+    },
+)
+async def _envie_proposee_creer(requete: _Requete) -> None:
+    """Ajoute une envie proposée (en fin d'ordre)."""
+    acteur = requete.acteur()
+    verifier_envies_proposees(acteur)
+    donnees = requete.donnees
+    envie = await requete.manager.async_creer_envie_proposee(
+        donnees["titre"],
+        donnees["picto"],
+        donnees["prix"],
+        pour=donnees["pour"],
+        enfants=donnees["enfants"],
+        une_seule_fois=donnees["une_seule_fois"],
+        cree_par=acteur.membre_id,
+        origine=requete.origine(acteur),
+    )
+    requete.repondre({"envie_proposee": envie.as_dict()})
+
+
+@_commande(
+    "envie_proposee/modifier",
+    {
+        **_ENVIE_PROPOSEE_CIBLE,
+        vol.Optional("titre"): _TITRE_ENVIE_PROPOSEE,
+        vol.Optional("picto"): _PICTO_ENVIE_PROPOSEE,
+        vol.Optional("prix"): _PRIX_ENVIE_PROPOSEE,
+        vol.Optional("pour"): _POUR_ENVIE,
+        vol.Optional("enfants"): _ENFANTS_ENVIE,
+        vol.Optional("une_seule_fois"): bool,
+    },
+    au_moins_un=frozenset(_CHAMPS_ENVIE_PROPOSEE),
+)
+async def _envie_proposee_modifier(requete: _Requete) -> None:
+    """Modifie une envie proposée ; une demande déjà faite garde son prix."""
+    acteur = requete.acteur()
+    verifier_envies_proposees(acteur)
+    envie = _envie_proposee_cible(requete)
+    nouvelle = await requete.manager.async_modifier_envie_proposee(
+        envie.id,
+        version_attendue=envie.version,
+        origine=requete.origine(acteur),
+        **_extraire(requete.donnees, _CHAMPS_ENVIE_PROPOSEE),
+    )
+    requete.repondre({"envie_proposee": nouvelle.as_dict()})
+
+
+@_commande(
+    "envie_proposee/archiver",
+    {**_ENVIE_PROPOSEE_CIBLE, vol.Optional("archive", default=True): bool},
+)
+async def _envie_proposee_archiver(requete: _Requete) -> None:
+    """« Retirer » (archive) ou « Annuler » (``archive: false``, même place)."""
+    acteur = requete.acteur()
+    verifier_envies_proposees(acteur)
+    envie = _envie_proposee_cible(requete)
+    nouvelle = await requete.manager.async_archiver_envie_proposee(
+        envie.id,
+        requete.donnees["archive"],
+        version_attendue=envie.version,
+        origine=requete.origine(acteur),
+    )
+    requete.repondre({"envie_proposee": nouvelle.as_dict()})
+
+
+@_commande(
+    "envie_proposee/ordonner",
+    {vol.Required("ids"): vol.All([_ID], vol.Length(max=ENVIES_PROPOSEES_MAX))},
+)
+async def _envie_proposee_ordonner(requete: _Requete) -> None:
+    """Range les envies actives (liste complète, dans le nouvel ordre)."""
+    acteur = requete.acteur()
+    verifier_envies_proposees(acteur)
+    envies = await requete.manager.async_ordonner_envies_proposees(
+        requete.donnees["ids"], origine=requete.origine(acteur)
+    )
+    requete.repondre({"envies_proposees": [e.as_dict() for e in envies]})
 
 
 @_commande(
