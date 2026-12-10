@@ -201,6 +201,24 @@ def test_dimensions_refusees(tmp_path: Path) -> None:
     )
 
 
+def test_quelques_petites_images_ecartees(tmp_path: Path) -> None:
+    """Une première image à la taille par défaut est écartée ; trop, la prise est refusée."""
+    dossier = tmp_path / "envies" / "tablette"
+    images = [(f"{n:06d}.jpg", 1000.0 + 100 * n) for n in range(1, 21)]
+    _index(dossier, images)
+    for rang, (nom, _) in enumerate(images):
+        taille = (800, 500) if rang == 0 else (1920, 1200)
+        Image.new("RGB", taille, "white").save(dossier / nom, quality=50)
+    index, alertes = prises.sans_petites_images(prises.lire_index(dossier), dossier)
+    assert len(index.images) == 19
+    assert index.images[0].fichier == "000002.jpg"
+    assert alertes == ["envies/tablette : 1 images de 800×500 écartées"]
+    for nom, _ in images[1:4]:
+        Image.new("RGB", (800, 500), "white").save(dossier / nom, quality=50)
+    with pytest.raises(prises.ErreurPrise, match="4 images de 800×500 sur 20"):
+        prises.sans_petites_images(prises.lire_index(dossier), dossier)
+
+
 def test_commande_normaliser() -> None:
     commande = prises.commande_normaliser(Path("l.ffconcat"), Path("o.mp4"))
     assert commande[0] == "ffmpeg"

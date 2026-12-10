@@ -64,4 +64,6 @@ export const JEU_FR: JeuDemo = {
   nouveauTicket: { titre: "Ranger le garage", picto: "🧹" },
   tablette: { tableau: "Tablette", carte: "Nos tâches" },
   telephone: "Telephone essai",
+  // Libellé de la puce « Mes tâches » (vue par personne), cliquée par son texte.
+  mesTaches: "Mes tâches",
 };

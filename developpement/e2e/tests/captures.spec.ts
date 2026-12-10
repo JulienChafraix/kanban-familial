@@ -290,6 +290,9 @@ async function preparer(): Promise<void> {
       }
       await claire.envoyer("kanban_familial/envie_proposee/creer", { titre: "Soirée pizza", picto: "🍕", prix: 10 });
       await claire.envoyer("kanban_familial/envie_proposee/creer", { titre: "Inviter une copine", picto: "🧸", prix: 12 });
+      // Léa a mis 5 étoiles de côté pour son envie libre : de quoi en
+      // demander une proposée, et en voir deux autres à portée.
+      await claire.envoyer("kanban_familial/etoiles/corriger", { membre_id: "lea", montant: 6, motif: "Bonus des vacances" });
       const premiere = proposees[0];
       if (premiere) {
         await tablette.envoyer("kanban_familial/envie/proposer", {

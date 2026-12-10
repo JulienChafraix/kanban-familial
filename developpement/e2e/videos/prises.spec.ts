@@ -167,12 +167,12 @@ test("T2 vues", async ({ browser }) => {
 
   gestes.repere("par_personne");
   await gestes.toucher(onglets.nth(2));
-  const afficher = panneau.locator("kf-vue-personne .filtres button.puce");
+  const afficher = panneau.locator("kf-vue-personne .filtres button.puce").filter({ visible: true });
   await gestes.toucher(afficher.filter({ hasText: "Léa" }).first());
   await gestes.pause(1800);
   gestes.repere("mes_taches");
-  // « Mes tâches » : la première puce du sélecteur « Afficher ».
-  await gestes.toucher(afficher.first());
+  // « Mes tâches » : la puce du sélecteur « Afficher » (libellé du jeu).
+  await gestes.toucher(afficher.filter({ hasText: JEU.mesTaches }).first());
   await gestes.pause(1800);
   await arreter();
 });

@@ -21,7 +21,7 @@ Une prise dont les images sont plus petites que prévu est refusée (CA2).
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import json
 from pathlib import Path
 import shutil
@@ -116,10 +116,44 @@ def liste_ffconcat(index: Index) -> str:
     return "\n".join(lignes) + "\n"
 
 
+# Au-delà de cette part d'images trop petites, la prise est refusée.
+PART_PETITES_MAX = 0.1
+
+
+def taille(dossier: Path, image: ImagePrise) -> tuple[int, int]:
+    with Image.open(dossier / image.fichier) as ouverte:
+        return ouverte.size
+
+
+def sans_petites_images(index: Index, dossier: Path) -> tuple[Index, list[str]]:
+    """Écarte quelques images plus petites que prévu (avant que la taille ne prenne).
+
+    Le screencast envoie parfois ses toutes premières images à la taille par
+    défaut. Au-delà de ``PART_PETITES_MAX``, la prise est refusée (CA2).
+    """
+    petites = [
+        i
+        for i in index.images
+        if (t := taille(dossier, i))[0] < index.largeur or t[1] < index.hauteur
+    ]
+    if not petites:
+        return index, []
+    nom = f"{dossier.parent.name}/{dossier.name}"
+    largeur, hauteur = taille(dossier, petites[0])
+    if len(petites) > PART_PETITES_MAX * len(index.images):
+        raise ErreurPrise(
+            f"{nom} : {len(petites)} images de {largeur}×{hauteur} sur "
+            f"{len(index.images)}, {index.largeur}×{index.hauteur} attendues "
+            "(screencast verrouillé à une taille plus petite ?)"
+        )
+    gardees = tuple(i for i in index.images if i not in petites)
+    alerte = f"{nom} : {len(petites)} images de {largeur}×{hauteur} écartées"
+    return replace(index, images=gardees), [alerte]
+
+
 def verifier_dimensions(index: Index, dossier: Path) -> tuple[int, int]:
     """Refuse des images plus petites que la définition attendue (CA2)."""
-    with Image.open(dossier / index.images[0].fichier) as image:
-        largeur, hauteur = image.size
+    largeur, hauteur = taille(dossier, index.images[0])
     if largeur < index.largeur or hauteur < index.hauteur:
         raise ErreurPrise(
             f"{dossier.parent.name}/{dossier.name} : images de {largeur}×{hauteur}, "
@@ -156,13 +190,21 @@ def commande_normaliser(liste: Path, sortie: Path, ips: int = 30) -> list[str]:
     ]
 
 
-def normaliser_prise(dossier: Path, *, effacer_jpeg: bool = False) -> dict:
+def normaliser_prise(
+    dossier: Path,
+    *,
+    effacer_jpeg: bool = False,
+    avertissements: list[str] | None = None,
+) -> dict:
     """Normalise chaque écran d'une prise et écrit ``prise.json``."""
+    if avertissements is None:
+        avertissements = []
     ecrans: dict[str, dict] = {}
     for sous in sorted(p for p in dossier.iterdir() if p.is_dir()):
         if not (sous / NOM_INDEX).is_file():
             continue
-        index = lire_index(sous)
+        index, alertes = sans_petites_images(lire_index(sous), sous)
+        avertissements += alertes
         largeur, hauteur = verifier_dimensions(index, sous)
         liste = sous / "liste.ffconcat"
         liste.write_text(liste_ffconcat(index), encoding="utf-8")
@@ -203,7 +245,9 @@ def normaliser(racine: Path, *, effacer_jpeg: bool = False) -> list[str]:
         ):
             continue  # déjà normalisée (prises téléchargées de la CI)
         try:
-            normaliser_prise(dossier, effacer_jpeg=effacer_jpeg)
+            normaliser_prise(
+                dossier, effacer_jpeg=effacer_jpeg, avertissements=avertissements
+            )
         except ErreurPrise as erreur:
             if "images de" in str(erreur):
                 raise

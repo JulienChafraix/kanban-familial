@@ -48,4 +48,6 @@ export interface JeuDemo {
   tablette: { tableau: string; carte: string };
   /** Nom du téléphone d'essai de Claire (jamais à l'image). */
   telephone: string;
+  /** Le libellé de la puce « Mes tâches » dans la langue de la vidéo. */
+  mesTaches: string;
 }
