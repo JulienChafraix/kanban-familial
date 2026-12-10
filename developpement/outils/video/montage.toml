@@ -184,7 +184,7 @@ depuis = "fini"
 decalage = -1.2
 jusqua = "fin"
 apres = -0.6
-duree = 18
+duree = 17
 legendes = [
   { cle = "legendes.verif_parent", a = 0.3, duree = 4 },
   { cle = "legendes.verif_attente", a_repere = "attente", duree = 4 },
@@ -276,8 +276,8 @@ depuis = "tuile"
 decalage = -1.0
 jusqua = "demande_ok"
 apres = 1.4
-duree = 6
-legendes = [{ cle = "legendes.envies_etoiles", a = 0.3, duree = 5.4 }]
+duree = 5.5
+legendes = [{ cle = "legendes.envies_etoiles", a = 0.3, duree = 4.9 }]
 
 [[accroche]]
 prise = "globale"
@@ -381,7 +381,7 @@ depuis = "debut"
 decalage = 0.4
 jusqua = "fin"
 apres = -0.4
-duree = 20
+duree = 19
 legendes = [
   { cle = "legendes.tablette_avatar", a_repere = "qui_es_tu", decalage = 0.3, duree = 4 },
   { cle = "legendes.tablette_prendre", a_repere = "cest_moi", decalage = -0.3, duree = 4 },
@@ -400,7 +400,7 @@ depuis = "debut"
 decalage = 0.4
 jusqua = "fin"
 apres = -0.4
-duree = 24
+duree = 23
 legendes = [
   { cle = "legendes.envies_etoiles", a = 0.3, duree = 3 },
   { cle = "legendes.envies_parents", a_repere = "liste", duree = 3 },
@@ -420,7 +420,7 @@ depuis = "debut"
 decalage = 0.4
 jusqua = "fin"
 apres = -0.4
-duree = 22
+duree = 18
 legendes = [
   { cle = "legendes.verif_parent", a = 0.3, duree = 4 },
   { cle = "legendes.verif_attente", a_repere = "attente", duree = 4 },
