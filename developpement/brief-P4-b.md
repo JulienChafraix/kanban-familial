@@ -18,6 +18,7 @@ Ses choix, le 10/12/2026 :
 - **Deux vidéos distinctes, montées à partir des mêmes prises** :
   - **la présentation**, environ 2 minutes, qui fait le tour des fonctions ;
   - **l'accroche**, environ 30 secondes, pour donner envie, en tête du README.
+- **Des clips de 20 à 40 secondes, un par fonction** (ajouté le 10/12/2026), pour la documentation : chaque clip illustre une section des guides (les 10 plans de la liste ci-dessous, regroupés ou découpés au mieux). Mêmes prises, même habillage (titre court, légendes), FR et EN.
 - **Textes à l'écran**, sans voix : des titres et des légendes courts, incrustés, lisibles sans le son.
 - **En français et en anglais** : chaque vidéo existe dans les deux langues, avec l'interface du Kanban dans la langue de la vidéo (réglage Langue, depuis la 1.3.0) et les légendes aussi.
 - **Diffusion** : un GIF animé court (tiré de l'accroche) qui tourne en tête du README et renvoie aux vidéos MP4 complètes.
@@ -45,7 +46,8 @@ L'accroche reprend les plans les plus parlants (tablette des enfants, étoile qu
 - **Le montage** : un script reproductible (par exemple `developpement/outils/video/`, avec `ffmpeg`), qui assemble les prises, ajoute un carton de titre et de fin, les légendes (sous-titres incrustés, depuis des fichiers de textes FR et EN, pas du texte en dur dans le script), et peut mettre côte à côte la tablette et le téléphone. Pas de musique, pas de son.
 - **Les sorties** :
   - `presentation-fr.mp4`, `presentation-en.mp4`, `accroche-fr.mp4`, `accroche-en.mp4` en H.264, 1080p au plus, de taille raisonnable (quelques Mo pour l'accroche, pas plus de 25 Mo pour la présentation) ;
-  - `accroche-fr.gif` et `accroche-en.gif`, de moins de 5 Mo, pour le README et le README anglais ou le guide anglais.
+  - `accroche-fr.gif` et `accroche-en.gif`, de moins de 5 Mo, pour le README et le README anglais ou le guide anglais ;
+  - les clips par fonction, `clips/<fonction>-fr.mp4` et `clips/<fonction>-en.mp4`, de 20 à 40 s, légers (quelques Mo chacun), avec une image fixe (la plus parlante du clip) pour les annoncer.
 - **Où les ranger** : le GIF dans le dépôt (par exemple `docs/media/`). Les MP4 : propose le plus simple et durable. Soit dans le dépôt s'ils restent légers, soit en pièces jointes de la release 1.5.0, ajoutées par la session de pilotage. Justifie ton choix. Les liens du README doivent marcher sur GitHub.
 - **Reproductible** : une commande documentée dans `developpement/README.md` refait tout (prises et montage). On veut pouvoir refaire les vidéos à chaque version. Une tâche de CI manuelle (`workflow_dispatch`) qui les refait et les dépose en artefact serait un plus. Dis si tu l'ajoutes.
 
@@ -64,7 +66,7 @@ L'accroche reprend les plans les plus parlants (tablette des enfants, étoile qu
 ## Documentation
 
 - `README.md` : le GIF de l'accroche en tête, et les liens vers les deux présentations.
-- `docs/guide/guide-utilisateur.md` et `docs/guide/user-guide.md` : un lien vers la présentation dans la langue du guide.
+- `docs/guide/guide-utilisateur.md` et `docs/guide/user-guide.md` : un lien vers la présentation dans la langue du guide, et, dans chaque section concernée, son clip (GitHub n'affiche pas une vidéo du dépôt dans un Markdown : mets l'image fixe du clip, qui renvoie au MP4). Le futur site de documentation (carte d24) pourra les afficher directement.
 - `developpement/README.md` : comment refaire les vidéos.
 
 ## Après la PR
