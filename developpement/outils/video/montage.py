@@ -131,6 +131,7 @@ def rendre_segment(
     segment: sequences.Segment,
     prises: Mapping[str, Mapping[str, Any]],
     chemin: Path,
+    tolerant: bool = False,
 ) -> None:
     montage = atelier.montage
     if segment.carton:
@@ -139,9 +140,16 @@ def rendre_segment(
         )
     else:
         if not segment.coupes:
-            raise sequences.ErreurMontage(
-                f"{segment.nom} : prise « {segment.prise} » absente"
+            if not tolerant:
+                raise sequences.ErreurMontage(
+                    f"{segment.nom} : prise « {segment.prise} » absente"
+                )
+            # --tolerant : le fond seul, pour regarder le reste des planches.
+            fond, _ = atelier.fond_et_cadre(segment)
+            executer(
+                sequences.commande_carton(segment, str(fond), str(chemin), montage)
             )
+            return
         fond, cadre = atelier.fond_et_cadre(segment)
         images: dict[str, Any] = {
             "fond": fond,
@@ -160,6 +168,7 @@ def assembler(
     sortie: Path,
     montage: Mapping[str, Any],
     seulement: Sequence[str] | None = None,
+    tolerant: bool = False,
 ) -> dict[str, Any]:
     """Les MP4 finaux de la langue ; renvoie le plan (écrit dans montage.json)."""
     prises = prises_mod.lire_prises(dossier)
@@ -186,7 +195,7 @@ def assembler(
         debut = 0.0
         for segment in segments:
             chemin = travail / f"{segment.nom}.mp4"
-            rendre_segment(atelier, segment, prises, chemin)
+            rendre_segment(atelier, segment, prises, chemin, tolerant)
             lignes.append(f"file '{chemin.as_posix()}'")
             avertissements += [
                 f"{sortie_def.nom} / {a}" for a in segment.avertissements
@@ -345,6 +354,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     analyseur.add_argument(
         "--seulement", nargs="*", help="noms des sorties à assembler (essais)"
     )
+    analyseur.add_argument(
+        "--tolerant",
+        action="store_true",
+        help="une prise absente laisse le fond seul (diagnostic), au lieu d'échouer",
+    )
     arguments = analyseur.parse_args(argv)
     if arguments.police:
         habillage.forcer_police(arguments.police, arguments.police_grasse)
@@ -367,7 +381,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         if commande in ("assembler", "tout"):
             dossier = dossier_prises(arguments.prises, arguments.langue)
             plan = assembler(
-                arguments.langue, dossier, sortie, montage, arguments.seulement
+                arguments.langue,
+                dossier,
+                sortie,
+                montage,
+                arguments.seulement,
+                arguments.tolerant,
             )
             for alerte in plan["avertissements"]:
                 print(f"Avertissement : {alerte}", file=sys.stderr)

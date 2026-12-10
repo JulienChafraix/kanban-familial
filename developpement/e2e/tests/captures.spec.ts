@@ -6,7 +6,8 @@
  * bloquante) après le parcours et la fumée, sur la même instance : la
  * famille d'exemple, le projet Jardin et le tableau de bord de la tablette
  * existent déjà. Ce fichier complète le jeu de démonstration par l'API
- * (tickets des maquettes, étoiles, envie, tâches récurrentes), puis
+ * (tickets des maquettes, étoiles, envie libre de Léa, envies proposées par
+ * les parents et leurs prix, tâches récurrentes), puis
  * photographie chaque écran du guide dans captures/ (PNG). La conversion en
  * WebP est faite ensuite par developpement/outils/images_guide.py.
  *
@@ -270,6 +271,34 @@ async function preparer(): Promise<void> {
         au_nom_de: "lea",
       }),
     );
+
+    // P4-b (capture 05-05, « Choisis une envie ») : les envies proposées par
+    // les parents, à leur prix, plus deux trop chères pour Léa ; Léa en a
+    // demandé une (« Demandée »). Son envie libre ci-dessus reste.
+    await essayer("envies proposées", async () => {
+      type Proposee = { id: string; prix: number; ordre: number; version: number; archive: boolean };
+      const etat = await claire.envoyer<{ envies_proposees?: Proposee[] }>("kanban_familial/tableau");
+      const proposees = (etat.envies_proposees ?? []).filter((e) => !e.archive).sort((a, b) => a.ordre - b.ordre);
+      for (const [i, e] of proposees.entries()) {
+        const prix = [3, 4, 5, 6][i];
+        if (prix === undefined || prix === e.prix) continue;
+        await claire.envoyer("kanban_familial/envie_proposee/modifier", {
+          envie_proposee_id: e.id,
+          version: e.version,
+          prix,
+        });
+      }
+      await claire.envoyer("kanban_familial/envie_proposee/creer", { titre: "Soirée pizza", picto: "🍕", prix: 10 });
+      await claire.envoyer("kanban_familial/envie_proposee/creer", { titre: "Inviter une copine", picto: "🧸", prix: 12 });
+      const premiere = proposees[0];
+      if (premiere) {
+        await tablette.envoyer("kanban_familial/envie/proposer", {
+          envie_proposee_id: premiere.id,
+          projet: "quotidien",
+          au_nom_de: "lea",
+        });
+      }
+    });
 
     // Tâches récurrentes. P3-d : en « le jour même » (le défaut), une règle
     // qui commence un autre jour que le lundi ou le jeudi n'a pas encore de
@@ -681,10 +710,12 @@ test("05-04 J'ai une idée", async ({ browser }) => {
   await photographier(page, "05-04-idee-pictos");
 });
 
-test("05-05 Mes étoiles", async ({ browser }) => {
+// P4-b : depuis la 1.5.0, la tirelire et les envies proposées sont sur
+// « Choisis une envie » ; la capture garde son nom de fichier.
+test("05-05 Choisis une envie", async ({ browser }) => {
   const { page, panneau } = await tablettePour(browser, "lea");
-  await appeler(panneau, "_ouvrirEcranEnfant", { type: "etoiles", membreId: "lea" });
-  await expect(panneau.locator("kf-mes-etoiles")).toBeAttached();
+  await appeler(panneau, "_ouvrirEcranEnfant", { type: "envies", membreId: "lea" });
+  await expect(panneau.locator("kf-choix-envie h1")).toBeVisible();
   await photographier(page, "05-05-mes-etoiles");
 });
 

@@ -22,7 +22,9 @@ import { LANGUE, Prise, type NomEcran } from "./outils/prise.ts";
 import { ecouterTelephone } from "./outils/telephone.ts";
 import { JEU, TABLEAU_TABLETTE, etat, fixerEtoiles, preparer, ticketDe } from "./preparer.ts";
 
-test.describe.configure({ mode: "serial" });
+// Les prises s'enchaînent dans l'ordre (un seul worker), mais une prise
+// ratée n'empêche pas les suivantes : le montage dit laquelle manque.
+test.describe.configure({ mode: "default" });
 
 let claire: ClientHA;
 let courante: Prise | null = null;
@@ -165,11 +167,12 @@ test("T2 vues", async ({ browser }) => {
 
   gestes.repere("par_personne");
   await gestes.toucher(onglets.nth(2));
-  await gestes.toucher(panneau.locator("button.puce", { hasText: "Léa" }).first());
+  const afficher = panneau.locator("kf-vue-personne .filtres button.puce");
+  await gestes.toucher(afficher.filter({ hasText: "Léa" }).first());
   await gestes.pause(1800);
   gestes.repere("mes_taches");
-  const mesTaches = panneau.locator(".filtres .groupe-puces button.puce").first();
-  await gestes.toucher(mesTaches);
+  // « Mes tâches » : la première puce du sélecteur « Afficher ».
+  await gestes.toucher(afficher.first());
   await gestes.pause(1800);
   await arreter();
 });

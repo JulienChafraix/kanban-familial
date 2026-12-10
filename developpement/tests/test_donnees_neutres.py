@@ -14,7 +14,14 @@ RACINE = Path(__file__).parent.parent
 # P1-c : le code et les tests du panneau suivent la même règle. Les prénoms
 # d'exemple ne figurent que dans frontend/demo/ (page de démonstration).
 DOSSIERS_FRONTEND = (RACINE / "frontend" / "src", RACINE / "frontend" / "test")
-DOSSIERS = (RACINE / "custom_components", RACINE / "tests", *DOSSIERS_FRONTEND)
+# P4-b : l'outillage du montage des vidéos (scripts, textes à l'écran).
+DOSSIER_VIDEO = RACINE / "outils" / "video"
+DOSSIERS = (
+    RACINE / "custom_components",
+    RACINE / "tests",
+    *DOSSIERS_FRONTEND,
+    DOSSIER_VIDEO,
+)
 # Documentation du panneau (frontend/*.md, sans les sous-dossiers : la page
 # de démonstration et ses captures gardent la famille fictive des maquettes).
 DOCUMENTATION_FRONTEND = RACINE / "frontend"
@@ -29,6 +36,8 @@ EXTENSIONS = {
     ".ts",
     ".html",
     ".css",
+    ".toml",
+    ".sh",
 }
 
 # Prénoms d'exemple des maquettes : ils ne doivent apparaître nulle part. Ils
@@ -94,3 +103,10 @@ def test_dossiers_du_panneau_analyses() -> None:
     assert any(f.suffix == ".js" and bundle in f.parents for f in fichiers)
     assert DOCUMENTATION_FRONTEND / "README.md" in fichiers
     assert not any(DOCUMENTATION_FRONTEND / "demo" in f.parents for f in fichiers)
+
+
+def test_outillage_video_analyse() -> None:
+    """CA14 (P4-b) : les scripts et les textes du montage sont analysés."""
+    fichiers = _fichiers()
+    for suffixe in (".py", ".toml", ".sh"):
+        assert any(f.suffix == suffixe and DOSSIER_VIDEO in f.parents for f in fichiers)

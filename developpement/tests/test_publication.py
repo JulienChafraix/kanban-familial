@@ -331,6 +331,53 @@ def test_images_du_guide() -> None:
     assert erreurs == []
 
 
+# Médias des vidéos (lot P4-b, CA14) : le GIF de l'accroche et les images
+# fixes des clips, dans docs/media/. Les MP4 sont joints à la release.
+
+MEDIAS = DOCS / "media"
+TAILLE_MAX_GIF = 5_000_000
+LARGEUR_MAX_GIF = 800
+
+
+def _controle_gif() -> object:
+    """``verifier.controler_gif`` de l'outillage des vidéos (sans ffmpeg)."""
+    import importlib.util
+    import sys
+
+    chemin = DEVELOPPEMENT / "outils" / "video" / "verifier.py"
+    sys.path[:0] = [str(chemin.parent), str(chemin.parent.parent)]
+    spec = importlib.util.spec_from_file_location("verifier_videos", chemin)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.controler_gif
+
+
+def test_medias_des_videos() -> None:
+    """WebP de 1280 px et 250 Ko au plus sans métadonnées ; GIF sous 5 Mo, sans commentaire ni XMP."""
+    controler_gif = _controle_gif()
+    erreurs = []
+    for chemin in sorted(p for p in MEDIAS.rglob("*") if p.is_file()):
+        nom = chemin.relative_to(DEPOT).as_posix()
+        donnees = chemin.read_bytes()
+        if chemin.suffix == ".webp":
+            if len(donnees) > TAILLE_MAX_IMAGE:
+                erreurs.append(f"{nom} : {len(donnees) // 1024} Ko")
+            if metadonnees(donnees):
+                erreurs.append(f"{nom} : métadonnées {sorted(metadonnees(donnees))}")
+            with Image.open(chemin) as image:
+                if image.width > LARGEUR_MAX_IMAGE:
+                    erreurs.append(f"{nom} : {image.width} px de large")
+        elif chemin.suffix == ".gif":
+            erreurs += [f"{nom} : {e}" for e in controler_gif(donnees, TAILLE_MAX_GIF)]
+            with Image.open(chemin) as image:
+                if image.width > LARGEUR_MAX_GIF:
+                    erreurs.append(f"{nom} : {image.width} px de large")
+        else:
+            erreurs.append(f"{nom} : format")
+    assert erreurs == []
+
+
 # Liens relatifs et textes alternatifs des documents publiés (CA18, CA19).
 
 MOTIF_LIEN_MD = re.compile(r"(!?)\[([^\]]*)\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")

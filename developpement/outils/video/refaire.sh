@@ -84,13 +84,22 @@ echo "::endgroup::"
 
 echo "::group::Les 9 prises ($langue)"
 rm -rf "$VIDEO_PRISES/$langue"
-npx playwright test -c playwright.videos.config.ts
+# Une prise ratée n'arrête pas tout : le montage se fait quand même (le fond
+# seul à la place de la prise absente) pour regarder les planches, puis la
+# commande finit en échec.
+statut_prises=0
+npx playwright test -c playwright.videos.config.ts || statut_prises=$?
+tolerant=()
+if [ "$statut_prises" != 0 ]; then
+  echo "::error::Des prises ont échoué ($langue) : vidéos incomplètes."
+  tolerant=(--tolerant)
+fi
 echo "::endgroup::"
 
 echo "::group::Montage ($langue)"
 cd "$dev"
 "$python" "$ici/montage.py" tout --langue "$langue" --prises "$VIDEO_PRISES" \
-  --sortie "$SORTIE" --effacer-jpeg
+  --sortie "$SORTIE" --effacer-jpeg "${tolerant[@]}"
 echo "::endgroup::"
 
 echo "::group::Vérification et planches ($langue)"
@@ -101,4 +110,5 @@ statut=0
 "$python" "$ici/verifier.py" --langue "$langue" --sortie "$SORTIE" --resume "$resume" || statut=$?
 "$python" "$ici/planches.py" --sortie "$SORTIE"
 echo "::endgroup::"
+if [ "$statut_prises" != 0 ]; then exit "$statut_prises"; fi
 exit "$statut"

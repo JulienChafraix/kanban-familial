@@ -26,8 +26,11 @@ export default defineConfig({
   timeout: 6 * 60 * 1000,
   expect: { timeout: 20000 },
   outputDir: "test-results-videos",
+  // En CI, pas de rapport HTML : il embarque les étapes (et les jetons de la
+  // HA de test) dans index.html, que la purge ne peut que refuser. Les traces
+  // des prises ratées restent dans test-results-videos (purgées).
   reporter: CI
-    ? [["list"], ["html", { open: "never", outputFolder: "playwright-report-videos" }], ["github"]]
+    ? [["list"], ["github"]]
     : [["list"], ["html", { open: "never", outputFolder: "playwright-report-videos" }]],
   use: {
     ...devices["Desktop Chrome"],
