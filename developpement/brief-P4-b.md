@@ -3,7 +3,8 @@
 Lis d'abord `developpement/brief-commun.md`.
 
 - **Carte du suivi :** d28 (vidéos de présentation). Elle prépare aussi la carte d24 (documentation complète : site, captures et vidéos), qui reprendra ce même outillage.
-- **Dépend de :** P3-h fusionné et la 1.5.0 publiée : les vidéos montrent les envies proposées.
+- **Dépend de :** P3-h fusionné et la 1.5.0 publiée (c'est fait le 10/12/2026) : les vidéos montrent les envies proposées.
+- **Au passage :** la capture du guide `05-05-mes-etoiles.webp` montre encore les quatre envies fixes d'avant la 1.5.0. Refais-la avec le même outillage.
 - **Branche suggérée :** `p4b-videos`.
 - **Version :** pas de nouvelle version de l'intégration. Le lot ajoute de l'outillage, des médias et de la documentation.
 
