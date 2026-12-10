@@ -1,0 +1,59 @@
+# On-screen text of the videos, in British English (lot P4-b, analysis 7).
+# Same keys as fr.toml. Caption: 56 characters per line, 2 lines at most;
+# clip title: 40 characters at most; no emoji, no first name.
+# Glossary (P3-f): task, helping hand, stars, wish, “It's me!”, “Start”,
+# “Done!”, “Mum or Dad will check”, “To check”, task templates, take turns.
+
+[cartons]
+titre = "Family Kanban"
+sous_titre = "The whole family's tasks, in Home Assistant"
+fin_libre = "Free and open source (MIT licence)"
+fin_installer = "Install it from the Home Assistant Marketplace"
+fin_court = "Family Kanban for Home Assistant"
+adresse = "github.com/JulienChafraix/kanban-familial"
+clip_vues = "The board and its views"
+clip_creer_un_ticket = "Create a task"
+clip_modeles = "Task templates"
+clip_tablette = "The kids' tablet"
+clip_envies = "Wishes"
+clip_etoiles_a_verifier = "Helping hands to check"
+clip_taches_recurrentes = "Recurring tasks"
+clip_langue = "English or French"
+
+[legendes]
+tableau = "One board for the whole family, in five columns"
+glisser = "Drag a task from one column to the next"
+fiche_titre = "A task: a title, a project, a due date"
+fiche_qui = "Who does it, with which icon"
+fiche_etoile = "A helping hand earns a star"
+vue_projet = "A view for each project…"
+vue_personne = "…or for each person"
+filtres = "Filters and ‘My tasks’"
+tablette_avatar = "On the tablet, each child taps their avatar"
+tablette_prendre = "‘It's me!’: the child takes a task"
+tablette_faire = "‘Start’, then ‘Done!’"
+tablette_bravo = "Well done! One more star"
+verif_parent = "For some children, a parent checks first"
+verif_attente = "The star waits: ‘Mum or Dad will check’"
+verif_valide = "They approve it in ‘To check’: the star arrives"
+envies_etoiles = "Stars buy wishes"
+envies_parents = "Parents suggest wishes and set their price"
+envies_trop_chere = "Too expensive: more stars needed"
+envies_choix = "The child picks one and asks for it"
+envies_oui = "A parent says yes: the stars are spent"
+recurrente = "Set up a repeating task once"
+recurrente_tour = "The children take turns"
+recurrente_jour = "The card appears on the day, not before"
+modele = "A template: a prefilled task"
+modele_chacun = "One tap, and each child gets their own"
+modele_choisir = "‘Choose…’ changes who and when"
+langue = "In English or French, for the whole family"
+langue_reglage = "One setting for the whole family"
+accroche_tablette = "Children take their tasks on the tablet"
+accroche_etoile = "A parent approves, the star arrives"
+accroche_tableau = "The whole family on one board"
+
+[notification]
+mention = "Actual notification text"
+legende = "The parent gets a notification"
+repli = "A notification tells the parent (not shown here)"

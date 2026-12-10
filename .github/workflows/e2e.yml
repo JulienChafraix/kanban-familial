@@ -10,6 +10,9 @@ on:
     paths:
       - developpement/custom_components/**
       - developpement/e2e/**
+      # Lot P4-b : les prises des vidéos ont leur workflow (videos.yml).
+      - "!developpement/e2e/videos/**"
+      - "!developpement/e2e/playwright.videos.config.ts"
       - developpement/outils/paquet.py
       - developpement/outils/purge_secrets.py
       - .github/workflows/e2e.yml

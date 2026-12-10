@@ -1,0 +1,226 @@
+"""Normalisation des prises vidéo (lot P4-b, analyse 4.1 et 5.1).
+
+Une prise (``developpement/e2e/videos/outils/prise.ts``) laisse, pour
+chaque écran, des JPEG (``000001.jpg``…) et un ``index.json`` : heure de
+``start()`` (``debut``), heure de ``stop()`` (``fin``) et heure de chaque
+image (``images[{f, t}]``), en millisecondes depuis l'époque Unix. Le
+screencast n'envoie une image que quand la page se redessine : les images
+arrivent à intervalles variables.
+
+La normalisation en tire, pour chaque écran, une vidéo intermédiaire à
+30 images par seconde constantes (libx264, CRF 12, ``veryfast``) :
+
+- une liste ``ffconcat`` où chaque image dure jusqu'à la suivante ; la
+  première couvre depuis ``debut``, la dernière jusqu'à ``fin`` ;
+- le temps 0 de la vidéo est donc ``debut`` : ``prise.json`` le garde, avec
+  les repères, pour aligner les écrans entre eux (sequences.py).
+
+Une prise dont les images sont plus petites que prévu est refusée (CA2).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+import json
+from pathlib import Path
+import shutil
+import subprocess
+
+from PIL import Image
+
+NOM_INDEX = "index.json"
+NOM_PRISE = "prise.json"
+NOM_REPERES = "reperes.json"
+NOM_NOTIFICATION = "notification.json"
+
+
+class ErreurPrise(Exception):
+    """Une prise inutilisable (index absent, images trop petites…)."""
+
+
+@dataclass(frozen=True)
+class ImagePrise:
+    """Une image reçue : nom du fichier et heure (ms)."""
+
+    fichier: str
+    t: float
+
+
+@dataclass(frozen=True)
+class Index:
+    """L'index d'un écran de prise."""
+
+    ecran: str
+    largeur: int
+    hauteur: int
+    debut: float
+    fin: float
+    images: tuple[ImagePrise, ...]
+
+
+def lire_index(dossier: Path) -> Index:
+    """Lit et contrôle ``index.json`` (au moins une image, heures cohérentes)."""
+    chemin = dossier / NOM_INDEX
+    if not chemin.is_file():
+        raise ErreurPrise(f"{chemin} : index absent")
+    donnees = json.loads(chemin.read_text(encoding="utf-8"))
+    images = tuple(
+        sorted(
+            (ImagePrise(str(i["f"]), float(i["t"])) for i in donnees.get("images", [])),
+            key=lambda i: i.t,
+        )
+    )
+    if not images:
+        raise ErreurPrise(f"{dossier.name} : aucune image reçue")
+    debut = float(donnees["debut"])
+    fin = max(float(donnees["fin"]), images[-1].t)
+    return Index(
+        ecran=str(donnees.get("ecran", dossier.name)),
+        largeur=int(donnees["largeur"]),
+        hauteur=int(donnees["hauteur"]),
+        debut=min(debut, images[0].t),
+        fin=fin,
+        images=images,
+    )
+
+
+def durees(index: Index) -> list[tuple[str, float]]:
+    """(fichier, durée en secondes) de chaque image : jusqu'à la suivante.
+
+    La première couvre depuis ``debut`` (elle est tenue jusqu'à la
+    deuxième) ; la dernière dure jusqu'à ``fin``. Aucune durée n'est
+    négative.
+    """
+    images = index.images
+    resultat = []
+    for rang, image in enumerate(images):
+        suivante = images[rang + 1].t if rang + 1 < len(images) else index.fin
+        resultat.append((image.fichier, max(0.0, (suivante - image.t) / 1000)))
+    # La première image couvre aussi le temps entre start() et son arrivée.
+    premier, duree = resultat[0]
+    resultat[0] = (premier, duree + max(0.0, (images[0].t - index.debut) / 1000))
+    return resultat
+
+
+def liste_ffconcat(index: Index) -> str:
+    """La liste ``ffconcat`` des images, avec leurs durées.
+
+    Le démultiplexeur concat ignore la durée de la dernière entrée : elle est
+    donc répétée à la fin, comme le conseille la documentation de ffmpeg.
+    """
+    lignes = ["ffconcat version 1.0"]
+    for fichier, duree in durees(index):
+        lignes += [f"file '{fichier}'", f"duration {duree:.6f}"]
+    lignes.append(f"file '{index.images[-1].fichier}'")
+    return "\n".join(lignes) + "\n"
+
+
+def verifier_dimensions(index: Index, dossier: Path) -> tuple[int, int]:
+    """Refuse des images plus petites que la définition attendue (CA2)."""
+    with Image.open(dossier / index.images[0].fichier) as image:
+        largeur, hauteur = image.size
+    if largeur < index.largeur or hauteur < index.hauteur:
+        raise ErreurPrise(
+            f"{dossier.parent.name}/{dossier.name} : images de {largeur}×{hauteur}, "
+            f"{index.largeur}×{index.hauteur} attendues (screencast verrouillé à une "
+            "taille plus petite ?)"
+        )
+    return largeur, hauteur
+
+
+def commande_normaliser(liste: Path, sortie: Path, ips: int = 30) -> list[str]:
+    """La commande ffmpeg qui tire la vidéo intermédiaire de la liste."""
+    return [
+        "ffmpeg",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-y",
+        "-f",
+        "concat",
+        "-safe",
+        "0",
+        "-i",
+        str(liste),
+        "-vf",
+        f"fps={ips},format=yuv420p",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "veryfast",
+        "-crf",
+        "12",
+        "-an",
+        str(sortie),
+    ]
+
+
+def normaliser_prise(dossier: Path, *, effacer_jpeg: bool = False) -> dict:
+    """Normalise chaque écran d'une prise et écrit ``prise.json``."""
+    ecrans: dict[str, dict] = {}
+    for sous in sorted(p for p in dossier.iterdir() if p.is_dir()):
+        if not (sous / NOM_INDEX).is_file():
+            continue
+        index = lire_index(sous)
+        largeur, hauteur = verifier_dimensions(index, sous)
+        liste = sous / "liste.ffconcat"
+        liste.write_text(liste_ffconcat(index), encoding="utf-8")
+        video = dossier / f"{sous.name}.mp4"
+        subprocess.run(commande_normaliser(liste, video), check=True)
+        ecrans[sous.name] = {
+            "fichier": video.name,
+            "debut": index.debut,
+            "fin": index.fin,
+            "duree": (index.fin - index.debut) / 1000,
+            "largeur": largeur,
+            "hauteur": hauteur,
+            "images": len(index.images),
+        }
+        if effacer_jpeg:
+            shutil.rmtree(sous)
+    if not ecrans:
+        raise ErreurPrise(f"{dossier.name} : aucun écran")
+    reperes_chemin = dossier / NOM_REPERES
+    reperes = (
+        json.loads(reperes_chemin.read_text(encoding="utf-8"))
+        if reperes_chemin.is_file()
+        else {}
+    )
+    prise = {"nom": dossier.name, "ecrans": ecrans, "reperes": reperes}
+    (dossier / NOM_PRISE).write_text(
+        json.dumps(prise, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    return prise
+
+
+def normaliser(racine: Path, *, effacer_jpeg: bool = False) -> list[str]:
+    """Normalise toutes les prises d'un dossier ; renvoie les avertissements."""
+    avertissements = []
+    for dossier in sorted(p for p in racine.iterdir() if p.is_dir()):
+        if (dossier / NOM_PRISE).is_file() and not any(
+            (s / NOM_INDEX).is_file() for s in dossier.iterdir() if s.is_dir()
+        ):
+            continue  # déjà normalisée (prises téléchargées de la CI)
+        try:
+            normaliser_prise(dossier, effacer_jpeg=effacer_jpeg)
+        except ErreurPrise as erreur:
+            if "images de" in str(erreur):
+                raise
+            avertissements.append(str(erreur))
+    return avertissements
+
+
+def lire_prises(racine: Path, noms: Sequence[str] | None = None) -> dict[str, dict]:
+    """Les ``prise.json`` des prises normalisées, par nom."""
+    resultat = {}
+    for chemin in sorted(racine.glob(f"*/{NOM_PRISE}")):
+        prise = json.loads(chemin.read_text(encoding="utf-8"))
+        prise["dossier"] = str(chemin.parent)
+        notification = chemin.parent / NOM_NOTIFICATION
+        if notification.is_file():
+            prise["notification"] = json.loads(notification.read_text(encoding="utf-8"))
+        resultat[chemin.parent.name] = prise
+    if noms is not None:
+        resultat = {n: p for n, p in resultat.items() if n in noms}
+    return resultat

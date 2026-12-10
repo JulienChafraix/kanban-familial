@@ -233,22 +233,22 @@ test("T4 tablette", async ({ browser }) => {
   await demarrer("tablette", [["tablette", page]]);
 
   gestes.repere("qui_es_tu");
-  await gestes.pause(1800);
+  await gestes.pause(2500);
   await gestes.toucher(carte.locator('kf-qui-es-tu button.bouton-enfant[data-membre="lea"]'));
   gestes.repere("choisi");
-  await gestes.pause(1000);
+  await gestes.pause(2200);
   const vue = carte.locator("kf-vue-un-enfant");
   gestes.repere("cest_moi");
-  await gestes.toucher(vue.locator(`[data-ticket="${chat.id}"] button.preneur`).first());
+  await gestes.toucher(vue.locator(`[data-ticket="${chat.id}"] button.preneur`).first(), 2000);
   await attendre("chat pris par Léa", () => ticketDe(claire, "chat"), (t) => t.assignes.includes("lea"));
   gestes.repere("je_m_y_mets");
-  await gestes.toucher(vue.locator(`[data-ticket="${chat.id}"] button[data-action="commencer"]`).first());
+  await gestes.toucher(vue.locator(`[data-ticket="${chat.id}"] button[data-action="commencer"]`).first(), 2000);
   await attendre("chat commencé", () => statutDe("chat"), (s) => s === "en_cours");
   gestes.repere("fini");
   await gestes.toucher(vue.locator(`[data-ticket="${chat.id}"] button[data-action="finir"]`).first(), 300);
   gestes.repere("bravo");
   await attendre("chat fait", () => statutDe("chat"), (s) => s === "fait");
-  await gestes.pause(3500);
+  await gestes.pause(4500);
   await arreter();
 });
 
@@ -350,7 +350,7 @@ test("T6 envies", async ({ browser }) => {
   const choix = pTablette.locator("kf-choix-envie");
   await expect(choix.locator("h1")).toBeVisible({ timeout: 20000 });
   tablette.gestes.repere("liste");
-  await tablette.gestes.pause(3500);
+  await tablette.gestes.pause(5000);
   tablette.gestes.repere("tuile");
   await tablette.gestes.toucher(choix.locator(`.tuile-envie[data-envie="${film.id}"]`));
   const dialogue = choix.locator("dialog.confirmer-envie");
