@@ -2,6 +2,8 @@
 
 [English version](user-guide.md)
 
+En vidéo : [la présentation (2 min)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.5.0/presentation-fr.mp4).
+
 Ce guide est pour toute personne qui installe le Kanban familial dans son Home Assistant et s'en sert en famille. Il suit le chemin d'une installation : ce que fait l'intégration, l'installation, la première configuration, puis la vie de tous les jours.
 
 **Sommaire**
@@ -142,6 +144,8 @@ Un administrateur peut faire la même chose dans Paramètres › Appareils et se
 
 ### 3.6 Les options
 
+[![Vidéo (21 s) : français ou anglais](../media/clips/langue-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.5.0/clip-langue-fr.mp4)
+
 Dans la carte **Options** des Paramètres :
 
 | Option | Par défaut | Effet |
@@ -168,6 +172,8 @@ La langue vaut pour le panneau, la carte murale, son éditeur et les notificatio
 
 ### 4.1 Les vues
 
+[![Vidéo (28 s) : le tableau et les vues](../media/clips/vues-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.5.0/clip-vues-fr.mp4)
+
 En haut du panneau, les onglets changent de vue :
 
 - **Globale** : tout le tableau.
@@ -181,6 +187,8 @@ Les filtres (projets, personnes, recherche) affinent la vue. Le menu **Vues** en
 ![La vue par projet : le projet Maison, un couloir par personne](images/04-01-vue-par-projet.webp)
 
 ### 4.2 Créer un ticket
+
+[![Vidéo (26 s) : créer un ticket](../media/clips/creer-un-ticket-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.5.0/clip-creer-un-ticket-fr.mp4)
 
 1. Touchez **Nouveau ticket** en haut, ou le **+** d'une colonne.
 2. Écrivez le titre.
@@ -226,6 +234,8 @@ Sur un téléphone, le panneau s'adapte : un onglet par colonne, et la fiche en 
 
 ### 4.8 Les modèles de tâches
 
+[![Vidéo (22 s) : les modèles de tâches](../media/clips/modeles-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.5.0/clip-modeles-fr.mp4)
+
 Certaines tâches reviennent sans date fixe : le linge plié qui attend sur le lit, la table à mettre, le cartable à préparer. Un **modèle de tâche** est un ticket prérempli qu'un parent ajoute en un toucher, quand il le faut. Il ne crée rien tout seul, contrairement à une tâche récurrente (section 6).
 
 **Un exemple.** Le modèle « Ranger son linge » donne un ticket pour chacun des enfants, à faire aujourd'hui avant 19 h, en coup de main. Quand le linge est plié, un parent touche **Modèles**, puis « Ranger son linge » : un ticket arrive dans À faire pour chaque enfant.
@@ -267,6 +277,8 @@ Après 2 minutes sans contact, la tablette revient à « Qui es-tu ? ».
 
 ### 5.3 Le tableau des enfants
 
+[![Vidéo (21 s) : la tablette des enfants](../media/clips/tablette-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.5.0/clip-tablette-fr.mp4)
+
 L'enfant voit ses tâches en gros, colonne par colonne, et les tâches de ses groupes sous « Qui veut s'en occuper ? ».
 
 - **Je m'y mets** passe la tâche En cours.
@@ -303,13 +315,15 @@ Seuls les parents choisissent la nature d'un ticket.
 
 ### 5.6 Les étoiles et les envies
 
+[![Vidéo (25 s) : les envies](../media/clips/envies-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.5.0/clip-envies-fr.mp4)
+
 - Chaque coup de main fini rapporte une étoile à l'enfant. Une tâche faite à deux en rapporte une à chacun.
 - **Mes étoiles** montre la tirelire de l'enfant et ce qu'elle lui permet.
 - Une **envie** se paie en étoiles. Les étoiles sont mises de côté à la demande, prises quand un parent dit oui, rendues sinon.
 
-![« Mes étoiles » : la tirelire et les envies](images/05-05-mes-etoiles.webp)
-
 **Côté enfant.** **Proposer une envie** (sous la tirelire) et **Choisir une envie** (dans « Mes étoiles ») ouvrent **Choisis une envie** : les envies que les parents ont prévues pour cet enfant, de la moins chère à la plus chère.
+
+![« Choisis une envie » : la tirelire et les envies proposées par les parents](images/05-05-mes-etoiles.webp)
 
 - Une envie à portée est vive : l'enfant la touche, voit son prix en étoiles, puis touche **Je la demande !**. L'écran dit **Demandé !** et l'envie porte **Demandée** jusqu'à la réponse.
 - Une envie trop chère est grisée. Les étoiles qui manquent sont en pointillé, avec « encore 3 » : rien à lire pour comprendre.
@@ -334,6 +348,8 @@ Dans les Paramètres, la carte **Tirelires** montre le solde de chaque enfant et
 ![La carte « Tirelires » des Paramètres](images/05-07-tirelires.webp)
 
 ### 5.7 Les coups de main à vérifier
+
+[![Vidéo (20 s) : les coups de main à vérifier](../media/clips/etoiles-a-verifier-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.5.0/clip-etoiles-a-verifier-fr.mp4)
 
 Pour un enfant choisi, un parent vérifie d'abord le coup de main : l'étoile n'arrive que quand il valide. C'est utile pour un enfant qui passe ses tâches dans Fait un peu vite.
 
@@ -372,6 +388,8 @@ On décide depuis la liste « À vérifier », depuis la fiche du ticket ou depu
 - En mode enfants, un parent garde des sorties délibérées : **+ Nouveau ticket**, les **Paramètres** et, sur la carte murale, **Ouvrir le Kanban**. Un ticket que ce compte crée directement dans Fait donne l'étoile tout de suite.
 
 ## 6. Les tâches récurrentes
+
+[![Vidéo (26 s) : les tâches récurrentes](../media/clips/taches-recurrentes-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.5.0/clip-taches-recurrentes-fr.mp4)
 
 Une tâche qui revient (sortir les poubelles, changer les draps) se règle une fois. Quand une carte est faite, le Kanban prépare la suivante. Par défaut, elle n'apparaît que le jour prévu, à minuit : personne ne peut la faire en avance.
 
@@ -553,6 +571,8 @@ Chaque événement porte `ticket_id`, `titre`, `projet`, `statut`, `assignes`, `
 La carte d'une tâche récurrente réglée sur « Le jour prévu, pas avant » naît à minuit : son `_created` part donc la nuit. Une automatisation qui l'annonce à voix haute doit ajouter une condition d'heure, ou se déclencher sur le capteur `sensor.kanban_<membre>_a_faire`.
 
 ### 8.4 Les notifications aux parents
+
+La vidéo de la section 5.7 montre la notification d'un coup de main à vérifier, puis sa validation.
 
 Les parents reçoivent des notifications sur leur téléphone, par l'application Companion de Home Assistant :
 
