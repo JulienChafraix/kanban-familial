@@ -13,7 +13,7 @@
  * aucun texte de l'interface n'est cherché, sauf les noms du jeu de
  * démonstration (donnees/<langue>.ts).
  */
-import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
+import { chromium, expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { ClientHA, attendre, clientClaire, type NomCompte } from "../outils/ha.ts";
 import { contexte, type OptionsContexte } from "../outils/navigateur.ts";
 import { ajouterCurseur } from "./outils/curseur.ts";
@@ -38,6 +38,8 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   claire?.fermer();
+  await navigateurTelephone?.close();
+  navigateurTelephone = null;
 });
 
 test.afterEach(async () => {
@@ -56,12 +58,25 @@ function nomProjet(id: keyof typeof NOMS_PROJETS_FR): string {
   return JEU.projets[id] ?? NOMS_PROJETS_FR[id];
 }
 
+// Le navigateur du téléphone : densité de fenêtre 2 (780×1688), voir
+// playwright.videos.config.ts.
+let navigateurTelephone: Browser | null = null;
+
+async function pourTelephone(): Promise<Browser> {
+  navigateurTelephone ??= await chromium.launch({
+    channel: process.env.PW_CANAL ?? "chromium",
+    args: [`--lang=${LANGUE === "en" ? "en-GB" : "fr-FR"}`, "--force-device-scale-factor=2"],
+  });
+  return navigateurTelephone;
+}
+
 /** Un écran de prise : contexte, page, gestes. */
 async function ecran(
-  browser: Browser,
+  navigateur: Browser,
   compte: NomCompte,
   type: NomEcran,
 ): Promise<{ page: Page; gestes: Gestes }> {
+  const browser = type === "telephone" ? await pourTelephone() : navigateur;
   const options: OptionsContexte =
     type === "telephone"
       ? { telephone: true, langue: LANGUE, animations: true }

@@ -46,6 +46,9 @@ export default defineConfig({
     // Chromium complet (nouveau mode sans interface), comme les captures :
     // dates des champs dans la langue de la vidéo.
     ...(process.env.PW_CANAL ? { channel: process.env.PW_CANAL } : { channel: "chromium" }),
-    launchOptions: { args: [`--lang=${LOCALE}`] },
+    // Le screencast livre ses images à la densité de la fenêtre, pas à celle
+    // émulée par le contexte : la fenêtre est donc forcée à 1,5 (ordinateur et
+    // tablette, 1920×1200). Le téléphone a son navigateur, à 2 (prises.spec.ts).
+    launchOptions: { args: [`--lang=${LOCALE}`, "--force-device-scale-factor=1.5"] },
   },
 });
