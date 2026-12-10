@@ -37,7 +37,10 @@ export default defineConfig({
     viewport: { width: 1280, height: 800 },
     locale: LOCALE,
     timezoneId: "Europe/Paris",
-    trace: "retain-on-failure",
+    // Sans les captures de la trace : elles passent par un screencast à la
+    // taille par défaut (800×800 au plus), qui peut verrouiller celui des
+    // prises (images de 800×500 au lieu de 1920×1200).
+    trace: { mode: "retain-on-failure", screenshots: false, snapshots: true, sources: true },
     screenshot: "only-on-failure",
     video: "off",
     // Chromium complet (nouveau mode sans interface), comme les captures :

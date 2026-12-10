@@ -165,15 +165,18 @@ test("T2 vues", async ({ browser }) => {
   if (await couloirs.isVisible().catch(() => false)) await gestes.toucher(couloirs);
   await gestes.pause(1800);
 
-  gestes.repere("par_personne");
+  // Par personne : d'abord « Mes tâches » (le parent), puis un enfant seul,
+  // qui allume le mode enfants (le tableau des enfants).
   await gestes.toucher(onglets.nth(2));
   const afficher = panneau.locator("kf-vue-personne .filtres button.puce").filter({ visible: true });
-  await gestes.toucher(afficher.filter({ hasText: "Léa" }).first());
-  await gestes.pause(1800);
   gestes.repere("mes_taches");
-  // « Mes tâches » : la puce du sélecteur « Afficher » (libellé du jeu).
-  await gestes.toucher(afficher.filter({ hasText: JEU.mesTaches }).first());
+  const mesTaches = afficher.filter({ hasText: JEU.mesTaches }).first();
+  if ((await mesTaches.getAttribute("aria-pressed")) === "true") await gestes.survoler(mesTaches, 1200);
+  else await gestes.toucher(mesTaches);
   await gestes.pause(1800);
+  gestes.repere("par_personne");
+  await gestes.toucher(afficher.filter({ hasText: "Léa" }).first());
+  await gestes.pause(2600);
   await arreter();
 });
 

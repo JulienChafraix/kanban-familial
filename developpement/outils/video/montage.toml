@@ -89,7 +89,7 @@ reperes = ["debut", "colonnes", "projets", "glisser", "depose", "fin"]
 
 [prises.vues]
 ecrans = ["ordinateur"]
-reperes = ["debut", "par_projet", "par_personne", "mes_taches", "fin"]
+reperes = ["debut", "par_projet", "mes_taches", "par_personne", "fin"]
 
 [prises.fiche]
 ecrans = ["ordinateur"]
@@ -120,7 +120,7 @@ ecrans = ["ordinateur"]
 reperes = ["debut", "options", "bascule", "autre_langue", "retour", "fin"]
 
 # ---------------------------------------------------------------------------
-# La présentation (7.1) : 10 plans, 119 s.
+# La présentation (7.1) : 10 plans, 121 s.
 
 [[presentation]]
 carton = ["cartons.titre", "cartons.sous_titre"]
@@ -156,9 +156,9 @@ legendes = [
 prise = "vues"
 depuis = "par_projet"
 decalage = -0.2
-jusqua = "mes_taches"
-apres = -0.2
-duree = 9
+jusqua = "fin"
+apres = -0.6
+duree = 11
 legendes = [
   { cle = "legendes.vue_projet", a = 0.2, duree = 4.5 },
   { cle = "legendes.vue_personne", a_repere = "par_personne", duree = 4 },
