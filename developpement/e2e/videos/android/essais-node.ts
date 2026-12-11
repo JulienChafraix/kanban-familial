@@ -9,7 +9,7 @@ import { test } from "node:test";
 import { configAvd } from "./avd.ts";
 import { COMPANION, RE_TABLEAU, URL_APK } from "./companion.ts";
 import { centre, lireNoeuds, trouver } from "./ecran.ts";
-import { lireNotification } from "./telephone.ts";
+import { effacables, lireNotification } from "./telephone.ts";
 
 const XML = `<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation="0">
 <node index="0" text="" resource-id="" class="android.widget.FrameLayout" package="io.homeassistant.companion.android.minimal" content-desc="" clickable="false" bounds="[0,0][780,1688]">
@@ -75,4 +75,15 @@ test("configAvd : téléphone de 390×844 dp, image du SDK", () => {
   assert.match(config, /^kf\.video=1$/m);
   assert.match(configAvd("system-images;android-37.0;google_apis_playstore;x86_64"), /^PlayStore\.enabled=true$/m);
   assert.throws(() => configAvd("n'importe quoi"));
+});
+
+test("effacables : ni la connexion directe ni les services", () => {
+  const sortie = [
+    "    NotificationRecord(0x1: pkg=io.homeassistant.companion.android.minimal user=UserHandle{0} id=65423 tag=null importance=2 key=k: Notification(channel=Websocket flags=ONGOING_EVENT|SILENT color=0x00000000))",
+    "    NotificationRecord(0x2: pkg=io.homeassistant.companion.android.minimal user=UserHandle{0} id=42 tag=null importance=2 key=k: Notification(channel=Sensor Worker flags=NO_CLEAR|FOREGROUND_SERVICE color=0x00000000))",
+    "    NotificationRecord(0x3: pkg=io.homeassistant.companion.android.minimal user=UserHandle{0} id=7 tag=kanban_familial_fini_x importance=3 key=k: Notification(channel=general flags=AUTO_CANCEL color=0x00000000))",
+    "    NotificationRecord(0x4: pkg=android user=UserHandle{0} id=8 tag=null importance=2 key=k: Notification(channel=PHYSICAL_KEYBOARD flags=0x0 color=0x00000000))",
+  ].join("\n");
+  assert.deepEqual(effacables(sortie), ["io.homeassistant.companion.android.minimal", "android"]);
+  assert.deepEqual(effacables(""), []);
 });

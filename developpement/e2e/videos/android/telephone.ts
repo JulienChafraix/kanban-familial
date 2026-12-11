@@ -55,6 +55,18 @@ export function lireNotification(sortie: string, paquet = COMPANION.paquet): Not
   return null;
 }
 
+/**
+ * Les notifications qu'on peut effacer dans `dumpsys notification` (ni
+ * permanentes, ni de service), par paquet.
+ */
+export function effacables(sortie: string): string[] {
+  return sortie
+    .split("\n")
+    .filter((l) => l.includes("NotificationRecord(") && l.includes("flags="))
+    .filter((l) => !/flags=[^ ]*(ONGOING_EVENT|NO_CLEAR|FOREGROUND_SERVICE)/.test(l))
+    .map((l) => /pkg=(\S+)/.exec(l)?.[1] ?? "?");
+}
+
 /** L'écran du téléphone filmé par screenrecord, comme un écran de prise (prise.ts). */
 export class FilmAndroid {
   readonly ecran = "telephone" as const;
@@ -160,32 +172,41 @@ export class TelephoneAndroid {
     await demo("battery -e level 100 -e plugged false");
     await demo("network -e wifi show -e level 4 -e mobile hide");
     await demo("notifications -e visible true");
-    // Vider le volet : les notifications qu'on peut effacer (celle de la
-    // connexion directe reste, elle est permanente).
-    for (let essai = 0; essai < 3; essai++) {
+    // Vider le volet : tout ce qu'on peut effacer (la connexion directe et
+    // les services de l'app restent, ils sont permanents). Des notifications
+    // des prises précédentes arrivent parfois en retard : on recommence
+    // tant qu'il en reste.
+    for (let essai = 0; essai < 4; essai++) {
       await a.shell("cmd statusbar expand-notifications");
-      await attendre(1500);
+      await attendre(2000);
       const effacer = trouver(await lireEcran(a), /^(Clear all|Tout effacer|Tout supprimer)$/i);
       if (effacer) await toucherNoeud(a, effacer);
-      await attendre(800);
+      await attendre(1000);
       await a.shell("cmd statusbar collapse");
-      const reste = await a.shell("dumpsys notification").catch(() => "");
-      const kanban = reste
-        .split("\n")
-        .some((l) => l.includes(`pkg=${COMPANION.paquet} `) && l.includes("tag=kanban_familial"));
-      if (!kanban) break;
+      await attendre(1500);
+      const reste = effacables(await a.shell("dumpsys notification").catch(() => ""));
+      if (reste.length === 0) break;
     }
-    // Le panneau du Kanban dans l'app, au premier plan. Un toucher perdu
-    // (la notification « clavier physique » de l'émulateur, par exemple) peut
-    // avoir ouvert les Réglages : on les ferme et on recommence.
+    // Le panneau du Kanban dans l'app, au premier plan et chargé. Un toucher
+    // perdu (la notification « clavier physique » de l'émulateur, par
+    // exemple) peut avoir ouvert les Réglages : on les ferme et on recommence.
     for (let essai = 0; essai < 3; essai++) {
       await a.touche("KEYCODE_HOME").catch(() => undefined);
       await a.shell("am force-stop com.android.settings").catch(() => undefined);
       await a.shell(`am start -a android.intent.action.VIEW -d homeassistant://navigate/kanban-familial ${COMPANION.paquet}`);
-      await attendre(5000);
-      if (await this.auPremierPlan()) return;
+      await attendre(3000);
+      if (!(await this.auPremierPlan())) continue;
+      const fin = Date.now() + 30000;
+      while (Date.now() < fin) {
+        const noeuds = await lireEcran(a).catch(() => []);
+        if (noeuds.some((n) => n.classe.endsWith("WebView") && /Kanban/i.test(n.texte))) {
+          await attendre(2000);
+          return;
+        }
+        await attendre(1000);
+      }
     }
-    throw new Error("l'app Companion n'est pas au premier plan");
+    throw new Error("le panneau du Kanban n'est pas affiché dans l'app");
   }
 
   /** L'app Companion est-elle l'activité au premier plan ? */
