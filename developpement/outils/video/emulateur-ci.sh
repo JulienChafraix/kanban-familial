@@ -41,7 +41,8 @@ echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
   sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
 sudo udevadm control --reload-rules
 sudo udevadm trigger --name-match=kvm
-yes | "$sdk/cmdline-tools/latest/bin/sdkmanager" --install emulator platform-tools "$ANDROID_IMAGE" > /dev/null
+# « yes » finit par SIGPIPE quand sdkmanager a fini de lire : sans effet.
+{ yes || true; } | "$sdk/cmdline-tools/latest/bin/sdkmanager" --install emulator platform-tools "$ANDROID_IMAGE" > /dev/null
 "$sdk/emulator/emulator" -version | head -n 1
 echo "::endgroup::"
 
