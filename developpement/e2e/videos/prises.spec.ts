@@ -438,8 +438,12 @@ async function verificationAndroid(
     const texte = ecoute.recues.find((r) => r.boutons.length > 0) ?? ecoute.recues[0] ?? null;
     let filmee = false;
     if (recue) {
-      // L'icône dans la barre d'état, puis le volet, ouvert d'un geste.
-      await tablette.gestes.pause(2400);
+      // L'icône dans la barre d'état, puis le volet, ouvert d'un geste. Ce
+      // que l'app a publié entre-temps (mise à jour des capteurs après la
+      // notification) est mis en sommeil pendant cette pause.
+      const recueA = Date.now();
+      await telephone.masquerLesAutres();
+      await tablette.gestes.pause(Math.max(300, 2400 - (Date.now() - recueA)));
       tablette.gestes.repere("liste");
       const ouvert = Date.now();
       await telephone.ouvrirVolet();

@@ -92,13 +92,16 @@ export function enregistrements(sortie: string): Enregistrement[] {
 
 /**
  * Les notifications à masquer avant la prise : toutes, sauf celles du
- * Kanban (étiquette « kanban_familial_… » de l'app Companion). La console
+ * Kanban (étiquettes « kanban_familial_… » et « group_kanban_familial » de
+ * l'app Companion). La console
  * série d'une image « userdebug », un téléchargement de langue ou la
  * connexion directe de l'app n'ont rien à faire dans le volet filmé.
  */
 export function aMasquer(sortie: string, paquet = COMPANION.paquet): string[] {
   return enregistrements(sortie)
-    .filter((e) => !(e.paquet === paquet && e.etiquette.startsWith("kanban_familial_")))
+    // « group_kanban_familial » : le résumé du groupe. Le mettre en sommeil
+    // y mettrait aussi ses notifications.
+    .filter((e) => !(e.paquet === paquet && e.etiquette.includes("kanban_familial")))
     .map((e) => e.cle);
 }
 
@@ -323,6 +326,9 @@ export class TelephoneAndroid {
         const noeuds = await lireEcran(a).catch(() => []);
         if (noeuds.some((n) => n.classe.endsWith("WebView") && /Kanban/i.test(n.texte))) {
           await patienter(2000);
+          // L'app relancée publie encore (mise à jour des capteurs) : une
+          // dernière fois, juste avant le film.
+          await this.masquerLesAutres();
           return;
         }
         await patienter(1000);

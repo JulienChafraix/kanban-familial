@@ -105,6 +105,8 @@ test("aMasquer : tout sauf les notifications du Kanban", () => {
     "-1|android|19|null|1000",
     "0|com.android.shell|7|null|2000",
   ]);
+  // Le résumé du groupe du Kanban reste (le masquer masquerait le groupe).
+  assert.deepEqual(aMasquer(sortie.replace("tag=null importance=2 key=0|io", "tag=group_kanban_familial importance=2 key=0|io")).length, 2);
   // Une étiquette « kanban_familial_ » d'une autre app est masquée aussi.
   assert.equal(aMasquer(sortie.replace(/pkg=io\.homeassistant\S+/g, "pkg=autre.app")).length, 4);
   assert.deepEqual(aMasquer(""), []);
