@@ -47,15 +47,16 @@ export const ZONE_HORLOGE = { x: 24, y: 6, largeur: 88, hauteur: 40 } as const;
 const HEURES = { prise: "1015", debut: "1016", fin: "1017" } as const;
 const DEMO = "am broadcast -a com.android.systemui.demo -e command";
 /**
- * L'appui sur « Valider » (ms) : assez long pour que l'effet d'appui soit à
- * l'écran avant que le doigt se lève (l'émulateur de la CI, rendu en
- * logiciel, l'affiche jusqu'à une demi-seconde après le toucher ; l'action
- * part au lever). Le délai d'appui long est relevé pendant la prise
- * (DELAI_APPUI_LONG), sinon le volet ouvrirait les réglages de la
- * notification.
+ * L'appui sur « Valider » (ms) : aussi long que possible, pour que l'effet
+ * d'appui soit à l'écran avant que le doigt se lève (l'émulateur de la CI,
+ * rendu en logiciel, l'affiche jusqu'à une demi-seconde après le toucher ;
+ * l'action part au lever). Mais le volet tient pour un appui long, qui
+ * ouvre les réglages de la notification, tout appui de plus de 1,5 fois le
+ * délai d'appui long (400 ms, soit 600 ms ; SwipeHelper de SystemUI, qui le
+ * lit à son démarrage : le changer pendant la prise ne sert à rien, un essai
+ * à 700 ms l'a montré).
  */
-export const DUREE_APPUI = 700;
-const DELAI_APPUI_LONG = 1500;
+export const DUREE_APPUI = 450;
 
 export interface NotificationAndroid {
   titre: string;
@@ -269,8 +270,6 @@ export class TelephoneAndroid {
   readonly langue: "fr" | "en";
   /** Les notifications mises en sommeil pour la prise (réveillées après). */
   private readonly masquees = new Set<string>();
-  /** Le délai d'appui long d'avant la prise (rétabli après). */
-  private appuiLong = "";
 
   constructor(appareil: Appareil, langue: "fr" | "en") {
     this.appareil = appareil;
@@ -297,8 +296,6 @@ export class TelephoneAndroid {
       await patienter(1500);
     }
     await a.shell("settings put system show_touches 1");
-    this.appuiLong = (await a.shell("settings get secure long_press_timeout").catch(() => "")).trim();
-    await a.shell(`settings put secure long_press_timeout ${DELAI_APPUI_LONG}`);
     await a.shell("settings put global sysui_demo_allowed 1");
     const demo = (commande: string) => a.shell(`${DEMO} ${commande}`).catch(() => undefined);
     await demo("enter");
@@ -442,9 +439,6 @@ export class TelephoneAndroid {
       await this.appareil.shell(`cmd notification unsnooze '${cle.replace(/'/g, "")}'`).catch(() => undefined);
     }
     this.masquees.clear();
-    // « null » : jamais réglé, la valeur par défaut (400 ms).
-    const appuiLong = /^\d+$/.test(this.appuiLong) ? this.appuiLong : "400";
-    await this.appareil.shell(`settings put secure long_press_timeout ${appuiLong}`).catch(() => undefined);
     await this.appareil.shell("settings put system show_touches 0").catch(() => undefined);
     await this.appareil.shell(`${DEMO} exit`).catch(() => undefined);
   }

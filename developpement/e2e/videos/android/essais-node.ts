@@ -140,6 +140,6 @@ test("ZONE_HORLOGE : l'horloge de la barre d'état, à gauche des icônes", () =
   assert.ok(ZONE_HORLOGE.y + ZONE_HORLOGE.hauteur <= 48);
 });
 
-test("DUREE_APPUI : visible, mais sous le délai d'appui long relevé", () => {
-  assert.ok(DUREE_APPUI >= 500 && DUREE_APPUI < 1500);
+test("DUREE_APPUI : visible, mais loin de l'appui long du volet (600 ms)", () => {
+  assert.ok(DUREE_APPUI >= 300 && DUREE_APPUI <= 500);
 });
