@@ -9,7 +9,7 @@ import { test } from "node:test";
 import { configAvd } from "./avd.ts";
 import { COMPANION, RE_TABLEAU, URL_APK } from "./companion.ts";
 import { centre, lireNoeuds, trouver } from "./ecran.ts";
-import { aMasquer, boutonAction, effacables, enregistrements, lireNotification, ZONE_HORLOGE } from "./telephone.ts";
+import { aMasquer, boutonAction, DUREE_APPUI, effacables, enregistrements, lireNotification, ZONE_HORLOGE } from "./telephone.ts";
 
 const XML = `<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation="0">
 <node index="0" text="" resource-id="" class="android.widget.FrameLayout" package="io.homeassistant.companion.android.minimal" content-desc="" clickable="false" bounds="[0,0][780,1688]">
@@ -138,4 +138,8 @@ test("boutonAction : le libellé exact, sinon un bouton de la ligne du Kanban", 
 test("ZONE_HORLOGE : l'horloge de la barre d'état, à gauche des icônes", () => {
   assert.ok(ZONE_HORLOGE.x + ZONE_HORLOGE.largeur <= 120);
   assert.ok(ZONE_HORLOGE.y + ZONE_HORLOGE.hauteur <= 48);
+});
+
+test("DUREE_APPUI : visible, mais sous le délai d'appui long relevé", () => {
+  assert.ok(DUREE_APPUI >= 500 && DUREE_APPUI < 1500);
 });

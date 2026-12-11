@@ -106,8 +106,9 @@ export class Appareil {
    * effet d'appui à l'image), puis se lève. Un « input swipe » sur place :
    * DOWN, MOVE, UP dans un seul processus « input », donc une durée qui ne
    * dépend pas du lancement d'un second processus (plus d'une demi-seconde
-   * sur l'émulateur de la CI, assez pour un appui long, qui ouvrirait les
-   * réglages de la notification).
+   * sur l'émulateur de la CI). Au-delà du délai d'appui long
+   * (`long_press_timeout`, 400 ms par défaut), c'est un appui long : à
+   * relever d'abord (voir TelephoneAndroid).
    */
   async appuyer(x: number, y: number, duree = 220): Promise<void> {
     const [px, py] = [Math.round(x), Math.round(y)];
