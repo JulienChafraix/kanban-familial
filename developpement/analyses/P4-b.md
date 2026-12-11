@@ -770,3 +770,5 @@ Demandé le 11/12/2026 : refaire les vidéos par la même commande sur le poste 
 | R21 | Le mot de passe d'exemple de Claire est gardé dans `.auth/comptes.json` pour l'app | Seulement pendant les prises vidéo (`VIDEO_LANGUE`) ; clé `mot_de_passe` purgée avant tout dépôt ; compte d'une HA jetable |
 | R22 | La notification « À vérifier » est de priorité normale : pas de bandeau en haut de l'écran | Le volet est ouvert d'un geste, la notification et ses boutons y sont lisibles |
 | R23 | Décalage entre l'écran filmé et la tablette | Heure de début mesurée (13.2) ; repères posés après chaque étape vérifiée sur l'appareil |
+| R24 | L'image du runner change (bibliothèques de l'émulateur, comme `libpulse0`, retirées) | `emulateur-ci.sh` les installe et signale par un avertissement celles qui manquent encore ; repli sinon |
+| R25 | Un toucher perdu ouvre une autre app (la notification « clavier physique » de l'émulateur a ouvert les Réglages pendant un essai) | Avant la prise : volet vidé et contrôlé, Réglages fermés, app ramenée au premier plan et vérifiée (`topResumedActivity`) ; repli sinon |

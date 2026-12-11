@@ -229,10 +229,18 @@ export class TelephoneAndroid {
       const bouton =
         (libelle ? boutons.find((n) => n.texte.trim() === libelle.trim()) : undefined) ?? boutons[0];
       if (bouton) return bouton;
-      // Notification repliée : on la déplie.
-      const deplier = noeuds.find((n) => n.id.endsWith(":id/expand_button") && /Expand|Développer/i.test(n.description));
-      if (deplier) await toucherNoeud(this.appareil, deplier);
-      await attendre(700);
+      const volet = noeuds.some((n) => n.paquet === "com.android.systemui" && n.id.includes("notification"));
+      if (!volet) {
+        // Le geste n'a pas ouvert le volet (émulateur lent) : par la commande.
+        await this.appareil.shell("cmd statusbar expand-notifications").catch(() => undefined);
+      } else {
+        // Notification repliée : on la déplie.
+        const deplier = noeuds.find(
+          (n) => n.id.endsWith(":id/expand_button") && /Expand|Développer|Déplier/i.test(n.description),
+        );
+        if (deplier) await toucherNoeud(this.appareil, deplier);
+      }
+      await attendre(900);
     }
     await photographier(this.appareil, "bouton-introuvable");
     return null;

@@ -458,7 +458,15 @@ async function verificationAndroid(
       console.warn(`Android : notification ${recue ? "sans bouton Valider" : "non reçue"}, validation par l'API (repli).`);
       tablette.gestes.repere("liste");
       tablette.gestes.repere("valide");
-      await claire.envoyer("kanban_familial/ticket/verifier", { ticket_id: ticketId, decision: "valider" });
+      // Le toucher a pu valider entre-temps : seulement si elle attend encore.
+      const actuel = await ticketDe(claire, "table");
+      if (actuel.statut !== "fait") {
+        await claire.envoyer("kanban_familial/ticket/verifier", {
+          ticket_id: ticketId,
+          version: actuel.version,
+          decision: "valider",
+        });
+      }
     }
     courante?.ecrireJson(
       "notification.json",
