@@ -14,12 +14,13 @@
  * démonstration (donnees/<langue>.ts).
  */
 import { chromium, expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
-import { ClientHA, attendre, clientClaire, type NomCompte } from "../outils/ha.ts";
+import { ClientHA, attendre, clientClaire, lireComptes, type NomCompte } from "../outils/ha.ts";
 import { contexte, lancementLangue, type OptionsContexte } from "../outils/navigateur.ts";
 import { ajouterCurseur } from "./outils/curseur.ts";
 import { Gestes } from "./outils/geste.ts";
-import { LANGUE, Prise, type NomEcran } from "./outils/prise.ts";
+import { LANGUE, Prise, type EnregistreurExterne, type NomEcran } from "./outils/prise.ts";
 import { ecouterTelephone } from "./outils/telephone.ts";
+import { preparerAndroid, type TelephoneAndroid } from "./android/telephone.ts";
 import { JEU, TABLEAU_TABLETTE, etat, fixerEtoiles, preparer, ticketDe } from "./preparer.ts";
 
 // Les prises s'enchaînent dans l'ordre (un seul worker), mais une prise
@@ -29,11 +30,27 @@ test.describe.configure({ mode: "default" });
 let claire: ClientHA;
 let courante: Prise | null = null;
 const contextes: BrowserContext[] = [];
+// Complément du 11/12/2026 : le téléphone Android de Claire (émulateur et
+// app Companion), ou null et la raison du repli.
+let android: TelephoneAndroid | null = null;
+let repliAndroid = "";
 
 test.beforeAll(async () => {
-  test.setTimeout(6 * 60 * 1000);
+  test.setTimeout(12 * 60 * 1000);
   await preparer();
   claire = await clientClaire();
+  const comptes = lireComptes();
+  const mdp = comptes.comptes.claire.mot_de_passe;
+  const resultat = mdp
+    ? await preparerAndroid({ langue: LANGUE, identifiant: "claire", motDePasse: mdp, jeton: comptes.longue_duree })
+    : { raison: "mot de passe de Claire absent" };
+  if ("telephone" in resultat) {
+    android = resultat.telephone;
+    console.log("Android : app Companion connectée à la HA jetable, la vraie notification sera filmée.");
+  } else {
+    repliAndroid = resultat.raison;
+    console.warn(`Android : repli sur la carte du texte réel (${repliAndroid}).`);
+  }
 });
 
 test.afterAll(async () => {
@@ -111,9 +128,13 @@ async function globale(panneau: Locator): Promise<void> {
   await expect(panneau.locator('section.colonne[data-zone=":a_faire"]')).toBeVisible();
 }
 
-async function demarrer(nom: string, ecrans: [NomEcran, Page][]): Promise<Prise> {
+async function demarrer(
+  nom: string,
+  ecrans: [NomEcran, Page][],
+  externes: EnregistreurExterne[] = [],
+): Promise<Prise> {
   for (const [, page] of ecrans) await page.waitForTimeout(800);
-  courante = await Prise.demarrer(nom, ecrans);
+  courante = await Prise.demarrer(nom, ecrans, externes);
   return courante;
 }
 
@@ -307,6 +328,22 @@ test("T5 verification", async ({ browser }) => {
   const tirelire = pTablette.locator('.tirelire[data-membre="ines"] .tirelire-total');
   await enEntier(tablette.page, carteTable, "carte « table »");
   await enEntier(tablette.page, tirelire, "tirelire d'Inès");
+  // Le téléphone Android prêt (volet vidé, panneau du Kanban au premier
+  // plan) ; sinon, repli sur la prise d'avant.
+  const pret = android
+    ? await android.preparerPrise().then(
+        () => true,
+        async (e: unknown) => {
+          console.warn(`Android : téléphone pas prêt (${String(e)}), carte du texte réel (repli).`);
+          await android?.terminer();
+          return false;
+        },
+      )
+    : false;
+  if (android && pret) {
+    await verificationAndroid(android, tablette, pTablette, carteTable, tirelire, table.id);
+    return;
+  }
   const telephone = await ecran(browser, "claire", "telephone");
   const pTelephone = await panneauPret(telephone.page);
   const ecoute = await ecouterTelephone();
@@ -363,6 +400,88 @@ test("T5 verification", async ({ browser }) => {
     ecoute.fermer();
   }
 });
+
+/**
+ * T5 avec le vrai téléphone (complément du 11/12/2026) : l'émulateur Android
+ * filmé pendant la prise de la tablette. La notification « À vérifier »
+ * arrive dans le volet de l'app Companion ; on l'ouvre d'un geste, puis on
+ * touche Valider : l'étoile arrive sur la tablette.
+ *
+ * Repli dans la prise : si la notification n'arrive pas en 15 s ou que le
+ * bouton reste introuvable, Claire valide par l'API, et le montage pose la
+ * carte du texte réel (reçu par le téléphone d'essai) sur le téléphone.
+ */
+async function verificationAndroid(
+  telephone: TelephoneAndroid,
+  tablette: { page: Page; gestes: Gestes },
+  pTablette: Locator,
+  carteTable: Locator,
+  tirelire: Locator,
+  ticketId: string,
+): Promise<void> {
+  const ecoute = await ecouterTelephone();
+  try {
+    await demarrer("verification", [["tablette", tablette.page]], [telephone.enregistreur()]);
+    await tablette.gestes.pause(1500);
+    tablette.gestes.repere("fini");
+    await tablette.gestes.toucher(carteTable.locator('button[data-action="finir"]'), 300);
+    await expect(carteTable.locator(".boite-attente")).toBeVisible({ timeout: 20000 });
+    await enEntier(tablette.page, carteTable, "carte « table » en attente");
+    // Le temps de lire la première légende.
+    await tablette.gestes.pause(1000);
+    tablette.gestes.repere("attente");
+    // La notification arrive vite : on laisse lire la légende de l'attente.
+    await tablette.gestes.pause(3000);
+
+    const recue = await telephone.attendreNotification(15000);
+    tablette.gestes.repere("notification");
+    const texte = ecoute.recues.find((r) => r.boutons.length > 0) ?? ecoute.recues[0] ?? null;
+    let filmee = false;
+    if (recue) {
+      // L'icône dans la barre d'état, puis le volet, ouvert d'un geste.
+      await tablette.gestes.pause(2400);
+      tablette.gestes.repere("liste");
+      const ouvert = Date.now();
+      await telephone.ouvrirVolet();
+      const bouton = await telephone.trouverAction(texte?.boutons[0]);
+      await tablette.gestes.pause(Math.max(300, 3100 - (Date.now() - ouvert)));
+      tablette.gestes.repere("valide");
+      filmee = await telephone.toucherAction(bouton);
+      if (filmee) {
+        // Le toucher n'a pas validé (action perdue) : repli par l'API.
+        filmee = await attendre("table validée depuis la notification", () => statutDe("table"), (s) => s === "fait", 12000)
+          .then(() => true)
+          .catch(() => false);
+      }
+    }
+    if (!filmee) {
+      console.warn(`Android : notification ${recue ? "sans bouton Valider" : "non reçue"}, validation par l'API (repli).`);
+      tablette.gestes.repere("liste");
+      tablette.gestes.repere("valide");
+      await claire.envoyer("kanban_familial/ticket/verifier", { ticket_id: ticketId, decision: "valider" });
+    }
+    courante?.ecrireJson(
+      "notification.json",
+      filmee && recue
+        ? { recue: true, filmee: true, titre: recue.titre, message: recue.message, boutons: texte?.boutons ?? [], lien: texte?.lien ?? null }
+        : texte
+          ? { recue: true, ...texte }
+          : { recue: false },
+    );
+    await attendre("table validée", () => statutDe("table"), (s) => s === "fait");
+    await expect(pTablette.locator(".tirelire .pastille-attente")).toHaveCount(0, { timeout: 20000 });
+    await enEntier(tablette.page, tirelire, "tirelire d'Inès");
+    await enEntier(tablette.page, carteTable, "carte « table » validée");
+    tablette.gestes.repere("etoile");
+    await tablette.gestes.pause(1800);
+    await telephone.fermerVolet();
+    await tablette.gestes.pause(1700);
+    await arreter();
+  } finally {
+    ecoute.fermer();
+    await telephone.terminer();
+  }
+}
 
 // ---------------------------------------------------------------------------
 // T6 · Les envies : tablette et téléphone, côte à côte

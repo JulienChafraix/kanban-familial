@@ -10,7 +10,9 @@
 #   jusqua   le repère de la fin voulue, plus « apres » secondes : la vitesse
 #            est calculée pour tenir dans « duree » (sinon « vitesse ») ;
 #   duree    la durée du segment, en secondes de sortie ;
-#   legendes [{ cle, a | a_repere (+ decalage), duree }] ;
+#   legendes [{ cle, a | a_repere (+ decalage), duree }] ; « cle_filmee »
+#            remplace « cle » quand la vraie notification est filmée
+#            (émulateur Android, complément du 11/12/2026) ;
 #   fr / en  ce qui change selon la langue de la vidéo.
 # « a » compte depuis le début du segment ; « a_repere » est converti avec
 # la vitesse.
@@ -188,7 +190,7 @@ duree = 17
 legendes = [
   { cle = "legendes.verif_parent", a = 0.3, duree = 4 },
   { cle = "legendes.verif_attente", a_repere = "attente", duree = 4 },
-  { cle = "legendes.verif_valide", a_repere = "liste", duree = 5 },
+  { cle = "legendes.verif_valide", cle_filmee = "legendes.verif_valide_notification", a_repere = "liste", duree = 5 },
 ]
 notification = { legende = "notification.legende", a_repere = "notification", duree = 3.5 }
 
@@ -426,7 +428,7 @@ duree = 18
 legendes = [
   { cle = "legendes.verif_parent", a = 0.3, duree = 4 },
   { cle = "legendes.verif_attente", a_repere = "attente", duree = 4 },
-  { cle = "legendes.verif_valide", a_repere = "liste", duree = 5 },
+  { cle = "legendes.verif_valide", cle_filmee = "legendes.verif_valide_notification", a_repere = "liste", duree = 5 },
 ]
 notification = { legende = "notification.legende", a_repere = "notification", duree = 3.5 }
 

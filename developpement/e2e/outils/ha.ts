@@ -45,6 +45,11 @@ export interface Compte {
   jetons: Jetons;
   /** Jetons d'accès remplacés par un rafraîchissement (purge des traces). */
   anciens_jetons?: string[];
+  /**
+   * Mot de passe (vidéos seulement : Claire, pour connecter l'app Companion
+   * de l'émulateur Android). Purgé des artefacts comme les jetons.
+   */
+  mot_de_passe?: string;
 }
 
 export interface Comptes {
@@ -312,7 +317,15 @@ export default async function miseEnRoute(): Promise<void> {
   masquer(longue_duree);
   const moi = await ws.envoyer<{ id: string }>("auth/current_user");
   const comptes: Partial<Record<NomCompte, Compte>> = {
-    claire: { nom: "Claire", identifiant: "claire", utilisateur_id: moi.id, jetons: jetonsClaire },
+    claire: {
+      nom: "Claire",
+      identifiant: "claire",
+      utilisateur_id: moi.id,
+      jetons: jetonsClaire,
+      // Lot P4-b (complément du 11/12/2026) : l'app de l'émulateur se
+      // connecte avec le compte de Claire.
+      ...(process.env.VIDEO_LANGUE ? { mot_de_passe: mdpClaire } : {}),
+    },
   };
   for (const [cle, { nom, identifiant }] of Object.entries(NOMS) as [
     Exclude<NomCompte, "claire">,

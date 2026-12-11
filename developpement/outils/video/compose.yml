@@ -1,0 +1,69 @@
+# Le studio des vidéos (lot P4-b, complément du 11/12/2026) : la même
+# commande sur le poste et dans la CI (videos.yml).
+#
+#   docker compose -f developpement/outils/video/compose.yml run --rm --build studio fr
+#   docker compose -f developpement/outils/video/compose.yml down -v
+#
+# Deux services sur un réseau à part :
+# - ha : la Home Assistant jetable (même image que videos.yml), qui attend
+#   que le studio ait écrit sa configuration (fichier .pret dans le volume
+#   ha-config) avant de démarrer. Son port n'est publié que sur 127.0.0.1 :
+#   l'émulateur Android la joint par 10.0.2.2:8123 (la boucle locale de
+#   l'hôte), et rien d'autre ne la voit ;
+# - studio : l'image de studio/Dockerfile (Playwright, ffmpeg, Pillow,
+#   polices, locales, client adb). Elle lance refaire.sh contre cette HA.
+#
+# Une HA neuve par langue : « down -v » efface le volume entre deux
+# langues (refaire.sh refuse une HA déjà servie). Les sorties vont dans
+# developpement/e2e/videos-sortie/ et developpement/e2e/prises/ (ignorés
+# par git). Jamais de network_mode: host.
+name: kanban-videos
+
+services:
+  ha:
+    image: ${HA_IMAGE:-ghcr.io/home-assistant/home-assistant:2026.11.3}
+    environment:
+      TZ: Europe/Paris
+    # s6-overlay (/init) doit être le processus 1 : « exec » une fois la
+    # configuration écrite par le studio.
+    entrypoint: ["/bin/sh", "-c", "until [ -f /config/.pret ]; do sleep 1; done; exec /init"]
+    volumes:
+      - ha-config:/config
+    ports:
+      - "127.0.0.1:${HA_PORT:-8123}:8123"
+    networks: [studio]
+
+  studio:
+    build:
+      context: studio
+    image: kanban-videos-studio:local
+    depends_on: [ha]
+    working_dir: /depot
+    environment:
+      HA_URL: http://ha:8123
+      HA_CONFIG: /ha-config
+      CI: ${CI:-}
+      GITHUB_ACTIONS: ${GITHUB_ACTIONS:-}
+      # L'émulateur reste hors du conteneur : le client adb du studio parle
+      # au serveur adb de l'hôte (sur le poste, Docker Desktop relaie
+      # host.docker.internal vers la boucle locale ; en CI, le serveur
+      # écoute sur toutes les interfaces du runner).
+      ADB_SERVER_SOCKET: ${ADB_SERVER_SOCKET:-tcp:host.docker.internal:5037}
+      VIDEO_ANDROID: ${VIDEO_ANDROID:-auto}
+      KF_AVD: ${KF_AVD:-kanban-video}
+      KF_SERIE: ${KF_SERIE:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ../../..:/depot
+      - ha-config:/ha-config
+      # Les modules Node du conteneur, à part de ceux du poste.
+      - modules-e2e:/depot/developpement/e2e/node_modules
+    networks: [studio]
+
+networks:
+  studio: {}
+
+volumes:
+  ha-config: {}
+  modules-e2e: {}

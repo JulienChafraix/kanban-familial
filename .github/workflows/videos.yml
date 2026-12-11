@@ -1,10 +1,16 @@
 name: Vidéos
 
 # Lot P4-b (analyse 4.6 et 5.5) : les vidéos de présentation, refaites dans
-# une Home Assistant jetable par langue (matrice fr / en), par la même
-# commande qu'en local (developpement/outils/video/refaire.sh). Ce sont des
+# une Home Assistant jetable par langue (matrice fr / en). Ce sont des
 # médias, pas un filet de non-régression : ni push sur main, ni planification.
 # Aucune HA réelle n'est contactée.
+#
+# Complément du 11/12/2026 : la même commande qu'en local, dans la même
+# image. Le « studio » (developpement/outils/video/studio/Dockerfile) et la
+# HA jetable sont les deux services de developpement/outils/video/compose.yml ;
+# l'émulateur Android (app Companion, vraie notification) tourne sur le
+# runner, hors des conteneurs. S'il ne démarre pas, la prise T5 garde la
+# carte du texte réel et le workflow reste vert.
 
 on:
   pull_request:
@@ -34,7 +40,7 @@ jobs:
   videos:
     name: Vidéos ${{ matrix.langue }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 80
     strategy:
       fail-fast: false
       matrix:
@@ -43,40 +49,47 @@ jobs:
       HA_IMAGE: ghcr.io/home-assistant/home-assistant:${{ inputs.ha || '2026.11.3' }}
       HA_PORT: "8123"
       LANGUE: ${{ matrix.langue }}
-      PYTHON: python3
+      COMPOSE: developpement/outils/video/compose.yml
+      # Dossiers écrits par le studio dans le dépôt monté (entree.sh).
+      SORTIE: developpement/e2e/videos-sortie/${{ matrix.langue }}
+      TRAVAIL: developpement/e2e/videos-sortie/travail-${{ matrix.langue }}
+      PRISES: developpement/e2e/prises
+      ANDROID_IMAGE: "system-images;android-37.0;google_apis;x86_64"
+      KF_AVD: kanban-video
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+      # Node sur le runner : seulement pour créer l'AVD (avd.ts). Les prises
+      # tournent dans le studio.
       - uses: actions/setup-node@v6
         with:
           node-version-file: developpement/frontend/.nvmrc
-          cache: npm
-          cache-dependency-path: developpement/e2e/package-lock.json
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.14"
 
-      # Les locales fr_FR et en_GB : sous Linux, Chromium prend dans LANG et
-      # LANGUAGE le format des champs de date (outils/navigateur.ts).
-      - name: ffmpeg, police, locales et Pillow
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends ffmpeg fonts-noto-core locales
-          sudo locale-gen fr_FR.UTF-8 en_GB.UTF-8
-          python3 -m pip install --quiet pillow==13.0.0
-          ffmpeg -hide_banner -version | head -n 1
-          {
-            echo "SORTIE=$RUNNER_TEMP/videos"
-            echo "VIDEO_PRISES=$RUNNER_TEMP/prises"
-            echo "TRAVAIL=$RUNNER_TEMP/travail"
-          } >> "$GITHUB_ENV"
+      # La même image que sur le poste : Playwright (version de
+      # e2e/package.json), ffmpeg, Pillow, polices, locales fr_FR et en_GB.
+      - name: Image du studio
+        run: docker compose -f "$COMPOSE" build studio
+
+      - name: Émulateur Android
+        id: emulateur
+        continue-on-error: true
+        timeout-minutes: 20
+        run: developpement/outils/video/emulateur-ci.sh demarrer
 
       # Prises, montage, vérification et planches. refaire.sh révoque les
-      # jetons puis arrête HA à sa sortie (trap), même en cas d'échec.
+      # jetons à sa sortie (trap), même en cas d'échec.
       - name: Refaire les vidéos
         id: refaire
-        run: developpement/outils/video/refaire.sh "$LANGUE"
+        env:
+          VIDEO_ANDROID: ${{ steps.emulateur.outcome == 'success' && 'auto' || '0' }}
+        run: docker compose -f "$COMPOSE" run --rm studio "$LANGUE"
+
+      - name: Arrêter HA et l'émulateur
+        if: always()
+        run: |
+          docker compose -f "$COMPOSE" down -v || true
+          developpement/outils/video/emulateur-ci.sh arreter
 
       - name: Journal de HA (informatif)
         if: always()
@@ -87,25 +100,25 @@ jobs:
           fi
 
       # Avant tout dépôt : la purge supprime les archives qui contiennent
-      # encore un jeton ou le webhook du téléphone d'essai. Les dépôts n'ont
-      # lieu que si elle a réussi.
+      # encore un jeton, un mot de passe ou le webhook du téléphone d'essai.
+      # Les dépôts n'ont lieu que si elle a réussi.
       - name: Purger les secrets des artefacts
         id: purge
         if: always()
         run: >-
           python3 developpement/outils/purge_secrets.py
           --comptes developpement/e2e/.auth/comptes.json
-          "$RUNNER_TEMP/videos/release"
-          "$RUNNER_TEMP/videos/medias"
-          "$RUNNER_TEMP/videos/planches"
-          "$RUNNER_TEMP/prises"
+          "$SORTIE/release"
+          "$SORTIE/medias"
+          "$SORTIE/planches"
+          "$PRISES"
           developpement/e2e/playwright-report-videos
           developpement/e2e/test-results-videos
 
       - name: Résumé des sorties
         if: always() && steps.purge.outcome == 'success'
         run: |
-          resume="$RUNNER_TEMP/videos/planches/resume.md"
+          resume="$SORTIE/planches/resume.md"
           if [ -f "$resume" ]; then cat "$resume" >> "$GITHUB_STEP_SUMMARY"; fi
 
       # Les vidéos et les médias ne sont déposés que si tout a réussi (prises,
@@ -120,7 +133,7 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
           compression-level: 0
-          path: ${{ runner.temp }}/videos/release/
+          path: developpement/e2e/videos-sortie/${{ matrix.langue }}/release/
       - name: Artefact des médias du dépôt
         if: always() && steps.purge.outcome == 'success' && steps.refaire.outcome == 'success'
         uses: actions/upload-artifact@v6
@@ -128,7 +141,7 @@ jobs:
           name: medias-${{ matrix.langue }}
           retention-days: 14
           if-no-files-found: ignore
-          path: ${{ runner.temp }}/videos/medias/
+          path: developpement/e2e/videos-sortie/${{ matrix.langue }}/medias/
       - name: Artefact des planches
         if: always() && steps.purge.outcome == 'success'
         uses: actions/upload-artifact@v6
@@ -136,7 +149,7 @@ jobs:
           name: planches-${{ matrix.langue }}
           retention-days: 14
           if-no-files-found: ignore
-          path: ${{ runner.temp }}/videos/planches/
+          path: developpement/e2e/videos-sortie/${{ matrix.langue }}/planches/
       - name: Artefact des prises
         if: always() && steps.purge.outcome == 'success'
         uses: actions/upload-artifact@v6
@@ -145,10 +158,12 @@ jobs:
           retention-days: 3
           if-no-files-found: ignore
           compression-level: 0
-          path: ${{ runner.temp }}/prises/
+          path: developpement/e2e/prises/
       # Les journaux de HA ne sont pas déposés : ils citent le webhook du
       # téléphone d'essai et les jetons, que la purge ne sait pas effacer
       # d'un texte. L'étape « Journal de HA » ci-dessus en tire les erreurs.
+      # Le diagnostic comprend les photos des écrans de connexion de l'app
+      # Companion (test-results-videos/android/), s'il y en a.
       - name: Artefacts de diagnostic
         if: always() && steps.purge.outcome == 'success'
         uses: actions/upload-artifact@v6

@@ -25,6 +25,8 @@ developpement/e2e/prises/
 developpement/e2e/videos-sortie/
 developpement/e2e/test-results-videos/
 developpement/e2e/playwright-report-videos/
+# APK de l'app Companion (émulateur Android des vidéos), téléchargé et vérifié.
+developpement/e2e/.android/
 
 # Home Assistant de test
 developpement/config/

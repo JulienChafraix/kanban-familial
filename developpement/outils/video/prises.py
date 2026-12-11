@@ -16,6 +16,13 @@ La normalisation en tire, pour chaque écran, une vidéo intermédiaire à
   les repères, pour aligner les écrans entre eux (sequences.py).
 
 Une prise dont les images sont plus petites que prévu est refusée (CA2).
+
+Complément du 11/12/2026 : un écran peut aussi être une **vidéo** déjà
+enregistrée (le téléphone Android, filmé par ``adb shell screenrecord``,
+``e2e/videos/android/``). Son ``index.json`` porte alors ``video`` (le nom
+du MP4, à côté), ``debut`` (l'heure de sa première image, horloge de Node)
+et ``fin``, sans ``images`` ; la normalisation la ramène à 30 images par
+seconde constantes et à la durée ``fin − debut`` (dernière image tenue).
 """
 
 from __future__ import annotations
@@ -190,6 +197,96 @@ def commande_normaliser(liste: Path, sortie: Path, ips: int = 30) -> list[str]:
     ]
 
 
+def commande_normaliser_video(
+    source: Path, sortie: Path, largeur: int, hauteur: int, duree: float, ips: int = 30
+) -> list[str]:
+    """La commande ffmpeg d'un écran filmé en vidéo (images à intervalles variables).
+
+    Le temps 0 est la première image ; la dernière est tenue jusqu'à
+    ``duree`` secondes, comme celle d'un écran en JPEG l'est jusqu'à ``fin``.
+    """
+    filtre = (
+        f"setpts=PTS-STARTPTS,fps={ips},"
+        f"scale={largeur}:{hauteur}:flags=lanczos,setsar=1,"
+        f"tpad=stop_mode=clone:stop_duration={duree:.3f},format=yuv420p"
+    )
+    return [
+        "ffmpeg",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-y",
+        "-i",
+        str(source),
+        "-vf",
+        filtre,
+        "-t",
+        f"{duree:.3f}",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "veryfast",
+        "-crf",
+        "12",
+        "-an",
+        str(sortie),
+    ]
+
+
+def dimensions_video(chemin: Path) -> tuple[int, int]:
+    """Largeur et hauteur de la première piste vidéo (ffprobe)."""
+    sortie = subprocess.run(
+        [
+            "ffprobe",
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "stream=width,height",
+            "-of",
+            "csv=p=0:s=x",
+            str(chemin),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    largeur, hauteur = sortie.split("x")[:2]
+    return int(largeur), int(hauteur)
+
+
+def normaliser_video(sous: Path, dossier: Path) -> dict:
+    """Normalise un écran filmé en vidéo (``index.json`` avec ``video``)."""
+    donnees = json.loads((sous / NOM_INDEX).read_text(encoding="utf-8"))
+    source = sous / str(donnees["video"])
+    if not source.is_file():
+        raise ErreurPrise(f"{dossier.name}/{sous.name} : vidéo absente")
+    largeur, hauteur = int(donnees["largeur"]), int(donnees["hauteur"])
+    reelle = dimensions_video(source)
+    # Le même rapport largeur/hauteur, à 2 % près : pas de déformation.
+    if abs(reelle[0] / reelle[1] - largeur / hauteur) > 0.02 * largeur / hauteur:
+        raise ErreurPrise(
+            f"{dossier.name}/{sous.name} : vidéo de {reelle[0]}×{reelle[1]}, "
+            f"{largeur}×{hauteur} attendues"
+        )
+    debut, fin = float(donnees["debut"]), float(donnees["fin"])
+    duree = max(0.1, (fin - debut) / 1000)
+    video = dossier / f"{sous.name}.mp4"
+    subprocess.run(
+        commande_normaliser_video(source, video, largeur, hauteur, duree), check=True
+    )
+    return {
+        "fichier": video.name,
+        "debut": debut,
+        "fin": fin,
+        "duree": duree,
+        "largeur": largeur,
+        "hauteur": hauteur,
+        "source": str(donnees.get("source", "video")),
+    }
+
+
 def normaliser_prise(
     dossier: Path,
     *,
@@ -202,6 +299,11 @@ def normaliser_prise(
     ecrans: dict[str, dict] = {}
     for sous in sorted(p for p in dossier.iterdir() if p.is_dir()):
         if not (sous / NOM_INDEX).is_file():
+            continue
+        if "video" in json.loads((sous / NOM_INDEX).read_text(encoding="utf-8")):
+            ecrans[sous.name] = normaliser_video(sous, dossier)
+            if effacer_jpeg:
+                shutil.rmtree(sous)
             continue
         index, alertes = sans_petites_images(lire_index(sous), sous)
         avertissements += alertes

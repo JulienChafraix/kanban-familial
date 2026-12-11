@@ -41,6 +41,17 @@ export const DEFINITIONS: Record<NomEcran, { largeur: number; hauteur: number }>
   telephone: { largeur: 780, hauteur: 1688 },
 };
 
+/**
+ * Un écran filmé hors de Playwright (le téléphone Android, complément du
+ * 11/12/2026) : il écrit lui-même son dossier (index.json avec « video »).
+ */
+export interface EnregistreurExterne {
+  readonly ecran: NomEcran;
+  demarrer(dossier: string): Promise<void>;
+  /** Arrête et rend un résumé pour le journal. */
+  arreter(): Promise<string>;
+}
+
 interface Image {
   /** Nom du fichier. */
   f: string;
@@ -106,18 +117,25 @@ export class Prise {
   readonly nom: string;
   private readonly reperes: Record<string, number> = {};
   private readonly enregistreurs: Enregistreur[];
+  private readonly externes: EnregistreurExterne[];
   readonly dossier: string;
 
-  private constructor(nom: string, ecrans: [NomEcran, Page][]) {
+  private constructor(nom: string, ecrans: [NomEcran, Page][], externes: EnregistreurExterne[]) {
     this.nom = nom;
     this.dossier = join(RACINE, LANGUE, nom);
     this.enregistreurs = ecrans.map(([ecran, page]) => new Enregistreur(ecran, page, join(this.dossier, ecran)));
+    this.externes = externes;
   }
 
   /** Démarre l'enregistrement de chaque écran, puis pose le repère « debut ». */
-  static async demarrer(nom: string, ecrans: [NomEcran, Page][]): Promise<Prise> {
-    const prise = new Prise(nom, ecrans);
+  static async demarrer(
+    nom: string,
+    ecrans: [NomEcran, Page][],
+    externes: EnregistreurExterne[] = [],
+  ): Promise<Prise> {
+    const prise = new Prise(nom, ecrans, externes);
     mkdirSync(prise.dossier, { recursive: true });
+    for (const e of prise.externes) await e.demarrer(join(prise.dossier, e.ecran));
     for (const e of prise.enregistreurs) await e.demarrer();
     // Une image au moins par écran avant le premier geste.
     await new Promise((r) => setTimeout(r, 600));
@@ -140,8 +158,10 @@ export class Prise {
     await new Promise((r) => setTimeout(r, 800));
     this.repere("fin");
     for (const e of this.enregistreurs) await e.arreter();
+    const externes: string[] = [];
+    for (const e of this.externes) externes.push(await e.arreter());
     this.ecrireJson("reperes.json", this.reperes);
-    const resume = this.enregistreurs.map((e) => `${e.ecran} ${e.images.length} images`).join(", ");
+    const resume = [...this.enregistreurs.map((e) => `${e.ecran} ${e.images.length} images`), ...externes].join(", ");
     console.log(`Prise ${LANGUE}/${this.nom} : ${resume}.`);
   }
 }

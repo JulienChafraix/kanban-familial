@@ -612,10 +612,18 @@ def test_verification_cadree() -> None:
     l'attente et quand l'étoile arrive.
     """
     spec = (E2E_VIDEOS / "prises.spec.ts").read_text(encoding="utf-8")
-    t5 = spec[spec.index('test("T5') : spec.index('test("T6')]
+    t5 = spec[spec.index('test("T5') : spec.index("async function verificationAndroid")]
     assert t5.count("enEntier(tablette.page, carteTable") == 3
     assert t5.count("enEntier(tablette.page, tirelire") == 2
     assert t5.index("scrollIntoView") < t5.index("await demarrer(")
+    # Avec l'émulateur Android (complément du 11/12/2026) : mêmes contrôles
+    # pendant l'attente et quand l'étoile arrive.
+    android = spec[
+        spec.index("async function verificationAndroid") : spec.index('test("T6')
+    ]
+    assert android.count("enEntier(tablette.page, carteTable") == 2
+    assert android.count("enEntier(tablette.page, tirelire") == 1
+    assert t5.index("verificationAndroid(") < t5.index("await demarrer(")
 
 
 def test_refaire_portable() -> None:

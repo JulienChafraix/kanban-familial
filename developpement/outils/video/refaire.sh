@@ -5,13 +5,26 @@
 #
 # Une Home Assistant jetable en conteneur, l'intégration installée depuis le
 # zip du paquet, les 9 prises Playwright, le montage, la vérification et les
-# planches. Prérequis : Linux, macOS ou WSL2, avec Docker, Node 26, Python 3.12
-# ou plus avec Pillow, ffmpeg et une police (Noto Sans, DejaVu ou Liberation).
-# Rien n'est essayé sur une autre Home Assistant que ce conteneur.
+# planches. Rien n'est essayé sur une autre Home Assistant que ce conteneur.
+#
+# D'ordinaire, on la lance par le studio (complément du 11/12/2026), sur le
+# poste comme dans la CI : l'image fournit tous les outils.
+#
+#   docker compose -f developpement/outils/video/compose.yml run --rm --build studio fr
+#
+# Elle tourne alors dans le conteneur « studio » (studio/entree.sh), et HA est
+# le service « ha » du compose : HA_CONFIG désigne son dossier de
+# configuration (un volume partagé), que la commande remplit avant de poser
+# le fichier .pret qui démarre HA. Sans HA_CONFIG, la commande lance HA
+# elle-même par « docker run ». Prérequis, hors du studio : Linux, macOS ou
+# WSL2, avec Docker, Node 26, Python 3.12 ou plus avec Pillow, ffmpeg et une
+# police (Noto Sans, DejaVu ou Liberation).
 #
 # Variables : HA_IMAGE (ghcr.io/home-assistant/home-assistant:2026.11.3),
-# HA_PORT (8123), SORTIE (developpement/e2e/videos-sortie/<langue>),
-# VIDEO_PRISES (developpement/e2e/prises), TRAVAIL (un dossier temporaire).
+# HA_PORT (8123), HA_URL (http://localhost:$HA_PORT), HA_CONFIG (studio),
+# SORTIE (developpement/e2e/videos-sortie/<langue>), VIDEO_PRISES
+# (developpement/e2e/prises), TRAVAIL (un dossier temporaire), STUDIO (1 dans
+# l'image du studio : les navigateurs y sont déjà).
 set -euo pipefail
 
 langue="${1:-}"
@@ -31,31 +44,51 @@ python="${PYTHON:-python3}"
 
 HA_IMAGE="${HA_IMAGE:-ghcr.io/home-assistant/home-assistant:2026.11.3}"
 HA_PORT="${HA_PORT:-8123}"
+HA_CONFIG="${HA_CONFIG:-}"
 SORTIE="${SORTIE:-$e2e/videos-sortie/$langue}"
 VIDEO_PRISES="${VIDEO_PRISES:-$e2e/prises}"
 TRAVAIL="${TRAVAIL:-$(mktemp -d)}"
 mkdir -p "$TRAVAIL"
 conteneur="kanban-videos-$langue"
-export HA_URL="http://localhost:$HA_PORT"
+export HA_URL="${HA_URL:-http://localhost:$HA_PORT}"
 export VIDEO_LANGUE="$langue" HA_LANGUE="$langue" VIDEO_PRISES
 
-for outil in docker ffmpeg ffprobe node npx "$python"; do
+outils=(ffmpeg ffprobe node npx curl unzip "$python")
+if [ -z "$HA_CONFIG" ]; then outils+=(docker); fi
+for outil in ${outils[@]+"${outils[@]}"}; do
   command -v "$outil" > /dev/null || { echo "Outil introuvable : $outil" >&2; exit 2; }
 done
 
-# Toujours, même en cas d'échec : révoquer les jetons, puis arrêter HA.
+# Studio : une HA qui a déjà servi (l'autre langue, une commande
+# interrompue) n'est pas neuve. On la jette avec son volume.
+if [ -n "$HA_CONFIG" ] && [ -e "$HA_CONFIG/.pret" ]; then
+  echo "::error::La HA du studio a déjà servi : lancer « docker compose -f developpement/outils/video/compose.yml down -v », puis recommencer." >&2
+  exit 2
+fi
+
+# Toujours, même en cas d'échec : révoquer les jetons, puis arrêter HA (le
+# studio la laisse à « docker compose down -v »).
 nettoyer() {
   set +e
-  docker logs "$conteneur" > "$TRAVAIL/ha-docker.log" 2>&1
-  docker cp "$conteneur:/config/home-assistant.log" "$TRAVAIL/home-assistant.log" > /dev/null 2>&1
+  if [ -n "$HA_CONFIG" ]; then
+    cp "$HA_CONFIG/home-assistant.log" "$TRAVAIL/home-assistant.log" 2> /dev/null
+  else
+    docker logs "$conteneur" > "$TRAVAIL/ha-docker.log" 2>&1
+    docker cp "$conteneur:/config/home-assistant.log" "$TRAVAIL/home-assistant.log" > /dev/null 2>&1
+  fi
   (cd "$e2e" && node outils/revoquer.ts)
-  docker rm -f "$conteneur" > /dev/null 2>&1
+  if [ -z "$HA_CONFIG" ]; then docker rm -f "$conteneur" > /dev/null 2>&1; fi
 }
 trap nettoyer EXIT
 
 echo "::group::Paquet et configuration de HA ($langue)"
-config="$TRAVAIL/ha"
-rm -rf "$config"
+if [ -n "$HA_CONFIG" ]; then
+  config="$HA_CONFIG"
+  find "$config" -mindepth 1 -delete
+else
+  config="$TRAVAIL/ha"
+  rm -rf "$config"
+fi
 mkdir -p "$config/custom_components/kanban_familial"
 "$python" "$dev/outils/paquet.py" construire --sortie "$TRAVAIL/kanban_familial.zip"
 unzip -q "$TRAVAIL/kanban_familial.zip" -d "$config/custom_components/kanban_familial"
@@ -65,10 +98,16 @@ sed -e "s/^  name: .*/  name: $nom_maison/" -e "s/^  language: .*/  language: $l
 grep -q "language: $langue" "$config/configuration.yaml"
 echo "::endgroup::"
 
-echo "::group::Home Assistant ($HA_IMAGE)"
-docker rm -f "$conteneur" > /dev/null 2>&1 || true
-docker run -d --name "$conteneur" -p "$HA_PORT:8123" -e TZ=Europe/Paris \
-  -v "$config:/config" "$HA_IMAGE" > /dev/null
+if [ -n "$HA_CONFIG" ]; then
+  echo "::group::Home Assistant (service « ha » du studio)"
+  # Le service « ha » attend ce fichier pour démarrer.
+  touch "$config/.pret"
+else
+  echo "::group::Home Assistant ($HA_IMAGE)"
+  docker rm -f "$conteneur" > /dev/null 2>&1 || true
+  docker run -d --name "$conteneur" -p "$HA_PORT:8123" -e TZ=Europe/Paris \
+    -v "$config:/config" "$HA_IMAGE" > /dev/null
+fi
 # Sans « timeout », absent de macOS : 240 s au plus.
 limite=$((SECONDS + 240))
 until curl -sf "$HA_URL/api/onboarding" > /dev/null; do
@@ -83,7 +122,9 @@ echo "::endgroup::"
 echo "::group::Playwright et Chromium"
 cd "$e2e"
 npm ci --no-audit --no-fund
-if [ -n "${CI:-}" ]; then
+if [ -n "${STUDIO:-}" ]; then
+  echo "Studio : les navigateurs de l'image (${PLAYWRIGHT_BROWSERS_PATH:-})."
+elif [ -n "${CI:-}" ]; then
   npx playwright install --with-deps chromium
 else
   npx playwright install chromium

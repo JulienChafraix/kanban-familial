@@ -16,8 +16,11 @@ soit un morceau d'une prise :
   négatif, sa première image est tenue ; si la prise est trop courte, sa
   dernière image est tenue (gel), avec un avertissement ;
 - ``legendes`` : ``a`` (secondes depuis le début du segment) ou
-  ``a_repere`` (converti avec la vitesse), et ``duree`` ;
-- ``notification`` : la carte du texte réel (6.4), ou la légende de repli.
+  ``a_repere`` (converti avec la vitesse), et ``duree`` ; ``cle_filmee``
+  remplace ``cle`` quand la vraie notification a été filmée ;
+- ``notification`` : la légende seule si la vraie notification a été
+  filmée sur l'émulateur Android (``filmee``, complément du 11/12/2026) ;
+  sinon la carte du texte réel (6.4) ; sinon la légende de repli.
 
 Aucun texte à l'écran ici : seulement des clés de ``textes/<langue>.toml``.
 """
@@ -302,15 +305,26 @@ def calculer_segment(
             t = float(champs.get("a", 0.0))
         return t + float(champs.get("decalage", 0.0))
 
+    # Une légende peut avoir sa variante pour la vraie notification filmée
+    # (« cle_filmee », complément du 11/12/2026).
+    filmee = bool(prise.get("notification", {}).get("filmee"))
     legendes = []
     for champs in definition.get("legendes", []):
-        legendes.append(_legende(str(champs["cle"]), instant(champs), champs, duree))
+        cle = (
+            champs["cle_filmee"] if filmee and "cle_filmee" in champs else champs["cle"]
+        )
+        legendes.append(_legende(str(cle), instant(champs), champs, duree))
 
     if "notification" in definition:
         n = definition["notification"]
         t = instant(n)
-        recue = bool(prise.get("notification", {}).get("recue"))
-        if recue:
+        notif = prise.get("notification", {})
+        recue = bool(notif.get("recue"))
+        if recue and notif.get("filmee"):
+            # Complément du 11/12/2026 : la vraie notification est à l'image
+            # (émulateur Android, app Companion) : pas de carte, la légende.
+            legendes.append(_legende(str(n["legende"]), t, n, duree))
+        elif recue:
             place = montage["mise_en_page"]["notification"]
             segment.notification = Incrustation(
                 max(0.0, t),
@@ -414,6 +428,11 @@ def cles_citees(montage: Mapping[str, Any]) -> set[str]:
                 continue
             cles.update(d.get("carton", []))
             cles.update(str(li["cle"]) for li in d.get("legendes", []))
+            cles.update(
+                str(li["cle_filmee"])
+                for li in d.get("legendes", [])
+                if "cle_filmee" in li
+            )
             if "notification" in d:
                 cles.add(str(d["notification"]["legende"]))
     return cles

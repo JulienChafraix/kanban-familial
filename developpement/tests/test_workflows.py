@@ -295,8 +295,17 @@ def test_videos_deposees_seulement_si_refaire_reussit() -> None:
 
 
 def test_videos_locales_des_dates() -> None:
-    """Les locales fr_FR et en_GB existent sur le runner (P4-b, relecture I1)."""
+    """Les locales fr_FR et en_GB existent pour les prises (P4-b, relecture I1).
+
+    Depuis le complément du 11/12/2026, elles sont dans l'image du studio,
+    que videos.yml construit et lance (voir aussi tests/test_video_studio.py).
+    """
+    dockerfile = (
+        WORKFLOWS.parent.parent / "developpement/outils/video/studio/Dockerfile"
+    )
+    texte = dockerfile.read_text(encoding="utf-8")
+    assert re.search(r"locale-gen .*fr_FR\.UTF-8", texte)
+    assert re.search(r"locale-gen .*en_GB\.UTF-8", texte)
     etapes = _charger("videos.yml")["jobs"]["videos"]["steps"]
     commandes = "\n".join(e.get("run", "") for e in etapes)
-    assert re.search(r"locale-gen .*fr_FR\.UTF-8", commandes)
-    assert re.search(r"locale-gen .*en_GB\.UTF-8", commandes)
+    assert 'docker compose -f "$COMPOSE" run --rm studio' in commandes

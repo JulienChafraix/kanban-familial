@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# L'émulateur Android des vidéos, sur le runner Ubuntu de videos.yml (lot
+# P4-b, complément du 11/12/2026).
+#
+#   developpement/outils/video/emulateur-ci.sh demarrer|arreter
+#
+# demarrer : KVM, image système et émulateur (sdkmanager), AVD dédié
+# (e2e/videos/android/avd.ts : 780×1688, 320 dpi), démarrage sans fenêtre
+# ni instantané, données effacées ; puis le serveur adb écoute sur toutes
+# les interfaces du runner, pour le client adb du studio (conteneur), qui le
+# joint par host.docker.internal:5037. Le runner est jetable et n'accepte
+# aucune connexion de l'extérieur.
+#
+# arreter : arrête l'émulateur (adb emu kill).
+#
+# Si l'émulateur ne démarre pas, l'étape échoue sans bloquer le workflow
+# (continue-on-error) : la prise T5 garde alors la carte du texte réel.
+set -euo pipefail
+
+ANDROID_IMAGE="${ANDROID_IMAGE:-system-images;android-37.0;google_apis;x86_64}"
+KF_AVD="${KF_AVD:-kanban-video}"
+SERIE="emulator-5554"
+sdk="${ANDROID_HOME:?ANDROID_HOME manquant}"
+adb="$sdk/platform-tools/adb"
+journal="${RUNNER_TEMP:-/tmp}/emulateur.log"
+
+case "${1:-}" in
+  demarrer) ;;
+  arreter)
+    "$adb" -s "$SERIE" emu kill > /dev/null 2>&1 || true
+    exit 0
+    ;;
+  *)
+    echo "Usage : $0 demarrer|arreter" >&2
+    exit 2
+    ;;
+esac
+
+echo "::group::KVM, émulateur et image système"
+echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+  sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
+sudo udevadm control --reload-rules
+sudo udevadm trigger --name-match=kvm
+yes | "$sdk/cmdline-tools/latest/bin/sdkmanager" --install emulator platform-tools "$ANDROID_IMAGE" > /dev/null
+"$sdk/emulator/emulator" -version | head -n 1
+echo "::endgroup::"
+
+echo "::group::AVD $KF_AVD"
+export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$HOME/.android/avd}"
+node developpement/e2e/videos/android/avd.ts --image "$ANDROID_IMAGE"
+echo "::endgroup::"
+
+echo "::group::Serveur adb et démarrage"
+"$adb" kill-server > /dev/null 2>&1 || true
+# -a : toutes les interfaces (le studio est dans un conteneur).
+nohup "$adb" -a -P 5037 nodaemon server > "${RUNNER_TEMP:-/tmp}/adb.log" 2>&1 &
+sleep 2
+nohup "$sdk/emulator/emulator" -avd "$KF_AVD" -port 5554 -no-window -no-snapshot -wipe-data \
+  -no-boot-anim -no-audio -gpu swiftshader_indirect -accel on > "$journal" 2>&1 &
+limite=$((SECONDS + 600))
+until [ "$("$adb" -s "$SERIE" shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = "1" ]; do
+  if [ "$SECONDS" -ge "$limite" ]; then
+    echo "::warning::L'émulateur n'a pas démarré en 10 min : repli sur la carte du texte réel."
+    tail -n 30 "$journal" || true
+    exit 1
+  fi
+  sleep 5
+done
+"$adb" -s "$SERIE" shell getprop ro.boot.qemu.avd_name
+"$adb" -s "$SERIE" shell wm size
+echo "::endgroup::"

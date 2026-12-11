@@ -732,3 +732,41 @@ Aucune n'est bloquante. Les replis ci-dessus suffisent pour livrer.
 - GitHub Docs, Linking to releases — https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases
 - GitHub Docs, Workflow syntax (`paths`, motifs négatifs et ordre) — https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
 - Dans le dépôt : `notifications.py` (`_entrees_mobile_app`, `async_envoyer`), `const.py` (`CHEMIN_A_VERIFIER`, projets et groupes par défaut), `langues/en.py`, `frontend/src/textes/en.ts`, analyses P4 (3.2) et P3-h (6.2, 6.3).
+
+---
+
+## 13. Complément du 11/12/2026 : studio Docker et vraie notification sur Android
+
+Demandé le 11/12/2026 : refaire les vidéos par la même commande sur le poste et en CI, et filmer la vraie notification sur un téléphone Android avec l'app Companion officielle, au lieu de la carte du texte réel.
+
+### 13.1 Le studio, commun au poste et à la CI
+
+- **Image** `outils/video/studio/Dockerfile` : l'image officielle `mcr.microsoft.com/playwright:v<version>-noble`, à la version de `e2e/package.json` (1.65.1, mêmes navigateurs), plus ffmpeg, Pillow épinglé (13.0.0), `fonts-noto-core`, les locales `fr_FR.UTF-8` et `en_GB.UTF-8`, et le client `adb`. Point d'entrée `studio/entree.sh` : sorties dans `e2e/videos-sortie/<l>/`, prises dans `e2e/prises/`, propriétaire des fichiers rendu à celui du dépôt à la sortie.
+- **Compose** `outils/video/compose.yml` : le service `ha` (image `ghcr.io/home-assistant/home-assistant:2026.11.3`, celle de `refaire.sh` et de `videos.yml`), réseau `studio` à part, port 8123 publié sur `127.0.0.1` seulement, jamais `network_mode: host` ; il attend que le studio ait écrit la configuration (`/config/.pret`) avant de lancer `/init`. Le service `studio` monte le dépôt, partage le volume de configuration et lance `refaire.sh`, qui saute Docker quand `HA_CONFIG` est donné et refuse une HA qui a déjà servi (une HA neuve par langue : `down -v` entre deux langues). Les modules Node du conteneur sont dans un volume à part.
+- **Commande** : `docker compose -f developpement/outils/video/compose.yml run --rm --build studio fr`, puis `down -v`. Il ne faut que Docker sur le poste.
+- **CI** : `videos.yml` construit le studio (`docker compose build studio`) et lance la même commande. Plus d'apt ni de pip sur le runner ; la purge des secrets et les conditions des dépôts restent les mêmes, sur les dossiers du studio.
+
+### 13.2 La vraie notification
+
+- **Émulateur hors des conteneurs**, sur le poste comme sur le runner (KVM sur ubuntu-latest, image `system-images;android-37.0;google_apis;x86_64` installée par `outils/video/emulateur-ci.sh`). AVD dédié `kanban-video` (780×1688, 320 dpi, soit 390×844 dp comme le téléphone de Playwright), créé par `e2e/videos/android/avd.ts` sans rien installer, démarré sans instantané et données effacées. L'émulateur joint la HA jetable par `10.0.2.2:8123`.
+- **Pilotage par adb, depuis le processus des prises** (studio) : le client `adb` du conteneur parle au serveur du poste (`ADB_SERVER_SOCKET=tcp:host.docker.internal:5037` ; en CI, serveur lancé avec `-a`). Il ne retient que l'émulateur dont `ro.boot.qemu.avd_name` vaut `kanban-video` (`KF_SERIE` limite même la recherche à une série). Avant toute connexion, une requête `GET /api/` depuis l'émulateur, avec le jeton de la HA jetable, doit répondre 200 : la HA de la maison ne l'accepterait pas.
+- **App** : `app-minimal-release.apk` de la release officielle 2026.11.1 (somme SHA-256 vérifiée, en cache dans `e2e/.android/`, ignoré par git) ; variante sans services Google, qui reçoit les notifications par la connexion directe (*local push*), sans compte Google. Données effacées à chaque prise (`pm clear`), permissions accordées d'avance (notifications, réseau local), app exemptée de la mise en veille. La connexion (adresse, page de connexion de HA avec le compte d'exemple de Claire, nom de l'appareil, écrans d'accueil) est pilotée par UI Automator ; les écrans inconnus sont photographiés dans `test-results-videos/android/` (artefact de diagnostic).
+- **Prise T5** : l'écran de l'émulateur est filmé par `screenrecord` pendant la prise de la tablette (`EnregistreurExterne` de `prise.ts`), puis normalisé par `prises.py` (30 i/s, 780×1688) et monté dans le même cadre neutre de téléphone. Synchronisation : l'heure de début est celle où `screenrecord --verbose` annonce sa première image, moins la moitié d'un aller-retour adb, mesuré juste avant ; écart constaté de l'ordre de 0,3 s, sous la durée d'un geste. Le téléphone est mis dans la langue de la vidéo (`cmd locale set-device-locale`), avec la barre d'état en mode démo (heure fixe) et les touchers visibles ; il ouvre le panneau du Kanban, puis, quand la notification arrive, ouvre le volet et touche « Valider » / “Approve”. La légende devient `legendes.verif_valide_notification`.
+- **Synchronisation choisie** : tout est piloté depuis le processus de Playwright, sans second programme ; les repères (`notification`, `liste`, `valide`) sont posés sur l'horloge de la prise.
+
+### 13.3 Replis
+
+- **Pas d'émulateur** (`VIDEO_ANDROID=0`, aucun AVD `kanban-video` démarré, étape de l'émulateur en échec en CI, qui ne bloque pas) : la prise T5 reste celle d'avant, avec la carte « Texte réel de la notification ».
+- **App non connectée, cible refusée ou notification absente en 15 s** : message `Android : … (repli)` dans le journal ; la validation passe par l'API et la carte du texte réel (reçu par le téléphone d'essai, toujours à l'écoute) est montrée. Si le toucher de « Valider » ne valide pas en 12 s, même repli. Le workflow reste vert.
+
+### 13.4 Risques
+
+| # | Risque | Parade |
+|---|---|---|
+| R17 | Une mise à jour de l'app change les écrans de connexion | APK épinglé ; photos des écrans inconnus ; repli sur la carte |
+| R18 | L'émulateur ne démarre pas ou est lent sur le runner (KVM, mémoire) | `continue-on-error`, 10 min au plus ; repli ; image `google_apis` sans Play Store |
+| R19 | Le serveur adb du runner écoute sur toutes les interfaces | Runner jetable, sans connexion entrante ; serveur arrêté avec l'émulateur |
+| R20 | Viser un autre appareil ou une autre HA | Sélection par nom d'AVD et `ro.boot.qemu`, `KF_SERIE`, contrôle du jeton de la HA jetable avant connexion ; port de la HA sur `127.0.0.1` seulement |
+| R21 | Le mot de passe d'exemple de Claire est gardé dans `.auth/comptes.json` pour l'app | Seulement pendant les prises vidéo (`VIDEO_LANGUE`) ; clé `mot_de_passe` purgée avant tout dépôt ; compte d'une HA jetable |
+| R22 | La notification « À vérifier » est de priorité normale : pas de bandeau en haut de l'écran | Le volet est ouvert d'un geste, la notification et ses boutons y sont lisibles |
+| R23 | Décalage entre l'écran filmé et la tablette | Heure de début mesurée (13.2) ; repères posés après chaque étape vérifiée sur l'appareil |
