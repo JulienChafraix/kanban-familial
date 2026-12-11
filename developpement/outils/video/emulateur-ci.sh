@@ -43,6 +43,13 @@ sudo udevadm control --reload-rules
 sudo udevadm trigger --name-match=kvm
 # « yes » finit par SIGPIPE quand sdkmanager a fini de lire : sans effet.
 { yes || true; } | "$sdk/cmdline-tools/latest/bin/sdkmanager" --install emulator platform-tools "$ANDROID_IMAGE" > /dev/null
+# Bibliothèques de l'émulateur absentes de l'image du runner (libpulse, X).
+sudo apt-get update -q > /dev/null
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends   libpulse0 libgl1 libnss3 libxcomposite1 libxcursor1 libxdamage1 libxi6   libxtst6 libxkbfile1 libxrandr2 libxkbcommon-x11-0 libdbus-1-3 > /dev/null
+manque="$(ldd "$sdk/emulator/qemu/linux-x86_64/qemu-system-x86_64" | grep "not found" || true)"
+if [ -n "$manque" ]; then
+  echo "::warning::Bibliothèques manquantes pour l'émulateur : $manque"
+fi
 "$sdk/emulator/emulator" -version | head -n 1
 echo "::endgroup::"
 
