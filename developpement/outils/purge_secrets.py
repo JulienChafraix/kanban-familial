@@ -8,7 +8,8 @@ va déposer :
 
 - les secrets sont lus dans ``.auth/comptes.json`` (jetons d'accès, de
   rafraîchissement, longue durée, anciens jetons d'accès, mots de passe
-  s'il y en a) ;
+  s'il y en a, et, depuis le lot P4-b, le ``webhook_id`` du téléphone
+  d'essai des vidéos) ;
 - chaque fichier est cherché tel quel, et chaque archive zip membre par
   membre (y compris les zips imbriqués, et le zip en base64 du rapport HTML
   de Playwright) ;
@@ -53,6 +54,8 @@ CLES_SECRETES = frozenset(
         "anciens_jetons",
         "mot_de_passe",
         "mots_de_passe",
+        # Lot P4-b : le webhook du téléphone d'essai des vidéos.
+        "webhook_id",
     }
 )
 # Une valeur plus courte n'est pas un jeton : on ne la cherche pas (faux

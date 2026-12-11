@@ -281,3 +281,37 @@ def test_rapport_html_avec_zip_illisible_fait_echouer(
         [rapport],
     )
     assert rapport.exists()
+
+
+# ---------------------------------------------------------------------------
+# Lot P4-b : le webhook du téléphone d'essai des vidéos
+# ---------------------------------------------------------------------------
+
+WEBHOOK = "0123456789abcdef" * 4
+
+
+def test_webhook_du_telephone_d_essai(comptes: Path, tmp_path: Path) -> None:
+    """CA10, CA14 : ``webhook_id`` est un secret ; l'archive qui le contient part."""
+    donnees = json.loads(comptes.read_text(encoding="utf-8"))
+    donnees["telephone"] = {"webhook_id": WEBHOOK, "nom": "Telephone essai"}
+    comptes.write_text(json.dumps(donnees), encoding="utf-8")
+    assert WEBHOOK in purge.lire_secrets(comptes)
+    assert "Telephone essai" not in purge.lire_secrets(comptes)
+
+    depot = tmp_path / "prises"
+    trace = _zip(
+        depot / "test-results" / "trace.zip",
+        {"trace.network": b"/api/webhook/" + WEBHOOK.encode()},
+    )
+    filtre = depot / "verification" / "notification.json"
+    filtre.parent.mkdir(parents=True)
+    filtre.write_text('{"title": "A verifier"}', encoding="utf-8")
+
+    supprimees, illisibles, restants = purge.purger(
+        [depot], purge.lire_secrets(comptes)
+    )
+
+    assert supprimees == [trace]
+    assert illisibles == []
+    assert restants == []
+    assert filtre.exists()

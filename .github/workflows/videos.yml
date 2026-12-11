@@ -1,0 +1,177 @@
+name: Vidéos
+
+# Lot P4-b (analyse 4.6 et 5.5) : les vidéos de présentation, refaites dans
+# une Home Assistant jetable par langue (matrice fr / en). Ce sont des
+# médias, pas un filet de non-régression : ni push sur main, ni planification.
+# Aucune HA réelle n'est contactée.
+#
+# Complément du 11/12/2026 : la même commande qu'en local, dans la même
+# image. Le « studio » (developpement/outils/video/studio/Dockerfile) et la
+# HA jetable sont les deux services de developpement/outils/video/compose.yml ;
+# l'émulateur Android (app Companion, vraie notification) tourne sur le
+# runner, hors des conteneurs. S'il ne démarre pas, la prise T5 garde la
+# carte du texte réel et le workflow reste vert.
+
+on:
+  pull_request:
+    paths:
+      - developpement/e2e/videos/**
+      - developpement/e2e/playwright.videos.config.ts
+      - developpement/e2e/outils/**
+      - developpement/e2e/package*.json
+      - developpement/outils/video/**
+      - developpement/outils/purge_secrets.py
+      - .github/workflows/videos.yml
+  workflow_dispatch:
+    inputs:
+      ha:
+        description: "Version de l'image de Home Assistant (tag ghcr.io) ; vide : 2026.11.3, épinglée par son empreinte"
+        default: ""
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: videos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  videos:
+    name: Vidéos ${{ matrix.langue }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        langue: [fr, en]
+    env:
+      # 2026.11.3 épinglée par son empreinte, sauf version demandée à la main.
+      HA_IMAGE: ${{ inputs.ha && format('ghcr.io/home-assistant/home-assistant:{0}', inputs.ha) || 'ghcr.io/home-assistant/home-assistant:2026.11.3@sha256:24e541ddae5818bf8eb27898b9ba00d0c344a655aa5097e9e9bd4b19356be847' }}
+      HA_PORT: "8123"
+      LANGUE: ${{ matrix.langue }}
+      COMPOSE: developpement/outils/video/compose.yml
+      # Dossiers écrits par le studio dans le dépôt monté (entree.sh).
+      SORTIE: developpement/e2e/videos-sortie/${{ matrix.langue }}
+      TRAVAIL: developpement/e2e/videos-sortie/travail-${{ matrix.langue }}
+      PRISES: developpement/e2e/prises
+      ANDROID_IMAGE: "system-images;android-37.0;google_apis_playstore;x86_64"
+      KF_AVD: kanban-video
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      # Node sur le runner : seulement pour créer l'AVD (avd.ts). Les prises
+      # tournent dans le studio.
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: developpement/frontend/.nvmrc
+
+      # La même image que sur le poste : Playwright (version de
+      # e2e/package.json), ffmpeg, Pillow, polices, locales fr_FR et en_GB.
+      - name: Image du studio
+        run: docker compose -f "$COMPOSE" build studio
+
+      - name: Émulateur Android
+        id: emulateur
+        continue-on-error: true
+        timeout-minutes: 20
+        run: developpement/outils/video/emulateur-ci.sh demarrer
+
+      # Prises, montage, vérification et planches. refaire.sh révoque les
+      # jetons à sa sortie (trap), même en cas d'échec.
+      - name: Refaire les vidéos
+        id: refaire
+        env:
+          VIDEO_ANDROID: ${{ steps.emulateur.outcome == 'success' && 'auto' || '0' }}
+        run: docker compose -f "$COMPOSE" run --rm studio "$LANGUE"
+
+      - name: Arrêter HA et l'émulateur
+        if: always()
+        run: |
+          docker compose -f "$COMPOSE" down -v || true
+          developpement/outils/video/emulateur-ci.sh arreter
+
+      - name: Journal de HA (informatif)
+        if: always()
+        run: |
+          journal="$TRAVAIL/home-assistant.log"
+          if [ -f "$journal" ] && grep -nE '(ERROR|CRITICAL) .*kanban_familial' "$journal"; then
+            echo "::warning::Le journal de HA contient des erreurs de l'intégration (e2e.yml fait foi)."
+          fi
+
+      # Avant tout dépôt : la purge supprime les archives qui contiennent
+      # encore un jeton, un mot de passe ou le webhook du téléphone d'essai.
+      # Les dépôts n'ont lieu que si elle a réussi.
+      - name: Purger les secrets des artefacts
+        id: purge
+        if: always()
+        run: >-
+          python3 developpement/outils/purge_secrets.py
+          --comptes developpement/e2e/.auth/comptes.json
+          "$SORTIE/release"
+          "$SORTIE/medias"
+          "$SORTIE/planches"
+          "$PRISES"
+          developpement/e2e/playwright-report-videos
+          developpement/e2e/test-results-videos
+
+      - name: Résumé des sorties
+        if: always() && steps.purge.outcome == 'success'
+        run: |
+          resume="$SORTIE/planches/resume.md"
+          if [ -f "$resume" ]; then cat "$resume" >> "$GITHUB_STEP_SUMMARY"; fi
+
+      # Les vidéos et les médias ne sont déposés que si tout a réussi (prises,
+      # montage et vérification) : un dépôt incomplet pourrait être recommité.
+      # Les planches, les prises et le diagnostic le sont dès que la purge a
+      # réussi, pour comprendre un échec.
+      - name: Artefact des vidéos
+        if: always() && steps.purge.outcome == 'success' && steps.refaire.outcome == 'success'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: videos-${{ matrix.langue }}
+          retention-days: 14
+          if-no-files-found: ignore
+          compression-level: 0
+          path: developpement/e2e/videos-sortie/${{ matrix.langue }}/release/
+      - name: Artefact des médias du dépôt
+        if: always() && steps.purge.outcome == 'success' && steps.refaire.outcome == 'success'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: medias-${{ matrix.langue }}
+          retention-days: 14
+          if-no-files-found: ignore
+          path: developpement/e2e/videos-sortie/${{ matrix.langue }}/medias/
+      - name: Artefact des planches
+        if: always() && steps.purge.outcome == 'success'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: planches-${{ matrix.langue }}
+          retention-days: 14
+          if-no-files-found: ignore
+          path: developpement/e2e/videos-sortie/${{ matrix.langue }}/planches/
+      - name: Artefact des prises
+        if: always() && steps.purge.outcome == 'success'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: prises-${{ matrix.langue }}
+          retention-days: 3
+          if-no-files-found: ignore
+          compression-level: 0
+          path: developpement/e2e/prises/
+      # Les journaux de HA ne sont pas déposés : ils citent le webhook du
+      # téléphone d'essai et les jetons, que la purge ne sait pas effacer
+      # d'un texte. L'étape « Journal de HA » ci-dessus en tire les erreurs.
+      # Le diagnostic comprend les photos des écrans de connexion de l'app
+      # Companion (test-results-videos/android/), s'il y en a.
+      - name: Artefacts de diagnostic
+        if: always() && steps.purge.outcome == 'success'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: diagnostic-videos-${{ matrix.langue }}
+          retention-days: 7
+          if-no-files-found: ignore
+          path: |
+            developpement/e2e/playwright-report-videos/
+            developpement/e2e/test-results-videos/

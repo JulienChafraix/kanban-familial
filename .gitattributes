@@ -5,3 +5,6 @@
 # Bundle du panneau : construit par npm run build (developpement/frontend),
 # vérifié par la CI. Fins de ligne LF comme le reste (règle ci-dessus).
 developpement/custom_components/kanban_familial/frontend/*.js -diff linguist-generated=true
+# Scripts shell montés dans les conteneurs Linux (studio des vidéos) : LF,
+# même extraits sous Windows.
+*.sh text eol=lf

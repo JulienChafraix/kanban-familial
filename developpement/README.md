@@ -24,10 +24,11 @@ Les fichiers HTML s'ouvrent dans un navigateur. Les maquettes utilisent la famil
 | `/` | Le README pour l'utilisateur, la licence, `hacs.json`, le journal des versions, le Kanban de suivi |
 | `custom_components/kanban_familial/` (racine) | La **vitrine HACS**, lue par le Marketplace : le manifeste et l'icône, copiés de l'intégration (voir plus bas). Ce n'est pas l'intégration |
 | `docs/guide/` | Les guides utilisateur en français et en anglais, et leurs images |
+| `docs/media/` | Le GIF de l'accroche (FR et EN) et les images fixes des clips vidéo ; les MP4 sont joints à la release |
 | `conception/` | La page de conception et le canevas des maquettes |
 | `developpement/` | Le code (ce dossier) |
 | `idees/` | Les pistes qui ne sont pas encore engagées |
-| `.github/workflows/` | CI, bout en bout, version (paquet et release), validation HACS |
+| `.github/workflows/` | CI, bout en bout, vidéos, version (paquet et release), validation HACS |
 
 Dans `developpement/` :
 
@@ -36,8 +37,8 @@ Dans `developpement/` :
 | `custom_components/kanban_familial/` | L'intégration : manifeste, config flow et flux d'options, modèle de données, stockage, gestionnaire, droits, API WebSocket, entités, actions, événements et notifications, panneau (`panneau.py` et le bundle construit dans `frontend/`), icône de marque (`brand/`) |
 | `frontend/` | Les sources du panneau et de la carte (TypeScript, Lit), leurs tests et la page de démonstration : voir `frontend/README.md` |
 | `tests/` | Les tests `pytest` |
-| `e2e/` | Les tests de bout en bout dans une vraie Home Assistant (Playwright) et les captures du guide |
-| `outils/` | `paquet.py` (le zip d'une version), `images_guide.py` (les images du guide) ; `outils/windows/` : les contournements pour lancer les tests sous Windows (jamais utilisés en CI) |
+| `e2e/` | Les tests de bout en bout dans une vraie Home Assistant (Playwright), les captures du guide et les prises des vidéos (`e2e/videos/`) |
+| `outils/` | `paquet.py` (le zip d'une version), `images_guide.py` (les images du guide), `video/` (le montage des vidéos) ; `outils/windows/` : les contournements pour lancer les tests sous Windows (jamais utilisés en CI) |
 | `analyses/` | Les analyses des lots |
 
 ### Feuille de route
@@ -63,7 +64,7 @@ python outils/paquet.py construire --sortie dist/kanban_familial.zip
 python outils/paquet.py notes --version 1.5.0
 ```
 
-Les exemples de prénoms (la famille fictive des maquettes) ne sont permis que dans `frontend/demo/`, dans `e2e/` et dans `docs/guide/` (les guides et leurs captures). `tests/test_donnees_neutres.py` les refuse dans le code de l'intégration, les tests et la documentation du panneau. Les vrais prénoms ne vont nulle part dans le dépôt.
+Les exemples de prénoms (la famille fictive des maquettes) ne sont permis que dans `frontend/demo/`, dans `e2e/`, dans `docs/guide/` (les guides et leurs captures) et dans `docs/media/` (les images des vidéos). `tests/test_donnees_neutres.py` les refuse dans le code de l'intégration, les tests et la documentation du panneau. Les vrais prénoms ne vont nulle part dans le dépôt.
 
 ## Où en est le code
 
@@ -484,7 +485,7 @@ Un seuil se révise dans la PR qui l'explique.
 
 `e2e/` contient les tests de bout en bout : une **vraie Home Assistant** en conteneur, l'intégration installée depuis le zip du paquet (comme HACS), et Playwright qui pilote le panneau. Ils ne tournent que dans GitHub Actions (`.github/workflows/e2e.yml`) : il faut Docker, et aucune Home Assistant réelle n'est jamais contactée.
 
-- **Quand** : à chaque PR qui touche l'intégration, `e2e/`, `outils/paquet.py` ou le workflow ; à chaque push sur `main` ; chaque lundi ; à la main (`gh workflow run e2e.yml --ref <branche>`, une fois le workflow sur `main`).
+- **Quand** : à chaque PR qui touche l'intégration, `e2e/` (sauf `e2e/videos/` et `playwright.videos.config.ts`, qui ont leur workflow), `outils/paquet.py` ou le workflow ; à chaque push sur `main` ; chaque lundi ; à la main (`gh workflow run e2e.yml --ref <branche>`, une fois le workflow sur `main`).
 - **Quelles versions** : HA **2026.11.3**, la référence, bloquante ; et `stable`, la HA du moment, en informatif (`continue-on-error`). La version réelle s'écrit dans le résumé du job.
 - **Quoi** :
   - `outils/ha.ts` passe l'assistant de démarrage par l'API et crée les comptes (un parent administrateur, un parent non administrateur, la tablette, un invité), avec des mots de passe tirés au hasard ;
@@ -493,7 +494,7 @@ Un seuil se révise dans la PR qui l'explique.
   - le workflow vérifie enfin que le journal de HA ne contient aucune erreur de l'intégration.
 - **Diagnostic** : le rapport Playwright, les captures d'un échec, `docker logs` et `home-assistant.log` sont déposés en artefact (`e2e-<version>`), même en cas d'échec.
 - **Secrets** : avant tout dépôt, `e2e/outils/revoquer.ts` révoque tous les jetons de la HA de test, HA est arrêtée, puis `outils/purge_secrets.py` supprime toute archive (trace Playwright, copie du rapport) qui contient encore une valeur de `.auth/comptes.json`. Les traces posent les jetons au démarrage du navigateur : en pratique, celles d'un échec sont supprimées. S'il reste un autre fichier avec un secret, rien n'est déposé.
-- **Données** : la famille fictive des exemples, seulement dans `e2e/` (avec `frontend/demo/` et `docs/guide/`, les seuls endroits permis de ces prénoms). Les coordonnées de la configuration sont celles d'une place publique.
+- **Données** : la famille fictive des exemples, seulement dans `e2e/` (avec `frontend/demo/`, `docs/guide/` et `docs/media/`, les seuls endroits permis de ces prénoms). Les coordonnées de la configuration sont celles d'une place publique.
 
 En local, sans Docker, on peut seulement lancer Playwright contre une HA de test qu'on aurait soi-même (`HA_URL`), neuve (l'assistant de démarrage ne doit pas être passé), avec Edge à la place de Chromium (`PW_CANAL=msedge`) :
 
@@ -518,6 +519,62 @@ Puis **regarder chaque image** : prénoms d'exemple seulement, aucun nom d'hôte
 ```sh
 python outils/images_guide.py <dossier des PNG> ../docs/guide/images
 ```
+
+### Les vidéos
+
+Une présentation (2 min), une accroche (30 s) et un clip par fonction (20 à 40 s), en français et en anglais, sans son, avec des textes à l'écran. Elles sont tournées dans une Home Assistant jetable, comme le bout en bout, et montées par `outils/video/`.
+
+- **Les prises** (`e2e/videos/`, `playwright.videos.config.ts`) : neuf tests Playwright, un par séquence, sur une HA neuve préparée par l'API (`videos/preparer.ts`, jeu de démonstration `videos/donnees/fr.ts` et `en.ts`). Chaque écran est filmé par `page.screencast` (JPEG qualité 92, 1920×1200 pour l'ordinateur et la tablette, 780×1688 pour le téléphone), avec un curseur ou un point de toucher et des gestes lents ; les repères (`repere("…")`) datent chaque moment. Dans la prise de la vérification (T5), la notification est filmée sur un émulateur Android, avec l'app Companion officielle connectée à la HA jetable (voir plus bas) ; sans émulateur, un téléphone d'essai enregistré pour le parent la reçoit, et son texte est montré dans une carte neutre, marquée « Texte réel de la notification ».
+- **Le montage** (`outils/video/`, Python, Pillow et ffmpeg) : `montage.toml` découpe les prises par repères (durées, vitesses, légendes), `textes/fr.toml` et `en.toml` portent tous les textes à l'écran. `montage.py tout` normalise les prises, assemble les MP4 (H.264, 1920×1080, sans piste audio, avec une échelle de CRF sous les plafonds de poids), puis tire le GIF de l'accroche et les images fixes des clips. `verifier.py` contrôle les sorties, `planches.py` prépare des planches à regarder.
+- **La commande unique, la même sur le poste et en CI** : le « studio », une image Docker (`outils/video/studio/Dockerfile`) qui part de l'image officielle de Playwright à la version de `e2e/package.json` (épinglée par son empreinte `@sha256:`, comme l'image de HA) et ajoute ffmpeg, Python avec Pillow épinglé, la police Noto Sans, les locales `fr_FR.UTF-8` et `en_GB.UTF-8` (Chromium y prend le format des dates) et le client `adb`. `outils/video/compose.yml` lance la HA jetable (image `ghcr.io/home-assistant/home-assistant`, celle de la CI, port 8123 publié sur `127.0.0.1` seulement, réseau à part) et le studio, qui exécute `outils/video/refaire.sh`. Depuis la racine du dépôt :
+
+  ```sh
+  docker compose -f developpement/outils/video/compose.yml run --rm --build studio fr
+  docker compose -f developpement/outils/video/compose.yml down -v
+  ```
+
+  Puis `en`, de même : une HA neuve par langue, d'où le `down -v` entre les deux (le studio refuse une HA qui a déjà servi). Compter 12 à 15 minutes par langue. Les sorties vont dans `e2e/videos-sortie/<langue>/` (ignoré par git) : `release/` (les MP4), `medias/` (GIF et images fixes), `planches/`. Il faut seulement Docker (Docker Desktop sous Windows ou macOS) ; `refaire.sh fr` reste utilisable sans le studio, sur Linux, macOS ou WSL2, avec Docker, Node 26, Python avec Pillow, ffmpeg, Noto Sans et les deux locales.
+- **L'émulateur Android (facultatif)** : pour filmer la vraie notification, un émulateur tourne sur le poste, hors de Docker. Il faut le SDK Android (`ANDROID_HOME`) avec `emulator`, `platform-tools` et une image système Android 37 x86_64. L'image conseillée est `system-images;android-37.0;google_apis_playstore;x86_64`, celle de la CI : un build « user », sans la notification « Serial console enabled » des images `google_apis` (userdebug), qui se verrait dans le volet ; aucun compte Google n'y est ouvert. `node developpement/e2e/videos/android/avd.ts` crée l'AVD dédié `kanban-video` (780×1688, 320 dpi) avec cette image, sans rien installer ni toucher aux autres AVD ; `--image "system-images;android-37.0;google_apis;x86_64"` en prend une autre, déjà installée. On le démarre sans instantané, données effacées :
+
+  ```sh
+  emulator -avd kanban-video -port 5580 -no-snapshot -wipe-data -no-boot-anim -no-audio -no-window
+  KF_SERIE=emulator-5580 docker compose -f developpement/outils/video/compose.yml run --rm --build studio fr
+  adb -s emulator-5580 emu kill
+  ```
+
+  Sous Windows, dans PowerShell, la variable se pose à part :
+
+  ```powershell
+  $env:KF_SERIE = "emulator-5580"
+  docker compose -f developpement/outils/video/compose.yml run --rm --build studio fr
+  Remove-Item Env:KF_SERIE
+  ```
+
+  Le studio joint le serveur `adb` du poste par l'alias de l'hôte de Docker (port 5037, voir `ADB_SERVER_SOCKET` dans `compose.yml`) et ne retient que l'émulateur dont l'AVD s'appelle `kanban-video` (`KF_SERIE` évite même d'interroger les autres). Il télécharge l'APK `app-minimal-release.apk` de la release officielle épinglée de l'app Companion (somme SHA-256 vérifiée, cache `e2e/.android/`), l'installe, la connecte à la HA jetable, que l'émulateur voit à l'adresse de son hôte, port 8123 (`URL_EMULATEUR` dans `e2e/videos/android/telephone.ts`), vérifiée par son jeton avant toute connexion, avec le compte d'exemple du parent, sans compte Google, puis filme l'écran (`screenrecord`) pendant la prise de la tablette, ouvre le volet et appuie sur « Valider ». Avant la prise, les autres notifications sont mises en sommeil : le volet ne montre que celle du Kanban. L'heure de la barre d'état change juste après le début du film et juste avant sa fin, hors des plans montés : `prises.py` y retrouve ces repères et cale le film du téléphone sur l'horloge de la tablette. Sans émulateur, ou si l'app ne se connecte pas, la prise garde la carte du texte réel (`VIDEO_ANDROID=0` force ce repli).
+- **La CI** : `.github/workflows/videos.yml` construit le même studio et lance la même commande pour `fr` et `en`, à chaque PR qui touche les prises, le montage ou le workflow, et à la main (`gh workflow run videos.yml --ref main`, ou `-f ha=<version>` pour une autre HA que la 2026.11.3 épinglée). L'émulateur y tourne sur le runner, accéléré par KVM (`outils/video/emulateur-ci.sh`, réservé à la CI, image `google_apis_playstore` d'Android 37, serveur `adb` relayé sur la passerelle de Docker seulement) ; s'il ne démarre pas, l'étape échoue sans bloquer et la prise se replie sur la carte. Comme le bout en bout, le workflow révoque les jetons, arrête HA et l'émulateur et purge les secrets avant de déposer les artefacts `planches-<l>` et `prises-<l>`, puis `videos-<l>` et `medias-<l>` seulement si la commande a réussi.
+
+Pour reprendre les médias d'une exécution de la CI :
+
+```sh
+gh run download <identifiant> -n medias-fr -n medias-en -n planches-fr -n planches-en -n videos-fr -n videos-en
+```
+
+Puis **regarder les planches** (`planches-<l>/*.png`, et une image nette par plan dans `net/`) : texte lisible, rien de coupé, aucune page d'erreur ni de connexion, interface dans la langue de la vidéo, curseur visible, prénoms d'exemple seulement. Copier ensuite `medias-<l>/accroche-<l>.gif` dans `docs/media/` et `medias-<l>/clips/*.webp` dans `docs/media/clips/`. `tests/test_publication.py` et `tests/test_video_docs.py` vérifient les poids, les formats et les liens.
+
+Les MP4 ne vont pas dans le dépôt : ils sont joints à la release, sous des noms plats (`presentation-fr.mp4`, `accroche-en.mp4`, `clip-envies-fr.mp4`…), et les documents pointent vers `https://github.com/JulienChafraix/kanban-familial/releases/download/v1.5.0/<nom>.mp4`. La session de pilotage les envoie :
+
+```sh
+gh release upload v1.5.0 videos-fr/*.mp4 videos-en/*.mp4 --clobber
+```
+
+Refaire le montage seul, sans HA, à partir des prises d'une exécution (artefact `prises-<l>`, 3 jours) :
+
+```sh
+gh run download <identifiant> -n prises-fr -D prises-fr
+python3 outils/video/montage.py tout --langue fr --prises prises-fr --sortie videos-fr
+```
+
+Pour une version suivante : relancer le workflow, joindre les MP4 à la nouvelle release, puis changer le tag des liens (`v1.5.0`) dans une petite PR ; `tests/test_video_docs.py` vérifie que tous les liens vidéo pointent vers le même tag.
 
 ## Publier une version
 

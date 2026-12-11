@@ -1,0 +1,468 @@
+# Montage des vidéos de présentation (lot P4-b, analyse 5.3 et 7).
+#
+# Ce fichier ne contient aucun texte affiché : seulement des clés de
+# textes/<langue>.toml, des prises, des repères, des durées et des positions.
+#
+# Un segment est un carton (carton = [clés], roles = [...]) ou un morceau
+# d'une prise :
+#   prise    la prise (developpement/e2e/videos/prises.spec.ts) ;
+#   depuis   le repère du début, plus « decalage » secondes ;
+#   jusqua   le repère de la fin voulue, plus « apres » secondes : la vitesse
+#            est calculée pour tenir dans « duree » (sinon « vitesse ») ;
+#   duree    la durée du segment, en secondes de sortie ;
+#   legendes [{ cle, a | a_repere (+ decalage), duree }] ; « cle_filmee »
+#            remplace « cle » quand la vraie notification est filmée
+#            (émulateur Android, complément du 11/12/2026) ;
+#   fr / en  ce qui change selon la langue de la vidéo.
+# « a » compte depuis le début du segment ; « a_repere » est converti avec
+# la vitesse.
+
+[format]
+largeur = 1920
+hauteur = 1080
+ips = 30
+fond = "#e9edf2"
+
+[mise_en_page]
+contenu_haut = 30
+contenu_hauteur = 870
+legende_haut = 915
+legende_hauteur = 135
+
+[mise_en_page.seul]
+x = 264
+largeur = 1392
+
+[mise_en_page.cote_a_cote]
+tablette_x = 40
+tablette_largeur = 1392
+telephone_x = 1478
+telephone_largeur = 402
+
+# La carte de la notification reçue (418 px, ombre comprise), sur le haut du
+# téléphone (402 px).
+[mise_en_page.notification]
+x = 1470
+y = 96
+
+[encodage]
+crf_intermediaire = 14
+preset = "slow"
+crf = [22, 24, 26, 28]
+fondu = 0.3
+fondu_legende = 0.25
+
+# Plafonds de poids (octets) et bornes de durée (secondes), vérifiés par
+# verifier.py (CA5).
+[plafonds]
+presentation = 25_000_000
+accroche = 6_000_000
+clip = 5_000_000
+gif = 5_000_000
+image = 256_000
+
+[durees]
+presentation = [110, 130]
+accroche = [25, 30]
+clip = [20, 40]
+
+# Le GIF : l'accroche sans son carton de fin ; on s'arrête au premier palier
+# qui passe sous le plafond, le dernier recours étant de couper à « coupe ».
+[gif]
+sans_fin = 3
+coupe = 20
+paliers = [
+  { largeur = 800, ips = 10, couleurs = 128 },
+  { largeur = 720, ips = 10, couleurs = 96 },
+  { largeur = 640, ips = 8, couleurs = 96 },
+  { largeur = 640, ips = 8, couleurs = 64 },
+]
+
+# Les textes que l'habillage pose de lui-même.
+[habillage]
+mention_notification = "notification.mention"
+repli_notification = "notification.repli"
+
+# Catalogue des prises : écrans et repères attendus (posés par
+# prises.spec.ts ou par geste.ts ; « debut » et « fin » par prise.ts).
+[prises.globale]
+ecrans = ["ordinateur"]
+reperes = ["debut", "colonnes", "projets", "glisser", "depose", "fin"]
+
+[prises.vues]
+ecrans = ["ordinateur"]
+reperes = ["debut", "par_projet", "mes_taches", "par_personne", "fin"]
+
+[prises.fiche]
+ecrans = ["ordinateur"]
+reperes = ["debut", "titre", "echeance", "assigne", "picto", "nature", "enregistre", "fin"]
+
+[prises.tablette]
+ecrans = ["tablette"]
+reperes = ["debut", "qui_es_tu", "choisi", "cest_moi", "je_m_y_mets", "fini", "bravo", "fin"]
+
+[prises.verification]
+ecrans = ["tablette", "telephone"]
+reperes = ["debut", "fini", "attente", "notification", "liste", "valide", "etoile", "fin"]
+
+[prises.envies]
+ecrans = ["tablette", "telephone"]
+reperes = ["debut", "envies_parent", "liste", "tuile", "demande", "demande_ok", "oui", "debit", "fin"]
+
+[prises.recurrente]
+ecrans = ["ordinateur"]
+reperes = ["debut", "repeter", "rotation", "apercu", "enregistre", "parametres", "fin"]
+
+[prises.modeles]
+ecrans = ["ordinateur"]
+reperes = ["debut", "menu", "applique", "message", "parametres", "fin"]
+
+[prises.langue]
+ecrans = ["ordinateur"]
+reperes = ["debut", "options", "bascule", "autre_langue", "retour", "fin"]
+
+# ---------------------------------------------------------------------------
+# La présentation (7.1) : 10 plans, 121 s.
+
+[[presentation]]
+carton = ["cartons.titre", "cartons.sous_titre"]
+roles = ["titre", "sous_titre"]
+duree = 4
+
+[[presentation]]
+prise = "globale"
+depuis = "colonnes"
+decalage = -0.4
+jusqua = "depose"
+apres = 1.6
+duree = 12
+legendes = [
+  { cle = "legendes.tableau", a = 0.3, duree = 5 },
+  { cle = "legendes.glisser", a_repere = "glisser", decalage = -0.3, duree = 5 },
+]
+
+[[presentation]]
+prise = "fiche"
+depuis = "titre"
+decalage = -2.4
+jusqua = "fin"
+apres = -0.6
+duree = 14
+legendes = [
+  { cle = "legendes.fiche_titre", a = 0.3, duree = 5 },
+  { cle = "legendes.fiche_qui", a_repere = "assigne", duree = 4 },
+  { cle = "legendes.fiche_etoile", a_repere = "nature", duree = 5 },
+]
+
+[[presentation]]
+prise = "vues"
+depuis = "par_projet"
+decalage = -0.2
+jusqua = "fin"
+apres = -0.6
+duree = 11
+legendes = [
+  { cle = "legendes.vue_projet", a = 0.2, duree = 4.5 },
+  { cle = "legendes.vue_personne", a_repere = "par_personne", duree = 4 },
+]
+
+[[presentation]]
+prise = "tablette"
+depuis = "qui_es_tu"
+decalage = 0.3
+jusqua = "fin"
+apres = -0.6
+duree = 15
+legendes = [
+  { cle = "legendes.tablette_avatar", a = 0.3, duree = 4 },
+  { cle = "legendes.tablette_prendre", a_repere = "cest_moi", decalage = -0.3, duree = 4 },
+  { cle = "legendes.tablette_faire", a_repere = "je_m_y_mets", decalage = -0.3, duree = 4 },
+  { cle = "legendes.tablette_bravo", a_repere = "bravo", duree = 4 },
+]
+
+[[presentation]]
+prise = "verification"
+depuis = "fini"
+decalage = -1.2
+jusqua = "fin"
+apres = -0.6
+duree = 17
+legendes = [
+  { cle = "legendes.verif_parent", a = 0.3, duree = 4 },
+  { cle = "legendes.verif_attente", a_repere = "attente", duree = 4 },
+  { cle = "legendes.verif_valide", cle_filmee = "legendes.verif_valide_notification", a_repere = "liste", duree = 5 },
+]
+notification = { legende = "notification.legende", a_repere = "notification", duree = 3.5 }
+
+[[presentation]]
+prise = "envies"
+depuis = "debut"
+decalage = 0.6
+jusqua = "fin"
+apres = -0.6
+duree = 16
+legendes = [
+  { cle = "legendes.envies_etoiles", a = 0.3, duree = 3 },
+  { cle = "legendes.envies_parents", a_repere = "liste", duree = 3.5 },
+  { cle = "legendes.envies_choix", a_repere = "tuile", duree = 4 },
+  { cle = "legendes.envies_oui", a_repere = "oui", decalage = -0.3, duree = 4 },
+]
+
+[[presentation]]
+prise = "recurrente"
+depuis = "repeter"
+decalage = -0.6
+jusqua = "apercu"
+apres = 2.4
+duree = 10
+legendes = [
+  { cle = "legendes.recurrente", a = 0.3, duree = 4.5 },
+  { cle = "legendes.recurrente_tour", a_repere = "rotation", duree = 4.5 },
+]
+
+[[presentation]]
+prise = "modeles"
+depuis = "menu"
+decalage = -0.3
+jusqua = "message"
+apres = 3
+duree = 9
+legendes = [
+  { cle = "legendes.modele", a = 0.3, duree = 4 },
+  { cle = "legendes.modele_chacun", a_repere = "applique", duree = 4.5 },
+]
+
+# Plan 10 : la vidéo finit dans sa langue. En français, la bascule vers
+# l'anglais ; en anglais, le retour à « Same as Home Assistant ».
+[[presentation]]
+prise = "langue"
+duree = 6
+legendes = [{ cle = "legendes.langue", a = 0.3, duree = 5.4 }]
+fr = { depuis = "bascule", decalage = -0.6, jusqua = "autre_langue", apres = 2.4 }
+en = { depuis = "retour", decalage = -1.2, jusqua = "fin", apres = -0.3 }
+
+[[presentation]]
+carton = ["cartons.fin_libre", "cartons.fin_installer", "cartons.adresse"]
+roles = ["texte", "texte", "adresse"]
+style = "fin"
+duree = 6
+
+# ---------------------------------------------------------------------------
+# L'accroche (7.2) : 29 s.
+
+[[accroche]]
+carton = ["cartons.titre"]
+duree = 2
+
+[[accroche]]
+prise = "tablette"
+depuis = "qui_es_tu"
+decalage = 0.3
+jusqua = "cest_moi"
+apres = 1.6
+duree = 6
+legendes = [{ cle = "legendes.accroche_tablette", a = 0.3, duree = 5.4 }]
+
+[[accroche]]
+prise = "verification"
+depuis = "liste"
+decalage = 0.6
+jusqua = "fin"
+apres = -0.5
+duree = 7
+legendes = [{ cle = "legendes.accroche_etoile", a = 0.3, duree = 6.4 }]
+
+[[accroche]]
+prise = "envies"
+depuis = "tuile"
+decalage = -1.0
+jusqua = "demande_ok"
+apres = 1.4
+duree = 5.5
+legendes = [{ cle = "legendes.envies_etoiles", a = 0.3, duree = 4.9 }]
+
+[[accroche]]
+prise = "globale"
+depuis = "glisser"
+decalage = -0.4
+jusqua = "depose"
+apres = 1.2
+duree = 5
+legendes = [{ cle = "legendes.accroche_tableau", a = 0.3, duree = 4.4 }]
+
+[[accroche]]
+carton = ["cartons.fin_court", "cartons.adresse"]
+roles = ["titre", "adresse"]
+style = "fin"
+duree = 3
+
+# ---------------------------------------------------------------------------
+# Les 8 clips (7.3). Chacun commence par un carton (titre et marque) et finit
+# par un fondu plus long. « affiche » : l'image fixe, au repère d'un segment
+# (rang compté carton compris), légende comprise.
+
+[clips_reglages]
+carton = 2
+fondu_fin = 0.5
+marque = "cartons.titre"
+
+[clips.vues]
+titre = "cartons.clip_vues"
+section = "4.1"
+# Le tableau entier et sa légende, avant le glisser : le rond « lecture », au
+# centre, couvrirait la carte glissée vers « En cours ».
+affiche = { segment = 2, a_repere = "colonnes", decalage = 1.2 }
+
+[[clips.vues.segments]]
+prise = "globale"
+depuis = "colonnes"
+decalage = -0.4
+jusqua = "depose"
+apres = 1.6
+duree = 12
+legendes = [
+  { cle = "legendes.tableau", a = 0.3, duree = 5 },
+  { cle = "legendes.glisser", a_repere = "glisser", decalage = -0.3, duree = 5 },
+]
+
+[[clips.vues.segments]]
+prise = "vues"
+depuis = "debut"
+decalage = 0.6
+jusqua = "fin"
+apres = -0.6
+duree = 14
+legendes = [
+  { cle = "legendes.vue_projet", a_repere = "par_projet", duree = 4.5 },
+  { cle = "legendes.vue_personne", a_repere = "par_personne", duree = 4 },
+  { cle = "legendes.filtres", a_repere = "mes_taches", duree = 4 },
+]
+
+[clips.creer-un-ticket]
+titre = "cartons.clip_creer_un_ticket"
+section = "4.2"
+affiche = { segment = 2, a_repere = "enregistre", decalage = -0.4 }
+
+[[clips.creer-un-ticket.segments]]
+prise = "fiche"
+depuis = "debut"
+decalage = 0.4
+jusqua = "fin"
+apres = -0.4
+duree = 24
+legendes = [
+  { cle = "legendes.fiche_titre", a_repere = "titre", duree = 5 },
+  { cle = "legendes.fiche_qui", a_repere = "assigne", duree = 4 },
+  { cle = "legendes.fiche_etoile", a_repere = "nature", duree = 5 },
+]
+
+[clips.modeles]
+titre = "cartons.clip_modeles"
+section = "4.8"
+affiche = { segment = 2, a_repere = "message", decalage = 1.0 }
+
+[[clips.modeles.segments]]
+prise = "modeles"
+depuis = "debut"
+decalage = 0.4
+jusqua = "fin"
+apres = -0.4
+duree = 20
+legendes = [
+  { cle = "legendes.modele", a_repere = "menu", duree = 4 },
+  { cle = "legendes.modele_chacun", a_repere = "applique", duree = 4.5 },
+  { cle = "legendes.modele_choisir", a_repere = "parametres", decalage = 2.5, duree = 4.5 },
+]
+
+[clips.tablette]
+titre = "cartons.clip_tablette"
+section = "5.3"
+affiche = { segment = 2, a_repere = "cest_moi", decalage = 0.2 }
+
+[[clips.tablette.segments]]
+prise = "tablette"
+depuis = "debut"
+decalage = 0.4
+jusqua = "fin"
+apres = -0.4
+duree = 19
+legendes = [
+  { cle = "legendes.tablette_avatar", a_repere = "qui_es_tu", decalage = 0.3, duree = 4 },
+  { cle = "legendes.tablette_prendre", a_repere = "cest_moi", decalage = -0.3, duree = 4 },
+  { cle = "legendes.tablette_faire", a_repere = "je_m_y_mets", decalage = -0.3, duree = 4 },
+  { cle = "legendes.tablette_bravo", a_repere = "bravo", duree = 4 },
+]
+
+[clips.envies]
+titre = "cartons.clip_envies"
+section = "5.6"
+affiche = { segment = 2, a_repere = "liste", decalage = 1.5 }
+
+[[clips.envies.segments]]
+prise = "envies"
+depuis = "debut"
+decalage = 0.4
+jusqua = "fin"
+apres = -0.4
+duree = 23
+legendes = [
+  { cle = "legendes.envies_etoiles", a = 0.3, duree = 3 },
+  { cle = "legendes.envies_parents", a_repere = "liste", duree = 3 },
+  { cle = "legendes.envies_trop_chere", a_repere = "liste", decalage = 3.2, duree = 3 },
+  { cle = "legendes.envies_choix", a_repere = "tuile", duree = 4 },
+  { cle = "legendes.envies_oui", a_repere = "oui", decalage = -0.3, duree = 4 },
+]
+
+[clips.etoiles-a-verifier]
+titre = "cartons.clip_etoiles_a_verifier"
+section = "5.7"
+affiche = { segment = 2, a_repere = "attente", decalage = 0.8 }
+
+[[clips.etoiles-a-verifier.segments]]
+prise = "verification"
+depuis = "debut"
+decalage = 0.4
+jusqua = "fin"
+apres = -0.4
+duree = 18
+legendes = [
+  { cle = "legendes.verif_parent", a = 0.3, duree = 4 },
+  { cle = "legendes.verif_attente", a_repere = "attente", duree = 4 },
+  { cle = "legendes.verif_valide", cle_filmee = "legendes.verif_valide_notification", a_repere = "liste", duree = 5 },
+]
+notification = { legende = "notification.legende", a_repere = "notification", duree = 3.5 }
+
+[clips.taches-recurrentes]
+titre = "cartons.clip_taches_recurrentes"
+section = "6"
+affiche = { segment = 2, a_repere = "apercu", decalage = 1.2 }
+
+[[clips.taches-recurrentes.segments]]
+prise = "recurrente"
+depuis = "debut"
+decalage = 0.4
+jusqua = "fin"
+apres = -0.4
+duree = 24
+legendes = [
+  { cle = "legendes.recurrente", a_repere = "repeter", duree = 4.5 },
+  { cle = "legendes.recurrente_tour", a_repere = "rotation", duree = 4.5 },
+  { cle = "legendes.recurrente_jour", a_repere = "apercu", decalage = -0.5, duree = 4.5 },
+]
+
+[clips.langue]
+titre = "cartons.clip_langue"
+section = "3.6"
+affiche = { segment = 2, a_repere = "options", decalage = 0.6 }
+
+[[clips.langue.segments]]
+prise = "langue"
+depuis = "debut"
+decalage = 0.4
+jusqua = "fin"
+apres = -0.4
+duree = 19
+legendes = [
+  { cle = "legendes.langue_reglage", a_repere = "options", duree = 4 },
+  { cle = "legendes.langue", a_repere = "autre_langue", duree = 4.5 },
+]
