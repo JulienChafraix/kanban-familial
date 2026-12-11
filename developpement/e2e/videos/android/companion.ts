@@ -262,9 +262,18 @@ export async function connecterCompanion(appareil: Appareil, connexion: Connexio
 
   // La connexion directe (notifications) : quelques secondes après le
   // tableau de bord.
-  const limite = Date.now() + 45000;
-  while (Date.now() < limite) {
+  // Sur un émulateur lent (CI), elle tarde parfois : l'app est alors
+  // relancée, ce qui redémarre son service de connexion.
+  const debut = Date.now();
+  const relances = [25000, 55000];
+  while (Date.now() - debut < 90000) {
     if (await connexionDirecte(appareil)) return;
+    if (relances.length && Date.now() - debut >= (relances[0] ?? 0)) {
+      relances.shift();
+      await appareil.shell(`am force-stop ${COMPANION.paquet}`).catch(() => undefined);
+      await attendre(1000);
+      await lancer();
+    }
     await attendre(1500);
   }
   await photographier(appareil, "sans-connexion-directe");

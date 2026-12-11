@@ -46,7 +46,8 @@ sudo udevadm trigger --name-match=kvm
 # Bibliothèques de l'émulateur absentes de l'image du runner (libpulse, X).
 sudo apt-get update -q > /dev/null
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends   libpulse0 libgl1 libnss3 libxcomposite1 libxcursor1 libxdamage1 libxi6   libxtst6 libxkbfile1 libxrandr2 libxkbcommon-x11-0 libdbus-1-3 > /dev/null
-manque="$(ldd "$sdk/emulator/qemu/linux-x86_64/qemu-system-x86_64" | grep "not found" || true)"
+# Les bibliothèques propres à l'émulateur (lib64/) sont trouvées par son lanceur.
+manque="$(ldd "$sdk/emulator/qemu/linux-x86_64/qemu-system-x86_64" | grep "not found" | grep -v "libandroid-emu" || true)"
 if [ -n "$manque" ]; then
   echo "::warning::Bibliothèques manquantes pour l'émulateur : $manque"
 fi
