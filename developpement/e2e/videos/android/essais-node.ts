@@ -9,7 +9,7 @@ import { test } from "node:test";
 import { configAvd } from "./avd.ts";
 import { COMPANION, RE_TABLEAU, URL_APK } from "./companion.ts";
 import { centre, lireNoeuds, trouver } from "./ecran.ts";
-import { effacables, lireNotification } from "./telephone.ts";
+import { aMasquer, boutonAction, effacables, enregistrements, lireNotification, ZONE_HORLOGE } from "./telephone.ts";
 
 const XML = `<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation="0">
 <node index="0" text="" resource-id="" class="android.widget.FrameLayout" package="io.homeassistant.companion.android.minimal" content-desc="" clickable="false" bounds="[0,0][780,1688]">
@@ -86,4 +86,54 @@ test("effacables : ni la connexion directe ni les services", () => {
   ].join("\n");
   assert.deepEqual(effacables(sortie), ["io.homeassistant.companion.android.minimal", "android"]);
   assert.deepEqual(effacables(""), []);
+});
+
+test("aMasquer : tout sauf les notifications du Kanban", () => {
+  const sortie = [
+    "    NotificationRecord(0x1: pkg=io.homeassistant.companion.android.minimal user=UserHandle{0} id=65423 tag=null importance=2 key=0|io.homeassistant.companion.android.minimal|65423|null|10190: Notification(channel=Websocket flags=ONGOING_EVENT|SILENT))",
+    "    NotificationRecord(0x2: pkg=io.homeassistant.companion.android.minimal user=UserHandle{0} id=3 tag=kanban_familial_verification_ab key=0|io.homeassistant.companion.android.minimal|3|kanban_familial_verification_ab|10190: Notification(channel=general flags=AUTO_CANCEL))",
+    "    NotificationRecord(0x3: pkg=android user=UserHandle{-1} id=19 tag=null importance=2 key=-1|android|19|null|1000: Notification(channel=PHYSICAL_KEYBOARD flags=AUTO_CANCEL))",
+    "    NotificationRecord(0x4: pkg=com.android.shell user=UserHandle{0} id=7 tag=null importance=2 key=0|com.android.shell|7|null|2000: Notification(channel=serial_console flags=ONGOING_EVENT))",
+    "      android.title=String (Serial console enabled)",
+  ].join("\n");
+  assert.deepEqual(
+    enregistrements(sortie).map((e) => e.etiquette),
+    ["null", "kanban_familial_verification_ab", "null", "null"],
+  );
+  assert.deepEqual(aMasquer(sortie), [
+    "0|io.homeassistant.companion.android.minimal|65423|null|10190",
+    "-1|android|19|null|1000",
+    "0|com.android.shell|7|null|2000",
+  ]);
+  // Une étiquette « kanban_familial_ » d'une autre app est masquée aussi.
+  assert.equal(aMasquer(sortie.replace(/pkg=io\.homeassistant\S+/g, "pkg=autre.app")).length, 4);
+  assert.deepEqual(aMasquer(""), []);
+});
+
+const VOLET = `<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation="0">
+<node index="0" text="" resource-id="com.android.systemui:id/expandableNotificationRow" class="android.widget.FrameLayout" package="com.android.systemui" content-desc="" clickable="true" bounds="[48,400][732,700]">
+<node index="0" text="Kanban · À vérifier" resource-id="android:id/title" class="android.widget.TextView" package="com.android.systemui" content-desc="" clickable="false" bounds="[160,440][600,480]" />
+<node index="1" text="Approuver" resource-id="android:id/action0" class="android.widget.Button" package="com.android.systemui" content-desc="" clickable="true" bounds="[160,600][320,680]" />
+</node>
+<node index="1" text="" resource-id="com.android.systemui:id/expandableNotificationRow" class="android.widget.FrameLayout" package="com.android.systemui" content-desc="" clickable="true" bounds="[48,720][732,960]">
+<node index="0" text="Mise à jour" resource-id="android:id/title" class="android.widget.TextView" package="com.android.systemui" content-desc="" clickable="false" bounds="[160,740][600,780]" />
+<node index="1" text="Installer" resource-id="android:id/action0" class="android.widget.Button" package="com.android.systemui" content-desc="" clickable="true" bounds="[160,880][320,940]" />
+<node index="2" text="Valider" resource-id="android:id/action1" class="android.widget.Button" package="com.android.systemui" content-desc="" clickable="true" bounds="[340,880][500,940]" />
+</node></hierarchy>`;
+
+test("boutonAction : le libellé exact, sinon un bouton de la ligne du Kanban", () => {
+  const noeuds = lireNoeuds(VOLET);
+  assert.equal(boutonAction(noeuds, "Valider")?.bornes[1], 880);
+  // Libellé inconnu : le premier bouton de la ligne du Kanban, pas « Installer ».
+  assert.equal(boutonAction(noeuds, "Approve")?.texte, "Approuver");
+  assert.equal(boutonAction(noeuds, undefined)?.texte, "Approuver");
+  // Sans ligne du Kanban : aucun bouton, jamais celui d'une autre notification.
+  const autres = noeuds.filter((n) => !/Kanban|Approuver/.test(n.texte));
+  assert.equal(boutonAction(autres, undefined), null);
+  assert.equal(boutonAction([], "Valider"), null);
+});
+
+test("ZONE_HORLOGE : l'horloge de la barre d'état, à gauche des icônes", () => {
+  assert.ok(ZONE_HORLOGE.x + ZONE_HORLOGE.largeur <= 120);
+  assert.ok(ZONE_HORLOGE.y + ZONE_HORLOGE.hauteur <= 48);
 });

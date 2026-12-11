@@ -25,10 +25,10 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Appareil } from "./adb.ts";
+import { patienter, type Appareil } from "./adb.ts";
 import { lireEcran, toucherNoeud, trouver, type Noeud } from "./ecran.ts";
 
-/** L'APK épinglé (release GitHub, somme publiée par GitHub et vérifiée ici). */
+/** L'APK épinglé (release GitHub ; taille et somme publiées par GitHub, vérifiées ici). */
 export const COMPANION = {
   version: "2026.11.1",
   fichier: "app-minimal-release.apk",
@@ -51,8 +51,6 @@ const ACTIVITE_LANCEMENT = "io.homeassistant.companion.android.launch.LaunchActi
 /** Les permissions accordées avant le premier lancement. */
 const PERMISSIONS = ["POST_NOTIFICATIONS", "ACCESS_LOCAL_NETWORK", "NEARBY_WIFI_DEVICES"];
 
-const attendre = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
 /** Le titre d'une page du tableau de bord : « Overview – Home Assistant ». */
 export const RE_TABLEAU = /^\S.*\s[–—·|-]\s+Home Assistant$/;
 
@@ -67,6 +65,11 @@ export async function apkCompanion(): Promise<string> {
   const reponse = await fetch(URL_APK, { redirect: "follow", signal: AbortSignal.timeout(180000) });
   if (!reponse.ok) throw new Error(`APK Companion : HTTP ${reponse.status}`);
   const donnees = Buffer.from(await reponse.arrayBuffer());
+  // La taille d'abord : un fichier tronqué ou une autre variante se voit
+  // sans calculer la somme.
+  if (donnees.length !== COMPANION.taille) {
+    throw new Error(`APK Companion : ${donnees.length} octets au lieu de ${COMPANION.taille}, fichier refusé`);
+  }
   const somme = sha256(donnees);
   if (somme !== COMPANION.sha256) {
     throw new Error(`APK Companion : somme SHA-256 inattendue (${somme}), fichier refusé`);
@@ -158,7 +161,7 @@ export async function connecterCompanion(appareil: Appareil, connexion: Connexio
   await installerCompanion(appareil);
   const lancer = () =>
     appareil.shell(`am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n ${COMPANION.paquet}/${ACTIVITE_LANCEMENT}`).catch(() => "");
-  await attendre(1000);
+  await patienter(1000);
   await lancer();
 
   const fait = new Set<string>();
@@ -166,7 +169,7 @@ export async function connecterCompanion(appareil: Appareil, connexion: Connexio
   let inconnus = 0;
   let absente = 0;
   while (Date.now() < fin) {
-    await attendre(1200);
+    await patienter(1200);
     const noeuds = await lireEcran(appareil);
     const app = noeuds.filter((n) => n.paquet === COMPANION.paquet);
     // L'app n'est pas au premier plan (lancement perdu) : on la relance.
@@ -237,7 +240,7 @@ export async function connecterCompanion(appareil: Appareil, connexion: Connexio
         // Déjà connectée (page du tableau de bord).
         fait.add("connexion");
       } else {
-        await attendre(1500);
+        await patienter(1500);
         const page = await lireEcran(appareil);
         const nom = trouver(page, /^Username$/i, (n) => n.classe.endsWith("EditText"));
         if (nom) await toucherNoeud(appareil, nom);
@@ -271,10 +274,10 @@ export async function connecterCompanion(appareil: Appareil, connexion: Connexio
     if (relances.length && Date.now() - debut >= (relances[0] ?? 0)) {
       relances.shift();
       await appareil.shell(`am force-stop ${COMPANION.paquet}`).catch(() => undefined);
-      await attendre(1000);
+      await patienter(1000);
       await lancer();
     }
-    await attendre(1500);
+    await patienter(1500);
   }
   await photographier(appareil, "sans-connexion-directe");
   throw new Error("l'app est connectée, mais sa connexion directe (notifications) ne s'ouvre pas");

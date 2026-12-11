@@ -20,7 +20,7 @@
 # WSL2, avec Docker, Node 26, Python 3.12 ou plus avec Pillow, ffmpeg et une
 # police (Noto Sans, DejaVu ou Liberation).
 #
-# Variables : HA_IMAGE (ghcr.io/home-assistant/home-assistant:2026.11.3),
+# Variables : HA_IMAGE (ghcr.io/home-assistant/home-assistant:2026.11.3, épinglée),
 # HA_PORT (8123), HA_URL (http://localhost:$HA_PORT), HA_CONFIG (studio),
 # SORTIE (developpement/e2e/videos-sortie/<langue>), VIDEO_PRISES
 # (developpement/e2e/prises), TRAVAIL (un dossier temporaire), STUDIO (1 dans
@@ -42,7 +42,8 @@ dev="$(cd "$ici/../.." && pwd)"
 e2e="$dev/e2e"
 python="${PYTHON:-python3}"
 
-HA_IMAGE="${HA_IMAGE:-ghcr.io/home-assistant/home-assistant:2026.11.3}"
+# 2026.11.3, épinglée par son empreinte (la même dans compose.yml et videos.yml).
+HA_IMAGE="${HA_IMAGE:-ghcr.io/home-assistant/home-assistant:2026.11.3@sha256:24e541ddae5818bf8eb27898b9ba00d0c344a655aa5097e9e9bd4b19356be847}"
 HA_PORT="${HA_PORT:-8123}"
 HA_CONFIG="${HA_CONFIG:-}"
 SORTIE="${SORTIE:-$e2e/videos-sortie/$langue}"

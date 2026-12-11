@@ -53,11 +53,15 @@ def _etapes() -> list[dict[str, Any]]:
 
 
 def _image_ha_par_defaut() -> str:
-    """L'image de HA par défaut de refaire.sh (la référence)."""
+    """L'image de HA par défaut de refaire.sh (la référence), épinglée par son empreinte."""
     trouve = re.search(
         r'HA_IMAGE="\$\{HA_IMAGE:-([^}]+)\}"', _texte(VIDEO / "refaire.sh")
     )
     assert trouve
+    assert re.fullmatch(
+        r"ghcr\.io/home-assistant/home-assistant:\d{4}\.\d+\.\d+@sha256:[0-9a-f]{64}",
+        trouve.group(1),
+    )
     return trouve.group(1)
 
 
@@ -72,7 +76,11 @@ def test_studio_part_de_playwright_a_la_version_des_prises() -> None:
     assert re.fullmatch(r"\d+\.\d+\.\d+", version), "version de Playwright non épinglée"
     depart = re.search(r"^FROM (\S+)$", _texte(STUDIO / "Dockerfile"), re.MULTILINE)
     assert depart
-    assert depart.group(1) == f"mcr.microsoft.com/playwright:v{version}-noble"
+    # Le tag, et l'empreinte de l'image (chaîne d'approvisionnement).
+    assert re.fullmatch(
+        rf"mcr\.microsoft\.com/playwright:v{re.escape(version)}-noble@sha256:[0-9a-f]{{64}}",
+        depart.group(1),
+    )
 
 
 def test_studio_outils_du_montage_epingles() -> None:
@@ -189,8 +197,24 @@ def test_workflow_utilise_le_studio() -> None:
     assert "apt-get" not in commandes
     assert "pip install" not in commandes
     assert not any("setup-python" in e.get("uses", "") for e in _etapes())
+    # La même image épinglée que refaire.sh et compose.yml, sauf version
+    # demandée à la main.
     image = _workflow()["jobs"]["videos"]["env"]["HA_IMAGE"]
-    assert image.endswith(f"{_image_ha_par_defaut().split(':')[1]}' }}}}")
+    assert image.endswith(f"'{_image_ha_par_defaut()}' }}}}")
+
+
+def test_workflow_actions_epinglees() -> None:
+    """Les actions de videos.yml sont épinglées par le SHA d'un commit, comme release.yml."""
+    for etape in _etapes():
+        if "uses" in etape:
+            _action, _, reference = etape["uses"].partition("@")
+            assert re.fullmatch(r"[0-9a-f]{40}", reference), etape["uses"]
+    texte = _texte(WORKFLOW)
+    assert all(
+        re.search(r"@[0-9a-f]{40} # v\d+\.\d+\.\d+$", ligne)
+        for ligne in texte.splitlines()
+        if "uses:" in ligne
+    )
 
 
 def test_workflow_emulateur_sans_bloquer() -> None:
@@ -230,15 +254,52 @@ def test_workflow_purge_les_dossiers_du_studio() -> None:
 
 def test_emulateur_ci_serveur_adb_et_avd() -> None:
     script = _texte(VIDEO / "emulateur-ci.sh")
-    assert "system-images;android-37.0;google_apis;x86_64" in script
+    # Build « user » (google_apis_playstore) : pas de console série à l'image.
+    image = "system-images;android-37.0;google_apis_playstore;x86_64"
+    assert f'ANDROID_IMAGE="${{ANDROID_IMAGE:-{image}}}"' in script
+    assert _workflow()["jobs"]["videos"]["env"]["ANDROID_IMAGE"] == image
     assert "-no-snapshot -wipe-data" in script
     assert (
         'node developpement/e2e/videos/android/avd.ts --image "$ANDROID_IMAGE"'
         in script
     )
-    # Le studio (conteneur) joint le serveur adb du runner.
-    assert '"$adb" -a -P 5037 nodaemon server' in script
-    assert "emu kill" in script
+    # Réservé à la CI.
+    assert (
+        '[ "${GITHUB_ACTIONS:-}" = true ] || { echo "CI seulement" >&2; exit 2; }'
+        in script
+    )
+    # Le serveur adb sur la boucle locale, relayé sur la passerelle de Docker
+    # seulement : jamais sur toutes les interfaces.
+    assert " -a " not in script and "-a -P" not in script
+    assert 'socat "TCP-LISTEN:5037,bind=$passerelle,reuseaddr,fork"' in script
+    arret = script.split("arreter)", 1)[1].split(";;", 1)[0]
+    assert "emu kill" in arret
+    assert '"$adb" kill-server' in arret
+    assert "socat" in arret
+    # La liste des paquets en continuations, une ligne courte chacune.
+    installation = script.split("apt-get install", 1)[1].split("> /dev/null", 1)[0]
+    assert installation.count("\\\n") >= 3
+    assert all(len(ligne) <= 100 for ligne in installation.splitlines())
+
+
+def test_emulateur_ci_refuse_le_poste(tmp_path: Path) -> None:
+    """Hors de GitHub Actions, le script s'arrête avant toute commande."""
+    bash = shutil.which("bash")
+    if bash is None:
+        pytest.skip("bash absent")
+    import os
+
+    env = {k: v for k, v in os.environ.items() if k != "GITHUB_ACTIONS"}
+    resultat = subprocess.run(
+        [bash, str(VIDEO / "emulateur-ci.sh"), "arreter"],
+        capture_output=True,
+        text=True,
+        env=env,
+        cwd=tmp_path,
+        timeout=30,
+    )
+    assert resultat.returncode == 2
+    assert "CI seulement" in resultat.stderr
 
 
 # ---------------------------------------------------------------------------

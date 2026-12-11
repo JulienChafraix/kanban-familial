@@ -9,11 +9,15 @@
  * la vraie notification « À vérifier », ouvrir le volet et toucher Valider.
  *
  * Synchronisation : tout part du même processus Node que la prise de la
- * tablette. Le début du film (l'heure de sa première image) est l'heure où
- * screenrecord annonce qu'il enregistre (sortie --verbose), moins le temps
- * de transit mesuré sur un aller-retour adb : la même horloge que les repères
- * et les images de la tablette (prise.ts). Le montage l'aligne comme un
- * écran Playwright (prises.py, écran « video »).
+ * tablette. L'annonce de screenrecord (sortie --verbose) ne donne qu'une
+ * heure de début approchée : elle arrive avec un retard variable (tampon de
+ * la sortie, émulateur lent). Le film porte donc deux repères visibles,
+ * datés par Node : l'heure de la barre d'état (mode démonstration) change
+ * juste après le début et juste avant la fin, hors des plans montés.
+ * prises.py retrouve les images où la zone de l'horloge change et en tire
+ * l'heure exacte de la première image (et l'éventuelle dérive de l'horloge
+ * du film) : la même horloge que les repères et les images de la tablette
+ * (prise.ts).
  *
  * Toute erreur ici renvoie au repli : la prise garde le téléphone Playwright
  * et la carte du texte réel de la notification.
@@ -21,9 +25,9 @@
 import { writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import type { ChildProcess } from "node:child_process";
-import { Appareil, NOM_AVD, trouverEmulateur } from "./adb.ts";
+import { Appareil, NOM_AVD, patienter, trouverEmulateur } from "./adb.ts";
 import { COMPANION, connecterCompanion, connexionDirecte, photographier } from "./companion.ts";
-import { lireEcran, toucherNoeud, trouver, type Noeud } from "./ecran.ts";
+import { centre, lireEcran, toucherNoeud, trouver, type Noeud } from "./ecran.ts";
 
 /** L'adresse de la HA jetable vue de l'émulateur : la boucle locale de l'hôte. */
 export const URL_EMULATEUR = process.env.KF_URL_EMULATEUR ?? "http://10.0.2.2:8123";
@@ -32,8 +36,16 @@ export const LARGEUR = 780;
 export const HAUTEUR = 1688;
 const FICHIER_DISTANT = "/data/local/tmp/kf-prise.mp4";
 const LOCALES = { fr: "fr-FR", en: "en-GB" } as const;
-
-const attendre = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/**
+ * La zone de l'horloge de la barre d'état (pixels de l'écran filmé) : celle
+ * où prises.py cherche les repères visibles (« 10:15 » occupe x 32 à 103,
+ * y 12 à 35 à 320 dpi). Les icônes des notifications commencent plus à
+ * droite.
+ */
+export const ZONE_HORLOGE = { x: 24, y: 6, largeur: 88, hauteur: 40 } as const;
+/** Les heures affichées : pendant les plans, puis aux deux repères visibles. */
+const HEURES = { prise: "1015", debut: "1016", fin: "1017" } as const;
+const DEMO = "am broadcast -a com.android.systemui.demo -e command";
 
 export interface NotificationAndroid {
   titre: string;
@@ -55,6 +67,62 @@ export function lireNotification(sortie: string, paquet = COMPANION.paquet): Not
   return null;
 }
 
+/** Une notification du volet, lue dans `dumpsys notification`. */
+export interface Enregistrement {
+  cle: string;
+  paquet: string;
+  etiquette: string;
+}
+
+/** Les notifications présentes (clé, paquet, étiquette), dans `dumpsys notification`. */
+export function enregistrements(sortie: string): Enregistrement[] {
+  const resultat: Enregistrement[] = [];
+  for (const ligne of sortie.split("\n")) {
+    if (!ligne.includes("NotificationRecord(")) continue;
+    const cle = /\skey=(\S+?): Notification\(/.exec(ligne)?.[1];
+    if (!cle) continue;
+    resultat.push({
+      cle,
+      paquet: /pkg=(\S+)/.exec(ligne)?.[1] ?? "?",
+      etiquette: /\stag=(\S+)/.exec(ligne)?.[1] ?? "null",
+    });
+  }
+  return resultat;
+}
+
+/**
+ * Les notifications à masquer avant la prise : toutes, sauf celles du
+ * Kanban (étiquette « kanban_familial_… » de l'app Companion). La console
+ * série d'une image « userdebug », un téléchargement de langue ou la
+ * connexion directe de l'app n'ont rien à faire dans le volet filmé.
+ */
+export function aMasquer(sortie: string, paquet = COMPANION.paquet): string[] {
+  return enregistrements(sortie)
+    .filter((e) => !(e.paquet === paquet && e.etiquette.startsWith("kanban_familial_")))
+    .map((e) => e.cle);
+}
+
+/**
+ * Le bouton d'action à toucher dans le volet : celui dont le libellé est
+ * `libelle` (« Valider », reçu par le téléphone d'essai) ; sinon, le premier
+ * bouton de la ligne de notification qui parle du Kanban, jamais celui d'une
+ * autre notification.
+ */
+export function boutonAction(noeuds: Noeud[], libelle: string | undefined): Noeud | null {
+  const boutons = noeuds.filter((n) => /:id\/action\d$/.test(n.id));
+  const exact = libelle ? boutons.find((n) => n.texte.trim() === libelle.trim()) : undefined;
+  if (exact) return exact;
+  const dedans = (n: Noeud, cadre: Noeud) =>
+    n.bornes[0] >= cadre.bornes[0] &&
+    n.bornes[1] >= cadre.bornes[1] &&
+    n.bornes[2] <= cadre.bornes[2] &&
+    n.bornes[3] <= cadre.bornes[3];
+  const lignes = noeuds
+    .filter((n) => n.id.endsWith(":id/expandableNotificationRow"))
+    .filter((ligne) => noeuds.some((n) => /Kanban/.test(n.texte) && dedans(n, ligne)));
+  return boutons.find((b) => lignes.some((ligne) => dedans(b, ligne))) ?? null;
+}
+
 /**
  * Les notifications qu'on peut effacer dans `dumpsys notification` (ni
  * permanentes, ni de service), par paquet.
@@ -74,6 +142,8 @@ export class FilmAndroid {
   private processus: ChildProcess | null = null;
   private dossier = "";
   private debut = 0;
+  /** Les heures (Node) des repères visibles : l'horloge qui change. */
+  private readonly marques: number[] = [];
 
   constructor(appareil: Appareil) {
     this.appareil = appareil;
@@ -108,6 +178,35 @@ export class FilmAndroid {
         rejeter(new Error(`screenrecord s'est arrêté : ${tampon.trim().slice(0, 200)}`));
       });
     });
+    // Premier repère visible, une fois l'encodeur lancé : l'heure change.
+    await patienter(700);
+    this.marques.push(await this.marquer(HEURES.debut));
+  }
+
+  /**
+   * Change l'heure de la barre d'état et rend l'heure (Node) du changement :
+   * celle où `am broadcast` annonce que le récepteur de SystemUI a fini (le
+   * texte de l'horloge est alors changé ; il est à l'écran à l'image
+   * suivante). L'aller simple de cette annonce et le délai d'une image se
+   * compensent à peu près.
+   */
+  private marquer(heure: string): Promise<number> {
+    return new Promise((resoudre) => {
+      const processus = this.appareil.lancer(`${DEMO} clock -e hhmm ${heure}`);
+      let tampon = "";
+      let fait = false;
+      const finir = () => {
+        if (fait) return;
+        fait = true;
+        resoudre(Date.now());
+      };
+      processus.stdout?.on("data", (d: Buffer) => {
+        tampon += d.toString("utf-8");
+        if (/Broadcast completed/i.test(tampon)) finir();
+      });
+      processus.on("close", finir);
+      processus.on("error", finir);
+    });
   }
 
   async arreter(): Promise<string> {
@@ -117,11 +216,15 @@ export class FilmAndroid {
       if (!processus || processus.exitCode !== null) r();
       else processus.once("close", () => r());
     });
+    // Second repère visible (après la fin des plans), puis le temps d'une
+    // image ou deux.
+    this.marques.push(await this.marquer(HEURES.fin));
+    await patienter(500);
     // SIGINT : screenrecord termine proprement le MP4.
     await this.appareil.shell("pkill -INT screenrecord").catch(() => undefined);
     const fin = Date.now();
-    await Promise.race([fini, attendre(15000)]);
-    await attendre(500);
+    await Promise.race([fini, patienter(15000)]);
+    await patienter(500);
     const local = join(this.dossier, "ecran.mp4");
     await this.appareil.recuperer(FICHIER_DISTANT, local);
     await this.appareil.shell(`rm -f ${FICHIER_DISTANT}`).catch(() => undefined);
@@ -136,6 +239,8 @@ export class FilmAndroid {
           fin,
           video: "ecran.mp4",
           source: "android",
+          marques: this.marques,
+          zone_marques: ZONE_HORLOGE,
         },
         null,
         1,
@@ -149,6 +254,8 @@ export class FilmAndroid {
 export class TelephoneAndroid {
   readonly appareil: Appareil;
   readonly langue: "fr" | "en";
+  /** Les notifications mises en sommeil pour la prise (réveillées après). */
+  private readonly masquees = new Set<string>();
 
   constructor(appareil: Appareil, langue: "fr" | "en") {
     this.appareil = appareil;
@@ -163,14 +270,25 @@ export class TelephoneAndroid {
   async preparerPrise(): Promise<void> {
     const a = this.appareil;
     await a.shell(`cmd locale set-device-locale ${LOCALES[this.langue]}`).catch(() => undefined);
+    // La connexion directe de l'app garde le texte de sa notification
+    // (« Connected to Home Assistant ») dans la langue de son lancement :
+    // l'app est relancée dans la langue de la vidéo.
+    await a.shell(`am force-stop ${COMPANION.paquet}`).catch(() => undefined);
+    await patienter(1000);
+    await a.shell(`am start -W -a android.intent.action.VIEW -d homeassistant://navigate/kanban-familial ${COMPANION.paquet}`).catch(() => "");
+    const ouverte = Date.now();
+    while (!(await connexionDirecte(a))) {
+      if (Date.now() - ouverte > 60000) throw new Error("connexion directe fermée après la relance de l'app");
+      await patienter(1500);
+    }
     await a.shell("settings put system show_touches 1");
     await a.shell("settings put global sysui_demo_allowed 1");
-    const demo = (commande: string) =>
-      a.shell(`am broadcast -a com.android.systemui.demo -e command ${commande}`).catch(() => undefined);
+    const demo = (commande: string) => a.shell(`${DEMO} ${commande}`).catch(() => undefined);
     await demo("enter");
-    await demo("clock -e hhmm 1015");
+    await demo(`clock -e hhmm ${HEURES.prise}`);
     await demo("battery -e level 100 -e plugged false");
-    await demo("network -e wifi show -e level 4 -e mobile hide");
+    // « fully » : réseau validé, sans le « ! » de l'icône Wi-Fi.
+    await demo("network -e wifi show -e level 4 -e fully true -e mobile hide");
     await demo("notifications -e visible true");
     // Vider le volet : tout ce qu'on peut effacer (la connexion directe et
     // les services de l'app restent, ils sont permanents). Des notifications
@@ -178,15 +296,19 @@ export class TelephoneAndroid {
     // tant qu'il en reste.
     for (let essai = 0; essai < 4; essai++) {
       await a.shell("cmd statusbar expand-notifications");
-      await attendre(2000);
+      await patienter(2000);
       const effacer = trouver(await lireEcran(a), /^(Clear all|Tout effacer|Tout supprimer)$/i);
       if (effacer) await toucherNoeud(a, effacer);
-      await attendre(1000);
+      await patienter(1000);
       await a.shell("cmd statusbar collapse");
-      await attendre(1500);
+      await patienter(1500);
       const reste = effacables(await a.shell("dumpsys notification").catch(() => ""));
       if (reste.length === 0) break;
     }
+    // Ce qui ne s'efface pas (console série, téléchargement de la langue,
+    // connexion directe de l'app) est mis en sommeil pour une heure : le
+    // volet ne montrera que la notification du Kanban.
+    await this.masquerLesAutres();
     // Le panneau du Kanban dans l'app, au premier plan et chargé. Un toucher
     // perdu (la notification « clavier physique » de l'émulateur, par
     // exemple) peut avoir ouvert les Réglages : on les ferme et on recommence.
@@ -194,19 +316,36 @@ export class TelephoneAndroid {
       await a.touche("KEYCODE_HOME").catch(() => undefined);
       await a.shell("am force-stop com.android.settings").catch(() => undefined);
       await a.shell(`am start -a android.intent.action.VIEW -d homeassistant://navigate/kanban-familial ${COMPANION.paquet}`);
-      await attendre(3000);
+      await patienter(3000);
       if (!(await this.auPremierPlan())) continue;
       const fin = Date.now() + 30000;
       while (Date.now() < fin) {
         const noeuds = await lireEcran(a).catch(() => []);
         if (noeuds.some((n) => n.classe.endsWith("WebView") && /Kanban/i.test(n.texte))) {
-          await attendre(2000);
+          await patienter(2000);
           return;
         }
-        await attendre(1000);
+        await patienter(1000);
       }
     }
     throw new Error("le panneau du Kanban n'est pas affiché dans l'app");
+  }
+
+  /** Met en sommeil (une heure) toutes les notifications, sauf celles du Kanban. */
+  async masquerLesAutres(): Promise<void> {
+    for (let essai = 0; essai < 3; essai++) {
+      const cles = aMasquer(await this.appareil.shell("dumpsys notification").catch(() => ""));
+      if (cles.length === 0) return;
+      for (const cle of cles) {
+        // Le shell attache un écouteur à chaque commande ; il manque parfois
+        // son délai (« could not bind a listener ») : un nouvel essai suit.
+        await this.appareil.shell(`cmd notification snooze --for 3600000 '${cle.replace(/'/g, "")}'`).catch(() => undefined);
+        this.masquees.add(cle);
+      }
+      await patienter(800);
+    }
+    const restent = aMasquer(await this.appareil.shell("dumpsys notification").catch(() => ""));
+    if (restent.length) console.warn(`Android : notifications encore dans le volet : ${restent.join(", ")}`);
   }
 
   /** L'app Companion est-elle l'activité au premier plan ? */
@@ -227,7 +366,7 @@ export class TelephoneAndroid {
       const sortie = await this.appareil.shell("dumpsys notification --noredact").catch(() => "");
       const recue = lireNotification(sortie);
       if (recue) return recue;
-      await attendre(300);
+      await patienter(300);
     }
     return null;
   }
@@ -235,7 +374,7 @@ export class TelephoneAndroid {
   /** Ouvre le volet des notifications d'un geste du doigt, depuis le haut. */
   async ouvrirVolet(): Promise<void> {
     await this.appareil.glisser(LARGEUR / 2, 8, LARGEUR / 2, Math.round(HAUTEUR * 0.62), 650);
-    await attendre(900);
+    await patienter(900);
   }
 
   /**
@@ -246,9 +385,7 @@ export class TelephoneAndroid {
   async trouverAction(libelle: string | undefined): Promise<Noeud | null> {
     for (let essai = 0; essai < 3; essai++) {
       const noeuds = await lireEcran(this.appareil);
-      const boutons = noeuds.filter((n) => /:id\/action\d$/.test(n.id));
-      const bouton =
-        (libelle ? boutons.find((n) => n.texte.trim() === libelle.trim()) : undefined) ?? boutons[0];
+      const bouton = boutonAction(noeuds, libelle);
       if (bouton) return bouton;
       const volet = noeuds.some((n) => n.paquet === "com.android.systemui" && n.id.includes("notification"));
       if (!volet) {
@@ -261,16 +398,17 @@ export class TelephoneAndroid {
         );
         if (deplier) await toucherNoeud(this.appareil, deplier);
       }
-      await attendre(900);
+      await patienter(900);
     }
     await photographier(this.appareil, "bouton-introuvable");
     return null;
   }
 
-  /** Touche le bouton trouvé ; faux s'il n'y en a pas. */
+  /** Appuie sur le bouton trouvé, de façon visible ; faux s'il n'y en a pas. */
   async toucherAction(bouton: Noeud | null): Promise<boolean> {
     if (!bouton) return false;
-    await toucherNoeud(this.appareil, bouton);
+    const [x, y] = centre(bouton);
+    await this.appareil.appuyer(x, y);
     return true;
   }
 
@@ -278,12 +416,14 @@ export class TelephoneAndroid {
     await this.appareil.shell("cmd statusbar collapse").catch(() => undefined);
   }
 
-  /** Après la prise : touchers et barre d'état ordinaires. */
+  /** Après la prise : touchers, barre d'état et notifications ordinaires. */
   async terminer(): Promise<void> {
+    for (const cle of this.masquees) {
+      await this.appareil.shell(`cmd notification unsnooze '${cle.replace(/'/g, "")}'`).catch(() => undefined);
+    }
+    this.masquees.clear();
     await this.appareil.shell("settings put system show_touches 0").catch(() => undefined);
-    await this.appareil
-      .shell("am broadcast -a com.android.systemui.demo -e command exit")
-      .catch(() => undefined);
+    await this.appareil.shell(`${DEMO} exit`).catch(() => undefined);
   }
 }
 

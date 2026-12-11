@@ -25,9 +25,9 @@ on:
   workflow_dispatch:
     inputs:
       ha:
-        description: "Version de l'image de Home Assistant (tag ghcr.io)"
-        default: "2026.11.3"
-        required: true
+        description: "Version de l'image de Home Assistant (tag ghcr.io) ; vide : 2026.11.3, épinglée par son empreinte"
+        default: ""
+        required: false
 
 permissions:
   contents: read
@@ -46,7 +46,8 @@ jobs:
       matrix:
         langue: [fr, en]
     env:
-      HA_IMAGE: ghcr.io/home-assistant/home-assistant:${{ inputs.ha || '2026.11.3' }}
+      # 2026.11.3 épinglée par son empreinte, sauf version demandée à la main.
+      HA_IMAGE: ${{ inputs.ha && format('ghcr.io/home-assistant/home-assistant:{0}', inputs.ha) || 'ghcr.io/home-assistant/home-assistant:2026.11.3@sha256:24e541ddae5818bf8eb27898b9ba00d0c344a655aa5097e9e9bd4b19356be847' }}
       HA_PORT: "8123"
       LANGUE: ${{ matrix.langue }}
       COMPOSE: developpement/outils/video/compose.yml
@@ -54,15 +55,15 @@ jobs:
       SORTIE: developpement/e2e/videos-sortie/${{ matrix.langue }}
       TRAVAIL: developpement/e2e/videos-sortie/travail-${{ matrix.langue }}
       PRISES: developpement/e2e/prises
-      ANDROID_IMAGE: "system-images;android-37.0;google_apis;x86_64"
+      ANDROID_IMAGE: "system-images;android-37.0;google_apis_playstore;x86_64"
       KF_AVD: kanban-video
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
       # Node sur le runner : seulement pour créer l'AVD (avd.ts). Les prises
       # tournent dans le studio.
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version-file: developpement/frontend/.nvmrc
 
@@ -127,7 +128,7 @@ jobs:
       # réussi, pour comprendre un échec.
       - name: Artefact des vidéos
         if: always() && steps.purge.outcome == 'success' && steps.refaire.outcome == 'success'
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: videos-${{ matrix.langue }}
           retention-days: 14
@@ -136,7 +137,7 @@ jobs:
           path: developpement/e2e/videos-sortie/${{ matrix.langue }}/release/
       - name: Artefact des médias du dépôt
         if: always() && steps.purge.outcome == 'success' && steps.refaire.outcome == 'success'
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: medias-${{ matrix.langue }}
           retention-days: 14
@@ -144,7 +145,7 @@ jobs:
           path: developpement/e2e/videos-sortie/${{ matrix.langue }}/medias/
       - name: Artefact des planches
         if: always() && steps.purge.outcome == 'success'
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: planches-${{ matrix.langue }}
           retention-days: 14
@@ -152,7 +153,7 @@ jobs:
           path: developpement/e2e/videos-sortie/${{ matrix.langue }}/planches/
       - name: Artefact des prises
         if: always() && steps.purge.outcome == 'success'
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: prises-${{ matrix.langue }}
           retention-days: 3
@@ -166,7 +167,7 @@ jobs:
       # Companion (test-results-videos/android/), s'il y en a.
       - name: Artefacts de diagnostic
         if: always() && steps.purge.outcome == 'success'
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: diagnostic-videos-${{ matrix.langue }}
           retention-days: 7

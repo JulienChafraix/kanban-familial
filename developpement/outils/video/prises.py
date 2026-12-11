@@ -23,6 +23,13 @@ enregistrée (le téléphone Android, filmé par ``adb shell screenrecord``,
 du MP4, à côté), ``debut`` (l'heure de sa première image, horloge de Node)
 et ``fin``, sans ``images`` ; la normalisation la ramène à 30 images par
 seconde constantes et à la durée ``fin − debut`` (dernière image tenue).
+
+L'heure ``debut`` annoncée par screenrecord n'est qu'approchée (sa sortie
+arrive en retard). Le film porte donc des **repères visibles** : l'heure de
+la barre d'état change à des instants datés par Node (``marques``), dans une
+zone connue (``zone_marques``). ``recaler`` retrouve les images où cette
+zone change et en tire l'heure exacte de la première image, et la dérive
+éventuelle de l'horloge du film (``echelle``).
 """
 
 from __future__ import annotations
@@ -31,6 +38,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 
@@ -198,15 +206,24 @@ def commande_normaliser(liste: Path, sortie: Path, ips: int = 30) -> list[str]:
 
 
 def commande_normaliser_video(
-    source: Path, sortie: Path, largeur: int, hauteur: int, duree: float, ips: int = 30
+    source: Path,
+    sortie: Path,
+    largeur: int,
+    hauteur: int,
+    duree: float,
+    ips: int = 30,
+    echelle: float = 1.0,
 ) -> list[str]:
     """La commande ffmpeg d'un écran filmé en vidéo (images à intervalles variables).
 
     Le temps 0 est la première image ; la dernière est tenue jusqu'à
     ``duree`` secondes, comme celle d'un écran en JPEG l'est jusqu'à ``fin``.
+    ``echelle`` (durée réelle / durée du film, voir ``recaler``) corrige la
+    dérive de l'horloge du film.
     """
+    temps = "PTS-STARTPTS" if echelle == 1.0 else f"(PTS-STARTPTS)*{echelle:.6f}"
     filtre = (
-        f"setpts=PTS-STARTPTS,fps={ips},"
+        f"setpts={temps},fps={ips},"
         f"scale={largeur}:{hauteur}:flags=lanczos,setsar=1,"
         f"tpad=stop_mode=clone:stop_duration={duree:.3f},format=yuv420p"
     )
@@ -256,7 +273,134 @@ def dimensions_video(chemin: Path) -> tuple[int, int]:
     return int(largeur), int(hauteur)
 
 
-def normaliser_video(sous: Path, dossier: Path) -> dict:
+# Les repères visibles d'un écran filmé (l'heure de la barre d'état qui
+# change) : un pixel compte s'il change de plus de SEUIL_PIXEL niveaux de
+# gris, la zone change si PIXELS_MIN pixels au moins changent (un chiffre de
+# l'horloge en change plusieurs dizaines ; le bruit d'encodage, aucun).
+SEUIL_PIXEL = 64
+PIXELS_MIN = 12
+# Écart permis entre l'instant attendu d'un repère et l'image qui change (s) :
+# le premier avec l'heure annoncée par screenrecord, le second une fois le
+# premier trouvé.
+TOLERANCE_PREMIER = 3.0
+TOLERANCE_SECOND = 1.0
+# Au-delà, la dérive mesurée est tenue pour une erreur et ignorée.
+DERIVE_MAX = 0.05
+
+
+@dataclass(frozen=True)
+class Recalage:
+    """L'heure (ms) de la première image du film et sa dérive."""
+
+    debut: float
+    echelle: float = 1.0
+    alerte: str | None = None
+
+
+def changements(
+    images: Sequence[bytes],
+    temps: Sequence[float],
+    seuil: int = SEUIL_PIXEL,
+    pixels_min: int = PIXELS_MIN,
+) -> list[float]:
+    """Les instants (s) des images où la zone diffère de l'image d'avant."""
+    resultat = []
+    for rang in range(1, min(len(images), len(temps))):
+        avant, apres = images[rang - 1], images[rang]
+        changes = sum(
+            1 for a, b in zip(avant, apres, strict=False) if abs(a - b) > seuil
+        )
+        if changes >= pixels_min:
+            resultat.append(temps[rang])
+    return resultat
+
+
+def recaler(
+    marques: Sequence[float], instants: Sequence[float], debut_approche: float
+) -> Recalage:
+    """L'heure de la première image, d'après les repères visibles.
+
+    ``marques`` : les heures (ms, Node) où l'horloge a changé ; ``instants`` :
+    les instants (s, depuis la première image) où la zone change dans le film ;
+    ``debut_approche`` : l'heure annoncée par screenrecord. Chaque marque est
+    appariée au changement le plus proche de l'instant attendu. Avec deux
+    marques, le rapport des écarts donne la dérive (``echelle``).
+    """
+
+    def proche(attendu: float, tolerance: float) -> float | None:
+        candidats = [i for i in instants if abs(i - attendu) <= tolerance]
+        return min(candidats, key=lambda i: abs(i - attendu)) if candidats else None
+
+    if not marques:
+        return Recalage(debut_approche)
+    premier = proche((marques[0] - debut_approche) / 1000, TOLERANCE_PREMIER)
+    if premier is None:
+        return Recalage(
+            debut_approche,
+            alerte="repère visible introuvable : heure de début annoncée par screenrecord",
+        )
+    debut = marques[0] - premier * 1000
+    if len(marques) < 2:
+        return Recalage(debut)
+    second = proche((marques[1] - debut) / 1000, TOLERANCE_SECOND)
+    if second is None or second <= premier:
+        return Recalage(
+            debut, alerte="second repère visible introuvable : dérive non corrigée"
+        )
+    echelle = (marques[1] - marques[0]) / 1000 / (second - premier)
+    if abs(echelle - 1) > DERIVE_MAX:
+        return Recalage(
+            debut, alerte=f"dérive invraisemblable ({echelle:.4f}), ignorée"
+        )
+    return Recalage(marques[0] - premier * echelle * 1000, echelle)
+
+
+def images_de_la_zone(
+    source: Path, zone: dict[str, int]
+) -> tuple[list[bytes], list[float]]:
+    """Les images (niveaux de gris) de la zone, et leurs instants (s, depuis la première)."""
+    largeur, hauteur = int(zone["largeur"]), int(zone["hauteur"])
+    resultat = subprocess.run(
+        [
+            "ffmpeg",
+            "-hide_banner",
+            "-nostats",
+            "-loglevel",
+            "info",
+            "-i",
+            str(source),
+            "-vf",
+            f"crop={largeur}:{hauteur}:{int(zone['x'])}:{int(zone['y'])},"
+            "format=gray,showinfo",
+            "-fps_mode",
+            "passthrough",
+            "-f",
+            "rawvideo",
+            "-",
+        ],
+        check=True,
+        capture_output=True,
+    )
+    temps = [
+        float(t)
+        for t in re.findall(
+            r"\bpts_time:\s*(-?[\d.]+)", resultat.stderr.decode("utf-8", "replace")
+        )
+    ]
+    taille_image = largeur * hauteur
+    donnees = resultat.stdout
+    images = [
+        donnees[i : i + taille_image]
+        for i in range(0, len(donnees) - taille_image + 1, taille_image)
+    ]
+    if temps:
+        temps = [t - temps[0] for t in temps]
+    return images, temps
+
+
+def normaliser_video(
+    sous: Path, dossier: Path, avertissements: list[str] | None = None
+) -> dict:
     """Normalise un écran filmé en vidéo (``index.json`` avec ``video``)."""
     donnees = json.loads((sous / NOM_INDEX).read_text(encoding="utf-8"))
     source = sous / str(donnees["video"])
@@ -270,11 +414,22 @@ def normaliser_video(sous: Path, dossier: Path) -> dict:
             f"{dossier.name}/{sous.name} : vidéo de {reelle[0]}×{reelle[1]}, "
             f"{largeur}×{hauteur} attendues"
         )
-    debut, fin = float(donnees["debut"]), float(donnees["fin"])
+    annonce, fin = float(donnees["debut"]), float(donnees["fin"])
+    recalage = Recalage(annonce)
+    marques = [float(m) for m in donnees.get("marques", [])]
+    if marques and "zone_marques" in donnees:
+        images, temps = images_de_la_zone(source, donnees["zone_marques"])
+        recalage = recaler(marques, changements(images, temps), annonce)
+        if recalage.alerte and avertissements is not None:
+            avertissements.append(f"{dossier.name}/{sous.name} : {recalage.alerte}")
+    debut = recalage.debut
     duree = max(0.1, (fin - debut) / 1000)
     video = dossier / f"{sous.name}.mp4"
     subprocess.run(
-        commande_normaliser_video(source, video, largeur, hauteur, duree), check=True
+        commande_normaliser_video(
+            source, video, largeur, hauteur, duree, echelle=recalage.echelle
+        ),
+        check=True,
     )
     return {
         "fichier": video.name,
@@ -284,6 +439,10 @@ def normaliser_video(sous: Path, dossier: Path) -> dict:
         "largeur": largeur,
         "hauteur": hauteur,
         "source": str(donnees.get("source", "video")),
+        # Diagnostic : l'écart entre l'heure annoncée et l'heure recalée (ms),
+        # et la dérive appliquée.
+        "recalage": round(debut - annonce, 1),
+        "echelle": round(recalage.echelle, 6),
     }
 
 
@@ -301,7 +460,7 @@ def normaliser_prise(
         if not (sous / NOM_INDEX).is_file():
             continue
         if "video" in json.loads((sous / NOM_INDEX).read_text(encoding="utf-8")):
-            ecrans[sous.name] = normaliser_video(sous, dossier)
+            ecrans[sous.name] = normaliser_video(sous, dossier, avertissements)
             if effacer_jpeg:
                 shutil.rmtree(sous)
             continue

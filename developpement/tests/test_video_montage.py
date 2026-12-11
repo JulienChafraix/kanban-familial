@@ -227,6 +227,143 @@ def test_commande_normaliser() -> None:
     assert commande[commande.index("-crf") + 1] == "12"
 
 
+def test_commande_normaliser_video() -> None:
+    """Écran filmé (Android) : temps 0 à la première image, 30 i/s, dernière image tenue."""
+    commande = prises.commande_normaliser_video(
+        Path("ecran.mp4"), Path("telephone.mp4"), 780, 1688, 20.3334
+    )
+    filtre = commande[commande.index("-vf") + 1]
+    assert filtre.startswith("setpts=PTS-STARTPTS,fps=30,")
+    assert "scale=780:1688:" in filtre
+    assert "tpad=stop_mode=clone:stop_duration=20.333" in filtre
+    assert filtre.endswith("format=yuv420p")
+    assert commande[commande.index("-t") + 1] == "20.333"
+    assert commande[commande.index("-i") + 1] == "ecran.mp4"
+    assert commande[-1] == "telephone.mp4" and "-an" in commande
+    # Dérive corrigée : les instants du film sont étirés.
+    etiree = prises.commande_normaliser_video(
+        Path("e.mp4"), Path("t.mp4"), 780, 1688, 10, echelle=1.0125
+    )
+    assert etiree[etiree.index("-vf") + 1].startswith("setpts=(PTS-STARTPTS)*1.012500,")
+
+
+def _ecran_video(dossier: Path, **champs: Any) -> Path:
+    sous = dossier / "telephone"
+    sous.mkdir(parents=True)
+    (sous / "ecran.mp4").write_bytes(b"\0")
+    index = {
+        "ecran": "telephone",
+        "largeur": 780,
+        "hauteur": 1688,
+        "debut": 1_000.0,
+        "fin": 21_000.0,
+        "video": "ecran.mp4",
+        "source": "android",
+        **champs,
+    }
+    (sous / "index.json").write_text(json.dumps(index), encoding="utf-8")
+    return sous
+
+
+def test_video_deformee_refusee(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Une vidéo de 1080×1920 n'a pas le rapport de 780×1688 : refusée, sans ffmpeg."""
+    sous = _ecran_video(tmp_path)
+    monkeypatch.setattr(prises, "dimensions_video", lambda _chemin: (1080, 1920))
+    lancees: list[list[str]] = []
+    monkeypatch.setattr(prises.subprocess, "run", lambda c, **_k: lancees.append(c))
+    with pytest.raises(prises.ErreurPrise, match="1080×1920, 780×1688 attendues"):
+        prises.normaliser_video(sous, tmp_path)
+    assert lancees == []
+    # Le même rapport à moins de 2 % près (1560×3376, ou 780×1690) : accepté.
+    for taille in ((1560, 3376), (780, 1690)):
+        monkeypatch.setattr(prises, "dimensions_video", lambda _c, t=taille: t)
+        ecran = prises.normaliser_video(sous, tmp_path)
+        assert ecran["debut"] == 1_000.0 and ecran["duree"] == pytest.approx(20.0)
+
+
+def _zone(chiffre: int, taille: int = 40) -> bytes:
+    """Une zone grise, avec un « chiffre » (des pixels blancs) qui dépend de chiffre."""
+    pixels = bytearray([90] * taille)
+    for i in range(chiffre, chiffre + 15):
+        pixels[i % taille] = 250
+    return bytes(pixels)
+
+
+def test_changements_de_la_zone() -> None:
+    """Seuls les changements nets comptent, pas le bruit d'encodage."""
+    bruit = bytes(min(255, b + 9) for b in _zone(0))
+    images = [_zone(0), bruit, _zone(0), _zone(20), _zone(20), _zone(0)]
+    temps = [0.0, 0.1, 0.2, 0.25, 0.4, 3.0]
+    assert prises.changements(images, temps) == [0.25, 3.0]
+    assert prises.changements(images[:1], temps[:1]) == []
+    # Un chiffre qui bouge à peine (moins de PIXELS_MIN pixels) ne compte pas.
+    assert prises.changements([_zone(0), _zone(5)], [0.0, 1.0]) == []
+
+
+def test_recaler_sur_les_reperes_visibles() -> None:
+    """La première image date du premier repère moins son instant dans le film."""
+    # Annonce de screenrecord 900 ms trop tard ; repères à +0,7 s et +20 s
+    # (heure Node), vus à 1,6 s et 20,9 s dans le film ; un autre changement
+    # (le volet) à 18,5 s.
+    debut_reel = 100_000.0
+    marques = [debut_reel + 1_600, debut_reel + 20_900]
+    annonce = debut_reel + 900
+    recalage = prises.recaler(marques, [1.6, 18.5, 20.9], annonce)
+    assert recalage.debut == pytest.approx(debut_reel)
+    assert recalage.echelle == pytest.approx(1.0)
+    assert recalage.alerte is None
+    # Le film dérive (horloge 1 % lente) : l'échelle le corrige.
+    derive = prises.recaler(marques, [1.6, 18.5, 1.6 + 19.3 / 1.01], annonce)
+    assert derive.echelle == pytest.approx(1.01)
+    assert derive.debut == pytest.approx(debut_reel + 1_600 - 1.6 * 1.01 * 1000)
+
+
+def test_recaler_replis() -> None:
+    """Sans repère trouvé : l'heure annoncée, avec une alerte ; dérive absurde ignorée."""
+    assert prises.recaler([], [1.0], 5_000.0) == prises.Recalage(5_000.0)
+    sans = prises.recaler([10_000.0], [], 9_000.0)
+    assert sans.debut == 9_000.0 and sans.alerte
+    loin = prises.recaler([10_000.0], [9.0], 9_000.0)
+    assert loin.debut == 9_000.0 and loin.alerte
+    seul = prises.recaler([10_000.0], [1.5], 9_000.0)
+    assert seul.debut == pytest.approx(8_500.0) and seul.alerte is None
+    second_absent = prises.recaler([10_000.0, 30_000.0], [1.5], 9_000.0)
+    assert second_absent.debut == pytest.approx(8_500.0)
+    assert second_absent.echelle == 1.0 and second_absent.alerte
+    absurde = prises.recaler([10_000.0, 15_000.0], [1.5, 7.3], 9_000.0)
+    assert absurde.echelle == 1.0 and absurde.alerte and "dérive" in absurde.alerte
+
+
+def test_normaliser_video_recale(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Les repères visibles corrigent ``debut`` (prise.json garde l'écart)."""
+    sous = _ecran_video(
+        tmp_path,
+        debut=10_900.0,
+        fin=31_000.0,
+        marques=[11_600.0, 30_900.0],
+        zone_marques={"x": 24, "y": 6, "largeur": 8, "hauteur": 5},
+    )
+    monkeypatch.setattr(prises, "dimensions_video", lambda _chemin: (780, 1688))
+    images = [_zone(0), _zone(0), _zone(20), _zone(20), _zone(0)]
+    temps = [0.0, 1.0, 1.6, 10.0, 20.9]
+    monkeypatch.setattr(prises, "images_de_la_zone", lambda _s, _z: (images, temps))
+    lancees: list[list[str]] = []
+    monkeypatch.setattr(prises.subprocess, "run", lambda c, **_k: lancees.append(c))
+    avertissements: list[str] = []
+    ecran = prises.normaliser_video(sous, tmp_path, avertissements)
+    assert ecran["debut"] == pytest.approx(10_000.0)
+    assert ecran["recalage"] == pytest.approx(-900.0)
+    assert ecran["duree"] == pytest.approx(21.0)
+    assert ecran["echelle"] == pytest.approx(1.0)
+    assert avertissements == []
+    (commande,) = lancees
+    assert commande[commande.index("-t") + 1] == "21.000"
+
+
 # ---------------------------------------------------------------------------
 # Découpage des segments (CA2, CA7)
 
@@ -335,6 +472,51 @@ def test_notification_reelle_ou_repli(montage: dict[str, Any]) -> None:
     assert avec.notification is not None
     assert avec.notification.debut == pytest.approx(5.0)
     assert [li.cle for li in avec.legendes] == ["notification.legende"]
+
+
+def test_notification_filmee(montage: dict[str, Any]) -> None:
+    """Vraie notification filmée (Android) : légende, pas de carte, clé « filmée »."""
+    prise = _prise(
+        "verification",
+        {"tablette": (0.0, 30.0), "telephone": (0.0, 30.0)},
+        {"debut": 0.0, "notification": 5_000.0, "liste": 9_000.0, "fin": 30_000.0},
+    )
+    definition = {
+        "prise": "verification",
+        "depuis": "debut",
+        "duree": 20,
+        "vitesse": 1.0,
+        "legendes": [
+            {
+                "cle": "legendes.verif_valide",
+                "cle_filmee": "legendes.verif_valide_notification",
+                "a_repere": "liste",
+                "duree": 5,
+            }
+        ],
+        "notification": {"legende": "notification.legende", "a_repere": "notification"},
+    }
+    prise["notification"] = {
+        "recue": True,
+        "filmee": True,
+        "titre": "t",
+        "message": "m",
+    }
+    filmee = sequences.calculer_segment(1, definition, {"verification": prise}, montage)
+    assert filmee.notification is None
+    assert [li.cle for li in filmee.legendes] == [
+        "notification.legende",
+        "legendes.verif_valide_notification",
+    ]
+    assert filmee.legendes[0].debut == pytest.approx(5.0)
+    # Reçue seulement (téléphone d'essai) : la carte et la clé ordinaire.
+    prise["notification"] = {"recue": True, "titre": "t", "message": "m", "boutons": []}
+    carte = sequences.calculer_segment(1, definition, {"verification": prise}, montage)
+    assert carte.notification is not None
+    assert [li.cle for li in carte.legendes] == [
+        "notification.legende",
+        "legendes.verif_valide",
+    ]
 
 
 def test_langue_change_le_passage(montage: dict[str, Any]) -> None:

@@ -21,7 +21,8 @@ name: kanban-videos
 
 services:
   ha:
-    image: ${HA_IMAGE:-ghcr.io/home-assistant/home-assistant:2026.11.3}
+    # ghcr.io/home-assistant/home-assistant:2026.11.3, épinglée par son empreinte.
+    image: ${HA_IMAGE:-ghcr.io/home-assistant/home-assistant:2026.11.3@sha256:24e541ddae5818bf8eb27898b9ba00d0c344a655aa5097e9e9bd4b19356be847}
     environment:
       TZ: Europe/Paris
     # s6-overlay (/init) doit être le processus 1 : « exec » une fois la

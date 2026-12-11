@@ -10,7 +10,9 @@
 #
 # Construite par compose.yml (docker compose … run --build studio fr) ;
 # tests/test_video_studio.py vérifie les versions.
-FROM mcr.microsoft.com/playwright:v1.65.1-noble
+# Image épinglée par son empreinte (index multi-architecture) ; le tag reste
+# lisible : mcr.microsoft.com/playwright:v1.65.1-noble
+FROM mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
 
 ARG PILLOW=13.0.0
 

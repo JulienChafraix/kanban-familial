@@ -15,6 +15,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
+/** Le nom de l'AVD dédié (le seul que les prises pilotent ; avd.ts le crée). */
 export const NOM_AVD = process.env.KF_AVD ?? "kanban-video";
 
 /** Le chemin du binaire adb. */
@@ -53,7 +54,8 @@ export function adb(args: string[], delai = 30000, entree?: Buffer): Promise<Buf
   });
 }
 
-const attendre = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Une pause de `ms` millisecondes (à ne pas confondre avec `attendre` de ha.ts, qui attend une condition). */
+export const patienter = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /** Un émulateur piloté par adb. */
 export class Appareil {
@@ -82,7 +84,9 @@ export class Appareil {
   }
 
   async installer(apk: string): Promise<void> {
-    await adb(["-s", this.serie, "install", "-r", "-g", apk], 180000);
+    // Sans « -g » : seules les permissions de PERMISSIONS (companion.ts) sont
+    // accordées, jamais la position.
+    await adb(["-s", this.serie, "install", "-r", apk], 180000);
   }
 
   async recuperer(distant: string, local: string): Promise<void> {
@@ -95,6 +99,19 @@ export class Appareil {
 
   async toucher(x: number, y: number): Promise<void> {
     await this.shell(`input tap ${Math.round(x)} ${Math.round(y)}`);
+  }
+
+  /**
+   * Un appui visible : le doigt reste posé `duree` ms (point de toucher et
+   * effet d'appui à l'image), puis se lève. Un « input swipe » sur place :
+   * DOWN, MOVE, UP dans un seul processus « input », donc une durée qui ne
+   * dépend pas du lancement d'un second processus (plus d'une demi-seconde
+   * sur l'émulateur de la CI, assez pour un appui long, qui ouvrirait les
+   * réglages de la notification).
+   */
+  async appuyer(x: number, y: number, duree = 220): Promise<void> {
+    const [px, py] = [Math.round(x), Math.round(y)];
+    await this.shell(`input swipe ${px} ${py} ${px} ${py} ${duree}`);
   }
 
   async glisser(x1: number, y1: number, x2: number, y2: number, duree: number): Promise<void> {
@@ -116,7 +133,7 @@ export class Appareil {
     const fin = Date.now() + delai;
     while (Date.now() < fin) {
       if ((await this.propriete("sys.boot_completed").catch(() => "")) === "1") return;
-      await attendre(2000);
+      await patienter(2000);
     }
     throw new Error("l'émulateur n'a pas fini de démarrer");
   }

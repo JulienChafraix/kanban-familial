@@ -16,8 +16,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { NOM_AVD } from "./adb.ts";
 
-export const NOM_AVD = process.env.KF_AVD ?? "kanban-video";
 /** Le marqueur posé dans config.ini : l'AVD a été créé par ce script. */
 const MARQUEUR = "kf.video=1";
 const IMAGE_PAR_DEFAUT = "system-images;android-37.0;google_apis_playstore;x86_64";
