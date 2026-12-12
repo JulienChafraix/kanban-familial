@@ -79,6 +79,13 @@ export const stylesEnfants = css`
     flex: none;
     padding: 0 10px;
   }
+  /* 1.6.0 : la roue des Paramètres finit la dernière ligne, à droite, avec la
+     même marge que le menu à gauche (elle touchait le bord). */
+  .etroit .entete:not(.entete-enfants) .roue {
+    order: 30;
+    flex: none;
+    margin-left: auto;
+  }
   .etroit .entete-enfants h1 {
     flex: 1 1 160px;
     font-size: 20px;

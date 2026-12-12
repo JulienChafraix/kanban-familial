@@ -44,6 +44,9 @@ une envie qui cesse d'être visible part en ``supprime``), quatre commandes
 (parents), et le champ ``envie_proposee_id`` de ``envie/proposer`` (titre,
 picto et prix pris côté serveur) ; les envies portent ``proposee``
 (protocole 1 inchangé : tout est additif).
+P3-i ajoute ``heure_apparition`` (``HH:MM`` ou null, « le jour même »
+seulement) à ``recurrence/creer``, ``modifier`` et ``apercu`` ; les règles le
+portent (protocole 1 inchangé, toujours 48 commandes : tout est additif).
 Le désabonnement passe par la commande standard ``unsubscribe_events``.
 
 Le module s'appelle ``websocket.py`` (et non ``websocket_api.py``) pour éviter
@@ -1054,8 +1057,26 @@ _REGLE_CIBLE = {
     vol.Required("version"): _entier_pos,
 }
 # Réglages de la règle (création, modification) et du brouillon d'aperçu.
-_CHAMPS_REGLE = ("regle", "base", "debut", "qui", "fin", "modele", "apparition")
-_CHAMPS_BROUILLON = ("regle", "base", "debut", "qui", "fin", "heure", "groupe")
+_CHAMPS_REGLE = (
+    "regle",
+    "base",
+    "debut",
+    "qui",
+    "fin",
+    "modele",
+    "apparition",
+    "heure_apparition",
+)
+_CHAMPS_BROUILLON = (
+    "regle",
+    "base",
+    "debut",
+    "qui",
+    "fin",
+    "heure",
+    "groupe",
+    "heure_apparition",
+)
 
 
 def _regle_cible(requete: _Requete) -> RegleRecurrence:
@@ -1084,6 +1105,8 @@ def _reponse_regle(regle: RegleRecurrence, ticket: Ticket | None) -> dict[str, A
         vol.Optional("fin"): _FIN,
         vol.Required("modele"): _MODELE,
         vol.Optional("apparition", default=Apparition.LE_JOUR_MEME.value): _APPARITION,
+        # Lot P3-i : heure d'apparition (« le jour même » seulement).
+        vol.Optional("heure_apparition"): _HEURE,
         # Rattacher un ticket existant : il devient la carte n° 1.
         vol.Inclusive("ticket_id", "rattachement"): _ID,
         vol.Inclusive("version", "rattachement"): _entier_pos,
@@ -1092,7 +1115,8 @@ def _reponse_regle(regle: RegleRecurrence, ticket: Ticket | None) -> dict[str, A
 async def _recurrence_creer(requete: _Requete) -> None:
     """Crée la règle et sa carte n° 1 (ou rattache un ticket) : parents seulement.
 
-    Lot P3-d : ``ticket`` est null quand la carte n° 1 est seulement attendue.
+    Lot P3-d : ``ticket`` est null quand la carte n° 1 est seulement attendue
+    (date plus tard, ou, lot P3-i, heure d'apparition pas encore passée).
     """
     acteur = requete.acteur()
     manager = requete.manager
@@ -1109,6 +1133,7 @@ async def _recurrence_creer(requete: _Requete) -> None:
         base=donnees["base"],
         fin=donnees.get("fin"),
         apparition=donnees["apparition"],
+        heure_apparition=donnees.get("heure_apparition"),
         cree_par=acteur.membre_id,
         ticket_id=ticket_id,
         version_attendue=donnees.get("version"),
@@ -1128,6 +1153,8 @@ async def _recurrence_creer(requete: _Requete) -> None:
         vol.Optional("fin"): _FIN,
         vol.Optional("modele"): _MODELE,
         vol.Optional("apparition"): _APPARITION,
+        # Lot P3-i : null vide le champ ; absent, il ne change pas.
+        vol.Optional("heure_apparition"): _HEURE,
         vol.Optional("recalculer_carte_ouverte", default=False): bool,
     },
     au_moins_un=frozenset(_CHAMPS_REGLE),
@@ -1202,6 +1229,7 @@ async def _recurrence_supprimer(requete: _Requete) -> None:
         vol.Optional("fin"): _FIN,
         vol.Optional("heure"): _HEURE,
         vol.Optional("groupe"): _GROUPE,
+        vol.Optional("heure_apparition"): _HEURE,
         vol.Optional("nombre", default=APERCU_DEFAUT): borne(1, APERCU_MAX),
         vol.Optional("recalculer", default=False): bool,
     },

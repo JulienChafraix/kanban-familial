@@ -395,7 +395,7 @@ You decide from the “To check” list, from the task's form or from the notifi
 
 [![Video (26 s): recurring tasks](../media/clips/taches-recurrentes-en.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.5.0/clip-taches-recurrentes-en.mp4)
 
-A task that comes back (taking out the bins, changing the sheets) is set up once. When a card is done, the Kanban prepares the next one. By default, it only appears on the planned day, at midnight: nobody can do it ahead of time.
+A task that comes back (taking out the bins, changing the sheets) is set up once. When a card is done, the Kanban prepares the next one. By default, it only appears on the planned day, at midnight or at the chosen time: nobody can do it ahead of time.
 
 1. In a task's form, **Repeat** section, choose **Every day**, **Every week** or **Every month**.
 2. Set the interval and the days (for example Monday and Thursday).
@@ -406,23 +406,29 @@ A task that comes back (taking out the bins, changing the sheets) is set up once
 5. Choose **When does the card appear?**:
    - **On the day, not before** (the default): the next card does not exist before its day;
    - **As soon as the previous one is done**: the next card is created at once and waits on the board until its day.
-6. Choose when it **Ends**: never, on a date, or after a number of times.
-7. The summary and the next three dates appear. Select **Save**. If the first date is later, the form says so: “The first card will appear on …”.
 
-![The form's “Repeat” section: the summary and the next dates](images/06-01-repeter.webp)
+   Under **On the day, not before**, the optional **From** field sets the time at which the card appears that day. Empty, it appears from midnight; **Clear** removes the time. The **Due before** time (the due time) cannot be earlier.
+6. Choose when it **Ends**: never, on a date, or after a number of times.
+7. The summary and the next three dates appear. Select **Save**. If the first date is later, the form says so: “The first card will appear on …” (or “… today at 17:30” if the appearance time has not passed yet).
+
+![The form's “Repeat” section: “On the day, not before”, “From” 18:00 and “Due before” 20:00](images/06-01-repeter.webp)
 
 A recurring card carries the “Recurring task” icon. Its preview shows its number and the date of the next one.
 
 ![A recurring card's preview: “card no. 1 · Next”](images/06-02-carte-recurrente.webp)
 
-With **On the day, not before**, the next card is nowhere before its day: not on the board, not on the tablet, not in Home Assistant's lists and calendar. It is born at midnight, for whoever's turn it is that day. Meanwhile, the last card done, the preview and the settings show “Next: Thu 10 Dec, Léa (appears that day)”. To change the task in the meantime, open its last card (Done column, or **Open the last card** in the settings); **Also recalculate the next card** applies the new rule to its date, and the preview shows that new date as soon as the box is ticked. For a task repeated “after it's done”, the date counts from the day the last card was done. If the last card was moved back to in progress, it is still the next card whose date changes, not that one.
+With **On the day, not before**, the next card is nowhere before its day: not on the board, not on the tablet, not in Home Assistant's lists and calendar. It is born at midnight, or at its appearance time, for whoever's turn it is that day. Meanwhile, the last card done, the preview and the settings show “Next: Thu 10 Dec, Léa (appears that day)”, or “Next: Thu 10 Dec at 17:30, Léa (appears that day)” with a time. To change the task in the meantime, open its last card (Done column, or **Open the last card** in the settings); **Also recalculate the next card** applies the new rule to its date, and the preview shows that new date as soon as the box is ticked. For a task repeated “after it's done”, the date counts from the day the last card was done. If the last card was moved back to in progress, it is still the next card whose date changes, not that one.
 
-- If Home Assistant was stopped on the planned day, the card is born at restart, with its planned date: it is therefore late. There is only one, even after several days off.
+- Example: “Close the shutters”, every day, **From** 17:30 and **Due before** 18:00. Before 17:30, the card does not exist, even if a child finished yesterday's; at 17:30, it appears by itself for whoever's turn it is.
+- If it is a parent's turn, they get a notification when the card appears (8 am or later; before 8 am, at 8 am); children do not get notifications (section 8.4).
+- If Home Assistant was stopped on the planned day, the card is born at restart, with its planned date: it is therefore late. There is only one, even after several days off. Likewise, if Home Assistant was stopped at the appearance time, the card appears at restart.
+- Changing or clearing the time of a card expected today makes it appear at once if the new time has already passed; a later time makes it wait.
 - Switching to **As soon as the previous one is done** creates the expected card at once. Switching to **On the day, not before** leaves in place a card already created for later.
 - Deleting or archiving the open card creates the next one, or schedules it for its day. To stop repeating the task, choose **Stop repeating**.
 - **Stop repeating** keeps the open card. No further cards are created.
 - **Resume repeating** creates a card again if there is none left.
 - The **Recurring tasks** settings card lists every rule: active, stopped or finished.
+- A rule with no card on the board (it is waiting for its card, or it is stopped or finished) opens with **Edit the rule**, in this settings card: you can change the title, project, icon, type, description, labels and repeat there, without waiting for the card to appear.
 
 ![The “Recurring tasks” settings card](images/06-03-taches-recurrentes.webp)
 
@@ -572,7 +578,7 @@ Each event carries `ticket_id`, `titre`, `projet`, `statut`, `assignes`, `groupe
 - `refusee`: a parent said “Not yet”;
 - `abandonnee`: the wait ended without a decision (card moved out of Done, archived, child removed).
 
-The card of a recurring task set to “On the day, not before” is born at midnight: its `_created` is therefore fired at night. An automation that announces it out loud should add a time condition, or trigger on the `sensor.kanban_<member>_a_faire` sensor.
+The card of a recurring task set to “On the day, not before” is born at midnight, or at its appearance time (“From” field): its `_created` is fired at that moment, at night if there is no time. An automation that announces it out loud should add a time condition, or trigger on the `sensor.kanban_<member>_a_faire` sensor.
 
 ### 8.4 Parent notifications
 
@@ -585,7 +591,7 @@ Parents get notifications on their phone, through the Home Assistant Companion a
 - a helping hand is waiting for their check (section 5.7);
 - an idea is waiting for approval;
 - a waiting task reaches its follow-up date;
-- a recurring task comes back to them. A card born at night is announced at 8 am, not at midnight.
+- a recurring task comes back to them. The notification is sent when the card appears, if it is 8 am or later; a card born before 8 am (at night, or with an early appearance time) is announced at 8 am.
 
 Notifications are in the language chosen in the options (section 3.6). With “Same as Home Assistant”, they follow the Home Assistant system language: French if it is French, English otherwise.
 

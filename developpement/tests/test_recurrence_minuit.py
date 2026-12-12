@@ -165,11 +165,13 @@ async def test_arret_de_plusieurs_jours(
 async def test_dechargement_retire_minuit(
     hass: HomeAssistant, lundi: MockConfigEntry, freezer: FrozenDateTimeFactory
 ) -> None:
-    """Les deux minuteries sont retirées au déchargement."""
+    """Les minuteries et les écouteurs sont retirés au déchargement."""
     regle_id = await _attendre_jeudi(lundi)
     manager: KanbanManager = lundi.runtime_data
     travail = hass.data[CLE_TRAVAIL]
-    assert len(travail._retraits) == 3  # minuit, 08:00, démarrage
+    # minuit, 08:00, écouteur des règles et changement de configuration
+    # (P3-i), démarrage.
+    assert len(travail._retraits) == 5
     assert await hass.config_entries.async_unload(lundi.entry_id)
     await hass.async_block_till_done()
     assert travail._retraits == []
@@ -212,7 +214,7 @@ async def test_etapes_dans_l_ordre_malgre_les_erreurs(
     assert "annonce des tâches récurrentes impossible" in caplog.text
 
     appels.clear()
-    await hass.data[CLE_TRAVAIL].async_passer(relancer=False, minuit=True)
+    await hass.data[CLE_TRAVAIL].async_passer(relancer=False, naissances_seules=True)
     assert appels == ["naissance"]
 
 

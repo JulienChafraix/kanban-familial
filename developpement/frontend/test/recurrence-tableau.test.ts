@@ -5,9 +5,10 @@ import { ClientKanban } from "../src/api/client.ts";
 import type { ApercuRecurrence } from "../src/api/types.ts";
 import { appliquerChangements, depuisInstantane } from "../src/etat/tableau.ts";
 import { vueGlobale } from "../src/etat/vues.ts";
-import { carteRecurrente, ENFANT_1, ENFANT_2, instantane, MOI_ENFANT, regle, ticket } from "./outils/donnees.ts";
+import { carteRecurrente, ENFANT_1, ENFANT_2, ilYa, instantane, MOI_ENFANT, regle, ticket } from "./outils/donnees.ts";
 import { FausseConnexion } from "./outils/fausse-connexion.ts";
 import { carte, monterPanneau, nettoyer, stabiliser, texte } from "./outils/monter.ts";
+import { monterCarte } from "./outils/monter-carte.ts";
 
 afterEach(nettoyer);
 
@@ -139,7 +140,7 @@ describe("carte et aperçu d'une carte récurrente", () => {
           moi: MOI_ENFANT,
           tickets: [
             carteRecurrente(),
-            carteRecurrente({ id: "carte-14", occurrence: 14, statut: "fait", fait_le: "2026-11-27T19:00:00+00:00" }),
+            carteRecurrente({ id: "carte-14", occurrence: 14, statut: "fait", fait_le: ilYa(4) }),
           ],
           recurrences: [regle()],
         }),
@@ -200,6 +201,15 @@ describe("état et aperçu : règle qui attend sa carte (P3-d)", () => {
     expect(etat.recurrences.get("poubelles")).toMatchObject({ apparition: "des_que_faite", attendue_le: null });
   });
 
+  it("P3-i : heure_apparition vient de l'instantané et est remplacée par les événements", () => {
+    let etat = depuisInstantane(instantane({ recurrences: [regle({ heure_apparition: "17:30" })] }));
+    expect(etat.recurrences.get("poubelles")?.heure_apparition).toBe("17:30");
+    etat = appliquerChangements(etat, [
+      { collection: "recurrence", action: "modifie", id: "poubelles", objet: regle({ heure_apparition: null, version: 16 }) },
+    ]);
+    expect(etat.recurrences.get("poubelles")?.heure_apparition).toBeNull();
+  });
+
   const attente: ApercuRecurrence = {
     prochaines: [
       { occurrence: 16, date: "2026-12-03", heure: "20:00", assignes: [ENFANT_2], groupe: null, estimee: false, attendue: true },
@@ -221,13 +231,37 @@ describe("état et aperçu : règle qui attend sa carte (P3-d)", () => {
 
   it("dernière carte faite : « Prochaine … (apparaît ce jour-là) » ; une plus ancienne : rien", async () => {
     const jm = regle({ apparition: "le_jour_meme", attendue_le: "2026-12-03" });
-    const faite = carteRecurrente({ statut: "fait", fait_le: "2026-11-30T19:00:00+00:00" });
-    const ancienne = carteRecurrente({ id: "carte-14", occurrence: 14, statut: "fait", fait_le: "2026-11-27T19:00:00+00:00" });
+    const faite = carteRecurrente({ statut: "fait", fait_le: ilYa(1) });
+    const ancienne = carteRecurrente({ id: "carte-14", occurrence: 14, statut: "fait", fait_le: ilYa(4) });
     expect(await apercuDe("carte-15", [faite, ancienne], attente, jm)).toBe(
       "Ticket récurrent · carte n° 15 · Prochaine : jeu. 3 déc., Enfant 2 (apparaît ce jour-là)",
     );
     nettoyer();
     expect(await apercuDe("carte-14", [faite, ancienne], attente, jm)).toBe("Ticket récurrent · carte n° 14");
+  });
+
+  it("P3-i : « Prochaine : jeu. 3 déc. à 17:30, … (apparaît ce jour-là) » avec une heure d'apparition", async () => {
+    const jm = regle({ apparition: "le_jour_meme", attendue_le: "2026-12-03", heure_apparition: "17:30" });
+    const faite = carteRecurrente({ statut: "fait", fait_le: ilYa(1) });
+    expect(await apercuDe("carte-15", [faite], attente, jm)).toBe(
+      "Ticket récurrent · carte n° 15 · Prochaine : jeu. 3 déc. à 17:30, Enfant 2 (apparaît ce jour-là)",
+    );
+  });
+
+  it("P3-i : la carte murale montre la même ligne, avec l'heure", async () => {
+    const jm = regle({ apparition: "le_jour_meme", attendue_le: "2026-12-03", heure_apparition: "17:30" });
+    const connexion = new FausseConnexion();
+    connexion.reponses["kanban_familial/recurrence/apercu"] = () => attente;
+    const { carte: murale, racine } = await monterCarte({
+      connexion,
+      config: { mode_enfants: "non" },
+      instantane: instantane({ tickets: [carteRecurrente({ statut: "fait", fait_le: ilYa(1) })], recurrences: [jm] }),
+    });
+    murale._ouvrirTicket("carte-15");
+    await stabiliser(murale);
+    expect(texte(racine.querySelector("kf-apercu .ligne-recurrence"))).toBe(
+      "Ticket récurrent · carte n° 15 · Prochaine : jeu. 3 déc. à 17:30, Enfant 2 (apparaît ce jour-là)",
+    );
   });
 
   it("carte ouverte d'une règle « le jour même » : « (apparaît ce jour-là) » aussi", async () => {

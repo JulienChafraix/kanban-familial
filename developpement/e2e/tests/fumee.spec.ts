@@ -118,6 +118,87 @@ test("P3-d : une tâche « le jour même » qui commence plus tard n'a pas encor
   }
 });
 
+/** Date (AAAA-MM-JJ) et heure (HH:MM) murales d'un instant, dans un fuseau. */
+function mural(instant: Date, fuseau: string): { date: string; heure: string } {
+  const parties = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: fuseau,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    })
+      .formatToParts(instant)
+      .map((p) => [p.type, p.value]),
+  );
+  return { date: `${parties.year}-${parties.month}-${parties.day}`, heure: `${parties.hour}:${parties.minute}` };
+}
+
+test("P3-i : une tâche à heure d'apparition n'existe pas avant son heure", async () => {
+  // La naissance est attendue par la minuterie de la vraie HA : jusqu'à 4 min.
+  test.setTimeout(6 * 60 * 1000);
+  const titre = "Fumée P3-i : fermer les volets";
+  const claire = await clientClaire();
+  try {
+    const config = await claire.envoyer<{ time_zone: string }>("get_config");
+    // L'heure murale de HA dans 2 minutes (le lendemain si on passe minuit).
+    const { date, heure } = mural(new Date(Date.now() + 2 * 60_000), config.time_zone);
+    const { recurrence, ticket } = await claire.envoyer<{
+      recurrence: { id: string; version: number; attendue_le: string | null; heure_apparition: string | null };
+      ticket: unknown;
+    }>("kanban_familial/recurrence/creer", {
+      regle: "FREQ=DAILY",
+      base: "dates_fixes",
+      apparition: "le_jour_meme",
+      debut: date,
+      heure_apparition: heure,
+      qui: { mode: "tour_de_role", membres: ["lea"] },
+      modele: { titre, projet: "quotidien" },
+    });
+    // Stockage 1.13 et API : la règle attend son heure, rien n'est créé.
+    expect(ticket).toBeNull();
+    expect(recurrence.attendue_le).toBe(date);
+    expect(recurrence.heure_apparition).toBe(heure);
+    // Les cartes de cette règle seulement (un essai interrompu a pu en laisser).
+    const cartes = async () => {
+      const { tickets } = await claire.envoyer<{
+        tickets: { id: string; titre: string; version: number; recurrence_id: string | null }[];
+      }>("kanban_familial/tableau");
+      return tickets.filter((t) => t.titre === titre && t.recurrence_id === recurrence.id);
+    };
+    expect(await cartes()).toEqual([]);
+    const { response } = await claire.envoyer<{ response: Record<string, { items: { summary: string }[] }> }>(
+      "call_service",
+      {
+        domain: "todo",
+        service: "get_items",
+        target: { entity_id: "todo.kanban_quotidien" },
+        return_response: true,
+      },
+    );
+    expect(response["todo.kanban_quotidien"]?.items.some((i) => i.summary === titre)).toBe(false);
+    // La minuterie de HA fait naître la carte à l'heure, sans aucun geste.
+    await expect.poll(async () => (await cartes()).length, { timeout: 4 * 60 * 1000, intervals: [5000] }).toBe(1);
+    const [carte] = await cartes();
+    // Ménage : la règle (relue, sa version a changé à la naissance), puis la
+    // carte (relue aussi : supprimer la règle la détache).
+    const { recurrences } = await claire.envoyer<{ recurrences: { id: string; version: number }[] }>(
+      "kanban_familial/tableau",
+    );
+    const version = recurrences.find((r) => r.id === recurrence.id)?.version ?? recurrence.version;
+    await claire.envoyer("kanban_familial/recurrence/supprimer", { recurrence_id: recurrence.id, version });
+    const { tickets } = await claire.envoyer<{ tickets: { id: string; version: number }[] }>("kanban_familial/tableau");
+    const restante = tickets.find((t) => t.id === carte?.id);
+    if (restante) {
+      await claire.envoyer("kanban_familial/ticket/supprimer", { ticket_id: restante.id, version: restante.version });
+    }
+  } finally {
+    claire.fermer();
+  }
+});
+
 test("P3-e : un modèle et son bouton", async () => {
   const { comptes, longue_duree } = lireComptes();
   const titre = "Ranger son linge";

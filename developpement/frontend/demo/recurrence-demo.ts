@@ -9,6 +9,9 @@
  * P3-d : en « le jour même » (le défaut), une date suivante plus tard
  * qu'aujourd'hui devient la date attendue de la règle (``attendue_le``) et
  * l'aperçu la montre en premier (``attendue``).
+ *
+ * P3-i : « Fermer les volets » apparaît chaque jour à 17:30
+ * (``heure_apparition``) ; le moteur simplifié ignore l'heure pour les dates.
  */
 import type {
   ApercuRecurrence,
@@ -218,6 +221,7 @@ function regle(champs: Partial<Recurrence> & Pick<Recurrence, "id" | "regle" | "
     base: "dates_fixes",
     apparition: "le_jour_meme",
     attendue_le: null,
+    heure_apparition: null,
     qui: { mode: "tour_de_role", membres: [LEA, INES] },
     fin: { type: "jamais", date: null, nombre: null },
     derniere_occurrence: 0,
@@ -336,8 +340,33 @@ export function recurrencesDemo(maintenant = new Date()): { regles: Recurrence[]
     attendue_le: attendue,
     version: 6,
   });
+  // P3-i : tous les jours, apparition 17:30, échéance 18:00, Léa puis Inès.
+  // Avant 17:30, la carte n° 8 (Léa, faite hier) attend aujourd'hui ;
+  // après, la n° 8 est celle d'aujourd'hui, déjà faite, et la n° 9 attend demain.
+  const avantHeure = heureLocale(maintenant) < "17:30";
+  const date8 = avantHeure ? ajouterJours(aujourdhui, -1) : aujourdhui;
+  const volets = regle({
+    id: "volets",
+    regle: "FREQ=DAILY",
+    qui: { mode: "tour_de_role", membres: [LEA, INES] },
+    modele: modele("Fermer les volets", "maison", { heure: "18:00", picto: "🪟" }),
+    heure_apparition: "17:30",
+    derniere_occurrence: 8,
+    derniere_date: date8,
+    dernier_membre: LEA,
+    attendue_le: ajouterJours(date8, 1),
+    version: 9,
+  });
+  const faite = new Date(maintenant.getTime() - (avantHeure ? JOUR : 0));
+  faite.setHours(17, 50, 0, 0);
   const tickets: Ticket[] = [
     carte(poubelles, 15, date15, { assignes: [LEA] }),
+    carte(volets, 8, date8, {
+      assignes: [LEA],
+      statut: "fait",
+      fait_le: faite.toISOString(),
+      maj_le: faite.toISOString(),
+    }),
     carte(draps, 3, draps.derniere_date as string, { assignes: [LEA, INES] }),
     carte(poisson, 5, date5, { assignes: [INES], statut: "fait", fait_le: horodatage(-1), maj_le: horodatage(-1) }),
   ];
@@ -352,5 +381,5 @@ export function recurrencesDemo(maintenant = new Date()): { regles: Recurrence[]
       }),
     );
   }
-  return { regles: [poubelles, draps, plantes, piano, poisson], tickets };
+  return { regles: [poubelles, draps, plantes, piano, poisson, volets], tickets };
 }

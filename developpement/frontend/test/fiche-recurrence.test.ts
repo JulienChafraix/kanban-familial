@@ -6,6 +6,7 @@ import {
   carteRecurrente,
   ENFANT_1,
   ENFANT_2,
+  ilYa,
   instantane,
   MOI_ENFANT,
   PARENT_A,
@@ -373,7 +374,7 @@ describe("fiche : carte d'une tâche récurrente (3.10.2 c)", () => {
   });
 
   it("une ancienne carte (pas la carte ouverte) : l'historique n'annonce pas « Prochaine »", async () => {
-    const ancienne = carteRecurrente({ id: "carte-14", occurrence: 14, statut: "fait", fait_le: "2026-11-27T19:00:00+00:00" });
+    const ancienne = carteRecurrente({ id: "carte-14", occurrence: 14, statut: "fait", fait_le: ilYa(4) });
     const { f } = await ouvrirEdition(ancienne, [regle()]);
     expect(texte(f.querySelector(".historique-recurrente"))).toBe(
       "Créée par Parent A le 2 nov. · Déjà faite 14 fois · Carte n° 14",
@@ -474,7 +475,7 @@ describe("fiche : carte d'une tâche récurrente (3.10.2 c)", () => {
   });
 
   it("une carte qui n'est pas la carte ouverte garde la confirmation ordinaire", async () => {
-    const ancienne = carteRecurrente({ id: "carte-14", occurrence: 14, statut: "fait", fait_le: "2026-11-27T19:00:00+00:00" });
+    const ancienne = carteRecurrente({ id: "carte-14", occurrence: 14, statut: "fait", fait_le: ilYa(4) });
     const { panneau, f } = await ouvrirEdition(ancienne, [regle()]);
     bouton(f, "Supprimer")?.click();
     await stabiliser(panneau);
@@ -503,7 +504,7 @@ const APERCU_ATTENTE: ApercuRecurrence = {
 const regleQuiAttend = (champs: Partial<Recurrence> = {}) =>
   regle({ apparition: "le_jour_meme", attendue_le: "2026-12-10", ...champs });
 const derniereFaite = (champs: Partial<Ticket> = {}) =>
-  carteRecurrente({ statut: "fait", fait_le: "2026-12-07T18:00:00+00:00", ...champs });
+  carteRecurrente({ statut: "fait", fait_le: ilYa(1), ...champs });
 
 /** Fiche d'une carte d'une règle qui attend (aperçu : la carte attendue). */
 async function ouvrirAttente(t: Ticket = derniereFaite()) {
@@ -744,5 +745,210 @@ describe("fiche : quand la carte apparaît (P3-d)", () => {
     jours(f, [4]);
     await stabiliser(panneau);
     expect(f.querySelector("input[name=recalculer]")).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// P3-i, CA18 à CA20 : « À partir de », l'heure d'apparition de la carte.
+
+const champHeure = (f: HTMLElement) => f.querySelector("#kf-repeter-heure-apparition") as HTMLInputElement | null;
+const viderHeure = (f: HTMLElement) => f.querySelector(".vider-heure-apparition") as HTMLButtonElement | null;
+
+/** Règle « le jour même » à 17:30 qui attend sa carte n° 16. */
+const regleHeure = (champs: Partial<Recurrence> = {}) => regleQuiAttend({ heure_apparition: "17:30", ...champs });
+
+describe("fiche : heure d'apparition (P3-i)", () => {
+  it("création : le champ suit « Le jour prévu », disparaît pour l'autre choix et garde sa valeur ; résumé ; recurrence/creer", async () => {
+    const { panneau, racine, connexion, f } = await ouvrirCreation();
+    saisir(f.querySelector("input[name=titre]"), "Fermer les volets");
+    radio(f, "kf-fiche-lbl-repeter", "jour").click();
+    await stabiliser(panneau);
+    membre(f, ENFANT_1).click();
+    await stabiliser(panneau);
+    const champ = champHeure(f) as HTMLInputElement;
+    // Juste sous « Le jour prévu, pas avant », avant « Dès que la précédente est faite ».
+    const bloc = champ.closest(".heure-apparition") as HTMLElement;
+    expect(bloc.previousElementSibling?.getAttribute("data-valeur")).toBe("le_jour_meme");
+    expect(bloc.nextElementSibling?.getAttribute("data-valeur")).toBe("des_que_faite");
+    expect(champ.value).toBe("");
+    expect(texte(f.querySelector('label[for="kf-repeter-heure-apparition"]'))).toBe("À partir de · Vide : dès minuit");
+    expect(champ.getAttribute("data-champ")).toBe("repeter-heureApparition");
+    expect(viderHeure(f)).toBeNull();
+    saisir(champ, "17:30");
+    saisir(f.querySelector("#kf-repeter-heure"), "18:00");
+    await stabiliser(panneau);
+    expect(texte(f.querySelector(".resume-en-clair"))).toMatch(/ ; la carte apparaît le jour même à 17 h 30$/);
+    // « Dès que la précédente est faite » : pas de champ ; retour : la valeur est là.
+    radio(f, "kf-repeter-lbl-apparition", "des_que_faite").click();
+    await stabiliser(panneau);
+    expect(champHeure(f)).toBeNull();
+    radio(f, "kf-repeter-lbl-apparition", "le_jour_meme").click();
+    await stabiliser(panneau);
+    expect(champHeure(f)?.value).toBe("17:30");
+    enregistrer(racine);
+    await stabiliser(panneau);
+    expect(connexion.commandes()[0]).toMatchObject({
+      type: "kanban_familial/recurrence/creer",
+      apparition: "le_jour_meme",
+      heure_apparition: "17:30",
+      modele: { heure: "18:00" },
+    });
+  });
+
+  it("« Vider » efface l'heure ; en « dès que faite », l'heure n'est pas envoyée", async () => {
+    const { panneau, racine, connexion, f } = await ouvrirCreation();
+    saisir(f.querySelector("input[name=titre]"), "Fermer les volets");
+    radio(f, "kf-fiche-lbl-repeter", "jour").click();
+    await stabiliser(panneau);
+    membre(f, ENFANT_1).click();
+    saisir(champHeure(f), "17:30");
+    await stabiliser(panneau);
+    const vider = viderHeure(f) as HTMLButtonElement;
+    expect(texte(vider)).toBe("Vider");
+    expect(vider.getAttribute("aria-label")).toBe("Vider l'heure d'apparition");
+    vider.focus();
+    vider.click();
+    await stabiliser(panneau);
+    expect(champHeure(f)?.value).toBe("");
+    expect(viderHeure(f)).toBeNull();
+    // « Vider » a disparu : le focus passe au champ, il ne se perd pas.
+    expect(panneau.shadowRoot?.activeElement).toBe(champHeure(f));
+    // Relecture P3-i : après un toucher (« Vider » sans le focus, iPhone),
+    // le focus ne va pas au champ (la roue des heures ne s'ouvre pas).
+    saisir(champHeure(f), "18:00");
+    await stabiliser(panneau);
+    (panneau.shadowRoot?.activeElement as HTMLElement | null)?.blur();
+    (viderHeure(f) as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    expect(champHeure(f)?.value).toBe("");
+    expect(panneau.shadowRoot?.activeElement).not.toBe(champHeure(f));
+    expect(texte(f.querySelector(".resume-en-clair"))).toMatch(/ ; la carte apparaît le jour même$/);
+    saisir(champHeure(f), "06:00");
+    radio(f, "kf-repeter-lbl-apparition", "des_que_faite").click();
+    await stabiliser(panneau);
+    enregistrer(racine);
+    await stabiliser(panneau);
+    expect(connexion.commandes()[0]).not.toHaveProperty("heure_apparition");
+  });
+
+  it("erreur locale (échéance plus tôt) sous le champ, liée, focus à l'enregistrement, rien d'envoyé", async () => {
+    const message =
+      "La carte apparaîtrait après son heure d'échéance : choisissez une heure plus tôt, ou videz le champ.";
+    const { panneau, racine, connexion, f } = await ouvrirCreation();
+    saisir(f.querySelector("input[name=titre]"), "Fermer les volets");
+    radio(f, "kf-fiche-lbl-repeter", "jour").click();
+    await stabiliser(panneau);
+    membre(f, ENFANT_1).click();
+    saisir(champHeure(f), "17:30");
+    saisir(f.querySelector("#kf-repeter-heure"), "17:00");
+    await stabiliser(panneau);
+    expect(texte(f.querySelector(".resume-repeter .erreur-champ"))).toBe(message);
+    enregistrer(racine);
+    await stabiliser(panneau);
+    await stabiliser(panneau);
+    expect(connexion.commandes()).toEqual([]);
+    const champ = champHeure(f) as HTMLInputElement;
+    expect(texte(f.querySelector("#kf-repeter-erreur-heureApparition"))).toBe(message);
+    expect(champ.getAttribute("aria-invalid")).toBe("true");
+    expect(champ.getAttribute("aria-describedby")).toBe("kf-repeter-erreur-heureApparition");
+    expect(racine.activeElement).toBe(champ);
+  });
+
+  it("refus du serveur à l'enregistrement : le message sous le champ", async () => {
+    const { panneau, racine, connexion, f } = await ouvrirCreation();
+    saisir(f.querySelector("input[name=titre]"), "Fermer les volets");
+    radio(f, "kf-fiche-lbl-repeter", "jour").click();
+    await stabiliser(panneau);
+    membre(f, ENFANT_1).click();
+    saisir(champHeure(f), "17:30");
+    await stabiliser(panneau);
+    enregistrer(racine);
+    await stabiliser(panneau);
+    connexion.rejeter({
+      code: "invalid_format",
+      message: "heure_apparition : seulement avec « le jour prévu, pas avant »",
+      champs: ["heure_apparition"],
+    });
+    await stabiliser(panneau);
+    expect(texte(f.querySelector("#kf-repeter-erreur-heureApparition"))).toBe(
+      "heure_apparition : seulement avec « le jour prévu, pas avant »",
+    );
+  });
+
+  it("édition : la règle donne l'heure ; recurrence/modifier envoie le changement, null avec « dès que faite »", async () => {
+    const autre = await ouvrirAttente(derniereFaite());
+    expect(champHeure(autre.f)?.value).toBe("");
+    nettoyer();
+
+    const monte = await tableauGlobal(instantane({ tickets: [derniereFaite()], recurrences: [regleHeure()] }));
+    repondreApercu(monte.connexion, APERCU_ATTENTE);
+    (carte(monte.racine, "carte-15") as HTMLElement).dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    );
+    await stabiliser(monte.panneau);
+    const f = fiche(monte.racine);
+    expect(champHeure(f)?.value).toBe("17:30");
+    saisir(champHeure(f), "18:00");
+    await stabiliser(monte.panneau);
+    enregistrer(monte.racine);
+    await stabiliser(monte.panneau);
+    expect(monte.connexion.commandes()).toEqual([
+      { type: "kanban_familial/recurrence/modifier", recurrence_id: "poubelles", version: 15, heure_apparition: "18:00" },
+    ]);
+    nettoyer();
+
+    const dqf = await tableauGlobal(instantane({ tickets: [derniereFaite()], recurrences: [regleHeure()] }));
+    repondreApercu(dqf.connexion, APERCU_ATTENTE);
+    (carte(dqf.racine, "carte-15") as HTMLElement).dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    );
+    await stabiliser(dqf.panneau);
+    const g = fiche(dqf.racine);
+    radio(g, "kf-repeter-lbl-apparition", "des_que_faite").click();
+    await stabiliser(dqf.panneau);
+    enregistrer(dqf.racine);
+    await stabiliser(dqf.panneau);
+    expect(dqf.connexion.commandes()).toEqual([
+      {
+        type: "kanban_familial/recurrence/modifier",
+        recurrence_id: "poubelles",
+        version: 15,
+        apparition: "des_que_faite",
+        heure_apparition: null,
+      },
+    ]);
+  });
+
+  it("historique : « Prochaine : jeu. 10 déc. à 17:30, … (apparaît ce jour-là) »", async () => {
+    const monte = await tableauGlobal(instantane({ tickets: [derniereFaite()], recurrences: [regleHeure()] }));
+    repondreApercu(monte.connexion, APERCU_ATTENTE);
+    (carte(monte.racine, "carte-15") as HTMLElement).dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    );
+    await stabiliser(monte.panneau);
+    expect(texte(fiche(monte.racine).querySelector(".historique-recurrente"))).toBe(
+      "Créée par Parent A le 2 nov. · Déjà faite 15 fois · Carte n° 15 · Prochaine : jeu. 10 déc. à 17:30, Enfant 2 (apparaît ce jour-là)",
+    );
+  });
+
+  it("carte ouverte : historique et confirmations de suppression et d'archivage avec l'heure", async () => {
+    const { panneau, f } = await ouvrirEdition(carteRecurrente(), [
+      regle({ apparition: "le_jour_meme", heure_apparition: "17:30" }),
+    ]);
+    expect(texte(f.querySelector(".historique-recurrente"))).toContain(
+      "Prochaine : jeu. 3 déc. à 17:30, Enfant 2 (apparaît ce jour-là)",
+    );
+    bouton(f, "Supprimer")?.click();
+    await stabiliser(panneau);
+    expect(texte(f.querySelector("kf-confirmation-inline"))).toContain(
+      "La suivante apparaîtra le jour prévu : jeu. 3 déc. à 17:30, Enfant 2.",
+    );
+    bouton(f, "Annuler")?.click();
+    await stabiliser(panneau);
+    bouton(f, "Archiver")?.click();
+    await stabiliser(panneau);
+    expect(texte(f.querySelector("kf-confirmation-inline"))).toContain(
+      "La suivante apparaîtra le jour prévu : jeu. 3 déc. à 17:30, Enfant 2",
+    );
   });
 });

@@ -35,7 +35,8 @@ STORAGE_VERSION = 1
 # 1.11 (P3-g) : vérification des coups de main (verification des tickets,
 # coups_de_main_a_verifier des membres, réglage notifier_verification).
 # 1.12 (lot P3-h) : collection envies_proposees, proposee des envies.
-STORAGE_MINOR_VERSION = 12
+# 1.13 (lot P3-i) : heure_apparition des règles de récurrence.
+STORAGE_MINOR_VERSION = 13
 
 # Options de l'entrée (flux d'options, réservé aux administrateurs HA) :
 # identifiants des comptes HA des écrans partagés (tablette murale).

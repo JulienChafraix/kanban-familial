@@ -32,7 +32,7 @@ import asyncio
 from collections.abc import Callable, Iterable, Mapping
 import contextlib
 import dataclasses
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 import logging
 from typing import Any, Protocol
 import uuid
@@ -198,7 +198,17 @@ _CHAMPS_CREATION_TICKET = (_CHAMPS_TICKET - {"titre", "projet"}) | {
 # le membre a pris lui-même (décision Q2 du 28/11/2026).
 _CHAMPS_EFFACANT_PRISE = frozenset({"assignes", "groupe"})
 _CHAMPS_RECURRENCE = frozenset(
-    {"regle", "debut", "base", "qui", "fin", "modele", "active", "apparition"}
+    {
+        "regle",
+        "debut",
+        "base",
+        "qui",
+        "fin",
+        "modele",
+        "active",
+        "apparition",
+        "heure_apparition",
+    }
 )
 _CHAMPS_REGLAGES = frozenset(REGLAGES_PAR_DEFAUT)
 # Lot P3-e : champs modifiables d'un modèle de tâche (l'ordre et l'archivage
@@ -2719,6 +2729,56 @@ class KanbanManager:
         self._verifier_references_actives(ticket)
         return ticket
 
+    @staticmethod
+    def _carte_due(jour: date, regle: RegleRecurrence, local: datetime) -> bool:
+        """La carte prévue le ``jour`` doit-elle exister à l'instant ``local`` ?
+
+        Règle unique de toutes les voies « le jour même » (lot P3-i) : passage
+        en Fait, saut, reprise, création, modification, naissances, réparation.
+
+        - jour passé : oui (rattrapage, repli Q3) ;
+        - jour futur : non ;
+        - aujourd'hui : oui sans heure d'apparition (minuit, P3-d) ; avec une
+          heure, oui dès l'instant ``instant_apparition(jour, heure)``.
+        """
+        aujourd_hui = local.date()
+        if jour != aujourd_hui:
+            return jour < aujourd_hui
+        if regle.heure_apparition is None:
+            return True
+        assert local.tzinfo is not None
+        # Comparaison en UTC : entre deux heures du même fuseau, Python ignore
+        # ``fold`` ; le jour du passage à l'heure d'hiver, 02:10 (second
+        # passage) serait vu avant 02:30 (premier passage).
+        instant = moteur.instant_apparition(jour, regle.heure_apparition, local.tzinfo)
+        return local.astimezone(UTC) >= instant.astimezone(UTC)
+
+    def prochaine_apparition(self, maintenant: datetime) -> datetime | None:
+        """Plus proche instant (UTC), strictement après ``maintenant``, où naît
+        une carte attendue d'une règle active qui a une heure d'apparition.
+
+        Sert à la minuterie d'apparition du travail planifié (lot P3-i). None :
+        aucune règle n'attend une heure. Un instant déjà passé n'est jamais
+        renvoyé : la carte due est rattrapée par le prochain passage (filets
+        de minuit, de 08:00 et du démarrage), sans boucle.
+        """
+        fuseau = dt_util.get_default_time_zone()
+        prochain: datetime | None = None
+        for regle in self._recurrences.values():
+            if (
+                not regle.active
+                or regle.attendue_le is None
+                or regle.heure_apparition is None
+                or regle.apparition != Apparition.LE_JOUR_MEME
+            ):
+                continue
+            instant = moteur.instant_apparition(
+                regle.attendue_le, regle.heure_apparition, fuseau
+            ).astimezone(UTC)
+            if instant > maintenant and (prochain is None or instant < prochain):
+                prochain = instant
+        return prochain
+
     def _suivante(
         self,
         regle: RegleRecurrence,
@@ -2741,6 +2801,10 @@ class KanbanManager:
         retient la date attendue (``attendue_le``), et la carte naîtra ce
         jour-là (``async_faire_naitre_cartes``). La fin est décidée ici,
         même quand la carte ne naîtrait que plus tard.
+
+        Lot P3-i : une date d'aujourd'hui dont l'heure d'apparition n'est pas
+        passée est retenue de la même façon (``_carte_due``) ; la carte naîtra
+        à l'heure.
         """
         maintenant = self._maintenant()
         local = dt_util.as_local(maintenant)
@@ -2755,7 +2819,9 @@ class KanbanManager:
         precedente = regle if avant is None else avant
         if jour is None or moteur.fin_atteinte(regle, numero, jour):
             return self._terminer(regle, precedente, maintenant), None
-        if regle.apparition == Apparition.LE_JOUR_MEME and jour > local.date():
+        if regle.apparition == Apparition.LE_JOUR_MEME and not self._carte_due(
+            jour, regle, local
+        ):
             attente = dataclasses.replace(
                 regle,
                 attendue_le=jour,
@@ -2898,10 +2964,11 @@ class KanbanManager:
     async def async_faire_naitre_cartes(
         self, *, differer_annonce: bool, origine: Origine | None = None
     ) -> list[Ticket]:
-        """Crée les cartes attendues dont la date est aujourd'hui ou passée (P3-d).
+        """Crée les cartes attendues dues : date passée, ou aujourd'hui (P3-d)
+        et heure d'apparition atteinte (P3-i, ``_carte_due``).
 
-        Appelée par le travail planifié (minuit, 8 h, démarrage et
-        rechargement). La sélection des règles et l'écriture se font dans le
+        Appelée par le travail planifié (minuit, 8 h, heure d'apparition,
+        démarrage et rechargement). La sélection des règles et l'écriture se font dans le
         même tour de boucle (aucune attente avant ``_publier``) : une
         publication pour toutes les règles, une sauvegarde. Rien à faire : ni
         publication ni sauvegarde. Idempotente : la date attendue est effacée
@@ -2923,7 +2990,7 @@ class KanbanManager:
             if not regle.active:
                 continue
             if regle.attendue_le is not None:
-                if regle.attendue_le > aujourd_hui:
+                if not self._carte_due(regle.attendue_le, regle, local):
                     continue
                 changements, carte = self._naissance(
                     regle, differer_annonce=differer_annonce
@@ -3122,6 +3189,7 @@ class KanbanManager:
         fin: Any = None,
         active: bool = True,
         apparition: str = Apparition.LE_JOUR_MEME,
+        heure_apparition: Any = None,
         cree_par: str | None = None,
         ticket_id: str | None = None,
         version_attendue: int | None = None,
@@ -3133,6 +3201,10 @@ class KanbanManager:
         première date plus tard qu'aujourd'hui ne crée pas de carte : la règle
         attend (``attendue_le``), et la carte n° 1 naîtra ce jour-là, créée
         par le système. Le rattachement d'un ticket ne change pas.
+
+        Lot P3-i : une première date d'aujourd'hui dont l'heure d'apparition
+        n'est pas passée est aussi seulement attendue (``_carte_due``) ; la
+        carte n° 1 naîtra à l'heure.
 
         - ``debut`` nul : aujourd'hui (date locale de HA) ;
         - la carte n° 1 est créée en À faire, en fin de colonne, à la
@@ -3179,6 +3251,7 @@ class KanbanManager:
                 "maj_le": maintenant,
                 "version": 1,
                 "apparition": apparition,
+                "heure_apparition": heure_apparition,
             }
         )
         self._verifier_dates_saisies(recurrence, local.date(), debut_saisi=True)
@@ -3207,7 +3280,7 @@ class KanbanManager:
         if (
             rattache is None
             and recurrence.apparition == Apparition.LE_JOUR_MEME
-            and jour > local.date()
+            and not self._carte_due(jour, recurrence, local)
         ):
             # Lot P3-d : la carte n° 1 est seulement attendue.
             recurrence = dataclasses.replace(recurrence, attendue_le=jour)
@@ -3540,6 +3613,10 @@ class KanbanManager:
         aujourd'hui, ou si la règle passe à « dès que la précédente est
         faite » (repli Q3, datée de la date attendue) ; une fin que la carte
         attendue dépasse termine la règle.
+
+        Lot P3-i (repli Q4) : la carte attendue naît aussi quand elle devient
+        due (``_carte_due`` : heure d'apparition vidée, ou déjà passée) ; une
+        heure plus tard la fait attendre. Une carte déjà née ne bouge pas.
         """
         _verifier_champs(changements, _CHAMPS_RECURRENCE)
         actuelle = self.recurrence(recurrence_id)
@@ -3586,7 +3663,7 @@ class KanbanManager:
             lot.extend(self._lot_reprise(regle, actuelle))
         elif regle.attendue_le is not None and (
             regle.apparition == Apparition.DES_QUE_FAITE
-            or regle.attendue_le <= local.date()
+            or self._carte_due(regle.attendue_le, regle, local)
             or moteur.fin_atteinte(
                 regle, regle.derniere_occurrence + 1, regle.attendue_le
             )
@@ -3712,7 +3789,11 @@ class KanbanManager:
         Sans effet sur une règle qui n'attend pas.
 
         Le brouillon contient ``regle``, ``base``, ``qui`` et, facultatifs,
-        ``debut``, ``fin``, ``heure`` et ``groupe`` (« le premier »). Lecture
+        ``debut``, ``fin``, ``heure``, ``groupe`` (« le premier ») et
+        ``heure_apparition`` (lot P3-i : absente, nulle ; non nulle, elle met
+        le brouillon en « le jour même », le brouillon ne portant pas
+        ``apparition``). Les dates de l'aperçu n'en dépendent pas, mais elle
+        est validée (format, échéance plus tôt). Lecture
         seule : rien n'est écrit. Lève ``ErreurValidation`` (champ fautif)
         ou ``ElementIntrouvable``.
         """
@@ -3741,7 +3822,10 @@ class KanbanManager:
                 "qui": brouillon.get("qui"),
                 "fin": brouillon.get("fin"),
                 "modele": modele,
+                "heure_apparition": brouillon.get("heure_apparition"),
             }
+            if changements["heure_apparition"] is not None:
+                changements["apparition"] = Apparition.LE_JOUR_MEME
             if brouillon.get("debut") is not None:
                 changements["debut"] = brouillon["debut"]
             if actuelle is not None:

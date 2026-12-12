@@ -446,3 +446,18 @@ describe("le formulaire (CA21)", () => {
     expect(formulaire(racine)).not.toBeNull();
   });
 });
+
+// 1.6.0 (relecture P3-i) : au téléphone, une ligne d'envie ne doit plus élargir
+// toutes les cartes des Paramètres. La mise en page n'est pas calculée ici :
+// le bout en bout mesure la largeur réelle (captures.spec.ts, 390 px).
+describe("Paramètres au téléphone : pas de débordement à droite", () => {
+  it("la ligne d'une envie passe à la ligne, la colonne unique ne s'élargit plus", async () => {
+    const { styles } = await import("../src/theme.ts");
+    const { stylesEnvies } = await import("../src/theme-envies.ts");
+    const css = styles.cssText.replace(/\s+/g, " ");
+    const envies = stylesEnvies.cssText.replace(/\s+/g, " ").replace(/\/\*.*?\*\//g, "").replace(/\s+/g, " ");
+    expect(css).toMatch(/\.etroit \.grille-parametres \{ (\/\*.*?\*\/ )?grid-template-columns: minmax\(0, 1fr\); \}/);
+    expect(envies).toMatch(/\.ligne-param-envie \{ display: flex; flex-wrap: wrap;/);
+    expect(envies).toMatch(/\.modifier-envie \{ flex: 1 1 160px; min-width: 0;/);
+  });
+});

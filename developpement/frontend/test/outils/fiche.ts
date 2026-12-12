@@ -30,10 +30,12 @@ export function choisirOption(el: Element | null, valeur: string): void {
   champ.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
-/** Bouton radio d'un groupe (data-valeur) dans un conteneur aria-labelledby. */
+/** Bouton radio d'un groupe (data-valeur) dans un conteneur aria-labelledby (radiogroup, ou group : P3-i). */
 export function radio(racine: ParentNode, groupe: string, valeur: string): HTMLButtonElement {
   const bouton = racine.querySelector<HTMLButtonElement>(
-    `[role=radiogroup][aria-labelledby="${groupe}"] [data-valeur="${valeur}"]`,
+    ["radiogroup", "group"]
+      .map((role) => `[role=${role}][aria-labelledby="${groupe}"] [data-valeur="${valeur}"]`)
+      .join(", "),
   );
   if (!bouton) throw new Error(`radio ${groupe} ${valeur} absent`);
   return bouton;

@@ -68,6 +68,8 @@ export class KfParametres extends ElementLeger {
   surRetour: () => void = () => undefined;
   /** P3-a : « Ouvrir la carte » d'une tâche récurrente (retour au tableau). */
   ouvrirCarte: (ticketId: string) => void = () => undefined;
+  /** P3-i (Q5) : « Modifier la règle » (fiche de la règle seule, par-dessus). */
+  ouvrirRegle: (recurrenceId: string) => void = () => undefined;
   /** P3-d : recurrence/apercu, pour « Prochaine » d'une règle qui attend. */
   lireApercu: (champs: Record<string, unknown>) => Promise<ApercuRecurrence> = () =>
     Promise.reject(new Error("aperçu indisponible"));
@@ -206,6 +208,7 @@ export class KfParametres extends ElementLeger {
           .ctx=${this.ctx}
           .appel=${this.appel}
           .ouvrirCarte=${this.ouvrirCarte}
+          .ouvrirRegle=${this.ouvrirRegle}
           .lireApercu=${this.lireApercu}
         ></kf-param-recurrences>
         ${this._ligneModeles()}

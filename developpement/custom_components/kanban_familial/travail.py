@@ -1,6 +1,6 @@
-"""Travail planifié du Kanban (lots P2-b, 3.8, et P3-d, 3.4).
+"""Travail planifié du Kanban (lots P2-b, 3.8, P3-d, 3.4, et P3-i, 4.4).
 
-Trois déclencheurs, à l'heure locale de HA :
+Quatre déclencheurs, à l'heure locale de HA :
 
 - **00:00** (``HEURE_NAISSANCE``) : naissance des cartes attendues des tâches
   récurrentes « le jour même » (lot P3-d), avec annonce différée ;
@@ -18,7 +18,15 @@ Trois déclencheurs, à l'heure locale de HA :
 - **le démarrage de HA ou le rechargement de l'entrée** : naissances (annonce
   différée s'il est avant 08:00), archivage, puis, s'il est déjà 08:00
   passées, relance et annonces. Un redémarrage nocturne n'envoie donc pas de
-  notification à 3 h.
+  notification à 3 h ;
+- **l'heure d'apparition** (lot P3-i) : une seule minuterie
+  (``async_track_point_in_utc_time``) vers la prochaine apparition parmi les
+  règles qui ont une heure (``KanbanManager.prochaine_apparition``). Elle fait
+  naître les cartes dues (comme minuit ; annonce différée avant 08:00). Elle
+  est réarmée à chaque publication qui touche une règle, au démarrage du
+  travail, à la fin de chaque passage et quand la configuration de HA change
+  (fuseau). Minuit, 08:00 et le démarrage restent des filets : ils ne font
+  naître que les cartes dues (``_carte_due``).
 
 Chaque étape est idempotente (date attendue effacée à la naissance,
 ``relance_faite``, ``annonce_differee``) : minuit, 08:00 et le démarrage
@@ -36,12 +44,17 @@ import logging
 from typing import TYPE_CHECKING
 
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.core import CALLBACK_TYPE, Context, HomeAssistant, callback
-from homeassistant.helpers.event import async_track_time_change
+from homeassistant.const import EVENT_CORE_CONFIG_UPDATE
+from homeassistant.core import CALLBACK_TYPE, Context, Event, HomeAssistant, callback
+from homeassistant.helpers.event import (
+    async_track_point_in_utc_time,
+    async_track_time_change,
+)
 from homeassistant.helpers.start import async_at_started
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
+from .changements import Collection, Publication
 from .const import DOMAIN, HEURE_NAISSANCE, HEURE_TRAVAIL
 from .droits import acteur_systeme
 from .exceptions import KanbanError
@@ -61,7 +74,7 @@ _ETATS_ACTIFS = frozenset({ConfigEntryState.SETUP_IN_PROGRESS, ConfigEntryState.
 
 
 class TravailQuotidien:
-    """Minuteries de 00:00 et 08:00 et rattrapage au démarrage, pour une entrée."""
+    """Minuteries de 00:00, 08:00 et d'apparition, et rattrapage au démarrage."""
 
     def __init__(
         self, hass: HomeAssistant, entree: KanbanConfigEntry, manager: KanbanManager
@@ -71,10 +84,13 @@ class TravailQuotidien:
         self.entree = entree
         self.manager = manager
         self._retraits: list[CALLBACK_TYPE] = []
+        # Lot P3-i : minuterie vers la prochaine apparition (une au plus).
+        self._minuterie_apparition: CALLBACK_TYPE | None = None
+        self._instant_apparition: datetime | None = None
 
     @callback
     def demarrer(self) -> None:
-        """Programme 00:00 et 08:00 chaque jour et le rattrapage de démarrage."""
+        """Programme 00:00, 08:00, l'apparition et le rattrapage de démarrage."""
         self._retraits = [
             async_track_time_change(
                 self.hass,
@@ -91,12 +107,18 @@ class TravailQuotidien:
                 second=0,
             ),
         ]
+        self._retraits.append(self.manager.ecouter(self._sur_publication))
+        self._retraits.append(
+            self.hass.bus.async_listen(EVENT_CORE_CONFIG_UPDATE, self._sur_config)
+        )
         self.entree.async_on_unload(self.arreter)
         self._retraits.append(async_at_started(self.hass, self._au_demarrage))
+        self._armer_apparition()
 
     @callback
     def arreter(self) -> None:
         """Retire les minuteries (idempotent)."""
+        self._retirer_apparition()
         retraits, self._retraits = self._retraits, []
         for retirer in retraits:
             retirer()
@@ -111,9 +133,54 @@ class TravailQuotidien:
         """Maintenant, à l'heure locale de HA."""
         return dt_util.now()
 
+    @property
+    def apparition_visee(self) -> datetime | None:
+        """Instant (UTC) visé par la minuterie d'apparition, s'il y en a une."""
+        return self._instant_apparition
+
+    @callback
+    def _retirer_apparition(self) -> None:
+        if self._minuterie_apparition is not None:
+            self._minuterie_apparition()
+            self._minuterie_apparition = None
+        self._instant_apparition = None
+
+    @callback
+    def _armer_apparition(self) -> None:
+        """(Ré)arme la minuterie vers la prochaine apparition, ou la retire.
+
+        Synchrone : ne publie rien et n'attend rien (appelée depuis un
+        écouteur de publications).
+        """
+        self._retirer_apparition()
+        if not self.actif:
+            return
+        instant = self.manager.prochaine_apparition(dt_util.utcnow())
+        if instant is not None:
+            self._instant_apparition = instant
+            self._minuterie_apparition = async_track_point_in_utc_time(
+                self.hass, self._sur_apparition, instant
+            )
+
+    @callback
+    def _sur_apparition(self, _instant: datetime) -> None:
+        self._minuterie_apparition = None
+        self._instant_apparition = None
+        self._lancer(relancer=False, naissances_seules=True)
+
+    @callback
+    def _sur_publication(self, publication: Publication) -> None:
+        if any(c.collection is Collection.RECURRENCE for c in publication.changements):
+            self._armer_apparition()
+
+    @callback
+    def _sur_config(self, _evenement: Event) -> None:
+        # Fuseau changé : l'instant de la prochaine apparition aussi.
+        self._armer_apparition()
+
     @callback
     def _sur_minuit(self, _instant: datetime) -> None:
-        self._lancer(relancer=False, minuit=True)
+        self._lancer(relancer=False, naissances_seules=True)
 
     @callback
     def _sur_heure(self, _instant: datetime) -> None:
@@ -124,22 +191,23 @@ class TravailQuotidien:
         self._lancer(relancer=self.maintenant().time() >= HEURE_TRAVAIL)
 
     @callback
-    def _lancer(self, *, relancer: bool, minuit: bool = False) -> None:
+    def _lancer(self, *, relancer: bool, naissances_seules: bool = False) -> None:
         if not self.actif:
             return
         self.entree.async_create_task(
             self.hass,
-            self.async_passer(relancer=relancer, minuit=minuit),
+            self.async_passer(relancer=relancer, naissances_seules=naissances_seules),
             "kanban_familial : travail quotidien",
             eager_start=False,
         )
 
     async def async_passer(
-        self, *, relancer: bool = True, minuit: bool = False
+        self, *, relancer: bool = True, naissances_seules: bool = False
     ) -> None:
         """Un passage : naissances, archivage, puis relance et annonces si demandées.
 
-        ``minuit`` : seulement les naissances. ``relancer`` : relance et
+        ``naissances_seules`` (minuit, heure d'apparition) : seulement les
+        naissances. ``relancer`` : relance et
         annonces après l'archivage. Les naissances sont différées (annoncées
         à 08:00) quand le passage a lieu avant 08:00.
 
@@ -147,9 +215,21 @@ class TravailQuotidien:
         entre les deux (les naissances et les annonces choisissent leurs
         cartes dans le gestionnaire). Une erreur est journalisée et
         n'empêche pas l'étape suivante.
+
+        Lot P3-i : la minuterie d'apparition est réarmée à la fin, même si le
+        passage n'a rien publié ; elle ne vise jamais un instant passé, donc
+        une erreur ne relance pas de passage en boucle.
         """
         if not self.actif:
             return
+        try:
+            await self._async_etapes(
+                relancer=relancer, naissances_seules=naissances_seules
+            )
+        finally:
+            self._armer_apparition()
+
+    async def _async_etapes(self, *, relancer: bool, naissances_seules: bool) -> None:
         origine = acteur_systeme().origine(Context())
         try:
             await self.manager.async_faire_naitre_cartes(
@@ -161,7 +241,7 @@ class TravailQuotidien:
                 "Kanban familial : naissance des tâches récurrentes impossible : %s",
                 err,
             )
-        if minuit or not self.actif:
+        if naissances_seules or not self.actif:
             return
         reglages = self.manager.reglages()
         if reglages.archiver_fait:

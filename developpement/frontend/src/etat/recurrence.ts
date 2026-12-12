@@ -22,7 +22,7 @@ import type {
 } from "../api/types.ts";
 import { textes } from "../textes.ts";
 import type { Brouillon, ErreursFiche } from "./fiche.ts";
-import { CORRESPONDANCE_CHAMPS } from "./fiche.ts";
+import { brouillonNouveau, CORRESPONDANCE_CHAMPS } from "./fiche.ts";
 import type { EtatTableau } from "./tableau.ts";
 import { formatDate, lireDate } from "./temps.ts";
 
@@ -63,6 +63,11 @@ export interface BrouillonRecurrence {
   debut: string;
   /** Heure du modèle (« À faire avant ») : "" ou HH:MM. */
   heure: string;
+  /**
+   * P3-i : heure d'apparition (« À partir de ») : "" (minuit) ou HH:MM. Gardée
+   * en « dès que faite » tant que la fiche est ouverte, mais pas envoyée.
+   */
+  heureApparition: string;
   mode: ModeQui;
   /** Ordre de la rotation (tour de rôle), membres (ensemble). */
   membres: string[];
@@ -74,7 +79,7 @@ export interface BrouillonRecurrence {
 }
 
 /** Parties du formulaire « Répéter » auxquelles une erreur s'attache. */
-export type ChampRepeter = "rythme" | "jours" | "debut" | "heure" | "qui" | "fin";
+export type ChampRepeter = "rythme" | "jours" | "debut" | "heure" | "heureApparition" | "qui" | "fin";
 export type ErreursRepeter = Partial<Record<ChampRepeter, string>>;
 
 /** Lundi = 0 … dimanche = 6, pour une date AAAA-MM-JJ. */
@@ -97,6 +102,7 @@ export function brouillonRecurrenceNouveau(
     jourMois: Math.min(jour, JOUR_MOIS_MAX),
     debut: aujourdhui,
     heure: "",
+    heureApparition: "",
     mode: "tour_de_role",
     membres: [],
     groupe: null,
@@ -171,6 +177,7 @@ export function brouillonDepuisRegle(r: Recurrence): BrouillonRecurrence {
     apparition: r.apparition ?? "le_jour_meme",
     debut: r.debut,
     heure: r.modele.heure ?? "",
+    heureApparition: r.heure_apparition ?? "",
     mode: r.qui.mode,
     membres: [...r.qui.membres],
     groupe: r.modele.groupe,
@@ -246,6 +253,26 @@ export const CHAMPS_PARTAGES = [
   "priorite",
 ] as const;
 
+/**
+ * P3-i (Q5) : brouillon de la fiche d'une règle ouverte sans carte, depuis
+ * son modèle. Une nature absente du modèle (celle du projet) reste non
+ * choisie : modeleDepuisFiche la renvoie nulle si le parent n'y touche pas.
+ */
+export function brouillonDepuisModele(regle: Recurrence, etat: EtatTableau): Brouillon {
+  const m = regle.modele;
+  const b = brouillonNouveau(etat, "a_faire", m.projet);
+  return {
+    ...b,
+    titre: m.titre,
+    description: m.description,
+    priorite: m.priorite,
+    etiquettes: [...m.etiquettes],
+    picto: m.picto,
+    nature: m.nature ?? b.nature,
+    natureTouchee: m.nature !== null,
+  };
+}
+
 /** Modèle d'une nouvelle règle : les champs de la fiche et l'heure. */
 export function modeleDepuisFiche(b: Brouillon, r: BrouillonRecurrence): ModeleRecurrence {
   return {
@@ -287,6 +314,14 @@ export function modeleEdite(
   };
 }
 
+/**
+ * P3-i : l'heure d'apparition envoyée au serveur : seulement en « le jour
+ * prévu » et si elle est saisie ; sinon null (H1 : « dès que faite » l'efface).
+ */
+export function heureApparitionEnvoyee(r: Pick<BrouillonRecurrence, "apparition" | "heureApparition">): string | null {
+  return r.apparition === "le_jour_meme" && r.heureApparition ? r.heureApparition : null;
+}
+
 /** Champs de recurrence/creer (sans ticket_id ni version). */
 export function champsCreationRegle(
   r: BrouillonRecurrence,
@@ -301,6 +336,8 @@ export function champsCreationRegle(
   };
   if (r.debut) champs.debut = r.debut;
   if (r.fin !== "jamais") champs.fin = fin(r);
+  const heureApparition = heureApparitionEnvoyee(r);
+  if (heureApparition) champs.heure_apparition = heureApparition;
   return champs;
 }
 
@@ -318,6 +355,8 @@ export function differenceRegle(
   const rrule = versRrule(r);
   if (r.base !== regle.base) d.base = r.base;
   if (r.apparition !== (regle.apparition ?? "le_jour_meme")) d.apparition = r.apparition;
+  const heureApparition = heureApparitionEnvoyee(r);
+  if (heureApparition !== (regle.heure_apparition ?? null)) d.heure_apparition = heureApparition;
   if (r.base !== regle.base || rrule !== normaliserRrule(regle.regle, regle.base)) d.regle = rrule;
   const nouveauQui = qui(r);
   if (JSON.stringify(nouveauQui) !== JSON.stringify({ mode: regle.qui.mode, membres: regle.qui.mode === "premier" ? [] : regle.qui.membres })) {
@@ -362,6 +401,8 @@ export function champsApercu(
   } else if (r.debut) champs.debut = r.debut;
   if (r.fin !== "jamais") champs.fin = fin(r);
   if (r.heure) champs.heure = r.heure;
+  const heureApparition = heureApparitionEnvoyee(r);
+  if (heureApparition) champs.heure_apparition = heureApparition;
   if (r.mode === "premier" && r.groupe) champs.groupe = r.groupe;
   return champs;
 }
@@ -386,6 +427,10 @@ export function validerRecurrence(r: BrouillonRecurrence, avecDebut = false): Er
   }
   const erreurFin = validerFin(r);
   if (erreurFin) e.fin = erreurFin;
+  // P3-i : la carte ne peut pas naître après son échéance (HH:MM se compare
+  // comme une chaîne).
+  const heureApparition = heureApparitionEnvoyee(r);
+  if (heureApparition && r.heure && r.heure < heureApparition) e.heureApparition = t.heureApparition;
   return e;
 }
 
@@ -405,6 +450,7 @@ const CORRESPONDANCE_REGLE: Readonly<Record<string, ChampRepeter>> = {
   "fin.nombre": "fin",
   "modele.heure": "heure",
   heure: "heure",
+  heure_apparition: "heureApparition",
 };
 
 const CODES_GLOBAUX = new Set(["unauthorized", "conflict", "limite_en_cours", "not_found"]);
@@ -475,6 +521,11 @@ export function datePuce(iso: string): string {
   return formatPuce().format(lireDate(iso));
 }
 
+/** P3-i : « jeu. 10 déc. à 17:30 », ou « jeu. 10 déc. » sans heure d'apparition. */
+export function datePrevue(iso: string, heure?: string | null): string {
+  return heure ? textes.temps.aHeure(datePuce(iso), heure) : datePuce(iso);
+}
+
 /** « Toutes les semaines le lundi et le jeudi, avant 20 h, à tour de rôle : … ». */
 export function resumeEnClair(r: BrouillonRecurrence, etat: EtatTableau): string {
   const t = textes.recurrence;
@@ -504,7 +555,11 @@ export function resumeEnClair(r: BrouillonRecurrence, etat: EtatTableau): string
   let finTexte = "";
   if (r.fin === "le" && r.finDate) finTexte = t.jusquau(formatFin().format(lireDate(r.finDate)));
   if (r.fin === "apres") finTexte = t.nFois(r.finNombre);
-  return `${rythme}${heure}${quiTexte}${finTexte}${t.resumeApparition[r.apparition]}`;
+  const heureApparition = heureApparitionEnvoyee(r);
+  const apparition = heureApparition
+    ? t.resumeApparitionA(heureEnClair(heureApparition))
+    : t.resumeApparition[r.apparition];
+  return `${rythme}${heure}${quiTexte}${finTexte}${apparition}`;
 }
 
 /** Brouillon d'une règle enregistrée, pour son résumé (Paramètres). */
@@ -520,21 +575,29 @@ export function quiPrevu(o: OccurrencePrevue, etat: EtatTableau): string {
 
 /**
  * « jeu. 3 déc., Enfant 2 » (fiche, aperçu, confirmations), suivi de
- * « (apparaît ce jour-là) » pour une règle « le jour même » (lot P3-d).
+ * « (apparaît ce jour-là) » pour une règle « le jour même » (lot P3-d) ;
+ * P3-i : « jeu. 3 déc. à 17:30, Enfant 2 » avec une heure d'apparition.
  */
 export function prochaineEnClair(
   o: OccurrencePrevue,
   etat: EtatTableau,
   apparition?: Apparition,
+  heureApparition?: string | null,
 ): string {
   const quiTexte = quiPrevu(o, etat);
-  const texte = quiTexte ? `${datePuce(o.date)}, ${quiTexte}` : datePuce(o.date);
+  const date = datePrevue(o.date, heureApparition);
+  const texte = quiTexte ? `${date}, ${quiTexte}` : date;
   return apparition === "le_jour_meme" ? `${texte} ${textes.recurrence.apparaitCeJourLa}` : texte;
 }
 
 /** Mode d'apparition d'une règle (absent, serveur 1.0.0 : le jour même). */
 export function apparitionDe(regle: Recurrence): Apparition {
   return regle.apparition ?? "le_jour_meme";
+}
+
+/** P3-i : l'heure d'apparition d'une règle « le jour même » (absente : null). */
+export function heureApparitionDe(regle: Recurrence): string | null {
+  return apparitionDe(regle) === "le_jour_meme" ? (regle.heure_apparition ?? null) : null;
 }
 
 /** La règle n'a pas de carte ouverte mais une date attendue (lot P3-d). */
@@ -559,7 +622,7 @@ export function prochaineDeCarte(
   const attendue = Boolean(o.attendue) && carte.occurrence === regle.derniere_occurrence;
   if (!ouverte && !attendue) return null;
   const t = textes.recurrence;
-  const texte = t.prochaine(datePuce(o.date), quiPrevu(o, etat));
+  const texte = t.prochaine(datePrevue(o.date, heureApparitionDe(regle)), quiPrevu(o, etat));
   return apparitionDe(regle) === "le_jour_meme" ? `${texte} ${t.apparaitCeJourLa}` : texte;
 }
 

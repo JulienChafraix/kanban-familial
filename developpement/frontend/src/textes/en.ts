@@ -958,6 +958,12 @@ export const en = {
       le_jour_meme: "; the card appears on the day",
       des_que_faite: "; the next one appears as soon as the previous one is done",
     },
+    aPartirDe: "From",
+    aPartirDeAide: "Empty: from midnight",
+    viderHeure: "Clear",
+    viderHeureAria: "Clear the appearance time",
+    resumeApparitionA: (heure: string) => `; the card appears on the day at ${heure}`,
+    premiereApparaitraAujourdhui: (heure: string) => `The first card will appear today at ${heure}.`,
     intervalle: "Interval",
     tousLes: (_frequence: "jour" | "semaine" | "mois") => "Every",
     unite,
@@ -1031,6 +1037,7 @@ export const en = {
       finNombre: "From 1 to 999 times.",
       intervalle: "From 1 to 99.",
       debut: "Choose the start date.",
+      heureApparition: "The card would appear after its due time: pick an earlier time, or clear the field.",
     },
     historique: (auteur: string | null, cree: string) =>
       auteur ? `Created by ${auteur} on ${cree}` : `Created on ${cree}`,
@@ -1077,6 +1084,13 @@ export const en = {
     ouvrirCarteDe: (titre: string) => `Open the card “${titre}”`,
     ouvrirDerniereCarte: "Open the last card",
     ouvrirDerniereCarteDe: (titre: string) => `Open the last card “${titre}”`,
+    // P3-i (Q5): a rule always opens, even with no card on the board.
+    modifierRegle: "Edit the rule",
+    modifierRegleDe: (titre: string) => `Edit the rule “${titre}”`,
+    titreRegle: "Task rule",
+    aideRegle: "These settings apply to the task's next cards.",
+    regleDisparue: "This rule no longer exists.",
+    regleModifieeAilleurs: "This rule has just been changed on another screen.",
   },
 
   // ------------------------------------------------------------------

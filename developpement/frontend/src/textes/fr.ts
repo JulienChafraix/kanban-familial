@@ -991,6 +991,14 @@ export const fr = {
       le_jour_meme: " ; la carte apparaît le jour même",
       des_que_faite: " ; la suivante apparaît dès que la précédente est faite",
     },
+    // Heure d'apparition (lot P3-i).
+    aPartirDe: "À partir de",
+    aPartirDeAide: "Vide : dès minuit",
+    viderHeure: "Vider",
+    viderHeureAria: "Vider l'heure d'apparition",
+    /** « ; la carte apparaît le jour même à 17 h 30 ». */
+    resumeApparitionA: (heure: string) => ` ; la carte apparaît le jour même à ${heure}`,
+    premiereApparaitraAujourdhui: (heure: string) => `La première carte apparaîtra aujourd'hui à ${heure}.`,
     intervalle: "Intervalle",
     tousLes: (frequence: "jour" | "semaine" | "mois") => (frequence === "semaine" ? "Toutes les" : "Tous les"),
     unite: (frequence: "jour" | "semaine" | "mois", n: number) =>
@@ -1071,6 +1079,8 @@ export const fr = {
       finNombre: "De 1 à 999 fois.",
       intervalle: "De 1 à 99.",
       debut: "Choisis la date de début.",
+      heureApparition:
+        "La carte apparaîtrait après son heure d'échéance : choisissez une heure plus tôt, ou videz le champ.",
     },
     // Fiche d'une carte récurrente.
     historique: (auteur: string | null, cree: string) =>
@@ -1120,6 +1130,13 @@ export const fr = {
     ouvrirCarteDe: (titre: string) => `Ouvrir la carte « ${titre} »`,
     ouvrirDerniereCarte: "Ouvrir la dernière carte",
     ouvrirDerniereCarteDe: (titre: string) => `Ouvrir la dernière carte « ${titre} »`,
+    // P3-i (Q5) : une règle s'ouvre toujours, même sans carte au tableau.
+    modifierRegle: "Modifier la règle",
+    modifierRegleDe: (titre: string) => `Modifier la règle « ${titre} »`,
+    titreRegle: "Règle de la tâche",
+    aideRegle: "Ces réglages valent pour les prochaines cartes de la tâche.",
+    regleDisparue: "Cette règle n'existe plus.",
+    regleModifieeAilleurs: "Cette règle vient d'être modifiée sur un autre écran.",
   },
 
   // ------------------------------------------------------------------

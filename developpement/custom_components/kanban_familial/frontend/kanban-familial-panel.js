@@ -1,5 +1,5 @@
-var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&&`adoptedStyleSheets`in Document.prototype&&`replace`in CSSStyleSheet.prototype,n=Symbol(),r=/* @__PURE__ */ new WeakMap,i=class{constructor(e,t,r){if(this._$cssResult$=!0,r!==n)throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");this.cssText=e,this.t=t}get styleSheet(){let e=this.o,n=this.t;if(t&&e===void 0){let t=n!==void 0&&n.length===1;t&&(e=r.get(n)),e===void 0&&((this.o=e=new CSSStyleSheet).replaceSync(this.cssText),t&&r.set(n,e))}return e}toString(){return this.cssText}},a=e=>new i(typeof e==`string`?e:e+``,void 0,n),o=(e,...t)=>new i(e.length===1?e[0]:t.reduce((t,n,r)=>t+(e=>{if(!0===e._$cssResult$)return e.cssText;if(typeof e==`number`)return e;throw Error(`Value passed to 'css' function must be a 'css' function result: `+e+`. Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.`)})(n)+e[r+1],e[0]),e,n),s=(n,r)=>{if(t)n.adoptedStyleSheets=r.map(e=>e instanceof CSSStyleSheet?e:e.styleSheet);else for(let t of r){let r=document.createElement(`style`),i=e.litNonce;i!==void 0&&r.setAttribute(`nonce`,i),r.textContent=t.cssText,n.appendChild(r)}},c=t?e=>e:e=>e instanceof CSSStyleSheet?(e=>{let t=``;for(let n of e.cssRules)t+=n.cssText;return a(t)})(e):e,{is:l,defineProperty:u,getOwnPropertyDescriptor:d,getOwnPropertyNames:f,getOwnPropertySymbols:p,getPrototypeOf:m}=Object,ee=globalThis,te=ee.trustedTypes,ne=te?te.emptyScript:``,re=ee.reactiveElementPolyfillSupport,ie=(e,t)=>e,ae={toAttribute(e,t){switch(t){case Boolean:e=e?ne:null;break;case Object:case Array:e=e==null?e:JSON.stringify(e)}return e},fromAttribute(e,t){let n=e;switch(t){case Boolean:n=e!==null;break;case Number:n=e===null?null:Number(e);break;case Object:case Array:try{n=JSON.parse(e)}catch{n=null}}return n}},oe=(e,t)=>!l(e,t),se={attribute:!0,type:String,converter:ae,reflect:!1,useDefault:!1,hasChanged:oe};Symbol.metadata??=Symbol(`metadata`),ee.litPropertyMetadata??=/* @__PURE__ */ new WeakMap;var ce=class extends HTMLElement{static addInitializer(e){this._$Ei(),(this.l??=[]).push(e)}static get observedAttributes(){return this.finalize(),this._$Eh&&[...this._$Eh.keys()]}static createProperty(e,t=se){if(t.state&&(t.attribute=!1),this._$Ei(),this.prototype.hasOwnProperty(e)&&((t=Object.create(t)).wrapped=!0),this.elementProperties.set(e,t),!t.noAccessor){let n=Symbol(),r=this.getPropertyDescriptor(e,n,t);r!==void 0&&u(this.prototype,e,r)}}static getPropertyDescriptor(e,t,n){let{get:r,set:i}=d(this.prototype,e)??{get(){return this[t]},set(e){this[t]=e}};return{get:r,set(t){let a=r?.call(this);i?.call(this,t),this.requestUpdate(e,a,n)},configurable:!0,enumerable:!0}}static getPropertyOptions(e){return this.elementProperties.get(e)??se}static _$Ei(){if(this.hasOwnProperty(ie(`elementProperties`)))return;let e=m(this);e.finalize(),e.l!==void 0&&(this.l=[...e.l]),this.elementProperties=new Map(e.elementProperties)}static finalize(){if(this.hasOwnProperty(ie(`finalized`)))return;if(this.finalized=!0,this._$Ei(),this.hasOwnProperty(ie(`properties`))){let e=this.properties,t=[...f(e),...p(e)];for(let n of t)this.createProperty(n,e[n])}let e=this[Symbol.metadata];if(e!==null){let t=litPropertyMetadata.get(e);if(t!==void 0)for(let[e,n]of t)this.elementProperties.set(e,n)}this._$Eh=/* @__PURE__ */ new Map;for(let[e,t]of this.elementProperties){let n=this._$Eu(e,t);n!==void 0&&this._$Eh.set(n,e)}this.elementStyles=this.finalizeStyles(this.styles)}static finalizeStyles(e){let t=[];if(Array.isArray(e)){let n=new Set(e.flat(1/0).reverse());for(let e of n)t.unshift(c(e))}else e!==void 0&&t.push(c(e));return t}static _$Eu(e,t){let n=t.attribute;return!1===n?void 0:typeof n==`string`?n:typeof e==`string`?e.toLowerCase():void 0}constructor(){super(),this._$Ep=void 0,this.isUpdatePending=!1,this.hasUpdated=!1,this._$Em=null,this._$Ev()}_$Ev(){this._$ES=new Promise(e=>this.enableUpdating=e),this._$AL=/* @__PURE__ */ new Map,this._$E_(),this.requestUpdate(),this.constructor.l?.forEach(e=>e(this))}addController(e){(this._$EO??=/* @__PURE__ */ new Set).add(e),this.renderRoot!==void 0&&this.isConnected&&e.hostConnected?.()}removeController(e){this._$EO?.delete(e)}_$E_(){let e=/* @__PURE__ */ new Map,t=this.constructor.elementProperties;for(let n of t.keys())this.hasOwnProperty(n)&&(e.set(n,this[n]),delete this[n]);e.size>0&&(this._$Ep=e)}createRenderRoot(){let e=this.shadowRoot??this.attachShadow(this.constructor.shadowRootOptions);return s(e,this.constructor.elementStyles),e}connectedCallback(){this.renderRoot??=this.createRenderRoot(),this.enableUpdating(!0),this._$EO?.forEach(e=>e.hostConnected?.())}enableUpdating(e){}disconnectedCallback(){this._$EO?.forEach(e=>e.hostDisconnected?.())}attributeChangedCallback(e,t,n){this._$AK(e,n)}_$ET(e,t){let n=this.constructor.elementProperties.get(e),r=this.constructor._$Eu(e,n);if(r!==void 0&&!0===n.reflect){let i=(n.converter?.toAttribute===void 0?ae:n.converter).toAttribute(t,n.type);this._$Em=e,i==null?this.removeAttribute(r):this.setAttribute(r,i),this._$Em=null}}_$AK(e,t){let n=this.constructor,r=n._$Eh.get(e);if(r!==void 0&&this._$Em!==r){let e=n.getPropertyOptions(r),i=typeof e.converter==`function`?{fromAttribute:e.converter}:e.converter?.fromAttribute===void 0?ae:e.converter;this._$Em=r;let a=i.fromAttribute(t,e.type);this[r]=a??this._$Ej?.get(r)??a,this._$Em=null}}requestUpdate(e,t,n,r=!1,i){if(e!==void 0){let a=this.constructor;if(!1===r&&(i=this[e]),n??=a.getPropertyOptions(e),!((n.hasChanged??oe)(i,t)||n.useDefault&&n.reflect&&i===this._$Ej?.get(e)&&!this.hasAttribute(a._$Eu(e,n))))return;this.C(e,t,n)}!1===this.isUpdatePending&&(this._$ES=this._$EP())}C(e,t,{useDefault:n,reflect:r,wrapped:i},a){n&&!(this._$Ej??=/* @__PURE__ */ new Map).has(e)&&(this._$Ej.set(e,a??t??this[e]),!0!==i||a!==void 0)||(this._$AL.has(e)||(this.hasUpdated||n||(t=void 0),this._$AL.set(e,t)),!0===r&&this._$Em!==e&&(this._$Eq??=/* @__PURE__ */ new Set).add(e))}async _$EP(){this.isUpdatePending=!0;try{await this._$ES}catch(e){Promise.reject(e)}let e=this.scheduleUpdate();return e!=null&&await e,!this.isUpdatePending}scheduleUpdate(){return this.performUpdate()}performUpdate(){if(!this.isUpdatePending)return;if(!this.hasUpdated){if(this.renderRoot??=this.createRenderRoot(),this._$Ep){for(let[e,t]of this._$Ep)this[e]=t;this._$Ep=void 0}let e=this.constructor.elementProperties;if(e.size>0)for(let[t,n]of e){let{wrapped:e}=n,r=this[t];!0!==e||this._$AL.has(t)||r===void 0||this.C(t,void 0,n,r)}}let e=!1,t=this._$AL;try{e=this.shouldUpdate(t),e?(this.willUpdate(t),this._$EO?.forEach(e=>e.hostUpdate?.()),this.update(t)):this._$EM()}catch(t){throw e=!1,this._$EM(),t}e&&this._$AE(t)}willUpdate(e){}_$AE(e){this._$EO?.forEach(e=>e.hostUpdated?.()),this.hasUpdated||(this.hasUpdated=!0,this.firstUpdated(e)),this.updated(e)}_$EM(){this._$AL=/* @__PURE__ */ new Map,this.isUpdatePending=!1}get updateComplete(){return this.getUpdateComplete()}getUpdateComplete(){return this._$ES}shouldUpdate(e){return!0}update(e){this._$Eq&&=this._$Eq.forEach(e=>this._$ET(e,this[e])),this._$EM()}updated(e){}firstUpdated(e){}};ce.elementStyles=[],ce.shadowRootOptions={mode:`open`},ce[ie(`elementProperties`)]=/* @__PURE__ */ new Map,ce[ie(`finalized`)]=/* @__PURE__ */ new Map,re?.({ReactiveElement:ce}),(ee.reactiveElementVersions??=[]).push(`2.1.2`);var le=globalThis,ue=e=>e,de=le.trustedTypes,fe=de?de.createPolicy(`lit-html`,{createHTML:e=>e}):void 0,pe=`$lit$`,h=`lit$${Math.random().toFixed(9).slice(2)}$`,me=`?`+h,he=`<${me}>`,ge=document,_e=()=>ge.createComment(``),ve=e=>e===null||typeof e!=`object`&&typeof e!=`function`,ye=Array.isArray,be=e=>ye(e)||typeof e?.[Symbol.iterator]==`function`,xe=`[ 	
-\f\r]`,Se=/<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g,Ce=/-->/g,we=/>/g,Te=RegExp(`>|${xe}(?:([^\\s"'>=/]+)(${xe}*=${xe}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`,`g`),Ee=/'/g,De=/"/g,Oe=/^(?:script|style|textarea|title)$/i,ke=e=>(t,...n)=>({_$litType$:e,strings:t,values:n}),g=ke(1),_=ke(2),v=Symbol.for(`lit-noChange`),y=Symbol.for(`lit-nothing`),Ae=/* @__PURE__ */ new WeakMap,je=ge.createTreeWalker(ge,129);function Me(e,t){if(!ye(e)||!e.hasOwnProperty(`raw`))throw Error(`invalid template strings array`);return fe===void 0?t:fe.createHTML(t)}var Ne=(e,t)=>{let n=e.length-1,r=[],i,a=t===2?`<svg>`:t===3?`<math>`:``,o=Se;for(let t=0;t<n;t++){let n=e[t],s,c,l=-1,u=0;for(;u<n.length&&(o.lastIndex=u,c=o.exec(n),c!==null);)u=o.lastIndex,o===Se?c[1]===`!--`?o=Ce:c[1]===void 0?c[2]===void 0?c[3]!==void 0&&(o=Te):(Oe.test(c[2])&&(i=RegExp(`</`+c[2],`g`)),o=Te):o=we:o===Te?c[0]===`>`?(o=i??Se,l=-1):c[1]===void 0?l=-2:(l=o.lastIndex-c[2].length,s=c[1],o=c[3]===void 0?Te:c[3]===`"`?De:Ee):o===De||o===Ee?o=Te:o===Ce||o===we?o=Se:(o=Te,i=void 0);let d=o===Te&&e[t+1].startsWith(`/>`)?` `:``;a+=o===Se?n+he:l>=0?(r.push(s),n.slice(0,l)+pe+n.slice(l)+h+d):n+h+(l===-2?t:d)}return[Me(e,a+(e[n]||`<?>`)+(t===2?`</svg>`:t===3?`</math>`:``)),r]},Pe=class e{constructor({strings:t,_$litType$:n},r){let i;this.parts=[];let a=0,o=0,s=t.length-1,c=this.parts,[l,u]=Ne(t,n);if(this.el=e.createElement(l,r),je.currentNode=this.el.content,n===2||n===3){let e=this.el.content.firstChild;e.replaceWith(...e.childNodes)}for(;(i=je.nextNode())!==null&&c.length<s;){if(i.nodeType===1){if(i.hasAttributes())for(let e of i.getAttributeNames())if(e.endsWith(pe)){let t=u[o++],n=i.getAttribute(e).split(h),r=/([.?@])?(.*)/.exec(t);c.push({type:1,index:a,name:r[2],strings:n,ctor:r[1]===`.`?ze:r[1]===`?`?Be:r[1]===`@`?Ve:Re}),i.removeAttribute(e)}else e.startsWith(h)&&(c.push({type:6,index:a}),i.removeAttribute(e));if(Oe.test(i.tagName)){let e=i.textContent.split(h),t=e.length-1;if(t>0){i.textContent=de?de.emptyScript:``;for(let n=0;n<t;n++)i.append(e[n],_e()),je.nextNode(),c.push({type:2,index:++a});i.append(e[t],_e())}}}else if(i.nodeType===8){if(i.data===me)c.push({type:2,index:a});else{let e=-1;for(;(e=i.data.indexOf(h,e+1))!==-1;)c.push({type:7,index:a}),e+=h.length-1}}a++}}static createElement(e,t){let n=ge.createElement(`template`);return n.innerHTML=e,n}};function Fe(e,t,n=e,r){if(t===v)return t;let i=r===void 0?n._$Cl:n._$Co?.[r],a=ve(t)?void 0:t._$litDirective$;return i?.constructor!==a&&(i?._$AO?.(!1),a===void 0?i=void 0:(i=new a(e),i._$AT(e,n,r)),r===void 0?n._$Cl=i:(n._$Co??=[])[r]=i),i!==void 0&&(t=Fe(e,i._$AS(e,t.values),i,r)),t}var Ie=class{constructor(e,t){this._$AV=[],this._$AN=void 0,this._$AD=e,this._$AM=t}get parentNode(){return this._$AM.parentNode}get _$AU(){return this._$AM._$AU}u(e){let{el:{content:t},parts:n}=this._$AD,r=(e?.creationScope??ge).importNode(t,!0);je.currentNode=r;let i=je.nextNode(),a=0,o=0,s=n[0];for(;s!==void 0;){if(a===s.index){let t;s.type===2?t=new Le(i,i.nextSibling,this,e):s.type===1?t=new s.ctor(i,s.name,s.strings,this,e):s.type===6&&(t=new He(i,this,e)),this._$AV.push(t),s=n[++o]}a!==s?.index&&(i=je.nextNode(),a++)}return je.currentNode=ge,r}p(e){let t=0;for(let n of this._$AV)n!==void 0&&(n.strings===void 0?n._$AI(e[t]):(n._$AI(e,n,t),t+=n.strings.length-2)),t++}},Le=class e{get _$AU(){return this._$AM?._$AU??this._$Cv}constructor(e,t,n,r){this.type=2,this._$AH=y,this._$AN=void 0,this._$AA=e,this._$AB=t,this._$AM=n,this.options=r,this._$Cv=r?.isConnected??!0}get parentNode(){let e=this._$AA.parentNode,t=this._$AM;return t!==void 0&&e?.nodeType===11&&(e=t.parentNode),e}get startNode(){return this._$AA}get endNode(){return this._$AB}_$AI(e,t=this){e=Fe(this,e,t),ve(e)?e===y||e==null||e===``?(this._$AH!==y&&this._$AR(),this._$AH=y):e!==this._$AH&&e!==v&&this._(e):e._$litType$===void 0?e.nodeType===void 0?be(e)?this.k(e):this._(e):this.T(e):this.$(e)}O(e){return this._$AA.parentNode.insertBefore(e,this._$AB)}T(e){this._$AH!==e&&(this._$AR(),this._$AH=this.O(e))}_(e){this._$AH!==y&&ve(this._$AH)?this._$AA.nextSibling.data=e:this.T(ge.createTextNode(e)),this._$AH=e}$(e){let{values:t,_$litType$:n}=e,r=typeof n==`number`?this._$AC(e):(n.el===void 0&&(n.el=Pe.createElement(Me(n.h,n.h[0]),this.options)),n);if(this._$AH?._$AD===r)this._$AH.p(t);else{let e=new Ie(r,this),n=e.u(this.options);e.p(t),this.T(n),this._$AH=e}}_$AC(e){let t=Ae.get(e.strings);return t===void 0&&Ae.set(e.strings,t=new Pe(e)),t}k(t){ye(this._$AH)||(this._$AH=[],this._$AR());let n=this._$AH,r,i=0;for(let a of t)i===n.length?n.push(r=new e(this.O(_e()),this.O(_e()),this,this.options)):r=n[i],r._$AI(a),i++;i<n.length&&(this._$AR(r&&r._$AB.nextSibling,i),n.length=i)}_$AR(e=this._$AA.nextSibling,t){for(this._$AP?.(!1,!0,t);e!==this._$AB;){let t=ue(e).nextSibling;ue(e).remove(),e=t}}setConnected(e){this._$AM===void 0&&(this._$Cv=e,this._$AP?.(e))}},Re=class{get tagName(){return this.element.tagName}get _$AU(){return this._$AM._$AU}constructor(e,t,n,r,i){this.type=1,this._$AH=y,this._$AN=void 0,this.element=e,this.name=t,this._$AM=r,this.options=i,n.length>2||n[0]!==``||n[1]!==``?(this._$AH=Array(n.length-1).fill(/* @__PURE__ */ new String),this.strings=n):this._$AH=y}_$AI(e,t=this,n,r){let i=this.strings,a=!1;if(i===void 0)e=Fe(this,e,t,0),a=!ve(e)||e!==this._$AH&&e!==v,a&&(this._$AH=e);else{let r=e,o,s;for(e=i[0],o=0;o<i.length-1;o++)s=Fe(this,r[n+o],t,o),s===v&&(s=this._$AH[o]),a||=!ve(s)||s!==this._$AH[o],s===y?e=y:e!==y&&(e+=(s??``)+i[o+1]),this._$AH[o]=s}a&&!r&&this.j(e)}j(e){e===y?this.element.removeAttribute(this.name):this.element.setAttribute(this.name,e??``)}},ze=class extends Re{constructor(){super(...arguments),this.type=3}j(e){this.element[this.name]=e===y?void 0:e}},Be=class extends Re{constructor(){super(...arguments),this.type=4}j(e){this.element.toggleAttribute(this.name,!!e&&e!==y)}},Ve=class extends Re{constructor(e,t,n,r,i){super(e,t,n,r,i),this.type=5}_$AI(e,t=this){if((e=Fe(this,e,t,0)??y)===v)return;let n=this._$AH,r=e===y&&n!==y||e.capture!==n.capture||e.once!==n.once||e.passive!==n.passive,i=e!==y&&(n===y||r);r&&this.element.removeEventListener(this.name,this,n),i&&this.element.addEventListener(this.name,this,e),this._$AH=e}handleEvent(e){typeof this._$AH==`function`?this._$AH.call(this.options?.host??this.element,e):this._$AH.handleEvent(e)}},He=class{constructor(e,t,n){this.element=e,this.type=6,this._$AN=void 0,this._$AM=t,this.options=n}get _$AU(){return this._$AM._$AU}_$AI(e){Fe(this,e)}},Ue={M:pe,P:h,A:me,C:1,L:Ne,R:Ie,D:be,V:Fe,I:Le,H:Re,N:Be,U:Ve,B:ze,F:He};(0,le.litHtmlPolyfillSupport)?.(Pe,Le),(le.litHtmlVersions??=[]).push(`3.3.3`);var We=(e,t,n)=>{let r=n?.renderBefore??t,i=r._$litPart$;if(i===void 0){let e=n?.renderBefore??null;r._$litPart$=i=new Le(t.insertBefore(_e(),e),e,void 0,n??{})}return i._$AI(e),i},Ge=globalThis,Ke=class extends ce{constructor(){super(...arguments),this.renderOptions={host:this},this._$Do=void 0}createRenderRoot(){let e=super.createRenderRoot();return this.renderOptions.renderBefore??=e.firstChild,e}update(e){let t=this.render();this.hasUpdated||(this.renderOptions.isConnected=this.isConnected),super.update(e),this._$Do=We(t,this.renderRoot,this.renderOptions)}connectedCallback(){super.connectedCallback(),this._$Do?.setConnected(!0)}disconnectedCallback(){super.disconnectedCallback(),this._$Do?.setConnected(!1)}render(){return v}};Ke._$litElement$=!0,Ke.finalized=!0,Ge.litElementHydrateSupport?.({LitElement:Ke}),(0,Ge.litElementPolyfillSupport)?.({LitElement:Ke}),(Ge.litElementVersions??=[]).push(`4.2.2`);var b=e=>e===1?``:`s`,x=e=>`${e}'s`;function S(e){return e.length<=1?e.join(``):`${e.slice(0,-1).join(`, `)} and ${e[e.length-1]}`}var qe=new Intl.PluralRules(`en-GB`,{type:`ordinal`}),Je={one:`st`,two:`nd`,few:`rd`,other:`th`},Ye=e=>`${e}${Je[qe.select(e)]??`th`}`;function Xe(e){if(e.pour===`groupe`)return e.groupeCree?`“${e.nom}” added for the ${e.groupe} group.`:`Nothing created: the ${e.groupe} group already has one.`;let t=e.sautes.length===1,n=e.pour===`ensemble`?t?`already has it`:`already have it`:t?`already has one`:`already have one`,r=e.sautes.length?`${S(e.sautes)} ${n}.`:``;if(!e.crees.length)return`Nothing created: ${r}`;let i=e.pour===`ensemble`&&e.crees.length>1?`, together`:``,a=`“${e.nom}” added for ${S(e.crees)}${i}.`;return r?`${a} ${r}`:a}var Ze=e=>`${e} day${b(e)}`,Qe=e=>e>1?`Every ${e} weeks`:`Every week`,$e=e=>e>1?`Every ${e} months`:`Every month`,et=e=>e===-1?`the last day`:`the ${Ye(e)}`,tt=(e,t)=>`${e===`jour`?`day`:e===`semaine`?`week`:`month`}${b(t)}`,nt=e=>String(e).padStart(2,`0`),rt={titre:`Family Kanban`,colonnes:{idee:`Ideas`,a_faire:`To do`,en_cours:`In progress`,en_attente:`Waiting`,fait:`Done`},colonnesCourtes:{idee:`Ideas`,a_faire:`To do`,en_cours:`Doing`,en_attente:`Waiting`,fait:`Done`},indications:{idee:`to approve`},vues:{globale:`All`,projet:`By project`,personne:`By person`,mesTaches:`My tasks`,menu:`Views`,choisir:`Current view`,enregistrer:`Save the current view…`,nom:`View name`,valider:`Save`,ouvrir:`Open`,epingler:`Pin`,desepingler:`Unpin`,supprimer:`Delete`,aucune:`No saved views.`,nomVide:`Give the view a name.`,nomLong:`40 characters at most.`,tropDeVues:`20 views at most: delete one first.`,nonEnregistree:`View not saved.`,fermer:`Close`},filtres:{groupe:`Filters`,projets:`Projects`,personnes:`People`,toutLeMonde:`Everyone`,regrouper:`Group by`,aucun:`None`,projet:`Project`,personne:`Person`,rechercher:`Search tasks`,afficher:`Show`,tousLesProjets:`All projects`,projetsDeLaCarte:e=>`Project${e.length>1?`s`:``}: ${e.join(`, `)}`,couloirs:`Lanes`,parPersonne:`By person`},carte:{prioritaire:`High priority`,enRetard:`Late`,aPrendre:`up for grabs`,proposeePar:e=>`Suggested by ${e}`,ideeProposee:`Suggested idea`,relance:e=>`follow up on ${e}`,aRelancer:e=>`to follow up since ${e}`,faitLe:e=>`done on ${e}`,avec:e=>`with ${e}`,plus:e=>`+${e}`,projetInconnu:`Unknown project`,archive:`archived`,envoi:`Sending…`,ouvrir:e=>`${e}: open the preview`},actions:{prendre:`I'll do it`,prendreEcran:`It's me!`,rendre:`Give it back`,rendreEcran:`Not me`,valider:`Approve`,ecarter:`Dismiss`,go:`Start`,goLong:`Start`,fini:`Done`,finiLong:`Mark as done`,deplacerVers:`Move to…`,fermer:`Close`,annuler:`Cancel`},confirmation:{titre:`Dismiss this idea?`,texte:`It will be archived.`},attente:{titre:e=>`Put on hold: ${e}`,motif:`Reason`,exemple:`Plumber on 4 Dec`,relance:`Follow up on`,valider:`Put on hold`,motifObligatoire:`A reason is required.`},apercu:{titre:`Task preview`,projet:`Project`,statut:`Status`,assignes:`Assigned to`,groupe:`Group`,priorite:`Priority`,echeance:`Due`,attente:`Waiting`,relance:`Follow-up`,etiquettes:`Labels`,description:`Description`,creePar:e=>`Created by ${e}`,creeParAutomatisation:`Created by an automation`,aRelancer:`to follow up`,creeLe:e=>`Created on ${e}`,majLe:e=>`Updated on ${e}`,faitLe:e=>`Done on ${e}`,priorites:{basse:`Low`,normale:`Normal`,haute:`High`},groupeAPrendre:e=>`${e} · up for grabs`,personne:`Nobody`,disparu:`This task is no longer on the board.`},personne:{aPrendre:e=>`Up for grabs for the ${e} group`,aPrendreAide:`The first one to click becomes responsible for it.`,aValider:`To approve`,rienAValider:`Nothing to approve.`,ideeDe:e=>`${x(e)} idea`,enCours:(e,t)=>`${e} in progress out of ${t}`,resumePartie:{en_cours:e=>`${e} in progress`,a_faire:e=>`${e} to do`,en_attente:e=>`${e} waiting`},aPrendreCouloir:e=>`${e} · up for grabs`,sansResponsable:`Unassigned`},projet:{onglets:`Current project`,resume:(e,t)=>`${e} task${b(e)} · ${t} idea${b(t)} to approve`,avancement:`Progress`,faits:(e,t)=>`${e} / ${t} done`,aucun:`No projects.`},mobile:{menu:`Home Assistant menu`,colonnes:`Columns`,vide:`Nothing here yet.`},compteur:(e,t)=>`${e} task${b(e)} · Done: ${t}`,faitsRecents:e=>`last ${Ze(e)}`,faitsTous:`all`,indicationFait:e=>Ze(e),etat:{chargement:`Loading the board…`,deconnecte:`Connection lost · reconnecting…`,indisponible:`Kanban unavailable`,nonCharge:`Family Kanban is not loaded in Home Assistant.`,sessionExpiree:`Session expired: reload the page.`},bandeaux:{lectureSeule:`Read only: your account is not linked to any member.`,lectureSeuleArchive:`Read only: your member is archived; a parent can reactivate it.`,sansMembre:`You are not linked to any member: “My tasks” is not available.`,nouvelleVersion:`A new version of the Kanban is available.`,recharger:`Reload`,protocole:`Incompatible server version: reload the page.`},ecran:{quiEsTu:`Who are you?`,note:`Shared screen: what you do next is recorded under your name.`,taches:e=>`${e} task${b(e)}`,aucunEnfant:`No child has been added yet. A parent can add some in Settings.`,tuEs:e=>`You are ${e}`,pasMoi:`That's not me`},erreurs:{refusee:`Action refused`,limite:`Limit reached`,conflitVersion:`Task changed elsewhere`,conflitVersionTexte:`This task has just been changed on another screen. It has been updated: try again if needed.`,impossible:`Action not possible`,introuvable:`Not found`,indisponible:`Kanban unavailable`,connexionPerdue:`Connection lost`,deplacementPerdu:`The move was not saved.`,actionPerdue:`The action was not saved.`,erreur:`Error`,inattendue:`Unexpected error.`,glissementAnnule:`This task has just been changed on another screen.`,limiteMessage:e=>`Limit reached: ${e} task${b(e)} in progress at most.`,serveur:{unauthorized:`You're not allowed to do this.`,invalid_format:`Some fields aren't valid.`,conflict:`This can't be done right now.`,not_found:`Not found: it may have been deleted.`,limite_en_cours:`Finish a task first: the work-in-progress limit is reached.`,etoiles_insuffisantes:e=>`${e} more star${b(e)} needed.`,autre:`This can't be done right now.`}},notifications:{fermer:`Close the message`,region:`Messages`,regionInfo:`Information`},archives:{mot:`archived`,mention:e=>`${e} (archived)`},natures:{obligatoire:`Mandatory`,coup_de_main:`Helping hand`,coupDeMainEtoile:`Helping hand ★`,choisiParUnParent:`chosen by a parent`,etoile:`Helping hand`,etoileTitre:`Helping hand: earns a star for the child who finishes it`},creation:{nouveauTicket:`New task`,jaiUneIdee:`I have an idea`,plusColonne:e=>`New task in ${e}`,ideeColonne:`Suggest an idea`,flottant:`New task`},fiche:{enregistrerCommeModele:`Save as template`,titreFiche:`Task`,fermer:`Close task`,titre:`Title`,titreExemple:`Fix the leaking sink`,colonne:`Column`,motif:`Waiting for what? (required)`,motifExemple:`Plumber on 4 December`,relance:`Follow up on`,assignes:`Assigned to`,ouGroupe:`or a group`,projet:`Project`,archive:`archived`,echeance:`Due`,heure:`Time`,priorite:`Priority`,nature:`Type`,natureAide:`only a helping hand earns a star for the child who finishes it`,natureProjet:(e,t)=>`Prefilled from the project (${e}: ${t.toLowerCase()}). Parents only.`,natureIdee:`The project's value, applied on approval. Parents only.`,natureTicket:`Parents only.`,picto:`Icon`,pictoAide:`optional: next to the title on cards, large in kids mode`,chercherIcone:`Search icons`,aucun:`None`,pictoChoisi:`Task icon`,pictoActuel:e=>`Current icon: ${e}`,repeter:`Repeat`,bientot:`coming soon`,description:`Description`,ecrire:`Write`,apercu:`Preview`,apercuVide:`Nothing to show.`,etiquettes:`Labels`,ajouterEtiquette:`+ Add`,nouvelleEtiquette:`New label`,retirerEtiquette:e=>`Remove the label ${e}`,historique:(e,t,n,r=!1)=>`${e?`Created by ${e} on ${t}`:r?`Created by an automation on ${t}`:`Created on ${t}`} · Updated on ${n}`,enregistrer:`Save`,annuler:`Cancel`,supprimer:`Delete`,archiver:`Archive`,valider:`Approve`,ecarter:`Dismiss`,envoi:`Sending…`,modifieAilleurs:`This task has just been changed on another screen.`,nonEnregistre:`Your changes were not saved.`,recharger:`Reload`,votreTexte:`Your text (copy it if needed)`,disparu:`This task is no longer on the board.`,connexionPerdue:`Connection lost: the task was not saved.`,droitsChanges:`Your rights have changed: the form closed without saving anything.`,choixIdee:`What you suggest`,cestUneIdee:`It's an idea`,jeMenOccupe:`I'll do it`,ideePartie:`Your idea is on its way! A parent will look at it.`,ticketCree:`Got it!`,confirmer:{ecarter:`Dismiss this idea? It will be archived.`,archiver:`Archive this task? It leaves the board and stays in the history.`,supprimer:`Delete this task for good? Archive it instead to keep the history.`,boutonEcarter:`Dismiss`,boutonArchiver:`Archive`,boutonSupprimer:`Delete for good`,abandonner:`Discard the changes?`,boutonAbandonner:`Discard`},erreurs:{titreVide:`A title is required.`,motifVide:`A reason is required when waiting.`,heureSansDate:`A time needs a date.`,picto:`A single emoji, or an mdi:name icon.`,projetVide:`Choose a project.`,tropLong:e=>`${e} characters at most.`,tropEtiquettes:e=>`${e} labels at most.`,etiquetteLongue:e=>`${e} characters at most per label.`}},icones:{titre:`Search icons`,recherche:`Search (broom, teeth, dog…)`,aucune:`No icons found.`,utiliser:e=>`Use ${e}`,picker:`All Home Assistant icons`},parametres:{entree:`Settings`,titre:`Kanban settings`,reserve:`Parents only`,retour:`← Board`,archiver:`Archive`,reactiver:`Reactivate`,ouvertsAReassigner:`Open tasks to reassign or finish:`,etAutres:e=>`… and ${e} other${b(e)}`,archives:{titre:`Archived`,membres:`Members`,groupes:`Groups`,aide:`An archived member or group no longer appears in the choices. Its history stays.`,reactiverNom:e=>`Reactivate ${e}`,afficher:`Show archived`,masquer:`Hide archived`},refuses:`Settings are for parents only.`,chargement:`Loading accounts…`,erreurComptes:`Could not read the Home Assistant accounts.`,enregistrer:`Save`,annuler:`Cancel`,supprimer:`Delete`,modifier:`Edit`,nomVide:`A name is required.`,membres:{titre:`Members`,ajouter:`+ Add a member`,nouveau:`New member`,prenom:`First name`,prenomVide:`A first name is required.`,role:`Role`,parent:`Parent`,enfant:`Child`,couleur:`Colour`,couleurLibre:`Other colour`,avatar:`Avatar`,initiales:`Initials`,avatarActuel:`Current avatar`,kawaii:`Kawaii avatars`,kawaiiAide:`The circle takes the member's colour.`,personne:`Home Assistant person`,aucune:`None`,personneTexte:`person.name (optional)`,compte:`Home Assistant account`,aucunCompte:`None`,sansCompte:`No account, uses the tablet`,enfantSansCompte:`Kids have no account: they use the shared screen.`,delier:`Unlink`,lieA:e=>`Linked to the account ${e}`,soiMeme:`This is your member: role, account and deletion are locked.`,historique:`Has a history: archive it instead.`,historiqueAide:`Archive it instead: it disappears from the choices, its history stays and you can reactivate it.`,confirmerArchivage:e=>`Archive ${e}? This member disappears from the choices and their sensors are removed. Their history stays; you can reactivate them.`,soiArchiver:`This is your member: you can't archive it.`,confirmerSuppression:e=>`Delete ${e}?`,modifierNom:e=>`Edit ${e}`,telephones:e=>`Notifications: ${e} phone${b(e)}`,aucunTelephone:`Notifications: no phone`,raisons:{ecran:`shared screen`,desactive:`disabled`,lie:`already linked to a member`,inexistant:`does not exist`}},groupes:{titre:`Groups`,creer:`+ Create a group`,nom:`Name`,membres:`Members`,regles:{parent:`automatic: Parent role`,enfant:`automatic: Child role`,tous:`automatic`,libre:`hand-picked`},parDefaut:`Default group: only its name can be changed.`,confirmerSuppression:e=>`Delete the ${e} group?`,refusAide:`Reassign its tasks, or archive the group.`,confirmerArchivage:e=>`Archive the ${e} group? It disappears from the choices; its members don't change. You can reactivate it.`,modifierNom:e=>`Edit the ${e} group`},projets:{titre:`Projects`,nouveau:`+ New project`,nom:`Name`,icone:`Icon`,couleur:`Colour`,ouverts:e=>`${e} open`,archive:`archived`,natureParDefaut:`Default task type`,natureLibelle:e=>`Default task type for the ${e} project`,note:`The default type prefills every new task in the project; a parent can change it task by task. Only helping hands earn stars for the kids.`,archiver:`Archive`,desarchiver:`Unarchive`,archiverPlutot:`Archive this project`,entite:e=>`Home Assistant list: ${e}`,confirmerSuppression:e=>`Delete the ${e} project?`,modifierNom:e=>`Edit the ${e} project`},options:{titre:`Options`,ecrans:`Shared screens`,comptesDeclares:`Declared accounts`,aucunCompte:`No account available.`,compteEcran:`shared screen · child rights`,compteLecteur:`not an administrator · read only`,nonConforme:e=>`not valid: ${e}`,raisons:{inexistant:`does not exist`,desactive:`disabled`,systeme:`system account`,admin:`administrator`,lie:`linked to a member`},confirmerAjout:e=>`Declare ${e} a shared screen? It will have a child's rights and act on behalf of the chosen child.`,confirmerRetrait:e=>`Remove ${e} from the shared screens? It will only be able to read the board.`,confirmerRetraitAdmin:e=>`Remove ${e} from the shared screens? It will get a parent's rights back (Home Assistant administrator).`,confirmerRetraitLie:(e,t)=>`Remove ${e} from the shared screens? It will get ${x(t)} rights back.`,confirmer:`Confirm`,droits:`Rights`,droitsTexte:`Those of a child: suggest an idea, take and move their own tasks.`,quiAgit:`Who acts`,quiAgitTexte:`The child who taps their avatar (“It's me”). Their name is what stays in the history.`,rappel:`Only parents have a Home Assistant account. Any parent manages members, groups, projects and settings, even if they are not a Home Assistant administrator. An administrator not linked to a member is treated as a parent; any other unlinked account can only read.`,enfantsCreent:`Kids create tasks directly`,enfantsCreentAide:`Off by default: what they add goes to Ideas.`,faitsVisibles:`Done tasks visible for`,faitsVisiblesAide:`Then they move to the history.`,faitsTousVisibles:`Done tasks stay visible.`,jours:e=>`day${b(e)}`,limite:`Kids' work-in-progress limit`,limiteAide:`For kids only. A parent can go over it.`,parEnfant:`per child`,borne:(e,t)=>`Between ${e} and ${t}.`,boite:`Idea box`,boiteAide:`Everyone suggests, a parent approves or dismisses.`,etoiles:`Stars in kids mode`,etoilesAide:`A finished helping hand earns a star. Each child only sees their own.`,prixEnvie:`Price of a wish written by a child`,prixEnvieAide:`When a child writes their own wish ("I have another wish"). This was "Price of a wish".`,prixEtoiles:e=>`${e} star${b(e)}`,moinsCher:`Cheaper`,plusCher:`More expensive`,langue:`Language`,langueAuto:`Same as Home Assistant`,langueAideAuto:e=>`Panel, wall card and notifications. Each account follows the language of its Home Assistant profile (here: ${e}).`,langueAideNotifications:e=>`Notifications follow the Home Assistant system language (here: ${e}).`,langueAideForcee:e=>`Panel, wall card and notifications, in ${e} for the whole family, whatever the profile.`},tirelires:{titre:`Piggy banks`,aide:`Stars are earned on their own. A parent corrects a balance, with a reason: the correction stays in the history.`,disponible:e=>`${e} ★`,disponibleLong:e=>`${e} star${b(e)} to spend`,reserve:e=>`${e} set aside`,semaine:e=>`${e} this week`,corriger:`Correct`,corrigerNom:e=>`Correct ${x(e)} stars`,historique:`History`,historiqueNom:e=>`${x(e)} star history`,masquer:`Hide`,montant:`Correction`,moins:`Remove a star`,plus:`Add a star`,motif:`Reason (optional)`,motifExemple:`birthday`,apercu:(e,t)=>`${e} → ${t}`,negatif:e=>`At most −${e}: the balance can't go below zero.`,nul:`Choose a number of stars to add or remove.`,enregistrer:`Save`,annuler:`Cancel`,chargement:`Reading the history…`,aucun:`No movements.`,erreurJournal:`Could not read the history.`,archives:e=>`Archived kids (${e})`,par:e=>`by ${e}`,parAutomatisation:`by an automation`,lignes:{gain:e=>`+1 · ${e}`,retrait:(e,t,n)=>`${e===0?`0`:`−${Math.abs(e)}`} · ${t}${n?` · ${n}`:``}`,tirelireVide:` (piggy bank empty)`,reservation:(e,t)=>`−${e} set aside · ${t}`,debit:(e,t)=>`${e} taken · ${t} (wish approved)`,remboursement:(e,t)=>`+${e} given back · ${t}`,correction:(e,t)=>`Correction ${e>0?`+`:`−`}${Math.abs(e)}${t?` · ${t}`:``}`},raisons:{sortie_fait:`moved out of Done`,nature:`no longer a helping hand`,assignes:`reassigned`,autre:`removed`}},notifications:{titre:`Parent notifications`,companion:`on the Companion app`,famille:`For the whole family`,parents:`For each parent`,types:{assignation:{libelle:`A task given to a parent`,aide:`Or a task for their group, if nobody has it yet.`,court:`Given`},fait_enfant:{libelle:`A child finished a task`,aide:`Parents are told, except the one who moved it to Done.`,court:`Finished`},idee:{libelle:`An idea is waiting for approval`,aide:`The link opens the idea: approve or dismiss it.`,court:`Idea`},relance:{libelle:`Follow-up on a waiting task`,aide:`On its follow-up date, at 8 am.`,court:`Follow-up`},verification:{libelle:`A helping hand is waiting for my check`,aide:`Approve or “Not yet” from the notification.`,court:`To check`}},telephones:e=>`${e} phone${b(e)}`,sansLien:`without a link to the task`,aucunTelephone:`No phone found: set their person (person.*) in their member form, or link their account, then install the Companion app.`,chargement:`Looking for phones…`,erreurLecture:`Could not read the parents' phones.`,coupeFamille:`off for the whole family`,choixDe:e=>`${x(e)} notifications`,caseDe:(e,t)=>`${e}: ${t}`,tester:`Send a test`,testerDe:e=>`Send a test to ${e}`,envoi:`Sending…`,testEnvoye:e=>`Test sent to ${e} phone${b(e)}.`,testErreur:e=>`Sending failed: ${e}.`,aucunParent:`No active parent.`},verification:{titre:`Helping hands to check`,nouveau:`new`,aide:`For the ticked children, a parent checks the task before the star arrives. Off by default.`,effetOui:`A parent checks first`,effetNon:`The star arrives straight away`,enAttente:e=>`${e} waiting`,enAttenteLong:e=>`${e} task${b(e)} waiting for a check`,garde:(e,t)=>`${e} has ${t} task${b(t)} waiting: ${t>1?`they stay`:`it stays`} to check. The next ones will give the star straight away.`,regle:`Tasks already waiting stay to check, even if the child is unticked. A parent who moves the task to Done themselves gives the star straight away.`,enClair:`In short`,clairOui:e=>`${S(e)}: the star arrives once a parent has checked the task.`,clairNon:e=>`${S(e)}: the star arrives as soon as the task is finished.`,clairOu:`To check on the phone: the notification (Approve or Not yet) or the “To check” list in the panel. “Not yet” sends the card back to To do, without a star, with an optional note.`,aucunEnfant:`No active child.`},envies:{titre:`Wishes offered by parents`,nombre:e=>`${e} wish${e===1?``:`es`}`,vide:`empty list`,aide:`Children see these first, from cheapest to most expensive, before writing their own. Empty list: they write their wish straight away. After the update, the list holds the four previous wishes, at the same price.`,liste:`List of offered wishes`,glisser:`Drag to reorder`,poignee:e=>`Drag to reorder "${e}"`,position:(e,t,n)=>`"${e}": ${t} of ${n}`,modifier:e=>`Edit "${e}"`,retirer:e=>`Remove "${e}"`,retirerCourt:`Remove`,prix:e=>`Price: ${e} star${b(e)}`,moinsCher:e=>`"${e}" cheaper`,plusCher:e=>`"${e}" dearer`,tous:`All children`,certains:`Some`,seulement:e=>`${S(e)} only`,uneSeuleFois:`Once only`,uneSeuleFoisCourt:`once only`,uneSeuleFoisAide:`It leaves the list once granted. Otherwise, it stays.`,listeVide:e=>`No wishes offered. Children write their own, for ${e} star${b(e)}.`,resume:e=>{let t=e=>`${e} star${b(e)}`,n=e=>e.min===e.max?`(${t(e.min)})`:`(${e.min} to ${t(e.max)})`,r=e.filter(e=>e.nombre>0),i=e.filter(e=>e.nombre===0),a=[];if(r.length){let e=r.map((e,t)=>t===0?`${e.prenom} sees ${e.nombre} wish${e.nombre===1?``:`es`} ${n(e)}`:`${e.prenom} ${e.nombre} ${n(e)}`);a.push(`${e.join(`, `)}.`)}if(i.length){let e=S(i.map(e=>e.prenom));a.push(i.length>1?`${e} see none.`:`${e} sees none.`)}return a.push(`A wish already asked for keeps its title and price, even if you change them later.`),a.join(` `)},retiree:e=>`"${e}" removed from the list.`,annuler:`Undo`,ajouter:`Add a wish`,nouvelle:`New wish`,idees:`One-tap ideas`,ideesPrefixe:`Ideas:`,dejaLa:e=>e>1?`(${e} other ideas are already in the list)`:`(one other idea is already in the list)`,pictoLibelle:`Picture`,picto:e=>`Picture ${e}: tap to change`,champTitre:`Title (what the child sees)`,champTitreCourt:`Wish title`,exemple:`E.g. Homemade pizza on Saturday`,champPrix:`Price (1 to 50)`,champPrixCourt:`Price`,pourQui:`For whom`,boutonAjouter:e=>`Add the wish · ${e} star${b(e)}`,enregistrer:`Save`,fermer:`Cancel`,auMoinsUn:`Choose at least one child`,titreObligatoire:`Give the wish a title.`,envoi:`Sending…`,ajoutee:(e,t)=>`"${e}" added, for ${t} star${b(t)}.`,enregistree:e=>`"${e}" saved. A wish already asked for keeps its old price.`}},modeles:{bouton:`Templates`,feuille:{titre:`Add from a template`,gerer:`Manage`,consigne:`One tap adds it right away. “Choose…” to change who or when.`,fermer:`Close`,choisir:`Choose…`,choisirAria:e=>`Choose who and when for ${e}`,vide:`No templates yet.`,creerUn:`Create a template`,envoi:`Adding…`},choisir:{pourChacun:`One each for`,ensemble:`Together`,pourGroupe:e=>`For the ${e} group`,echeance:`Due`,retour:`Back`,creerPour:e=>`Add for ${e}`,creerGroupe:e=>`Add for the ${e} group`,personne:`Choose at least one person`,segments:{aujourd_hui:`Today`,demain:`Tomorrow`,aucune:`None`,dans_n_jours:e=>`In ${e} d`}},annuler:`Undo`,depuisModele:`from a template`,enregistre:e=>`Template “${e}” saved.`,echeances:{aucune:`no due date`,aujourdhui:`today`,demain:`tomorrow`,dansJours:e=>`in ${Ze(e)}`},archive:e=>`${e} (archived)`,personne:`nobody yet`,messages:{application:Xe,annulation:(e,t)=>e?t?`Undone, except ${t} task${b(t)} already changed.`:`Undone.`:`Nothing to undo: the tasks have already been changed.`},court:{chacun:e=>`One each: ${e}`,ensemble:e=>`All together: ${e}`,groupe:e=>`${e} group, first to take it`},clair:{chacun:e=>`One task each: ${e}`,ensemble:e=>`A single task, for ${e} together`,groupe:e=>`One task for the ${e} group, taken by the first to say “It's me”`,coupDeMain:`helping hand (a star for each child)`,obligatoire:`must be done anyway, no star`,pasDeSecond:`Someone who still has theirs doesn't get a second one.`},avertissements:{projet:e=>`The ${e} project is archived: this template can't be used.`,groupe:e=>`The ${e} group is archived: this template can't be used.`,membre:e=>`${e} is archived: they will be skipped.`,aucunMembre:`No active member: this template can't be used.`},inutilisable:{projet:e=>`${e} project archived`,groupe:e=>`${e} group archived`,membres:`No active member`},parametres:{ligne:`Task templates`,ligneNombre:e=>e>1?`${e} templates`:e===1?`1 template`:`no templates`,fil:`Settings`,titre:`Task templates`,intro:`Prefilled tasks that a parent adds in one tap, from the “Templates” button or a dashboard button. They never add anything on their own.`,liste:`Template list`,nouveau:`+ New template`,deplacer:e=>`Move ${e}`,position:(e,t,n)=>`${e}: ${t} of ${n}`,archives:e=>`Archived templates (${e})`,aucun:`No templates yet: “+ New template” creates one.`},fiche:{modifier:e=>`Edit “${e}”`,nouveau:`New template`,fermer:`Close`,picto:`Icon`,titre:`Task title (and button name)`,nomDifferent:e=>`Current button name: “${e}” (it will take the title)`,pourQui:`For whom`,pour:{chacun:{libelle:`Each`,aide:`one task per person`},ensemble:{libelle:`Together`,aide:`one task for all`},groupe:{libelle:`A group`,aide:`first to take it`}},membres:`Members`,groupe:`Group`,echeance:`Due`,echeances:{aujourd_hui:`Today`,demain:`Tomorrow`,dans_n_jours:`In N days`,aucune:`None`},jours:`Number of days`,heure:`Time (optional)`,projet:`Project`,priorite:`Priority`,priorites:{normale:`Normal`,haute:`High`,basse:`Low`},nature:`Type`,natures:{obligatoire:`Must be done anyway`,coup_de_main:`Helping hand ★`},description:`Description (markdown)`,etiquettes:`Labels:`,retirerEtiquette:e=>`Remove the label ${e}`,enClair:`In plain words`,dansHA:`In Home Assistant`,boutonHA:(e,t)=>[`The button `,e,` triggers it: a dashboard button, an NFC tag or an automation, or “${t}” to Assist, if you expose the button to it.`],boutonApres:`The button will appear in Home Assistant once saved.`,boutonArchive:`No button while the template is archived.`,enregistrer:`Save`,envoi:`Sending…`,archiver:`Archive`,desarchiver:`Unarchive`,supprimer:`Delete`,confirmerSupprimer:e=>`Delete “${e}”? Tasks already added stay.`,boutonSupprimer:`Delete`,note:`Editing the template doesn't change tasks already added. Neither does deleting it.`,titreObligatoire:`Give the task a title.`,membresObligatoires:`Choose at least one member.`,groupeObligatoire:`Choose the group.`,conflit:`This template has changed in the meantime`,recharger:`Reload`,quitter:`Some changes are not saved. Discard them?`,abandonner:`Discard`,enregistreOk:`Template saved.`}},verification:{bouton:`To check`,boutonNombre:e=>`To check (${e})`,titre:`To check`,nombre:e=>`${e} task${b(e)} to check`,retour:`Back`,intro:e=>`Helping hands finished by ${S(e)}. Each star arrives when you approve.`,vide:`Nothing to check right now.`,quitterModeEnfants:`Leave kids mode to check.`,note:`A task you move to Done yourself gives the star straight away.`,qui:(e,t)=>t?`${S(e)} · ${t}`:S(e),valider:`Approve`,pasEncore:`Not yet`,motPour:e=>`A note for ${S(e)} (optional)`,motExemple:`E.g.: the glasses are missing`,aideRefus:`The card goes back to “To do”, without a star. Your note shows on it, with your avatar.`,aideMixte:e=>`${S(e)} also ${e.length>1?`lose`:`loses`} the star already earned on this task.`,retourFormulaire:`Back`,renvoyer:`Send back to do`,envoi:`Sending…`,valide:(e,t)=>`+1 star for ${S(e)} · “${t}”`,valideSansGain:e=>`“${e}” is approved.`,refuse:(e,t)=>`“${e}” is back in To do for ${S(t)}.`,aLInstant:`just now`,ilYA:e=>`${e} min ago`,marque:`To check: the star is waiting for a parent`,marqueCourte:`to check`,aRefaire:`to redo`,motDe:(e,t)=>`Note from ${e}: ${t}`,motParent:e=>`Note from a parent: ${e}`,fiche:{titre:`Helping hand to check`,texte:e=>`${S(e)} finished this helping hand. The star arrives when you approve.`,refuse:e=>e?`“Not yet”, said ${e}.`:`“Not yet”, said a parent.`}},lien:{absent:`This task is no longer on the board.`},recurrence:{ticketRecurrent:`Recurring task`,frequences:{une_fois:`Once`,jour:`Every day`,semaine:`Every week`,mois:`Every month`},desactiveIdee:`An idea repeats once approved.`,desactiveFait:`This task is done.`,desactiveColonneFait:`A card put in “Done” doesn't repeat: choose another column.`,desactiveColonneIdee:`An idea repeats once approved: choose another column.`,elleRevient:`It comes back`,bases:{dates_fixes:`On fixed dates`,apres_fin:`After it's done`},basesAide:{dates_fixes:`The bins, on Monday and Thursday`,apres_fin:`Change the sheets, 2 weeks after`},apparition:`When does the card appear?`,apparitions:{le_jour_meme:`On the day, not before`,des_que_faite:`As soon as the previous one is done`},apparitionsAide:{le_jour_meme:`Nobody can do it early.`,des_que_faite:`It waits on the board until its day.`},changementModeAide:e=>`The next card (${e}) will be created right away.`,premiereApparaitra:e=>`The first card will appear on ${e}${e.endsWith(`.`)?``:`.`}`,apparaitCeJourLa:`(appears that day)`,resumeApparition:{le_jour_meme:`; the card appears on the day`,des_que_faite:`; the next one appears as soon as the previous one is done`},intervalle:`Interval`,tousLes:e=>`Every`,unite:tt,moins:`Fewer`,plus:`More`,jours:`Days`,joursCourts:[`M`,`T`,`W`,`T`,`F`,`S`,`S`],joursLongs:[`Monday`,`Tuesday`,`Wednesday`,`Thursday`,`Friday`,`Saturday`,`Sunday`],jourDuMois:`Day of the month`,le:`On the`,duMois:`of the month`,dernierJour:`last day`,commenceLe:`Starts on`,aFaireAvant:`Due before`,aFaireAvantAide:`optional: the due time of each card`,qui:`Who does it each time`,modes:{tour_de_role:`Take turns`,ensemble:`All together`,premier:`First to take it`},membres:`People`,groupe:`Group`,ordre:`Order:`,avancer:e=>`Move ${e} up`,reculer:e=>`Move ${e} down`,sarrete:`Ends`,fins:{jamais:`Never`,le:`On a date`,apres:`After a number of times`},dateFin:`End date`,nombreFois:`Number of times`,fois:`times`,resume:`Summary and next dates`,calcul:`Working it out…`,ligneDatesFixes:`If it isn't done in time, the card stays late and isn't duplicated.`,exempleApresFin:e=>`Example: done today, it comes back on ${e}${e.endsWith(`.`)?``:`.`}`,plusAucune:`No more cards: the end has been reached.`,recalculer:`Also recalculate the open card`,recalculerAide:`Its date follows the new rule; so does who does it, if it hasn't started.`,recalculerProchaine:`Also recalculate the next card`,recalculerProchaineAide:`It isn't created yet: its date follows the new rule.`,mentionPartages:`Changes to the title, icon, project, type and description also apply to the next cards.`,colonneFixee:`A recurring task starts in “To do”.`,cetteCarte:`This card`,cetteFois:`This time`,tousLesJours:e=>e>1?`Every ${e} days`:`Every day`,toutesLesSemaines:Qe,tousLesMois:$e,leJourDuMois:et,rythmeSemaine:(e,t)=>t.length?`${Qe(e)} on ${S(t)}`:Qe(e),rythmeMois:(e,t)=>`${$e(e)} on ${et(t)}`,heureEnClair:(e,t)=>`${nt(e)}:${nt(t)}`,apresFinie:(e,t)=>`${e} ${tt(t,e)} after it's done`,avant:e=>`, before ${e}`,resumeTour:e=>`, taking turns: ${e}`,resumeEnsemble:e=>`, all together: ${e}`,resumePremier:e=>`, for the first in the ${e} group to take it`,jusquau:e=>`, until ${e}`,nFois:e=>e===1?`, once`:`, ${e} times`,erreurs:{jours:`Choose at least one day.`,membres:`Choose at least one person.`,groupe:`Choose the group that can take it.`,finDate:`Choose the end date.`,finNombre:`From 1 to 999 times.`,intervalle:`From 1 to 99.`,debut:`Choose the start date.`},historique:(e,t)=>e?`Created by ${e} on ${t}`:`Created on ${t}`,dejaFaite:e=>e===0?`Not done yet`:e===1?`Done once already`:`Done ${e} times already`,carteNumero:e=>`Card no. ${e}`,carteNumeroCourt:e=>`card no. ${e}`,prochaine:(e,t)=>t?`Next: ${e}, ${t}`:`Next: ${e}`,derniereFois:`Last time`,arretee:`Repeat stopped`,termineeLe:e=>`Repeat ended on ${e}`,terminee:`Repeat ended`,creeeParLaRepetition:`Created by the repeat`,arreter:`Stop repeating`,reprendre:`Resume repeating`,confirmerArreter:`Stop? The open card stays; the next ones won't be created.`,boutonArreter:`Stop`,confirmerSupprimer:e=>`Delete this card? The next one will be created: ${e}. To stop repeating the task, choose “Stop repeating”.`,confirmerArchiver:e=>`Archive this card? The next one will be created: ${e}. To stop repeating the task, choose “Stop repeating”.`,confirmerSupprimerJourMeme:e=>`Delete this card? The next one will appear on its day: ${e}. To stop repeating the task, choose “Stop repeating”.`,confirmerArchiverJourMeme:e=>`Archive this card? The next one will appear on its day: ${e}. To stop repeating the task, choose “Stop repeating”.`,lesDeux:e=>e===2?`both`:`all ${e}`,premierQuiLaPrend:`the first to take it`,titreParametres:`Recurring tasks`,aucune:`No recurring tasks. Choose “Every day”, “Every week” or “Every month” in a task's form.`,etats:{active:`active`,arretee:`stopped`,terminee:e=>`ended on ${e}`},arreterCourt:`Stop`,reprendreCourt:`Resume`,reprendreRegle:e=>`Resume “${e}”`,repriseAide:`Its end has been reached: choose a new end to resume it.`,repriseConflitVersion:`This repeat has changed in the meantime. Check the end, then try again.`,annuler:`Cancel`,supprimer:`Delete`,confirmerSupprimerRegle:`Delete the rule? Cards already created stay, without the repeat.`,boutonSupprimerRegle:`Delete the rule`,ouvrirCarte:`Open the card`,ouvrirCarteDe:e=>`Open the card “${e}”`,ouvrirDerniereCarte:`Open the last card`,ouvrirDerniereCarteDe:e=>`Open the last card “${e}”`},enfants:{titre:`The kids' board`,mode:`Kids mode`,maintenir:`Hold for 2 seconds to turn off`,colonnes:{idee:`My ideas`,a_faire:`To do`,en_cours:`Doing it`,en_attente:`Paused`,fait:`All done!`},deplierPause:e=>`Paused: ${e} task${b(e)}. Show the column`,replierPause:`Fold the “Paused” column`,retourAuto:`Back to automatic`,retourAutoAide:`Kids mode turns on by itself on the tablet and on the kids' view.`,actions:{commencer:`Start`,finir:`Done!`,reprendre:`Back to it`,pasMoi:`Not me`,pasMoiLong:`Not me: give the task back to the group`,bloquee:`Finish a task first`},prendre:{titre:`Who wants to do it?`,aide:`Tap your picture to take the task.`,vide:`All taken, well done!`,cestMoi:`It's me:`,sOccupe:e=>`${e} will do it`,confier:e=>`Give it to ${e}`},quiEsTuAide:(e,t=2)=>`It's ${e}. Back to “nobody” after ${t} minute${b(t)} with no tap.`,jauge:(e,t)=>`${e} task${b(e)} in progress out of ${t}`,jaugeCourte:(e,t)=>`${e}/${t}`,reperes:{etoile:`Helping hand: earns a star`,plusUneEtoile:`+1 star`,epingle:`must do`,recurrente:`Task that comes back`,demandee:`Asked for: Mum or Dad will say yes`,prixEnvie:e=>`${e} ★`,prixEnvieLong:e=>`Wish: ${e} star${b(e)}`,avec:e=>`with ${e}`,enRetard:`late`,ceSoir:`tonight`},limiteDouce:`Finish a task first`,felicitation:{etoile:`Well done! +1 star`,sansEtoile:`Well done, it's done!`,attente:`Well done! Mum or Dad will check`},verification:{papaMaman:`Mum or Dad will check`,etoileAttente:`Star waiting: a parent will check`,enAttente:e=>`${e} star${b(e)} waiting: Mum or Dad will check`,aRefaire:`to redo`,motDe:(e,t)=>`Note from ${e}: ${t}`,motParent:e=>`Note from a parent: ${e}`},etoiles:{pastille:e=>`${e} star${b(e)}: see my stars`,tirelire:e=>`${x(e)} piggy bank`,tirelireRegion:`Star piggy bank`,etoiles:`stars`,semaine:e=>`this week: ${e}`,misesDeCote:e=>`${e} set aside`,proposer:`Make a wish`,proposerLabel:(e,t)=>`Make a wish: ${e} star${b(e)}${t?`, ${t} more needed`:``}`,gratuit:`Ideas are free`,enPause:`Stars are paused.`},idee:{titre:`I have an idea`,titreEnvie:`Another wish`,fermer:`Close`,retour:`Back`,etape:(e,t)=>`Step ${e} of 3: ${t}`,etapes:[`what for`,`tell it`,`off it goes`],pourQuoi:`It's an idea for…`,pourQuoiEnvie:`It's a wish for…`,raconter:`Do you want to tell it?`,ecrire:`Or write it (a grown-up can help)`,pasOblige:`No need: the picture is enough, a parent fills in the rest.`,envoyer:`Send it`,envoi:`Sending…`,partie:`Your idea is on its way!`,partieEnvie:`Your wish is on its way!`,regarder:`Mum or Dad will look at it.`,uneAutre:`Another idea`,retourTableau:`Back to the board`,retourEtoiles:`Back to my stars`,prix:e=>`It costs ${e} star${b(e)}`,manque:e=>`${e} more star${b(e)} needed`,fermee:`The idea box is closed.`},mesEtoiles:{titre:`My stars`,titreDe:e=>`${x(e)} stars`,retour:`Back`,choisir:`Which child's stars?`,grille:(e,t)=>`${e} star${b(e)} to spend${t?`, ${t} set aside`:``}`,semaine:e=>`This week: +${e}`,reserve:e=>`${e} star${b(e)} set aside for your request`,commentGagner:`How I earn them`,regleCoup:`A finished helping hand = 1 star`,regleOblig:`Homework, music practice: must be done anyway, no star`,proposer:`Make a wish`,choisirEnvie:`Pick a wish`,choisirEnvieLabel:(e,t)=>`Pick a wish: from ${e} star${b(e)}${t?`, ${t} more needed`:``}`,parentSansBouton:`Only a child makes a wish, from their screen or the tablet.`,insuffisantes:e=>`${e} more star${b(e)} needed.`},aValider:{bouton:`To approve`,boutonNombre:e=>`To approve (${e})`,titre:`Ideas to approve`,retour:`Back`,vide:`Nothing to approve.`,ideeDe:e=>`${x(e)} idea`,envieDe:(e,t)=>`${x(e)} wish · ${t} star${b(t)}`,parAutomatisation:`Idea from an automation`,ideeProposee:`Suggested idea`,valider:`Approve`,ecarter:`Dismiss`,ouvrir:`Open`,nature:`Type on approval`,natureEtoile:`Helping hand ★`,natureEpingle:`Must be done anyway`,oui:`Yes`,pasMaintenant:`Not now`,ouiAide:(e,t)=>`${e} star${b(e)} will be taken from ${x(t)} piggy bank`,nonAide:(e,t)=>`The ${e} star${b(e)} go${e===1?`es`:``} back to ${t}`,confirmerEcart:(e,t,n)=>n?`Dismiss this wish? ${e>1?`The ${e} stars will go back`:`The star will go back`} to ${t}.`:`Dismiss this wish?`,ouiEcarter:`Yes, dismiss`},envies:{titre:`Pick a wish`,retour:`Back`,tirelire:`My piggy bank`,region:`Wishes from Mum and Dad`,tuile:(e,t,n,r)=>`${e}, ${t} star${b(t)}${n?`, requested`:r>0?`, ${r} more needed`:``}`,demandee:`Requested`,encore:e=>`${e} more`,autre:`I have another wish`,autreAide:e=>`A wish you write costs ${e} star${b(e)}`,confirmer:`I'm asking for it!`,envoi:`Sending…`,coute:(e,t)=>`Costs ${e} star${b(e)}${t>0?`, ${t} more needed`:``}`,demande:`Asked!`,direOui:`Mum or Dad will say yes.`,misesDeCote:e=>`${e} star${b(e)} set aside`,retourListe:`Back to my wishes`,aucune:`No wishes offered yet.`}},enviesParents:{titre:`Wishes`,bouton:`Wishes`,mesTaches:`My tasks`,intro:`What the children can treat themselves to with their stars.`,aRepondre:`To answer`,aRepondreAria:e=>e?`${e} wish${e===1?``:`es`} to answer`:`no wish to answer`,rien:`Nothing to answer for now.`,proposees:`Offered wishes`,gerer:`Manage`,triees:`Sorted by price, as on the tablet.`,prixCourt:e=>`${e} ★`,fermer:`Close`,ajouterPour:(e,t)=>`Add · ${e} star${b(e)}, ${t?`for ${S(t)}`:`for everyone`}`,ajouteeVue:(e,t,n)=>`"${e}" added, for ${t} star${b(t)}.${n.length?` ${S(n)} can see it.`:``}`},carteMurale:{titre:`Kanban`,ouvrirKanban:`Open the Kanban`,modifierDansKanban:`Edit in the Kanban`,apercuLectureSeule:`Preview: read only`,referencesIntrouvables:`A project, person or group on this card no longer exists: check its configuration.`},editeurCarte:{titre:`Family Kanban card`,rubriques:{affichage:`Display`,vue:`Starting view`,filtres:`Filters`,colonnes:`Columns`,modeEnfants:`Kids mode`,tablette:`Tablet`},titreCarte:`Title`,titreAide:`Leave empty for a card with no title.`,taille:`Size`,tailles:{confortable:`Comfortable`,compacte:`Compact`},vues:{depart:`Like the panel`,globale:`All`,projet:`By project`,personne:`By person or group`},departAide:`“My tasks”, or the Kids group on the shared screen.`,vueEnregistree:`Start from a saved view`,choisirVue:`Choose a view…`,aucuneVue:`No saved views on this account.`,copiee:e=>`Copied from the view “${e}”. Changing that view later doesn't change the card.`,projets:`Projects`,projetsAide:`No project ticked: all projects.`,personnes:`People`,personnesAide:`For the by-person view; the group, if chosen, comes first.`,groupe:`Group`,aucunGroupe:`None`,regroupement:`Grouping`,regroupements:{aucun:`None`,projet:`By project`,personne:`By person`},auMoinsUne:`At least one column.`,modes:{auto:`Automatic`,oui:`Yes`,non:`No`},modeAide:`Automatic: on for the shared screen and for the kids' view.`,disposition:`Layout`,dispositions:{un_enfant:`One child at a time`,couloirs:`All the kids`},dispositionAide:`When a child acts. A parent always sees all the kids.`,retour:`Automatic return (minutes)`,retourAide:`If nobody touches the card for this long, it goes back to its starting view and, on the shared screen, to “Who are you?”.`,retourInvalide:`A whole number of minutes, from 1 to 30.`,introuvable:`(not found)`,cleInconnue:e=>`Unknown key ignored: ${e}`,chargement:`Reading projects and people…`,injoignable:`The Kanban can't be reached: the lists of projects and people can't be read. Everything else can be set here, or in YAML.`},unEnfant:{mesTaches:`My tasks`,vide:`Nothing to do for now. Look at what's up for grabs!`,fini:`Done:`,ideesAttendent:e=>e>1?`${e} ideas waiting for a yes`:`${e} idea waiting for a yes`,cestMoi:`It's me!`,aide:`If nobody touches the screen for a while, the tablet goes back to “Who are you?”.`,etats:{en_cours:`Doing it`,a_faire:`To do`,en_attente:`Paused`}},temps:{aujourdhui:`today`,demain:`tomorrow`,hier:`yesterday`,aHeure:(e,t)=>`${e} at ${t}`},grammaire:{enumerer:S},markdown:{coche:`done`,nonCoche:`to do`},langues:{noms:{fr:`French`,en:`English`}},donnees:{pictos:{jouets:`Toys`,dents:`Teeth`,lit:`Bed`,table:`Table`,linge:`Laundry`,animal:`Pet`,chien:`Dog`,devoirs:`Homework`,cartable:`School bag`,instrument:`Instrument`,courses:`Shopping`,menage:`Cleaning`,vaisselle:`Dishes`,poubelles:`Bins`,douche:`Shower`,bain:`Bath`,habits:`Clothes`,plantes:`Plants`,cuisine:`Cooking`,voiture:`Car`,sport:`Sport`,dessin:`Drawing`,bricolage:`DIY`,appel:`Phone call`,cadeau:`Present`,vacances:`Holidays`,medicament:`Medicine`,dentiste:`Dentist`},avatars:{renard:`Fox`,ours:`Bear`,chat:`Cat`,lapin:`Rabbit`,panda:`Panda`,grenouille:`Frog`,poussin:`Chick`,koala:`Koala`,chien:`Dog`,souris:`Mouse`,pingouin:`Penguin`,hibou:`Owl`},envies:{histoire:`An extra story tonight`,dessert:`Choose dessert`,film:`Pick the Friday film`,parc:`A trip to the park with Mum or Dad`,gouter:`Choose the afternoon snack`,jeu_video:`Fifteen minutes of video games`,pizza:`Homemade pizza on Saturday`,copine:`Invite a friend over`},idees:{jouer:`Play`,sortir:`Go out`,manger:`Eat`,film:`A film`,dessiner:`Draw`,animal:`An animal`,maison:`The house`,autre:`Something else`},icones:{broom:`broom cleaning sweep housework`,vacuum:`vacuum hoover cleaning housework`,"spray-bottle":`spray cleaning windows housework`,"washing-machine":`washing machine laundry wash clothes`,"tumble-dryer":`tumble dryer laundry`,hanger:`hanger clothes tidy`,"tshirt-crew":`t-shirt clothes`,"shoe-sneaker":`shoes trainers sneakers`,iron:`ironing iron laundry`,dishwasher:`dishwasher dishes washing up`,"silverware-fork-knife":`cutlery table meal lay the table`,"silverware-clean":`clean dishes cutlery`,"pot-steam":`cooking pan meal`,"chef-hat":`cooking cook`,"food-apple":`apple fruit snack`,food:`meal eat food`,"bread-slice":`bread bakery breakfast`,cup:`cup drink`,coffee:`coffee`,fridge:`fridge refrigerator groceries`,cart:`shopping trolley groceries supermarket`,basket:`basket shopping groceries`,shopping:`shopping bag groceries`,store:`shop store`,"trash-can":`bin rubbish trash`,recycle:`recycling sorting bin`,"delete-empty":`empty the bin`,bed:`bed bedroom sleep`,"bed-king":`double bed bedroom`,sleep:`sleep nap`,toothbrush:`toothbrush teeth brush`,"toothbrush-electric":`electric toothbrush teeth`,tooth:`tooth teeth dentist`,shower:`shower wash`,bathtub:`bath bathtub`,"hand-wash":`hand washing hands`,toilet:`toilet loo potty`,"hair-dryer":`hair dryer hair`,"content-cut":`scissors haircut cut`,pill:`medicine pill health`,"medical-bag":`first aid kit health doctor`,"hospital-box":`doctor health`,stethoscope:`doctor GP`,bandage:`plaster bandage graze`,thermometer:`thermometer fever temperature`,"book-open-variant":`book reading read`,"book-education":`textbook school homework`,bookshelf:`bookshelf books`,library:`library books`,school:`school class`,"bag-personal":`school bag backpack rucksack`,pencil:`pencil write`,"lead-pencil":`pencil drawing`,notebook:`notebook exercise book homework`,calculator:`calculator maths sums`,abacus:`abacus counting`,alphabetical:`alphabet letters reading`,translate:`language english translation`,flask:`science experiment`,earth:`earth geography planet`,palette:`painting drawing colours`,brush:`paintbrush painting`,draw:`drawing draw`,"scissors-cutting":`cutting out crafts scissors`,piano:`piano instrument music practice`,"guitar-acoustic":`guitar instrument music`,violin:`violin instrument music`,music:`music song`,microphone:`singing microphone`,headphones:`headphones listen`,soccer:`football ball sport`,basketball:`basketball ball sport`,tennis:`tennis racket sport`,swim:`swimming pool swim`,bike:`bike bicycle cycling`,run:`running run sport`,"dance-ballroom":`dance dancing`,karate:`judo karate martial arts sport`,horse:`horse riding pony`,skateboard:`skateboard skating`,"gamepad-variant":`video games console controller`,puzzle:`puzzle jigsaw game`,"cards-playing":`cards board game`,"dice-5":`dice board game`,"chess-knight":`chess game`,"toy-brick":`lego bricks toys`,"teddy-bear":`teddy bear soft toy toys cuddly`,kite:`kite play`,television:`tv television film cartoon`,movie:`film movie cinema`,popcorn:`popcorn cinema`,cat:`cat pet`,dog:`dog pet walk`,"dog-side":`dog walk`,fish:`fish aquarium`,rabbit:`rabbit pet`,bird:`bird pet`,paw:`paw pet feed`,bone:`bone dog`,sprout:`sprout plant garden`,flower:`flower garden`,"watering-can":`watering can water plants`,tree:`tree garden`,leaf:`leaves rake garden`,grass:`grass lawn`,mower:`lawn mower mow lawn`,shovel:`shovel spade garden`,hammer:`hammer diy`,"hammer-wrench":`tools diy repair fix`,wrench:`spanner wrench repair diy`,screwdriver:`screwdriver diy`,"saw-blade":`saw diy`,"format-paint":`paint painting walls decorate`,lightbulb:`light bulb light`,"power-plug":`plug electricity socket`,water:`water`,"water-pump":`plumbing leak`,"pipe-wrench":`plumber plumbing`,home:`home house`,"home-variant":`home house`,sofa:`sofa living room`,door:`door`,"window-closed":`window windows`,garage:`garage`,key:`key keys`,car:`car`,"car-wash":`car wash clean the car`,"gas-station":`petrol fuel fill up`,bus:`bus transport`,train:`train travel`,airplane:`plane flight travel holidays`,"bag-suitcase":`suitcase luggage travel`,beach:`beach holidays seaside`,tent:`camping tent`,map:`map travel`,passport:`passport papers`,calendar:`calendar date`,"calendar-check":`appointment diary`,"clock-outline":`time clock`,alarm:`alarm clock alarm`,bell:`bell reminder`,phone:`phone call ring`,email:`email mail letter`,mailbox:`letter box post`,"file-document":`papers document paperwork`,cash:`money cash pay`,"piggy-bank":`piggy bank savings`,"credit-card":`bank card credit card pay`,gift:`present gift birthday`,"cake-variant":`cake birthday`,"party-popper":`party celebration`,balloon:`balloon party`,heart:`heart love`,star:`star`,"emoticon-happy":`happy smile`,"hand-heart":`help helping hand`,"account-group":`family group`,"baby-face":`baby`,"baby-carriage":`pram pushchair baby`,"human-male-child":`child kid`,"weight-lifter":`sport weights gym`,meditation:`calm yoga`,church:`church`,"hospital-building":`hospital`,laptop:`laptop computer`,cellphone:`mobile phone smartphone`,printer:`printer print`,camera:`camera photo`,umbrella:`umbrella rain`,"weather-sunny":`sun sunny weather`,snowflake:`snow winter`,"pine-tree":`christmas tree fir`,candle:`candle`}}};function it(e){return/^[aeiouyàâäéèêëîïôöùûü]/i.test(e)?`d'${e}`:`de ${e}`}function C(e){return e.length<=1?e.join(``):`${e.slice(0,-1).join(`, `)} et ${e[e.length-1]}`}function at(e){if(e.pour===`groupe`)return e.groupeCree?`« ${e.nom} » créé pour le groupe ${e.groupe}.`:`Rien de créé : le groupe ${e.groupe} l'a déjà.`;let t=e.sautes.length===1,n=e.pour===`ensemble`?t?`l'a déjà`:`l'ont déjà`:t?`a déjà le sien`:`ont déjà le leur`,r=e.sautes.length?`${C(e.sautes)} ${n}.`:``;if(!e.crees.length)return`Rien de créé : ${r}`;let i=e.pour===`ensemble`&&e.crees.length>1?`, ensemble`:``,a=`« ${e.nom} » créé pour ${C(e.crees)}${i}.`;return r?`${a} ${r}`:a}var ot=e=>e>1?`Toutes les ${e} semaines`:`Toutes les semaines`,st=e=>e>1?`Tous les ${e} mois`:`Tous les mois`,ct=e=>e===-1?`le dernier jour`:e===1?`le 1er`:`le ${e}`,lt={titre:`Kanban familial`,colonnes:{idee:`Idées`,a_faire:`À faire`,en_cours:`En cours`,en_attente:`En attente`,fait:`Fait`},colonnesCourtes:{idee:`Idées`,a_faire:`À faire`,en_cours:`En cours`,en_attente:`Attente`,fait:`Fait`},indications:{idee:`à valider`},vues:{globale:`Globale`,projet:`Par projet`,personne:`Par personne`,mesTaches:`Mes tâches`,menu:`Vues`,choisir:`Vue affichée`,enregistrer:`Enregistrer la vue actuelle…`,nom:`Nom de la vue`,valider:`Enregistrer`,ouvrir:`Ouvrir`,epingler:`Épingler`,desepingler:`Désépingler`,supprimer:`Supprimer`,aucune:`Aucune vue enregistrée.`,nomVide:`Donnez un nom à la vue.`,nomLong:`40 caractères au plus.`,tropDeVues:`20 vues au plus : supprimez-en une d'abord.`,nonEnregistree:`Vue non enregistrée.`,fermer:`Fermer`},filtres:{groupe:`Filtres`,projets:`Projets`,personnes:`Personnes`,toutLeMonde:`Tout le monde`,regrouper:`Regrouper`,aucun:`Aucun`,projet:`Projet`,personne:`Personne`,rechercher:`Rechercher un ticket`,afficher:`Afficher`,tousLesProjets:`Tous les projets`,projetsDeLaCarte:e=>`Projet${e.length>1?`s`:``} : ${e.join(`, `)}`,couloirs:`Couloirs`,parPersonne:`Par personne`},carte:{prioritaire:`Prioritaire`,enRetard:`En retard`,aPrendre:`à prendre`,proposeePar:e=>`Proposée par ${e}`,ideeProposee:`Idée proposée`,relance:e=>`relance le ${e}`,aRelancer:e=>`à relancer depuis le ${e}`,faitLe:e=>`fait le ${e}`,avec:e=>`avec ${e}`,plus:e=>`+${e}`,projetInconnu:`Projet inconnu`,archive:`archivé`,envoi:`Envoi…`,ouvrir:e=>`${e} : ouvrir l'aperçu`},actions:{prendre:`Je m'en occupe`,prendreEcran:`C'est moi !`,rendre:`Je le rends`,rendreEcran:`Pas moi`,valider:`Valider`,ecarter:`Écarter`,go:`Go`,goLong:`Commencer`,fini:`Fini`,finiLong:`Marquer comme fait`,deplacerVers:`Déplacer vers…`,fermer:`Fermer`,annuler:`Annuler`},confirmation:{titre:`Écarter cette idée ?`,texte:`Elle sera archivée.`},attente:{titre:e=>`Mettre en attente : ${e}`,motif:`Motif`,exemple:`Plombier le 4 déc.`,relance:`Relancer le`,valider:`Mettre en attente`,motifObligatoire:`Le motif est obligatoire.`},apercu:{titre:`Aperçu du ticket`,projet:`Projet`,statut:`Statut`,assignes:`Responsables`,groupe:`Groupe`,priorite:`Priorité`,echeance:`Échéance`,attente:`En attente`,relance:`Relance`,etiquettes:`Étiquettes`,description:`Description`,creePar:e=>`Créé par ${e}`,creeParAutomatisation:`Créé par une automatisation`,aRelancer:`à relancer`,creeLe:e=>`Créé le ${e}`,majLe:e=>`Modifié le ${e}`,faitLe:e=>`Fait le ${e}`,priorites:{basse:`Basse`,normale:`Normale`,haute:`Haute`},groupeAPrendre:e=>`${e} · à prendre`,personne:`Personne`,disparu:`Ce ticket n'est plus sur le tableau.`},personne:{aPrendre:e=>`À prendre par le groupe ${e}`,aPrendreAide:`Le premier qui clique en devient responsable.`,aValider:`À valider`,rienAValider:`Rien à valider.`,ideeDe:e=>/^[aeiouyàâäéèêëîïôöùûü]/i.test(e)?`Idée d'${e}`:`Idée de ${e}`,enCours:(e,t)=>`${e} en cours sur ${t}`,resumePartie:{en_cours:e=>`${e} en cours`,a_faire:e=>`${e} à faire`,en_attente:e=>`${e} en attente`},aPrendreCouloir:e=>`${e} · à prendre`,sansResponsable:`Sans responsable`},projet:{onglets:`Projet affiché`,resume:(e,t)=>`${e} ticket${e>1?`s`:``} · ${t} idée${t>1?`s`:``} à valider`,avancement:`Avancement`,faits:(e,t)=>`${e} / ${t} faits`,aucun:`Aucun projet.`},mobile:{menu:`Menu de Home Assistant`,colonnes:`Colonnes`,vide:`Rien ici pour l'instant.`},compteur:(e,t)=>`${e} ticket${e>1?`s`:``} · Fait : ${t}`,faitsRecents:e=>e>1?`${e} derniers jours`:`${e} dernier jour`,faitsTous:`tous`,indicationFait:e=>`${e} jour${e>1?`s`:``}`,etat:{chargement:`Chargement du tableau…`,deconnecte:`Connexion perdue · reconnexion…`,indisponible:`Kanban indisponible`,nonCharge:`Le Kanban familial n'est pas chargé dans Home Assistant.`,sessionExpiree:`Session expirée : rechargez la page.`},bandeaux:{lectureSeule:`Lecture seule : votre compte n'est lié à aucun membre.`,lectureSeuleArchive:`Lecture seule : votre membre est archivé ; un parent peut le réactiver.`,sansMembre:`Vous n'êtes lié à aucun membre : « Mes tâches » n'est pas disponible.`,nouvelleVersion:`Une nouvelle version du Kanban est disponible.`,recharger:`Recharger`,protocole:`Version du serveur incompatible : rechargez la page.`},ecran:{quiEsTu:`Qui es-tu ?`,note:`Écran partagé : ce que tu fais ensuite est noté à ton nom.`,taches:e=>`${e} tâche${e>1?`s`:``}`,aucunEnfant:`Aucun enfant n'est encore enregistré. Un parent peut en ajouter dans les Paramètres.`,tuEs:e=>`Tu es ${e}`,pasMoi:`Ce n'est pas moi`},erreurs:{refusee:`Action refusée`,limite:`Limite atteinte`,conflitVersion:`Ticket modifié ailleurs`,conflitVersionTexte:`Ce ticket vient d'être modifié sur un autre écran. Il a été remis à jour : recommencez si besoin.`,impossible:`Action impossible`,introuvable:`Introuvable`,indisponible:`Kanban indisponible`,connexionPerdue:`Connexion perdue`,deplacementPerdu:`Le déplacement n'a pas été enregistré.`,actionPerdue:`L'action n'a pas été enregistrée.`,erreur:`Erreur`,inattendue:`Erreur inattendue.`,glissementAnnule:`Ce ticket vient d'être modifié sur un autre écran.`,limiteMessage:e=>`Limite atteinte : ${e} ticket${e>1?`s`:``} en cours au maximum.`,serveur:{unauthorized:`Vous n'avez pas le droit de faire cela.`,invalid_format:`Certains champs ne sont pas valides.`,conflict:`C'est impossible pour l'instant.`,not_found:`Introuvable : il a peut-être été supprimé.`,limite_en_cours:`Termine d'abord une tâche : la limite d'en-cours est atteinte.`,etoiles_insuffisantes:e=>`Il manque ${e} étoile${e>1?`s`:``}.`,autre:`C'est impossible pour l'instant.`}},notifications:{fermer:`Fermer le message`,region:`Messages`,regionInfo:`Informations`},archives:{mot:`archivé`,mention:e=>`${e} (archivé)`},natures:{obligatoire:`Obligatoire`,coup_de_main:`Coup de main`,coupDeMainEtoile:`Coup de main ★`,choisiParUnParent:`choisie par un parent`,etoile:`Coup de main`,etoileTitre:`Coup de main : rapporte une étoile à l'enfant qui le finit`},creation:{nouveauTicket:`Nouveau ticket`,jaiUneIdee:`J'ai une idée`,plusColonne:e=>`Nouveau ticket dans ${e}`,ideeColonne:`Proposer une idée`,flottant:`Nouveau ticket`},fiche:{enregistrerCommeModele:`Enregistrer comme modèle`,titreFiche:`Ticket`,fermer:`Fermer la fiche`,titre:`Titre`,titreExemple:`Réparer la fuite du lavabo`,colonne:`Colonne`,motif:`En attente de quoi ? (obligatoire)`,motifExemple:`Plombier le 4 décembre`,relance:`Relancer le`,assignes:`Assigné à`,ouGroupe:`ou un groupe`,projet:`Projet`,archive:`archivé`,echeance:`Échéance`,heure:`Heure`,priorite:`Priorité`,nature:`Nature`,natureAide:`seul un coup de main rapporte une étoile à l'enfant qui le finit`,natureProjet:(e,t)=>`Prérempli avec celle du projet (${e} : ${t.toLowerCase()}). Réservé aux parents.`,natureIdee:`Valeur du projet, appliquée à la validation. Réservé aux parents.`,natureTicket:`Réservé aux parents.`,picto:`Picto`,pictoAide:`facultatif : à côté du titre sur les cartes, en grand en mode enfants`,chercherIcone:`Chercher une icône`,aucun:`Aucun`,pictoChoisi:`Picto du ticket`,pictoActuel:e=>`Picto actuel : ${e}`,repeter:`Répéter`,bientot:`bientôt`,description:`Description`,ecrire:`Écrire`,apercu:`Aperçu`,apercuVide:`Rien à afficher.`,etiquettes:`Étiquettes`,ajouterEtiquette:`+ Ajouter`,nouvelleEtiquette:`Nouvelle étiquette`,retirerEtiquette:e=>`Retirer l'étiquette ${e}`,historique:(e,t,n,r=!1)=>`${e?`Créé par ${e} le ${t}`:r?`Créé par une automatisation le ${t}`:`Créé le ${t}`} · Modifié le ${n}`,enregistrer:`Enregistrer`,annuler:`Annuler`,supprimer:`Supprimer`,archiver:`Archiver`,valider:`Valider`,ecarter:`Écarter`,envoi:`Envoi…`,modifieAilleurs:`Ce ticket vient d'être modifié sur un autre écran.`,nonEnregistre:`Vos changements n'ont pas été enregistrés.`,recharger:`Recharger`,votreTexte:`Votre texte (à recopier si besoin)`,disparu:`Ce ticket n'est plus sur le tableau.`,connexionPerdue:`Connexion perdue : le ticket n'a pas été enregistré.`,droitsChanges:`Vos droits ont changé : la fiche s'est fermée sans rien enregistrer.`,choixIdee:`Ce que tu proposes`,cestUneIdee:`C'est une idée`,jeMenOccupe:`Je m'en occupe`,ideePartie:`Ton idée est partie ! Un parent va la regarder.`,ticketCree:`C'est noté !`,confirmer:{ecarter:`Écarter cette idée ? Elle sera archivée.`,archiver:`Archiver ce ticket ? Il quitte le tableau et reste dans l'historique.`,supprimer:`Supprimer définitivement ce ticket ? Préférez Archiver pour garder l'historique.`,boutonEcarter:`Écarter`,boutonArchiver:`Archiver`,boutonSupprimer:`Supprimer définitivement`,abandonner:`Abandonner les changements ?`,boutonAbandonner:`Abandonner`},erreurs:{titreVide:`Le titre est obligatoire.`,motifVide:`Le motif est obligatoire en attente.`,heureSansDate:`Une heure demande une date.`,picto:`Un seul émoji, ou une icône mdi:nom.`,projetVide:`Choisissez un projet.`,tropLong:e=>`${e} caractères au plus.`,tropEtiquettes:e=>`${e} étiquettes au plus.`,etiquetteLongue:e=>`${e} caractères au plus par étiquette.`}},icones:{titre:`Chercher une icône`,recherche:`Rechercher (balai, dents, chien…)`,aucune:`Aucune icône trouvée.`,utiliser:e=>`Utiliser ${e}`,picker:`Toutes les icônes de Home Assistant`},parametres:{entree:`Paramètres`,titre:`Paramètres du Kanban`,reserve:`Réservé aux parents`,retour:`← Tableau`,archiver:`Archiver`,reactiver:`Réactiver`,ouvertsAReassigner:`Tickets ouverts à réassigner ou à finir :`,etAutres:e=>`… et ${e} autre${e>1?`s`:``}`,archives:{titre:`Archivés`,membres:`Membres`,groupes:`Groupes`,aide:`Un membre ou un groupe archivé n'apparaît plus dans les choix. Son historique reste.`,reactiverNom:e=>`Réactiver ${e}`,afficher:`Afficher les archivés`,masquer:`Masquer les archivés`},refuses:`Paramètres réservés aux parents.`,chargement:`Chargement des comptes…`,erreurComptes:`Impossible de lire les comptes Home Assistant.`,enregistrer:`Enregistrer`,annuler:`Annuler`,supprimer:`Supprimer`,modifier:`Modifier`,nomVide:`Le nom est obligatoire.`,membres:{titre:`Membres`,ajouter:`+ Ajouter un membre`,nouveau:`Nouveau membre`,prenom:`Prénom`,prenomVide:`Le prénom est obligatoire.`,role:`Rôle`,parent:`Parent`,enfant:`Enfant`,couleur:`Couleur`,couleurLibre:`Autre couleur`,avatar:`Avatar`,initiales:`Initiales`,avatarActuel:`Avatar actuel`,kawaii:`Avatars kawaii`,kawaiiAide:`Le cercle prend la couleur du membre.`,personne:`Personne Home Assistant`,aucune:`Aucune`,personneTexte:`person.nom (facultatif)`,compte:`Compte Home Assistant`,aucunCompte:`Aucun`,sansCompte:`Pas de compte, utilise la tablette`,enfantSansCompte:`Les enfants n'ont pas de compte : ils utilisent l'écran partagé.`,delier:`Délier`,lieA:e=>`Lié au compte ${e}`,soiMeme:`C'est votre membre : rôle, compte et suppression sont bloqués.`,historique:`A un historique : archivez-le plutôt.`,historiqueAide:`Archivez-le plutôt : il disparaît des choix, son historique reste et vous pourrez le réactiver.`,confirmerArchivage:e=>`Archiver ${e} ? Ce membre disparaît des choix et ses capteurs sont retirés. Son historique reste ; vous pourrez le réactiver.`,soiArchiver:`C'est votre membre : vous ne pouvez pas l'archiver.`,confirmerSuppression:e=>`Supprimer ${e} ?`,modifierNom:e=>`Modifier ${e}`,telephones:e=>`Notifications : ${e} téléphone${e>1?`s`:``}`,aucunTelephone:`Notifications : aucun téléphone`,raisons:{ecran:`écran partagé`,desactive:`désactivé`,lie:`déjà lié à un membre`,inexistant:`inexistant`}},groupes:{titre:`Groupes`,creer:`+ Créer un groupe`,nom:`Nom`,membres:`Membres`,regles:{parent:`automatique : rôle Parent`,enfant:`automatique : rôle Enfant`,tous:`automatique`,libre:`choisis`},parDefaut:`Groupe par défaut : seul son nom se change.`,confirmerSuppression:e=>`Supprimer le groupe ${e} ?`,refusAide:`Réassignez ses tickets, ou archivez le groupe.`,confirmerArchivage:e=>`Archiver le groupe ${e} ? Il disparaît des choix ; ses membres ne changent pas. Vous pourrez le réactiver.`,modifierNom:e=>`Modifier le groupe ${e}`},projets:{titre:`Projets`,nouveau:`+ Nouveau projet`,nom:`Nom`,icone:`Icône`,couleur:`Couleur`,ouverts:e=>`${e} ouvert${e>1?`s`:``}`,archive:`archivé`,natureParDefaut:`Tâches par défaut`,natureLibelle:e=>`Nature par défaut des tâches du projet ${e}`,note:`La nature par défaut préremplit chaque nouveau ticket du projet ; un parent peut la changer ticket par ticket. Seuls les coups de main rapportent des étoiles aux enfants.`,archiver:`Archiver`,desarchiver:`Désarchiver`,archiverPlutot:`Archiver ce projet`,entite:e=>`Liste Home Assistant : ${e}`,confirmerSuppression:e=>`Supprimer le projet ${e} ?`,modifierNom:e=>`Modifier le projet ${e}`},options:{titre:`Options`,ecrans:`Écrans partagés`,comptesDeclares:`Comptes déclarés`,aucunCompte:`Aucun compte disponible.`,compteEcran:`écran partagé · droits d'un enfant`,compteLecteur:`non administrateur · lecture seule`,nonConforme:e=>`non conforme : ${e}`,raisons:{inexistant:`inexistant`,desactive:`désactivé`,systeme:`compte système`,admin:`administrateur`,lie:`lié à un membre`},confirmerAjout:e=>`Déclarer ${e} écran partagé ? Il aura les droits d'un enfant et agira au nom de l'enfant choisi.`,confirmerRetrait:e=>`Retirer ${e} des écrans partagés ? Il ne pourra plus que lire le tableau.`,confirmerRetraitAdmin:e=>`Retirer ${e} des écrans partagés ? Il retrouvera les droits d'un parent (administrateur Home Assistant).`,confirmerRetraitLie:(e,t)=>`Retirer ${e} des écrans partagés ? Il retrouvera les droits de ${t}.`,confirmer:`Confirmer`,droits:`Droits`,droitsTexte:`Ceux d'un enfant : proposer une idée, prendre et déplacer ses tickets.`,quiAgit:`Qui agit`,quiAgitTexte:`L'enfant qui touche son avatar (« C'est moi »). C'est son nom qui reste dans l'historique.`,rappel:`Seuls les parents ont un compte Home Assistant. Tout parent gère les membres, groupes, projets et réglages, même s'il n'est pas administrateur de Home Assistant. Un administrateur non lié à un membre est traité comme un parent ; tout autre compte non lié ne peut que lire.`,enfantsCreent:`Les enfants créent des tickets directement`,enfantsCreentAide:`Désactivé par défaut : leurs ajouts arrivent dans Idées.`,faitsVisibles:`Tickets faits visibles pendant`,faitsVisiblesAide:`Puis ils passent dans l'historique.`,faitsTousVisibles:`Les tickets faits restent visibles.`,jours:e=>e>1?`jours`:`jour`,limite:`Limite d'en-cours des enfants`,limiteAide:`Pour les enfants seulement. Un parent peut la dépasser.`,parEnfant:`par enfant`,borne:(e,t)=>`Entre ${e} et ${t}.`,boite:`Boîte à idées`,boiteAide:`Tout le monde propose, un parent valide ou écarte.`,etoiles:`Étoiles en mode enfants`,etoilesAide:`Un coup de main fini rapporte une étoile. Chaque enfant ne voit que les siennes.`,prixEnvie:`Prix d'une envie écrite par un enfant`,prixEnvieAide:`Quand un enfant écrit sa propre envie (« J'ai une autre envie »). C'est l'ancien « Prix d'une envie ».`,prixEtoiles:e=>`${e} étoile${e>1?`s`:``}`,moinsCher:`Moins cher`,plusCher:`Plus cher`,langue:`Langue`,langueAuto:`Comme Home Assistant`,langueAideAuto:e=>`Panneau, carte murale et notifications. Chaque compte suit la langue de son profil Home Assistant (ici : ${e}).`,langueAideNotifications:e=>`Les notifications suivent la langue du système Home Assistant (ici : ${e}).`,langueAideForcee:e=>`Panneau, carte murale et notifications, en ${e} pour toute la famille, quel que soit le profil.`},tirelires:{titre:`Tirelires`,aide:`Les étoiles se gagnent toutes seules. Un parent corrige un solde, avec un motif : la correction reste dans l'historique.`,disponible:e=>`${e} ★`,disponibleLong:e=>`${e} étoile${e>1?`s`:``} à dépenser`,reserve:e=>`${e} de côté`,semaine:e=>`${e} cette semaine`,corriger:`Corriger`,corrigerNom:e=>`Corriger les étoiles ${it(e)}`,historique:`Historique`,historiqueNom:e=>`Historique des étoiles ${it(e)}`,masquer:`Masquer`,montant:`Correction`,moins:`Retirer une étoile`,plus:`Ajouter une étoile`,motif:`Motif (facultatif)`,motifExemple:`anniversaire`,apercu:(e,t)=>`${e} → ${t}`,negatif:e=>`Au plus −${e} : le solde ne descend pas sous zéro.`,nul:`Choisissez un nombre d'étoiles à ajouter ou à retirer.`,enregistrer:`Enregistrer`,annuler:`Annuler`,chargement:`Lecture de l'historique…`,aucun:`Aucun mouvement.`,erreurJournal:`Impossible de lire l'historique.`,archives:e=>`Enfants archivés (${e})`,par:e=>`par ${e}`,parAutomatisation:`par une automatisation`,lignes:{gain:e=>`+1 · ${e}`,retrait:(e,t,n)=>`${e===0?`0`:`−${Math.abs(e)}`} · ${t}${n?` · ${n}`:``}`,tirelireVide:` (tirelire vide)`,reservation:(e,t)=>`−${e} réservée${e>1?`s`:``} · ${t}`,debit:(e,t)=>`${e} prise${e>1?`s`:``} · ${t} (envie acceptée)`,remboursement:(e,t)=>`+${e} rendue${e>1?`s`:``} · ${t}`,correction:(e,t)=>`Correction ${e>0?`+`:`−`}${Math.abs(e)}${t?` · ${t}`:``}`},raisons:{sortie_fait:`ressortie de Fait`,nature:`plus un coup de main`,assignes:`réassignée`,autre:`retirée`}},notifications:{titre:`Notifications aux parents`,companion:`sur l'app Companion`,famille:`Pour toute la famille`,parents:`Pour chaque parent`,types:{assignation:{libelle:`Un ticket confié à un parent`,aide:`Ou un ticket de son groupe, s'il n'est encore à personne.`,court:`Confié`},fait_enfant:{libelle:`Un enfant a fini une tâche`,aide:`Les parents sont prévenus, sauf celui qui l'a passée en Fait.`,court:`Fini`},idee:{libelle:`Une idée attend d'être validée`,aide:`Le lien ouvre l'idée : la valider ou l'écarter.`,court:`Idée`},relance:{libelle:`Relance d'un ticket en attente`,aide:`Le jour de sa date de relance, à 8 h.`,court:`Relance`},verification:{libelle:`Un coup de main attend ma vérification`,aide:`Valider ou « Pas encore » depuis la notification.`,court:`À vérifier`}},telephones:e=>`${e} téléphone${e>1?`s`:``}`,sansLien:`sans lien vers le ticket`,aucunTelephone:`Aucun téléphone trouvé : renseignez sa personne (person.*) dans sa fiche, ou liez son compte, puis installez l'app Companion.`,chargement:`Recherche des téléphones…`,erreurLecture:`Impossible de lire les téléphones des parents.`,coupeFamille:`coupé pour toute la famille`,choixDe:e=>`Notifications de ${e}`,caseDe:(e,t)=>`${e} : ${t}`,tester:`Envoyer un test`,testerDe:e=>`Envoyer un test à ${e}`,envoi:`Envoi…`,testEnvoye:e=>`Test envoyé à ${e} téléphone${e>1?`s`:``}.`,testErreur:e=>`Échec de l'envoi : ${e}.`,aucunParent:`Aucun parent actif.`},verification:{titre:`Coups de main à vérifier`,nouveau:`nouveau`,aide:`Pour les enfants cochés, un parent vérifie la tâche avant que l'étoile arrive. Désactivé par défaut.`,effetOui:`Un parent vérifie d'abord`,effetNon:`L'étoile arrive tout de suite`,enAttente:e=>`${e} en attente`,enAttenteLong:e=>`${e} tâche${e>1?`s`:``} en attente de vérification`,garde:(e,t)=>`${e} a ${t} tâche${t>1?`s`:``} en attente : ${t>1?`elles restent`:`elle reste`} à vérifier. Les prochaines rapporteront l'étoile tout de suite.`,regle:`Les tâches déjà en attente restent à vérifier, même si on décoche l'enfant. Un parent qui passe lui-même la tâche dans Fait donne l'étoile tout de suite.`,enClair:`En clair`,clairOui:e=>`${C(e)} : l'étoile arrive quand un parent a vérifié la tâche.`,clairNon:e=>`${C(e)} : l'étoile arrive dès que la tâche est finie.`,clairOu:`À vérifier sur le téléphone : la notification (Valider ou Pas encore) ou la liste « À vérifier » du panneau. « Pas encore » renvoie la carte dans À faire, sans étoile, avec un mot facultatif.`,aucunEnfant:`Aucun enfant actif.`},envies:{titre:`Envies proposées par les parents`,nombre:e=>`${e} envie${e>1?`s`:``}`,vide:`liste vide`,aide:`Les enfants les voient d'abord, de la moins chère à la plus chère, avant d'écrire la leur. Liste vide : ils écrivent directement leur envie. À la mise à jour, la liste reprend les quatre envies d'avant, au même prix.`,liste:`Liste des envies proposées`,glisser:`Glisser pour réordonner`,poignee:e=>`Glisser pour réordonner « ${e} »`,position:(e,t,n)=>`« ${e} » : ${t} sur ${n}`,modifier:e=>`Modifier « ${e} »`,retirer:e=>`Retirer « ${e} »`,retirerCourt:`Retirer`,prix:e=>`Prix : ${e} étoile${e>1?`s`:``}`,moinsCher:e=>`« ${e} » moins chère`,plusCher:e=>`« ${e} » plus chère`,tous:`Tous les enfants`,certains:`Certains`,seulement:e=>`${C(e)} seulement`,uneSeuleFois:`Une seule fois`,uneSeuleFoisCourt:`une seule fois`,uneSeuleFoisAide:`Elle sort de la liste une fois accordée. Sinon, elle reste.`,listeVide:e=>`Aucune envie proposée. Les enfants écrivent directement la leur, à ${e} étoile${e>1?`s`:``}.`,resume:e=>{let t=e=>`${e} étoile${e>1?`s`:``}`,n=e=>e.min===e.max?`(${t(e.min)})`:`(de ${e.min} à ${t(e.max)})`,r=e.filter(e=>e.nombre>0),i=e.filter(e=>e.nombre===0),a=[];if(r.length){let e=r.map((e,t)=>t===0?`${e.prenom} voit ${e.nombre} envie${e.nombre>1?`s`:``} ${n(e)}`:`${e.prenom} ${e.nombre} ${n(e)}`);a.push(`${e.join(`, `)}.`)}if(i.length){let e=C(i.map(e=>e.prenom));a.push(i.length>1?`${e} n'en voient aucune.`:`${e} n'en voit aucune.`)}return a.push(`Une envie demandée garde son titre et son prix, même si vous les changez ensuite.`),a.join(` `)},retiree:e=>`« ${e} » retirée de la liste.`,annuler:`Annuler`,ajouter:`Ajouter une envie`,nouvelle:`Nouvelle envie`,idees:`Des idées en un toucher`,ideesPrefixe:`Idées :`,dejaLa:e=>e>1?`(${e} autres idées sont déjà dans la liste)`:`(une autre idée est déjà dans la liste)`,pictoLibelle:`Picto`,picto:e=>`Picto ${e} : toucher pour changer`,champTitre:`Titre (ce que voit l'enfant)`,champTitreCourt:`Titre de l'envie`,exemple:`Par ex. : Pizza maison le samedi`,champPrix:`Prix (1 à 50)`,champPrixCourt:`Prix`,pourQui:`Pour qui`,boutonAjouter:e=>`Ajouter l'envie · ${e} étoile${e>1?`s`:``}`,enregistrer:`Enregistrer`,fermer:`Annuler`,auMoinsUn:`Choisissez au moins un enfant`,titreObligatoire:`Donnez un titre à l'envie.`,envoi:`Envoi…`,ajoutee:(e,t)=>`« ${e} » ajoutée, à ${t} étoile${t>1?`s`:``}.`,enregistree:e=>`« ${e} » enregistrée. Une demande déjà faite garde son ancien prix.`}},modeles:{bouton:`Modèles`,feuille:{titre:`Ajouter depuis un modèle`,gerer:`Gérer`,consigne:`Un toucher crée tout de suite. « Choisir… » pour changer qui ou quand.`,fermer:`Fermer`,choisir:`Choisir…`,choisirAria:e=>`Choisir qui et quand pour ${e}`,vide:`Aucun modèle pour l'instant.`,creerUn:`Créer un modèle`,envoi:`Création…`},choisir:{pourChacun:`Pour chacun de`,ensemble:`Ensemble`,pourGroupe:e=>`Pour le groupe ${e}`,echeance:`Échéance`,retour:`Retour`,creerPour:e=>`Créer pour ${e}`,creerGroupe:e=>`Créer pour le groupe ${e}`,personne:`Choisissez au moins une personne`,segments:{aujourd_hui:`Aujourd'hui`,demain:`Demain`,aucune:`Aucune`,dans_n_jours:e=>`Dans ${e} j`}},annuler:`Annuler`,depuisModele:`depuis un modèle`,enregistre:e=>`Modèle « ${e} » enregistré.`,echeances:{aucune:`sans échéance`,aujourdhui:`aujourd'hui`,demain:`demain`,dansJours:e=>e>1?`dans ${e} jours`:`dans 1 jour`},archive:e=>`${e} (archivé)`,personne:`personne pour l'instant`,messages:{application:at,annulation:(e,t)=>e?t?t===1?`Annulé, sauf 1 ticket déjà modifié.`:`Annulé, sauf ${t} tickets déjà modifiés.`:`Annulé.`:`Rien à annuler : les tickets ont déjà été modifiés.`},court:{chacun:e=>`Un pour chacun : ${e}`,ensemble:e=>`Tous ensemble : ${e}`,groupe:e=>`Groupe ${e}, le premier qui le prend`},clair:{chacun:e=>`Un ticket pour chacun : ${e}`,ensemble:e=>`Un seul ticket, pour ${e} ensemble`,groupe:e=>`Un ticket pour le groupe ${e}, pris par le premier qui dit « C'est moi »`,coupDeMain:`coup de main (une étoile pour chaque enfant)`,obligatoire:`à faire quand même, sans étoile`,pasDeSecond:`Une personne qui a encore le sien n'en reçoit pas un second.`},avertissements:{projet:e=>`Le projet ${e} est archivé : ce modèle ne peut pas servir.`,groupe:e=>`Le groupe ${e} est archivé : ce modèle ne peut pas servir.`,membre:e=>`${e} est archivé : il sera ignoré.`,aucunMembre:`Aucun membre actif : ce modèle ne peut pas servir.`},inutilisable:{projet:e=>`Projet ${e} archivé`,groupe:e=>`Groupe ${e} archivé`,membres:`Aucun membre actif`},parametres:{ligne:`Modèles de tâches`,ligneNombre:e=>e>1?`${e} modèles`:e===1?`1 modèle`:`aucun modèle`,fil:`Paramètres`,titre:`Modèles de tâches`,intro:`Des tickets préremplis qu'un parent ajoute en un toucher, depuis le bouton « Modèles » ou un bouton de tableau de bord. Ils ne créent rien tout seuls.`,liste:`Liste des modèles`,nouveau:`+ Nouveau modèle`,deplacer:e=>`Déplacer ${e}`,position:(e,t,n)=>`${e} : ${t} sur ${n}`,archives:e=>`Modèles archivés (${e})`,aucun:`Aucun modèle pour l'instant : « + Nouveau modèle » en crée un.`},fiche:{modifier:e=>`Modifier « ${e} »`,nouveau:`Nouveau modèle`,fermer:`Fermer`,picto:`Picto`,titre:`Titre du ticket (et nom du bouton)`,nomDifferent:e=>`Nom actuel du bouton : « ${e} » (il prendra le titre)`,pourQui:`Pour qui`,pour:{chacun:{libelle:`Chacun`,aide:`un ticket par personne`},ensemble:{libelle:`Ensemble`,aide:`un ticket pour tous`},groupe:{libelle:`Un groupe`,aide:`le premier qui le prend`}},membres:`Membres`,groupe:`Groupe`,echeance:`Échéance`,echeances:{aujourd_hui:`Aujourd'hui`,demain:`Demain`,dans_n_jours:`Dans N jours`,aucune:`Aucune`},jours:`Nombre de jours`,heure:`Heure (facultative)`,projet:`Projet`,priorite:`Priorité`,priorites:{normale:`Normale`,haute:`Haute`,basse:`Basse`},nature:`Nature`,natures:{obligatoire:`À faire quand même`,coup_de_main:`Coup de main ★`},description:`Description (markdown)`,etiquettes:`Étiquettes :`,retirerEtiquette:e=>`Retirer l'étiquette ${e}`,enClair:`En clair`,dansHA:`Dans Home Assistant`,boutonHA:(e,t)=>[`Le bouton `,e,` le déclenche : un bouton de tableau de bord, une étiquette NFC ou une automatisation, ou « ${t} » à Assist, si vous lui exposez le bouton.`],boutonApres:`Le bouton apparaîtra dans Home Assistant après l'enregistrement.`,boutonArchive:`Pas de bouton tant que le modèle est archivé.`,enregistrer:`Enregistrer`,envoi:`Envoi…`,archiver:`Archiver`,desarchiver:`Désarchiver`,supprimer:`Supprimer`,confirmerSupprimer:e=>`Supprimer « ${e} » ? Les tickets déjà créés restent.`,boutonSupprimer:`Supprimer`,note:`Modifier le modèle ne change pas les tickets déjà créés. Le supprimer non plus.`,titreObligatoire:`Donnez un titre au ticket.`,membresObligatoires:`Choisissez au moins un membre.`,groupeObligatoire:`Choisissez le groupe.`,conflit:`Ce modèle a changé entre-temps`,recharger:`Recharger`,quitter:`Des modifications ne sont pas enregistrées. Les abandonner ?`,abandonner:`Abandonner`,enregistreOk:`Modèle enregistré.`}},verification:{bouton:`À vérifier`,boutonNombre:e=>`À vérifier (${e})`,titre:`À vérifier`,nombre:e=>`${e} tâche${e>1?`s`:``} à vérifier`,retour:`Retour`,intro:e=>`Des coups de main finis par ${C(e)}. Chaque étoile arrive quand vous validez.`,vide:`Rien à vérifier pour l'instant.`,quitterModeEnfants:`Quittez le mode enfants pour vérifier.`,note:`Une tâche que vous passez vous-même dans Fait donne l'étoile tout de suite.`,qui:(e,t)=>t?`${C(e)} · ${t}`:C(e),valider:`Valider`,pasEncore:`Pas encore`,motPour:e=>`Un mot pour ${C(e)} (facultatif)`,motExemple:`Par ex. : il manque les verres`,aideRefus:`La carte revient dans « À faire », sans étoile. Votre mot s'affiche dessus, avec votre avatar.`,aideMixte:e=>`${C(e)} ${e.length>1?`perdent`:`perd`} aussi l'étoile déjà gagnée sur cette tâche.`,retourFormulaire:`Retour`,renvoyer:`Renvoyer à faire`,envoi:`Envoi…`,valide:(e,t)=>`+1 étoile pour ${C(e)} · « ${t} »`,valideSansGain:e=>`« ${e} » est validé.`,refuse:(e,t)=>`« ${e} » revient dans À faire pour ${C(t)}.`,aLInstant:`à l'instant`,ilYA:e=>`il y a ${e} min`,marque:`À vérifier : l'étoile attend un parent`,marqueCourte:`à vérifier`,aRefaire:`à refaire`,motDe:(e,t)=>`Mot de ${e} : ${t}`,motParent:e=>`Mot d'un parent : ${e}`,fiche:{titre:`Coup de main à vérifier`,texte:e=>`${C(e)} ${e.length>1?`ont`:`a`} fini ce coup de main. L'étoile arrive quand vous validez.`,refuse:e=>e?`« Pas encore », a dit ${e}.`:`« Pas encore », a dit un parent.`}},lien:{absent:`Ce ticket n'est plus sur le tableau.`},recurrence:{ticketRecurrent:`Ticket récurrent`,frequences:{une_fois:`Une fois`,jour:`Chaque jour`,semaine:`Chaque semaine`,mois:`Chaque mois`},desactiveIdee:`Une idée se répète une fois validée.`,desactiveFait:`Ce ticket est fait.`,desactiveColonneFait:`Une carte mise dans « Fait » ne se répète pas : choisissez une autre colonne.`,desactiveColonneIdee:`Une idée se répète une fois validée : choisissez une autre colonne.`,elleRevient:`Elle revient`,bases:{dates_fixes:`À dates fixes`,apres_fin:`Après avoir été finie`},basesAide:{dates_fixes:`Les poubelles, le lundi et le jeudi`,apres_fin:`Changer les draps, 2 semaines après`},apparition:`Quand la carte apparaît-elle ?`,apparitions:{le_jour_meme:`Le jour prévu, pas avant`,des_que_faite:`Dès que la précédente est faite`},apparitionsAide:{le_jour_meme:`Personne ne peut la faire en avance.`,des_que_faite:`Elle attend au tableau jusqu'à son jour.`},changementModeAide:e=>`La prochaine carte (${e}) sera créée tout de suite.`,premiereApparaitra:e=>`La première carte apparaîtra le ${e}${e.endsWith(`.`)?``:`.`}`,apparaitCeJourLa:`(apparaît ce jour-là)`,resumeApparition:{le_jour_meme:` ; la carte apparaît le jour même`,des_que_faite:` ; la suivante apparaît dès que la précédente est faite`},intervalle:`Intervalle`,tousLes:e=>e===`semaine`?`Toutes les`:`Tous les`,unite:(e,t)=>e===`jour`?t>1?`jours`:`jour`:e===`semaine`?t>1?`semaines`:`semaine`:`mois`,moins:`Moins`,plus:`Plus`,jours:`Les jours`,joursCourts:[`L`,`M`,`M`,`J`,`V`,`S`,`D`],joursLongs:[`lundi`,`mardi`,`mercredi`,`jeudi`,`vendredi`,`samedi`,`dimanche`],jourDuMois:`Le jour du mois`,le:`le`,duMois:`du mois`,dernierJour:`dernier jour`,commenceLe:`Commence le`,aFaireAvant:`À faire avant`,aFaireAvantAide:`facultatif : l'heure de l'échéance de chaque carte`,qui:`Qui la fait à chaque fois`,modes:{tour_de_role:`À tour de rôle`,ensemble:`Tous ensemble`,premier:`Le premier qui la prend`},membres:`Les personnes`,groupe:`Le groupe`,ordre:`Ordre :`,avancer:e=>`Avancer ${e}`,reculer:e=>`Reculer ${e}`,sarrete:`S'arrête`,fins:{jamais:`Jamais`,le:`À une date`,apres:`Après un nombre de fois`},dateFin:`Date de fin`,nombreFois:`Nombre de fois`,fois:`fois`,resume:`Résumé et prochaines dates`,calcul:`Calcul…`,ligneDatesFixes:`Si elle n'est pas faite à temps, la carte reste en retard et ne se dédouble pas.`,exempleApresFin:e=>`Exemple : finie aujourd'hui, elle revient le ${e}${e.endsWith(`.`)?``:`.`}`,plusAucune:`Plus aucune carte : la fin est atteinte.`,recalculer:`Recalculer aussi la carte ouverte`,recalculerAide:`Sa date suit la nouvelle règle ; qui la fait aussi, si elle n'est pas commencée.`,recalculerProchaine:`Recalculer aussi la prochaine carte`,recalculerProchaineAide:`Elle n'est pas encore créée : sa date suit la nouvelle règle.`,mentionPartages:`Les changements du titre, du picto, du projet, de la nature et de la description valent aussi pour les prochaines cartes.`,colonneFixee:`Une tâche récurrente commence dans « À faire ».`,cetteCarte:`Cette carte`,cetteFois:`Cette fois`,tousLesJours:e=>e>1?`Tous les ${e} jours`:`Tous les jours`,toutesLesSemaines:ot,tousLesMois:st,leJourDuMois:ct,rythmeSemaine:(e,t)=>t.length?`${ot(e)} ${C(t.map(e=>`le ${e}`))}`:ot(e),rythmeMois:(e,t)=>`${st(e)} ${ct(t)}`,heureEnClair:(e,t)=>t?`${e} h ${String(t).padStart(2,`0`)}`:`${e} h`,apresFinie:(e,t)=>`${e} ${t===`jour`?e>1?`jours`:`jour`:t===`semaine`?e>1?`semaines`:`semaine`:`mois`} après avoir été finie`,avant:e=>`, avant ${e}`,resumeTour:e=>`, à tour de rôle : ${e}`,resumeEnsemble:e=>`, tous ensemble : ${e}`,resumePremier:e=>`, pour le premier du groupe ${e} qui la prend`,jusquau:e=>`, jusqu'au ${e}`,nFois:e=>`, ${e} fois`,erreurs:{jours:`Choisis au moins un jour.`,membres:`Choisis au moins une personne.`,groupe:`Choisis le groupe qui pourra la prendre.`,finDate:`Choisis la date de fin.`,finNombre:`De 1 à 999 fois.`,intervalle:`De 1 à 99.`,debut:`Choisis la date de début.`},historique:(e,t)=>e?`Créée par ${e} le ${t}`:`Créée le ${t}`,dejaFaite:e=>e===0?`Pas encore faite`:e===1?`Déjà faite 1 fois`:`Déjà faite ${e} fois`,carteNumero:e=>`Carte n° ${e}`,carteNumeroCourt:e=>`carte n° ${e}`,prochaine:(e,t)=>t?`Prochaine : ${e}, ${t}`:`Prochaine : ${e}`,derniereFois:`Dernière fois`,arretee:`Répétition arrêtée`,termineeLe:e=>`Répétition terminée le ${e}`,terminee:`Répétition terminée`,creeeParLaRepetition:`Créée par la répétition`,arreter:`Arrêter la répétition`,reprendre:`Reprendre la répétition`,confirmerArreter:`Arrêter ? La carte ouverte reste ; les suivantes ne seront plus créées.`,boutonArreter:`Arrêter`,confirmerSupprimer:e=>`Supprimer cette carte ? La suivante sera créée : ${e}. Pour ne plus répéter la tâche, choisissez « Arrêter la répétition ».`,confirmerArchiver:e=>`Archiver cette carte ? La suivante sera créée : ${e}. Pour ne plus répéter la tâche, choisissez « Arrêter la répétition ».`,confirmerSupprimerJourMeme:e=>`Supprimer cette carte ? La suivante apparaîtra le jour prévu : ${e}. Pour ne plus répéter la tâche, choisissez « Arrêter la répétition ».`,confirmerArchiverJourMeme:e=>`Archiver cette carte ? La suivante apparaîtra le jour prévu : ${e}. Pour ne plus répéter la tâche, choisissez « Arrêter la répétition ».`,lesDeux:e=>e===2?`les deux`:`les ${e}`,premierQuiLaPrend:`le premier qui la prend`,titreParametres:`Tâches récurrentes`,aucune:`Aucune tâche récurrente. Choisissez « Chaque jour », « Chaque semaine » ou « Chaque mois » dans la fiche d'un ticket.`,etats:{active:`active`,arretee:`arrêtée`,terminee:e=>`terminée le ${e}`},arreterCourt:`Arrêter`,reprendreCourt:`Reprendre`,reprendreRegle:e=>`Reprendre « ${e} »`,repriseAide:`Sa fin est atteinte : choisissez une nouvelle fin pour la reprendre.`,repriseConflitVersion:`Cette répétition a changé entre-temps. Vérifiez la fin, puis réessayez.`,annuler:`Annuler`,supprimer:`Supprimer`,confirmerSupprimerRegle:`Supprimer la règle ? Les cartes déjà créées restent, sans la répétition.`,boutonSupprimerRegle:`Supprimer la règle`,ouvrirCarte:`Ouvrir la carte`,ouvrirCarteDe:e=>`Ouvrir la carte « ${e} »`,ouvrirDerniereCarte:`Ouvrir la dernière carte`,ouvrirDerniereCarteDe:e=>`Ouvrir la dernière carte « ${e} »`},enfants:{titre:`Le tableau des enfants`,mode:`Mode enfants`,maintenir:`Maintenir 2 secondes pour éteindre`,colonnes:{idee:`Mes idées`,a_faire:`À faire`,en_cours:`Je m'y mets`,en_attente:`En pause`,fait:`Bravo, fini !`},deplierPause:e=>`En pause : ${e} tâche${e>1?`s`:``}. Afficher la colonne`,replierPause:`Replier la colonne « En pause »`,retourAuto:`Revenir à l'automatique`,retourAutoAide:`Le mode enfants s'allume tout seul sur la tablette et sur la vue des enfants.`,actions:{commencer:`Je m'y mets`,finir:`Fini !`,reprendre:`Je reprends`,pasMoi:`Pas moi`,pasMoiLong:`Pas moi : rendre la tâche au groupe`,bloquee:`Finis d'abord une tâche`},prendre:{titre:`Qui veut s'en occuper ?`,aide:`Touche ta tête pour prendre la tâche.`,vide:`Tout est pris, bravo !`,cestMoi:`C'est moi :`,sOccupe:e=>`${e} s'en occupe`,confier:e=>`Confier à ${e}`},quiEsTuAide:(e,t=2)=>`C'est ${e}. On revient à « personne » après ${t} minute${t>1?`s`:``} sans toucher.`,jauge:(e,t)=>`${e} tâche${e>1?`s`:``} en cours sur ${t}`,jaugeCourte:(e,t)=>`${e}/${t}`,reperes:{etoile:`Coup de main : rapporte une étoile`,plusUneEtoile:`+1 étoile`,epingle:`à faire quand même`,recurrente:`Tâche qui revient`,demandee:`Demandée : papa ou maman va dire oui`,prixEnvie:e=>`${e} ★`,prixEnvieLong:e=>`Envie : ${e} étoile${e>1?`s`:``}`,avec:e=>`avec ${e}`,enRetard:`en retard`,ceSoir:`ce soir`},limiteDouce:`Termine d'abord une tâche`,felicitation:{etoile:`Bravo ! +1 étoile`,sansEtoile:`Bravo, c'est fait !`,attente:`Bravo ! Papa ou maman va vérifier`},verification:{papaMaman:`Papa ou maman va vérifier`,etoileAttente:`Étoile en attente : un parent va vérifier`,enAttente:e=>`${e} étoile${e>1?`s`:``} en attente : papa ou maman va vérifier`,aRefaire:`à refaire`,motDe:(e,t)=>`Mot de ${e} : ${t}`,motParent:e=>`Mot d'un parent : ${e}`},etoiles:{pastille:e=>`${e} étoile${e>1?`s`:``} : voir mes étoiles`,tirelire:e=>`La tirelire ${it(e)}`,tirelireRegion:`Tirelire d'étoiles`,etoiles:`étoiles`,semaine:e=>`cette semaine : ${e}`,misesDeCote:e=>`${e} mise${e>1?`s`:``} de côté`,proposer:`Proposer une envie`,proposerLabel:(e,t)=>`Proposer une envie : ${e} étoile${e>1?`s`:``}${t?`, il en manque ${t}`:``}`,gratuit:`Une idée, c'est gratuit`,enPause:`Les étoiles sont en pause.`},idee:{titre:`J'ai une idée`,titreEnvie:`Une autre envie`,fermer:`Fermer`,retour:`Retour`,etape:(e,t)=>`Étape ${e} sur 3 : ${t}`,etapes:[`pour quoi`,`la raconter`,`c'est parti`],pourQuoi:`C'est une idée pour…`,pourQuoiEnvie:`C'est une envie de…`,raconter:`Tu veux la raconter ?`,ecrire:`Ou écris-la (un grand peut aider)`,pasOblige:`Pas obligé : le picto suffit, un parent complète.`,envoyer:`J'envoie`,envoi:`Envoi…`,partie:`Ton idée est partie !`,partieEnvie:`Ton envie est partie !`,regarder:`Papa ou maman va la regarder.`,uneAutre:`Une autre idée`,retourTableau:`Retour au tableau`,retourEtoiles:`Retour à mes étoiles`,prix:e=>`Elle coûte ${e} étoile${e>1?`s`:``}`,manque:e=>`Il manque ${e} étoile${e>1?`s`:``}`,fermee:`La boîte à idées est fermée.`},mesEtoiles:{titre:`Mes étoiles`,titreDe:e=>`Les étoiles ${it(e)}`,retour:`Retour`,choisir:`Les étoiles de quel enfant ?`,grille:(e,t)=>`${e} étoile${e>1?`s`:``} à dépenser${t?`, ${t} mise${t>1?`s`:``} de côté`:``}`,semaine:e=>`Cette semaine : +${e}`,reserve:e=>`${e} étoile${e>1?`s`:``} mise${e>1?`s`:``} de côté pour ta demande`,commentGagner:`Comment j'en gagne`,regleCoup:`Un coup de main fini = 1 étoile`,regleOblig:`Devoirs, instrument : à faire quand même, sans étoile`,proposer:`Proposer une envie`,choisirEnvie:`Choisir une envie`,choisirEnvieLabel:(e,t)=>`Choisir une envie : dès ${e} étoile${e>1?`s`:``}${t?`, il en manque ${t}`:``}`,parentSansBouton:`Seul un enfant propose une envie, depuis son écran ou la tablette.`,insuffisantes:e=>`Il manque ${e} étoile${e>1?`s`:``}.`},aValider:{bouton:`À valider`,boutonNombre:e=>`À valider (${e})`,titre:`Idées à valider`,retour:`Retour`,vide:`Rien à valider.`,ideeDe:e=>/^[aeiouyàâäéèêëîïôöùûü]/i.test(e)?`Idée d'${e}`:`Idée de ${e}`,envieDe:(e,t)=>`${/^[aeiouyàâäéèêëîïôöùûü]/i.test(e)?`Envie d'${e}`:`Envie de ${e}`} · ${t} étoile${t>1?`s`:``}`,parAutomatisation:`Idée d'une automatisation`,ideeProposee:`Idée proposée`,valider:`Valider`,ecarter:`Écarter`,ouvrir:`Ouvrir`,nature:`Nature à la validation`,natureEtoile:`Coup de main ★`,natureEpingle:`À faire quand même`,oui:`Oui`,pasMaintenant:`Pas maintenant`,ouiAide:(e,t)=>`${e} étoile${e>1?`s`:``} ser${e>1?`ont`:`a`} prise${e>1?`s`:``} dans la tirelire ${it(t)}`,nonAide:(e,t)=>`Les ${e} étoile${e>1?`s`:``} revien${e>1?`nent`:`t`} à ${t}`,confirmerEcart:(e,t,n)=>n?`Écarter cette envie ? ${e>1?`Les ${e} étoiles reviendront`:`L'étoile reviendra`} à ${t}.`:`Écarter cette envie ?`,ouiEcarter:`Oui, écarter`},envies:{titre:`Choisis une envie`,retour:`Retour`,tirelire:`Ma tirelire`,region:`Les envies proposées par papa et maman`,tuile:(e,t,n,r)=>`${e}, ${t} étoile${t>1?`s`:``}${n?`, demandée`:r>0?`, il en manque ${r}`:``}`,demandee:`Demandée`,encore:e=>`encore ${e}`,autre:`J'ai une autre envie`,autreAide:e=>`Une envie écrite coûte ${e} étoile${e>1?`s`:``}`,confirmer:`Je la demande !`,envoi:`Envoi…`,coute:(e,t)=>`Coûte ${e} étoile${e>1?`s`:``}${t>0?`, il en manque ${t}`:``}`,demande:`Demandé !`,direOui:`Papa ou maman va dire oui.`,misesDeCote:e=>`${e} étoile${e>1?`s`:``} mise${e>1?`s`:``} de côté`,retourListe:`Retour à mes envies`,aucune:`Aucune envie proposée pour l'instant.`}},enviesParents:{titre:`Envies`,bouton:`Envies`,mesTaches:`Mes tâches`,intro:`Ce que les enfants peuvent s'offrir avec leurs étoiles.`,aRepondre:`À répondre`,aRepondreAria:e=>e?`${e} envie${e>1?`s`:``} à répondre`:`aucune envie à répondre`,rien:`Rien à répondre pour l'instant.`,proposees:`Envies proposées`,gerer:`Gérer`,triees:`Triées par prix, comme sur la tablette.`,prixCourt:e=>`${e} ★`,fermer:`Fermer`,ajouterPour:(e,t)=>`Ajouter · ${e} étoile${e>1?`s`:``}, ${t?`pour ${C(t)}`:`pour tous`}`,ajouteeVue:(e,t,n)=>`« ${e} » ajoutée, à ${t} étoile${t>1?`s`:``}.${n.length?` ${C(n)} ${n.length>1?`la voient`:`la voit`}.`:``}`},carteMurale:{titre:`Kanban`,ouvrirKanban:`Ouvrir le Kanban`,modifierDansKanban:`Modifier dans le Kanban`,apercuLectureSeule:`Aperçu : lecture seule`,referencesIntrouvables:`Un projet, une personne ou un groupe de cette carte n'existe plus : vérifiez sa configuration.`},editeurCarte:{titre:`Carte Kanban familial`,rubriques:{affichage:`Affichage`,vue:`Vue de départ`,filtres:`Filtres`,colonnes:`Colonnes`,modeEnfants:`Mode enfants`,tablette:`Tablette`},titreCarte:`Titre`,titreAide:`Laisser vide pour une carte sans titre.`,taille:`Taille`,tailles:{confortable:`Confortable`,compacte:`Compacte`},vues:{depart:`Comme le panneau`,globale:`Globale`,projet:`Par projet`,personne:`Par personne ou groupe`},departAide:`« Mes tâches », ou le groupe Enfants sur l'écran partagé.`,vueEnregistree:`Partir d'une vue enregistrée`,choisirVue:`Choisir une vue…`,aucuneVue:`Aucune vue enregistrée sur ce compte.`,copiee:e=>`Copiée de la vue « ${e} ». Changer cette vue ensuite ne change pas la carte.`,projets:`Projets`,projetsAide:`Aucun projet coché : tous les projets.`,personnes:`Personnes`,personnesAide:`Pour la vue par personne ; le groupe, s'il est choisi, prime.`,groupe:`Groupe`,aucunGroupe:`Aucun`,regroupement:`Regroupement`,regroupements:{aucun:`Aucun`,projet:`Par projet`,personne:`Par personne`},auMoinsUne:`Au moins une colonne.`,modes:{auto:`Automatique`,oui:`Oui`,non:`Non`},modeAide:`Automatique : allumé sur l'écran partagé et pour la vue des enfants.`,disposition:`Disposition`,dispositions:{un_enfant:`Un enfant à la fois`,couloirs:`Tous les enfants`},dispositionAide:`Quand un enfant agit. Un parent voit toujours tous les enfants.`,retour:`Retour automatique (minutes)`,retourAide:`Sans qu'on touche la carte pendant ce délai, elle revient à sa vue de départ et, sur l'écran partagé, à « Qui es-tu ? ».`,retourInvalide:`Un nombre entier de minutes, de 1 à 30.`,introuvable:`(introuvable)`,cleInconnue:e=>`Clé inconnue ignorée : ${e}`,chargement:`Lecture des projets et des personnes…`,injoignable:`Le Kanban n'est pas joignable : les listes de projets et de personnes ne peuvent pas être lues. Le reste se règle ici, ou en YAML.`},unEnfant:{mesTaches:`Mes tâches`,vide:`Rien à faire pour l'instant. Regarde ce qui est à prendre !`,fini:`Fini :`,ideesAttendent:e=>e>1?`${e} idées attendent le oui`:`${e} idée attend le oui`,cestMoi:`C'est moi !`,aide:`Sans toucher l'écran un moment, la tablette revient à « Qui es-tu ? ».`,etats:{en_cours:`Je m'y mets`,a_faire:`À faire`,en_attente:`En pause`}},temps:{aujourdhui:`aujourd'hui`,demain:`demain`,hier:`hier`,aHeure:(e,t)=>`${e} à ${t}`},grammaire:{enumerer:C},markdown:{coche:`fait`,nonCoche:`à faire`},langues:{noms:{fr:`français`,en:`anglais`}},donnees:{pictos:{jouets:`Jouets`,dents:`Dents`,lit:`Lit`,table:`Table`,linge:`Linge`,animal:`Animal`,chien:`Chien`,devoirs:`Devoirs`,cartable:`Cartable`,instrument:`Instrument`,courses:`Courses`,menage:`Ménage`,vaisselle:`Vaisselle`,poubelles:`Poubelles`,douche:`Douche`,bain:`Bain`,habits:`Habits`,plantes:`Plantes`,cuisine:`Cuisine`,voiture:`Voiture`,sport:`Sport`,dessin:`Dessin`,bricolage:`Bricolage`,appel:`Appel`,cadeau:`Cadeau`,vacances:`Vacances`,medicament:`Médicament`,dentiste:`Dentiste`},avatars:{renard:`Renard`,ours:`Ours`,chat:`Chat`,lapin:`Lapin`,panda:`Panda`,grenouille:`Grenouille`,poussin:`Poussin`,koala:`Koala`,chien:`Chien`,souris:`Souris`,pingouin:`Pingouin`,hibou:`Hibou`},envies:{histoire:`Une histoire en plus ce soir`,dessert:`Choisir le dessert`,film:`Choisir le film du vendredi`,parc:`Sortie au parc avec papa ou maman`,gouter:`Choisir le goûter`,jeu_video:`Un quart d'heure de jeu vidéo`,pizza:`Pizza maison le samedi`,copine:`Inviter une copine à la maison`},idees:{jouer:`Jouer`,sortir:`Sortir`,manger:`Manger`,film:`Un film`,dessiner:`Dessiner`,animal:`Un animal`,maison:`La maison`,autre:`Autre chose`},icones:{broom:`balai ménage nettoyer`,vacuum:`aspirateur ménage`,"spray-bottle":`produit ménage nettoyer vitres`,"washing-machine":`machine à laver lessive linge`,"tumble-dryer":`sèche-linge linge`,hanger:`cintre habits ranger`,"tshirt-crew":`tee-shirt habits vêtements`,"shoe-sneaker":`chaussures baskets`,iron:`repassage fer linge`,dishwasher:`lave-vaisselle vaisselle`,"silverware-fork-knife":`couverts table repas`,"silverware-clean":`vaisselle propre`,"pot-steam":`cuisine casserole repas`,"chef-hat":`cuisine cuisiner`,"food-apple":`pomme fruit goûter`,food:`repas manger`,"bread-slice":`pain boulangerie petit-déjeuner`,cup:`tasse boire`,coffee:`café`,fridge:`frigo réfrigérateur courses`,cart:`courses chariot magasin`,basket:`panier courses`,shopping:`achats sac courses`,store:`magasin commerce`,"trash-can":`poubelle déchets`,recycle:`recyclage tri poubelle jaune`,"delete-empty":`vider poubelle`,bed:`lit chambre dormir`,"bed-king":`grand lit chambre`,sleep:`dormir sieste`,toothbrush:`brosse à dents dents`,"toothbrush-electric":`brosse électrique dents`,tooth:`dent dentiste`,shower:`douche se laver`,bathtub:`bain baignoire`,"hand-wash":`lavage des mains`,toilet:`toilettes wc pot`,"hair-dryer":`sèche-cheveux coiffure`,"content-cut":`ciseaux coiffeur couper`,pill:`médicament pilule santé`,"medical-bag":`trousse santé médecin`,"hospital-box":`médecin santé`,stethoscope:`médecin docteur`,bandage:`pansement bobo`,thermometer:`thermomètre fièvre`,"book-open-variant":`livre lecture lire`,"book-education":`manuel école devoirs`,bookshelf:`bibliothèque livres`,library:`médiathèque bibliothèque`,school:`école classe`,"bag-personal":`cartable sac à dos`,pencil:`crayon écrire`,"lead-pencil":`crayon dessin`,notebook:`cahier devoirs`,calculator:`calcul maths`,abacus:`boulier compter`,alphabetical:`alphabet lettres lecture`,translate:`langue anglais traduction`,flask:`sciences expérience`,earth:`terre géographie planète`,palette:`peinture dessin couleurs`,brush:`pinceau peinture`,draw:`dessin dessiner`,"scissors-cutting":`découpage bricolage ciseaux`,piano:`piano instrument musique`,"guitar-acoustic":`guitare instrument musique`,violin:`violon instrument musique`,music:`musique chanson`,microphone:`chant micro`,headphones:`casque écouter`,soccer:`football foot ballon sport`,basketball:`basket ballon sport`,tennis:`tennis raquette sport`,swim:`natation piscine nager`,bike:`vélo bicyclette`,run:`course courir sport`,"dance-ballroom":`danse`,karate:`judo karaté sport`,horse:`cheval équitation poney`,skateboard:`skate planche`,"gamepad-variant":`jeux vidéo console manette`,puzzle:`puzzle jeu`,"cards-playing":`cartes jeu de société`,"dice-5":`dé jeu de société`,"chess-knight":`échecs jeu`,"toy-brick":`lego briques jouets`,"teddy-bear":`nounours peluche jouets doudou`,kite:`cerf-volant jouer`,television:`télé film dessin animé`,movie:`film cinéma`,popcorn:`popcorn cinéma`,cat:`chat animal`,dog:`chien animal promener`,"dog-side":`chien promenade`,fish:`poisson aquarium`,rabbit:`lapin animal`,bird:`oiseau animal`,paw:`patte animal nourrir`,bone:`os chien`,sprout:`pousse plante jardin`,flower:`fleur jardin`,"watering-can":`arrosoir arroser plantes`,tree:`arbre jardin`,leaf:`feuille ramasser jardin`,grass:`herbe gazon pelouse`,mower:`tondeuse tondre pelouse`,shovel:`pelle jardin`,hammer:`marteau bricolage`,"hammer-wrench":`outils bricolage réparer`,wrench:`clé réparer bricolage`,screwdriver:`tournevis bricolage`,"saw-blade":`scie bricolage`,"format-paint":`peindre peinture murs`,lightbulb:`ampoule lumière`,"power-plug":`prise électricité`,water:`eau`,"water-pump":`plomberie fuite`,"pipe-wrench":`plombier plomberie`,home:`maison`,"home-variant":`maison logis`,sofa:`canapé salon`,door:`porte`,"window-closed":`fenêtre vitres`,garage:`garage`,key:`clé clés`,car:`voiture`,"car-wash":`laver la voiture`,"gas-station":`essence plein carburant`,bus:`bus transport`,train:`train voyage`,airplane:`avion voyage vacances`,"bag-suitcase":`valise bagages voyage`,beach:`plage vacances mer`,tent:`camping tente`,map:`carte voyage`,passport:`passeport papiers`,calendar:`calendrier date`,"calendar-check":`rendez-vous agenda`,"clock-outline":`heure horloge`,alarm:`réveil alarme`,bell:`cloche rappel`,phone:`téléphone appeler appel`,email:`courriel mail lettre`,mailbox:`boîte aux lettres courrier`,"file-document":`papiers document administratif`,cash:`argent payer`,"piggy-bank":`tirelire économies`,"credit-card":`carte bancaire payer`,gift:`cadeau anniversaire`,"cake-variant":`gâteau anniversaire`,"party-popper":`fête`,balloon:`ballon fête`,heart:`cœur amour`,star:`étoile`,"emoticon-happy":`content sourire`,"hand-heart":`aider coup de main`,"account-group":`famille groupe`,"baby-face":`bébé`,"baby-carriage":`poussette bébé`,"human-male-child":`enfant`,"weight-lifter":`sport musculation`,meditation:`calme yoga`,church:`église`,"hospital-building":`hôpital`,laptop:`ordinateur`,cellphone:`portable smartphone`,printer:`imprimante imprimer`,camera:`photo appareil`,umbrella:`parapluie pluie`,"weather-sunny":`soleil beau temps`,snowflake:`neige hiver`,"pine-tree":`sapin noël`,candle:`bougie`}}},ut=[`fr`,`en`],dt={fr:`fr-FR`,en:`en-GB`},ft=`fr`;function pt(e){return typeof e==`string`&&ut.includes(e)}function mt(e){if(!e)return null;let t=e.toLowerCase().split(/[-_]/)[0];return pt(t)?t:`en`}function ht(e,t){return pt(e)?e:mt(t)??ft}function gt(e){let t=typeof document<`u`?document.documentElement?.lang:``,n=typeof navigator<`u`?navigator.language:``;return ht(void 0,e||t||n)}var _t={fr:lt,en:rt},vt=[{code:`fr`,nom:`Français`},{code:`en`,nom:`English`}],yt=`fr`,bt=!1,xt=/* @__PURE__ */ new Set;function St(){return yt}function Ct(){return dt[yt]}function wt(){return _t[yt]}function Tt(e,t=!1){if(t&&(bt=!0),e!==yt){yt=e;for(let e of[...xt])e()}}function Et(e){return xt.add(e),()=>{xt.delete(e)}}function Dt(){return bt}var w=wt();Et(()=>{w=wt()});var Ot={setTimeout:(e,t)=>setTimeout(e,t),clearTimeout:e=>clearTimeout(e)};function T(e){return{...e(),recalculer:e}}function kt(e,t){if(e&&typeof e==`object`&&t in e)return e[t]}function At(e){return e&&typeof e==`object`&&`error`in e?e.error:void 0}function E(e){if(typeof e==`number`)return e;for(let t of[e,At(e)]){let e=kt(t,`code`);if(typeof e==`string`||typeof e==`number`)return e}}function jt(e){for(let t of[e,At(e)]){let e=kt(t,`champs`);if(Array.isArray(e))return e.filter(e=>typeof e==`string`)}return[]}function Mt(e){if(E(e)!==`etoiles_insuffisantes`)return null;for(let t of[e,At(e)]){let e=kt(t,`manque`);if(typeof e==`number`&&Number.isInteger(e)&&e>0)return e}return null}function Nt(e){for(let t of[e,At(e)]){let e=kt(t,`message`);if(typeof e==`string`&&e.trim())return e}}function Pt(e){let t=Nt(e);if(St()===`fr`)return t;let n=w.erreurs.serveur;switch(E(e)){case`unauthorized`:return n.unauthorized;case`invalid_format`:return n.invalid_format;case`conflict`:return n.conflict;case`not_found`:return n.not_found;case`limite_en_cours`:return n.limite_en_cours;case`etoiles_insuffisantes`:{let t=Mt(e);return t===null?n.autre:n.etoiles_insuffisantes(t)}default:return t===void 0?void 0:n.autre}}function Ft(e,t=!0){let n=E(e),r=Pt(e),i=w.erreurs;switch(n){case`unauthorized`:case`invalid_format`:return{titre:i.refusee,texte:r??i.inattendue};case`limite_en_cours`:return{titre:i.limite,texte:r??i.inattendue};case`version_conflict`:return{titre:i.conflitVersion,texte:i.conflitVersionTexte};case`conflict`:return{titre:i.impossible,texte:r??i.inattendue};case`not_found`:return{titre:i.introuvable,texte:r??i.inattendue};case`not_loaded`:return{titre:i.indisponible,texte:w.etat.nonCharge};case 3:return{titre:i.connexionPerdue,texte:t?i.deplacementPerdu:i.actionPerdue};default:return{titre:i.erreur,texte:r??i.inattendue}}}function D(e,t){customElements.get(e)||customElements.define(e,t)}var It=3e5,Lt=864e5,Rt=e=>String(e).padStart(2,`0`);function zt(e){return`${e.getFullYear()}-${Rt(e.getMonth()+1)}-${Rt(e.getDate())}`}function Bt(e){return`${Rt(e.getHours())}:${Rt(e.getMinutes())}`}function O(e){let[t,n,r]=e.split(`-`).map(Number);return new Date(t,(n??1)-1,r??1)}function Vt(e,t){return Math.round((O(t).getTime()-O(e).getTime())/Lt)}function Ht(e,t){if(e.statut===`fait`||!e.echeance)return!1;let n=zt(t);return e.echeance.date<n?!0:e.echeance.date>n?!1:e.echeance.heure!==null&&e.echeance.heure<Bt(t)}var Ut=/* @__PURE__ */ new Map;function Wt(e,t){let n=Ct(),r=`${n}|${e}`,i=Ut.get(r);return i||(i=new Intl.DateTimeFormat(n,t),Ut.set(r,i)),i}var Gt=()=>Wt(`jour`,{weekday:`long`}),Kt=()=>Wt(`court`,{day:`numeric`,month:`short`}),qt=()=>Wt(`long`,{day:`numeric`,month:`long`,year:`numeric`});function Jt(e){return Kt().format(O(e.slice(0,10)))}function Yt(e){return Kt().format(new Date(e))}function Xt(e){return qt().format(new Date(e))}function Zt(e,t){let n=Vt(zt(t),e);return n===0?w.temps.aujourdhui:n===1?w.temps.demain:n===-1?w.temps.hier:n>1&&n<=6?Gt().format(O(e)):Jt(e)}function Qt(e,t){let n=Zt(e.date,t);return e.heure?w.temps.aHeure(n,e.heure):n}function $t(e,t){return e.statut!==`en_attente`||!e.attente?.relance_le?!1:!!e.attente.relance_faite||e.attente.relance_le<=zt(t)}function en(e,t,n,r){if(!n||e.statut!==`fait`||!e.fait_le||e.verification?.etat===`a_verifier`)return!1;let i=new Date(e.fait_le).getTime();return!Number.isNaN(i)&&t.getTime()-i>r*Lt}var k=()=>w.modeles;function tn(e,t){return e.ordre===t.ordre?e.cree_le===t.cree_le?e.id<t.id?-1:+(e.id>t.id):e.cree_le<t.cree_le?-1:1:e.ordre-t.ordre}function nn(e){return[...e.modeles?.values()??[]].filter(e=>!e.archive).sort(tn)}function rn(e){return[...e.modeles?.values()??[]].filter(e=>e.archive).sort(tn)}function an(e,t,n){let r=[...e];if(t<0||t>=r.length)return r;let[i]=r.splice(t,1);return r.splice(Math.max(0,Math.min(n,r.length)),0,i),r}function on(e){switch(e.type){case`aujourd_hui`:return k().echeances.aujourdhui;case`demain`:return k().echeances.demain;case`dans_n_jours`:return k().echeances.dansJours(e.jours??1);default:return k().echeances.aucune}}function sn(e,t){let n=on(e.echeance);return e.echeance.type===`aucune`||!e.contenu.heure?n:t?w.temps.aHeure(n,e.contenu.heure):`${n} ${e.contenu.heure}`}function cn(e,t){let n=t.membres.get(e);return n?n.archive?k().archive(n.prenom):n.prenom:e}function ln(e,t){return e.membres.length?e.membres.map(e=>cn(e,t)).join(`, `):k().personne}function un(e,t){return e.contenu.nature??t.projets.get(e.contenu.projet)?.nature_par_defaut??`coup_de_main`}function dn(e,t){return t.groupes.get(e.contenu.groupe??``)?.nom??e.contenu.groupe??``}function fn(e,t){let n=[e.pour===`groupe`?k().court.groupe(dn(e,t)):e.pour===`ensemble`?k().court.ensemble(ln(e,t)):k().court.chacun(ln(e,t)),sn(e,!1)],r=t.projets.get(e.contenu.projet);return r&&n.push(r.nom),un(e,t)===`coup_de_main`&&n.push(`★`),n.join(` · `)}function pn(e,t){let n=k().clair,r=[e.pour===`groupe`?n.groupe(dn(e,t)):e.pour===`ensemble`?n.ensemble(ln(e,t)):n.chacun(ln(e,t)),sn(e,!0)],i=t.projets.get(e.contenu.projet);i&&r.push(i.nom),r.push(un(e,t)===`coup_de_main`?n.coupDeMain:n.obligatoire);let a=`${r.join(` · `)}.`;return e.pour===`chacun`?`${a} ${n.pasDeSecond}`:a}function mn(e,t){let n=[],r=t.projets.get(e.contenu.projet);if(r?.archive&&n.push(k().avertissements.projet(r.nom)),e.pour===`groupe`){let r=t.groupes.get(e.contenu.groupe??``);return r?.archive&&n.push(k().avertissements.groupe(r.nom)),n}let i=e.membres.map(e=>t.membres.get(e)).filter(e=>!!e?.archive);for(let e of i)n.push(k().avertissements.membre(e.prenom));return e.membres.length&&!e.membres.some(e=>t.membres.get(e)?.archive===!1)&&n.push(k().avertissements.aucunMembre),n}function hn(e,t){let n=t.projets.get(e.contenu.projet);if(n?.archive)return k().inutilisable.projet(n.nom);if(e.pour===`groupe`){let n=t.groupes.get(e.contenu.groupe??``);return n?.archive?k().inutilisable.groupe(n.nom):null}return e.membres.some(e=>t.membres.get(e)?.archive===!1)?null:k().inutilisable.membres}function gn(e,t){return[...t.membres.values()].filter(t=>!t.archive&&(t.role===`enfant`||e.membres.includes(t.id))).map(t=>({membre:t,coche:e.membres.includes(t.id)}))}function _n(e){let t=[{type:`aujourd_hui`,jours:null},{type:`demain`,jours:null},{type:`aucune`,jours:null}];return e.echeance.type===`dans_n_jours`&&t.push({type:`dans_n_jours`,jours:e.echeance.jours}),t}function vn(e,t){return e.type===t.type&&(e.type!==`dans_n_jours`||e.jours===t.jours)}function yn(e,t,n){let r={};return e.pour!==`groupe`&&!Dn(e.membres,t)&&(r.membres=[...t]),vn(e.echeance,n)||(r.echeance={...n}),r}function bn(e,t,n){if(e.pour===`groupe`)return k().choisir.creerGroupe(dn(e,n));if(!t.length)return k().choisir.personne;let r=t.map(e=>n.membres.get(e)?.prenom??e);return k().choisir.creerPour(w.grammaire.enumerer(r))}function xn(e,t){return{titre:``,projet:t,description:``,priorite:`normale`,etiquettes:[],groupe:null,heure:null,picto:null,nature:e.projets.get(t)?.nature_par_defaut??`coup_de_main`}}function Sn(e){return[...e.projets.values()].find(e=>!e.archive)?.id??``}function Cn(e){return{nom:``,contenu:xn(e,Sn(e)),pour:`chacun`,membres:[],echeance:{type:`aujourd_hui`,jours:null}}}function wn(e,t){return{nom:e.nom,contenu:{...e.contenu,etiquettes:[...e.contenu.etiquettes],nature:un(e,t)},pour:e.pour,membres:[...e.membres],echeance:{...e.echeance}}}function Tn(e,t,n){let r=e.groupe&&!e.assignes.length?e.groupe:null,i={type:`aucune`,jours:null};if(e.echeance){let n=Vt(t,e.echeance.date);n===0?i={type:`aujourd_hui`,jours:null}:n===1?i={type:`demain`,jours:null}:n>1&&(i={type:`dans_n_jours`,jours:Math.min(n,365)})}return{nom:e.titre,contenu:{titre:e.titre,projet:e.projet,description:e.description,priorite:e.priorite,etiquettes:[...e.etiquettes],groupe:r,heure:i.type===`aucune`?null:e.echeance?.heure??null,picto:e.picto,nature:e.nature??n.projets.get(e.projet)?.nature_par_defaut??`coup_de_main`},pour:r?`groupe`:`chacun`,membres:r?[]:[...e.assignes],echeance:i}}function En(e,t){let n=e.contenu.titre.trim(),r=e.pour===`groupe`?e.contenu.groupe:null;return{nom:n.slice(0,60),contenu:{...e.contenu,titre:n,groupe:r,heure:e.echeance.type===`aucune`?null:e.contenu.heure||null,etiquettes:[...e.contenu.etiquettes],nature:un(e,t)},pour:e.pour,membres:e.pour===`groupe`?[]:[...e.membres],echeance:{type:e.echeance.type,jours:e.echeance.type===`dans_n_jours`?e.echeance.jours:null}}}function Dn(e,t){return JSON.stringify(e)===JSON.stringify(t)}function On(e,t){let n={};return e.nom!==t.nom&&(n.nom=t.nom),Dn({...e.contenu},t.contenu)||(n.contenu=t.contenu),e.pour!==t.pour&&(n.pour=t.pour),Dn(e.membres,t.membres)||(n.membres=t.membres),Dn({type:e.echeance.type,jours:e.echeance.jours??null},t.echeance)||(n.echeance=t.echeance),n}function kn(e,t){return{type:e,jours:e===`dans_n_jours`?t.jours??1:t.jours}}function An(e,t){if(!t)return null;for(let[n,r]of Object.entries(t))if(n.startsWith(`button.`)&&r?.attributes?.modele_id===e)return n;return null}function jn(e,t,n){let r=e=>n.membres.get(e)?.prenom??e,i=e.pour===`chacun`?t.tickets.flatMap(e=>e.assignes.slice(0,1)):e.pour===`ensemble`?[...t.tickets[0]?.assignes??[]]:[],a=e.contenu.groupe??``;return k().messages.application({nom:e.nom,pour:e.pour,crees:i.map(r),sautes:t.membres_sautes.map(r),groupe:n.groupes.get(a)?.nom??a,groupeCree:e.pour===`groupe`&&t.tickets.length>0})}function Mn(e,t){return k().messages.annulation(e,t)}var A=class extends Ke{_arreterLangue;createRenderRoot(){return this}connectedCallback(){super.connectedCallback(),this._arreterLangue??=Et(()=>this.requestUpdate())}disconnectedCallback(){super.disconnectedCallback(),this._arreterLangue?.(),this._arreterLangue=void 0}},Nn={ATTRIBUTE:1,CHILD:2,PROPERTY:3,BOOLEAN_ATTRIBUTE:4,EVENT:5,ELEMENT:6},Pn=e=>(...t)=>({_$litDirective$:e,values:t}),Fn=class{constructor(e){}get _$AU(){return this._$AM._$AU}_$AT(e,t,n){this._$Ct=e,this._$AM=t,this._$Ci=n}_$AS(e,t){return this.update(e,t)}update(e,t){return this.render(...t)}},In=`important`,Ln=` !`+In,j=Pn(class extends Fn{constructor(e){if(super(e),e.type!==Nn.ATTRIBUTE||e.name!==`style`||e.strings?.length>2)throw Error("The `styleMap` directive must be used in the `style` attribute and must be the only part in the attribute.")}render(e){return Object.keys(e).reduce((t,n)=>{let r=e[n];return r==null?t:t+`${n=n.includes(`-`)?n:n.replace(/(?:^(webkit|moz|ms|o)|)(?=[A-Z])/g,`-$&`).toLowerCase()}:${r};`},``)}update(e,[t]){let{style:n}=e.element;if(this.ft===void 0)return this.ft=new Set(Object.keys(t)),this.render(t);for(let e of this.ft)t[e]??(this.ft.delete(e),e.includes(`-`)?n.removeProperty(e):n[e]=null);for(let e in t){let r=t[e];if(r!=null){this.ft.add(e);let t=typeof r==`string`&&r.endsWith(Ln);e.includes(`-`)||t?n.setProperty(e,t?r.slice(0,-11):r,t?In:``):n[e]=r}}return v}}),Rn=[{id:`renard`,svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&&`adoptedStyleSheets`in Document.prototype&&`replace`in CSSStyleSheet.prototype,n=Symbol(),r=/* @__PURE__ */ new WeakMap,i=class{constructor(e,t,r){if(this._$cssResult$=!0,r!==n)throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");this.cssText=e,this.t=t}get styleSheet(){let e=this.o,n=this.t;if(t&&e===void 0){let t=n!==void 0&&n.length===1;t&&(e=r.get(n)),e===void 0&&((this.o=e=new CSSStyleSheet).replaceSync(this.cssText),t&&r.set(n,e))}return e}toString(){return this.cssText}},a=e=>new i(typeof e==`string`?e:e+``,void 0,n),o=(e,...t)=>new i(e.length===1?e[0]:t.reduce((t,n,r)=>t+(e=>{if(!0===e._$cssResult$)return e.cssText;if(typeof e==`number`)return e;throw Error(`Value passed to 'css' function must be a 'css' function result: `+e+`. Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.`)})(n)+e[r+1],e[0]),e,n),s=(n,r)=>{if(t)n.adoptedStyleSheets=r.map(e=>e instanceof CSSStyleSheet?e:e.styleSheet);else for(let t of r){let r=document.createElement(`style`),i=e.litNonce;i!==void 0&&r.setAttribute(`nonce`,i),r.textContent=t.cssText,n.appendChild(r)}},c=t?e=>e:e=>e instanceof CSSStyleSheet?(e=>{let t=``;for(let n of e.cssRules)t+=n.cssText;return a(t)})(e):e,{is:l,defineProperty:u,getOwnPropertyDescriptor:d,getOwnPropertyNames:f,getOwnPropertySymbols:p,getPrototypeOf:m}=Object,ee=globalThis,te=ee.trustedTypes,ne=te?te.emptyScript:``,re=ee.reactiveElementPolyfillSupport,ie=(e,t)=>e,ae={toAttribute(e,t){switch(t){case Boolean:e=e?ne:null;break;case Object:case Array:e=e==null?e:JSON.stringify(e)}return e},fromAttribute(e,t){let n=e;switch(t){case Boolean:n=e!==null;break;case Number:n=e===null?null:Number(e);break;case Object:case Array:try{n=JSON.parse(e)}catch{n=null}}return n}},oe=(e,t)=>!l(e,t),se={attribute:!0,type:String,converter:ae,reflect:!1,useDefault:!1,hasChanged:oe};Symbol.metadata??=Symbol(`metadata`),ee.litPropertyMetadata??=/* @__PURE__ */ new WeakMap;var h=class extends HTMLElement{static addInitializer(e){this._$Ei(),(this.l??=[]).push(e)}static get observedAttributes(){return this.finalize(),this._$Eh&&[...this._$Eh.keys()]}static createProperty(e,t=se){if(t.state&&(t.attribute=!1),this._$Ei(),this.prototype.hasOwnProperty(e)&&((t=Object.create(t)).wrapped=!0),this.elementProperties.set(e,t),!t.noAccessor){let n=Symbol(),r=this.getPropertyDescriptor(e,n,t);r!==void 0&&u(this.prototype,e,r)}}static getPropertyDescriptor(e,t,n){let{get:r,set:i}=d(this.prototype,e)??{get(){return this[t]},set(e){this[t]=e}};return{get:r,set(t){let a=r?.call(this);i?.call(this,t),this.requestUpdate(e,a,n)},configurable:!0,enumerable:!0}}static getPropertyOptions(e){return this.elementProperties.get(e)??se}static _$Ei(){if(this.hasOwnProperty(ie(`elementProperties`)))return;let e=m(this);e.finalize(),e.l!==void 0&&(this.l=[...e.l]),this.elementProperties=new Map(e.elementProperties)}static finalize(){if(this.hasOwnProperty(ie(`finalized`)))return;if(this.finalized=!0,this._$Ei(),this.hasOwnProperty(ie(`properties`))){let e=this.properties,t=[...f(e),...p(e)];for(let n of t)this.createProperty(n,e[n])}let e=this[Symbol.metadata];if(e!==null){let t=litPropertyMetadata.get(e);if(t!==void 0)for(let[e,n]of t)this.elementProperties.set(e,n)}this._$Eh=/* @__PURE__ */ new Map;for(let[e,t]of this.elementProperties){let n=this._$Eu(e,t);n!==void 0&&this._$Eh.set(n,e)}this.elementStyles=this.finalizeStyles(this.styles)}static finalizeStyles(e){let t=[];if(Array.isArray(e)){let n=new Set(e.flat(1/0).reverse());for(let e of n)t.unshift(c(e))}else e!==void 0&&t.push(c(e));return t}static _$Eu(e,t){let n=t.attribute;return!1===n?void 0:typeof n==`string`?n:typeof e==`string`?e.toLowerCase():void 0}constructor(){super(),this._$Ep=void 0,this.isUpdatePending=!1,this.hasUpdated=!1,this._$Em=null,this._$Ev()}_$Ev(){this._$ES=new Promise(e=>this.enableUpdating=e),this._$AL=/* @__PURE__ */ new Map,this._$E_(),this.requestUpdate(),this.constructor.l?.forEach(e=>e(this))}addController(e){(this._$EO??=/* @__PURE__ */ new Set).add(e),this.renderRoot!==void 0&&this.isConnected&&e.hostConnected?.()}removeController(e){this._$EO?.delete(e)}_$E_(){let e=/* @__PURE__ */ new Map,t=this.constructor.elementProperties;for(let n of t.keys())this.hasOwnProperty(n)&&(e.set(n,this[n]),delete this[n]);e.size>0&&(this._$Ep=e)}createRenderRoot(){let e=this.shadowRoot??this.attachShadow(this.constructor.shadowRootOptions);return s(e,this.constructor.elementStyles),e}connectedCallback(){this.renderRoot??=this.createRenderRoot(),this.enableUpdating(!0),this._$EO?.forEach(e=>e.hostConnected?.())}enableUpdating(e){}disconnectedCallback(){this._$EO?.forEach(e=>e.hostDisconnected?.())}attributeChangedCallback(e,t,n){this._$AK(e,n)}_$ET(e,t){let n=this.constructor.elementProperties.get(e),r=this.constructor._$Eu(e,n);if(r!==void 0&&!0===n.reflect){let i=(n.converter?.toAttribute===void 0?ae:n.converter).toAttribute(t,n.type);this._$Em=e,i==null?this.removeAttribute(r):this.setAttribute(r,i),this._$Em=null}}_$AK(e,t){let n=this.constructor,r=n._$Eh.get(e);if(r!==void 0&&this._$Em!==r){let e=n.getPropertyOptions(r),i=typeof e.converter==`function`?{fromAttribute:e.converter}:e.converter?.fromAttribute===void 0?ae:e.converter;this._$Em=r;let a=i.fromAttribute(t,e.type);this[r]=a??this._$Ej?.get(r)??a,this._$Em=null}}requestUpdate(e,t,n,r=!1,i){if(e!==void 0){let a=this.constructor;if(!1===r&&(i=this[e]),n??=a.getPropertyOptions(e),!((n.hasChanged??oe)(i,t)||n.useDefault&&n.reflect&&i===this._$Ej?.get(e)&&!this.hasAttribute(a._$Eu(e,n))))return;this.C(e,t,n)}!1===this.isUpdatePending&&(this._$ES=this._$EP())}C(e,t,{useDefault:n,reflect:r,wrapped:i},a){n&&!(this._$Ej??=/* @__PURE__ */ new Map).has(e)&&(this._$Ej.set(e,a??t??this[e]),!0!==i||a!==void 0)||(this._$AL.has(e)||(this.hasUpdated||n||(t=void 0),this._$AL.set(e,t)),!0===r&&this._$Em!==e&&(this._$Eq??=/* @__PURE__ */ new Set).add(e))}async _$EP(){this.isUpdatePending=!0;try{await this._$ES}catch(e){Promise.reject(e)}let e=this.scheduleUpdate();return e!=null&&await e,!this.isUpdatePending}scheduleUpdate(){return this.performUpdate()}performUpdate(){if(!this.isUpdatePending)return;if(!this.hasUpdated){if(this.renderRoot??=this.createRenderRoot(),this._$Ep){for(let[e,t]of this._$Ep)this[e]=t;this._$Ep=void 0}let e=this.constructor.elementProperties;if(e.size>0)for(let[t,n]of e){let{wrapped:e}=n,r=this[t];!0!==e||this._$AL.has(t)||r===void 0||this.C(t,void 0,n,r)}}let e=!1,t=this._$AL;try{e=this.shouldUpdate(t),e?(this.willUpdate(t),this._$EO?.forEach(e=>e.hostUpdate?.()),this.update(t)):this._$EM()}catch(t){throw e=!1,this._$EM(),t}e&&this._$AE(t)}willUpdate(e){}_$AE(e){this._$EO?.forEach(e=>e.hostUpdated?.()),this.hasUpdated||(this.hasUpdated=!0,this.firstUpdated(e)),this.updated(e)}_$EM(){this._$AL=/* @__PURE__ */ new Map,this.isUpdatePending=!1}get updateComplete(){return this.getUpdateComplete()}getUpdateComplete(){return this._$ES}shouldUpdate(e){return!0}update(e){this._$Eq&&=this._$Eq.forEach(e=>this._$ET(e,this[e])),this._$EM()}updated(e){}firstUpdated(e){}};h.elementStyles=[],h.shadowRootOptions={mode:`open`},h[ie(`elementProperties`)]=/* @__PURE__ */ new Map,h[ie(`finalized`)]=/* @__PURE__ */ new Map,re?.({ReactiveElement:h}),(ee.reactiveElementVersions??=[]).push(`2.1.2`);var ce=globalThis,le=e=>e,ue=ce.trustedTypes,de=ue?ue.createPolicy(`lit-html`,{createHTML:e=>e}):void 0,fe=`$lit$`,g=`lit$${Math.random().toFixed(9).slice(2)}$`,pe=`?`+g,me=`<${pe}>`,he=document,ge=()=>he.createComment(``),_e=e=>e===null||typeof e!=`object`&&typeof e!=`function`,ve=Array.isArray,ye=e=>ve(e)||typeof e?.[Symbol.iterator]==`function`,be=`[ 	
+\f\r]`,xe=/<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g,Se=/-->/g,Ce=/>/g,we=RegExp(`>|${be}(?:([^\\s"'>=/]+)(${be}*=${be}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`,`g`),Te=/'/g,Ee=/"/g,De=/^(?:script|style|textarea|title)$/i,Oe=e=>(t,...n)=>({_$litType$:e,strings:t,values:n}),_=Oe(1),v=Oe(2),y=Symbol.for(`lit-noChange`),b=Symbol.for(`lit-nothing`),ke=/* @__PURE__ */ new WeakMap,Ae=he.createTreeWalker(he,129);function je(e,t){if(!ve(e)||!e.hasOwnProperty(`raw`))throw Error(`invalid template strings array`);return de===void 0?t:de.createHTML(t)}var Me=(e,t)=>{let n=e.length-1,r=[],i,a=t===2?`<svg>`:t===3?`<math>`:``,o=xe;for(let t=0;t<n;t++){let n=e[t],s,c,l=-1,u=0;for(;u<n.length&&(o.lastIndex=u,c=o.exec(n),c!==null);)u=o.lastIndex,o===xe?c[1]===`!--`?o=Se:c[1]===void 0?c[2]===void 0?c[3]!==void 0&&(o=we):(De.test(c[2])&&(i=RegExp(`</`+c[2],`g`)),o=we):o=Ce:o===we?c[0]===`>`?(o=i??xe,l=-1):c[1]===void 0?l=-2:(l=o.lastIndex-c[2].length,s=c[1],o=c[3]===void 0?we:c[3]===`"`?Ee:Te):o===Ee||o===Te?o=we:o===Se||o===Ce?o=xe:(o=we,i=void 0);let d=o===we&&e[t+1].startsWith(`/>`)?` `:``;a+=o===xe?n+me:l>=0?(r.push(s),n.slice(0,l)+fe+n.slice(l)+g+d):n+g+(l===-2?t:d)}return[je(e,a+(e[n]||`<?>`)+(t===2?`</svg>`:t===3?`</math>`:``)),r]},Ne=class e{constructor({strings:t,_$litType$:n},r){let i;this.parts=[];let a=0,o=0,s=t.length-1,c=this.parts,[l,u]=Me(t,n);if(this.el=e.createElement(l,r),Ae.currentNode=this.el.content,n===2||n===3){let e=this.el.content.firstChild;e.replaceWith(...e.childNodes)}for(;(i=Ae.nextNode())!==null&&c.length<s;){if(i.nodeType===1){if(i.hasAttributes())for(let e of i.getAttributeNames())if(e.endsWith(fe)){let t=u[o++],n=i.getAttribute(e).split(g),r=/([.?@])?(.*)/.exec(t);c.push({type:1,index:a,name:r[2],strings:n,ctor:r[1]===`.`?Re:r[1]===`?`?ze:r[1]===`@`?Be:Le}),i.removeAttribute(e)}else e.startsWith(g)&&(c.push({type:6,index:a}),i.removeAttribute(e));if(De.test(i.tagName)){let e=i.textContent.split(g),t=e.length-1;if(t>0){i.textContent=ue?ue.emptyScript:``;for(let n=0;n<t;n++)i.append(e[n],ge()),Ae.nextNode(),c.push({type:2,index:++a});i.append(e[t],ge())}}}else if(i.nodeType===8){if(i.data===pe)c.push({type:2,index:a});else{let e=-1;for(;(e=i.data.indexOf(g,e+1))!==-1;)c.push({type:7,index:a}),e+=g.length-1}}a++}}static createElement(e,t){let n=he.createElement(`template`);return n.innerHTML=e,n}};function Pe(e,t,n=e,r){if(t===y)return t;let i=r===void 0?n._$Cl:n._$Co?.[r],a=_e(t)?void 0:t._$litDirective$;return i?.constructor!==a&&(i?._$AO?.(!1),a===void 0?i=void 0:(i=new a(e),i._$AT(e,n,r)),r===void 0?n._$Cl=i:(n._$Co??=[])[r]=i),i!==void 0&&(t=Pe(e,i._$AS(e,t.values),i,r)),t}var Fe=class{constructor(e,t){this._$AV=[],this._$AN=void 0,this._$AD=e,this._$AM=t}get parentNode(){return this._$AM.parentNode}get _$AU(){return this._$AM._$AU}u(e){let{el:{content:t},parts:n}=this._$AD,r=(e?.creationScope??he).importNode(t,!0);Ae.currentNode=r;let i=Ae.nextNode(),a=0,o=0,s=n[0];for(;s!==void 0;){if(a===s.index){let t;s.type===2?t=new Ie(i,i.nextSibling,this,e):s.type===1?t=new s.ctor(i,s.name,s.strings,this,e):s.type===6&&(t=new Ve(i,this,e)),this._$AV.push(t),s=n[++o]}a!==s?.index&&(i=Ae.nextNode(),a++)}return Ae.currentNode=he,r}p(e){let t=0;for(let n of this._$AV)n!==void 0&&(n.strings===void 0?n._$AI(e[t]):(n._$AI(e,n,t),t+=n.strings.length-2)),t++}},Ie=class e{get _$AU(){return this._$AM?._$AU??this._$Cv}constructor(e,t,n,r){this.type=2,this._$AH=b,this._$AN=void 0,this._$AA=e,this._$AB=t,this._$AM=n,this.options=r,this._$Cv=r?.isConnected??!0}get parentNode(){let e=this._$AA.parentNode,t=this._$AM;return t!==void 0&&e?.nodeType===11&&(e=t.parentNode),e}get startNode(){return this._$AA}get endNode(){return this._$AB}_$AI(e,t=this){e=Pe(this,e,t),_e(e)?e===b||e==null||e===``?(this._$AH!==b&&this._$AR(),this._$AH=b):e!==this._$AH&&e!==y&&this._(e):e._$litType$===void 0?e.nodeType===void 0?ye(e)?this.k(e):this._(e):this.T(e):this.$(e)}O(e){return this._$AA.parentNode.insertBefore(e,this._$AB)}T(e){this._$AH!==e&&(this._$AR(),this._$AH=this.O(e))}_(e){this._$AH!==b&&_e(this._$AH)?this._$AA.nextSibling.data=e:this.T(he.createTextNode(e)),this._$AH=e}$(e){let{values:t,_$litType$:n}=e,r=typeof n==`number`?this._$AC(e):(n.el===void 0&&(n.el=Ne.createElement(je(n.h,n.h[0]),this.options)),n);if(this._$AH?._$AD===r)this._$AH.p(t);else{let e=new Fe(r,this),n=e.u(this.options);e.p(t),this.T(n),this._$AH=e}}_$AC(e){let t=ke.get(e.strings);return t===void 0&&ke.set(e.strings,t=new Ne(e)),t}k(t){ve(this._$AH)||(this._$AH=[],this._$AR());let n=this._$AH,r,i=0;for(let a of t)i===n.length?n.push(r=new e(this.O(ge()),this.O(ge()),this,this.options)):r=n[i],r._$AI(a),i++;i<n.length&&(this._$AR(r&&r._$AB.nextSibling,i),n.length=i)}_$AR(e=this._$AA.nextSibling,t){for(this._$AP?.(!1,!0,t);e!==this._$AB;){let t=le(e).nextSibling;le(e).remove(),e=t}}setConnected(e){this._$AM===void 0&&(this._$Cv=e,this._$AP?.(e))}},Le=class{get tagName(){return this.element.tagName}get _$AU(){return this._$AM._$AU}constructor(e,t,n,r,i){this.type=1,this._$AH=b,this._$AN=void 0,this.element=e,this.name=t,this._$AM=r,this.options=i,n.length>2||n[0]!==``||n[1]!==``?(this._$AH=Array(n.length-1).fill(/* @__PURE__ */ new String),this.strings=n):this._$AH=b}_$AI(e,t=this,n,r){let i=this.strings,a=!1;if(i===void 0)e=Pe(this,e,t,0),a=!_e(e)||e!==this._$AH&&e!==y,a&&(this._$AH=e);else{let r=e,o,s;for(e=i[0],o=0;o<i.length-1;o++)s=Pe(this,r[n+o],t,o),s===y&&(s=this._$AH[o]),a||=!_e(s)||s!==this._$AH[o],s===b?e=b:e!==b&&(e+=(s??``)+i[o+1]),this._$AH[o]=s}a&&!r&&this.j(e)}j(e){e===b?this.element.removeAttribute(this.name):this.element.setAttribute(this.name,e??``)}},Re=class extends Le{constructor(){super(...arguments),this.type=3}j(e){this.element[this.name]=e===b?void 0:e}},ze=class extends Le{constructor(){super(...arguments),this.type=4}j(e){this.element.toggleAttribute(this.name,!!e&&e!==b)}},Be=class extends Le{constructor(e,t,n,r,i){super(e,t,n,r,i),this.type=5}_$AI(e,t=this){if((e=Pe(this,e,t,0)??b)===y)return;let n=this._$AH,r=e===b&&n!==b||e.capture!==n.capture||e.once!==n.once||e.passive!==n.passive,i=e!==b&&(n===b||r);r&&this.element.removeEventListener(this.name,this,n),i&&this.element.addEventListener(this.name,this,e),this._$AH=e}handleEvent(e){typeof this._$AH==`function`?this._$AH.call(this.options?.host??this.element,e):this._$AH.handleEvent(e)}},Ve=class{constructor(e,t,n){this.element=e,this.type=6,this._$AN=void 0,this._$AM=t,this.options=n}get _$AU(){return this._$AM._$AU}_$AI(e){Pe(this,e)}},He={M:fe,P:g,A:pe,C:1,L:Me,R:Fe,D:ye,V:Pe,I:Ie,H:Le,N:ze,U:Be,B:Re,F:Ve};(0,ce.litHtmlPolyfillSupport)?.(Ne,Ie),(ce.litHtmlVersions??=[]).push(`3.3.3`);var Ue=(e,t,n)=>{let r=n?.renderBefore??t,i=r._$litPart$;if(i===void 0){let e=n?.renderBefore??null;r._$litPart$=i=new Ie(t.insertBefore(ge(),e),e,void 0,n??{})}return i._$AI(e),i},We=globalThis,Ge=class extends h{constructor(){super(...arguments),this.renderOptions={host:this},this._$Do=void 0}createRenderRoot(){let e=super.createRenderRoot();return this.renderOptions.renderBefore??=e.firstChild,e}update(e){let t=this.render();this.hasUpdated||(this.renderOptions.isConnected=this.isConnected),super.update(e),this._$Do=Ue(t,this.renderRoot,this.renderOptions)}connectedCallback(){super.connectedCallback(),this._$Do?.setConnected(!0)}disconnectedCallback(){super.disconnectedCallback(),this._$Do?.setConnected(!1)}render(){return y}};Ge._$litElement$=!0,Ge.finalized=!0,We.litElementHydrateSupport?.({LitElement:Ge}),(0,We.litElementPolyfillSupport)?.({LitElement:Ge}),(We.litElementVersions??=[]).push(`4.2.2`);var x=e=>e===1?``:`s`,S=e=>`${e}'s`;function C(e){return e.length<=1?e.join(``):`${e.slice(0,-1).join(`, `)} and ${e[e.length-1]}`}var Ke=new Intl.PluralRules(`en-GB`,{type:`ordinal`}),qe={one:`st`,two:`nd`,few:`rd`,other:`th`},Je=e=>`${e}${qe[Ke.select(e)]??`th`}`;function Ye(e){if(e.pour===`groupe`)return e.groupeCree?`“${e.nom}” added for the ${e.groupe} group.`:`Nothing created: the ${e.groupe} group already has one.`;let t=e.sautes.length===1,n=e.pour===`ensemble`?t?`already has it`:`already have it`:t?`already has one`:`already have one`,r=e.sautes.length?`${C(e.sautes)} ${n}.`:``;if(!e.crees.length)return`Nothing created: ${r}`;let i=e.pour===`ensemble`&&e.crees.length>1?`, together`:``,a=`“${e.nom}” added for ${C(e.crees)}${i}.`;return r?`${a} ${r}`:a}var Xe=e=>`${e} day${x(e)}`,Ze=e=>e>1?`Every ${e} weeks`:`Every week`,Qe=e=>e>1?`Every ${e} months`:`Every month`,$e=e=>e===-1?`the last day`:`the ${Je(e)}`,et=(e,t)=>`${e===`jour`?`day`:e===`semaine`?`week`:`month`}${x(t)}`,tt=e=>String(e).padStart(2,`0`),nt={titre:`Family Kanban`,colonnes:{idee:`Ideas`,a_faire:`To do`,en_cours:`In progress`,en_attente:`Waiting`,fait:`Done`},colonnesCourtes:{idee:`Ideas`,a_faire:`To do`,en_cours:`Doing`,en_attente:`Waiting`,fait:`Done`},indications:{idee:`to approve`},vues:{globale:`All`,projet:`By project`,personne:`By person`,mesTaches:`My tasks`,menu:`Views`,choisir:`Current view`,enregistrer:`Save the current view…`,nom:`View name`,valider:`Save`,ouvrir:`Open`,epingler:`Pin`,desepingler:`Unpin`,supprimer:`Delete`,aucune:`No saved views.`,nomVide:`Give the view a name.`,nomLong:`40 characters at most.`,tropDeVues:`20 views at most: delete one first.`,nonEnregistree:`View not saved.`,fermer:`Close`},filtres:{groupe:`Filters`,projets:`Projects`,personnes:`People`,toutLeMonde:`Everyone`,regrouper:`Group by`,aucun:`None`,projet:`Project`,personne:`Person`,rechercher:`Search tasks`,afficher:`Show`,tousLesProjets:`All projects`,projetsDeLaCarte:e=>`Project${e.length>1?`s`:``}: ${e.join(`, `)}`,couloirs:`Lanes`,parPersonne:`By person`},carte:{prioritaire:`High priority`,enRetard:`Late`,aPrendre:`up for grabs`,proposeePar:e=>`Suggested by ${e}`,ideeProposee:`Suggested idea`,relance:e=>`follow up on ${e}`,aRelancer:e=>`to follow up since ${e}`,faitLe:e=>`done on ${e}`,avec:e=>`with ${e}`,plus:e=>`+${e}`,projetInconnu:`Unknown project`,archive:`archived`,envoi:`Sending…`,ouvrir:e=>`${e}: open the preview`},actions:{prendre:`I'll do it`,prendreEcran:`It's me!`,rendre:`Give it back`,rendreEcran:`Not me`,valider:`Approve`,ecarter:`Dismiss`,go:`Start`,goLong:`Start`,fini:`Done`,finiLong:`Mark as done`,deplacerVers:`Move to…`,fermer:`Close`,annuler:`Cancel`},confirmation:{titre:`Dismiss this idea?`,texte:`It will be archived.`},attente:{titre:e=>`Put on hold: ${e}`,motif:`Reason`,exemple:`Plumber on 4 Dec`,relance:`Follow up on`,valider:`Put on hold`,motifObligatoire:`A reason is required.`},apercu:{titre:`Task preview`,projet:`Project`,statut:`Status`,assignes:`Assigned to`,groupe:`Group`,priorite:`Priority`,echeance:`Due`,attente:`Waiting`,relance:`Follow-up`,etiquettes:`Labels`,description:`Description`,creePar:e=>`Created by ${e}`,creeParAutomatisation:`Created by an automation`,aRelancer:`to follow up`,creeLe:e=>`Created on ${e}`,majLe:e=>`Updated on ${e}`,faitLe:e=>`Done on ${e}`,priorites:{basse:`Low`,normale:`Normal`,haute:`High`},groupeAPrendre:e=>`${e} · up for grabs`,personne:`Nobody`,disparu:`This task is no longer on the board.`},personne:{aPrendre:e=>`Up for grabs for the ${e} group`,aPrendreAide:`The first one to click becomes responsible for it.`,aValider:`To approve`,rienAValider:`Nothing to approve.`,ideeDe:e=>`${S(e)} idea`,enCours:(e,t)=>`${e} in progress out of ${t}`,resumePartie:{en_cours:e=>`${e} in progress`,a_faire:e=>`${e} to do`,en_attente:e=>`${e} waiting`},aPrendreCouloir:e=>`${e} · up for grabs`,sansResponsable:`Unassigned`},projet:{onglets:`Current project`,resume:(e,t)=>`${e} task${x(e)} · ${t} idea${x(t)} to approve`,avancement:`Progress`,faits:(e,t)=>`${e} / ${t} done`,aucun:`No projects.`},mobile:{menu:`Home Assistant menu`,colonnes:`Columns`,vide:`Nothing here yet.`},compteur:(e,t)=>`${e} task${x(e)} · Done: ${t}`,faitsRecents:e=>`last ${Xe(e)}`,faitsTous:`all`,indicationFait:e=>Xe(e),etat:{chargement:`Loading the board…`,deconnecte:`Connection lost · reconnecting…`,indisponible:`Kanban unavailable`,nonCharge:`Family Kanban is not loaded in Home Assistant.`,sessionExpiree:`Session expired: reload the page.`},bandeaux:{lectureSeule:`Read only: your account is not linked to any member.`,lectureSeuleArchive:`Read only: your member is archived; a parent can reactivate it.`,sansMembre:`You are not linked to any member: “My tasks” is not available.`,nouvelleVersion:`A new version of the Kanban is available.`,recharger:`Reload`,protocole:`Incompatible server version: reload the page.`},ecran:{quiEsTu:`Who are you?`,note:`Shared screen: what you do next is recorded under your name.`,taches:e=>`${e} task${x(e)}`,aucunEnfant:`No child has been added yet. A parent can add some in Settings.`,tuEs:e=>`You are ${e}`,pasMoi:`That's not me`},erreurs:{refusee:`Action refused`,limite:`Limit reached`,conflitVersion:`Task changed elsewhere`,conflitVersionTexte:`This task has just been changed on another screen. It has been updated: try again if needed.`,impossible:`Action not possible`,introuvable:`Not found`,indisponible:`Kanban unavailable`,connexionPerdue:`Connection lost`,deplacementPerdu:`The move was not saved.`,actionPerdue:`The action was not saved.`,erreur:`Error`,inattendue:`Unexpected error.`,glissementAnnule:`This task has just been changed on another screen.`,limiteMessage:e=>`Limit reached: ${e} task${x(e)} in progress at most.`,serveur:{unauthorized:`You're not allowed to do this.`,invalid_format:`Some fields aren't valid.`,conflict:`This can't be done right now.`,not_found:`Not found: it may have been deleted.`,limite_en_cours:`Finish a task first: the work-in-progress limit is reached.`,etoiles_insuffisantes:e=>`${e} more star${x(e)} needed.`,autre:`This can't be done right now.`}},notifications:{fermer:`Close the message`,region:`Messages`,regionInfo:`Information`},archives:{mot:`archived`,mention:e=>`${e} (archived)`},natures:{obligatoire:`Mandatory`,coup_de_main:`Helping hand`,coupDeMainEtoile:`Helping hand ★`,choisiParUnParent:`chosen by a parent`,etoile:`Helping hand`,etoileTitre:`Helping hand: earns a star for the child who finishes it`},creation:{nouveauTicket:`New task`,jaiUneIdee:`I have an idea`,plusColonne:e=>`New task in ${e}`,ideeColonne:`Suggest an idea`,flottant:`New task`},fiche:{enregistrerCommeModele:`Save as template`,titreFiche:`Task`,fermer:`Close task`,titre:`Title`,titreExemple:`Fix the leaking sink`,colonne:`Column`,motif:`Waiting for what? (required)`,motifExemple:`Plumber on 4 December`,relance:`Follow up on`,assignes:`Assigned to`,ouGroupe:`or a group`,projet:`Project`,archive:`archived`,echeance:`Due`,heure:`Time`,priorite:`Priority`,nature:`Type`,natureAide:`only a helping hand earns a star for the child who finishes it`,natureProjet:(e,t)=>`Prefilled from the project (${e}: ${t.toLowerCase()}). Parents only.`,natureIdee:`The project's value, applied on approval. Parents only.`,natureTicket:`Parents only.`,picto:`Icon`,pictoAide:`optional: next to the title on cards, large in kids mode`,chercherIcone:`Search icons`,aucun:`None`,pictoChoisi:`Task icon`,pictoActuel:e=>`Current icon: ${e}`,repeter:`Repeat`,bientot:`coming soon`,description:`Description`,ecrire:`Write`,apercu:`Preview`,apercuVide:`Nothing to show.`,etiquettes:`Labels`,ajouterEtiquette:`+ Add`,nouvelleEtiquette:`New label`,retirerEtiquette:e=>`Remove the label ${e}`,historique:(e,t,n,r=!1)=>`${e?`Created by ${e} on ${t}`:r?`Created by an automation on ${t}`:`Created on ${t}`} · Updated on ${n}`,enregistrer:`Save`,annuler:`Cancel`,supprimer:`Delete`,archiver:`Archive`,valider:`Approve`,ecarter:`Dismiss`,envoi:`Sending…`,modifieAilleurs:`This task has just been changed on another screen.`,nonEnregistre:`Your changes were not saved.`,recharger:`Reload`,votreTexte:`Your text (copy it if needed)`,disparu:`This task is no longer on the board.`,connexionPerdue:`Connection lost: the task was not saved.`,droitsChanges:`Your rights have changed: the form closed without saving anything.`,choixIdee:`What you suggest`,cestUneIdee:`It's an idea`,jeMenOccupe:`I'll do it`,ideePartie:`Your idea is on its way! A parent will look at it.`,ticketCree:`Got it!`,confirmer:{ecarter:`Dismiss this idea? It will be archived.`,archiver:`Archive this task? It leaves the board and stays in the history.`,supprimer:`Delete this task for good? Archive it instead to keep the history.`,boutonEcarter:`Dismiss`,boutonArchiver:`Archive`,boutonSupprimer:`Delete for good`,abandonner:`Discard the changes?`,boutonAbandonner:`Discard`},erreurs:{titreVide:`A title is required.`,motifVide:`A reason is required when waiting.`,heureSansDate:`A time needs a date.`,picto:`A single emoji, or an mdi:name icon.`,projetVide:`Choose a project.`,tropLong:e=>`${e} characters at most.`,tropEtiquettes:e=>`${e} labels at most.`,etiquetteLongue:e=>`${e} characters at most per label.`}},icones:{titre:`Search icons`,recherche:`Search (broom, teeth, dog…)`,aucune:`No icons found.`,utiliser:e=>`Use ${e}`,picker:`All Home Assistant icons`},parametres:{entree:`Settings`,titre:`Kanban settings`,reserve:`Parents only`,retour:`← Board`,archiver:`Archive`,reactiver:`Reactivate`,ouvertsAReassigner:`Open tasks to reassign or finish:`,etAutres:e=>`… and ${e} other${x(e)}`,archives:{titre:`Archived`,membres:`Members`,groupes:`Groups`,aide:`An archived member or group no longer appears in the choices. Its history stays.`,reactiverNom:e=>`Reactivate ${e}`,afficher:`Show archived`,masquer:`Hide archived`},refuses:`Settings are for parents only.`,chargement:`Loading accounts…`,erreurComptes:`Could not read the Home Assistant accounts.`,enregistrer:`Save`,annuler:`Cancel`,supprimer:`Delete`,modifier:`Edit`,nomVide:`A name is required.`,membres:{titre:`Members`,ajouter:`+ Add a member`,nouveau:`New member`,prenom:`First name`,prenomVide:`A first name is required.`,role:`Role`,parent:`Parent`,enfant:`Child`,couleur:`Colour`,couleurLibre:`Other colour`,avatar:`Avatar`,initiales:`Initials`,avatarActuel:`Current avatar`,kawaii:`Kawaii avatars`,kawaiiAide:`The circle takes the member's colour.`,personne:`Home Assistant person`,aucune:`None`,personneTexte:`person.name (optional)`,compte:`Home Assistant account`,aucunCompte:`None`,sansCompte:`No account, uses the tablet`,enfantSansCompte:`Kids have no account: they use the shared screen.`,delier:`Unlink`,lieA:e=>`Linked to the account ${e}`,soiMeme:`This is your member: role, account and deletion are locked.`,historique:`Has a history: archive it instead.`,historiqueAide:`Archive it instead: it disappears from the choices, its history stays and you can reactivate it.`,confirmerArchivage:e=>`Archive ${e}? This member disappears from the choices and their sensors are removed. Their history stays; you can reactivate them.`,soiArchiver:`This is your member: you can't archive it.`,confirmerSuppression:e=>`Delete ${e}?`,modifierNom:e=>`Edit ${e}`,telephones:e=>`Notifications: ${e} phone${x(e)}`,aucunTelephone:`Notifications: no phone`,raisons:{ecran:`shared screen`,desactive:`disabled`,lie:`already linked to a member`,inexistant:`does not exist`}},groupes:{titre:`Groups`,creer:`+ Create a group`,nom:`Name`,membres:`Members`,regles:{parent:`automatic: Parent role`,enfant:`automatic: Child role`,tous:`automatic`,libre:`hand-picked`},parDefaut:`Default group: only its name can be changed.`,confirmerSuppression:e=>`Delete the ${e} group?`,refusAide:`Reassign its tasks, or archive the group.`,confirmerArchivage:e=>`Archive the ${e} group? It disappears from the choices; its members don't change. You can reactivate it.`,modifierNom:e=>`Edit the ${e} group`},projets:{titre:`Projects`,nouveau:`+ New project`,nom:`Name`,icone:`Icon`,couleur:`Colour`,ouverts:e=>`${e} open`,archive:`archived`,natureParDefaut:`Default task type`,natureLibelle:e=>`Default task type for the ${e} project`,note:`The default type prefills every new task in the project; a parent can change it task by task. Only helping hands earn stars for the kids.`,archiver:`Archive`,desarchiver:`Unarchive`,archiverPlutot:`Archive this project`,entite:e=>`Home Assistant list: ${e}`,confirmerSuppression:e=>`Delete the ${e} project?`,modifierNom:e=>`Edit the ${e} project`},options:{titre:`Options`,ecrans:`Shared screens`,comptesDeclares:`Declared accounts`,aucunCompte:`No account available.`,compteEcran:`shared screen · child rights`,compteLecteur:`not an administrator · read only`,nonConforme:e=>`not valid: ${e}`,raisons:{inexistant:`does not exist`,desactive:`disabled`,systeme:`system account`,admin:`administrator`,lie:`linked to a member`},confirmerAjout:e=>`Declare ${e} a shared screen? It will have a child's rights and act on behalf of the chosen child.`,confirmerRetrait:e=>`Remove ${e} from the shared screens? It will only be able to read the board.`,confirmerRetraitAdmin:e=>`Remove ${e} from the shared screens? It will get a parent's rights back (Home Assistant administrator).`,confirmerRetraitLie:(e,t)=>`Remove ${e} from the shared screens? It will get ${S(t)} rights back.`,confirmer:`Confirm`,droits:`Rights`,droitsTexte:`Those of a child: suggest an idea, take and move their own tasks.`,quiAgit:`Who acts`,quiAgitTexte:`The child who taps their avatar (“It's me”). Their name is what stays in the history.`,rappel:`Only parents have a Home Assistant account. Any parent manages members, groups, projects and settings, even if they are not a Home Assistant administrator. An administrator not linked to a member is treated as a parent; any other unlinked account can only read.`,enfantsCreent:`Kids create tasks directly`,enfantsCreentAide:`Off by default: what they add goes to Ideas.`,faitsVisibles:`Done tasks visible for`,faitsVisiblesAide:`Then they move to the history.`,faitsTousVisibles:`Done tasks stay visible.`,jours:e=>`day${x(e)}`,limite:`Kids' work-in-progress limit`,limiteAide:`For kids only. A parent can go over it.`,parEnfant:`per child`,borne:(e,t)=>`Between ${e} and ${t}.`,boite:`Idea box`,boiteAide:`Everyone suggests, a parent approves or dismisses.`,etoiles:`Stars in kids mode`,etoilesAide:`A finished helping hand earns a star. Each child only sees their own.`,prixEnvie:`Price of a wish written by a child`,prixEnvieAide:`When a child writes their own wish ("I have another wish"). This was "Price of a wish".`,prixEtoiles:e=>`${e} star${x(e)}`,moinsCher:`Cheaper`,plusCher:`More expensive`,langue:`Language`,langueAuto:`Same as Home Assistant`,langueAideAuto:e=>`Panel, wall card and notifications. Each account follows the language of its Home Assistant profile (here: ${e}).`,langueAideNotifications:e=>`Notifications follow the Home Assistant system language (here: ${e}).`,langueAideForcee:e=>`Panel, wall card and notifications, in ${e} for the whole family, whatever the profile.`},tirelires:{titre:`Piggy banks`,aide:`Stars are earned on their own. A parent corrects a balance, with a reason: the correction stays in the history.`,disponible:e=>`${e} ★`,disponibleLong:e=>`${e} star${x(e)} to spend`,reserve:e=>`${e} set aside`,semaine:e=>`${e} this week`,corriger:`Correct`,corrigerNom:e=>`Correct ${S(e)} stars`,historique:`History`,historiqueNom:e=>`${S(e)} star history`,masquer:`Hide`,montant:`Correction`,moins:`Remove a star`,plus:`Add a star`,motif:`Reason (optional)`,motifExemple:`birthday`,apercu:(e,t)=>`${e} → ${t}`,negatif:e=>`At most −${e}: the balance can't go below zero.`,nul:`Choose a number of stars to add or remove.`,enregistrer:`Save`,annuler:`Cancel`,chargement:`Reading the history…`,aucun:`No movements.`,erreurJournal:`Could not read the history.`,archives:e=>`Archived kids (${e})`,par:e=>`by ${e}`,parAutomatisation:`by an automation`,lignes:{gain:e=>`+1 · ${e}`,retrait:(e,t,n)=>`${e===0?`0`:`−${Math.abs(e)}`} · ${t}${n?` · ${n}`:``}`,tirelireVide:` (piggy bank empty)`,reservation:(e,t)=>`−${e} set aside · ${t}`,debit:(e,t)=>`${e} taken · ${t} (wish approved)`,remboursement:(e,t)=>`+${e} given back · ${t}`,correction:(e,t)=>`Correction ${e>0?`+`:`−`}${Math.abs(e)}${t?` · ${t}`:``}`},raisons:{sortie_fait:`moved out of Done`,nature:`no longer a helping hand`,assignes:`reassigned`,autre:`removed`}},notifications:{titre:`Parent notifications`,companion:`on the Companion app`,famille:`For the whole family`,parents:`For each parent`,types:{assignation:{libelle:`A task given to a parent`,aide:`Or a task for their group, if nobody has it yet.`,court:`Given`},fait_enfant:{libelle:`A child finished a task`,aide:`Parents are told, except the one who moved it to Done.`,court:`Finished`},idee:{libelle:`An idea is waiting for approval`,aide:`The link opens the idea: approve or dismiss it.`,court:`Idea`},relance:{libelle:`Follow-up on a waiting task`,aide:`On its follow-up date, at 8 am.`,court:`Follow-up`},verification:{libelle:`A helping hand is waiting for my check`,aide:`Approve or “Not yet” from the notification.`,court:`To check`}},telephones:e=>`${e} phone${x(e)}`,sansLien:`without a link to the task`,aucunTelephone:`No phone found: set their person (person.*) in their member form, or link their account, then install the Companion app.`,chargement:`Looking for phones…`,erreurLecture:`Could not read the parents' phones.`,coupeFamille:`off for the whole family`,choixDe:e=>`${S(e)} notifications`,caseDe:(e,t)=>`${e}: ${t}`,tester:`Send a test`,testerDe:e=>`Send a test to ${e}`,envoi:`Sending…`,testEnvoye:e=>`Test sent to ${e} phone${x(e)}.`,testErreur:e=>`Sending failed: ${e}.`,aucunParent:`No active parent.`},verification:{titre:`Helping hands to check`,nouveau:`new`,aide:`For the ticked children, a parent checks the task before the star arrives. Off by default.`,effetOui:`A parent checks first`,effetNon:`The star arrives straight away`,enAttente:e=>`${e} waiting`,enAttenteLong:e=>`${e} task${x(e)} waiting for a check`,garde:(e,t)=>`${e} has ${t} task${x(t)} waiting: ${t>1?`they stay`:`it stays`} to check. The next ones will give the star straight away.`,regle:`Tasks already waiting stay to check, even if the child is unticked. A parent who moves the task to Done themselves gives the star straight away.`,enClair:`In short`,clairOui:e=>`${C(e)}: the star arrives once a parent has checked the task.`,clairNon:e=>`${C(e)}: the star arrives as soon as the task is finished.`,clairOu:`To check on the phone: the notification (Approve or Not yet) or the “To check” list in the panel. “Not yet” sends the card back to To do, without a star, with an optional note.`,aucunEnfant:`No active child.`},envies:{titre:`Wishes offered by parents`,nombre:e=>`${e} wish${e===1?``:`es`}`,vide:`empty list`,aide:`Children see these first, from cheapest to most expensive, before writing their own. Empty list: they write their wish straight away. After the update, the list holds the four previous wishes, at the same price.`,liste:`List of offered wishes`,glisser:`Drag to reorder`,poignee:e=>`Drag to reorder "${e}"`,position:(e,t,n)=>`"${e}": ${t} of ${n}`,modifier:e=>`Edit "${e}"`,retirer:e=>`Remove "${e}"`,retirerCourt:`Remove`,prix:e=>`Price: ${e} star${x(e)}`,moinsCher:e=>`"${e}" cheaper`,plusCher:e=>`"${e}" dearer`,tous:`All children`,certains:`Some`,seulement:e=>`${C(e)} only`,uneSeuleFois:`Once only`,uneSeuleFoisCourt:`once only`,uneSeuleFoisAide:`It leaves the list once granted. Otherwise, it stays.`,listeVide:e=>`No wishes offered. Children write their own, for ${e} star${x(e)}.`,resume:e=>{let t=e=>`${e} star${x(e)}`,n=e=>e.min===e.max?`(${t(e.min)})`:`(${e.min} to ${t(e.max)})`,r=e.filter(e=>e.nombre>0),i=e.filter(e=>e.nombre===0),a=[];if(r.length){let e=r.map((e,t)=>t===0?`${e.prenom} sees ${e.nombre} wish${e.nombre===1?``:`es`} ${n(e)}`:`${e.prenom} ${e.nombre} ${n(e)}`);a.push(`${e.join(`, `)}.`)}if(i.length){let e=C(i.map(e=>e.prenom));a.push(i.length>1?`${e} see none.`:`${e} sees none.`)}return a.push(`A wish already asked for keeps its title and price, even if you change them later.`),a.join(` `)},retiree:e=>`"${e}" removed from the list.`,annuler:`Undo`,ajouter:`Add a wish`,nouvelle:`New wish`,idees:`One-tap ideas`,ideesPrefixe:`Ideas:`,dejaLa:e=>e>1?`(${e} other ideas are already in the list)`:`(one other idea is already in the list)`,pictoLibelle:`Picture`,picto:e=>`Picture ${e}: tap to change`,champTitre:`Title (what the child sees)`,champTitreCourt:`Wish title`,exemple:`E.g. Homemade pizza on Saturday`,champPrix:`Price (1 to 50)`,champPrixCourt:`Price`,pourQui:`For whom`,boutonAjouter:e=>`Add the wish · ${e} star${x(e)}`,enregistrer:`Save`,fermer:`Cancel`,auMoinsUn:`Choose at least one child`,titreObligatoire:`Give the wish a title.`,envoi:`Sending…`,ajoutee:(e,t)=>`"${e}" added, for ${t} star${x(t)}.`,enregistree:e=>`"${e}" saved. A wish already asked for keeps its old price.`}},modeles:{bouton:`Templates`,feuille:{titre:`Add from a template`,gerer:`Manage`,consigne:`One tap adds it right away. “Choose…” to change who or when.`,fermer:`Close`,choisir:`Choose…`,choisirAria:e=>`Choose who and when for ${e}`,vide:`No templates yet.`,creerUn:`Create a template`,envoi:`Adding…`},choisir:{pourChacun:`One each for`,ensemble:`Together`,pourGroupe:e=>`For the ${e} group`,echeance:`Due`,retour:`Back`,creerPour:e=>`Add for ${e}`,creerGroupe:e=>`Add for the ${e} group`,personne:`Choose at least one person`,segments:{aujourd_hui:`Today`,demain:`Tomorrow`,aucune:`None`,dans_n_jours:e=>`In ${e} d`}},annuler:`Undo`,depuisModele:`from a template`,enregistre:e=>`Template “${e}” saved.`,echeances:{aucune:`no due date`,aujourdhui:`today`,demain:`tomorrow`,dansJours:e=>`in ${Xe(e)}`},archive:e=>`${e} (archived)`,personne:`nobody yet`,messages:{application:Ye,annulation:(e,t)=>e?t?`Undone, except ${t} task${x(t)} already changed.`:`Undone.`:`Nothing to undo: the tasks have already been changed.`},court:{chacun:e=>`One each: ${e}`,ensemble:e=>`All together: ${e}`,groupe:e=>`${e} group, first to take it`},clair:{chacun:e=>`One task each: ${e}`,ensemble:e=>`A single task, for ${e} together`,groupe:e=>`One task for the ${e} group, taken by the first to say “It's me”`,coupDeMain:`helping hand (a star for each child)`,obligatoire:`must be done anyway, no star`,pasDeSecond:`Someone who still has theirs doesn't get a second one.`},avertissements:{projet:e=>`The ${e} project is archived: this template can't be used.`,groupe:e=>`The ${e} group is archived: this template can't be used.`,membre:e=>`${e} is archived: they will be skipped.`,aucunMembre:`No active member: this template can't be used.`},inutilisable:{projet:e=>`${e} project archived`,groupe:e=>`${e} group archived`,membres:`No active member`},parametres:{ligne:`Task templates`,ligneNombre:e=>e>1?`${e} templates`:e===1?`1 template`:`no templates`,fil:`Settings`,titre:`Task templates`,intro:`Prefilled tasks that a parent adds in one tap, from the “Templates” button or a dashboard button. They never add anything on their own.`,liste:`Template list`,nouveau:`+ New template`,deplacer:e=>`Move ${e}`,position:(e,t,n)=>`${e}: ${t} of ${n}`,archives:e=>`Archived templates (${e})`,aucun:`No templates yet: “+ New template” creates one.`},fiche:{modifier:e=>`Edit “${e}”`,nouveau:`New template`,fermer:`Close`,picto:`Icon`,titre:`Task title (and button name)`,nomDifferent:e=>`Current button name: “${e}” (it will take the title)`,pourQui:`For whom`,pour:{chacun:{libelle:`Each`,aide:`one task per person`},ensemble:{libelle:`Together`,aide:`one task for all`},groupe:{libelle:`A group`,aide:`first to take it`}},membres:`Members`,groupe:`Group`,echeance:`Due`,echeances:{aujourd_hui:`Today`,demain:`Tomorrow`,dans_n_jours:`In N days`,aucune:`None`},jours:`Number of days`,heure:`Time (optional)`,projet:`Project`,priorite:`Priority`,priorites:{normale:`Normal`,haute:`High`,basse:`Low`},nature:`Type`,natures:{obligatoire:`Must be done anyway`,coup_de_main:`Helping hand ★`},description:`Description (markdown)`,etiquettes:`Labels:`,retirerEtiquette:e=>`Remove the label ${e}`,enClair:`In plain words`,dansHA:`In Home Assistant`,boutonHA:(e,t)=>[`The button `,e,` triggers it: a dashboard button, an NFC tag or an automation, or “${t}” to Assist, if you expose the button to it.`],boutonApres:`The button will appear in Home Assistant once saved.`,boutonArchive:`No button while the template is archived.`,enregistrer:`Save`,envoi:`Sending…`,archiver:`Archive`,desarchiver:`Unarchive`,supprimer:`Delete`,confirmerSupprimer:e=>`Delete “${e}”? Tasks already added stay.`,boutonSupprimer:`Delete`,note:`Editing the template doesn't change tasks already added. Neither does deleting it.`,titreObligatoire:`Give the task a title.`,membresObligatoires:`Choose at least one member.`,groupeObligatoire:`Choose the group.`,conflit:`This template has changed in the meantime`,recharger:`Reload`,quitter:`Some changes are not saved. Discard them?`,abandonner:`Discard`,enregistreOk:`Template saved.`}},verification:{bouton:`To check`,boutonNombre:e=>`To check (${e})`,titre:`To check`,nombre:e=>`${e} task${x(e)} to check`,retour:`Back`,intro:e=>`Helping hands finished by ${C(e)}. Each star arrives when you approve.`,vide:`Nothing to check right now.`,quitterModeEnfants:`Leave kids mode to check.`,note:`A task you move to Done yourself gives the star straight away.`,qui:(e,t)=>t?`${C(e)} · ${t}`:C(e),valider:`Approve`,pasEncore:`Not yet`,motPour:e=>`A note for ${C(e)} (optional)`,motExemple:`E.g.: the glasses are missing`,aideRefus:`The card goes back to “To do”, without a star. Your note shows on it, with your avatar.`,aideMixte:e=>`${C(e)} also ${e.length>1?`lose`:`loses`} the star already earned on this task.`,retourFormulaire:`Back`,renvoyer:`Send back to do`,envoi:`Sending…`,valide:(e,t)=>`+1 star for ${C(e)} · “${t}”`,valideSansGain:e=>`“${e}” is approved.`,refuse:(e,t)=>`“${e}” is back in To do for ${C(t)}.`,aLInstant:`just now`,ilYA:e=>`${e} min ago`,marque:`To check: the star is waiting for a parent`,marqueCourte:`to check`,aRefaire:`to redo`,motDe:(e,t)=>`Note from ${e}: ${t}`,motParent:e=>`Note from a parent: ${e}`,fiche:{titre:`Helping hand to check`,texte:e=>`${C(e)} finished this helping hand. The star arrives when you approve.`,refuse:e=>e?`“Not yet”, said ${e}.`:`“Not yet”, said a parent.`}},lien:{absent:`This task is no longer on the board.`},recurrence:{ticketRecurrent:`Recurring task`,frequences:{une_fois:`Once`,jour:`Every day`,semaine:`Every week`,mois:`Every month`},desactiveIdee:`An idea repeats once approved.`,desactiveFait:`This task is done.`,desactiveColonneFait:`A card put in “Done” doesn't repeat: choose another column.`,desactiveColonneIdee:`An idea repeats once approved: choose another column.`,elleRevient:`It comes back`,bases:{dates_fixes:`On fixed dates`,apres_fin:`After it's done`},basesAide:{dates_fixes:`The bins, on Monday and Thursday`,apres_fin:`Change the sheets, 2 weeks after`},apparition:`When does the card appear?`,apparitions:{le_jour_meme:`On the day, not before`,des_que_faite:`As soon as the previous one is done`},apparitionsAide:{le_jour_meme:`Nobody can do it early.`,des_que_faite:`It waits on the board until its day.`},changementModeAide:e=>`The next card (${e}) will be created right away.`,premiereApparaitra:e=>`The first card will appear on ${e}${e.endsWith(`.`)?``:`.`}`,apparaitCeJourLa:`(appears that day)`,resumeApparition:{le_jour_meme:`; the card appears on the day`,des_que_faite:`; the next one appears as soon as the previous one is done`},aPartirDe:`From`,aPartirDeAide:`Empty: from midnight`,viderHeure:`Clear`,viderHeureAria:`Clear the appearance time`,resumeApparitionA:e=>`; the card appears on the day at ${e}`,premiereApparaitraAujourdhui:e=>`The first card will appear today at ${e}.`,intervalle:`Interval`,tousLes:e=>`Every`,unite:et,moins:`Fewer`,plus:`More`,jours:`Days`,joursCourts:[`M`,`T`,`W`,`T`,`F`,`S`,`S`],joursLongs:[`Monday`,`Tuesday`,`Wednesday`,`Thursday`,`Friday`,`Saturday`,`Sunday`],jourDuMois:`Day of the month`,le:`On the`,duMois:`of the month`,dernierJour:`last day`,commenceLe:`Starts on`,aFaireAvant:`Due before`,aFaireAvantAide:`optional: the due time of each card`,qui:`Who does it each time`,modes:{tour_de_role:`Take turns`,ensemble:`All together`,premier:`First to take it`},membres:`People`,groupe:`Group`,ordre:`Order:`,avancer:e=>`Move ${e} up`,reculer:e=>`Move ${e} down`,sarrete:`Ends`,fins:{jamais:`Never`,le:`On a date`,apres:`After a number of times`},dateFin:`End date`,nombreFois:`Number of times`,fois:`times`,resume:`Summary and next dates`,calcul:`Working it out…`,ligneDatesFixes:`If it isn't done in time, the card stays late and isn't duplicated.`,exempleApresFin:e=>`Example: done today, it comes back on ${e}${e.endsWith(`.`)?``:`.`}`,plusAucune:`No more cards: the end has been reached.`,recalculer:`Also recalculate the open card`,recalculerAide:`Its date follows the new rule; so does who does it, if it hasn't started.`,recalculerProchaine:`Also recalculate the next card`,recalculerProchaineAide:`It isn't created yet: its date follows the new rule.`,mentionPartages:`Changes to the title, icon, project, type and description also apply to the next cards.`,colonneFixee:`A recurring task starts in “To do”.`,cetteCarte:`This card`,cetteFois:`This time`,tousLesJours:e=>e>1?`Every ${e} days`:`Every day`,toutesLesSemaines:Ze,tousLesMois:Qe,leJourDuMois:$e,rythmeSemaine:(e,t)=>t.length?`${Ze(e)} on ${C(t)}`:Ze(e),rythmeMois:(e,t)=>`${Qe(e)} on ${$e(t)}`,heureEnClair:(e,t)=>`${tt(e)}:${tt(t)}`,apresFinie:(e,t)=>`${e} ${et(t,e)} after it's done`,avant:e=>`, before ${e}`,resumeTour:e=>`, taking turns: ${e}`,resumeEnsemble:e=>`, all together: ${e}`,resumePremier:e=>`, for the first in the ${e} group to take it`,jusquau:e=>`, until ${e}`,nFois:e=>e===1?`, once`:`, ${e} times`,erreurs:{jours:`Choose at least one day.`,membres:`Choose at least one person.`,groupe:`Choose the group that can take it.`,finDate:`Choose the end date.`,finNombre:`From 1 to 999 times.`,intervalle:`From 1 to 99.`,debut:`Choose the start date.`,heureApparition:`The card would appear after its due time: pick an earlier time, or clear the field.`},historique:(e,t)=>e?`Created by ${e} on ${t}`:`Created on ${t}`,dejaFaite:e=>e===0?`Not done yet`:e===1?`Done once already`:`Done ${e} times already`,carteNumero:e=>`Card no. ${e}`,carteNumeroCourt:e=>`card no. ${e}`,prochaine:(e,t)=>t?`Next: ${e}, ${t}`:`Next: ${e}`,derniereFois:`Last time`,arretee:`Repeat stopped`,termineeLe:e=>`Repeat ended on ${e}`,terminee:`Repeat ended`,creeeParLaRepetition:`Created by the repeat`,arreter:`Stop repeating`,reprendre:`Resume repeating`,confirmerArreter:`Stop? The open card stays; the next ones won't be created.`,boutonArreter:`Stop`,confirmerSupprimer:e=>`Delete this card? The next one will be created: ${e}. To stop repeating the task, choose “Stop repeating”.`,confirmerArchiver:e=>`Archive this card? The next one will be created: ${e}. To stop repeating the task, choose “Stop repeating”.`,confirmerSupprimerJourMeme:e=>`Delete this card? The next one will appear on its day: ${e}. To stop repeating the task, choose “Stop repeating”.`,confirmerArchiverJourMeme:e=>`Archive this card? The next one will appear on its day: ${e}. To stop repeating the task, choose “Stop repeating”.`,lesDeux:e=>e===2?`both`:`all ${e}`,premierQuiLaPrend:`the first to take it`,titreParametres:`Recurring tasks`,aucune:`No recurring tasks. Choose “Every day”, “Every week” or “Every month” in a task's form.`,etats:{active:`active`,arretee:`stopped`,terminee:e=>`ended on ${e}`},arreterCourt:`Stop`,reprendreCourt:`Resume`,reprendreRegle:e=>`Resume “${e}”`,repriseAide:`Its end has been reached: choose a new end to resume it.`,repriseConflitVersion:`This repeat has changed in the meantime. Check the end, then try again.`,annuler:`Cancel`,supprimer:`Delete`,confirmerSupprimerRegle:`Delete the rule? Cards already created stay, without the repeat.`,boutonSupprimerRegle:`Delete the rule`,ouvrirCarte:`Open the card`,ouvrirCarteDe:e=>`Open the card “${e}”`,ouvrirDerniereCarte:`Open the last card`,ouvrirDerniereCarteDe:e=>`Open the last card “${e}”`,modifierRegle:`Edit the rule`,modifierRegleDe:e=>`Edit the rule “${e}”`,titreRegle:`Task rule`,aideRegle:`These settings apply to the task's next cards.`,regleDisparue:`This rule no longer exists.`,regleModifieeAilleurs:`This rule has just been changed on another screen.`},enfants:{titre:`The kids' board`,mode:`Kids mode`,maintenir:`Hold for 2 seconds to turn off`,colonnes:{idee:`My ideas`,a_faire:`To do`,en_cours:`Doing it`,en_attente:`Paused`,fait:`All done!`},deplierPause:e=>`Paused: ${e} task${x(e)}. Show the column`,replierPause:`Fold the “Paused” column`,retourAuto:`Back to automatic`,retourAutoAide:`Kids mode turns on by itself on the tablet and on the kids' view.`,actions:{commencer:`Start`,finir:`Done!`,reprendre:`Back to it`,pasMoi:`Not me`,pasMoiLong:`Not me: give the task back to the group`,bloquee:`Finish a task first`},prendre:{titre:`Who wants to do it?`,aide:`Tap your picture to take the task.`,vide:`All taken, well done!`,cestMoi:`It's me:`,sOccupe:e=>`${e} will do it`,confier:e=>`Give it to ${e}`},quiEsTuAide:(e,t=2)=>`It's ${e}. Back to “nobody” after ${t} minute${x(t)} with no tap.`,jauge:(e,t)=>`${e} task${x(e)} in progress out of ${t}`,jaugeCourte:(e,t)=>`${e}/${t}`,reperes:{etoile:`Helping hand: earns a star`,plusUneEtoile:`+1 star`,epingle:`must do`,recurrente:`Task that comes back`,demandee:`Asked for: Mum or Dad will say yes`,prixEnvie:e=>`${e} ★`,prixEnvieLong:e=>`Wish: ${e} star${x(e)}`,avec:e=>`with ${e}`,enRetard:`late`,ceSoir:`tonight`},limiteDouce:`Finish a task first`,felicitation:{etoile:`Well done! +1 star`,sansEtoile:`Well done, it's done!`,attente:`Well done! Mum or Dad will check`},verification:{papaMaman:`Mum or Dad will check`,etoileAttente:`Star waiting: a parent will check`,enAttente:e=>`${e} star${x(e)} waiting: Mum or Dad will check`,aRefaire:`to redo`,motDe:(e,t)=>`Note from ${e}: ${t}`,motParent:e=>`Note from a parent: ${e}`},etoiles:{pastille:e=>`${e} star${x(e)}: see my stars`,tirelire:e=>`${S(e)} piggy bank`,tirelireRegion:`Star piggy bank`,etoiles:`stars`,semaine:e=>`this week: ${e}`,misesDeCote:e=>`${e} set aside`,proposer:`Make a wish`,proposerLabel:(e,t)=>`Make a wish: ${e} star${x(e)}${t?`, ${t} more needed`:``}`,gratuit:`Ideas are free`,enPause:`Stars are paused.`},idee:{titre:`I have an idea`,titreEnvie:`Another wish`,fermer:`Close`,retour:`Back`,etape:(e,t)=>`Step ${e} of 3: ${t}`,etapes:[`what for`,`tell it`,`off it goes`],pourQuoi:`It's an idea for…`,pourQuoiEnvie:`It's a wish for…`,raconter:`Do you want to tell it?`,ecrire:`Or write it (a grown-up can help)`,pasOblige:`No need: the picture is enough, a parent fills in the rest.`,envoyer:`Send it`,envoi:`Sending…`,partie:`Your idea is on its way!`,partieEnvie:`Your wish is on its way!`,regarder:`Mum or Dad will look at it.`,uneAutre:`Another idea`,retourTableau:`Back to the board`,retourEtoiles:`Back to my stars`,prix:e=>`It costs ${e} star${x(e)}`,manque:e=>`${e} more star${x(e)} needed`,fermee:`The idea box is closed.`},mesEtoiles:{titre:`My stars`,titreDe:e=>`${S(e)} stars`,retour:`Back`,choisir:`Which child's stars?`,grille:(e,t)=>`${e} star${x(e)} to spend${t?`, ${t} set aside`:``}`,semaine:e=>`This week: +${e}`,reserve:e=>`${e} star${x(e)} set aside for your request`,commentGagner:`How I earn them`,regleCoup:`A finished helping hand = 1 star`,regleOblig:`Homework, music practice: must be done anyway, no star`,proposer:`Make a wish`,choisirEnvie:`Pick a wish`,choisirEnvieLabel:(e,t)=>`Pick a wish: from ${e} star${x(e)}${t?`, ${t} more needed`:``}`,parentSansBouton:`Only a child makes a wish, from their screen or the tablet.`,insuffisantes:e=>`${e} more star${x(e)} needed.`},aValider:{bouton:`To approve`,boutonNombre:e=>`To approve (${e})`,titre:`Ideas to approve`,retour:`Back`,vide:`Nothing to approve.`,ideeDe:e=>`${S(e)} idea`,envieDe:(e,t)=>`${S(e)} wish · ${t} star${x(t)}`,parAutomatisation:`Idea from an automation`,ideeProposee:`Suggested idea`,valider:`Approve`,ecarter:`Dismiss`,ouvrir:`Open`,nature:`Type on approval`,natureEtoile:`Helping hand ★`,natureEpingle:`Must be done anyway`,oui:`Yes`,pasMaintenant:`Not now`,ouiAide:(e,t)=>`${e} star${x(e)} will be taken from ${S(t)} piggy bank`,nonAide:(e,t)=>`The ${e} star${x(e)} go${e===1?`es`:``} back to ${t}`,confirmerEcart:(e,t,n)=>n?`Dismiss this wish? ${e>1?`The ${e} stars will go back`:`The star will go back`} to ${t}.`:`Dismiss this wish?`,ouiEcarter:`Yes, dismiss`},envies:{titre:`Pick a wish`,retour:`Back`,tirelire:`My piggy bank`,region:`Wishes from Mum and Dad`,tuile:(e,t,n,r)=>`${e}, ${t} star${x(t)}${n?`, requested`:r>0?`, ${r} more needed`:``}`,demandee:`Requested`,encore:e=>`${e} more`,autre:`I have another wish`,autreAide:e=>`A wish you write costs ${e} star${x(e)}`,confirmer:`I'm asking for it!`,envoi:`Sending…`,coute:(e,t)=>`Costs ${e} star${x(e)}${t>0?`, ${t} more needed`:``}`,demande:`Asked!`,direOui:`Mum or Dad will say yes.`,misesDeCote:e=>`${e} star${x(e)} set aside`,retourListe:`Back to my wishes`,aucune:`No wishes offered yet.`}},enviesParents:{titre:`Wishes`,bouton:`Wishes`,mesTaches:`My tasks`,intro:`What the children can treat themselves to with their stars.`,aRepondre:`To answer`,aRepondreAria:e=>e?`${e} wish${e===1?``:`es`} to answer`:`no wish to answer`,rien:`Nothing to answer for now.`,proposees:`Offered wishes`,gerer:`Manage`,triees:`Sorted by price, as on the tablet.`,prixCourt:e=>`${e} ★`,fermer:`Close`,ajouterPour:(e,t)=>`Add · ${e} star${x(e)}, ${t?`for ${C(t)}`:`for everyone`}`,ajouteeVue:(e,t,n)=>`"${e}" added, for ${t} star${x(t)}.${n.length?` ${C(n)} can see it.`:``}`},carteMurale:{titre:`Kanban`,ouvrirKanban:`Open the Kanban`,modifierDansKanban:`Edit in the Kanban`,apercuLectureSeule:`Preview: read only`,referencesIntrouvables:`A project, person or group on this card no longer exists: check its configuration.`},editeurCarte:{titre:`Family Kanban card`,rubriques:{affichage:`Display`,vue:`Starting view`,filtres:`Filters`,colonnes:`Columns`,modeEnfants:`Kids mode`,tablette:`Tablet`},titreCarte:`Title`,titreAide:`Leave empty for a card with no title.`,taille:`Size`,tailles:{confortable:`Comfortable`,compacte:`Compact`},vues:{depart:`Like the panel`,globale:`All`,projet:`By project`,personne:`By person or group`},departAide:`“My tasks”, or the Kids group on the shared screen.`,vueEnregistree:`Start from a saved view`,choisirVue:`Choose a view…`,aucuneVue:`No saved views on this account.`,copiee:e=>`Copied from the view “${e}”. Changing that view later doesn't change the card.`,projets:`Projects`,projetsAide:`No project ticked: all projects.`,personnes:`People`,personnesAide:`For the by-person view; the group, if chosen, comes first.`,groupe:`Group`,aucunGroupe:`None`,regroupement:`Grouping`,regroupements:{aucun:`None`,projet:`By project`,personne:`By person`},auMoinsUne:`At least one column.`,modes:{auto:`Automatic`,oui:`Yes`,non:`No`},modeAide:`Automatic: on for the shared screen and for the kids' view.`,disposition:`Layout`,dispositions:{un_enfant:`One child at a time`,couloirs:`All the kids`},dispositionAide:`When a child acts. A parent always sees all the kids.`,retour:`Automatic return (minutes)`,retourAide:`If nobody touches the card for this long, it goes back to its starting view and, on the shared screen, to “Who are you?”.`,retourInvalide:`A whole number of minutes, from 1 to 30.`,introuvable:`(not found)`,cleInconnue:e=>`Unknown key ignored: ${e}`,chargement:`Reading projects and people…`,injoignable:`The Kanban can't be reached: the lists of projects and people can't be read. Everything else can be set here, or in YAML.`},unEnfant:{mesTaches:`My tasks`,vide:`Nothing to do for now. Look at what's up for grabs!`,fini:`Done:`,ideesAttendent:e=>e>1?`${e} ideas waiting for a yes`:`${e} idea waiting for a yes`,cestMoi:`It's me!`,aide:`If nobody touches the screen for a while, the tablet goes back to “Who are you?”.`,etats:{en_cours:`Doing it`,a_faire:`To do`,en_attente:`Paused`}},temps:{aujourdhui:`today`,demain:`tomorrow`,hier:`yesterday`,aHeure:(e,t)=>`${e} at ${t}`},grammaire:{enumerer:C},markdown:{coche:`done`,nonCoche:`to do`},langues:{noms:{fr:`French`,en:`English`}},donnees:{pictos:{jouets:`Toys`,dents:`Teeth`,lit:`Bed`,table:`Table`,linge:`Laundry`,animal:`Pet`,chien:`Dog`,devoirs:`Homework`,cartable:`School bag`,instrument:`Instrument`,courses:`Shopping`,menage:`Cleaning`,vaisselle:`Dishes`,poubelles:`Bins`,douche:`Shower`,bain:`Bath`,habits:`Clothes`,plantes:`Plants`,cuisine:`Cooking`,voiture:`Car`,sport:`Sport`,dessin:`Drawing`,bricolage:`DIY`,appel:`Phone call`,cadeau:`Present`,vacances:`Holidays`,medicament:`Medicine`,dentiste:`Dentist`},avatars:{renard:`Fox`,ours:`Bear`,chat:`Cat`,lapin:`Rabbit`,panda:`Panda`,grenouille:`Frog`,poussin:`Chick`,koala:`Koala`,chien:`Dog`,souris:`Mouse`,pingouin:`Penguin`,hibou:`Owl`},envies:{histoire:`An extra story tonight`,dessert:`Choose dessert`,film:`Pick the Friday film`,parc:`A trip to the park with Mum or Dad`,gouter:`Choose the afternoon snack`,jeu_video:`Fifteen minutes of video games`,pizza:`Homemade pizza on Saturday`,copine:`Invite a friend over`},idees:{jouer:`Play`,sortir:`Go out`,manger:`Eat`,film:`A film`,dessiner:`Draw`,animal:`An animal`,maison:`The house`,autre:`Something else`},icones:{broom:`broom cleaning sweep housework`,vacuum:`vacuum hoover cleaning housework`,"spray-bottle":`spray cleaning windows housework`,"washing-machine":`washing machine laundry wash clothes`,"tumble-dryer":`tumble dryer laundry`,hanger:`hanger clothes tidy`,"tshirt-crew":`t-shirt clothes`,"shoe-sneaker":`shoes trainers sneakers`,iron:`ironing iron laundry`,dishwasher:`dishwasher dishes washing up`,"silverware-fork-knife":`cutlery table meal lay the table`,"silverware-clean":`clean dishes cutlery`,"pot-steam":`cooking pan meal`,"chef-hat":`cooking cook`,"food-apple":`apple fruit snack`,food:`meal eat food`,"bread-slice":`bread bakery breakfast`,cup:`cup drink`,coffee:`coffee`,fridge:`fridge refrigerator groceries`,cart:`shopping trolley groceries supermarket`,basket:`basket shopping groceries`,shopping:`shopping bag groceries`,store:`shop store`,"trash-can":`bin rubbish trash`,recycle:`recycling sorting bin`,"delete-empty":`empty the bin`,bed:`bed bedroom sleep`,"bed-king":`double bed bedroom`,sleep:`sleep nap`,toothbrush:`toothbrush teeth brush`,"toothbrush-electric":`electric toothbrush teeth`,tooth:`tooth teeth dentist`,shower:`shower wash`,bathtub:`bath bathtub`,"hand-wash":`hand washing hands`,toilet:`toilet loo potty`,"hair-dryer":`hair dryer hair`,"content-cut":`scissors haircut cut`,pill:`medicine pill health`,"medical-bag":`first aid kit health doctor`,"hospital-box":`doctor health`,stethoscope:`doctor GP`,bandage:`plaster bandage graze`,thermometer:`thermometer fever temperature`,"book-open-variant":`book reading read`,"book-education":`textbook school homework`,bookshelf:`bookshelf books`,library:`library books`,school:`school class`,"bag-personal":`school bag backpack rucksack`,pencil:`pencil write`,"lead-pencil":`pencil drawing`,notebook:`notebook exercise book homework`,calculator:`calculator maths sums`,abacus:`abacus counting`,alphabetical:`alphabet letters reading`,translate:`language english translation`,flask:`science experiment`,earth:`earth geography planet`,palette:`painting drawing colours`,brush:`paintbrush painting`,draw:`drawing draw`,"scissors-cutting":`cutting out crafts scissors`,piano:`piano instrument music practice`,"guitar-acoustic":`guitar instrument music`,violin:`violin instrument music`,music:`music song`,microphone:`singing microphone`,headphones:`headphones listen`,soccer:`football ball sport`,basketball:`basketball ball sport`,tennis:`tennis racket sport`,swim:`swimming pool swim`,bike:`bike bicycle cycling`,run:`running run sport`,"dance-ballroom":`dance dancing`,karate:`judo karate martial arts sport`,horse:`horse riding pony`,skateboard:`skateboard skating`,"gamepad-variant":`video games console controller`,puzzle:`puzzle jigsaw game`,"cards-playing":`cards board game`,"dice-5":`dice board game`,"chess-knight":`chess game`,"toy-brick":`lego bricks toys`,"teddy-bear":`teddy bear soft toy toys cuddly`,kite:`kite play`,television:`tv television film cartoon`,movie:`film movie cinema`,popcorn:`popcorn cinema`,cat:`cat pet`,dog:`dog pet walk`,"dog-side":`dog walk`,fish:`fish aquarium`,rabbit:`rabbit pet`,bird:`bird pet`,paw:`paw pet feed`,bone:`bone dog`,sprout:`sprout plant garden`,flower:`flower garden`,"watering-can":`watering can water plants`,tree:`tree garden`,leaf:`leaves rake garden`,grass:`grass lawn`,mower:`lawn mower mow lawn`,shovel:`shovel spade garden`,hammer:`hammer diy`,"hammer-wrench":`tools diy repair fix`,wrench:`spanner wrench repair diy`,screwdriver:`screwdriver diy`,"saw-blade":`saw diy`,"format-paint":`paint painting walls decorate`,lightbulb:`light bulb light`,"power-plug":`plug electricity socket`,water:`water`,"water-pump":`plumbing leak`,"pipe-wrench":`plumber plumbing`,home:`home house`,"home-variant":`home house`,sofa:`sofa living room`,door:`door`,"window-closed":`window windows`,garage:`garage`,key:`key keys`,car:`car`,"car-wash":`car wash clean the car`,"gas-station":`petrol fuel fill up`,bus:`bus transport`,train:`train travel`,airplane:`plane flight travel holidays`,"bag-suitcase":`suitcase luggage travel`,beach:`beach holidays seaside`,tent:`camping tent`,map:`map travel`,passport:`passport papers`,calendar:`calendar date`,"calendar-check":`appointment diary`,"clock-outline":`time clock`,alarm:`alarm clock alarm`,bell:`bell reminder`,phone:`phone call ring`,email:`email mail letter`,mailbox:`letter box post`,"file-document":`papers document paperwork`,cash:`money cash pay`,"piggy-bank":`piggy bank savings`,"credit-card":`bank card credit card pay`,gift:`present gift birthday`,"cake-variant":`cake birthday`,"party-popper":`party celebration`,balloon:`balloon party`,heart:`heart love`,star:`star`,"emoticon-happy":`happy smile`,"hand-heart":`help helping hand`,"account-group":`family group`,"baby-face":`baby`,"baby-carriage":`pram pushchair baby`,"human-male-child":`child kid`,"weight-lifter":`sport weights gym`,meditation:`calm yoga`,church:`church`,"hospital-building":`hospital`,laptop:`laptop computer`,cellphone:`mobile phone smartphone`,printer:`printer print`,camera:`camera photo`,umbrella:`umbrella rain`,"weather-sunny":`sun sunny weather`,snowflake:`snow winter`,"pine-tree":`christmas tree fir`,candle:`candle`}}};function rt(e){return/^[aeiouyàâäéèêëîïôöùûü]/i.test(e)?`d'${e}`:`de ${e}`}function w(e){return e.length<=1?e.join(``):`${e.slice(0,-1).join(`, `)} et ${e[e.length-1]}`}function it(e){if(e.pour===`groupe`)return e.groupeCree?`« ${e.nom} » créé pour le groupe ${e.groupe}.`:`Rien de créé : le groupe ${e.groupe} l'a déjà.`;let t=e.sautes.length===1,n=e.pour===`ensemble`?t?`l'a déjà`:`l'ont déjà`:t?`a déjà le sien`:`ont déjà le leur`,r=e.sautes.length?`${w(e.sautes)} ${n}.`:``;if(!e.crees.length)return`Rien de créé : ${r}`;let i=e.pour===`ensemble`&&e.crees.length>1?`, ensemble`:``,a=`« ${e.nom} » créé pour ${w(e.crees)}${i}.`;return r?`${a} ${r}`:a}var at=e=>e>1?`Toutes les ${e} semaines`:`Toutes les semaines`,ot=e=>e>1?`Tous les ${e} mois`:`Tous les mois`,st=e=>e===-1?`le dernier jour`:e===1?`le 1er`:`le ${e}`,ct={titre:`Kanban familial`,colonnes:{idee:`Idées`,a_faire:`À faire`,en_cours:`En cours`,en_attente:`En attente`,fait:`Fait`},colonnesCourtes:{idee:`Idées`,a_faire:`À faire`,en_cours:`En cours`,en_attente:`Attente`,fait:`Fait`},indications:{idee:`à valider`},vues:{globale:`Globale`,projet:`Par projet`,personne:`Par personne`,mesTaches:`Mes tâches`,menu:`Vues`,choisir:`Vue affichée`,enregistrer:`Enregistrer la vue actuelle…`,nom:`Nom de la vue`,valider:`Enregistrer`,ouvrir:`Ouvrir`,epingler:`Épingler`,desepingler:`Désépingler`,supprimer:`Supprimer`,aucune:`Aucune vue enregistrée.`,nomVide:`Donnez un nom à la vue.`,nomLong:`40 caractères au plus.`,tropDeVues:`20 vues au plus : supprimez-en une d'abord.`,nonEnregistree:`Vue non enregistrée.`,fermer:`Fermer`},filtres:{groupe:`Filtres`,projets:`Projets`,personnes:`Personnes`,toutLeMonde:`Tout le monde`,regrouper:`Regrouper`,aucun:`Aucun`,projet:`Projet`,personne:`Personne`,rechercher:`Rechercher un ticket`,afficher:`Afficher`,tousLesProjets:`Tous les projets`,projetsDeLaCarte:e=>`Projet${e.length>1?`s`:``} : ${e.join(`, `)}`,couloirs:`Couloirs`,parPersonne:`Par personne`},carte:{prioritaire:`Prioritaire`,enRetard:`En retard`,aPrendre:`à prendre`,proposeePar:e=>`Proposée par ${e}`,ideeProposee:`Idée proposée`,relance:e=>`relance le ${e}`,aRelancer:e=>`à relancer depuis le ${e}`,faitLe:e=>`fait le ${e}`,avec:e=>`avec ${e}`,plus:e=>`+${e}`,projetInconnu:`Projet inconnu`,archive:`archivé`,envoi:`Envoi…`,ouvrir:e=>`${e} : ouvrir l'aperçu`},actions:{prendre:`Je m'en occupe`,prendreEcran:`C'est moi !`,rendre:`Je le rends`,rendreEcran:`Pas moi`,valider:`Valider`,ecarter:`Écarter`,go:`Go`,goLong:`Commencer`,fini:`Fini`,finiLong:`Marquer comme fait`,deplacerVers:`Déplacer vers…`,fermer:`Fermer`,annuler:`Annuler`},confirmation:{titre:`Écarter cette idée ?`,texte:`Elle sera archivée.`},attente:{titre:e=>`Mettre en attente : ${e}`,motif:`Motif`,exemple:`Plombier le 4 déc.`,relance:`Relancer le`,valider:`Mettre en attente`,motifObligatoire:`Le motif est obligatoire.`},apercu:{titre:`Aperçu du ticket`,projet:`Projet`,statut:`Statut`,assignes:`Responsables`,groupe:`Groupe`,priorite:`Priorité`,echeance:`Échéance`,attente:`En attente`,relance:`Relance`,etiquettes:`Étiquettes`,description:`Description`,creePar:e=>`Créé par ${e}`,creeParAutomatisation:`Créé par une automatisation`,aRelancer:`à relancer`,creeLe:e=>`Créé le ${e}`,majLe:e=>`Modifié le ${e}`,faitLe:e=>`Fait le ${e}`,priorites:{basse:`Basse`,normale:`Normale`,haute:`Haute`},groupeAPrendre:e=>`${e} · à prendre`,personne:`Personne`,disparu:`Ce ticket n'est plus sur le tableau.`},personne:{aPrendre:e=>`À prendre par le groupe ${e}`,aPrendreAide:`Le premier qui clique en devient responsable.`,aValider:`À valider`,rienAValider:`Rien à valider.`,ideeDe:e=>/^[aeiouyàâäéèêëîïôöùûü]/i.test(e)?`Idée d'${e}`:`Idée de ${e}`,enCours:(e,t)=>`${e} en cours sur ${t}`,resumePartie:{en_cours:e=>`${e} en cours`,a_faire:e=>`${e} à faire`,en_attente:e=>`${e} en attente`},aPrendreCouloir:e=>`${e} · à prendre`,sansResponsable:`Sans responsable`},projet:{onglets:`Projet affiché`,resume:(e,t)=>`${e} ticket${e>1?`s`:``} · ${t} idée${t>1?`s`:``} à valider`,avancement:`Avancement`,faits:(e,t)=>`${e} / ${t} faits`,aucun:`Aucun projet.`},mobile:{menu:`Menu de Home Assistant`,colonnes:`Colonnes`,vide:`Rien ici pour l'instant.`},compteur:(e,t)=>`${e} ticket${e>1?`s`:``} · Fait : ${t}`,faitsRecents:e=>e>1?`${e} derniers jours`:`${e} dernier jour`,faitsTous:`tous`,indicationFait:e=>`${e} jour${e>1?`s`:``}`,etat:{chargement:`Chargement du tableau…`,deconnecte:`Connexion perdue · reconnexion…`,indisponible:`Kanban indisponible`,nonCharge:`Le Kanban familial n'est pas chargé dans Home Assistant.`,sessionExpiree:`Session expirée : rechargez la page.`},bandeaux:{lectureSeule:`Lecture seule : votre compte n'est lié à aucun membre.`,lectureSeuleArchive:`Lecture seule : votre membre est archivé ; un parent peut le réactiver.`,sansMembre:`Vous n'êtes lié à aucun membre : « Mes tâches » n'est pas disponible.`,nouvelleVersion:`Une nouvelle version du Kanban est disponible.`,recharger:`Recharger`,protocole:`Version du serveur incompatible : rechargez la page.`},ecran:{quiEsTu:`Qui es-tu ?`,note:`Écran partagé : ce que tu fais ensuite est noté à ton nom.`,taches:e=>`${e} tâche${e>1?`s`:``}`,aucunEnfant:`Aucun enfant n'est encore enregistré. Un parent peut en ajouter dans les Paramètres.`,tuEs:e=>`Tu es ${e}`,pasMoi:`Ce n'est pas moi`},erreurs:{refusee:`Action refusée`,limite:`Limite atteinte`,conflitVersion:`Ticket modifié ailleurs`,conflitVersionTexte:`Ce ticket vient d'être modifié sur un autre écran. Il a été remis à jour : recommencez si besoin.`,impossible:`Action impossible`,introuvable:`Introuvable`,indisponible:`Kanban indisponible`,connexionPerdue:`Connexion perdue`,deplacementPerdu:`Le déplacement n'a pas été enregistré.`,actionPerdue:`L'action n'a pas été enregistrée.`,erreur:`Erreur`,inattendue:`Erreur inattendue.`,glissementAnnule:`Ce ticket vient d'être modifié sur un autre écran.`,limiteMessage:e=>`Limite atteinte : ${e} ticket${e>1?`s`:``} en cours au maximum.`,serveur:{unauthorized:`Vous n'avez pas le droit de faire cela.`,invalid_format:`Certains champs ne sont pas valides.`,conflict:`C'est impossible pour l'instant.`,not_found:`Introuvable : il a peut-être été supprimé.`,limite_en_cours:`Termine d'abord une tâche : la limite d'en-cours est atteinte.`,etoiles_insuffisantes:e=>`Il manque ${e} étoile${e>1?`s`:``}.`,autre:`C'est impossible pour l'instant.`}},notifications:{fermer:`Fermer le message`,region:`Messages`,regionInfo:`Informations`},archives:{mot:`archivé`,mention:e=>`${e} (archivé)`},natures:{obligatoire:`Obligatoire`,coup_de_main:`Coup de main`,coupDeMainEtoile:`Coup de main ★`,choisiParUnParent:`choisie par un parent`,etoile:`Coup de main`,etoileTitre:`Coup de main : rapporte une étoile à l'enfant qui le finit`},creation:{nouveauTicket:`Nouveau ticket`,jaiUneIdee:`J'ai une idée`,plusColonne:e=>`Nouveau ticket dans ${e}`,ideeColonne:`Proposer une idée`,flottant:`Nouveau ticket`},fiche:{enregistrerCommeModele:`Enregistrer comme modèle`,titreFiche:`Ticket`,fermer:`Fermer la fiche`,titre:`Titre`,titreExemple:`Réparer la fuite du lavabo`,colonne:`Colonne`,motif:`En attente de quoi ? (obligatoire)`,motifExemple:`Plombier le 4 décembre`,relance:`Relancer le`,assignes:`Assigné à`,ouGroupe:`ou un groupe`,projet:`Projet`,archive:`archivé`,echeance:`Échéance`,heure:`Heure`,priorite:`Priorité`,nature:`Nature`,natureAide:`seul un coup de main rapporte une étoile à l'enfant qui le finit`,natureProjet:(e,t)=>`Prérempli avec celle du projet (${e} : ${t.toLowerCase()}). Réservé aux parents.`,natureIdee:`Valeur du projet, appliquée à la validation. Réservé aux parents.`,natureTicket:`Réservé aux parents.`,picto:`Picto`,pictoAide:`facultatif : à côté du titre sur les cartes, en grand en mode enfants`,chercherIcone:`Chercher une icône`,aucun:`Aucun`,pictoChoisi:`Picto du ticket`,pictoActuel:e=>`Picto actuel : ${e}`,repeter:`Répéter`,bientot:`bientôt`,description:`Description`,ecrire:`Écrire`,apercu:`Aperçu`,apercuVide:`Rien à afficher.`,etiquettes:`Étiquettes`,ajouterEtiquette:`+ Ajouter`,nouvelleEtiquette:`Nouvelle étiquette`,retirerEtiquette:e=>`Retirer l'étiquette ${e}`,historique:(e,t,n,r=!1)=>`${e?`Créé par ${e} le ${t}`:r?`Créé par une automatisation le ${t}`:`Créé le ${t}`} · Modifié le ${n}`,enregistrer:`Enregistrer`,annuler:`Annuler`,supprimer:`Supprimer`,archiver:`Archiver`,valider:`Valider`,ecarter:`Écarter`,envoi:`Envoi…`,modifieAilleurs:`Ce ticket vient d'être modifié sur un autre écran.`,nonEnregistre:`Vos changements n'ont pas été enregistrés.`,recharger:`Recharger`,votreTexte:`Votre texte (à recopier si besoin)`,disparu:`Ce ticket n'est plus sur le tableau.`,connexionPerdue:`Connexion perdue : le ticket n'a pas été enregistré.`,droitsChanges:`Vos droits ont changé : la fiche s'est fermée sans rien enregistrer.`,choixIdee:`Ce que tu proposes`,cestUneIdee:`C'est une idée`,jeMenOccupe:`Je m'en occupe`,ideePartie:`Ton idée est partie ! Un parent va la regarder.`,ticketCree:`C'est noté !`,confirmer:{ecarter:`Écarter cette idée ? Elle sera archivée.`,archiver:`Archiver ce ticket ? Il quitte le tableau et reste dans l'historique.`,supprimer:`Supprimer définitivement ce ticket ? Préférez Archiver pour garder l'historique.`,boutonEcarter:`Écarter`,boutonArchiver:`Archiver`,boutonSupprimer:`Supprimer définitivement`,abandonner:`Abandonner les changements ?`,boutonAbandonner:`Abandonner`},erreurs:{titreVide:`Le titre est obligatoire.`,motifVide:`Le motif est obligatoire en attente.`,heureSansDate:`Une heure demande une date.`,picto:`Un seul émoji, ou une icône mdi:nom.`,projetVide:`Choisissez un projet.`,tropLong:e=>`${e} caractères au plus.`,tropEtiquettes:e=>`${e} étiquettes au plus.`,etiquetteLongue:e=>`${e} caractères au plus par étiquette.`}},icones:{titre:`Chercher une icône`,recherche:`Rechercher (balai, dents, chien…)`,aucune:`Aucune icône trouvée.`,utiliser:e=>`Utiliser ${e}`,picker:`Toutes les icônes de Home Assistant`},parametres:{entree:`Paramètres`,titre:`Paramètres du Kanban`,reserve:`Réservé aux parents`,retour:`← Tableau`,archiver:`Archiver`,reactiver:`Réactiver`,ouvertsAReassigner:`Tickets ouverts à réassigner ou à finir :`,etAutres:e=>`… et ${e} autre${e>1?`s`:``}`,archives:{titre:`Archivés`,membres:`Membres`,groupes:`Groupes`,aide:`Un membre ou un groupe archivé n'apparaît plus dans les choix. Son historique reste.`,reactiverNom:e=>`Réactiver ${e}`,afficher:`Afficher les archivés`,masquer:`Masquer les archivés`},refuses:`Paramètres réservés aux parents.`,chargement:`Chargement des comptes…`,erreurComptes:`Impossible de lire les comptes Home Assistant.`,enregistrer:`Enregistrer`,annuler:`Annuler`,supprimer:`Supprimer`,modifier:`Modifier`,nomVide:`Le nom est obligatoire.`,membres:{titre:`Membres`,ajouter:`+ Ajouter un membre`,nouveau:`Nouveau membre`,prenom:`Prénom`,prenomVide:`Le prénom est obligatoire.`,role:`Rôle`,parent:`Parent`,enfant:`Enfant`,couleur:`Couleur`,couleurLibre:`Autre couleur`,avatar:`Avatar`,initiales:`Initiales`,avatarActuel:`Avatar actuel`,kawaii:`Avatars kawaii`,kawaiiAide:`Le cercle prend la couleur du membre.`,personne:`Personne Home Assistant`,aucune:`Aucune`,personneTexte:`person.nom (facultatif)`,compte:`Compte Home Assistant`,aucunCompte:`Aucun`,sansCompte:`Pas de compte, utilise la tablette`,enfantSansCompte:`Les enfants n'ont pas de compte : ils utilisent l'écran partagé.`,delier:`Délier`,lieA:e=>`Lié au compte ${e}`,soiMeme:`C'est votre membre : rôle, compte et suppression sont bloqués.`,historique:`A un historique : archivez-le plutôt.`,historiqueAide:`Archivez-le plutôt : il disparaît des choix, son historique reste et vous pourrez le réactiver.`,confirmerArchivage:e=>`Archiver ${e} ? Ce membre disparaît des choix et ses capteurs sont retirés. Son historique reste ; vous pourrez le réactiver.`,soiArchiver:`C'est votre membre : vous ne pouvez pas l'archiver.`,confirmerSuppression:e=>`Supprimer ${e} ?`,modifierNom:e=>`Modifier ${e}`,telephones:e=>`Notifications : ${e} téléphone${e>1?`s`:``}`,aucunTelephone:`Notifications : aucun téléphone`,raisons:{ecran:`écran partagé`,desactive:`désactivé`,lie:`déjà lié à un membre`,inexistant:`inexistant`}},groupes:{titre:`Groupes`,creer:`+ Créer un groupe`,nom:`Nom`,membres:`Membres`,regles:{parent:`automatique : rôle Parent`,enfant:`automatique : rôle Enfant`,tous:`automatique`,libre:`choisis`},parDefaut:`Groupe par défaut : seul son nom se change.`,confirmerSuppression:e=>`Supprimer le groupe ${e} ?`,refusAide:`Réassignez ses tickets, ou archivez le groupe.`,confirmerArchivage:e=>`Archiver le groupe ${e} ? Il disparaît des choix ; ses membres ne changent pas. Vous pourrez le réactiver.`,modifierNom:e=>`Modifier le groupe ${e}`},projets:{titre:`Projets`,nouveau:`+ Nouveau projet`,nom:`Nom`,icone:`Icône`,couleur:`Couleur`,ouverts:e=>`${e} ouvert${e>1?`s`:``}`,archive:`archivé`,natureParDefaut:`Tâches par défaut`,natureLibelle:e=>`Nature par défaut des tâches du projet ${e}`,note:`La nature par défaut préremplit chaque nouveau ticket du projet ; un parent peut la changer ticket par ticket. Seuls les coups de main rapportent des étoiles aux enfants.`,archiver:`Archiver`,desarchiver:`Désarchiver`,archiverPlutot:`Archiver ce projet`,entite:e=>`Liste Home Assistant : ${e}`,confirmerSuppression:e=>`Supprimer le projet ${e} ?`,modifierNom:e=>`Modifier le projet ${e}`},options:{titre:`Options`,ecrans:`Écrans partagés`,comptesDeclares:`Comptes déclarés`,aucunCompte:`Aucun compte disponible.`,compteEcran:`écran partagé · droits d'un enfant`,compteLecteur:`non administrateur · lecture seule`,nonConforme:e=>`non conforme : ${e}`,raisons:{inexistant:`inexistant`,desactive:`désactivé`,systeme:`compte système`,admin:`administrateur`,lie:`lié à un membre`},confirmerAjout:e=>`Déclarer ${e} écran partagé ? Il aura les droits d'un enfant et agira au nom de l'enfant choisi.`,confirmerRetrait:e=>`Retirer ${e} des écrans partagés ? Il ne pourra plus que lire le tableau.`,confirmerRetraitAdmin:e=>`Retirer ${e} des écrans partagés ? Il retrouvera les droits d'un parent (administrateur Home Assistant).`,confirmerRetraitLie:(e,t)=>`Retirer ${e} des écrans partagés ? Il retrouvera les droits de ${t}.`,confirmer:`Confirmer`,droits:`Droits`,droitsTexte:`Ceux d'un enfant : proposer une idée, prendre et déplacer ses tickets.`,quiAgit:`Qui agit`,quiAgitTexte:`L'enfant qui touche son avatar (« C'est moi »). C'est son nom qui reste dans l'historique.`,rappel:`Seuls les parents ont un compte Home Assistant. Tout parent gère les membres, groupes, projets et réglages, même s'il n'est pas administrateur de Home Assistant. Un administrateur non lié à un membre est traité comme un parent ; tout autre compte non lié ne peut que lire.`,enfantsCreent:`Les enfants créent des tickets directement`,enfantsCreentAide:`Désactivé par défaut : leurs ajouts arrivent dans Idées.`,faitsVisibles:`Tickets faits visibles pendant`,faitsVisiblesAide:`Puis ils passent dans l'historique.`,faitsTousVisibles:`Les tickets faits restent visibles.`,jours:e=>e>1?`jours`:`jour`,limite:`Limite d'en-cours des enfants`,limiteAide:`Pour les enfants seulement. Un parent peut la dépasser.`,parEnfant:`par enfant`,borne:(e,t)=>`Entre ${e} et ${t}.`,boite:`Boîte à idées`,boiteAide:`Tout le monde propose, un parent valide ou écarte.`,etoiles:`Étoiles en mode enfants`,etoilesAide:`Un coup de main fini rapporte une étoile. Chaque enfant ne voit que les siennes.`,prixEnvie:`Prix d'une envie écrite par un enfant`,prixEnvieAide:`Quand un enfant écrit sa propre envie (« J'ai une autre envie »). C'est l'ancien « Prix d'une envie ».`,prixEtoiles:e=>`${e} étoile${e>1?`s`:``}`,moinsCher:`Moins cher`,plusCher:`Plus cher`,langue:`Langue`,langueAuto:`Comme Home Assistant`,langueAideAuto:e=>`Panneau, carte murale et notifications. Chaque compte suit la langue de son profil Home Assistant (ici : ${e}).`,langueAideNotifications:e=>`Les notifications suivent la langue du système Home Assistant (ici : ${e}).`,langueAideForcee:e=>`Panneau, carte murale et notifications, en ${e} pour toute la famille, quel que soit le profil.`},tirelires:{titre:`Tirelires`,aide:`Les étoiles se gagnent toutes seules. Un parent corrige un solde, avec un motif : la correction reste dans l'historique.`,disponible:e=>`${e} ★`,disponibleLong:e=>`${e} étoile${e>1?`s`:``} à dépenser`,reserve:e=>`${e} de côté`,semaine:e=>`${e} cette semaine`,corriger:`Corriger`,corrigerNom:e=>`Corriger les étoiles ${rt(e)}`,historique:`Historique`,historiqueNom:e=>`Historique des étoiles ${rt(e)}`,masquer:`Masquer`,montant:`Correction`,moins:`Retirer une étoile`,plus:`Ajouter une étoile`,motif:`Motif (facultatif)`,motifExemple:`anniversaire`,apercu:(e,t)=>`${e} → ${t}`,negatif:e=>`Au plus −${e} : le solde ne descend pas sous zéro.`,nul:`Choisissez un nombre d'étoiles à ajouter ou à retirer.`,enregistrer:`Enregistrer`,annuler:`Annuler`,chargement:`Lecture de l'historique…`,aucun:`Aucun mouvement.`,erreurJournal:`Impossible de lire l'historique.`,archives:e=>`Enfants archivés (${e})`,par:e=>`par ${e}`,parAutomatisation:`par une automatisation`,lignes:{gain:e=>`+1 · ${e}`,retrait:(e,t,n)=>`${e===0?`0`:`−${Math.abs(e)}`} · ${t}${n?` · ${n}`:``}`,tirelireVide:` (tirelire vide)`,reservation:(e,t)=>`−${e} réservée${e>1?`s`:``} · ${t}`,debit:(e,t)=>`${e} prise${e>1?`s`:``} · ${t} (envie acceptée)`,remboursement:(e,t)=>`+${e} rendue${e>1?`s`:``} · ${t}`,correction:(e,t)=>`Correction ${e>0?`+`:`−`}${Math.abs(e)}${t?` · ${t}`:``}`},raisons:{sortie_fait:`ressortie de Fait`,nature:`plus un coup de main`,assignes:`réassignée`,autre:`retirée`}},notifications:{titre:`Notifications aux parents`,companion:`sur l'app Companion`,famille:`Pour toute la famille`,parents:`Pour chaque parent`,types:{assignation:{libelle:`Un ticket confié à un parent`,aide:`Ou un ticket de son groupe, s'il n'est encore à personne.`,court:`Confié`},fait_enfant:{libelle:`Un enfant a fini une tâche`,aide:`Les parents sont prévenus, sauf celui qui l'a passée en Fait.`,court:`Fini`},idee:{libelle:`Une idée attend d'être validée`,aide:`Le lien ouvre l'idée : la valider ou l'écarter.`,court:`Idée`},relance:{libelle:`Relance d'un ticket en attente`,aide:`Le jour de sa date de relance, à 8 h.`,court:`Relance`},verification:{libelle:`Un coup de main attend ma vérification`,aide:`Valider ou « Pas encore » depuis la notification.`,court:`À vérifier`}},telephones:e=>`${e} téléphone${e>1?`s`:``}`,sansLien:`sans lien vers le ticket`,aucunTelephone:`Aucun téléphone trouvé : renseignez sa personne (person.*) dans sa fiche, ou liez son compte, puis installez l'app Companion.`,chargement:`Recherche des téléphones…`,erreurLecture:`Impossible de lire les téléphones des parents.`,coupeFamille:`coupé pour toute la famille`,choixDe:e=>`Notifications de ${e}`,caseDe:(e,t)=>`${e} : ${t}`,tester:`Envoyer un test`,testerDe:e=>`Envoyer un test à ${e}`,envoi:`Envoi…`,testEnvoye:e=>`Test envoyé à ${e} téléphone${e>1?`s`:``}.`,testErreur:e=>`Échec de l'envoi : ${e}.`,aucunParent:`Aucun parent actif.`},verification:{titre:`Coups de main à vérifier`,nouveau:`nouveau`,aide:`Pour les enfants cochés, un parent vérifie la tâche avant que l'étoile arrive. Désactivé par défaut.`,effetOui:`Un parent vérifie d'abord`,effetNon:`L'étoile arrive tout de suite`,enAttente:e=>`${e} en attente`,enAttenteLong:e=>`${e} tâche${e>1?`s`:``} en attente de vérification`,garde:(e,t)=>`${e} a ${t} tâche${t>1?`s`:``} en attente : ${t>1?`elles restent`:`elle reste`} à vérifier. Les prochaines rapporteront l'étoile tout de suite.`,regle:`Les tâches déjà en attente restent à vérifier, même si on décoche l'enfant. Un parent qui passe lui-même la tâche dans Fait donne l'étoile tout de suite.`,enClair:`En clair`,clairOui:e=>`${w(e)} : l'étoile arrive quand un parent a vérifié la tâche.`,clairNon:e=>`${w(e)} : l'étoile arrive dès que la tâche est finie.`,clairOu:`À vérifier sur le téléphone : la notification (Valider ou Pas encore) ou la liste « À vérifier » du panneau. « Pas encore » renvoie la carte dans À faire, sans étoile, avec un mot facultatif.`,aucunEnfant:`Aucun enfant actif.`},envies:{titre:`Envies proposées par les parents`,nombre:e=>`${e} envie${e>1?`s`:``}`,vide:`liste vide`,aide:`Les enfants les voient d'abord, de la moins chère à la plus chère, avant d'écrire la leur. Liste vide : ils écrivent directement leur envie. À la mise à jour, la liste reprend les quatre envies d'avant, au même prix.`,liste:`Liste des envies proposées`,glisser:`Glisser pour réordonner`,poignee:e=>`Glisser pour réordonner « ${e} »`,position:(e,t,n)=>`« ${e} » : ${t} sur ${n}`,modifier:e=>`Modifier « ${e} »`,retirer:e=>`Retirer « ${e} »`,retirerCourt:`Retirer`,prix:e=>`Prix : ${e} étoile${e>1?`s`:``}`,moinsCher:e=>`« ${e} » moins chère`,plusCher:e=>`« ${e} » plus chère`,tous:`Tous les enfants`,certains:`Certains`,seulement:e=>`${w(e)} seulement`,uneSeuleFois:`Une seule fois`,uneSeuleFoisCourt:`une seule fois`,uneSeuleFoisAide:`Elle sort de la liste une fois accordée. Sinon, elle reste.`,listeVide:e=>`Aucune envie proposée. Les enfants écrivent directement la leur, à ${e} étoile${e>1?`s`:``}.`,resume:e=>{let t=e=>`${e} étoile${e>1?`s`:``}`,n=e=>e.min===e.max?`(${t(e.min)})`:`(de ${e.min} à ${t(e.max)})`,r=e.filter(e=>e.nombre>0),i=e.filter(e=>e.nombre===0),a=[];if(r.length){let e=r.map((e,t)=>t===0?`${e.prenom} voit ${e.nombre} envie${e.nombre>1?`s`:``} ${n(e)}`:`${e.prenom} ${e.nombre} ${n(e)}`);a.push(`${e.join(`, `)}.`)}if(i.length){let e=w(i.map(e=>e.prenom));a.push(i.length>1?`${e} n'en voient aucune.`:`${e} n'en voit aucune.`)}return a.push(`Une envie demandée garde son titre et son prix, même si vous les changez ensuite.`),a.join(` `)},retiree:e=>`« ${e} » retirée de la liste.`,annuler:`Annuler`,ajouter:`Ajouter une envie`,nouvelle:`Nouvelle envie`,idees:`Des idées en un toucher`,ideesPrefixe:`Idées :`,dejaLa:e=>e>1?`(${e} autres idées sont déjà dans la liste)`:`(une autre idée est déjà dans la liste)`,pictoLibelle:`Picto`,picto:e=>`Picto ${e} : toucher pour changer`,champTitre:`Titre (ce que voit l'enfant)`,champTitreCourt:`Titre de l'envie`,exemple:`Par ex. : Pizza maison le samedi`,champPrix:`Prix (1 à 50)`,champPrixCourt:`Prix`,pourQui:`Pour qui`,boutonAjouter:e=>`Ajouter l'envie · ${e} étoile${e>1?`s`:``}`,enregistrer:`Enregistrer`,fermer:`Annuler`,auMoinsUn:`Choisissez au moins un enfant`,titreObligatoire:`Donnez un titre à l'envie.`,envoi:`Envoi…`,ajoutee:(e,t)=>`« ${e} » ajoutée, à ${t} étoile${t>1?`s`:``}.`,enregistree:e=>`« ${e} » enregistrée. Une demande déjà faite garde son ancien prix.`}},modeles:{bouton:`Modèles`,feuille:{titre:`Ajouter depuis un modèle`,gerer:`Gérer`,consigne:`Un toucher crée tout de suite. « Choisir… » pour changer qui ou quand.`,fermer:`Fermer`,choisir:`Choisir…`,choisirAria:e=>`Choisir qui et quand pour ${e}`,vide:`Aucun modèle pour l'instant.`,creerUn:`Créer un modèle`,envoi:`Création…`},choisir:{pourChacun:`Pour chacun de`,ensemble:`Ensemble`,pourGroupe:e=>`Pour le groupe ${e}`,echeance:`Échéance`,retour:`Retour`,creerPour:e=>`Créer pour ${e}`,creerGroupe:e=>`Créer pour le groupe ${e}`,personne:`Choisissez au moins une personne`,segments:{aujourd_hui:`Aujourd'hui`,demain:`Demain`,aucune:`Aucune`,dans_n_jours:e=>`Dans ${e} j`}},annuler:`Annuler`,depuisModele:`depuis un modèle`,enregistre:e=>`Modèle « ${e} » enregistré.`,echeances:{aucune:`sans échéance`,aujourdhui:`aujourd'hui`,demain:`demain`,dansJours:e=>e>1?`dans ${e} jours`:`dans 1 jour`},archive:e=>`${e} (archivé)`,personne:`personne pour l'instant`,messages:{application:it,annulation:(e,t)=>e?t?t===1?`Annulé, sauf 1 ticket déjà modifié.`:`Annulé, sauf ${t} tickets déjà modifiés.`:`Annulé.`:`Rien à annuler : les tickets ont déjà été modifiés.`},court:{chacun:e=>`Un pour chacun : ${e}`,ensemble:e=>`Tous ensemble : ${e}`,groupe:e=>`Groupe ${e}, le premier qui le prend`},clair:{chacun:e=>`Un ticket pour chacun : ${e}`,ensemble:e=>`Un seul ticket, pour ${e} ensemble`,groupe:e=>`Un ticket pour le groupe ${e}, pris par le premier qui dit « C'est moi »`,coupDeMain:`coup de main (une étoile pour chaque enfant)`,obligatoire:`à faire quand même, sans étoile`,pasDeSecond:`Une personne qui a encore le sien n'en reçoit pas un second.`},avertissements:{projet:e=>`Le projet ${e} est archivé : ce modèle ne peut pas servir.`,groupe:e=>`Le groupe ${e} est archivé : ce modèle ne peut pas servir.`,membre:e=>`${e} est archivé : il sera ignoré.`,aucunMembre:`Aucun membre actif : ce modèle ne peut pas servir.`},inutilisable:{projet:e=>`Projet ${e} archivé`,groupe:e=>`Groupe ${e} archivé`,membres:`Aucun membre actif`},parametres:{ligne:`Modèles de tâches`,ligneNombre:e=>e>1?`${e} modèles`:e===1?`1 modèle`:`aucun modèle`,fil:`Paramètres`,titre:`Modèles de tâches`,intro:`Des tickets préremplis qu'un parent ajoute en un toucher, depuis le bouton « Modèles » ou un bouton de tableau de bord. Ils ne créent rien tout seuls.`,liste:`Liste des modèles`,nouveau:`+ Nouveau modèle`,deplacer:e=>`Déplacer ${e}`,position:(e,t,n)=>`${e} : ${t} sur ${n}`,archives:e=>`Modèles archivés (${e})`,aucun:`Aucun modèle pour l'instant : « + Nouveau modèle » en crée un.`},fiche:{modifier:e=>`Modifier « ${e} »`,nouveau:`Nouveau modèle`,fermer:`Fermer`,picto:`Picto`,titre:`Titre du ticket (et nom du bouton)`,nomDifferent:e=>`Nom actuel du bouton : « ${e} » (il prendra le titre)`,pourQui:`Pour qui`,pour:{chacun:{libelle:`Chacun`,aide:`un ticket par personne`},ensemble:{libelle:`Ensemble`,aide:`un ticket pour tous`},groupe:{libelle:`Un groupe`,aide:`le premier qui le prend`}},membres:`Membres`,groupe:`Groupe`,echeance:`Échéance`,echeances:{aujourd_hui:`Aujourd'hui`,demain:`Demain`,dans_n_jours:`Dans N jours`,aucune:`Aucune`},jours:`Nombre de jours`,heure:`Heure (facultative)`,projet:`Projet`,priorite:`Priorité`,priorites:{normale:`Normale`,haute:`Haute`,basse:`Basse`},nature:`Nature`,natures:{obligatoire:`À faire quand même`,coup_de_main:`Coup de main ★`},description:`Description (markdown)`,etiquettes:`Étiquettes :`,retirerEtiquette:e=>`Retirer l'étiquette ${e}`,enClair:`En clair`,dansHA:`Dans Home Assistant`,boutonHA:(e,t)=>[`Le bouton `,e,` le déclenche : un bouton de tableau de bord, une étiquette NFC ou une automatisation, ou « ${t} » à Assist, si vous lui exposez le bouton.`],boutonApres:`Le bouton apparaîtra dans Home Assistant après l'enregistrement.`,boutonArchive:`Pas de bouton tant que le modèle est archivé.`,enregistrer:`Enregistrer`,envoi:`Envoi…`,archiver:`Archiver`,desarchiver:`Désarchiver`,supprimer:`Supprimer`,confirmerSupprimer:e=>`Supprimer « ${e} » ? Les tickets déjà créés restent.`,boutonSupprimer:`Supprimer`,note:`Modifier le modèle ne change pas les tickets déjà créés. Le supprimer non plus.`,titreObligatoire:`Donnez un titre au ticket.`,membresObligatoires:`Choisissez au moins un membre.`,groupeObligatoire:`Choisissez le groupe.`,conflit:`Ce modèle a changé entre-temps`,recharger:`Recharger`,quitter:`Des modifications ne sont pas enregistrées. Les abandonner ?`,abandonner:`Abandonner`,enregistreOk:`Modèle enregistré.`}},verification:{bouton:`À vérifier`,boutonNombre:e=>`À vérifier (${e})`,titre:`À vérifier`,nombre:e=>`${e} tâche${e>1?`s`:``} à vérifier`,retour:`Retour`,intro:e=>`Des coups de main finis par ${w(e)}. Chaque étoile arrive quand vous validez.`,vide:`Rien à vérifier pour l'instant.`,quitterModeEnfants:`Quittez le mode enfants pour vérifier.`,note:`Une tâche que vous passez vous-même dans Fait donne l'étoile tout de suite.`,qui:(e,t)=>t?`${w(e)} · ${t}`:w(e),valider:`Valider`,pasEncore:`Pas encore`,motPour:e=>`Un mot pour ${w(e)} (facultatif)`,motExemple:`Par ex. : il manque les verres`,aideRefus:`La carte revient dans « À faire », sans étoile. Votre mot s'affiche dessus, avec votre avatar.`,aideMixte:e=>`${w(e)} ${e.length>1?`perdent`:`perd`} aussi l'étoile déjà gagnée sur cette tâche.`,retourFormulaire:`Retour`,renvoyer:`Renvoyer à faire`,envoi:`Envoi…`,valide:(e,t)=>`+1 étoile pour ${w(e)} · « ${t} »`,valideSansGain:e=>`« ${e} » est validé.`,refuse:(e,t)=>`« ${e} » revient dans À faire pour ${w(t)}.`,aLInstant:`à l'instant`,ilYA:e=>`il y a ${e} min`,marque:`À vérifier : l'étoile attend un parent`,marqueCourte:`à vérifier`,aRefaire:`à refaire`,motDe:(e,t)=>`Mot de ${e} : ${t}`,motParent:e=>`Mot d'un parent : ${e}`,fiche:{titre:`Coup de main à vérifier`,texte:e=>`${w(e)} ${e.length>1?`ont`:`a`} fini ce coup de main. L'étoile arrive quand vous validez.`,refuse:e=>e?`« Pas encore », a dit ${e}.`:`« Pas encore », a dit un parent.`}},lien:{absent:`Ce ticket n'est plus sur le tableau.`},recurrence:{ticketRecurrent:`Ticket récurrent`,frequences:{une_fois:`Une fois`,jour:`Chaque jour`,semaine:`Chaque semaine`,mois:`Chaque mois`},desactiveIdee:`Une idée se répète une fois validée.`,desactiveFait:`Ce ticket est fait.`,desactiveColonneFait:`Une carte mise dans « Fait » ne se répète pas : choisissez une autre colonne.`,desactiveColonneIdee:`Une idée se répète une fois validée : choisissez une autre colonne.`,elleRevient:`Elle revient`,bases:{dates_fixes:`À dates fixes`,apres_fin:`Après avoir été finie`},basesAide:{dates_fixes:`Les poubelles, le lundi et le jeudi`,apres_fin:`Changer les draps, 2 semaines après`},apparition:`Quand la carte apparaît-elle ?`,apparitions:{le_jour_meme:`Le jour prévu, pas avant`,des_que_faite:`Dès que la précédente est faite`},apparitionsAide:{le_jour_meme:`Personne ne peut la faire en avance.`,des_que_faite:`Elle attend au tableau jusqu'à son jour.`},changementModeAide:e=>`La prochaine carte (${e}) sera créée tout de suite.`,premiereApparaitra:e=>`La première carte apparaîtra le ${e}${e.endsWith(`.`)?``:`.`}`,apparaitCeJourLa:`(apparaît ce jour-là)`,resumeApparition:{le_jour_meme:` ; la carte apparaît le jour même`,des_que_faite:` ; la suivante apparaît dès que la précédente est faite`},aPartirDe:`À partir de`,aPartirDeAide:`Vide : dès minuit`,viderHeure:`Vider`,viderHeureAria:`Vider l'heure d'apparition`,resumeApparitionA:e=>` ; la carte apparaît le jour même à ${e}`,premiereApparaitraAujourdhui:e=>`La première carte apparaîtra aujourd'hui à ${e}.`,intervalle:`Intervalle`,tousLes:e=>e===`semaine`?`Toutes les`:`Tous les`,unite:(e,t)=>e===`jour`?t>1?`jours`:`jour`:e===`semaine`?t>1?`semaines`:`semaine`:`mois`,moins:`Moins`,plus:`Plus`,jours:`Les jours`,joursCourts:[`L`,`M`,`M`,`J`,`V`,`S`,`D`],joursLongs:[`lundi`,`mardi`,`mercredi`,`jeudi`,`vendredi`,`samedi`,`dimanche`],jourDuMois:`Le jour du mois`,le:`le`,duMois:`du mois`,dernierJour:`dernier jour`,commenceLe:`Commence le`,aFaireAvant:`À faire avant`,aFaireAvantAide:`facultatif : l'heure de l'échéance de chaque carte`,qui:`Qui la fait à chaque fois`,modes:{tour_de_role:`À tour de rôle`,ensemble:`Tous ensemble`,premier:`Le premier qui la prend`},membres:`Les personnes`,groupe:`Le groupe`,ordre:`Ordre :`,avancer:e=>`Avancer ${e}`,reculer:e=>`Reculer ${e}`,sarrete:`S'arrête`,fins:{jamais:`Jamais`,le:`À une date`,apres:`Après un nombre de fois`},dateFin:`Date de fin`,nombreFois:`Nombre de fois`,fois:`fois`,resume:`Résumé et prochaines dates`,calcul:`Calcul…`,ligneDatesFixes:`Si elle n'est pas faite à temps, la carte reste en retard et ne se dédouble pas.`,exempleApresFin:e=>`Exemple : finie aujourd'hui, elle revient le ${e}${e.endsWith(`.`)?``:`.`}`,plusAucune:`Plus aucune carte : la fin est atteinte.`,recalculer:`Recalculer aussi la carte ouverte`,recalculerAide:`Sa date suit la nouvelle règle ; qui la fait aussi, si elle n'est pas commencée.`,recalculerProchaine:`Recalculer aussi la prochaine carte`,recalculerProchaineAide:`Elle n'est pas encore créée : sa date suit la nouvelle règle.`,mentionPartages:`Les changements du titre, du picto, du projet, de la nature et de la description valent aussi pour les prochaines cartes.`,colonneFixee:`Une tâche récurrente commence dans « À faire ».`,cetteCarte:`Cette carte`,cetteFois:`Cette fois`,tousLesJours:e=>e>1?`Tous les ${e} jours`:`Tous les jours`,toutesLesSemaines:at,tousLesMois:ot,leJourDuMois:st,rythmeSemaine:(e,t)=>t.length?`${at(e)} ${w(t.map(e=>`le ${e}`))}`:at(e),rythmeMois:(e,t)=>`${ot(e)} ${st(t)}`,heureEnClair:(e,t)=>t?`${e} h ${String(t).padStart(2,`0`)}`:`${e} h`,apresFinie:(e,t)=>`${e} ${t===`jour`?e>1?`jours`:`jour`:t===`semaine`?e>1?`semaines`:`semaine`:`mois`} après avoir été finie`,avant:e=>`, avant ${e}`,resumeTour:e=>`, à tour de rôle : ${e}`,resumeEnsemble:e=>`, tous ensemble : ${e}`,resumePremier:e=>`, pour le premier du groupe ${e} qui la prend`,jusquau:e=>`, jusqu'au ${e}`,nFois:e=>`, ${e} fois`,erreurs:{jours:`Choisis au moins un jour.`,membres:`Choisis au moins une personne.`,groupe:`Choisis le groupe qui pourra la prendre.`,finDate:`Choisis la date de fin.`,finNombre:`De 1 à 999 fois.`,intervalle:`De 1 à 99.`,debut:`Choisis la date de début.`,heureApparition:`La carte apparaîtrait après son heure d'échéance : choisissez une heure plus tôt, ou videz le champ.`},historique:(e,t)=>e?`Créée par ${e} le ${t}`:`Créée le ${t}`,dejaFaite:e=>e===0?`Pas encore faite`:e===1?`Déjà faite 1 fois`:`Déjà faite ${e} fois`,carteNumero:e=>`Carte n° ${e}`,carteNumeroCourt:e=>`carte n° ${e}`,prochaine:(e,t)=>t?`Prochaine : ${e}, ${t}`:`Prochaine : ${e}`,derniereFois:`Dernière fois`,arretee:`Répétition arrêtée`,termineeLe:e=>`Répétition terminée le ${e}`,terminee:`Répétition terminée`,creeeParLaRepetition:`Créée par la répétition`,arreter:`Arrêter la répétition`,reprendre:`Reprendre la répétition`,confirmerArreter:`Arrêter ? La carte ouverte reste ; les suivantes ne seront plus créées.`,boutonArreter:`Arrêter`,confirmerSupprimer:e=>`Supprimer cette carte ? La suivante sera créée : ${e}. Pour ne plus répéter la tâche, choisissez « Arrêter la répétition ».`,confirmerArchiver:e=>`Archiver cette carte ? La suivante sera créée : ${e}. Pour ne plus répéter la tâche, choisissez « Arrêter la répétition ».`,confirmerSupprimerJourMeme:e=>`Supprimer cette carte ? La suivante apparaîtra le jour prévu : ${e}. Pour ne plus répéter la tâche, choisissez « Arrêter la répétition ».`,confirmerArchiverJourMeme:e=>`Archiver cette carte ? La suivante apparaîtra le jour prévu : ${e}. Pour ne plus répéter la tâche, choisissez « Arrêter la répétition ».`,lesDeux:e=>e===2?`les deux`:`les ${e}`,premierQuiLaPrend:`le premier qui la prend`,titreParametres:`Tâches récurrentes`,aucune:`Aucune tâche récurrente. Choisissez « Chaque jour », « Chaque semaine » ou « Chaque mois » dans la fiche d'un ticket.`,etats:{active:`active`,arretee:`arrêtée`,terminee:e=>`terminée le ${e}`},arreterCourt:`Arrêter`,reprendreCourt:`Reprendre`,reprendreRegle:e=>`Reprendre « ${e} »`,repriseAide:`Sa fin est atteinte : choisissez une nouvelle fin pour la reprendre.`,repriseConflitVersion:`Cette répétition a changé entre-temps. Vérifiez la fin, puis réessayez.`,annuler:`Annuler`,supprimer:`Supprimer`,confirmerSupprimerRegle:`Supprimer la règle ? Les cartes déjà créées restent, sans la répétition.`,boutonSupprimerRegle:`Supprimer la règle`,ouvrirCarte:`Ouvrir la carte`,ouvrirCarteDe:e=>`Ouvrir la carte « ${e} »`,ouvrirDerniereCarte:`Ouvrir la dernière carte`,ouvrirDerniereCarteDe:e=>`Ouvrir la dernière carte « ${e} »`,modifierRegle:`Modifier la règle`,modifierRegleDe:e=>`Modifier la règle « ${e} »`,titreRegle:`Règle de la tâche`,aideRegle:`Ces réglages valent pour les prochaines cartes de la tâche.`,regleDisparue:`Cette règle n'existe plus.`,regleModifieeAilleurs:`Cette règle vient d'être modifiée sur un autre écran.`},enfants:{titre:`Le tableau des enfants`,mode:`Mode enfants`,maintenir:`Maintenir 2 secondes pour éteindre`,colonnes:{idee:`Mes idées`,a_faire:`À faire`,en_cours:`Je m'y mets`,en_attente:`En pause`,fait:`Bravo, fini !`},deplierPause:e=>`En pause : ${e} tâche${e>1?`s`:``}. Afficher la colonne`,replierPause:`Replier la colonne « En pause »`,retourAuto:`Revenir à l'automatique`,retourAutoAide:`Le mode enfants s'allume tout seul sur la tablette et sur la vue des enfants.`,actions:{commencer:`Je m'y mets`,finir:`Fini !`,reprendre:`Je reprends`,pasMoi:`Pas moi`,pasMoiLong:`Pas moi : rendre la tâche au groupe`,bloquee:`Finis d'abord une tâche`},prendre:{titre:`Qui veut s'en occuper ?`,aide:`Touche ta tête pour prendre la tâche.`,vide:`Tout est pris, bravo !`,cestMoi:`C'est moi :`,sOccupe:e=>`${e} s'en occupe`,confier:e=>`Confier à ${e}`},quiEsTuAide:(e,t=2)=>`C'est ${e}. On revient à « personne » après ${t} minute${t>1?`s`:``} sans toucher.`,jauge:(e,t)=>`${e} tâche${e>1?`s`:``} en cours sur ${t}`,jaugeCourte:(e,t)=>`${e}/${t}`,reperes:{etoile:`Coup de main : rapporte une étoile`,plusUneEtoile:`+1 étoile`,epingle:`à faire quand même`,recurrente:`Tâche qui revient`,demandee:`Demandée : papa ou maman va dire oui`,prixEnvie:e=>`${e} ★`,prixEnvieLong:e=>`Envie : ${e} étoile${e>1?`s`:``}`,avec:e=>`avec ${e}`,enRetard:`en retard`,ceSoir:`ce soir`},limiteDouce:`Termine d'abord une tâche`,felicitation:{etoile:`Bravo ! +1 étoile`,sansEtoile:`Bravo, c'est fait !`,attente:`Bravo ! Papa ou maman va vérifier`},verification:{papaMaman:`Papa ou maman va vérifier`,etoileAttente:`Étoile en attente : un parent va vérifier`,enAttente:e=>`${e} étoile${e>1?`s`:``} en attente : papa ou maman va vérifier`,aRefaire:`à refaire`,motDe:(e,t)=>`Mot de ${e} : ${t}`,motParent:e=>`Mot d'un parent : ${e}`},etoiles:{pastille:e=>`${e} étoile${e>1?`s`:``} : voir mes étoiles`,tirelire:e=>`La tirelire ${rt(e)}`,tirelireRegion:`Tirelire d'étoiles`,etoiles:`étoiles`,semaine:e=>`cette semaine : ${e}`,misesDeCote:e=>`${e} mise${e>1?`s`:``} de côté`,proposer:`Proposer une envie`,proposerLabel:(e,t)=>`Proposer une envie : ${e} étoile${e>1?`s`:``}${t?`, il en manque ${t}`:``}`,gratuit:`Une idée, c'est gratuit`,enPause:`Les étoiles sont en pause.`},idee:{titre:`J'ai une idée`,titreEnvie:`Une autre envie`,fermer:`Fermer`,retour:`Retour`,etape:(e,t)=>`Étape ${e} sur 3 : ${t}`,etapes:[`pour quoi`,`la raconter`,`c'est parti`],pourQuoi:`C'est une idée pour…`,pourQuoiEnvie:`C'est une envie de…`,raconter:`Tu veux la raconter ?`,ecrire:`Ou écris-la (un grand peut aider)`,pasOblige:`Pas obligé : le picto suffit, un parent complète.`,envoyer:`J'envoie`,envoi:`Envoi…`,partie:`Ton idée est partie !`,partieEnvie:`Ton envie est partie !`,regarder:`Papa ou maman va la regarder.`,uneAutre:`Une autre idée`,retourTableau:`Retour au tableau`,retourEtoiles:`Retour à mes étoiles`,prix:e=>`Elle coûte ${e} étoile${e>1?`s`:``}`,manque:e=>`Il manque ${e} étoile${e>1?`s`:``}`,fermee:`La boîte à idées est fermée.`},mesEtoiles:{titre:`Mes étoiles`,titreDe:e=>`Les étoiles ${rt(e)}`,retour:`Retour`,choisir:`Les étoiles de quel enfant ?`,grille:(e,t)=>`${e} étoile${e>1?`s`:``} à dépenser${t?`, ${t} mise${t>1?`s`:``} de côté`:``}`,semaine:e=>`Cette semaine : +${e}`,reserve:e=>`${e} étoile${e>1?`s`:``} mise${e>1?`s`:``} de côté pour ta demande`,commentGagner:`Comment j'en gagne`,regleCoup:`Un coup de main fini = 1 étoile`,regleOblig:`Devoirs, instrument : à faire quand même, sans étoile`,proposer:`Proposer une envie`,choisirEnvie:`Choisir une envie`,choisirEnvieLabel:(e,t)=>`Choisir une envie : dès ${e} étoile${e>1?`s`:``}${t?`, il en manque ${t}`:``}`,parentSansBouton:`Seul un enfant propose une envie, depuis son écran ou la tablette.`,insuffisantes:e=>`Il manque ${e} étoile${e>1?`s`:``}.`},aValider:{bouton:`À valider`,boutonNombre:e=>`À valider (${e})`,titre:`Idées à valider`,retour:`Retour`,vide:`Rien à valider.`,ideeDe:e=>/^[aeiouyàâäéèêëîïôöùûü]/i.test(e)?`Idée d'${e}`:`Idée de ${e}`,envieDe:(e,t)=>`${/^[aeiouyàâäéèêëîïôöùûü]/i.test(e)?`Envie d'${e}`:`Envie de ${e}`} · ${t} étoile${t>1?`s`:``}`,parAutomatisation:`Idée d'une automatisation`,ideeProposee:`Idée proposée`,valider:`Valider`,ecarter:`Écarter`,ouvrir:`Ouvrir`,nature:`Nature à la validation`,natureEtoile:`Coup de main ★`,natureEpingle:`À faire quand même`,oui:`Oui`,pasMaintenant:`Pas maintenant`,ouiAide:(e,t)=>`${e} étoile${e>1?`s`:``} ser${e>1?`ont`:`a`} prise${e>1?`s`:``} dans la tirelire ${rt(t)}`,nonAide:(e,t)=>`Les ${e} étoile${e>1?`s`:``} revien${e>1?`nent`:`t`} à ${t}`,confirmerEcart:(e,t,n)=>n?`Écarter cette envie ? ${e>1?`Les ${e} étoiles reviendront`:`L'étoile reviendra`} à ${t}.`:`Écarter cette envie ?`,ouiEcarter:`Oui, écarter`},envies:{titre:`Choisis une envie`,retour:`Retour`,tirelire:`Ma tirelire`,region:`Les envies proposées par papa et maman`,tuile:(e,t,n,r)=>`${e}, ${t} étoile${t>1?`s`:``}${n?`, demandée`:r>0?`, il en manque ${r}`:``}`,demandee:`Demandée`,encore:e=>`encore ${e}`,autre:`J'ai une autre envie`,autreAide:e=>`Une envie écrite coûte ${e} étoile${e>1?`s`:``}`,confirmer:`Je la demande !`,envoi:`Envoi…`,coute:(e,t)=>`Coûte ${e} étoile${e>1?`s`:``}${t>0?`, il en manque ${t}`:``}`,demande:`Demandé !`,direOui:`Papa ou maman va dire oui.`,misesDeCote:e=>`${e} étoile${e>1?`s`:``} mise${e>1?`s`:``} de côté`,retourListe:`Retour à mes envies`,aucune:`Aucune envie proposée pour l'instant.`}},enviesParents:{titre:`Envies`,bouton:`Envies`,mesTaches:`Mes tâches`,intro:`Ce que les enfants peuvent s'offrir avec leurs étoiles.`,aRepondre:`À répondre`,aRepondreAria:e=>e?`${e} envie${e>1?`s`:``} à répondre`:`aucune envie à répondre`,rien:`Rien à répondre pour l'instant.`,proposees:`Envies proposées`,gerer:`Gérer`,triees:`Triées par prix, comme sur la tablette.`,prixCourt:e=>`${e} ★`,fermer:`Fermer`,ajouterPour:(e,t)=>`Ajouter · ${e} étoile${e>1?`s`:``}, ${t?`pour ${w(t)}`:`pour tous`}`,ajouteeVue:(e,t,n)=>`« ${e} » ajoutée, à ${t} étoile${t>1?`s`:``}.${n.length?` ${w(n)} ${n.length>1?`la voient`:`la voit`}.`:``}`},carteMurale:{titre:`Kanban`,ouvrirKanban:`Ouvrir le Kanban`,modifierDansKanban:`Modifier dans le Kanban`,apercuLectureSeule:`Aperçu : lecture seule`,referencesIntrouvables:`Un projet, une personne ou un groupe de cette carte n'existe plus : vérifiez sa configuration.`},editeurCarte:{titre:`Carte Kanban familial`,rubriques:{affichage:`Affichage`,vue:`Vue de départ`,filtres:`Filtres`,colonnes:`Colonnes`,modeEnfants:`Mode enfants`,tablette:`Tablette`},titreCarte:`Titre`,titreAide:`Laisser vide pour une carte sans titre.`,taille:`Taille`,tailles:{confortable:`Confortable`,compacte:`Compacte`},vues:{depart:`Comme le panneau`,globale:`Globale`,projet:`Par projet`,personne:`Par personne ou groupe`},departAide:`« Mes tâches », ou le groupe Enfants sur l'écran partagé.`,vueEnregistree:`Partir d'une vue enregistrée`,choisirVue:`Choisir une vue…`,aucuneVue:`Aucune vue enregistrée sur ce compte.`,copiee:e=>`Copiée de la vue « ${e} ». Changer cette vue ensuite ne change pas la carte.`,projets:`Projets`,projetsAide:`Aucun projet coché : tous les projets.`,personnes:`Personnes`,personnesAide:`Pour la vue par personne ; le groupe, s'il est choisi, prime.`,groupe:`Groupe`,aucunGroupe:`Aucun`,regroupement:`Regroupement`,regroupements:{aucun:`Aucun`,projet:`Par projet`,personne:`Par personne`},auMoinsUne:`Au moins une colonne.`,modes:{auto:`Automatique`,oui:`Oui`,non:`Non`},modeAide:`Automatique : allumé sur l'écran partagé et pour la vue des enfants.`,disposition:`Disposition`,dispositions:{un_enfant:`Un enfant à la fois`,couloirs:`Tous les enfants`},dispositionAide:`Quand un enfant agit. Un parent voit toujours tous les enfants.`,retour:`Retour automatique (minutes)`,retourAide:`Sans qu'on touche la carte pendant ce délai, elle revient à sa vue de départ et, sur l'écran partagé, à « Qui es-tu ? ».`,retourInvalide:`Un nombre entier de minutes, de 1 à 30.`,introuvable:`(introuvable)`,cleInconnue:e=>`Clé inconnue ignorée : ${e}`,chargement:`Lecture des projets et des personnes…`,injoignable:`Le Kanban n'est pas joignable : les listes de projets et de personnes ne peuvent pas être lues. Le reste se règle ici, ou en YAML.`},unEnfant:{mesTaches:`Mes tâches`,vide:`Rien à faire pour l'instant. Regarde ce qui est à prendre !`,fini:`Fini :`,ideesAttendent:e=>e>1?`${e} idées attendent le oui`:`${e} idée attend le oui`,cestMoi:`C'est moi !`,aide:`Sans toucher l'écran un moment, la tablette revient à « Qui es-tu ? ».`,etats:{en_cours:`Je m'y mets`,a_faire:`À faire`,en_attente:`En pause`}},temps:{aujourdhui:`aujourd'hui`,demain:`demain`,hier:`hier`,aHeure:(e,t)=>`${e} à ${t}`},grammaire:{enumerer:w},markdown:{coche:`fait`,nonCoche:`à faire`},langues:{noms:{fr:`français`,en:`anglais`}},donnees:{pictos:{jouets:`Jouets`,dents:`Dents`,lit:`Lit`,table:`Table`,linge:`Linge`,animal:`Animal`,chien:`Chien`,devoirs:`Devoirs`,cartable:`Cartable`,instrument:`Instrument`,courses:`Courses`,menage:`Ménage`,vaisselle:`Vaisselle`,poubelles:`Poubelles`,douche:`Douche`,bain:`Bain`,habits:`Habits`,plantes:`Plantes`,cuisine:`Cuisine`,voiture:`Voiture`,sport:`Sport`,dessin:`Dessin`,bricolage:`Bricolage`,appel:`Appel`,cadeau:`Cadeau`,vacances:`Vacances`,medicament:`Médicament`,dentiste:`Dentiste`},avatars:{renard:`Renard`,ours:`Ours`,chat:`Chat`,lapin:`Lapin`,panda:`Panda`,grenouille:`Grenouille`,poussin:`Poussin`,koala:`Koala`,chien:`Chien`,souris:`Souris`,pingouin:`Pingouin`,hibou:`Hibou`},envies:{histoire:`Une histoire en plus ce soir`,dessert:`Choisir le dessert`,film:`Choisir le film du vendredi`,parc:`Sortie au parc avec papa ou maman`,gouter:`Choisir le goûter`,jeu_video:`Un quart d'heure de jeu vidéo`,pizza:`Pizza maison le samedi`,copine:`Inviter une copine à la maison`},idees:{jouer:`Jouer`,sortir:`Sortir`,manger:`Manger`,film:`Un film`,dessiner:`Dessiner`,animal:`Un animal`,maison:`La maison`,autre:`Autre chose`},icones:{broom:`balai ménage nettoyer`,vacuum:`aspirateur ménage`,"spray-bottle":`produit ménage nettoyer vitres`,"washing-machine":`machine à laver lessive linge`,"tumble-dryer":`sèche-linge linge`,hanger:`cintre habits ranger`,"tshirt-crew":`tee-shirt habits vêtements`,"shoe-sneaker":`chaussures baskets`,iron:`repassage fer linge`,dishwasher:`lave-vaisselle vaisselle`,"silverware-fork-knife":`couverts table repas`,"silverware-clean":`vaisselle propre`,"pot-steam":`cuisine casserole repas`,"chef-hat":`cuisine cuisiner`,"food-apple":`pomme fruit goûter`,food:`repas manger`,"bread-slice":`pain boulangerie petit-déjeuner`,cup:`tasse boire`,coffee:`café`,fridge:`frigo réfrigérateur courses`,cart:`courses chariot magasin`,basket:`panier courses`,shopping:`achats sac courses`,store:`magasin commerce`,"trash-can":`poubelle déchets`,recycle:`recyclage tri poubelle jaune`,"delete-empty":`vider poubelle`,bed:`lit chambre dormir`,"bed-king":`grand lit chambre`,sleep:`dormir sieste`,toothbrush:`brosse à dents dents`,"toothbrush-electric":`brosse électrique dents`,tooth:`dent dentiste`,shower:`douche se laver`,bathtub:`bain baignoire`,"hand-wash":`lavage des mains`,toilet:`toilettes wc pot`,"hair-dryer":`sèche-cheveux coiffure`,"content-cut":`ciseaux coiffeur couper`,pill:`médicament pilule santé`,"medical-bag":`trousse santé médecin`,"hospital-box":`médecin santé`,stethoscope:`médecin docteur`,bandage:`pansement bobo`,thermometer:`thermomètre fièvre`,"book-open-variant":`livre lecture lire`,"book-education":`manuel école devoirs`,bookshelf:`bibliothèque livres`,library:`médiathèque bibliothèque`,school:`école classe`,"bag-personal":`cartable sac à dos`,pencil:`crayon écrire`,"lead-pencil":`crayon dessin`,notebook:`cahier devoirs`,calculator:`calcul maths`,abacus:`boulier compter`,alphabetical:`alphabet lettres lecture`,translate:`langue anglais traduction`,flask:`sciences expérience`,earth:`terre géographie planète`,palette:`peinture dessin couleurs`,brush:`pinceau peinture`,draw:`dessin dessiner`,"scissors-cutting":`découpage bricolage ciseaux`,piano:`piano instrument musique`,"guitar-acoustic":`guitare instrument musique`,violin:`violon instrument musique`,music:`musique chanson`,microphone:`chant micro`,headphones:`casque écouter`,soccer:`football foot ballon sport`,basketball:`basket ballon sport`,tennis:`tennis raquette sport`,swim:`natation piscine nager`,bike:`vélo bicyclette`,run:`course courir sport`,"dance-ballroom":`danse`,karate:`judo karaté sport`,horse:`cheval équitation poney`,skateboard:`skate planche`,"gamepad-variant":`jeux vidéo console manette`,puzzle:`puzzle jeu`,"cards-playing":`cartes jeu de société`,"dice-5":`dé jeu de société`,"chess-knight":`échecs jeu`,"toy-brick":`lego briques jouets`,"teddy-bear":`nounours peluche jouets doudou`,kite:`cerf-volant jouer`,television:`télé film dessin animé`,movie:`film cinéma`,popcorn:`popcorn cinéma`,cat:`chat animal`,dog:`chien animal promener`,"dog-side":`chien promenade`,fish:`poisson aquarium`,rabbit:`lapin animal`,bird:`oiseau animal`,paw:`patte animal nourrir`,bone:`os chien`,sprout:`pousse plante jardin`,flower:`fleur jardin`,"watering-can":`arrosoir arroser plantes`,tree:`arbre jardin`,leaf:`feuille ramasser jardin`,grass:`herbe gazon pelouse`,mower:`tondeuse tondre pelouse`,shovel:`pelle jardin`,hammer:`marteau bricolage`,"hammer-wrench":`outils bricolage réparer`,wrench:`clé réparer bricolage`,screwdriver:`tournevis bricolage`,"saw-blade":`scie bricolage`,"format-paint":`peindre peinture murs`,lightbulb:`ampoule lumière`,"power-plug":`prise électricité`,water:`eau`,"water-pump":`plomberie fuite`,"pipe-wrench":`plombier plomberie`,home:`maison`,"home-variant":`maison logis`,sofa:`canapé salon`,door:`porte`,"window-closed":`fenêtre vitres`,garage:`garage`,key:`clé clés`,car:`voiture`,"car-wash":`laver la voiture`,"gas-station":`essence plein carburant`,bus:`bus transport`,train:`train voyage`,airplane:`avion voyage vacances`,"bag-suitcase":`valise bagages voyage`,beach:`plage vacances mer`,tent:`camping tente`,map:`carte voyage`,passport:`passeport papiers`,calendar:`calendrier date`,"calendar-check":`rendez-vous agenda`,"clock-outline":`heure horloge`,alarm:`réveil alarme`,bell:`cloche rappel`,phone:`téléphone appeler appel`,email:`courriel mail lettre`,mailbox:`boîte aux lettres courrier`,"file-document":`papiers document administratif`,cash:`argent payer`,"piggy-bank":`tirelire économies`,"credit-card":`carte bancaire payer`,gift:`cadeau anniversaire`,"cake-variant":`gâteau anniversaire`,"party-popper":`fête`,balloon:`ballon fête`,heart:`cœur amour`,star:`étoile`,"emoticon-happy":`content sourire`,"hand-heart":`aider coup de main`,"account-group":`famille groupe`,"baby-face":`bébé`,"baby-carriage":`poussette bébé`,"human-male-child":`enfant`,"weight-lifter":`sport musculation`,meditation:`calme yoga`,church:`église`,"hospital-building":`hôpital`,laptop:`ordinateur`,cellphone:`portable smartphone`,printer:`imprimante imprimer`,camera:`photo appareil`,umbrella:`parapluie pluie`,"weather-sunny":`soleil beau temps`,snowflake:`neige hiver`,"pine-tree":`sapin noël`,candle:`bougie`}}},lt=[`fr`,`en`],ut={fr:`fr-FR`,en:`en-GB`},dt=`fr`;function ft(e){return typeof e==`string`&&lt.includes(e)}function pt(e){if(!e)return null;let t=e.toLowerCase().split(/[-_]/)[0];return ft(t)?t:`en`}function mt(e,t){return ft(e)?e:pt(t)??dt}function ht(e){let t=typeof document<`u`?document.documentElement?.lang:``,n=typeof navigator<`u`?navigator.language:``;return mt(void 0,e||t||n)}var gt={fr:ct,en:nt},_t=[{code:`fr`,nom:`Français`},{code:`en`,nom:`English`}],vt=`fr`,yt=!1,bt=/* @__PURE__ */ new Set;function xt(){return vt}function St(){return ut[vt]}function Ct(){return gt[vt]}function wt(e,t=!1){if(t&&(yt=!0),e!==vt){vt=e;for(let e of[...bt])e()}}function Tt(e){return bt.add(e),()=>{bt.delete(e)}}function Et(){return yt}var T=Ct();Tt(()=>{T=Ct()});var Dt={setTimeout:(e,t)=>setTimeout(e,t),clearTimeout:e=>clearTimeout(e)};function E(e){return{...e(),recalculer:e}}function Ot(e,t){if(e&&typeof e==`object`&&t in e)return e[t]}function kt(e){return e&&typeof e==`object`&&`error`in e?e.error:void 0}function D(e){if(typeof e==`number`)return e;for(let t of[e,kt(e)]){let e=Ot(t,`code`);if(typeof e==`string`||typeof e==`number`)return e}}function At(e){for(let t of[e,kt(e)]){let e=Ot(t,`champs`);if(Array.isArray(e))return e.filter(e=>typeof e==`string`)}return[]}function jt(e){if(D(e)!==`etoiles_insuffisantes`)return null;for(let t of[e,kt(e)]){let e=Ot(t,`manque`);if(typeof e==`number`&&Number.isInteger(e)&&e>0)return e}return null}function Mt(e){for(let t of[e,kt(e)]){let e=Ot(t,`message`);if(typeof e==`string`&&e.trim())return e}}function O(e){let t=Mt(e);if(xt()===`fr`)return t;let n=T.erreurs.serveur;switch(D(e)){case`unauthorized`:return n.unauthorized;case`invalid_format`:return n.invalid_format;case`conflict`:return n.conflict;case`not_found`:return n.not_found;case`limite_en_cours`:return n.limite_en_cours;case`etoiles_insuffisantes`:{let t=jt(e);return t===null?n.autre:n.etoiles_insuffisantes(t)}default:return t===void 0?void 0:n.autre}}function Nt(e,t=!0){let n=D(e),r=O(e),i=T.erreurs;switch(n){case`unauthorized`:case`invalid_format`:return{titre:i.refusee,texte:r??i.inattendue};case`limite_en_cours`:return{titre:i.limite,texte:r??i.inattendue};case`version_conflict`:return{titre:i.conflitVersion,texte:i.conflitVersionTexte};case`conflict`:return{titre:i.impossible,texte:r??i.inattendue};case`not_found`:return{titre:i.introuvable,texte:r??i.inattendue};case`not_loaded`:return{titre:i.indisponible,texte:T.etat.nonCharge};case 3:return{titre:i.connexionPerdue,texte:t?i.deplacementPerdu:i.actionPerdue};default:return{titre:i.erreur,texte:r??i.inattendue}}}function k(e,t){customElements.get(e)||customElements.define(e,t)}var Pt=3e5,Ft=864e5,It=e=>String(e).padStart(2,`0`);function Lt(e){return`${e.getFullYear()}-${It(e.getMonth()+1)}-${It(e.getDate())}`}function Rt(e){return`${It(e.getHours())}:${It(e.getMinutes())}`}function A(e){let[t,n,r]=e.split(`-`).map(Number);return new Date(t,(n??1)-1,r??1)}function zt(e,t){return Math.round((A(t).getTime()-A(e).getTime())/Ft)}function Bt(e,t){if(e.statut===`fait`||!e.echeance)return!1;let n=Lt(t);return e.echeance.date<n?!0:e.echeance.date>n?!1:e.echeance.heure!==null&&e.echeance.heure<Rt(t)}var Vt=/* @__PURE__ */ new Map;function Ht(e,t){let n=St(),r=`${n}|${e}`,i=Vt.get(r);return i||(i=new Intl.DateTimeFormat(n,t),Vt.set(r,i)),i}var Ut=()=>Ht(`jour`,{weekday:`long`}),Wt=()=>Ht(`court`,{day:`numeric`,month:`short`}),Gt=()=>Ht(`long`,{day:`numeric`,month:`long`,year:`numeric`});function Kt(e){return Wt().format(A(e.slice(0,10)))}function qt(e){return Wt().format(new Date(e))}function Jt(e){return Gt().format(new Date(e))}function Yt(e,t){let n=zt(Lt(t),e);return n===0?T.temps.aujourdhui:n===1?T.temps.demain:n===-1?T.temps.hier:n>1&&n<=6?Ut().format(A(e)):Kt(e)}function Xt(e,t){let n=Yt(e.date,t);return e.heure?T.temps.aHeure(n,e.heure):n}function Zt(e,t){return e.statut!==`en_attente`||!e.attente?.relance_le?!1:!!e.attente.relance_faite||e.attente.relance_le<=Lt(t)}function Qt(e,t,n,r){if(!n||e.statut!==`fait`||!e.fait_le||e.verification?.etat===`a_verifier`)return!1;let i=new Date(e.fait_le).getTime();return!Number.isNaN(i)&&t.getTime()-i>r*Ft}var j=()=>T.modeles;function $t(e,t){return e.ordre===t.ordre?e.cree_le===t.cree_le?e.id<t.id?-1:+(e.id>t.id):e.cree_le<t.cree_le?-1:1:e.ordre-t.ordre}function en(e){return[...e.modeles?.values()??[]].filter(e=>!e.archive).sort($t)}function tn(e){return[...e.modeles?.values()??[]].filter(e=>e.archive).sort($t)}function nn(e,t,n){let r=[...e];if(t<0||t>=r.length)return r;let[i]=r.splice(t,1);return r.splice(Math.max(0,Math.min(n,r.length)),0,i),r}function rn(e){switch(e.type){case`aujourd_hui`:return j().echeances.aujourdhui;case`demain`:return j().echeances.demain;case`dans_n_jours`:return j().echeances.dansJours(e.jours??1);default:return j().echeances.aucune}}function an(e,t){let n=rn(e.echeance);return e.echeance.type===`aucune`||!e.contenu.heure?n:t?T.temps.aHeure(n,e.contenu.heure):`${n} ${e.contenu.heure}`}function on(e,t){let n=t.membres.get(e);return n?n.archive?j().archive(n.prenom):n.prenom:e}function sn(e,t){return e.membres.length?e.membres.map(e=>on(e,t)).join(`, `):j().personne}function cn(e,t){return e.contenu.nature??t.projets.get(e.contenu.projet)?.nature_par_defaut??`coup_de_main`}function ln(e,t){return t.groupes.get(e.contenu.groupe??``)?.nom??e.contenu.groupe??``}function un(e,t){let n=[e.pour===`groupe`?j().court.groupe(ln(e,t)):e.pour===`ensemble`?j().court.ensemble(sn(e,t)):j().court.chacun(sn(e,t)),an(e,!1)],r=t.projets.get(e.contenu.projet);return r&&n.push(r.nom),cn(e,t)===`coup_de_main`&&n.push(`★`),n.join(` · `)}function dn(e,t){let n=j().clair,r=[e.pour===`groupe`?n.groupe(ln(e,t)):e.pour===`ensemble`?n.ensemble(sn(e,t)):n.chacun(sn(e,t)),an(e,!0)],i=t.projets.get(e.contenu.projet);i&&r.push(i.nom),r.push(cn(e,t)===`coup_de_main`?n.coupDeMain:n.obligatoire);let a=`${r.join(` · `)}.`;return e.pour===`chacun`?`${a} ${n.pasDeSecond}`:a}function fn(e,t){let n=[],r=t.projets.get(e.contenu.projet);if(r?.archive&&n.push(j().avertissements.projet(r.nom)),e.pour===`groupe`){let r=t.groupes.get(e.contenu.groupe??``);return r?.archive&&n.push(j().avertissements.groupe(r.nom)),n}let i=e.membres.map(e=>t.membres.get(e)).filter(e=>!!e?.archive);for(let e of i)n.push(j().avertissements.membre(e.prenom));return e.membres.length&&!e.membres.some(e=>t.membres.get(e)?.archive===!1)&&n.push(j().avertissements.aucunMembre),n}function pn(e,t){let n=t.projets.get(e.contenu.projet);if(n?.archive)return j().inutilisable.projet(n.nom);if(e.pour===`groupe`){let n=t.groupes.get(e.contenu.groupe??``);return n?.archive?j().inutilisable.groupe(n.nom):null}return e.membres.some(e=>t.membres.get(e)?.archive===!1)?null:j().inutilisable.membres}function mn(e,t){return[...t.membres.values()].filter(t=>!t.archive&&(t.role===`enfant`||e.membres.includes(t.id))).map(t=>({membre:t,coche:e.membres.includes(t.id)}))}function hn(e){let t=[{type:`aujourd_hui`,jours:null},{type:`demain`,jours:null},{type:`aucune`,jours:null}];return e.echeance.type===`dans_n_jours`&&t.push({type:`dans_n_jours`,jours:e.echeance.jours}),t}function gn(e,t){return e.type===t.type&&(e.type!==`dans_n_jours`||e.jours===t.jours)}function _n(e,t,n){let r={};return e.pour!==`groupe`&&!Tn(e.membres,t)&&(r.membres=[...t]),gn(e.echeance,n)||(r.echeance={...n}),r}function vn(e,t,n){if(e.pour===`groupe`)return j().choisir.creerGroupe(ln(e,n));if(!t.length)return j().choisir.personne;let r=t.map(e=>n.membres.get(e)?.prenom??e);return j().choisir.creerPour(T.grammaire.enumerer(r))}function yn(e,t){return{titre:``,projet:t,description:``,priorite:`normale`,etiquettes:[],groupe:null,heure:null,picto:null,nature:e.projets.get(t)?.nature_par_defaut??`coup_de_main`}}function bn(e){return[...e.projets.values()].find(e=>!e.archive)?.id??``}function xn(e){return{nom:``,contenu:yn(e,bn(e)),pour:`chacun`,membres:[],echeance:{type:`aujourd_hui`,jours:null}}}function Sn(e,t){return{nom:e.nom,contenu:{...e.contenu,etiquettes:[...e.contenu.etiquettes],nature:cn(e,t)},pour:e.pour,membres:[...e.membres],echeance:{...e.echeance}}}function Cn(e,t,n){let r=e.groupe&&!e.assignes.length?e.groupe:null,i={type:`aucune`,jours:null};if(e.echeance){let n=zt(t,e.echeance.date);n===0?i={type:`aujourd_hui`,jours:null}:n===1?i={type:`demain`,jours:null}:n>1&&(i={type:`dans_n_jours`,jours:Math.min(n,365)})}return{nom:e.titre,contenu:{titre:e.titre,projet:e.projet,description:e.description,priorite:e.priorite,etiquettes:[...e.etiquettes],groupe:r,heure:i.type===`aucune`?null:e.echeance?.heure??null,picto:e.picto,nature:e.nature??n.projets.get(e.projet)?.nature_par_defaut??`coup_de_main`},pour:r?`groupe`:`chacun`,membres:r?[]:[...e.assignes],echeance:i}}function wn(e,t){let n=e.contenu.titre.trim(),r=e.pour===`groupe`?e.contenu.groupe:null;return{nom:n.slice(0,60),contenu:{...e.contenu,titre:n,groupe:r,heure:e.echeance.type===`aucune`?null:e.contenu.heure||null,etiquettes:[...e.contenu.etiquettes],nature:cn(e,t)},pour:e.pour,membres:e.pour===`groupe`?[]:[...e.membres],echeance:{type:e.echeance.type,jours:e.echeance.type===`dans_n_jours`?e.echeance.jours:null}}}function Tn(e,t){return JSON.stringify(e)===JSON.stringify(t)}function En(e,t){let n={};return e.nom!==t.nom&&(n.nom=t.nom),Tn({...e.contenu},t.contenu)||(n.contenu=t.contenu),e.pour!==t.pour&&(n.pour=t.pour),Tn(e.membres,t.membres)||(n.membres=t.membres),Tn({type:e.echeance.type,jours:e.echeance.jours??null},t.echeance)||(n.echeance=t.echeance),n}function Dn(e,t){return{type:e,jours:e===`dans_n_jours`?t.jours??1:t.jours}}function On(e,t){if(!t)return null;for(let[n,r]of Object.entries(t))if(n.startsWith(`button.`)&&r?.attributes?.modele_id===e)return n;return null}function kn(e,t,n){let r=e=>n.membres.get(e)?.prenom??e,i=e.pour===`chacun`?t.tickets.flatMap(e=>e.assignes.slice(0,1)):e.pour===`ensemble`?[...t.tickets[0]?.assignes??[]]:[],a=e.contenu.groupe??``;return j().messages.application({nom:e.nom,pour:e.pour,crees:i.map(r),sautes:t.membres_sautes.map(r),groupe:n.groupes.get(a)?.nom??a,groupeCree:e.pour===`groupe`&&t.tickets.length>0})}function An(e,t){return j().messages.annulation(e,t)}var M=class extends Ge{_arreterLangue;createRenderRoot(){return this}connectedCallback(){super.connectedCallback(),this._arreterLangue??=Tt(()=>this.requestUpdate())}disconnectedCallback(){super.disconnectedCallback(),this._arreterLangue?.(),this._arreterLangue=void 0}},jn={ATTRIBUTE:1,CHILD:2,PROPERTY:3,BOOLEAN_ATTRIBUTE:4,EVENT:5,ELEMENT:6},Mn=e=>(...t)=>({_$litDirective$:e,values:t}),Nn=class{constructor(e){}get _$AU(){return this._$AM._$AU}_$AT(e,t,n){this._$Ct=e,this._$AM=t,this._$Ci=n}_$AS(e,t){return this.update(e,t)}update(e,t){return this.render(...t)}},Pn=`important`,Fn=` !`+Pn,N=Mn(class extends Nn{constructor(e){if(super(e),e.type!==jn.ATTRIBUTE||e.name!==`style`||e.strings?.length>2)throw Error("The `styleMap` directive must be used in the `style` attribute and must be the only part in the attribute.")}render(e){return Object.keys(e).reduce((t,n)=>{let r=e[n];return r==null?t:t+`${n=n.includes(`-`)?n:n.replace(/(?:^(webkit|moz|ms|o)|)(?=[A-Z])/g,`-$&`).toLowerCase()}:${r};`},``)}update(e,[t]){let{style:n}=e.element;if(this.ft===void 0)return this.ft=new Set(Object.keys(t)),this.render(t);for(let e of this.ft)t[e]??(this.ft.delete(e),e.includes(`-`)?n.removeProperty(e):n[e]=null);for(let e in t){let r=t[e];if(r!=null){this.ft.add(e);let t=typeof r==`string`&&r.endsWith(Fn);e.includes(`-`)||t?n.setProperty(e,t?r.slice(0,-11):r,t?Pn:``):n[e]=r}}return y}}),In=[{id:`renard`,svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
 <path d="M22 60 L27 14 L56 40 Z" fill="#f28c3f" stroke="#cf6a22" stroke-width="2" stroke-linejoin="round"/>
 <path d="M98 60 L93 14 L64 40 Z" fill="#f28c3f" stroke="#cf6a22" stroke-width="2" stroke-linejoin="round"/>
 <path d="M30 48 L31 26 L47 40 Z" fill="#fff3e6"/><path d="M90 48 L89 26 L73 40 Z" fill="#fff3e6"/>
@@ -129,7 +129,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
 <ellipse cx="28" cy="82" rx="6" ry="4" fill="#ff8fab" opacity="0.6"/><ellipse cx="92" cy="82" rx="6" ry="4" fill="#ff8fab" opacity="0.6"/>
 <path d="M55 75 L65 75 L60 83 Z" fill="#ff9f43" stroke="#e8862a" stroke-width="2" stroke-linejoin="round"/>
 </svg>
-`}];function zn(e){return w.donnees.avatars[e.id]}var Bn=new Map(Rn.map(e=>[e.id,e])),Vn=/* @__PURE__ */ new Map;function Hn(e){return e?Bn.get(e):void 0}function Un(e){let t=Hn(e);if(!t)return null;let n=Vn.get(t.id);return n||(n=`data:image/svg+xml;charset=utf-8,${encodeURIComponent(t.svg.trim())}`,Vn.set(t.id,n)),n}var Wn={idee:`#7650c4`,a_faire:`#56636f`,en_cours:`#b56f00`,en_attente:`#c0375b`,fait:`#21804a`},Gn=/^#[0-9a-fA-F]{6}$/;function M(e){return e&&Gn.test(e)?e:`#8d99a6`}var Kn=o`
+`}];function Ln(e){return T.donnees.avatars[e.id]}var Rn=new Map(In.map(e=>[e.id,e])),zn=/* @__PURE__ */ new Map;function Bn(e){return e?Rn.get(e):void 0}function Vn(e){let t=Bn(e);if(!t)return null;let n=zn.get(t.id);return n||(n=`data:image/svg+xml;charset=utf-8,${encodeURIComponent(t.svg.trim())}`,zn.set(t.id,n)),n}var Hn={idee:`#7650c4`,a_faire:`#56636f`,en_cours:`#b56f00`,en_attente:`#c0375b`,fait:`#21804a`},Un=/^#[0-9a-fA-F]{6}$/;function P(e){return e&&Un.test(e)?e:`#8d99a6`}var Wn=o`
   :host {
     --kf-fond: var(--primary-background-color, #f3f5f8);
     --kf-surface: var(--card-background-color, #ffffff);
@@ -1350,6 +1350,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     padding: 0;
   }
   .champ-fiche > label,
+  .heure-apparition > label,
   .etiquette-champ {
     font-weight: 700;
     font-size: 13px;
@@ -2026,7 +2027,8 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     left: 24px;
   }
   .etroit .grille-parametres {
-    grid-template-columns: 1fr;
+    /* minmax(0, …) : un contenu trop large ne peut plus élargir la colonne. */
+    grid-template-columns: minmax(0, 1fr);
   }
   /* P2-b : notifications, relance échue, auteur système */
   .ligne-notif-parent {
@@ -2118,6 +2120,44 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
   .choix-base[aria-checked="true"] {
     border: 2px solid var(--kf-primaire);
     padding: 7px 11px;
+  }
+  /* P3-i : « À partir de », juste sous le premier choix « Le jour prévu » et
+     avant le second. Deux colonnes : le second choix à droite, sur la première
+     rangée, le champ sous le premier ; une colonne : l'ordre du document. */
+  .choix-apparitions > .choix-base[data-valeur="des_que_faite"] {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .choix-apparitions > .heure-apparition {
+    grid-column: 1;
+  }
+  dialog.plein-ecran .choix-apparitions > .choix-base[data-valeur="des_que_faite"],
+  dialog.plein-ecran .choix-apparitions > .heure-apparition {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .heure-apparition {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 4px 0 0 12px;
+    padding-left: 12px;
+    border-left: 3px solid color-mix(in srgb, var(--kf-primaire) 35%, transparent);
+  }
+  .ligne-heure-apparition {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  dialog.plein-ecran .heure-apparition {
+    margin-left: 0;
+  }
+  /* Cible de 44 × 44 px au moins (« Vider » est un lien-bouton). */
+  .lien.vider-heure-apparition {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 6px;
   }
   .ligne-intervalle {
     display: flex;
@@ -2327,6 +2367,8 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     display: flex;
     flex-direction: column;
     gap: 2px;
+    /* 1.6.0 : un titre sans espace ne pousse pas la ligne au-delà du bord. */
+    overflow-wrap: anywhere;
   }
   .badge-etat {
     padding: 2px 8px;
@@ -2388,54 +2430,54 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
   dialog.plein-ecran .section-repeter {
     padding: 12px 10px;
   }
-`;D(`kf-icone`,class extends A{static properties={icone:{type:String},repli:{type:String}};constructor(){super(),this.icone=``,this.repli=``}render(){return this.icone&&customElements.get(`ha-icon`)?g`<ha-icon .icon=${this.icone}></ha-icon>`:this.repli?g`<span aria-hidden="true">${this.repli}</span>`:y}});var qn=/^(?:https:\/\/|\/local\/|\/api\/image\/)[^\s"'<>\\()]+$/;function Jn(e){return e.trim().split(/\s+/).filter(Boolean).slice(0,2).map(e=>[...e][0]?.toUpperCase()??``).join(``)}D(`kf-avatar`,class extends A{static properties={membre:{attribute:!1},taille:{type:Number},pointille:{type:Boolean},texte:{type:String}};constructor(){super(),this.membre=null,this.taille=28,this.pointille=!1,this.texte=``}render(){let e=this.membre,t=`${this.taille}px`,n=`${Math.max(10,Math.round(this.taille*.38))}px`;if(!e)return g`<span
+`;k(`kf-icone`,class extends M{static properties={icone:{type:String},repli:{type:String}};constructor(){super(),this.icone=``,this.repli=``}render(){return this.icone&&customElements.get(`ha-icon`)?_`<ha-icon .icon=${this.icone}></ha-icon>`:this.repli?_`<span aria-hidden="true">${this.repli}</span>`:b}});var Gn=/^(?:https:\/\/|\/local\/|\/api\/image\/)[^\s"'<>\\()]+$/;function Kn(e){return e.trim().split(/\s+/).filter(Boolean).slice(0,2).map(e=>[...e][0]?.toUpperCase()??``).join(``)}k(`kf-avatar`,class extends M{static properties={membre:{attribute:!1},taille:{type:Number},pointille:{type:Boolean},texte:{type:String}};constructor(){super(),this.membre=null,this.taille=28,this.pointille=!1,this.texte=``}render(){let e=this.membre,t=`${this.taille}px`,n=`${Math.max(10,Math.round(this.taille*.38))}px`;if(!e)return _`<span
         class="avatar ${this.pointille?`pointille`:``}"
-        style=${j({width:t,height:t,fontSize:n})}
+        style=${N({width:t,height:t,fontSize:n})}
         aria-hidden="true"
         >${this.texte}</span
-      >`;let r=M(e.couleur),i=j({width:t,height:t,fontSize:n,background:`color-mix(in srgb, ${r} 22%, var(--kf-surface))`,boxShadow:`0 0 0 1.5px ${r}`,color:`var(--kf-texte)`}),a=e.avatar??``,o=Un(e.avatar_kawaii),s;return s=o?g`<img class="kawaii-img" src=${o} alt="" />`:qn.test(a)&&!a.split(/[?#]/)[0].split(`/`).includes(`..`)?g`<img src=${a} alt="" loading="lazy" />`:a.startsWith(`mdi:`)?g`<kf-icone .icone=${a} .repli=${Jn(e.prenom)}></kf-icone>`:Jn(e.prenom),g`<span class="avatar" style=${i} title=${e.prenom} aria-hidden="true"
+      >`;let r=P(e.couleur),i=N({width:t,height:t,fontSize:n,background:`color-mix(in srgb, ${r} 22%, var(--kf-surface))`,boxShadow:`0 0 0 1.5px ${r}`,color:`var(--kf-texte)`}),a=e.avatar??``,o=Vn(e.avatar_kawaii),s;return s=o?_`<img class="kawaii-img" src=${o} alt="" />`:Gn.test(a)&&!a.split(/[?#]/)[0].split(`/`).includes(`..`)?_`<img src=${a} alt="" loading="lazy" />`:a.startsWith(`mdi:`)?_`<kf-icone .icone=${a} .repli=${Kn(e.prenom)}></kf-icone>`:Kn(e.prenom),_`<span class="avatar" style=${i} title=${e.prenom} aria-hidden="true"
       >${s}</span
-    >`}});var Yn=/^mdi:[a-z0-9-]+$/,Xn=`\\p{Extended_Pictographic}[\\uFE0E\\uFE0F]?[\\u{1F3FB}-\\u{1F3FF}]?(?:[\\u{E0020}-\\u{E007E}]+\\u{E007F})?`,Zn=RegExp(`^(?:${Xn}(?:\\u200D${Xn})*|[\\u{1F1E6}-\\u{1F1FF}]{2}|[0-9#*]\\uFE0F?\\u20E3)$`,`u`);function Qn(e){let t=Intl.Segmenter;return t?[...new t(Ct(),{granularity:`grapheme`}).segment(e)].length:+!!e}function $n(e){return typeof e==`string`?Yn.test(e)?!0:[...e].length<=32&&Zn.test(e)&&Qn(e)===1:!1}function N(e){return!e||!$n(e)?null:e.startsWith(`mdi:`)?`mdi`:`emoji`}function er(e){return Yn.test(e)}function tr(e,t,n){let r=t.projets.get(e.projet),i=N(e.picto),a=i===`emoji`?e.picto:i===`mdi`&&e.picto?g`<kf-icone .icone=${e.picto} .repli=${e.picto.slice(4)}></kf-icone>`:g`<kf-icone .icone=${r?.icone??`mdi:clipboard-text-outline`}></kf-icone>`,o=M(r?.couleur);return g`<span
+    >`}});var qn=/^mdi:[a-z0-9-]+$/,Jn=`\\p{Extended_Pictographic}[\\uFE0E\\uFE0F]?[\\u{1F3FB}-\\u{1F3FF}]?(?:[\\u{E0020}-\\u{E007E}]+\\u{E007F})?`,Yn=RegExp(`^(?:${Jn}(?:\\u200D${Jn})*|[\\u{1F1E6}-\\u{1F1FF}]{2}|[0-9#*]\\uFE0F?\\u20E3)$`,`u`);function Xn(e){let t=Intl.Segmenter;return t?[...new t(St(),{granularity:`grapheme`}).segment(e)].length:+!!e}function Zn(e){return typeof e==`string`?qn.test(e)?!0:[...e].length<=32&&Yn.test(e)&&Xn(e)===1:!1}function F(e){return!e||!Zn(e)?null:e.startsWith(`mdi:`)?`mdi`:`emoji`}function Qn(e){return qn.test(e)}function $n(e,t,n){let r=t.projets.get(e.projet),i=F(e.picto),a=i===`emoji`?e.picto:i===`mdi`&&e.picto?_`<kf-icone .icone=${e.picto} .repli=${e.picto.slice(4)}></kf-icone>`:_`<kf-icone .icone=${r?.icone??`mdi:clipboard-text-outline`}></kf-icone>`,o=P(r?.couleur);return _`<span
     class="vignette-modele"
     aria-hidden="true"
-    style=${j({width:`${n}px`,height:`${n}px`,background:`${o}1f`,color:o})}
+    style=${N({width:`${n}px`,height:`${n}px`,background:`${o}1f`,color:o})}
     >${a}</span
-  >`}D(`kf-menu-modeles`,class extends A{static properties={ctx:{attribute:!1},modeles:{attribute:!1},choisirInitial:{attribute:!1},_choisi:{state:!0},_membres:{state:!0},_echeance:{state:!0}};surAppliquer=()=>void 0;surGerer=()=>void 0;surFermer=()=>void 0;constructor(){super(),this.modeles=[],this.choisirInitial=null,this._choisi=null,this._membres=[],this._echeance={type:`aucune`,jours:null}}firstUpdated(){if(this.choisirInitial){let e=this.modeles.find(e=>e.id===this.choisirInitial);e&&this._ouvrirChoix(e)}this._focusTitre()}_focusTitre(){this.updateComplete.then(()=>{this.querySelector(this._choisi?`.titre-choisir`:`.titre-feuille`)?.focus()})}_ouvrirChoix(e){this._choisi=e.id,this._membres=gn(e,this.ctx.etat).filter(e=>e.coche).map(e=>e.membre.id),this._echeance={...e.echeance},this._focusTitre()}_retour(){let e=this._choisi;this._choisi=null,this.updateComplete.then(()=>{this.querySelector(`[data-choisir="${e}"]`)?.focus()})}_basculer(e){this._membres=this._membres.includes(e)?this._membres.filter(t=>t!==e):[...this.ctx.etat.membres.keys()].filter(t=>t===e||this._membres.includes(t))}_surTouche=e=>{e.key===`Escape`&&(e.preventDefault(),e.stopPropagation(),this.surFermer())};_ligne(e){let{etat:t,actif:n}=this.ctx,r=hn(e,t),i=!n||r!==null;return g`<li class="ligne-modele ${r?`grisee`:``}" data-modele=${e.id}>
+  >`}k(`kf-menu-modeles`,class extends M{static properties={ctx:{attribute:!1},modeles:{attribute:!1},choisirInitial:{attribute:!1},_choisi:{state:!0},_membres:{state:!0},_echeance:{state:!0}};surAppliquer=()=>void 0;surGerer=()=>void 0;surFermer=()=>void 0;constructor(){super(),this.modeles=[],this.choisirInitial=null,this._choisi=null,this._membres=[],this._echeance={type:`aucune`,jours:null}}firstUpdated(){if(this.choisirInitial){let e=this.modeles.find(e=>e.id===this.choisirInitial);e&&this._ouvrirChoix(e)}this._focusTitre()}_focusTitre(){this.updateComplete.then(()=>{this.querySelector(this._choisi?`.titre-choisir`:`.titre-feuille`)?.focus()})}_ouvrirChoix(e){this._choisi=e.id,this._membres=mn(e,this.ctx.etat).filter(e=>e.coche).map(e=>e.membre.id),this._echeance={...e.echeance},this._focusTitre()}_retour(){let e=this._choisi;this._choisi=null,this.updateComplete.then(()=>{this.querySelector(`[data-choisir="${e}"]`)?.focus()})}_basculer(e){this._membres=this._membres.includes(e)?this._membres.filter(t=>t!==e):[...this.ctx.etat.membres.keys()].filter(t=>t===e||this._membres.includes(t))}_surTouche=e=>{e.key===`Escape`&&(e.preventDefault(),e.stopPropagation(),this.surFermer())};_ligne(e){let{etat:t,actif:n}=this.ctx,r=pn(e,t),i=!n||r!==null;return _`<li class="ligne-modele ${r?`grisee`:``}" data-modele=${e.id}>
       <button
         type="button"
         class="appliquer-modele"
         ?disabled=${i}
         @click=${()=>this.surAppliquer(e.id,{})}
       >
-        ${tr(e.contenu,t,42)}
+        ${$n(e.contenu,t,42)}
         <span class="textes-modele">
           <span class="nom-modele">${e.nom}</span>
-          <span class="resume-modele">${r??fn(e,t)}</span>
+          <span class="resume-modele">${r??un(e,t)}</span>
         </span>
       </button>
       <button
         type="button"
         class="choisir-modele"
         data-choisir=${e.id}
-        aria-label=${w.modeles.feuille.choisirAria(e.nom)}
+        aria-label=${T.modeles.feuille.choisirAria(e.nom)}
         ?disabled=${i}
         @click=${()=>this._ouvrirChoix(e)}
       >
-        ${w.modeles.feuille.choisir}
+        ${T.modeles.feuille.choisir}
       </button>
-    </li>`}_liste(){let e=w.modeles.feuille;return this.modeles.length?g`<p class="consigne-modeles">${e.consigne}</p>
+    </li>`}_liste(){let e=T.modeles.feuille;return this.modeles.length?_`<p class="consigne-modeles">${e.consigne}</p>
       <ul class="liste-modeles">
         ${this.modeles.map(e=>this._ligne(e))}
-      </ul>`:g`<div class="feuille-vide">
+      </ul>`:_`<div class="feuille-vide">
         <p>${e.vide}</p>
         <button type="button" class="lien" @click=${()=>this.surGerer()}>${e.creerUn}</button>
-      </div>`}_choix(e){let{etat:t,actif:n}=this.ctx,r=w.modeles.choisir,i=e.pour===`groupe`,a=bn(e,this._membres,t),o=n&&(i||this._membres.length>0);return g`<div class="encadre-choisir">
+      </div>`}_choix(e){let{etat:t,actif:n}=this.ctx,r=T.modeles.choisir,i=e.pour===`groupe`,a=vn(e,this._membres,t),o=n&&(i||this._membres.length>0);return _`<div class="encadre-choisir">
       <h3 class="titre-choisir" tabindex="-1" id="titre-choisir">
-        ${e.contenu.picto&&!e.contenu.picto.startsWith(`mdi:`)?g`<span aria-hidden="true">${e.contenu.picto}</span> `:y}${e.nom}
+        ${e.contenu.picto&&!e.contenu.picto.startsWith(`mdi:`)?_`<span aria-hidden="true">${e.contenu.picto}</span> `:b}${e.nom}
       </h3>
-      ${i?g`<p class="pour-groupe">${r.pourGroupe(t.groupes.get(e.contenu.groupe??``)?.nom??``)}</p>`:g`<span class="intitule-choisir">${e.pour===`ensemble`?r.ensemble:r.pourChacun}</span>
+      ${i?_`<p class="pour-groupe">${r.pourGroupe(t.groupes.get(e.contenu.groupe??``)?.nom??``)}</p>`:_`<span class="intitule-choisir">${e.pour===`ensemble`?r.ensemble:r.pourChacun}</span>
             <div class="puces-membres">
-              ${gn(e,t).map(({membre:e})=>{let t=this._membres.includes(e.id);return g`<button
+              ${mn(e,t).map(({membre:e})=>{let t=this._membres.includes(e.id);return _`<button
                   type="button"
                   class="puce-membre"
                   data-membre=${e.id}
@@ -2448,7 +2490,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
             </div>`}
       <span class="intitule-choisir" id="echeance-choisir">${r.echeance}</span>
       <div class="segments" role="radiogroup" aria-labelledby="echeance-choisir">
-        ${_n(e).map(e=>{let t=vn(e,this._echeance),n=e.type===`dans_n_jours`?r.segments.dans_n_jours(e.jours??1):r.segments[e.type];return g`<button
+        ${hn(e).map(e=>{let t=gn(e,this._echeance),n=e.type===`dans_n_jours`?r.segments.dans_n_jours(e.jours??1):r.segments[e.type];return _`<button
             type="button"
             role="radio"
             class="segment"
@@ -2465,12 +2507,12 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           type="button"
           class="bouton primaire creer-choisi"
           aria-disabled=${o?`false`:`true`}
-          @click=${()=>{o&&this.surAppliquer(e.id,yn(e,this._membres,this._echeance))}}
+          @click=${()=>{o&&this.surAppliquer(e.id,_n(e,this._membres,this._echeance))}}
         >
           ${a}
         </button>
       </div>
-    </div>`}render(){let e=w.modeles.feuille,t=this._choisi?this.modeles.find(e=>e.id===this._choisi):void 0,n=this.ctx.etroit;return g`<div class="voile-modeles ${n?``:`transparent`}" @click=${()=>this.surFermer()}></div>
+    </div>`}render(){let e=T.modeles.feuille,t=this._choisi?this.modeles.find(e=>e.id===this._choisi):void 0,n=this.ctx.etroit;return _`<div class="voile-modeles ${n?``:`transparent`}" @click=${()=>this.surFermer()}></div>
       <section
         class="feuille-modeles ${n?`feuille-bas`:`dialogue-modeles`}"
         role="dialog"
@@ -2478,7 +2520,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         aria-labelledby="titre-feuille-modeles"
         @keydown=${this._surTouche}
       >
-        ${n?g`<span class="poignee-feuille" aria-hidden="true"></span>`:y}
+        ${n?_`<span class="poignee-feuille" aria-hidden="true"></span>`:b}
         <div class="tete-feuille">
           <h2 class="titre-feuille" id="titre-feuille-modeles" tabindex="-1">${e.titre}</h2>
           <button type="button" class="lien gerer-modeles" @click=${()=>this.surGerer()}>${e.gerer}</button>
@@ -2487,34 +2529,34 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           </button>
         </div>
         ${t?this._choix(t):this._liste()}
-      </section>`}});var{I:nr}=Ue,rr=e=>e,ir=e=>e.strings===void 0,ar=()=>document.createComment(``),or=(e,t,n)=>{let r=e._$AA.parentNode,i=t===void 0?e._$AB:t._$AA;if(n===void 0)n=new nr(r.insertBefore(ar(),i),r.insertBefore(ar(),i),e,e.options);else{let t=n._$AB.nextSibling,a=n._$AM,o=a!==e;if(o){let t;n._$AQ?.(e),n._$AM=e,n._$AP!==void 0&&(t=e._$AU)!==a._$AU&&n._$AP(t)}if(t!==i||o){let e=n._$AA;for(;e!==t;){let t=rr(e).nextSibling;rr(r).insertBefore(e,i),e=t}}}return n},sr=(e,t,n=e)=>(e._$AI(t,n),e),cr={},lr=(e,t=cr)=>e._$AH=t,ur=e=>e._$AH,dr=e=>{e._$AR(),e._$AA.remove()},P=Pn(class extends Fn{constructor(e){if(super(e),e.type!==Nn.PROPERTY&&e.type!==Nn.ATTRIBUTE&&e.type!==Nn.BOOLEAN_ATTRIBUTE)throw Error("The `live` directive is not allowed on child or event bindings");if(!ir(e))throw Error("`live` bindings can only contain a single expression")}render(e){return e}update(e,[t]){if(t===v||t===y)return t;let n=e.element,r=e.name;if(e.type===Nn.PROPERTY){if(t===n[r])return v}else if(e.type===Nn.BOOLEAN_ATTRIBUTE){if(!!t===n.hasAttribute(r))return v}else if(e.type===Nn.ATTRIBUTE&&n.getAttribute(r)===t+``)return v;return lr(e),t}});function F(e){if(e&&!e.open){if(typeof e.showModal==`function`)try{e.showModal();return}catch{}e.setAttribute(`open`,``)}}function fr(e){return e.target instanceof HTMLDialogElement}function pr(e,t){return`${e}:${t}`}function mr(e){return new Map(e.map(e=>[e.id,e]))}function hr(e){return{protocole:e.protocole,moi:e.moi,reglages:e.reglages,membres:mr(e.membres),groupes:mr(e.groupes),projets:mr(e.projets),tickets:mr(e.tickets),recurrences:mr(e.recurrences??[]),pierresTombales:/* @__PURE__ */ new Map,etoiles:new Map(Object.entries(e.etoiles??{})),gains:/* @__PURE__ */ new Map,modeles:e.modeles?mr(e.modeles):null,derniersCrees:/* @__PURE__ */ new Set,enviesProposees:e.envies_proposees?mr(e.envies_proposees):null}}function gr(e,t){return{...e,derniersCrees:new Set(t)}}function _r(e,t){let n=e.tickets.get(t.id);if(t.archive_le)return n&&n.version>t.version?e:vr(e,t.id,t.version);if(n&&n.version>=t.version)return e;let r=e.pierresTombales.get(t.id);if(r!==void 0&&r>=t.version)return e;let i=new Map(e.tickets);return i.set(t.id,t),{...e,tickets:i}}function vr(e,t,n){let r=new Map(e.tickets);r.delete(t);let i=new Map(e.pierresTombales),a=Math.max(n,i.get(t)??0);i.delete(t),i.set(t,a);for(let e of i.keys()){if(i.size<=256)break;i.delete(e)}return{...e,tickets:r,pierresTombales:i,gains:yr(e.gains,t)}}function yr(e,t){let n=`${t}:`,r=null;for(let t of e.keys())t.startsWith(n)&&(r??=new Map(e),r.delete(t));return r??e}function I(e,t,n){let r=new Map(e);return n===null?r.delete(t):r.set(t,n),r}function br(e,t){switch(t.collection){case`ticket`:{if(t.action===`supprime`)return t.id?vr(e,t.id,1/0):e;let n=t.objet;return n?t.action===`archive`?vr(e,n.id,n.version):_r(e,n):e}case`membre`:case`groupe`:case`projet`:{let n=t.id??t.objet?.id;if(!n)return e;let r=t.action===`supprime`?null:t.objet;return t.collection===`membre`?{...e,membres:I(e.membres,n,r)}:t.collection===`groupe`?{...e,groupes:I(e.groupes,n,r)}:{...e,projets:I(e.projets,n,r)}}case`reglages`:return t.objet?{...e,reglages:t.objet}:e;case`recurrence`:return xr(e,t);case`etoiles`:return wr(e,t);case`modele`:return Sr(e,t);case`envie_proposee`:return Cr(e,t);default:return e}}function xr(e,t){let n=t.objet,r=t.id??n?.id;if(!r)return e;if(t.action===`supprime`||!n)return e.recurrences.has(r)?{...e,recurrences:I(e.recurrences,r,null)}:e;let i=e.recurrences.get(r);return i&&i.version>=n.version?e:{...e,recurrences:I(e.recurrences,r,n)}}function Sr(e,t){if(!e.modeles)return e;let n=t.objet,r=t.id??n?.id;if(!r)return e;if(t.action===`supprime`||!n)return e.modeles.has(r)?{...e,modeles:I(e.modeles,r,null)}:e;let i=e.modeles.get(r);return i&&i.version>=n.version?e:{...e,modeles:I(e.modeles,r,n)}}function Cr(e,t){if(!e.enviesProposees)return e;let n=t.objet,r=t.id??n?.id;if(!r)return e;if(t.action===`supprime`||!n)return e.enviesProposees.has(r)?{...e,enviesProposees:I(e.enviesProposees,r,null)}:e;let i=e.enviesProposees.get(r);return i&&i.version>=n.version?e:{...e,enviesProposees:I(e.enviesProposees,r,n)}}function wr(e,t){let n=t.objet,r=t.id??n?.membre_id;if(!r)return e;let i=I(e.etoiles,r,t.action===`supprime`?null:n),a=(t.mouvements??[]).filter(e=>e.type===`gain`&&e.ticket_id!==null);if(!a.length)return{...e,etoiles:i};let o=new Map(e.gains);for(let e of a){let t=pr(e.ticket_id,e.membre);o.set(t,(o.get(t)??0)+1)}return{...e,etoiles:i,gains:o}}function Tr(e,t){return t.reduce(br,e)}function Er(e,t){return{...e,moi:t}}function Dr(e,t){return e.ordre===t.ordre?e.cree_le===t.cree_le?e.id<t.id?-1:+(e.id>t.id):e.cree_le<t.cree_le?-1:1:e.ordre-t.ordre}function L(e){return[...e].sort(Dr)}var Or=/^person\.[a-z0-9_]+$/;function kr(e){return Or.test(e)}function Ar(e){return e?Object.entries(e).filter(([e])=>Or.test(e)).map(([e,t])=>{let n=t?.attributes??{};return{entityId:e,nom:typeof n.friendly_name==`string`?n.friendly_name:e,utilisateurId:typeof n.user_id==`string`?n.user_id:null}}).sort((e,t)=>e.nom.localeCompare(t.nom,Ct())):null}function jr(e,t){let n=w.parametres.membres.raisons;return t.map(t=>{let r=null;return e&&t.id===e.utilisateur_id?r=null:t.raisons.includes(`inexistant`)?r=n.inexistant:t.ecran?r=n.ecran:t.actif?t.membre_id&&t.membre_id!==e?.id&&(r=n.lie):r=n.desactive,{id:t.id,nom:t.nom,raison:r}})}function Mr(e,t,n){if(!e?.utilisateurId)return null;let r=jr(t,n).find(t=>t.id===e.utilisateurId);return r&&r.raison===null?r.id:null}function Nr(e,t){return e.assignes.includes(t)||e.pris_par===t||e.cree_par===t}function Pr(e,t){for(let n of e.tickets.values())if(Nr(n,t))return!0;return!1}function Fr(e,t){for(let n of e.tickets.values())if(n.groupe===t)return!0;return!1}function Ir(e,t){return L([...e.tickets.values()].filter(e=>e.statut!==`fait`&&e.assignes.includes(t)))}function Lr(e,t){return L([...e.tickets.values()].filter(e=>e.statut!==`fait`&&e.groupe===t))}function Rr(e,t){if(!e)return null;for(let[n,r]of Object.entries(e))if(n.startsWith(`todo.`)&&r?.attributes?.projet_id===t)return n;return null}function zr(e,t){let n=0;for(let r of e.tickets.values())r.projet===t&&r.statut!==`fait`&&(n+=1);return n}var Br=[`#c2410c`,`#1d4ed8`,`#7e22ce`,`#be185d`,`#4f46e5`,`#b45309`,`#0891b2`,`#65a30d`];function Vr(e,t){let n={};for(let r of Object.keys(t))JSON.stringify(t[r])!==JSON.stringify(e[r])&&(n[r]=t[r]);return n}function R(e,t){let n=E(e);if(n===3)return{champs:{},global:`${w.erreurs.connexionPerdue} : ${w.erreurs.actionPerdue}`};let r=Pt(e)??w.erreurs.inattendue,i={};if(n===`invalid_format`)for(let n of jt(e)){let e=n.replace(/\[\d+\]/g,``).split(`.`)[0];t.includes(e)&&(i[e]??=r)}return{champs:i,global:Object.keys(i).length?null:r}}function Hr(e){if(!e?.length)return y;let t=w.parametres,n=e.length-5;return g`<div class="liste-ouverts">
+      </section>`}});var{I:er}=He,tr=e=>e,nr=e=>e.strings===void 0,rr=()=>document.createComment(``),ir=(e,t,n)=>{let r=e._$AA.parentNode,i=t===void 0?e._$AB:t._$AA;if(n===void 0)n=new er(r.insertBefore(rr(),i),r.insertBefore(rr(),i),e,e.options);else{let t=n._$AB.nextSibling,a=n._$AM,o=a!==e;if(o){let t;n._$AQ?.(e),n._$AM=e,n._$AP!==void 0&&(t=e._$AU)!==a._$AU&&n._$AP(t)}if(t!==i||o){let e=n._$AA;for(;e!==t;){let t=tr(e).nextSibling;tr(r).insertBefore(e,i),e=t}}}return n},ar=(e,t,n=e)=>(e._$AI(t,n),e),or={},sr=(e,t=or)=>e._$AH=t,cr=e=>e._$AH,lr=e=>{e._$AR(),e._$AA.remove()},I=Mn(class extends Nn{constructor(e){if(super(e),e.type!==jn.PROPERTY&&e.type!==jn.ATTRIBUTE&&e.type!==jn.BOOLEAN_ATTRIBUTE)throw Error("The `live` directive is not allowed on child or event bindings");if(!nr(e))throw Error("`live` bindings can only contain a single expression")}render(e){return e}update(e,[t]){if(t===y||t===b)return t;let n=e.element,r=e.name;if(e.type===jn.PROPERTY){if(t===n[r])return y}else if(e.type===jn.BOOLEAN_ATTRIBUTE){if(!!t===n.hasAttribute(r))return y}else if(e.type===jn.ATTRIBUTE&&n.getAttribute(r)===t+``)return y;return sr(e),t}});function L(e){if(e&&!e.open){if(typeof e.showModal==`function`)try{e.showModal();return}catch{}e.setAttribute(`open`,``)}}function ur(e){return e.target instanceof HTMLDialogElement}function dr(e,t){return`${e}:${t}`}function fr(e){return new Map(e.map(e=>[e.id,e]))}function pr(e){return{protocole:e.protocole,moi:e.moi,reglages:e.reglages,membres:fr(e.membres),groupes:fr(e.groupes),projets:fr(e.projets),tickets:fr(e.tickets),recurrences:fr(e.recurrences??[]),pierresTombales:/* @__PURE__ */ new Map,etoiles:new Map(Object.entries(e.etoiles??{})),gains:/* @__PURE__ */ new Map,modeles:e.modeles?fr(e.modeles):null,derniersCrees:/* @__PURE__ */ new Set,enviesProposees:e.envies_proposees?fr(e.envies_proposees):null}}function mr(e,t){return{...e,derniersCrees:new Set(t)}}function hr(e,t){let n=e.tickets.get(t.id);if(t.archive_le)return n&&n.version>t.version?e:gr(e,t.id,t.version);if(n&&n.version>=t.version)return e;let r=e.pierresTombales.get(t.id);if(r!==void 0&&r>=t.version)return e;let i=new Map(e.tickets);return i.set(t.id,t),{...e,tickets:i}}function gr(e,t,n){let r=new Map(e.tickets);r.delete(t);let i=new Map(e.pierresTombales),a=Math.max(n,i.get(t)??0);i.delete(t),i.set(t,a);for(let e of i.keys()){if(i.size<=256)break;i.delete(e)}return{...e,tickets:r,pierresTombales:i,gains:_r(e.gains,t)}}function _r(e,t){let n=`${t}:`,r=null;for(let t of e.keys())t.startsWith(n)&&(r??=new Map(e),r.delete(t));return r??e}function R(e,t,n){let r=new Map(e);return n===null?r.delete(t):r.set(t,n),r}function vr(e,t){switch(t.collection){case`ticket`:{if(t.action===`supprime`)return t.id?gr(e,t.id,1/0):e;let n=t.objet;return n?t.action===`archive`?gr(e,n.id,n.version):hr(e,n):e}case`membre`:case`groupe`:case`projet`:{let n=t.id??t.objet?.id;if(!n)return e;let r=t.action===`supprime`?null:t.objet;return t.collection===`membre`?{...e,membres:R(e.membres,n,r)}:t.collection===`groupe`?{...e,groupes:R(e.groupes,n,r)}:{...e,projets:R(e.projets,n,r)}}case`reglages`:return t.objet?{...e,reglages:t.objet}:e;case`recurrence`:return yr(e,t);case`etoiles`:return Sr(e,t);case`modele`:return br(e,t);case`envie_proposee`:return xr(e,t);default:return e}}function yr(e,t){let n=t.objet,r=t.id??n?.id;if(!r)return e;if(t.action===`supprime`||!n)return e.recurrences.has(r)?{...e,recurrences:R(e.recurrences,r,null)}:e;let i=e.recurrences.get(r);return i&&i.version>=n.version?e:{...e,recurrences:R(e.recurrences,r,n)}}function br(e,t){if(!e.modeles)return e;let n=t.objet,r=t.id??n?.id;if(!r)return e;if(t.action===`supprime`||!n)return e.modeles.has(r)?{...e,modeles:R(e.modeles,r,null)}:e;let i=e.modeles.get(r);return i&&i.version>=n.version?e:{...e,modeles:R(e.modeles,r,n)}}function xr(e,t){if(!e.enviesProposees)return e;let n=t.objet,r=t.id??n?.id;if(!r)return e;if(t.action===`supprime`||!n)return e.enviesProposees.has(r)?{...e,enviesProposees:R(e.enviesProposees,r,null)}:e;let i=e.enviesProposees.get(r);return i&&i.version>=n.version?e:{...e,enviesProposees:R(e.enviesProposees,r,n)}}function Sr(e,t){let n=t.objet,r=t.id??n?.membre_id;if(!r)return e;let i=R(e.etoiles,r,t.action===`supprime`?null:n),a=(t.mouvements??[]).filter(e=>e.type===`gain`&&e.ticket_id!==null);if(!a.length)return{...e,etoiles:i};let o=new Map(e.gains);for(let e of a){let t=dr(e.ticket_id,e.membre);o.set(t,(o.get(t)??0)+1)}return{...e,etoiles:i,gains:o}}function Cr(e,t){return t.reduce(vr,e)}function wr(e,t){return{...e,moi:t}}function Tr(e,t){return e.ordre===t.ordre?e.cree_le===t.cree_le?e.id<t.id?-1:+(e.id>t.id):e.cree_le<t.cree_le?-1:1:e.ordre-t.ordre}function z(e){return[...e].sort(Tr)}var Er=/^person\.[a-z0-9_]+$/;function Dr(e){return Er.test(e)}function Or(e){return e?Object.entries(e).filter(([e])=>Er.test(e)).map(([e,t])=>{let n=t?.attributes??{};return{entityId:e,nom:typeof n.friendly_name==`string`?n.friendly_name:e,utilisateurId:typeof n.user_id==`string`?n.user_id:null}}).sort((e,t)=>e.nom.localeCompare(t.nom,St())):null}function kr(e,t){let n=T.parametres.membres.raisons;return t.map(t=>{let r=null;return e&&t.id===e.utilisateur_id?r=null:t.raisons.includes(`inexistant`)?r=n.inexistant:t.ecran?r=n.ecran:t.actif?t.membre_id&&t.membre_id!==e?.id&&(r=n.lie):r=n.desactive,{id:t.id,nom:t.nom,raison:r}})}function Ar(e,t,n){if(!e?.utilisateurId)return null;let r=kr(t,n).find(t=>t.id===e.utilisateurId);return r&&r.raison===null?r.id:null}function jr(e,t){return e.assignes.includes(t)||e.pris_par===t||e.cree_par===t}function Mr(e,t){for(let n of e.tickets.values())if(jr(n,t))return!0;return!1}function Nr(e,t){for(let n of e.tickets.values())if(n.groupe===t)return!0;return!1}function Pr(e,t){return z([...e.tickets.values()].filter(e=>e.statut!==`fait`&&e.assignes.includes(t)))}function Fr(e,t){return z([...e.tickets.values()].filter(e=>e.statut!==`fait`&&e.groupe===t))}function Ir(e,t){if(!e)return null;for(let[n,r]of Object.entries(e))if(n.startsWith(`todo.`)&&r?.attributes?.projet_id===t)return n;return null}function Lr(e,t){let n=0;for(let r of e.tickets.values())r.projet===t&&r.statut!==`fait`&&(n+=1);return n}var Rr=[`#c2410c`,`#1d4ed8`,`#7e22ce`,`#be185d`,`#4f46e5`,`#b45309`,`#0891b2`,`#65a30d`];function zr(e,t){let n={};for(let r of Object.keys(t))JSON.stringify(t[r])!==JSON.stringify(e[r])&&(n[r]=t[r]);return n}function B(e,t){let n=D(e);if(n===3)return{champs:{},global:`${T.erreurs.connexionPerdue} : ${T.erreurs.actionPerdue}`};let r=O(e)??T.erreurs.inattendue,i={};if(n===`invalid_format`)for(let n of At(e)){let e=n.replace(/\[\d+\]/g,``).split(`.`)[0];t.includes(e)&&(i[e]??=r)}return{champs:i,global:Object.keys(i).length?null:r}}function Br(e){if(!e?.length)return b;let t=T.parametres,n=e.length-5;return _`<div class="liste-ouverts">
     <span>${t.ouvertsAReassigner}</span>
     <ul>
-      ${e.slice(0,5).map(e=>g`<li>${e}</li>`)}
-      ${n>0?g`<li class="mention">${t.etAutres(n)}</li>`:y}
+      ${e.slice(0,5).map(e=>_`<li>${e}</li>`)}
+      ${n>0?_`<li class="mention">${t.etAutres(n)}</li>`:b}
     </ul>
-  </div>`}function z(e,t){return t?g`<span class="erreur-champ" id=${e}>${t}</span>`:y}function Ur(e,t,n,r){return g`<div class="champ-fiche">
-    <span id=${e} class="etiquette-champ">${w.parametres.membres.couleur}</span>
+  </div>`}function V(e,t){return t?_`<span class="erreur-champ" id=${e}>${t}</span>`:b}function Vr(e,t,n,r){return _`<div class="champ-fiche">
+    <span id=${e} class="etiquette-champ">${T.parametres.membres.couleur}</span>
     <div class="palette" role="radiogroup" aria-labelledby=${e}>
-      ${Br.map(e=>g`<button
+      ${Rr.map(e=>_`<button
           type="button"
           role="radio"
           class="pastille-couleur"
           aria-checked=${e===t?`true`:`false`}
           aria-label=${e}
-          style=${j({background:e})}
+          style=${N({background:e})}
           @click=${()=>n(e)}
         ></button>`)}
       <input
         type="color"
         class="couleur-libre"
-        aria-label=${w.parametres.membres.couleurLibre}
+        aria-label=${T.parametres.membres.couleurLibre}
         .value=${t}
         @input=${e=>n(e.target.value)}
       />
     </div>
-    ${z(`${e}-erreur`,r)}
-  </div>`}var Wr=0;D(`kf-confirmation-inline`,class extends A{static properties={texte:{type:String},libelle:{type:String},danger:{type:Boolean},occupe:{type:Boolean}};surConfirmer=()=>void 0;surAnnuler=()=>void 0;_id=`kf-confirmation-${++Wr}`;constructor(){super(),this.texte=``,this.libelle=``,this.danger=!1,this.occupe=!1}firstUpdated(){this.querySelector(`button.annuler`)?.focus()}_touche=e=>{e.key===`Escape`&&(e.preventDefault(),e.stopPropagation(),this.surAnnuler())};render(){return g`<div
+    ${V(`${e}-erreur`,r)}
+  </div>`}var Hr=0;k(`kf-confirmation-inline`,class extends M{static properties={texte:{type:String},libelle:{type:String},danger:{type:Boolean},occupe:{type:Boolean}};surConfirmer=()=>void 0;surAnnuler=()=>void 0;_id=`kf-confirmation-${++Hr}`;constructor(){super(),this.texte=``,this.libelle=``,this.danger=!1,this.occupe=!1}firstUpdated(){this.querySelector(`button.annuler`)?.focus()}_touche=e=>{e.key===`Escape`&&(e.preventDefault(),e.stopPropagation(),this.surAnnuler())};render(){return _`<div
       class="confirmation-inline"
       role="alertdialog"
       aria-labelledby=${this._id}
@@ -2523,7 +2565,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       <p id=${this._id}>${this.texte}</p>
       <div class="boutons">
         <button type="button" class="bouton annuler" @click=${()=>this.surAnnuler()}>
-          ${w.actions.annuler}
+          ${T.actions.annuler}
         </button>
         <button
           type="button"
@@ -2534,33 +2576,33 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           ${this.libelle}
         </button>
       </div>
-    </div>`}});var Gr=[{id:`jouets`,emoji:`🧸`},{id:`dents`,emoji:`🪥`},{id:`lit`,emoji:`🛏️`},{id:`table`,emoji:`🍽️`},{id:`linge`,emoji:`🧺`},{id:`animal`,emoji:`🐱`},{id:`chien`,emoji:`🐶`},{id:`devoirs`,emoji:`📚`},{id:`cartable`,emoji:`🎒`},{id:`instrument`,emoji:`🎹`},{id:`courses`,emoji:`🛒`},{id:`menage`,emoji:`🧹`},{id:`vaisselle`,emoji:`🧽`},{id:`poubelles`,emoji:`🗑️`},{id:`douche`,emoji:`🚿`},{id:`bain`,emoji:`🛁`},{id:`habits`,emoji:`👕`},{id:`plantes`,emoji:`🌱`},{id:`cuisine`,emoji:`🍳`},{id:`voiture`,emoji:`🚗`},{id:`sport`,emoji:`⚽`},{id:`dessin`,emoji:`🎨`},{id:`bricolage`,emoji:`🔧`},{id:`appel`,emoji:`📞`},{id:`cadeau`,emoji:`🎁`},{id:`vacances`,emoji:`🏖️`},{id:`medicament`,emoji:`💊`},{id:`dentiste`,emoji:`🦷`}];function Kr(e){return w.donnees.pictos[e.id]}var qr=/* @__PURE__ */ `broom.vacuum.spray-bottle.washing-machine.tumble-dryer.hanger.tshirt-crew.shoe-sneaker.iron.dishwasher.silverware-fork-knife.silverware-clean.pot-steam.chef-hat.food-apple.food.bread-slice.cup.coffee.fridge.cart.basket.shopping.store.trash-can.recycle.delete-empty.bed.bed-king.sleep.toothbrush.toothbrush-electric.tooth.shower.bathtub.hand-wash.toilet.hair-dryer.content-cut.pill.medical-bag.hospital-box.stethoscope.bandage.thermometer.book-open-variant.book-education.bookshelf.library.school.bag-personal.pencil.lead-pencil.notebook.calculator.abacus.alphabetical.translate.flask.earth.palette.brush.draw.scissors-cutting.piano.guitar-acoustic.violin.music.microphone.headphones.soccer.basketball.tennis.swim.bike.run.dance-ballroom.karate.horse.skateboard.gamepad-variant.puzzle.cards-playing.dice-5.chess-knight.toy-brick.teddy-bear.kite.television.movie.popcorn.cat.dog.dog-side.fish.rabbit.bird.paw.bone.sprout.flower.watering-can.tree.leaf.grass.mower.shovel.hammer.hammer-wrench.wrench.screwdriver.saw-blade.format-paint.lightbulb.power-plug.water.water-pump.pipe-wrench.home.home-variant.sofa.door.window-closed.garage.key.car.car-wash.gas-station.bus.train.airplane.bag-suitcase.beach.tent.map.passport.calendar.calendar-check.clock-outline.alarm.bell.phone.email.mailbox.file-document.cash.piggy-bank.credit-card.gift.cake-variant.party-popper.balloon.heart.star.emoticon-happy.hand-heart.account-group.baby-face.baby-carriage.human-male-child.weight-lifter.meditation.church.hospital-building.laptop.cellphone.printer.camera.umbrella.weather-sunny.snowflake.pine-tree.candle`.split(`.`);function Jr(){let e=w.donnees.icones;return qr.map(t=>({nom:`mdi:${t}`,mots:e[t]}))}function Yr(e){return e.normalize(`NFD`).replace(/\p{M}/gu,``).toLowerCase().trim()}function Xr(e,t=48){let n=Yr(e).split(/\s+/).filter(Boolean);return Jr().filter(e=>{let t=Yr(`${e.nom} ${e.mots}`);return n.every(e=>t.includes(e))}).slice(0,t)}D(`kf-recherche-icone`,class extends A{static properties={valeur:{type:String},_recherche:{state:!0}};surChoisir=()=>void 0;constructor(){super(),this.valeur=``,this._recherche=``}_picker(){return customElements.get(`ha-icon-picker`)?g`<div class="picker-ha">
+    </div>`}});var Ur=[{id:`jouets`,emoji:`🧸`},{id:`dents`,emoji:`🪥`},{id:`lit`,emoji:`🛏️`},{id:`table`,emoji:`🍽️`},{id:`linge`,emoji:`🧺`},{id:`animal`,emoji:`🐱`},{id:`chien`,emoji:`🐶`},{id:`devoirs`,emoji:`📚`},{id:`cartable`,emoji:`🎒`},{id:`instrument`,emoji:`🎹`},{id:`courses`,emoji:`🛒`},{id:`menage`,emoji:`🧹`},{id:`vaisselle`,emoji:`🧽`},{id:`poubelles`,emoji:`🗑️`},{id:`douche`,emoji:`🚿`},{id:`bain`,emoji:`🛁`},{id:`habits`,emoji:`👕`},{id:`plantes`,emoji:`🌱`},{id:`cuisine`,emoji:`🍳`},{id:`voiture`,emoji:`🚗`},{id:`sport`,emoji:`⚽`},{id:`dessin`,emoji:`🎨`},{id:`bricolage`,emoji:`🔧`},{id:`appel`,emoji:`📞`},{id:`cadeau`,emoji:`🎁`},{id:`vacances`,emoji:`🏖️`},{id:`medicament`,emoji:`💊`},{id:`dentiste`,emoji:`🦷`}];function Wr(e){return T.donnees.pictos[e.id]}var Gr=/* @__PURE__ */ `broom.vacuum.spray-bottle.washing-machine.tumble-dryer.hanger.tshirt-crew.shoe-sneaker.iron.dishwasher.silverware-fork-knife.silverware-clean.pot-steam.chef-hat.food-apple.food.bread-slice.cup.coffee.fridge.cart.basket.shopping.store.trash-can.recycle.delete-empty.bed.bed-king.sleep.toothbrush.toothbrush-electric.tooth.shower.bathtub.hand-wash.toilet.hair-dryer.content-cut.pill.medical-bag.hospital-box.stethoscope.bandage.thermometer.book-open-variant.book-education.bookshelf.library.school.bag-personal.pencil.lead-pencil.notebook.calculator.abacus.alphabetical.translate.flask.earth.palette.brush.draw.scissors-cutting.piano.guitar-acoustic.violin.music.microphone.headphones.soccer.basketball.tennis.swim.bike.run.dance-ballroom.karate.horse.skateboard.gamepad-variant.puzzle.cards-playing.dice-5.chess-knight.toy-brick.teddy-bear.kite.television.movie.popcorn.cat.dog.dog-side.fish.rabbit.bird.paw.bone.sprout.flower.watering-can.tree.leaf.grass.mower.shovel.hammer.hammer-wrench.wrench.screwdriver.saw-blade.format-paint.lightbulb.power-plug.water.water-pump.pipe-wrench.home.home-variant.sofa.door.window-closed.garage.key.car.car-wash.gas-station.bus.train.airplane.bag-suitcase.beach.tent.map.passport.calendar.calendar-check.clock-outline.alarm.bell.phone.email.mailbox.file-document.cash.piggy-bank.credit-card.gift.cake-variant.party-popper.balloon.heart.star.emoticon-happy.hand-heart.account-group.baby-face.baby-carriage.human-male-child.weight-lifter.meditation.church.hospital-building.laptop.cellphone.printer.camera.umbrella.weather-sunny.snowflake.pine-tree.candle`.split(`.`);function Kr(){let e=T.donnees.icones;return Gr.map(t=>({nom:`mdi:${t}`,mots:e[t]}))}function qr(e){return e.normalize(`NFD`).replace(/\p{M}/gu,``).toLowerCase().trim()}function Jr(e,t=48){let n=qr(e).split(/\s+/).filter(Boolean);return Kr().filter(e=>{let t=qr(`${e.nom} ${e.mots}`);return n.every(e=>t.includes(e))}).slice(0,t)}k(`kf-recherche-icone`,class extends M{static properties={valeur:{type:String},_recherche:{state:!0}};surChoisir=()=>void 0;constructor(){super(),this.valeur=``,this._recherche=``}_picker(){return customElements.get(`ha-icon-picker`)?_`<div class="picker-ha">
       <ha-icon-picker
         .value=${this.valeur.startsWith(`mdi:`)?this.valeur:``}
-        .label=${w.icones.picker}
-        @value-changed=${e=>{let t=e.detail?.value??``;er(t)&&this.surChoisir(t)}}
+        .label=${T.icones.picker}
+        @value-changed=${e=>{let t=e.detail?.value??``;Qn(t)&&this.surChoisir(t)}}
       ></ha-icon-picker>
-    </div>`:y}render(){let e=this._recherche.trim(),t=Xr(e),n=er(e)&&!t.some(t=>t.nom===e);return g`<div class="recherche-icone">
+    </div>`:b}render(){let e=this._recherche.trim(),t=Jr(e),n=Qn(e)&&!t.some(t=>t.nom===e);return _`<div class="recherche-icone">
       ${this._picker()}
       <input
         type="search"
         class="champ"
-        aria-label=${w.icones.titre}
-        placeholder=${w.icones.recherche}
+        aria-label=${T.icones.titre}
+        placeholder=${T.icones.recherche}
         .value=${this._recherche}
         @input=${e=>this._recherche=e.target.value}
       />
-      <div class="grille-icones" role="listbox" aria-label=${w.icones.titre}>
-        ${n?g`<button
+      <div class="grille-icones" role="listbox" aria-label=${T.icones.titre}>
+        ${n?_`<button
               type="button"
               role="option"
               class="icone-choix manuel"
               aria-selected="false"
               @click=${()=>this.surChoisir(e)}
             >
-              ${w.icones.utiliser(e)}
-            </button>`:y}
-        ${t.map(e=>g`<button
+              ${T.icones.utiliser(e)}
+            </button>`:b}
+        ${t.map(e=>_`<button
             type="button"
             role="option"
             class="icone-choix"
@@ -2571,46 +2613,46 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           >
             <kf-icone .icone=${e.nom}></kf-icone><span class="nom-icone">${e.nom.slice(4)}</span>
           </button>`)}
-        ${!t.length&&!n?g`<span class="mention">${w.icones.aucune}</span>`:y}
+        ${!t.length&&!n?_`<span class="mention">${T.icones.aucune}</span>`:b}
       </div>
-    </div>`}});var Zr=g`<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+    </div>`}});var Yr=_`<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
   <path d="M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M20 20l-4.8-4.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"></path>
-</svg>`,Qr=0;D(`kf-selecteur-picto`,class extends A{static properties={valeur:{attribute:!1},origine:{attribute:!1},desactive:{type:Boolean},ouvert:{type:Boolean},erreur:{type:String}};surChoisir=()=>void 0;_id=`kf-picto-${++Qr}`;constructor(){super(),this.valeur=null,this.origine=null,this.desactive=!1,this.ouvert=!1,this.erreur=``}_choisir(e){this.surChoisir(e)}render(){let e=this.valeur,t=e?.startsWith(`mdi:`)?e:null,n=e=>!!e&&!e.startsWith(`mdi:`)&&!Gr.some(t=>t.emoji===e),r=n(e)?e:n(this.origine)?this.origine:null;return g`<div class="selecteur-picto">
+</svg>`,Xr=0;k(`kf-selecteur-picto`,class extends M{static properties={valeur:{attribute:!1},origine:{attribute:!1},desactive:{type:Boolean},ouvert:{type:Boolean},erreur:{type:String}};surChoisir=()=>void 0;_id=`kf-picto-${++Xr}`;constructor(){super(),this.valeur=null,this.origine=null,this.desactive=!1,this.ouvert=!1,this.erreur=``}_choisir(e){this.surChoisir(e)}render(){let e=this.valeur,t=e?.startsWith(`mdi:`)?e:null,n=e=>!!e&&!e.startsWith(`mdi:`)&&!Ur.some(t=>t.emoji===e),r=n(e)?e:n(this.origine)?this.origine:null;return _`<div class="selecteur-picto">
       <span id=${this._id} class="etiquette-champ"
-        >${w.fiche.picto} <span class="aide">· ${w.fiche.pictoAide}</span></span
+        >${T.fiche.picto} <span class="aide">· ${T.fiche.pictoAide}</span></span
       >
       <div
         class="grille-pictos"
         role="radiogroup"
         aria-labelledby=${this._id}
         aria-invalid=${this.erreur?`true`:`false`}
-        aria-describedby=${this.erreur?`${this._id}-erreur`:y}
+        aria-describedby=${this.erreur?`${this._id}-erreur`:b}
       >
-        ${Gr.map(t=>g`<button
+        ${Ur.map(t=>_`<button
             type="button"
             role="radio"
             class="picto-choix"
             aria-checked=${e===t.emoji?`true`:`false`}
-            aria-label=${Kr(t)}
-            title=${Kr(t)}
+            aria-label=${Wr(t)}
+            title=${Wr(t)}
             ?disabled=${this.desactive}
             @click=${()=>this._choisir(t.emoji)}
           >
             ${t.emoji}
           </button>`)}
-        ${r?g`<button
+        ${r?_`<button
               type="button"
               role="radio"
               class="picto-choix actuel"
               aria-checked=${e===r?`true`:`false`}
-              aria-label=${w.fiche.pictoActuel(r)}
-              title=${w.fiche.pictoActuel(r)}
+              aria-label=${T.fiche.pictoActuel(r)}
+              title=${T.fiche.pictoActuel(r)}
               ?disabled=${this.desactive}
               @click=${()=>this._choisir(r)}
             >
               ${r}
-            </button>`:y}
-        ${t?g`<button
+            </button>`:b}
+        ${t?_`<button
               type="button"
               role="radio"
               class="picto-choix mdi"
@@ -2620,7 +2662,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
               ?disabled=${this.desactive}
             >
               <kf-icone .icone=${t} .repli=${t.slice(4)}></kf-icone>
-            </button>`:y}
+            </button>`:b}
         <button
           type="button"
           class="bouton petit chercher"
@@ -2628,7 +2670,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           ?disabled=${this.desactive}
           @click=${()=>this.ouvert=!this.ouvert}
         >
-          ${Zr}${w.fiche.chercherIcone}
+          ${Yr}${T.fiche.chercherIcone}
         </button>
         <button
           type="button"
@@ -2638,22 +2680,22 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           ?disabled=${this.desactive}
           @click=${()=>this._choisir(null)}
         >
-          ${w.fiche.aucun}
+          ${T.fiche.aucun}
         </button>
       </div>
-      ${this.erreur?g`<span class="erreur-champ" id="${this._id}-erreur">${this.erreur}</span>`:y}
-      ${this.ouvert?g`<kf-recherche-icone
+      ${this.erreur?_`<span class="erreur-champ" id="${this._id}-erreur">${this.erreur}</span>`:b}
+      ${this.ouvert?_`<kf-recherche-icone
             .valeur=${t??``}
             .surChoisir=${e=>{this.ouvert=!1,this._choisir(e)}}
-          ></kf-recherche-icone>`:y}
-    </div>`}});function $r(e){return{nom:`titre`,"contenu.titre":`titre`,"contenu.picto":`picto`,pour:`pour`,membres:`membres`,"contenu.groupe":`groupe`,echeance:`echeance`,"echeance.type":`echeance`,"echeance.jours":`jours`,"contenu.heure":`heure`,"contenu.projet":`projet`,"contenu.priorite":`priorite`,"contenu.nature":`nature`,"contenu.description":`description`}[e.replace(/\[\d+\]/g,``)]??null}var ei=[`chacun`,`ensemble`,`groupe`],ti=[`aujourd_hui`,`demain`,`dans_n_jours`,`aucune`],ni=[`normale`,`haute`,`basse`],ri=[`obligatoire`,`coup_de_main`];D(`kf-fiche-modele`,class extends A{static properties={ctx:{attribute:!1},modele:{attribute:!1},initial:{attribute:!1},etats:{attribute:!1},dialogue:{type:Boolean},_b:{state:!0},_erreurs:{state:!0},_global:{state:!0},_envoi:{state:!0},_confirmation:{state:!0},_conflit:{state:!0}};appel=()=>Promise.resolve();surEnregistre=()=>void 0;surSupprime=()=>void 0;surFermer=()=>void 0;surRecharger=()=>void 0;constructor(){super(),this.modele=null,this.etats=null,this.dialogue=!1,this._erreurs={},this._global=null,this._envoi=!1,this._confirmation=!1,this._conflit=!1}willUpdate(e){e.has(`initial`)&&(this._b=JSON.parse(JSON.stringify(this.initial)),this._erreurs={},this._global=null,this._conflit=!1,this._confirmation=!1)}modifiee(){if(!this._b)return!1;let e=this.ctx.etat;return JSON.stringify(En(this._b,e))!==JSON.stringify(En(this.initial,e))}_maj(e){this._b={...this._b,...e}}_majContenu(e){this._b={...this._b,contenu:{...this._b.contenu,...e}}}_erreur(e){return z(`kf-modele-erreur-${e}`,this._erreurs[e])}_verifier(){let e=w.modeles.fiche,t={};if(this._b.contenu.titre.trim()||(t.titre=e.titreObligatoire),this._b.pour===`groupe`&&!this._b.contenu.groupe&&(t.groupe=e.groupeObligatoire),this._b.pour!==`groupe`&&!this._b.membres.length&&(t.membres=e.membresObligatoires),this._erreurs=t,Object.keys(t).length){let e=Object.keys(t)[0];return this.updateComplete.then(()=>this.querySelector(`[data-champ="${e}"]`)?.focus()),!1}return!0}_refus(e){let t=E(e);if(t===`version_conflict`){this._conflit=!0;return}if(t===3){this._global=`${w.erreurs.connexionPerdue} : ${w.erreurs.actionPerdue}`;return}let n=Pt(e)??w.erreurs.inattendue,r={};for(let t of jt(e)){let e=$r(t);e&&(r[e]??=n)}this._erreurs=r,this._global=Object.keys(r).length?null:n}async _enregistrer(e){if(e?.preventDefault(),this._envoi||!this._verifier())return;let t=this.ctx.etat,n=En(this._b,t);this._envoi=!0,this._global=null;try{let e;if(this.modele){let t=On(this.modele,n);if(!Object.keys(t).length){this.surEnregistre(this.modele);return}e=await this.appel(`modele/modifier`,{modele_id:this.modele.id,version:this.modele.version,...t})}else e=await this.appel(`modele/creer`,{...n});e?.modele&&this.surEnregistre(e.modele)}catch(e){this._refus(e)}finally{this._envoi=!1}}async _archiver(){let e=this.modele;if(e&&!this._envoi){this._envoi=!0;try{let t=await this.appel(`modele/archiver`,{modele_id:e.id,version:e.version,archive:!e.archive});t?.modele&&this.surEnregistre(t.modele)}catch(e){this._refus(e)}finally{this._envoi=!1}}}async _supprimer(){let e=this.modele;if(e&&!this._envoi){this._envoi=!0;try{await this.appel(`modele/supprimer`,{modele_id:e.id,version:e.version}),this._confirmation=!1,this.surSupprime()}catch(e){this._confirmation=!1,this._refus(e)}finally{this._envoi=!1}}}_segments(e,t,n,r,i,a,o){return g`<div class="champ-fiche">
+          ></kf-recherche-icone>`:b}
+    </div>`}});function Zr(e){return{nom:`titre`,"contenu.titre":`titre`,"contenu.picto":`picto`,pour:`pour`,membres:`membres`,"contenu.groupe":`groupe`,echeance:`echeance`,"echeance.type":`echeance`,"echeance.jours":`jours`,"contenu.heure":`heure`,"contenu.projet":`projet`,"contenu.priorite":`priorite`,"contenu.nature":`nature`,"contenu.description":`description`}[e.replace(/\[\d+\]/g,``)]??null}var Qr=[`chacun`,`ensemble`,`groupe`],$r=[`aujourd_hui`,`demain`,`dans_n_jours`,`aucune`],ei=[`normale`,`haute`,`basse`],ti=[`obligatoire`,`coup_de_main`];k(`kf-fiche-modele`,class extends M{static properties={ctx:{attribute:!1},modele:{attribute:!1},initial:{attribute:!1},etats:{attribute:!1},dialogue:{type:Boolean},_b:{state:!0},_erreurs:{state:!0},_global:{state:!0},_envoi:{state:!0},_confirmation:{state:!0},_conflit:{state:!0}};appel=()=>Promise.resolve();surEnregistre=()=>void 0;surSupprime=()=>void 0;surFermer=()=>void 0;surRecharger=()=>void 0;constructor(){super(),this.modele=null,this.etats=null,this.dialogue=!1,this._erreurs={},this._global=null,this._envoi=!1,this._confirmation=!1,this._conflit=!1}willUpdate(e){e.has(`initial`)&&(this._b=JSON.parse(JSON.stringify(this.initial)),this._erreurs={},this._global=null,this._conflit=!1,this._confirmation=!1)}modifiee(){if(!this._b)return!1;let e=this.ctx.etat;return JSON.stringify(wn(this._b,e))!==JSON.stringify(wn(this.initial,e))}_maj(e){this._b={...this._b,...e}}_majContenu(e){this._b={...this._b,contenu:{...this._b.contenu,...e}}}_erreur(e){return V(`kf-modele-erreur-${e}`,this._erreurs[e])}_verifier(){let e=T.modeles.fiche,t={};if(this._b.contenu.titre.trim()||(t.titre=e.titreObligatoire),this._b.pour===`groupe`&&!this._b.contenu.groupe&&(t.groupe=e.groupeObligatoire),this._b.pour!==`groupe`&&!this._b.membres.length&&(t.membres=e.membresObligatoires),this._erreurs=t,Object.keys(t).length){let e=Object.keys(t)[0];return this.updateComplete.then(()=>this.querySelector(`[data-champ="${e}"]`)?.focus()),!1}return!0}_refus(e){let t=D(e);if(t===`version_conflict`){this._conflit=!0;return}if(t===3){this._global=`${T.erreurs.connexionPerdue} : ${T.erreurs.actionPerdue}`;return}let n=O(e)??T.erreurs.inattendue,r={};for(let t of At(e)){let e=Zr(t);e&&(r[e]??=n)}this._erreurs=r,this._global=Object.keys(r).length?null:n}async _enregistrer(e){if(e?.preventDefault(),this._envoi||!this._verifier())return;let t=this.ctx.etat,n=wn(this._b,t);this._envoi=!0,this._global=null;try{let e;if(this.modele){let t=En(this.modele,n);if(!Object.keys(t).length){this.surEnregistre(this.modele);return}e=await this.appel(`modele/modifier`,{modele_id:this.modele.id,version:this.modele.version,...t})}else e=await this.appel(`modele/creer`,{...n});e?.modele&&this.surEnregistre(e.modele)}catch(e){this._refus(e)}finally{this._envoi=!1}}async _archiver(){let e=this.modele;if(e&&!this._envoi){this._envoi=!0;try{let t=await this.appel(`modele/archiver`,{modele_id:e.id,version:e.version,archive:!e.archive});t?.modele&&this.surEnregistre(t.modele)}catch(e){this._refus(e)}finally{this._envoi=!1}}}async _supprimer(){let e=this.modele;if(e&&!this._envoi){this._envoi=!0;try{await this.appel(`modele/supprimer`,{modele_id:e.id,version:e.version}),this._confirmation=!1,this.surSupprime()}catch(e){this._confirmation=!1,this._refus(e)}finally{this._envoi=!1}}}_segments(e,t,n,r,i,a,o){return _`<div class="champ-fiche">
       <span id=${e} class="etiquette-champ">${t}</span>
       <div class="segment-fiche segments-modele" role="radiogroup" aria-labelledby=${e}>
-        ${n.map((e,t)=>g`<button
+        ${n.map((e,t)=>_`<button
             type="button"
             role="radio"
             data-valeur=${e}
-            data-champ=${t===0?o:y}
+            data-champ=${t===0?o:b}
             aria-checked=${e===r?`true`:`false`}
             ?disabled=${this._envoi}
             @click=${()=>a(e)}
@@ -2662,40 +2704,40 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           </button>`)}
       </div>
       ${this._erreur(o)}
-    </div>`}_qui(){let{etat:e}=this.ctx,t=this._b,n=w.modeles.fiche;if(t.pour===`groupe`){let r=[...e.groupes.values()].filter(e=>!e.archive||e.id===t.contenu.groupe);return g`<div class="champ-fiche">
+    </div>`}_qui(){let{etat:e}=this.ctx,t=this._b,n=T.modeles.fiche;if(t.pour===`groupe`){let r=[...e.groupes.values()].filter(e=>!e.archive||e.id===t.contenu.groupe);return _`<div class="champ-fiche">
         <label for="kf-modele-groupe">${n.groupe}</label>
         <select
           id="kf-modele-groupe"
           class="champ"
           data-champ="groupe"
-          .value=${P(t.contenu.groupe??``)}
+          .value=${I(t.contenu.groupe??``)}
           @change=${e=>this._majContenu({groupe:e.target.value||null})}
         >
           <option value="" ?selected=${!t.contenu.groupe}></option>
-          ${r.map(e=>g`<option value=${e.id} ?selected=${e.id===t.contenu.groupe}>
-              ${e.archive?w.archives.mention(e.nom):e.nom}
+          ${r.map(e=>_`<option value=${e.id} ?selected=${e.id===t.contenu.groupe}>
+              ${e.archive?T.archives.mention(e.nom):e.nom}
             </option>`)}
         </select>
         ${this._erreur(`groupe`)}
-      </div>`}let r=[...e.membres.values()].filter(e=>!e.archive||t.membres.includes(e.id));return g`<div class="champ-fiche">
+      </div>`}let r=[...e.membres.values()].filter(e=>!e.archive||t.membres.includes(e.id));return _`<div class="champ-fiche">
       <span id="kf-modele-membres" class="etiquette-champ">${n.membres}</span>
       <div class="groupe-puces" role="group" aria-labelledby="kf-modele-membres">
-        ${r.map((n,r)=>{let i=t.membres.includes(n.id);return g`<button
+        ${r.map((n,r)=>{let i=t.membres.includes(n.id);return _`<button
             type="button"
             class="puce membre"
             data-membre=${n.id}
-            data-champ=${r===0?`membres`:y}
+            data-champ=${r===0?`membres`:b}
             aria-pressed=${i?`true`:`false`}
             @click=${()=>this._maj({membres:i?this._b.membres.filter(e=>e!==n.id):[...e.membres.keys()].filter(e=>e===n.id||this._b.membres.includes(e))})}
           >
-            <kf-avatar .membre=${n} .taille=${24}></kf-avatar>${n.archive?w.modeles.archive(n.prenom):n.prenom}
+            <kf-avatar .membre=${n} .taille=${24}></kf-avatar>${n.archive?T.modeles.archive(n.prenom):n.prenom}
           </button>`})}
       </div>
       ${this._erreur(`membres`)}
-    </div>`}_dansHA(){let e=w.modeles.fiche,t=this.modele,n;if(!t)n=e.boutonApres;else if(t.archive)n=e.boutonArchive;else{let r=An(t.id,this.etats);if(!r)n=e.boutonApres;else{let[i,a,o]=e.boutonHA(r,t.nom);n=g`${i}<code class="entite-bouton">${a}</code>${o}`}}return g`<div class="encadre-ha">
+    </div>`}_dansHA(){let e=T.modeles.fiche,t=this.modele,n;if(!t)n=e.boutonApres;else if(t.archive)n=e.boutonArchive;else{let r=On(t.id,this.etats);if(!r)n=e.boutonApres;else{let[i,a,o]=e.boutonHA(r,t.nom);n=_`${i}<code class="entite-bouton">${a}</code>${o}`}}return _`<div class="encadre-ha">
       <strong>${e.dansHA}</strong>
       <p>${n}</p>
-    </div>`}_actions(){let e=w.modeles.fiche,t=this.modele,n=this._envoi||!this.ctx.actif;return this._confirmation&&t?g`<div class="actions-modele">
+    </div>`}_actions(){let e=T.modeles.fiche,t=this.modele,n=this._envoi||!this.ctx.actif;return this._confirmation&&t?_`<div class="actions-modele">
         <kf-confirmation-inline
           .texte=${e.confirmerSupprimer(t.nom)}
           .libelle=${e.boutonSupprimer}
@@ -2704,30 +2746,30 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           .surConfirmer=${()=>void this._supprimer()}
           .surAnnuler=${()=>this._confirmation=!1}
         ></kf-confirmation-inline>
-      </div>`:g`<div class="actions-modele">
+      </div>`:_`<div class="actions-modele">
       <button type="submit" class="bouton primaire enregistrer-modele" ?disabled=${n}>
         ${this._envoi?e.envoi:e.enregistrer}
       </button>
-      ${t?g`<button type="button" class="bouton archiver-modele" ?disabled=${n} @click=${()=>void this._archiver()}>
+      ${t?_`<button type="button" class="bouton archiver-modele" ?disabled=${n} @click=${()=>void this._archiver()}>
             ${t.archive?e.desarchiver:e.archiver}
-          </button>`:y}
-      ${this.dialogue?g`<button type="button" class="bouton fermer-modele" @click=${()=>this.surFermer()}>${e.fermer}</button>`:y}
+          </button>`:b}
+      ${this.dialogue?_`<button type="button" class="bouton fermer-modele" @click=${()=>this.surFermer()}>${e.fermer}</button>`:b}
       <span class="espace"></span>
-      ${t?g`<button
+      ${t?_`<button
             type="button"
             class="bouton supprimer-modele"
             ?disabled=${n}
             @click=${()=>this._confirmation=!0}
           >
             ${e.supprimer}
-          </button>`:y}
-    </div>`}_formulaire(){let{etat:e}=this.ctx,t=this._b,n=w.modeles.fiche,r=[...e.projets.values()].filter(e=>!e.archive||e.id===t.contenu.projet),i=t.echeance.type===`aucune`;return g`<form class="fiche-modele-form" novalidate @submit=${e=>void this._enregistrer(e)}>
+          </button>`:b}
+    </div>`}_formulaire(){let{etat:e}=this.ctx,t=this._b,n=T.modeles.fiche,r=[...e.projets.values()].filter(e=>!e.archive||e.id===t.contenu.projet),i=t.echeance.type===`aucune`;return _`<form class="fiche-modele-form" novalidate @submit=${e=>void this._enregistrer(e)}>
       <h2 id="kf-fiche-modele-titre" tabindex="-1">${this.modele?n.modifier(this.modele.nom):n.nouveau}</h2>
-      ${this._conflit?g`<div class="bandeau alerte conflit-modele" role="alert">
+      ${this._conflit?_`<div class="bandeau alerte conflit-modele" role="alert">
             ${n.conflit}
             <button type="button" class="bouton petit" @click=${()=>this.surRecharger()}>${n.recharger}</button>
-          </div>`:y}
-      ${this._global?g`<div class="bandeau erreur" role="alert">${this._global}</div>`:y}
+          </div>`:b}
+      ${this._global?_`<div class="bandeau erreur" role="alert">${this._global}</div>`:b}
       <div class="ligne-titre-modele">
         <div class="champ-fiche champ-picto">
           <kf-selecteur-picto
@@ -2746,14 +2788,14 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
             maxlength=${60}
             required
             aria-invalid=${this._erreurs.titre?`true`:`false`}
-            .value=${P(t.contenu.titre)}
+            .value=${I(t.contenu.titre)}
             @input=${e=>this._majContenu({titre:e.target.value})}
           />
-          ${this.modele&&this.modele.nom!==this.modele.contenu.titre?g`<span class="mention">${n.nomDifferent(this.modele.nom)}</span>`:y}
+          ${this.modele&&this.modele.nom!==this.modele.contenu.titre?_`<span class="mention">${n.nomDifferent(this.modele.nom)}</span>`:b}
           ${this._erreur(`titre`)}
         </div>
       </div>
-      ${this._segments(`kf-modele-pour`,n.pourQui,ei,t.pour,e=>g`<span class="libelle-segment">${n.pour[e].libelle}</span><span class="aide-segment">${n.pour[e].aide}</span>`,e=>this._maj({pour:e}),`pour`)}
+      ${this._segments(`kf-modele-pour`,n.pourQui,Qr,t.pour,e=>_`<span class="libelle-segment">${n.pour[e].libelle}</span><span class="aide-segment">${n.pour[e].aide}</span>`,e=>this._maj({pour:e}),`pour`)}
       ${this._qui()}
       <div class="grille-modele">
         <div class="champ-fiche">
@@ -2762,13 +2804,13 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
             id="kf-modele-echeance"
             class="champ"
             data-champ="echeance"
-            .value=${P(t.echeance.type)}
-            @change=${e=>this._maj({echeance:kn(e.target.value,this._b.echeance)})}
+            .value=${I(t.echeance.type)}
+            @change=${e=>this._maj({echeance:Dn(e.target.value,this._b.echeance)})}
           >
-            ${ti.map(e=>g`<option value=${e} ?selected=${e===t.echeance.type}>${n.echeances[e]}</option>`)}
+            ${$r.map(e=>_`<option value=${e} ?selected=${e===t.echeance.type}>${n.echeances[e]}</option>`)}
           </select>
           ${this._erreur(`echeance`)}
-          ${t.echeance.type===`dans_n_jours`?g`<label for="kf-modele-jours" class="sous-champ">${n.jours}</label>
+          ${t.echeance.type===`dans_n_jours`?_`<label for="kf-modele-jours" class="sous-champ">${n.jours}</label>
                 <input
                   id="kf-modele-jours"
                   class="champ"
@@ -2776,10 +2818,10 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
                   type="number"
                   min="1"
                   max=${365}
-                  .value=${P(String(t.echeance.jours??1))}
+                  .value=${I(String(t.echeance.jours??1))}
                   @input=${e=>{let t=Number.parseInt(e.target.value,10);this._maj({echeance:{type:`dans_n_jours`,jours:Number.isNaN(t)?null:t}})}}
                 />
-                ${this._erreur(`jours`)}`:y}
+                ${this._erreur(`jours`)}`:b}
         </div>
         <div class="champ-fiche">
           <label for="kf-modele-heure">${n.heure}</label>
@@ -2789,7 +2831,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
             data-champ="heure"
             type="time"
             ?disabled=${i}
-            .value=${P(i?``:t.contenu.heure??``)}
+            .value=${I(i?``:t.contenu.heure??``)}
             @input=${e=>this._majContenu({heure:e.target.value||null})}
           />
           ${this._erreur(`heure`)}
@@ -2800,11 +2842,11 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
             id="kf-modele-projet"
             class="champ"
             data-champ="projet"
-            .value=${P(t.contenu.projet)}
+            .value=${I(t.contenu.projet)}
             @change=${t=>{let n=t.target.value,r=this.modele?this._b.contenu.nature:e.projets.get(n)?.nature_par_defaut??null;this._majContenu({projet:n,nature:r})}}
           >
-            ${r.map(e=>g`<option value=${e.id} ?selected=${e.id===t.contenu.projet}>
-                ${e.archive?w.archives.mention(e.nom):e.nom}
+            ${r.map(e=>_`<option value=${e.id} ?selected=${e.id===t.contenu.projet}>
+                ${e.archive?T.archives.mention(e.nom):e.nom}
               </option>`)}
           </select>
           ${this._erreur(`projet`)}
@@ -2815,14 +2857,14 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
             id="kf-modele-priorite"
             class="champ"
             data-champ="priorite"
-            .value=${P(t.contenu.priorite)}
+            .value=${I(t.contenu.priorite)}
             @change=${e=>this._majContenu({priorite:e.target.value})}
           >
-            ${ni.map(e=>g`<option value=${e} ?selected=${e===t.contenu.priorite}>${n.priorites[e]}</option>`)}
+            ${ei.map(e=>_`<option value=${e} ?selected=${e===t.contenu.priorite}>${n.priorites[e]}</option>`)}
           </select>
         </div>
       </div>
-      ${this._segments(`kf-modele-nature`,n.nature,ri,t.contenu.nature??`coup_de_main`,e=>n.natures[e],e=>this._majContenu({nature:e}),`nature`)}
+      ${this._segments(`kf-modele-nature`,n.nature,ti,t.contenu.nature??`coup_de_main`,e=>n.natures[e],e=>this._majContenu({nature:e}),`nature`)}
       <div class="champ-fiche">
         <label for="kf-modele-description">${n.description}</label>
         <textarea
@@ -2830,14 +2872,14 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           class="champ"
           data-champ="description"
           rows="3"
-          .value=${P(t.contenu.description)}
+          .value=${I(t.contenu.description)}
           @input=${e=>this._majContenu({description:e.target.value})}
         ></textarea>
         ${this._erreur(`description`)}
       </div>
-      ${t.contenu.etiquettes.length?g`<div class="etiquettes-modele">
+      ${t.contenu.etiquettes.length?_`<div class="etiquettes-modele">
             <span>${n.etiquettes}</span>
-            ${t.contenu.etiquettes.map(e=>g`<span class="etiquette"
+            ${t.contenu.etiquettes.map(e=>_`<span class="etiquette"
                 >${e}<button
                   type="button"
                   class="retirer-etiquette"
@@ -2847,53 +2889,55 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
                   ×
                 </button></span
               >`)}
-          </div>`:y}
+          </div>`:b}
       <div class="encadre-clair" role="note" aria-labelledby="kf-modele-clair">
         <strong id="kf-modele-clair">${n.enClair}</strong>
-        <p class="resume-clair">${pn(t,e)}</p>
+        <p class="resume-clair">${dn(t,e)}</p>
       </div>
       ${this._dansHA()} ${this._actions()}
       <p class="mention note-modele">${n.note}</p>
-    </form>`}render(){return this._b?this.dialogue?g`<dialog
+    </form>`}render(){return this._b?this.dialogue?_`<dialog
       class="fiche-modele dialogue-fiche-modele"
       aria-labelledby="kf-fiche-modele-titre"
       @cancel=${e=>{e.preventDefault(),this.surFermer()}}
-      @click=${e=>fr(e)&&this.surFermer()}
+      @click=${e=>ur(e)&&this.surFermer()}
     >
       ${this._formulaire()}
-    </dialog>`:g`<section class="fiche-modele carte-param" aria-labelledby="kf-fiche-modele-titre">
+    </dialog>`:_`<section class="fiche-modele carte-param" aria-labelledby="kf-fiche-modele-titre">
         ${this._formulaire()}
-      </section>`:y}firstUpdated(){this.dialogue&&(F(this.querySelector(`dialog`)),this.querySelector(`#kf-fiche-modele-titre`)?.focus())}});var B=[`idee`,`a_faire`,`en_cours`,`en_attente`,`fait`],ii=[`assignation`,`fait_enfant`,`idee`,`relance`,`verification`];function ai(e,t){return e.profil===`ecran`?t?{profil:`enfant`,membreId:t,ecranPartage:!0}:{profil:`ecran`,membreId:null,ecranPartage:!1}:{profil:e.profil,membreId:e.membre_id,ecranPartage:!1}}function oi(e){return e.profil===`lecteur`||e.profil===`ecran`}var si=[`a_faire`,`en_cours`,`en_attente`,`fait`];function ci(e,t,n){return e.profil===`parent`?!0:e.profil!==`enfant`||!e.membreId?!1:t.assignes.includes(e.membreId)&&si.includes(t.statut)&&si.includes(n)}function li(e,t){let n=0;for(let r of e.tickets.values())r.statut===`en_cours`&&r.assignes.includes(t)&&(n+=1);return n}function ui(e,t){return e.profil!==`enfant`||!e.membreId||!t.reglages.limite_en_cours_active?!1:li(t,e.membreId)>=t.reglages.limite_en_cours}function di(e,t,n,r){return n!==`en_cours`||t.statut===`en_cours`?!1:ui(e,r)}var fi=[`a_faire`,`en_cours`,`en_attente`];function pi(e,t,n){if(e.profil!==`parent`&&e.profil!==`enfant`||!e.membreId||!t.groupe||t.assignes.length>0||!fi.includes(t.statut))return!1;let r=n.groupes.get(t.groupe);return!(!r||r.archive||!r.membres.includes(e.membreId)||t.statut===`en_cours`&&ui(e,n))}function mi(e,t){return e.profil!==`parent`&&e.profil!==`enfant`||!e.membreId?!1:t.groupe!==null&&t.pris_par===e.membreId&&t.assignes.length===1&&t.assignes[0]===e.membreId&&t.statut===`a_faire`}function hi(e,t){return e.profil===`parent`&&t.statut===`idee`}var gi=hi;function _i(e,t,n,r){return r.filter(r=>r!==t.statut&&ci(e,t,r)&&!di(e,t,r,n))}function vi(e){return e.profil===`parent`}function yi(e){return e.profil===`parent`?`complet`:e.profil===`enfant`&&e.membreId?`simplifie`:null}function bi(e,t,n){let r=yi(e);return r===`complet`?[...n]:r===`simplifie`?n.filter(e=>e===`idee`&&t.reglages.boite_a_idees||e===`a_faire`&&t.reglages.enfants_creent_directement):[]}function xi(e,t){return e.profil===`parent`||e.profil===`enfant`&&e.membreId!==null&&t.boite_a_idees}function Si(e,t){return e.profil===`enfant`&&e.membreId!==null&&t.boite_a_idees&&t.etoiles_actives!==!1}function Ci(e){return e.administration&&e.profil===`parent`}function V(){return{type:`globale`,projets:null,membres:null,groupe:null,regroupement:`aucun`,recherche:``}}function wi(e){return{type:`projet`,projets:e?[e]:null,membres:null,groupe:null,regroupement:`personne`,recherche:``}}function Ti(e){return{type:`personne`,projets:null,membres:[e],groupe:null,regroupement:`personne`,recherche:``}}function Ei(e){return{type:`personne`,projets:null,membres:null,groupe:e,regroupement:`personne`,recherche:``}}function Di(e,t){return e.type===`personne`&&e.groupe===null&&t.membreId!==null&&e.membres?.length===1&&e.membres[0]===t.membreId}function Oi(e){return e.groupes.get(`enfants`)??[...e.groupes.values()].find(e=>e.regle_auto===`enfant`)??null}function ki(e,t){return e.profil===`ecran`?{vue:Ei(Oi(t)?.id??null),bandeau:null}:(e.profil===`parent`||e.profil===`enfant`)&&e.membre_id?{vue:Ti(e.membre_id),bandeau:null}:e.profil===`parent`?{vue:V(),bandeau:`sans_membre`}:{vue:V(),bandeau:`lecture`}}function Ai(e,t){let{archiver_fait:n,archiver_fait_apres_jours:r}=e.reglages;return[...e.tickets.values()].filter(e=>!en(e,t,n,r))}function ji(e){return e.normalize(`NFD`).replace(/[̀-ͯ]/g,``).toLowerCase().trim()}function Mi(e,t,n){return!!(e.assignes.some(e=>t.has(e))||e.assignes.length===0&&(e.groupe&&n.groupes.get(e.groupe)?.membres.some(e=>t.has(e))||e.statut===`idee`&&e.cree_par&&t.has(e.cree_par)))}function Ni(e,t){return e.groupe?[...t.groupes.get(e.groupe)?.membres??[]]:e.membres}function Pi(e,t,n){let r=Ai(e,n);if(t.projets){let e=new Set(t.projets);r=r.filter(t=>e.has(t.projet))}let i=Ni(t,e);if(i){let n=new Set(i);r=r.filter(r=>Mi(r,n,e)||t.groupe!==null&&r.groupe===t.groupe)}let a=t.type===`globale`?ji(t.recherche):``;return a&&(r=r.filter(e=>ji([e.titre,...e.etiquettes].join(` `)).includes(a))),r}function Fi(e){let t=Object.fromEntries(B.map(e=>[e,[]]));for(let n of L(e))t[n.statut].push(n);return t}function Ii(e,t){let n=[],r=/* @__PURE__ */ new Set;for(let i of t.projets.values()){let t=e.filter(e=>e.projet===i.id);t.forEach(e=>r.add(e.id)),t.length!==0&&n.push({cle:`projet:${i.id}`,type:`projet`,titre:i.nom,projet:i,archive:i.archive,tickets:L(t)})}let i=e.filter(e=>!r.has(e.id));return i.length&&n.push({cle:`projet:?`,type:`sans`,titre:w.carte.projetInconnu,tickets:L(i)}),n}function Li(e,t){return e.filter(e=>e.assignes.includes(t)||e.statut===`idee`&&e.assignes.length===0&&e.cree_par===t)}function Ri(e,t,n){let r=n.membres?new Set(n.membres):null,i=[],a=/* @__PURE__ */ new Set;for(let o of t.membres.values()){if(r&&!r.has(o.id))continue;let t=Li(e,o.id);t.forEach(e=>a.add(e.id)),(t.length!==0||n.garderVides&&!o.archive)&&i.push({cle:`membre:${o.id}`,type:`membre`,titre:o.archive?w.archives.mention(o.prenom):o.prenom,membre:o,tickets:L(t)})}if(!n.complets)return i;let o=/* @__PURE__ */ new Map;for(let t of e)a.has(t.id)||t.assignes.length>0||!t.groupe||t.statut===`idee`||(o.set(t.groupe,[...o.get(t.groupe)??[],t]),a.add(t.id));let s=[...[...t.groupes.keys()].filter(e=>o.has(e)),...[...o.keys()].filter(e=>!t.groupes.has(e))];for(let e of s){let n=t.groupes.get(e),r=n?.nom??e;i.push({cle:`groupe:${e}`,type:`groupe`,titre:w.personne.aPrendreCouloir(r),groupe:n,tickets:L(o.get(e)??[])})}let c=e.filter(e=>!a.has(e.id));return c.length&&i.push({cle:`sans`,type:`sans`,titre:w.personne.sansResponsable,tickets:L(c)}),i}function zi(e,t){return L(e.filter(e=>e.groupe===t&&e.assignes.length===0&&e.statut!==`idee`&&e.statut!==`fait`))}function Bi(e,t,n){let r=new Set(Ni(t,e)??[...e.membres.keys()]),i=[];for(let a of Xi(e)){if(!(t.groupe===a.id||a.membres.some(e=>r.has(e))))continue;let e=zi(n,a.id);e.length&&i.push({groupe:a,tickets:e})}return i}function Vi(e,t){let n=e.membres.get(t);if(!n||n.role!==`enfant`||!e.reglages.limite_en_cours_active)return null;let r=li(e,t),i=e.reglages.limite_en_cours;return{n:r,limite:i,atteint:r>=i}}var Hi=[`en_cours`,`a_faire`,`en_attente`];function Ui(e,t,n=B){let r=e.filter(e=>e.assignes.includes(t));return Hi.filter(e=>n.includes(e)).map(e=>w.personne.resumePartie[e](r.filter(t=>t.statut===e).length)).join(` · `)}function Wi(e,t,n=e.tickets.values()){let r=0;for(let e of n)(e.statut===`a_faire`||e.statut===`en_cours`)&&e.assignes.includes(t)&&(r+=1);return r}function Gi(e){let t=e.filter(e=>e.statut!==`idee`);return{total:t.length,idees:e.length-t.length,faits:t.filter(e=>e.statut===`fait`).length}}function Ki(e,t){return e.filter(e=>e.projet===t&&(e.statut===`a_faire`||e.statut===`en_cours`||e.statut===`en_attente`)).length}function qi(e,t){return w.compteur(e,t.archiver_fait?w.faitsRecents(t.archiver_fait_apres_jours):w.faitsTous)}function Ji(e){return[...e.projets.values()].filter(e=>!e.archive)}function Yi(e){return[...e.membres.values()].filter(e=>!e.archive)}function Xi(e){return[...e.groupes.values()].filter(e=>!e.archive)}function Zi(e){return Xi(e).filter(e=>e.id!==`tout_le_monde`&&e.regle_auto!==`tous`)}var Qi=`kanban-familial:mode-enfants`,$i=2e3;function ea(e){try{let t=e?.getItem(Qi);return t===`allume`||t===`eteint`?t:`auto`}catch{return`auto`}}function ta(e,t){try{t===`auto`?e?.removeItem(Qi):e?.setItem(Qi,t)}catch{}}function na(e,t){return e.length>0&&e.every(e=>t.membres.get(e)?.role===`enfant`)}function ra(e,t,n,r){return e===`allume`?!0:e===`eteint`?!1:t.profil===`ecran`?!0:!n||n.type!==`personne`?!1:n.groupe?n.groupe===Oi(r)?.id||na(r.groupes.get(n.groupe)?.membres??[],r):na(n.membres??[],r)}function ia(e){return e?`eteint`:`allume`}function aa(e,t){return e.profil===`parent`?`simple`:e.profil===`ecran`?t?`maintenu`:`simple`:null}function H(e){return[...e.membres.values()].filter(e=>e.role===`enfant`&&!e.archive)}function oa(e,t){let n=H(e),r=t&&t.type===`personne`&&!t.groupe?t.membres??[]:[],i=n.filter(e=>r.includes(e.id));return i.length?i:n}function sa(e,t){let n=t?e.find(e=>e.id===t):void 0;return n?[n,...e.filter(e=>e!==n)]:[...e]}function ca(e,t){return L(e.filter(e=>e.assignes.includes(t)||e.assignes.length===0&&e.statut===`idee`&&e.cree_par===t))}function la(e,t){if(!t)return null;let n=e.groupes.get(t);return!n||n.archive?null:n.membres.some(t=>{let n=e.membres.get(t);return n?.role===`enfant`&&!n.archive})?n:null}var ua=[`a_faire`,`en_cours`,`en_attente`];function da(e,t){return L(t.filter(t=>t.assignes.length===0&&ua.includes(t.statut)&&la(e,t.groupe)!==null))}function fa(e,t,n){let r=la(n,t.groupe);if(!r||e.profil===`lecteur`)return[];let i=r.membres.map(e=>n.membres.get(e)).filter(e=>e!==void 0&&e.role===`enfant`&&!e.archive);return e.profil===`enfant`&&!e.ecranPartage?i.filter(t=>t.id===e.membreId):i}function pa(e,t,n,r){return e.profil!==`parent`&&!pi({profil:`enfant`,membreId:r,ecranPartage:e.ecranPartage},t,n)}function ma(e,t,n,r){if(e.profil!==`parent`&&e.membreId!==r)return null;let i,a;if(t.statut===`a_faire`)[i,a]=[`commencer`,`en_cours`];else if(t.statut===`en_cours`)[i,a]=[`finir`,`fait`];else if(t.statut===`en_attente`)[i,a]=[`reprendre`,`en_cours`];else return null;return ci(e,t,a)?{type:i,statut:a,bloquee:di(e,t,a,n)}:null}function ha(e,t,n){return e.membreId===n&&mi(e,t)}function ga(e){return!e.some(e=>e.statut===`en_attente`)}var _a=`M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z`,va={idee:{d:`M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3`,plein:!1},a_faire:{d:`M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01`,plein:!1},en_cours:{d:`M8 5l11 7-11 7z`,plein:!0},en_attente:{d:`M9 5v14M15 5v14`,plein:!1},fait:{d:_a,plein:!0}};function ya(e,t=18){let n=va[e];return g`<svg width=${t} height=${t} viewBox="0 0 24 24" aria-hidden="true">
-    ${_`<path d=${n.d} stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill=${n.plein?`currentColor`:`none`}></path>`}
-  </svg>`}function U(e=22,t=!0){return g`<svg class="etoile-svg ${t?`pleine`:`manquante`}" width=${e} height=${e} viewBox="0 0 24 24" aria-hidden="true">
-    ${_`<path d=${_a} stroke-width="1.6" stroke-linejoin="round"></path>`}
-  </svg>`}function ba(e=22){return g`<svg class="etoile-attente-svg" width=${e} height=${e} viewBox="0 0 24 24" aria-hidden="true">
-    ${_`<path d=${_a} stroke-width="1.6" stroke-dasharray="2.4 1.8" stroke-linejoin="round"></path>`}
-  </svg>`}function W(e,t,n=!1,r=2.2){return g`<svg width=${t} height=${t} viewBox="0 0 24 24" aria-hidden="true">
-    ${_`<path d=${e} stroke="currentColor" stroke-width=${r} stroke-linecap="round" stroke-linejoin="round" fill=${n?`currentColor`:`none`}></path>`}
-  </svg>`}var xa=(e=20)=>W(`M8 5l11 7-11 7z`,e,!0),Sa=(e=20)=>W(_a,e,!0),Ca=(e=20)=>W(`M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3`,e),wa=(e=20)=>W(va.idee.d,e,!1,2),Ta=(e=18)=>W(`M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM9 10h.01M15 10h.01M8.5 14.5a4.5 4.5 0 0 0 7 0`,e,!1,2.2),Ea=(e=14)=>W(`M8 3h8M9 3v6l-3 4h12l-3-4V3M12 13v8`,e),Da=(e=14)=>W(`M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7v5l3 2`,e,!1,2.4),G=(e=14)=>W(`M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9`,e),Oa=(e=14)=>W(`M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4`,e,!1,2.6),ka=(e=20)=>W(`M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 10V4.5a1.5 1.5 0 0 1 3 0V11M14 10.5V6a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7h-.5A6.5 6.5 0 0 1 4 15.5V12a1.5 1.5 0 0 1 3 0v2`,e),Aa=(e=22)=>W(`M3.5 9h17v11.5h-17zM2.5 9h19M12 9v11.5M12 9c-2.5 0-5-1.2-5-3.2 0-1.5 1.3-2.3 2.6-2C11.2 4.2 12 6.5 12 9zM12 9c2.5 0 5-1.2 5-3.2 0-1.5-1.3-2.3-2.6-2C12.8 4.2 12 6.5 12 9z`,e,!1,2);function ja(e=54){return g`<svg class="cochon" width=${e} height=${e} viewBox="0 0 48 48" aria-hidden="true">
-    ${_`<ellipse cx="23" cy="27" rx="15" ry="11.5" stroke="currentColor" stroke-width="2.2" class="corps"></ellipse>
+      </section>`:b}firstUpdated(){this.dialogue&&(L(this.querySelector(`dialog`)),this.querySelector(`#kf-fiche-modele-titre`)?.focus())}});var H=[`idee`,`a_faire`,`en_cours`,`en_attente`,`fait`],ni=[`assignation`,`fait_enfant`,`idee`,`relance`,`verification`];function ri(e,t){return e.profil===`ecran`?t?{profil:`enfant`,membreId:t,ecranPartage:!0}:{profil:`ecran`,membreId:null,ecranPartage:!1}:{profil:e.profil,membreId:e.membre_id,ecranPartage:!1}}function ii(e){return e.profil===`lecteur`||e.profil===`ecran`}var ai=[`a_faire`,`en_cours`,`en_attente`,`fait`];function oi(e,t,n){return e.profil===`parent`?!0:e.profil!==`enfant`||!e.membreId?!1:t.assignes.includes(e.membreId)&&ai.includes(t.statut)&&ai.includes(n)}function si(e,t){let n=0;for(let r of e.tickets.values())r.statut===`en_cours`&&r.assignes.includes(t)&&(n+=1);return n}function ci(e,t){return e.profil!==`enfant`||!e.membreId||!t.reglages.limite_en_cours_active?!1:si(t,e.membreId)>=t.reglages.limite_en_cours}function li(e,t,n,r){return n!==`en_cours`||t.statut===`en_cours`?!1:ci(e,r)}var ui=[`a_faire`,`en_cours`,`en_attente`];function di(e,t,n){if(e.profil!==`parent`&&e.profil!==`enfant`||!e.membreId||!t.groupe||t.assignes.length>0||!ui.includes(t.statut))return!1;let r=n.groupes.get(t.groupe);return!(!r||r.archive||!r.membres.includes(e.membreId)||t.statut===`en_cours`&&ci(e,n))}function fi(e,t){return e.profil!==`parent`&&e.profil!==`enfant`||!e.membreId?!1:t.groupe!==null&&t.pris_par===e.membreId&&t.assignes.length===1&&t.assignes[0]===e.membreId&&t.statut===`a_faire`}function pi(e,t){return e.profil===`parent`&&t.statut===`idee`}var mi=pi;function hi(e,t,n,r){return r.filter(r=>r!==t.statut&&oi(e,t,r)&&!li(e,t,r,n))}function gi(e){return e.profil===`parent`}function _i(e){return e.profil===`parent`?`complet`:e.profil===`enfant`&&e.membreId?`simplifie`:null}function vi(e,t,n){let r=_i(e);return r===`complet`?[...n]:r===`simplifie`?n.filter(e=>e===`idee`&&t.reglages.boite_a_idees||e===`a_faire`&&t.reglages.enfants_creent_directement):[]}function yi(e,t){return e.profil===`parent`||e.profil===`enfant`&&e.membreId!==null&&t.boite_a_idees}function bi(e,t){return e.profil===`enfant`&&e.membreId!==null&&t.boite_a_idees&&t.etoiles_actives!==!1}function xi(e){return e.administration&&e.profil===`parent`}function Si(){return{type:`globale`,projets:null,membres:null,groupe:null,regroupement:`aucun`,recherche:``}}function Ci(e){return{type:`projet`,projets:e?[e]:null,membres:null,groupe:null,regroupement:`personne`,recherche:``}}function wi(e){return{type:`personne`,projets:null,membres:[e],groupe:null,regroupement:`personne`,recherche:``}}function Ti(e){return{type:`personne`,projets:null,membres:null,groupe:e,regroupement:`personne`,recherche:``}}function Ei(e,t){return e.type===`personne`&&e.groupe===null&&t.membreId!==null&&e.membres?.length===1&&e.membres[0]===t.membreId}function Di(e){return e.groupes.get(`enfants`)??[...e.groupes.values()].find(e=>e.regle_auto===`enfant`)??null}function Oi(e,t){return e.profil===`ecran`?{vue:Ti(Di(t)?.id??null),bandeau:null}:(e.profil===`parent`||e.profil===`enfant`)&&e.membre_id?{vue:wi(e.membre_id),bandeau:null}:e.profil===`parent`?{vue:Si(),bandeau:`sans_membre`}:{vue:Si(),bandeau:`lecture`}}function ki(e,t){let{archiver_fait:n,archiver_fait_apres_jours:r}=e.reglages;return[...e.tickets.values()].filter(e=>!Qt(e,t,n,r))}function Ai(e){return e.normalize(`NFD`).replace(/[̀-ͯ]/g,``).toLowerCase().trim()}function ji(e,t,n){return!!(e.assignes.some(e=>t.has(e))||e.assignes.length===0&&(e.groupe&&n.groupes.get(e.groupe)?.membres.some(e=>t.has(e))||e.statut===`idee`&&e.cree_par&&t.has(e.cree_par)))}function Mi(e,t){return e.groupe?[...t.groupes.get(e.groupe)?.membres??[]]:e.membres}function Ni(e,t,n){let r=ki(e,n);if(t.projets){let e=new Set(t.projets);r=r.filter(t=>e.has(t.projet))}let i=Mi(t,e);if(i){let n=new Set(i);r=r.filter(r=>ji(r,n,e)||t.groupe!==null&&r.groupe===t.groupe)}let a=t.type===`globale`?Ai(t.recherche):``;return a&&(r=r.filter(e=>Ai([e.titre,...e.etiquettes].join(` `)).includes(a))),r}function Pi(e){let t=Object.fromEntries(H.map(e=>[e,[]]));for(let n of z(e))t[n.statut].push(n);return t}function Fi(e,t){let n=[],r=/* @__PURE__ */ new Set;for(let i of t.projets.values()){let t=e.filter(e=>e.projet===i.id);t.forEach(e=>r.add(e.id)),t.length!==0&&n.push({cle:`projet:${i.id}`,type:`projet`,titre:i.nom,projet:i,archive:i.archive,tickets:z(t)})}let i=e.filter(e=>!r.has(e.id));return i.length&&n.push({cle:`projet:?`,type:`sans`,titre:T.carte.projetInconnu,tickets:z(i)}),n}function Ii(e,t){return e.filter(e=>e.assignes.includes(t)||e.statut===`idee`&&e.assignes.length===0&&e.cree_par===t)}function Li(e,t,n){let r=n.membres?new Set(n.membres):null,i=[],a=/* @__PURE__ */ new Set;for(let o of t.membres.values()){if(r&&!r.has(o.id))continue;let t=Ii(e,o.id);t.forEach(e=>a.add(e.id)),(t.length!==0||n.garderVides&&!o.archive)&&i.push({cle:`membre:${o.id}`,type:`membre`,titre:o.archive?T.archives.mention(o.prenom):o.prenom,membre:o,tickets:z(t)})}if(!n.complets)return i;let o=/* @__PURE__ */ new Map;for(let t of e)a.has(t.id)||t.assignes.length>0||!t.groupe||t.statut===`idee`||(o.set(t.groupe,[...o.get(t.groupe)??[],t]),a.add(t.id));let s=[...[...t.groupes.keys()].filter(e=>o.has(e)),...[...o.keys()].filter(e=>!t.groupes.has(e))];for(let e of s){let n=t.groupes.get(e),r=n?.nom??e;i.push({cle:`groupe:${e}`,type:`groupe`,titre:T.personne.aPrendreCouloir(r),groupe:n,tickets:z(o.get(e)??[])})}let c=e.filter(e=>!a.has(e.id));return c.length&&i.push({cle:`sans`,type:`sans`,titre:T.personne.sansResponsable,tickets:z(c)}),i}function Ri(e,t){return z(e.filter(e=>e.groupe===t&&e.assignes.length===0&&e.statut!==`idee`&&e.statut!==`fait`))}function zi(e,t,n){let r=new Set(Mi(t,e)??[...e.membres.keys()]),i=[];for(let a of Yi(e)){if(!(t.groupe===a.id||a.membres.some(e=>r.has(e))))continue;let e=Ri(n,a.id);e.length&&i.push({groupe:a,tickets:e})}return i}function Bi(e,t){let n=e.membres.get(t);if(!n||n.role!==`enfant`||!e.reglages.limite_en_cours_active)return null;let r=si(e,t),i=e.reglages.limite_en_cours;return{n:r,limite:i,atteint:r>=i}}var Vi=[`en_cours`,`a_faire`,`en_attente`];function Hi(e,t,n=H){let r=e.filter(e=>e.assignes.includes(t));return Vi.filter(e=>n.includes(e)).map(e=>T.personne.resumePartie[e](r.filter(t=>t.statut===e).length)).join(` · `)}function Ui(e,t,n=e.tickets.values()){let r=0;for(let e of n)(e.statut===`a_faire`||e.statut===`en_cours`)&&e.assignes.includes(t)&&(r+=1);return r}function Wi(e){let t=e.filter(e=>e.statut!==`idee`);return{total:t.length,idees:e.length-t.length,faits:t.filter(e=>e.statut===`fait`).length}}function Gi(e,t){return e.filter(e=>e.projet===t&&(e.statut===`a_faire`||e.statut===`en_cours`||e.statut===`en_attente`)).length}function Ki(e,t){return T.compteur(e,t.archiver_fait?T.faitsRecents(t.archiver_fait_apres_jours):T.faitsTous)}function qi(e){return[...e.projets.values()].filter(e=>!e.archive)}function Ji(e){return[...e.membres.values()].filter(e=>!e.archive)}function Yi(e){return[...e.groupes.values()].filter(e=>!e.archive)}function Xi(e){return Yi(e).filter(e=>e.id!==`tout_le_monde`&&e.regle_auto!==`tous`)}var Zi=`kanban-familial:mode-enfants`,Qi=2e3;function $i(e){try{let t=e?.getItem(Zi);return t===`allume`||t===`eteint`?t:`auto`}catch{return`auto`}}function ea(e,t){try{t===`auto`?e?.removeItem(Zi):e?.setItem(Zi,t)}catch{}}function ta(e,t){return e.length>0&&e.every(e=>t.membres.get(e)?.role===`enfant`)}function na(e,t,n,r){return e===`allume`?!0:e===`eteint`?!1:t.profil===`ecran`?!0:!n||n.type!==`personne`?!1:n.groupe?n.groupe===Di(r)?.id||ta(r.groupes.get(n.groupe)?.membres??[],r):ta(n.membres??[],r)}function ra(e){return e?`eteint`:`allume`}function ia(e,t){return e.profil===`parent`?`simple`:e.profil===`ecran`?t?`maintenu`:`simple`:null}function U(e){return[...e.membres.values()].filter(e=>e.role===`enfant`&&!e.archive)}function aa(e,t){let n=U(e),r=t&&t.type===`personne`&&!t.groupe?t.membres??[]:[],i=n.filter(e=>r.includes(e.id));return i.length?i:n}function oa(e,t){let n=t?e.find(e=>e.id===t):void 0;return n?[n,...e.filter(e=>e!==n)]:[...e]}function sa(e,t){return z(e.filter(e=>e.assignes.includes(t)||e.assignes.length===0&&e.statut===`idee`&&e.cree_par===t))}function ca(e,t){if(!t)return null;let n=e.groupes.get(t);return!n||n.archive?null:n.membres.some(t=>{let n=e.membres.get(t);return n?.role===`enfant`&&!n.archive})?n:null}var la=[`a_faire`,`en_cours`,`en_attente`];function ua(e,t){return z(t.filter(t=>t.assignes.length===0&&la.includes(t.statut)&&ca(e,t.groupe)!==null))}function da(e,t,n){let r=ca(n,t.groupe);if(!r||e.profil===`lecteur`)return[];let i=r.membres.map(e=>n.membres.get(e)).filter(e=>e!==void 0&&e.role===`enfant`&&!e.archive);return e.profil===`enfant`&&!e.ecranPartage?i.filter(t=>t.id===e.membreId):i}function fa(e,t,n,r){return e.profil!==`parent`&&!di({profil:`enfant`,membreId:r,ecranPartage:e.ecranPartage},t,n)}function pa(e,t,n,r){if(e.profil!==`parent`&&e.membreId!==r)return null;let i,a;if(t.statut===`a_faire`)[i,a]=[`commencer`,`en_cours`];else if(t.statut===`en_cours`)[i,a]=[`finir`,`fait`];else if(t.statut===`en_attente`)[i,a]=[`reprendre`,`en_cours`];else return null;return oi(e,t,a)?{type:i,statut:a,bloquee:li(e,t,a,n)}:null}function ma(e,t,n){return e.membreId===n&&fi(e,t)}function ha(e){return!e.some(e=>e.statut===`en_attente`)}var ga=`M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z`,_a={idee:{d:`M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3`,plein:!1},a_faire:{d:`M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01`,plein:!1},en_cours:{d:`M8 5l11 7-11 7z`,plein:!0},en_attente:{d:`M9 5v14M15 5v14`,plein:!1},fait:{d:ga,plein:!0}};function va(e,t=18){let n=_a[e];return _`<svg width=${t} height=${t} viewBox="0 0 24 24" aria-hidden="true">
+    ${v`<path d=${n.d} stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill=${n.plein?`currentColor`:`none`}></path>`}
+  </svg>`}function W(e=22,t=!0){return _`<svg class="etoile-svg ${t?`pleine`:`manquante`}" width=${e} height=${e} viewBox="0 0 24 24" aria-hidden="true">
+    ${v`<path d=${ga} stroke-width="1.6" stroke-linejoin="round"></path>`}
+  </svg>`}function ya(e=22){return _`<svg class="etoile-attente-svg" width=${e} height=${e} viewBox="0 0 24 24" aria-hidden="true">
+    ${v`<path d=${ga} stroke-width="1.6" stroke-dasharray="2.4 1.8" stroke-linejoin="round"></path>`}
+  </svg>`}function G(e,t,n=!1,r=2.2){return _`<svg width=${t} height=${t} viewBox="0 0 24 24" aria-hidden="true">
+    ${v`<path d=${e} stroke="currentColor" stroke-width=${r} stroke-linecap="round" stroke-linejoin="round" fill=${n?`currentColor`:`none`}></path>`}
+  </svg>`}var ba=(e=20)=>G(`M8 5l11 7-11 7z`,e,!0),xa=(e=20)=>G(ga,e,!0),Sa=(e=20)=>G(`M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3`,e),Ca=(e=20)=>G(_a.idee.d,e,!1,2),wa=(e=18)=>G(`M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM9 10h.01M15 10h.01M8.5 14.5a4.5 4.5 0 0 0 7 0`,e,!1,2.2),Ta=(e=14)=>G(`M8 3h8M9 3v6l-3 4h12l-3-4V3M12 13v8`,e),Ea=(e=14)=>G(`M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7v5l3 2`,e,!1,2.4),K=(e=14)=>G(`M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9`,e),Da=(e=14)=>G(`M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4`,e,!1,2.6),Oa=(e=20)=>G(`M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 10V4.5a1.5 1.5 0 0 1 3 0V11M14 10.5V6a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7h-.5A6.5 6.5 0 0 1 4 15.5V12a1.5 1.5 0 0 1 3 0v2`,e),ka=(e=22)=>G(`M3.5 9h17v11.5h-17zM2.5 9h19M12 9v11.5M12 9c-2.5 0-5-1.2-5-3.2 0-1.5 1.3-2.3 2.6-2C11.2 4.2 12 6.5 12 9zM12 9c2.5 0 5-1.2 5-3.2 0-1.5-1.3-2.3-2.6-2C12.8 4.2 12 6.5 12 9z`,e,!1,2);function Aa(e=54){return _`<svg class="cochon" width=${e} height=${e} viewBox="0 0 48 48" aria-hidden="true">
+    ${v`<ellipse cx="23" cy="27" rx="15" ry="11.5" stroke="currentColor" stroke-width="2.2" class="corps"></ellipse>
     <path d="M14 18l-1.5-6 6 3.5" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" class="corps"></path>
     <rect x="36" y="23" width="6" height="7" rx="2.5" stroke="currentColor" stroke-width="2.2" class="corps"></rect>
     <path d="M17 37.5v4M29 37.5v4M19 15.5h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"></path>`}
-    ${_`<circle cx="30" cy="24" r="1.6" fill="currentColor"></circle><circle cx="23" cy="8" r="4.5" fill="#f7c234" stroke="#b07a00" stroke-width="1.6"></circle>`}
-  </svg>`}function Ma(e,t){return g`<svg class="etoile-envie ${t}" width=${e} height=${e} viewBox="0 0 24 24" aria-hidden="true">
-    ${_`<path d=${_a} stroke-width="1.8" stroke-linejoin="round" stroke-dasharray=${t===`manquante`?`2.4 1.8`:`none`}></path>`}
-  </svg>`}var Na=(e=22)=>W(`M15 5l-7 7 7 7`,e,!1,2.6),Pa=(e=20)=>W(`M12 19V5M6 11l6-6 6 6`,e,!1,2.4),Fa=(e=34)=>W(`M4 12l16-8-6 16-3-6z`,e,!1,2),Ia=g`<svg class="icone-eclair" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+    ${v`<circle cx="30" cy="24" r="1.6" fill="currentColor"></circle><circle cx="23" cy="8" r="4.5" fill="#f7c234" stroke="#b07a00" stroke-width="1.6"></circle>`}
+  </svg>`}function ja(e,t){return _`<svg class="etoile-envie ${t}" width=${e} height=${e} viewBox="0 0 24 24" aria-hidden="true">
+    ${v`<path d=${ga} stroke-width="1.8" stroke-linejoin="round" stroke-dasharray=${t===`manquante`?`2.4 1.8`:`none`}></path>`}
+  </svg>`}var Ma=(e=22)=>G(`M15 5l-7 7 7 7`,e,!1,2.6),Na=(e=20)=>G(`M12 19V5M6 11l6-6 6 6`,e,!1,2.4),Pa=(e=34)=>G(`M4 12l16-8-6 16-3-6z`,e,!1,2),Fa=_`<svg class="icone-eclair" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
   <path d="M11 15H6l7-14v8h5l-7 14v-8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path>
-</svg>`,La=g`<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+</svg>`,Ia=_`<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
   <path d="M9 3v12M3 9h12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path>
-</svg>`,Ra=300;function za(e){switch(e){case`deconnecte`:return w.etat.deconnecte;case`indisponible`:return w.etat.indisponible;case`session_expiree`:return w.etat.sessionExpiree;default:return``}}var Ba=g`<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+</svg>`,La=300;function Ra(e){switch(e){case`deconnecte`:return T.etat.deconnecte;case`indisponible`:return T.etat.indisponible;case`session_expiree`:return T.etat.sessionExpiree;default:return``}}var za=_`<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
   <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"></path>
-</svg>`,Va=g`<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+</svg>`,Ba=_`<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
   <circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.6" fill="none"></circle>
   <path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>
-</svg>`,Ha=g`<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-  <path d="M12 8.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7z" stroke="currentColor" stroke-width="1.8" fill="none"></path>
-  <path d="M19.4 13.5l1.6 1.2-2 3.4-1.9-.7a7.6 7.6 0 0 1-2 1.2L14.8 21h-3.6l-.3-2.4a7.6 7.6 0 0 1-2-1.2l-1.9.7-2-3.4 1.6-1.2a7.7 7.7 0 0 1 0-2.4L3 9.9l2-3.4 1.9.7a7.6 7.6 0 0 1 2-1.2L9.2 3h3.6l.3 2.4a7.6 7.6 0 0 1 2 1.2l1.9-.7 2 3.4-1.6 1.2a7.7 7.7 0 0 1 0 2.4z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"></path>
-</svg>`,Ua=g`<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+</svg>`,Va=_`<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+  <path
+    fill="currentColor"
+    d="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.67 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"
+  ></path>
+</svg>`,Ha=_`<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
   <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"></path>
-</svg>`;D(`kf-entete`,class extends A{static properties={ctx:{attribute:!1},vue:{attribute:!1},epinglees:{attribute:!1},courante:{attribute:!1},etatClient:{type:String},etroit:{type:Boolean},menuVues:{type:Boolean},enfant:{attribute:!1},ecran:{type:Boolean},creation:{type:String},parametres:{type:Boolean},modeEnfants:{type:Boolean},interrupteur:{attribute:!1},aValider:{type:Number},aVerifier:{type:Number},retourAuto:{type:Boolean},titre:{attribute:!1},lienPanneau:{type:Boolean},menuHA:{type:Boolean},modeles:{type:Boolean},menuModeles:{type:Boolean},_maintien:{state:!0}};horloge=Ot;_minuterieMaintien=null;_ignorerClic=!1;_minuterieClic=null;surCreer=()=>void 0;surModeles=()=>void 0;surParametres=()=>void 0;surModeEnfants=()=>void 0;surAValider=()=>void 0;surAVerifier=()=>void 0;surRetourAuto=()=>void 0;surOnglet=()=>void 0;surRecherche=()=>void 0;surMenuVues=()=>void 0;surPasMoi=()=>void 0;surLienPanneau=()=>void 0;constructor(){super(),this.ctx=null,this.vue=null,this.epinglees=[],this.courante=null,this.etatClient=`arrete`,this.etroit=!1,this.menuVues=!1,this.enfant=null,this.ecran=!1,this.creation=``,this.modeles=!1,this.menuModeles=!1,this.parametres=!1,this.modeEnfants=!1,this.interrupteur=null,this.aValider=0,this.aVerifier=0,this.retourAuto=!1,this.titre=null,this.lienPanneau=!1,this.menuHA=!0,this._maintien=!1}disconnectedCallback(){super.disconnectedCallback(),this._arreterMaintien(),this._annulerOubliClic(),this._ignorerClic=!1}_debutMaintien(){this.interrupteur===`maintenu`&&this._minuterieMaintien===null&&(this._maintien=!0,this._minuterieMaintien=this.horloge.setTimeout(()=>{this._minuterieMaintien=null,this._maintien=!1,this._ignorerClic=!0,this.surModeEnfants()},$i))}_arreterMaintien(){this._minuterieMaintien!==null&&this.horloge.clearTimeout(this._minuterieMaintien),this._minuterieMaintien=null,this._maintien=!1}_annulerOubliClic(){this._minuterieClic!==null&&this.horloge.clearTimeout(this._minuterieClic),this._minuterieClic=null}_relachement(){this._arreterMaintien(),this._ignorerClic&&(this._annulerOubliClic(),this._minuterieClic=this.horloge.setTimeout(()=>{this._minuterieClic=null,this._ignorerClic=!1},Ra))}_interrupteur(){let e=this.interrupteur;if(!e)return y;let t=e===`maintenu`,n=e=>e.key===`Enter`||e.key===` `;return g`<button
+</svg>`;k(`kf-entete`,class extends M{static properties={ctx:{attribute:!1},vue:{attribute:!1},epinglees:{attribute:!1},courante:{attribute:!1},etatClient:{type:String},etroit:{type:Boolean},menuVues:{type:Boolean},enfant:{attribute:!1},ecran:{type:Boolean},creation:{type:String},parametres:{type:Boolean},modeEnfants:{type:Boolean},interrupteur:{attribute:!1},aValider:{type:Number},aVerifier:{type:Number},retourAuto:{type:Boolean},titre:{attribute:!1},lienPanneau:{type:Boolean},menuHA:{type:Boolean},modeles:{type:Boolean},menuModeles:{type:Boolean},_maintien:{state:!0}};horloge=Dt;_minuterieMaintien=null;_ignorerClic=!1;_minuterieClic=null;surCreer=()=>void 0;surModeles=()=>void 0;surParametres=()=>void 0;surModeEnfants=()=>void 0;surAValider=()=>void 0;surAVerifier=()=>void 0;surRetourAuto=()=>void 0;surOnglet=()=>void 0;surRecherche=()=>void 0;surMenuVues=()=>void 0;surPasMoi=()=>void 0;surLienPanneau=()=>void 0;constructor(){super(),this.ctx=null,this.vue=null,this.epinglees=[],this.courante=null,this.etatClient=`arrete`,this.etroit=!1,this.menuVues=!1,this.enfant=null,this.ecran=!1,this.creation=``,this.modeles=!1,this.menuModeles=!1,this.parametres=!1,this.modeEnfants=!1,this.interrupteur=null,this.aValider=0,this.aVerifier=0,this.retourAuto=!1,this.titre=null,this.lienPanneau=!1,this.menuHA=!0,this._maintien=!1}disconnectedCallback(){super.disconnectedCallback(),this._arreterMaintien(),this._annulerOubliClic(),this._ignorerClic=!1}_debutMaintien(){this.interrupteur===`maintenu`&&this._minuterieMaintien===null&&(this._maintien=!0,this._minuterieMaintien=this.horloge.setTimeout(()=>{this._minuterieMaintien=null,this._maintien=!1,this._ignorerClic=!0,this.surModeEnfants()},Qi))}_arreterMaintien(){this._minuterieMaintien!==null&&this.horloge.clearTimeout(this._minuterieMaintien),this._minuterieMaintien=null,this._maintien=!1}_annulerOubliClic(){this._minuterieClic!==null&&this.horloge.clearTimeout(this._minuterieClic),this._minuterieClic=null}_relachement(){this._arreterMaintien(),this._ignorerClic&&(this._annulerOubliClic(),this._minuterieClic=this.horloge.setTimeout(()=>{this._minuterieClic=null,this._ignorerClic=!1},La))}_interrupteur(){let e=this.interrupteur;if(!e)return b;let t=e===`maintenu`,n=e=>e.key===`Enter`||e.key===` `;return _`<button
       type="button"
       role="switch"
       class="interrupteur-enfants ${this._maintien?`maintien`:``}"
@@ -2910,41 +2954,41 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     >
       <span class="glissiere" aria-hidden="true"><span></span></span>
       <span class="anneau-maintien" aria-hidden="true"></span>
-      <span class="icone-mode" aria-hidden="true">${Ta(18)}</span>
-      <span class="libelle-court">${w.enfants.mode}</span>
-      ${t?g`<span class="visuellement-cache">${w.enfants.maintenir}</span>`:y}
-    </button>`}_lienPanneau(){return this.lienPanneau?g`<a
+      <span class="icone-mode" aria-hidden="true">${wa(18)}</span>
+      <span class="libelle-court">${T.enfants.mode}</span>
+      ${t?_`<span class="visuellement-cache">${T.enfants.maintenir}</span>`:b}
+    </button>`}_lienPanneau(){return this.lienPanneau?_`<a
       class="bouton lien-panneau"
       href="/kanban-familial"
       @click=${e=>{e.preventDefault(),this.surLienPanneau()}}
-      ><span class="icone-lien" aria-hidden="true">${Ua}</span
-      ><span class="libelle-court">${w.carteMurale.ouvrirKanban}</span></a
-    >`:y}_titre(e){let t=this.titre??e;return t?g`<h1>${t}</h1>`:y}_boutonsP1d(){let e=this.ctx?.actif??!1;return g`${this._lienPanneau()}${this._interrupteur()}${this.retourAuto?g`<button
+      ><span class="icone-lien" aria-hidden="true">${Ha}</span
+      ><span class="libelle-court">${T.carteMurale.ouvrirKanban}</span></a
+    >`:b}_titre(e,t=!1){let n=this.titre??e;return n?t?_`<h1 class="visuellement-cache">${n}</h1>`:_`<h1>${n}</h1>`:b}_boutonsP1d(){let e=this.ctx?.actif??!1;return _`${this._lienPanneau()}${this._interrupteur()}${this.retourAuto?_`<button
           type="button"
           class="bouton petit retour-auto"
-          title=${w.enfants.retourAutoAide}
+          title=${T.enfants.retourAutoAide}
           @click=${()=>this.surRetourAuto()}
         >
-          ${w.enfants.retourAuto}
-        </button>`:y}${this.aValider>0?g`<button
+          ${T.enfants.retourAuto}
+        </button>`:b}${this.aValider>0?_`<button
           type="button"
           class="bouton a-valider-entete"
-          aria-label=${w.enfants.aValider.boutonNombre(this.aValider)}
+          aria-label=${T.enfants.aValider.boutonNombre(this.aValider)}
           @click=${()=>this.surAValider()}
         >
-          <span class="icone-a-valider" aria-hidden="true">${wa(18)}</span
-          ><span class="libelle-court">${w.enfants.aValider.bouton}</span
+          <span class="icone-a-valider" aria-hidden="true">${Ca(18)}</span
+          ><span class="libelle-court">${T.enfants.aValider.bouton}</span
           ><span class="nombre-a-valider" aria-hidden="true">${this.aValider}</span>
-        </button>`:y}${this.aVerifier>0&&!this.modeEnfants?g`<button
+        </button>`:b}${this.aVerifier>0&&!this.modeEnfants?_`<button
           type="button"
           class="bouton a-valider-entete a-verifier-entete"
-          aria-label=${w.verification.boutonNombre(this.aVerifier)}
+          aria-label=${T.verification.boutonNombre(this.aVerifier)}
           @click=${()=>this.surAVerifier()}
         >
-          <span class="icone-a-verifier" aria-hidden="true">${ba(18)}</span
-          ><span class="libelle-court">${w.verification.bouton}</span
+          <span class="icone-a-verifier" aria-hidden="true">${ya(18)}</span
+          ><span class="libelle-court">${T.verification.bouton}</span
           ><span class="nombre-a-valider nombre-a-verifier" aria-hidden="true">${this.aVerifier}</span>
-        </button>`:y}${this.modeles&&!this.etroit?g`<button
+        </button>`:b}${this.modeles&&!this.etroit?_`<button
           type="button"
           class="bouton bouton-modeles-entete"
           data-modeles
@@ -2952,43 +2996,43 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           aria-haspopup="dialog"
           @click=${()=>this.surModeles()}
         >
-          ${Ia}${w.modeles.bouton}
-        </button>`:y}${this.creation?g`<button
+          ${Fa}${T.modeles.bouton}
+        </button>`:b}${this.creation?_`<button
           type="button"
           class="bouton primaire creer ${this.modeEnfants&&this.creation===`simplifie`?`idee-enfant`:``}"
           ?disabled=${!e}
-          aria-label=${this.creation===`complet`?w.creation.nouveauTicket:w.creation.jaiUneIdee}
+          aria-label=${this.creation===`complet`?T.creation.nouveauTicket:T.creation.jaiUneIdee}
           @click=${()=>this.surCreer()}
         >
-          + ${this.etroit&&!this.modeEnfants?y:this.creation===`complet`?w.creation.nouveauTicket:w.creation.jaiUneIdee}
-        </button>`:y}
-    ${this.parametres?g`<button
+          + ${this.etroit&&!this.modeEnfants?b:this.creation===`complet`?T.creation.nouveauTicket:T.creation.jaiUneIdee}
+        </button>`:b}
+    ${this.parametres?_`<button
           type="button"
           class="bouton-icone roue"
-          aria-label=${w.parametres.entree}
-          title=${w.parametres.entree}
+          aria-label=${T.parametres.entree}
+          title=${T.parametres.entree}
           @click=${()=>this.surParametres()}
         >
-          ${Ha}
-        </button>`:y}`}_menuHA(){this.dispatchEvent(new Event(`hass-toggle-menu`,{bubbles:!0,composed:!0}))}_indicateur(){return g`<span class="puce-etat" role="status" aria-live="polite">${za(this.etatClient)}</span>`}_choixCourant(){return this.vue?this.courante?`enr:${this.courante}`:this.ctx&&Di(this.vue,this.ctx.acteur)?`mes-taches`:this.vue.type:``}_qui(){return this.enfant?g`<span class="qui"
-        ><kf-avatar .membre=${this.enfant} .taille=${36}></kf-avatar>${w.ecran.tuEs(this.enfant.prenom)}</span
+          ${Va}
+        </button>`:b}`}_menuHA(){this.dispatchEvent(new Event(`hass-toggle-menu`,{bubbles:!0,composed:!0}))}_indicateur(){return _`<span class="puce-etat" role="status" aria-live="polite">${Ra(this.etatClient)}</span>`}_choixCourant(){return this.vue?this.courante?`enr:${this.courante}`:this.ctx&&Ei(this.vue,this.ctx.acteur)?`mes-taches`:this.vue.type:``}_qui(){return this.enfant?_`<span class="qui"
+        ><kf-avatar .membre=${this.enfant} .taille=${36}></kf-avatar>${T.ecran.tuEs(this.enfant.prenom)}</span
       >
-      <button type="button" class="bouton" @click=${()=>this.surPasMoi()}>${w.ecran.pasMoi}</button>`:y}_listeVues(){let e=this._choixCourant(),t=[...this.ctx?.acteur?.membreId?[[`mes-taches`,w.vues.mesTaches]]:[],[`globale`,w.vues.globale],[`projet`,w.vues.projet],[`personne`,w.vues.personne],...this.epinglees.map(e=>[`enr:${e.id}`,e.nom])];return g`<select
+      <button type="button" class="bouton" @click=${()=>this.surPasMoi()}>${T.ecran.pasMoi}</button>`:b}_listeVues(){let e=this._choixCourant(),t=[...this.ctx?.acteur?.membreId?[[`mes-taches`,T.vues.mesTaches]]:[],[`globale`,T.vues.globale],[`projet`,T.vues.projet],[`personne`,T.vues.personne],...this.epinglees.map(e=>[`enr:${e.id}`,e.nom])];return _`<select
       class="liste-vues"
-      aria-label=${w.vues.choisir}
-      .value=${P(e)}
+      aria-label=${T.vues.choisir}
+      .value=${I(e)}
       @change=${e=>this.surOnglet(e.target.value)}
     >
-      ${t.map(([t,n])=>g`<option value=${t} ?selected=${t===e}>${n}</option>`)}
-    </select>`}_onglets(){let e=this.vue,t=[[`globale`,w.vues.globale],[`projet`,w.vues.projet],[`personne`,w.vues.personne]];return g`<nav class="onglets-vues" aria-label=${w.vues.menu}>
-      ${t.map(([t,n])=>g`<button
+      ${t.map(([t,n])=>_`<option value=${t} ?selected=${t===e}>${n}</option>`)}
+    </select>`}_onglets(){let e=this.vue,t=[[`globale`,T.vues.globale],[`projet`,T.vues.projet],[`personne`,T.vues.personne]];return _`<nav class="onglets-vues" aria-label=${T.vues.menu}>
+      ${t.map(([t,n])=>_`<button
           type="button"
           aria-current=${!this.courante&&e?.type===t?`page`:`false`}
           @click=${()=>this.surOnglet(t)}
         >
           ${n}
         </button>`)}
-      ${this.epinglees.map(e=>g`<button
+      ${this.epinglees.map(e=>_`<button
           type="button"
           data-vue=${e.id}
           aria-current=${this.courante===e.id?`page`:`false`}
@@ -2996,61 +3040,62 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         >
           ${e.nom}
         </button>`)}
-    </nav>`}_etroit(){let e=this.ctx?.acteur,t=e?.membreId?this.ctx?.etat.membres.get(e.membreId):void 0;return g`<header class="entete">
-      ${this.menuHA?g`<button type="button" class="bouton-icone" aria-label=${w.mobile.menu} @click=${this._menuHA}>
-            ${Ba}
-          </button>`:y}
-      ${this._titre(w.titre)}
+    </nav>`}_etroit(){let e=this.ctx?.acteur,t=e?.membreId?this.ctx?.etat.membres.get(e.membreId):void 0,n=!!this.vue&&!(this.ecran&&!this.enfant);return _`<header class="entete">
+      ${this.menuHA?_`<button type="button" class="bouton-icone" aria-label=${T.mobile.menu} @click=${this._menuHA}>
+            ${za}
+          </button>`:b}
+      ${this._titre(T.titre,n)}
       ${this._indicateur()}
-      ${t&&!this.enfant?g`<kf-avatar .membre=${t} .taille=${36}></kf-avatar>`:y}
-      ${this.vue&&(!this.ecran||this.enfant)?this._listeVues():y}
-      ${this.menuVues?g`<button type="button" class="bouton petit" @click=${()=>this.surMenuVues()}>
-            ${w.vues.menu}
-          </button>`:y}
+      ${t&&!this.enfant?_`<kf-avatar .membre=${t} .taille=${36}></kf-avatar>`:b}
+      ${n?this._listeVues():b}
+      ${this.menuVues?_`<button type="button" class="bouton petit" @click=${()=>this.surMenuVues()}>
+            ${T.vues.menu}
+          </button>`:b}
+      ${n?_`<span class="espace"></span>`:b}
       ${this._boutonsP1d()} ${this._qui()}
-    </header>`}_enfants(){let e=this.vue&&this.ctx?.acteur.profil===`parent`?this.etroit?this._listeVues():this._onglets():y;return g`<header class="entete entete-enfants">
-      ${this.etroit&&this.menuHA?g`<button type="button" class="bouton-icone" aria-label=${w.mobile.menu} @click=${this._menuHA}>
-            ${Ba}
-          </button>`:y}
-      ${this._titre(w.enfants.titre)}
+    </header>`}_enfants(){let e=this.vue&&this.ctx?.acteur.profil===`parent`?this.etroit?this._listeVues():this._onglets():b;return _`<header class="entete entete-enfants">
+      ${this.etroit&&this.menuHA?_`<button type="button" class="bouton-icone" aria-label=${T.mobile.menu} @click=${this._menuHA}>
+            ${za}
+          </button>`:b}
+      ${this._titre(T.enfants.titre)}
       ${e} ${this._indicateur()}
       <span class="espace"></span>
       ${this._boutonsP1d()} ${this._qui()}
-    </header>`}render(){if(this.modeEnfants)return this._enfants();if(this.etroit)return this._etroit();let e=this.vue,t=e&&!(this.ecran&&!this.enfant);return g`<header class="entete">
-      ${this._titre(w.titre)}
-      ${t?this._onglets():y}
+    </header>`}render(){if(this.modeEnfants)return this._enfants();if(this.etroit)return this._etroit();let e=this.vue,t=e&&!(this.ecran&&!this.enfant);return _`<header class="entete">
+      ${this._titre(T.titre)}
+      ${t?this._onglets():b}
       ${this._indicateur()}
       <span class="espace"></span>
-      ${e?.type===`globale`?g`<label class="recherche">
-            ${Va}
+      ${e?.type===`globale`?_`<label class="recherche">
+            ${Ba}
             <input
               type="search"
-              placeholder=${w.filtres.rechercher}
-              aria-label=${w.filtres.rechercher}
+              placeholder=${T.filtres.rechercher}
+              aria-label=${T.filtres.rechercher}
               .value=${e.recherche}
               @input=${e=>this.surRecherche(e.target.value)}
             />
-          </label>`:y}
-      ${this.menuVues?g`<button type="button" class="bouton" aria-haspopup="dialog" @click=${()=>this.surMenuVues()}>
-            ${w.vues.menu}
-          </button>`:y}
+          </label>`:b}
+      ${this.menuVues?_`<button type="button" class="bouton" aria-haspopup="dialog" @click=${()=>this.surMenuVues()}>
+            ${T.vues.menu}
+          </button>`:b}
       ${this._boutonsP1d()} ${this._qui()}
-    </header>`}});var Wa=1e4;function Ga(e,t){return e.projets.get(t)?.nature_par_defaut??`coup_de_main`}function Ka(e,t){return t&&e.projets.get(t)&&!e.projets.get(t)?.archive?t:[...e.projets.values()].find(e=>!e.archive)?.id??``}function qa(e,t,n){return{titre:``,description:``,projet:n,statut:t,assignes:[],groupe:null,priorite:`normale`,echeanceDate:``,echeanceHeure:``,etiquettes:[],motif:``,relance:``,picto:null,nature:Ga(e,n),natureTouchee:!1}}function Ja(e,t){let n=e.statut===`idee`;return{titre:e.titre,description:e.description,projet:e.projet,statut:e.statut,assignes:[...e.assignes],groupe:e.groupe,priorite:e.priorite,echeanceDate:e.echeance?.date??``,echeanceHeure:e.echeance?.heure??``,etiquettes:[...e.etiquettes],motif:e.attente?.motif??``,relance:e.attente?.relance_le??``,picto:e.picto,nature:n?Ga(t,e.projet):e.nature,natureTouchee:!n}}function Ya(e,t){return e.natureTouchee?e.nature:Ga(t,e.projet)}function Xa(e,t,n){return{...e,projet:t,nature:e.natureTouchee?e.nature:Ga(n,t)}}function Za(e,t){return{...e,nature:t,natureTouchee:!0}}function Qa(e){return e.echeanceDate?{date:e.echeanceDate,heure:e.echeanceHeure||null}:null}function $a(e){return{motif:e.motif.trim(),relance_le:e.relance||null}}var eo=(e,t)=>JSON.stringify(e)===JSON.stringify(t);function to(e,t,n={}){let r={},i=t.titre.trim();return i!==e.titre&&(r.titre=i),t.description!==e.description&&(r.description=t.description),t.projet!==e.projet&&(r.projet=t.projet),t.statut!==e.statut&&(r.statut=t.statut),eo(t.assignes,e.assignes)||(r.assignes=t.assignes),t.groupe!==e.groupe&&(r.groupe=t.groupe),t.priorite!==e.priorite&&(r.priorite=t.priorite),eo(Qa(t),e.echeance)||(r.echeance=Qa(t)),eo(t.etiquettes,e.etiquettes)||(r.etiquettes=t.etiquettes),t.statut===`en_attente`&&!eo($a(t),e.attente)&&(r.attente=$a(t)),t.picto!==e.picto&&(r.picto=t.picto),!n.sansNature&&t.natureTouchee&&(t.nature!==e.nature||e.statut===`idee`&&t.statut!==`idee`)&&(r.nature=t.nature),r}function no(e,t){return Object.keys(e).some(n=>JSON.stringify(e[n])!==JSON.stringify(t[n]))}function ro(e){let t={titre:e.titre.trim(),projet:e.projet,statut:e.statut};return e.description&&(t.description=e.description),e.assignes.length&&(t.assignes=e.assignes),e.groupe&&(t.groupe=e.groupe),e.priorite!==`normale`&&(t.priorite=e.priorite),e.echeanceDate&&(t.echeance=Qa(e)),e.etiquettes.length&&(t.etiquettes=e.etiquettes),e.statut===`en_attente`&&(t.attente=$a(e)),e.picto&&(t.picto=e.picto),e.natureTouchee&&(t.nature=e.nature),t}function io(e,t=null){let n=w.fiche.erreurs,r={},i=e.titre.trim();return i?i.length>200&&(r.titre=n.tropLong(200)):r.titre=n.titreVide,e.statut===`en_attente`&&(e.motif.trim()?e.motif.trim().length>200&&(r.motif=n.tropLong(200)):r.motif=n.motifVide),e.echeanceHeure&&!e.echeanceDate&&(r.heure=n.heureSansDate),e.picto!==null&&e.picto!==t&&!$n(e.picto)&&(r.picto=n.picto),e.etiquettes.length>20?r.etiquettes=n.tropEtiquettes(20):e.etiquettes.some(e=>e.length>50)&&(r.etiquettes=n.etiquetteLongue(50)),e.description.length>1e4&&(r.description=n.tropLong(Wa)),e.projet||(r.projet=n.projetVide),r}function ao(e){let t=io(e),n={};for(let e of[`titre`,`projet`,`picto`])t[e]&&(n[e]=t[e]);return n}var oo={titre:`titre`,description:`description`,projet:`projet`,statut:`colonne`,assignes:`assignes`,groupe:`assignes`,priorite:`priorite`,echeance:`echeance`,"echeance.date":`echeance`,"echeance.heure":`heure`,etiquettes:`etiquettes`,attente:`motif`,"attente.motif":`motif`,"attente.relance_le":`relance`,picto:`picto`,nature:`nature`},so=/* @__PURE__ */ new Set([`unauthorized`,`conflict`,`limite_en_cours`,`not_found`]);function co(e){let t=E(e);if(t===3)return{champs:{},global:{titre:w.erreurs.connexionPerdue,texte:w.fiche.connexionPerdue}};let n=Pt(e)??w.erreurs.inattendue,r={},i=!1;if(!so.has(String(t)))for(let t of jt(e)){let e=oo[t.replace(/\[\d+\]/g,``)];e?r[e]??=n:i=!0}return{champs:r,global:!Object.keys(r).length||i?Ft(e,!1):null}}var lo=[`titre`,`colonne`,`motif`,`relance`,`assignes`,`projet`,`echeance`,`heure`,`priorite`,`nature`,`picto`,`description`,`etiquettes`];function uo(e){let t=/* @__PURE__ */ new Set;for(let n of e.tickets.values())for(let e of n.etiquettes)t.add(e);return[...t].sort((e,t)=>e.localeCompare(t,Ct()))}function fo(e,t){let n=[...e];for(let e of t.split(`,`)){let t=e.trim();t&&!n.includes(t)&&n.push(t)}return n}var po=[`une_fois`,`jour`,`semaine`,`mois`],mo=[`dates_fixes`,`apres_fin`],ho=[`tour_de_role`,`ensemble`,`premier`],go=[`le_jour_meme`,`des_que_faite`],_o=[`jamais`,`le`,`apres`],vo=[`MO`,`TU`,`WE`,`TH`,`FR`,`SA`,`SU`],yo={jour:`DAILY`,semaine:`WEEKLY`,mois:`MONTHLY`};function bo(e){return(O(e).getDay()+6)%7}function xo(e,t=`une_fois`){let n=e?O(e).getDate():1;return{frequence:t,base:`dates_fixes`,apparition:`le_jour_meme`,intervalle:1,jours:e?[bo(e)]:[0],jourMois:Math.min(n,28),debut:e,heure:``,mode:`tour_de_role`,membres:[],groupe:null,fin:`jamais`,finDate:``,finNombre:10}}function So(e,t,n){if(e.frequence===`une_fois`&&t!==`une_fois`&&n){let r=[...n.assignes],i=n.groupe,a=!r.length&&i?`premier`:e.mode;return{...e,frequence:t,intervalle:1,membres:r,groupe:i??e.groupe,mode:a}}return{...e,frequence:t,intervalle:t===e.frequence?e.intervalle:1}}function Co(e){if(e.frequence===`une_fois`)return``;let t=[`FREQ=${yo[e.frequence]}`];return e.intervalle>1&&t.push(`INTERVAL=${e.intervalle}`),e.base===`dates_fixes`&&(e.frequence===`semaine`&&e.jours.length&&t.push(`BYDAY=${[...e.jours].sort((e,t)=>e-t).map(e=>vo[e]).join(`,`)}`),e.frequence===`mois`&&t.push(`BYMONTHDAY=${e.jourMois}`)),t.join(`;`)}function wo(e){let t=/* @__PURE__ */ new Map;for(let n of e.split(`;`)){let[e,r]=n.split(`=`);e&&r!==void 0&&t.set(e.trim().toUpperCase(),r.trim().toUpperCase())}let n=t.get(`FREQ`);return{frequence:n===`DAILY`?`jour`:n===`MONTHLY`?`mois`:`semaine`,intervalle:Number(t.get(`INTERVAL`)??`1`)||1,jours:(t.get(`BYDAY`)??``).split(`,`).map(e=>vo.indexOf(e)).filter(e=>e>=0).sort((e,t)=>e-t),jourMois:Number((t.get(`BYMONTHDAY`)??``).split(`,`)[0])||1}}function To(e){let t=wo(e.regle),n=t.jours.length?t.jours:[bo(e.debut)];return{...t,jours:n,jourMois:t.frequence===`mois`&&e.base===`dates_fixes`?t.jourMois:Math.min(O(e.debut).getDate(),28),base:e.base,apparition:e.apparition??`le_jour_meme`,debut:e.debut,heure:e.modele.heure??``,mode:e.qui.mode,membres:[...e.qui.membres],groupe:e.modele.groupe,fin:e.fin.type,finDate:e.fin.date??``,finNombre:e.fin.nombre??10}}function Eo(e,t){let n=wo(e);return Co({...xo(``),...n,base:t})}function Do(e){return{mode:e.mode,membres:e.mode===`premier`?[]:[...e.membres]}}function Oo(e){return e.fin===`le`?{type:`le`,date:e.finDate}:e.fin===`apres`?{type:`apres`,nombre:e.finNombre}:{type:`jamais`}}var ko=Oo;function Ao(e){return{fin:e.fin.type,finDate:e.fin.date??``,finNombre:e.fin.nombre??10}}function jo(e,t){return JSON.stringify(Oo(t))!==JSON.stringify(Oo(Ao(e)))}function Mo(e){let t=w.recurrence.erreurs;if(e.fin===`le`&&!e.finDate)return t.finDate;if(e.fin===`apres`&&(!Number.isInteger(e.finNombre)||e.finNombre<1||e.finNombre>999))return t.finNombre}function No(e,t){return t.base!==e.base||Co(t)!==Eo(e.regle,e.base)||JSON.stringify(Do(t))!==JSON.stringify({mode:e.qui.mode,membres:e.qui.mode===`premier`?[]:e.qui.membres})||t.mode===`premier`&&t.groupe!==e.modele.groupe}function Po(e,t){return{titre:e.titre.trim(),projet:e.projet,description:e.description,priorite:e.priorite,etiquettes:[...e.etiquettes],groupe:t.mode===`premier`?t.groupe:null,heure:t.heure||null,picto:e.picto,nature:e.natureTouchee?e.nature:null}}function Fo(e,t,n,r){let i=n.titre.trim();return{titre:i===t.titre?e.titre:i,projet:n.projet===t.projet?e.projet:n.projet,description:n.description===t.description?e.description:n.description,priorite:n.priorite===t.priorite?e.priorite:n.priorite,etiquettes:((e,t)=>JSON.stringify(e)!==JSON.stringify(t))(n.etiquettes,t.etiquettes)?[...n.etiquettes]:[...e.etiquettes],groupe:r.mode===`premier`?r.groupe:null,heure:r.heure||null,picto:n.picto===t.picto?e.picto:n.picto,nature:n.nature===t.nature?e.nature:n.nature}}function Io(e,t){let n={regle:Co(e),base:e.base,apparition:e.apparition,qui:Do(e),modele:t};return e.debut&&(n.debut=e.debut),e.fin!==`jamais`&&(n.fin=ko(e)),n}function Lo(e,t,n){let r={},i=Co(t);t.base!==e.base&&(r.base=t.base),t.apparition!==(e.apparition??`le_jour_meme`)&&(r.apparition=t.apparition),(t.base!==e.base||i!==Eo(e.regle,e.base))&&(r.regle=i);let a=Do(t);JSON.stringify(a)!==JSON.stringify({mode:e.qui.mode,membres:e.qui.mode===`premier`?[]:e.qui.membres})&&(r.qui=a);let o=ko(t),s=ko({...t,fin:e.fin.type,finDate:e.fin.date??``,finNombre:e.fin.nombre??0});JSON.stringify(o)!==JSON.stringify(s)&&(r.fin=o);let c=e=>JSON.stringify([e.titre,e.projet,e.description,e.priorite,e.etiquettes,e.groupe,e.heure,e.picto,e.nature]);return c(n)!==c(e.modele)&&(r.modele=n),r}function Ro(e,t,n=3,r=!1){let i={regle:Co(e),base:e.base,qui:Do(e),nombre:n};return t?(i.recurrence_id=t,r&&(i.recalculer=!0)):e.debut&&(i.debut=e.debut),e.fin!==`jamais`&&(i.fin=ko(e)),e.heure&&(i.heure=e.heure),e.mode===`premier`&&e.groupe&&(i.groupe=e.groupe),i}function zo(e,t=!1){let n=w.recurrence.erreurs,r={};if(e.frequence===`une_fois`)return r;(!Number.isInteger(e.intervalle)||e.intervalle<1||e.intervalle>99)&&(r.rythme=n.intervalle),e.frequence===`semaine`&&e.base===`dates_fixes`&&!e.jours.length&&(r.jours=n.jours),t&&!e.debut&&(r.debut=n.debut),e.mode===`premier`?e.groupe||(r.qui=n.groupe):e.membres.length||(r.qui=n.membres);let i=Mo(e);return i&&(r.fin=i),r}var Bo={regle:`rythme`,base:`rythme`,debut:`debut`,qui:`qui`,"qui.mode":`qui`,"qui.membres":`qui`,"modele.groupe":`qui`,groupe:`qui`,fin:`fin`,"fin.type":`fin`,"fin.date":`fin`,"fin.nombre":`fin`,"modele.heure":`heure`,heure:`heure`},Vo=/* @__PURE__ */ new Set([`unauthorized`,`conflict`,`limite_en_cours`,`not_found`]);function Ho(e){let t=E(e);if(t===3)return{repeter:{},fiche:{},global:{titre:w.erreurs.connexionPerdue,texte:w.fiche.connexionPerdue}};let n=Pt(e)??w.erreurs.inattendue,r={},i={},a=!1;if(!Vo.has(String(t)))for(let t of jt(e)){let e=t.replace(/\[\d+\]/g,``),o=Bo[e],s=e.startsWith(`modele.`)?oo[e.slice(7)]:void 0;o?r[o]??=n:s?i[s]??=n:a=!0}return{repeter:r,fiche:i,global:!Object.keys(r).length&&!Object.keys(i).length||a?Ft(e,!1):null}}var Uo=()=>Wt(`fin`,{day:`numeric`,month:`short`,year:`numeric`}),Wo=()=>Wt(`puce`,{weekday:`short`,day:`numeric`,month:`short`});function Go(e){return w.grammaire.enumerer(e)}function Ko(e,t){let n=e.membres.get(t);return n?n.archive?w.archives.mention(n.prenom):n.prenom:t}function qo(e){let[t,n]=e.split(`:`).map(Number);return w.recurrence.heureEnClair(t??0,n??0)}function K(e){return Wo().format(O(e))}function Jo(e,t){let n=w.recurrence;if(e.frequence===`une_fois`)return``;let r=e.intervalle,i;i=e.base===`apres_fin`?n.apresFinie(r,e.frequence):e.frequence===`jour`?n.tousLesJours(r):e.frequence===`semaine`?n.rythmeSemaine(r,[...e.jours].sort((e,t)=>e-t).map(e=>n.joursLongs[e]??``)):n.rythmeMois(r,e.jourMois);let a=e.heure?n.avant(qo(e.heure)):``,o=``;if(e.mode===`premier`)e.groupe&&(o=n.resumePremier(t.groupes.get(e.groupe)?.nom??e.groupe));else if(e.membres.length){let r=e.membres.map(e=>Ko(t,e));o=e.mode===`tour_de_role`?n.resumeTour(r.join(`, `)):n.resumeEnsemble(Go(r))}let s=``;return e.fin===`le`&&e.finDate&&(s=n.jusquau(Uo().format(O(e.finDate)))),e.fin===`apres`&&(s=n.nFois(e.finNombre)),`${i}${a}${o}${s}${n.resumeApparition[e.apparition]}`}function Yo(e,t){return Jo(To(e),t)}function Xo(e,t){return e.assignes.length?Go(e.assignes.map(e=>Ko(t,e))):e.groupe?w.recurrence.premierQuiLaPrend:``}function Zo(e,t,n){let r=Xo(e,t),i=r?`${K(e.date)}, ${r}`:K(e.date);return n===`le_jour_meme`?`${i} ${w.recurrence.apparaitCeJourLa}`:i}function Qo(e){return e.apparition??`le_jour_meme`}function $o(e){return!!(e.active&&e.attendue_le)}function es(e,t,n,r){let i=n?.prochaines[0];if(!e.active||!i)return null;let a=n.carte_ouverte===t.id,o=!!i.attendue&&t.occurrence===e.derniere_occurrence;if(!a&&!o)return null;let s=w.recurrence,c=s.prochaine(K(i.date),Xo(i,r));return Qo(e)===`le_jour_meme`?`${c} ${s.apparaitCeJourLa}`:c}function ts(e,t,n){let r=[...e],i=r.indexOf(t),a=i+n;return i<0||a<0||a>=r.length||([r[i],r[a]]=[r[a],r[i]]),r}function ns(e,t){return e.includes(t)?e.filter(e=>e!==t):[...e,t]}function rs(e,t){for(let n of t.tickets.values())if(n.recurrence_id===e.id&&n.occurrence===e.derniere_occurrence&&n.statut!==`fait`)return n}function is(e){return e.verification?.etat===`a_verifier`&&e.statut===`fait`&&!e.archive_le}function as(e){return e.verification?.etat===`refusee`&&e.statut!==`fait`}function os(e){let t=e=>e.verification?.etat===`a_verifier`?e.verification.depuis:``;return[...e].filter(is).sort((e,n)=>t(e)<t(n)?1:t(e)>t(n)||e.id<n.id?-1:1)}function ss(e,t){return!is(e)||e.verification?.etat!==`a_verifier`?[]:e.verification.enfants.map(e=>t.membres.get(e)).filter(e=>!!e)}function cs(e,t){let n=0;for(let r of e)is(r)&&r.verification?.etat===`a_verifier`&&r.verification.enfants.includes(t)&&(n+=1);return n}function ls(e,t){return!is(e)||e.verification?.etat!==`a_verifier`?!1:t===null||e.verification.enfants.includes(t)}function us(e,t){if(!as(e)||e.verification?.etat!==`refusee`)return null;let n=e.verification;return{mot:n.mot??``,parent:n.par?t.membres.get(n.par):void 0}}function ds(e,t){if(e.verification?.etat!==`a_verifier`)return[];let n=new Set(e.verification.enfants);return e.assignes.filter(e=>!n.has(e)).map(e=>t.membres.get(e)).filter(e=>e?.role===`enfant`)}function fs(e,t){let n=new Date(e);if(Number.isNaN(n.getTime()))return``;let r=w.verification,i=Math.floor((t.getTime()-n.getTime())/6e4);return i<1?r.aLInstant:i<60?r.ilYA(i):w.temps.aHeure(Zt(zt(n),t),Bt(n))}var ps=g`<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+    </header>`}});var Ua=1e4;function Wa(e,t){return e.projets.get(t)?.nature_par_defaut??`coup_de_main`}function Ga(e,t){return t&&e.projets.get(t)&&!e.projets.get(t)?.archive?t:[...e.projets.values()].find(e=>!e.archive)?.id??``}function Ka(e,t,n){return{titre:``,description:``,projet:n,statut:t,assignes:[],groupe:null,priorite:`normale`,echeanceDate:``,echeanceHeure:``,etiquettes:[],motif:``,relance:``,picto:null,nature:Wa(e,n),natureTouchee:!1}}function qa(e,t){let n=e.statut===`idee`;return{titre:e.titre,description:e.description,projet:e.projet,statut:e.statut,assignes:[...e.assignes],groupe:e.groupe,priorite:e.priorite,echeanceDate:e.echeance?.date??``,echeanceHeure:e.echeance?.heure??``,etiquettes:[...e.etiquettes],motif:e.attente?.motif??``,relance:e.attente?.relance_le??``,picto:e.picto,nature:n?Wa(t,e.projet):e.nature,natureTouchee:!n}}function Ja(e,t){return e.natureTouchee?e.nature:Wa(t,e.projet)}function Ya(e,t,n){return{...e,projet:t,nature:e.natureTouchee?e.nature:Wa(n,t)}}function Xa(e,t){return{...e,nature:t,natureTouchee:!0}}function Za(e){return e.echeanceDate?{date:e.echeanceDate,heure:e.echeanceHeure||null}:null}function Qa(e){return{motif:e.motif.trim(),relance_le:e.relance||null}}var $a=(e,t)=>JSON.stringify(e)===JSON.stringify(t);function eo(e,t,n={}){let r={},i=t.titre.trim();return i!==e.titre&&(r.titre=i),t.description!==e.description&&(r.description=t.description),t.projet!==e.projet&&(r.projet=t.projet),t.statut!==e.statut&&(r.statut=t.statut),$a(t.assignes,e.assignes)||(r.assignes=t.assignes),t.groupe!==e.groupe&&(r.groupe=t.groupe),t.priorite!==e.priorite&&(r.priorite=t.priorite),$a(Za(t),e.echeance)||(r.echeance=Za(t)),$a(t.etiquettes,e.etiquettes)||(r.etiquettes=t.etiquettes),t.statut===`en_attente`&&!$a(Qa(t),e.attente)&&(r.attente=Qa(t)),t.picto!==e.picto&&(r.picto=t.picto),!n.sansNature&&t.natureTouchee&&(t.nature!==e.nature||e.statut===`idee`&&t.statut!==`idee`)&&(r.nature=t.nature),r}function to(e,t){return Object.keys(e).some(n=>JSON.stringify(e[n])!==JSON.stringify(t[n]))}function no(e){let t={titre:e.titre.trim(),projet:e.projet,statut:e.statut};return e.description&&(t.description=e.description),e.assignes.length&&(t.assignes=e.assignes),e.groupe&&(t.groupe=e.groupe),e.priorite!==`normale`&&(t.priorite=e.priorite),e.echeanceDate&&(t.echeance=Za(e)),e.etiquettes.length&&(t.etiquettes=e.etiquettes),e.statut===`en_attente`&&(t.attente=Qa(e)),e.picto&&(t.picto=e.picto),e.natureTouchee&&(t.nature=e.nature),t}function ro(e,t=null){let n=T.fiche.erreurs,r={},i=e.titre.trim();return i?i.length>200&&(r.titre=n.tropLong(200)):r.titre=n.titreVide,e.statut===`en_attente`&&(e.motif.trim()?e.motif.trim().length>200&&(r.motif=n.tropLong(200)):r.motif=n.motifVide),e.echeanceHeure&&!e.echeanceDate&&(r.heure=n.heureSansDate),e.picto!==null&&e.picto!==t&&!Zn(e.picto)&&(r.picto=n.picto),e.etiquettes.length>20?r.etiquettes=n.tropEtiquettes(20):e.etiquettes.some(e=>e.length>50)&&(r.etiquettes=n.etiquetteLongue(50)),e.description.length>1e4&&(r.description=n.tropLong(Ua)),e.projet||(r.projet=n.projetVide),r}function io(e){let t=ro(e),n={};for(let e of[`titre`,`projet`,`picto`])t[e]&&(n[e]=t[e]);return n}var ao={titre:`titre`,description:`description`,projet:`projet`,statut:`colonne`,assignes:`assignes`,groupe:`assignes`,priorite:`priorite`,echeance:`echeance`,"echeance.date":`echeance`,"echeance.heure":`heure`,etiquettes:`etiquettes`,attente:`motif`,"attente.motif":`motif`,"attente.relance_le":`relance`,picto:`picto`,nature:`nature`},oo=/* @__PURE__ */ new Set([`unauthorized`,`conflict`,`limite_en_cours`,`not_found`]);function so(e){let t=D(e);if(t===3)return{champs:{},global:{titre:T.erreurs.connexionPerdue,texte:T.fiche.connexionPerdue}};let n=O(e)??T.erreurs.inattendue,r={},i=!1;if(!oo.has(String(t)))for(let t of At(e)){let e=ao[t.replace(/\[\d+\]/g,``)];e?r[e]??=n:i=!0}return{champs:r,global:!Object.keys(r).length||i?Nt(e,!1):null}}var co=[`titre`,`colonne`,`motif`,`relance`,`assignes`,`projet`,`echeance`,`heure`,`priorite`,`nature`,`picto`,`description`,`etiquettes`];function lo(e){let t=/* @__PURE__ */ new Set;for(let n of e.tickets.values())for(let e of n.etiquettes)t.add(e);return[...t].sort((e,t)=>e.localeCompare(t,St()))}function uo(e,t){let n=[...e];for(let e of t.split(`,`)){let t=e.trim();t&&!n.includes(t)&&n.push(t)}return n}var fo=[`une_fois`,`jour`,`semaine`,`mois`],po=[`dates_fixes`,`apres_fin`],mo=[`tour_de_role`,`ensemble`,`premier`],ho=[`le_jour_meme`,`des_que_faite`],go=[`jamais`,`le`,`apres`],_o=[`MO`,`TU`,`WE`,`TH`,`FR`,`SA`,`SU`],vo={jour:`DAILY`,semaine:`WEEKLY`,mois:`MONTHLY`};function yo(e){return(A(e).getDay()+6)%7}function bo(e,t=`une_fois`){let n=e?A(e).getDate():1;return{frequence:t,base:`dates_fixes`,apparition:`le_jour_meme`,intervalle:1,jours:e?[yo(e)]:[0],jourMois:Math.min(n,28),debut:e,heure:``,heureApparition:``,mode:`tour_de_role`,membres:[],groupe:null,fin:`jamais`,finDate:``,finNombre:10}}function xo(e,t,n){if(e.frequence===`une_fois`&&t!==`une_fois`&&n){let r=[...n.assignes],i=n.groupe,a=!r.length&&i?`premier`:e.mode;return{...e,frequence:t,intervalle:1,membres:r,groupe:i??e.groupe,mode:a}}return{...e,frequence:t,intervalle:t===e.frequence?e.intervalle:1}}function So(e){if(e.frequence===`une_fois`)return``;let t=[`FREQ=${vo[e.frequence]}`];return e.intervalle>1&&t.push(`INTERVAL=${e.intervalle}`),e.base===`dates_fixes`&&(e.frequence===`semaine`&&e.jours.length&&t.push(`BYDAY=${[...e.jours].sort((e,t)=>e-t).map(e=>_o[e]).join(`,`)}`),e.frequence===`mois`&&t.push(`BYMONTHDAY=${e.jourMois}`)),t.join(`;`)}function Co(e){let t=/* @__PURE__ */ new Map;for(let n of e.split(`;`)){let[e,r]=n.split(`=`);e&&r!==void 0&&t.set(e.trim().toUpperCase(),r.trim().toUpperCase())}let n=t.get(`FREQ`);return{frequence:n===`DAILY`?`jour`:n===`MONTHLY`?`mois`:`semaine`,intervalle:Number(t.get(`INTERVAL`)??`1`)||1,jours:(t.get(`BYDAY`)??``).split(`,`).map(e=>_o.indexOf(e)).filter(e=>e>=0).sort((e,t)=>e-t),jourMois:Number((t.get(`BYMONTHDAY`)??``).split(`,`)[0])||1}}function wo(e){let t=Co(e.regle),n=t.jours.length?t.jours:[yo(e.debut)];return{...t,jours:n,jourMois:t.frequence===`mois`&&e.base===`dates_fixes`?t.jourMois:Math.min(A(e.debut).getDate(),28),base:e.base,apparition:e.apparition??`le_jour_meme`,debut:e.debut,heure:e.modele.heure??``,heureApparition:e.heure_apparition??``,mode:e.qui.mode,membres:[...e.qui.membres],groupe:e.modele.groupe,fin:e.fin.type,finDate:e.fin.date??``,finNombre:e.fin.nombre??10}}function To(e,t){let n=Co(e);return So({...bo(``),...n,base:t})}function Eo(e){return{mode:e.mode,membres:e.mode===`premier`?[]:[...e.membres]}}function Do(e){return e.fin===`le`?{type:`le`,date:e.finDate}:e.fin===`apres`?{type:`apres`,nombre:e.finNombre}:{type:`jamais`}}var Oo=Do;function ko(e){return{fin:e.fin.type,finDate:e.fin.date??``,finNombre:e.fin.nombre??10}}function Ao(e,t){return JSON.stringify(Do(t))!==JSON.stringify(Do(ko(e)))}function jo(e){let t=T.recurrence.erreurs;if(e.fin===`le`&&!e.finDate)return t.finDate;if(e.fin===`apres`&&(!Number.isInteger(e.finNombre)||e.finNombre<1||e.finNombre>999))return t.finNombre}function Mo(e,t){return t.base!==e.base||So(t)!==To(e.regle,e.base)||JSON.stringify(Eo(t))!==JSON.stringify({mode:e.qui.mode,membres:e.qui.mode===`premier`?[]:e.qui.membres})||t.mode===`premier`&&t.groupe!==e.modele.groupe}function No(e,t){let n=e.modele,r=Ka(t,`a_faire`,n.projet);return{...r,titre:n.titre,description:n.description,priorite:n.priorite,etiquettes:[...n.etiquettes],picto:n.picto,nature:n.nature??r.nature,natureTouchee:n.nature!==null}}function Po(e,t){return{titre:e.titre.trim(),projet:e.projet,description:e.description,priorite:e.priorite,etiquettes:[...e.etiquettes],groupe:t.mode===`premier`?t.groupe:null,heure:t.heure||null,picto:e.picto,nature:e.natureTouchee?e.nature:null}}function Fo(e,t,n,r){let i=n.titre.trim();return{titre:i===t.titre?e.titre:i,projet:n.projet===t.projet?e.projet:n.projet,description:n.description===t.description?e.description:n.description,priorite:n.priorite===t.priorite?e.priorite:n.priorite,etiquettes:((e,t)=>JSON.stringify(e)!==JSON.stringify(t))(n.etiquettes,t.etiquettes)?[...n.etiquettes]:[...e.etiquettes],groupe:r.mode===`premier`?r.groupe:null,heure:r.heure||null,picto:n.picto===t.picto?e.picto:n.picto,nature:n.nature===t.nature?e.nature:n.nature}}function Io(e){return e.apparition===`le_jour_meme`&&e.heureApparition?e.heureApparition:null}function Lo(e,t){let n={regle:So(e),base:e.base,apparition:e.apparition,qui:Eo(e),modele:t};e.debut&&(n.debut=e.debut),e.fin!==`jamais`&&(n.fin=Oo(e));let r=Io(e);return r&&(n.heure_apparition=r),n}function Ro(e,t,n){let r={},i=So(t);t.base!==e.base&&(r.base=t.base),t.apparition!==(e.apparition??`le_jour_meme`)&&(r.apparition=t.apparition);let a=Io(t);a!==(e.heure_apparition??null)&&(r.heure_apparition=a),(t.base!==e.base||i!==To(e.regle,e.base))&&(r.regle=i);let o=Eo(t);JSON.stringify(o)!==JSON.stringify({mode:e.qui.mode,membres:e.qui.mode===`premier`?[]:e.qui.membres})&&(r.qui=o);let s=Oo(t),c=Oo({...t,fin:e.fin.type,finDate:e.fin.date??``,finNombre:e.fin.nombre??0});JSON.stringify(s)!==JSON.stringify(c)&&(r.fin=s);let l=e=>JSON.stringify([e.titre,e.projet,e.description,e.priorite,e.etiquettes,e.groupe,e.heure,e.picto,e.nature]);return l(n)!==l(e.modele)&&(r.modele=n),r}function zo(e,t,n=3,r=!1){let i={regle:So(e),base:e.base,qui:Eo(e),nombre:n};t?(i.recurrence_id=t,r&&(i.recalculer=!0)):e.debut&&(i.debut=e.debut),e.fin!==`jamais`&&(i.fin=Oo(e)),e.heure&&(i.heure=e.heure);let a=Io(e);return a&&(i.heure_apparition=a),e.mode===`premier`&&e.groupe&&(i.groupe=e.groupe),i}function Bo(e,t=!1){let n=T.recurrence.erreurs,r={};if(e.frequence===`une_fois`)return r;(!Number.isInteger(e.intervalle)||e.intervalle<1||e.intervalle>99)&&(r.rythme=n.intervalle),e.frequence===`semaine`&&e.base===`dates_fixes`&&!e.jours.length&&(r.jours=n.jours),t&&!e.debut&&(r.debut=n.debut),e.mode===`premier`?e.groupe||(r.qui=n.groupe):e.membres.length||(r.qui=n.membres);let i=jo(e);i&&(r.fin=i);let a=Io(e);return a&&e.heure&&e.heure<a&&(r.heureApparition=n.heureApparition),r}var Vo={regle:`rythme`,base:`rythme`,debut:`debut`,qui:`qui`,"qui.mode":`qui`,"qui.membres":`qui`,"modele.groupe":`qui`,groupe:`qui`,fin:`fin`,"fin.type":`fin`,"fin.date":`fin`,"fin.nombre":`fin`,"modele.heure":`heure`,heure:`heure`,heure_apparition:`heureApparition`},Ho=/* @__PURE__ */ new Set([`unauthorized`,`conflict`,`limite_en_cours`,`not_found`]);function Uo(e){let t=D(e);if(t===3)return{repeter:{},fiche:{},global:{titre:T.erreurs.connexionPerdue,texte:T.fiche.connexionPerdue}};let n=O(e)??T.erreurs.inattendue,r={},i={},a=!1;if(!Ho.has(String(t)))for(let t of At(e)){let e=t.replace(/\[\d+\]/g,``),o=Vo[e],s=e.startsWith(`modele.`)?ao[e.slice(7)]:void 0;o?r[o]??=n:s?i[s]??=n:a=!0}return{repeter:r,fiche:i,global:!Object.keys(r).length&&!Object.keys(i).length||a?Nt(e,!1):null}}var Wo=()=>Ht(`fin`,{day:`numeric`,month:`short`,year:`numeric`}),Go=()=>Ht(`puce`,{weekday:`short`,day:`numeric`,month:`short`});function Ko(e){return T.grammaire.enumerer(e)}function qo(e,t){let n=e.membres.get(t);return n?n.archive?T.archives.mention(n.prenom):n.prenom:t}function Jo(e){let[t,n]=e.split(`:`).map(Number);return T.recurrence.heureEnClair(t??0,n??0)}function Yo(e){return Go().format(A(e))}function Xo(e,t){return t?T.temps.aHeure(Yo(e),t):Yo(e)}function Zo(e,t){let n=T.recurrence;if(e.frequence===`une_fois`)return``;let r=e.intervalle,i;i=e.base===`apres_fin`?n.apresFinie(r,e.frequence):e.frequence===`jour`?n.tousLesJours(r):e.frequence===`semaine`?n.rythmeSemaine(r,[...e.jours].sort((e,t)=>e-t).map(e=>n.joursLongs[e]??``)):n.rythmeMois(r,e.jourMois);let a=e.heure?n.avant(Jo(e.heure)):``,o=``;if(e.mode===`premier`)e.groupe&&(o=n.resumePremier(t.groupes.get(e.groupe)?.nom??e.groupe));else if(e.membres.length){let r=e.membres.map(e=>qo(t,e));o=e.mode===`tour_de_role`?n.resumeTour(r.join(`, `)):n.resumeEnsemble(Ko(r))}let s=``;e.fin===`le`&&e.finDate&&(s=n.jusquau(Wo().format(A(e.finDate)))),e.fin===`apres`&&(s=n.nFois(e.finNombre));let c=Io(e),l=c?n.resumeApparitionA(Jo(c)):n.resumeApparition[e.apparition];return`${i}${a}${o}${s}${l}`}function Qo(e,t){return Zo(wo(e),t)}function $o(e,t){return e.assignes.length?Ko(e.assignes.map(e=>qo(t,e))):e.groupe?T.recurrence.premierQuiLaPrend:``}function es(e,t,n,r){let i=$o(e,t),a=Xo(e.date,r),o=i?`${a}, ${i}`:a;return n===`le_jour_meme`?`${o} ${T.recurrence.apparaitCeJourLa}`:o}function ts(e){return e.apparition??`le_jour_meme`}function ns(e){return ts(e)===`le_jour_meme`?e.heure_apparition??null:null}function rs(e){return!!(e.active&&e.attendue_le)}function is(e,t,n,r){let i=n?.prochaines[0];if(!e.active||!i)return null;let a=n.carte_ouverte===t.id,o=!!i.attendue&&t.occurrence===e.derniere_occurrence;if(!a&&!o)return null;let s=T.recurrence,c=s.prochaine(Xo(i.date,ns(e)),$o(i,r));return ts(e)===`le_jour_meme`?`${c} ${s.apparaitCeJourLa}`:c}function as(e,t,n){let r=[...e],i=r.indexOf(t),a=i+n;return i<0||a<0||a>=r.length||([r[i],r[a]]=[r[a],r[i]]),r}function os(e,t){return e.includes(t)?e.filter(e=>e!==t):[...e,t]}function ss(e,t){for(let n of t.tickets.values())if(n.recurrence_id===e.id&&n.occurrence===e.derniere_occurrence&&n.statut!==`fait`)return n}function cs(e){return e.verification?.etat===`a_verifier`&&e.statut===`fait`&&!e.archive_le}function ls(e){return e.verification?.etat===`refusee`&&e.statut!==`fait`}function us(e){let t=e=>e.verification?.etat===`a_verifier`?e.verification.depuis:``;return[...e].filter(cs).sort((e,n)=>t(e)<t(n)?1:t(e)>t(n)||e.id<n.id?-1:1)}function ds(e,t){return!cs(e)||e.verification?.etat!==`a_verifier`?[]:e.verification.enfants.map(e=>t.membres.get(e)).filter(e=>!!e)}function fs(e,t){let n=0;for(let r of e)cs(r)&&r.verification?.etat===`a_verifier`&&r.verification.enfants.includes(t)&&(n+=1);return n}function ps(e,t){return!cs(e)||e.verification?.etat!==`a_verifier`?!1:t===null||e.verification.enfants.includes(t)}function ms(e,t){if(!ls(e)||e.verification?.etat!==`refusee`)return null;let n=e.verification;return{mot:n.mot??``,parent:n.par?t.membres.get(n.par):void 0}}function hs(e,t){if(e.verification?.etat!==`a_verifier`)return[];let n=new Set(e.verification.enfants);return e.assignes.filter(e=>!n.has(e)).map(e=>t.membres.get(e)).filter(e=>e?.role===`enfant`)}function gs(e,t){let n=new Date(e);if(Number.isNaN(n.getTime()))return``;let r=T.verification,i=Math.floor((t.getTime()-n.getTime())/6e4);return i<1?r.aLInstant:i<60?r.ilYA(i):T.temps.aHeure(Yt(Lt(n),t),Rt(n))}var _s=_`<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
   <path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"></path>
-</svg>`;D(`kf-repeter`,class extends A{static properties={ctx:{attribute:!1},brouillon:{attribute:!1},situation:{type:String},erreurs:{attribute:!1},desactive:{type:String},recurrenceId:{type:String},proposerRecalcul:{type:Boolean},recalculer:{type:Boolean},recalculerProchaine:{type:Boolean},attendueLe:{type:String},aujourdhui:{type:String},_apercu:{state:!0},_calcul:{state:!0},_erreursApercu:{state:!0}};apercu=()=>Promise.reject(/* @__PURE__ */ Error(`aperçu indisponible`));surChanger=()=>void 0;surRecalculer=()=>void 0;_numero=0;_cle=null;_minuterie=null;constructor(){super(),this.situation=`creation`,this.erreurs={},this.desactive=null,this.recurrenceId=null,this.proposerRecalcul=!1,this.recalculer=!1,this.recalculerProchaine=!1,this.attendueLe=null,this.aujourdhui=``,this._apercu=null,this._calcul=!1,this._erreursApercu={}}disconnectedCallback(){super.disconnectedCallback(),this._annuler(),this._numero+=1,this._cle=null}updated(e){(e.has(`brouillon`)||e.has(`recalculer`)||e.has(`proposerRecalcul`))&&this._planifier()}_annuler(){this._minuterie!==null&&clearTimeout(this._minuterie),this._minuterie=null}_planifier(){this._annuler();let e=this.brouillon;if(!e||e.frequence===`une_fois`){this._cle=null,this._numero+=1,this._apercu=null,this._calcul=!1;return}if(Object.keys(this._locales()).length){this._cle=null,this._numero+=1,this._apercu=null,this._calcul=!1,this._erreursApercu={};return}let t=this.situation===`edition`&&this.proposerRecalcul&&this.recalculer,n=Ro(e,this.recurrenceId,3,t),r=JSON.stringify(n);r!==this._cle&&(this._minuterie=setTimeout(()=>{this._minuterie=null,this._lire(n,r)},300))}async _lire(e,t){let n=++this._numero;this._cle=t,this._calcul=!0;try{let t=await this.apercu(e);if(n!==this._numero||!this.isConnected)return;this._apercu=t,this._erreursApercu={}}catch(e){if(n!==this._numero||!this.isConnected)return;this._cle=null,this._apercu=null;let{repeter:t}=Ho(e);this._erreursApercu=Object.keys(t).length?t:{rythme:w.erreurs.inattendue}}finally{n===this._numero&&(this._calcul=!1)}}_locales(){return zo(this.brouillon,this.situation!==`edition`)}_maj(e){let t={...this.brouillon,...e};this.brouillon=t,this.surChanger(t)}_erreur(e){let t=this.erreurs[e]??this._erreursApercu[e];return t?g`<span class="erreur-champ" id="kf-repeter-erreur-${e}">${t}</span>`:y}_invalide(e){let t=this.erreurs[e]??this._erreursApercu[e];return{invalide:t?`true`:`false`,decrit:t?`kf-repeter-erreur-${e}`:void 0}}_segment(e,t,n,r,i,a,o={}){let s=o.partie?this._invalide(o.partie):{invalide:`false`,decrit:void 0};return g`<div class="champ-fiche">
+</svg>`;k(`kf-repeter`,class extends M{static properties={ctx:{attribute:!1},brouillon:{attribute:!1},situation:{type:String},erreurs:{attribute:!1},desactive:{type:String},recurrenceId:{type:String},proposerRecalcul:{type:Boolean},recalculer:{type:Boolean},recalculerProchaine:{type:Boolean},attendueLe:{type:String},aujourdhui:{type:String},_apercu:{state:!0},_calcul:{state:!0},_erreursApercu:{state:!0}};apercu=()=>Promise.reject(/* @__PURE__ */ Error(`aperçu indisponible`));surChanger=()=>void 0;surRecalculer=()=>void 0;_numero=0;_cle=null;_minuterie=null;constructor(){super(),this.situation=`creation`,this.erreurs={},this.desactive=null,this.recurrenceId=null,this.proposerRecalcul=!1,this.recalculer=!1,this.recalculerProchaine=!1,this.attendueLe=null,this.aujourdhui=``,this._apercu=null,this._calcul=!1,this._erreursApercu={}}disconnectedCallback(){super.disconnectedCallback(),this._annuler(),this._numero+=1,this._cle=null}updated(e){(e.has(`brouillon`)||e.has(`recalculer`)||e.has(`proposerRecalcul`))&&this._planifier()}_annuler(){this._minuterie!==null&&clearTimeout(this._minuterie),this._minuterie=null}_planifier(){this._annuler();let e=this.brouillon;if(!e||e.frequence===`une_fois`){this._cle=null,this._numero+=1,this._apercu=null,this._calcul=!1;return}if(Object.keys(this._locales()).length){this._cle=null,this._numero+=1,this._apercu=null,this._calcul=!1,this._erreursApercu={};return}let t=this.situation===`edition`&&this.proposerRecalcul&&this.recalculer,n=zo(e,this.recurrenceId,3,t),r=JSON.stringify(n);r!==this._cle&&(this._minuterie=setTimeout(()=>{this._minuterie=null,this._lire(n,r)},300))}async _lire(e,t){let n=++this._numero;this._cle=t,this._calcul=!0;try{let t=await this.apercu(e);if(n!==this._numero||!this.isConnected)return;this._apercu=t,this._erreursApercu={}}catch(e){if(n!==this._numero||!this.isConnected)return;this._cle=null,this._apercu=null;let{repeter:t}=Uo(e);this._erreursApercu=Object.keys(t).length?t:{rythme:T.erreurs.inattendue}}finally{n===this._numero&&(this._calcul=!1)}}_locales(){return Bo(this.brouillon,this.situation!==`edition`)}_maj(e){let t={...this.brouillon,...e};this.brouillon=t,this.surChanger(t)}_erreur(e){let t=this.erreurs[e]??this._erreursApercu[e];return t?_`<span class="erreur-champ" id="kf-repeter-erreur-${e}">${t}</span>`:b}_invalide(e){let t=this.erreurs[e]??this._erreursApercu[e];return{invalide:t?`true`:`false`,decrit:t?`kf-repeter-erreur-${e}`:void 0}}_segment(e,t,n,r,i,a,o={}){let s=o.partie?this._invalide(o.partie):{invalide:`false`,decrit:void 0};return _`<div class="champ-fiche">
       <span id=${e} class="etiquette-champ">${t}</span>
       <div
         class="segment-fiche ${o.classe??``}"
         role="radiogroup"
         aria-labelledby=${e}
         aria-invalid=${s.invalide}
-        aria-describedby=${s.decrit??y}
+        aria-describedby=${s.decrit??b}
       >
-        ${n.map((e,t)=>g`<button
+        ${n.map((e,t)=>_`<button
             type="button"
             role="radio"
             data-valeur=${e}
-            data-champ=${t===0&&o.partie?`repeter-${o.partie}`:y}
+            data-champ=${t===0&&o.partie?`repeter-${o.partie}`:b}
             aria-checked=${e===r?`true`:`false`}
             ?disabled=${o.desactive?.(e)??!1}
             @click=${()=>a(e)}
@@ -3058,11 +3103,11 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
             ${i(e)}
           </button>`)}
       </div>
-    </div>`}_frequences(){let e=w.recurrence,t=this.brouillon;return g`${this._segment(`kf-fiche-lbl-repeter`,g`${ps} ${w.fiche.repeter}`,po,t.frequence,t=>e.frequences[t],e=>this._maj({frequence:e,intervalle:e===this.brouillon.frequence?this.brouillon.intervalle:1}),{classe:`frequences`,desactive:e=>this.desactive!==null||this.situation===`edition`&&e===`une_fois`})}
-      ${this.desactive?g`<span class="aide">${this.desactive}</span>`:y}`}_bases(){let e=w.recurrence,t=this.brouillon;return g`<div class="champ-fiche">
+    </div>`}_frequences(){let e=T.recurrence,t=this.brouillon;return _`${this._segment(`kf-fiche-lbl-repeter`,_`${_s} ${T.fiche.repeter}`,fo,t.frequence,t=>e.frequences[t],e=>this._maj({frequence:e,intervalle:e===this.brouillon.frequence?this.brouillon.intervalle:1}),{classe:`frequences`,desactive:e=>this.desactive!==null||this.situation===`edition`&&e===`une_fois`})}
+      ${this.desactive?_`<span class="aide">${this.desactive}</span>`:b}`}_bases(){let e=T.recurrence,t=this.brouillon;return _`<div class="champ-fiche">
       <span id="kf-repeter-lbl-base" class="etiquette-champ">${e.elleRevient}</span>
       <div class="choix-bases" role="radiogroup" aria-labelledby="kf-repeter-lbl-base">
-        ${mo.map(n=>g`<button
+        ${po.map(n=>_`<button
             type="button"
             role="radio"
             class="choix-base"
@@ -3074,30 +3119,56 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
             <span class="aide">${e.basesAide[n]}</span>
           </button>`)}
       </div>
-    </div>`}_apparitions(){let e=w.recurrence,t=this.brouillon,n=this.situation===`edition`&&this.attendueLe&&t.apparition===`des_que_faite`?e.changementModeAide(K(this.attendueLe)):null;return g`<div class="champ-fiche">
+    </div>`}_apparitions(){let e=T.recurrence,t=this.brouillon,n=this.situation===`edition`&&this.attendueLe&&t.apparition===`des_que_faite`?e.changementModeAide(Yo(this.attendueLe)):null;return _`<div class="champ-fiche">
       <span id="kf-repeter-lbl-apparition" class="etiquette-champ">${e.apparition}</span>
       <div
         class="choix-bases choix-apparitions"
-        role="radiogroup"
+        role="group"
         aria-labelledby="kf-repeter-lbl-apparition"
-        aria-describedby=${n?`kf-repeter-aide-apparition`:y}
+        aria-describedby=${n?`kf-repeter-aide-apparition`:b}
       >
-        ${go.map(n=>g`<button
-            type="button"
-            role="radio"
-            class="choix-base"
-            data-valeur=${n}
-            aria-checked=${t.apparition===n?`true`:`false`}
-            @click=${()=>this._maj({apparition:n})}
-          >
-            <strong>${e.apparitions[n]}</strong>
-            <span class="aide">${e.apparitionsAide[n]}</span>
-          </button>`)}
+        ${ho.map(n=>_`<button
+              type="button"
+              role="radio"
+              class="choix-base"
+              data-valeur=${n}
+              aria-checked=${t.apparition===n?`true`:`false`}
+              @click=${()=>this._maj({apparition:n})}
+            >
+              <strong>${e.apparitions[n]}</strong>
+              <span class="aide">${e.apparitionsAide[n]}</span>
+            </button>
+            ${n===`le_jour_meme`&&t.apparition===`le_jour_meme`?this._heureApparition():b}`)}
       </div>
-      ${n?g`<span class="aide aide-apparition" id="kf-repeter-aide-apparition">${n}</span>`:y}
-    </div>`}_intervalle(){let e=w.recurrence,t=this.brouillon;if(t.frequence===`une_fois`)return g``;let n=t.frequence,r=this._invalide(`rythme`);return g`<div class="champ-fiche">
+      ${n?_`<span class="aide aide-apparition" id="kf-repeter-aide-apparition">${n}</span>`:b}
+    </div>`}_heureApparition(){let e=T.recurrence,t=this.brouillon,n=this._invalide(`heureApparition`);return _`<div class="heure-apparition">
+      <label for="kf-repeter-heure-apparition"
+        >${e.aPartirDe} <span class="aide">· ${e.aPartirDeAide}</span></label
+      >
+      <div class="ligne-heure-apparition">
+        <input
+          id="kf-repeter-heure-apparition"
+          data-champ="repeter-heureApparition"
+          class="champ court"
+          type="time"
+          aria-invalid=${n.invalide}
+          aria-describedby=${n.decrit??b}
+          .value=${I(t.heureApparition)}
+          @input=${e=>this._maj({heureApparition:e.target.value})}
+        />
+        ${t.heureApparition?_`<button
+              type="button"
+              class="lien vider-heure-apparition"
+              aria-label=${e.viderHeureAria}
+              @click=${()=>this._viderHeureApparition()}
+            >
+              ${e.viderHeure}
+            </button>`:b}
+      </div>
+      ${this._erreur(`heureApparition`)}
+    </div>`}async _viderHeureApparition(){let e=this.getRootNode().activeElement?.classList.contains(`vider-heure-apparition`)??!1;this._maj({heureApparition:``}),await this.updateComplete,e&&this.querySelector(`#kf-repeter-heure-apparition`)?.focus()}_intervalle(){let e=T.recurrence,t=this.brouillon;if(t.frequence===`une_fois`)return _``;let n=t.frequence,r=this._invalide(`rythme`);return _`<div class="champ-fiche">
       <div class="ligne-intervalle" role="group" aria-label=${e.intervalle} aria-invalid=${r.invalide}
-        aria-describedby=${r.decrit??y}>
+        aria-describedby=${r.decrit??b}>
         <span>${e.tousLes(n)}</span>
         <button
           type="button"
@@ -3122,20 +3193,20 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         <span>${e.unite(n,t.intervalle)}</span>
       </div>
       ${this._erreur(`rythme`)}
-    </div>`}_jours(){let e=w.recurrence,t=this.brouillon,n=this._invalide(`jours`);return g`<div class="champ-fiche">
+    </div>`}_jours(){let e=T.recurrence,t=this.brouillon,n=this._invalide(`jours`);return _`<div class="champ-fiche">
       <span id="kf-repeter-lbl-jours" class="etiquette-champ">${e.jours}</span>
       <div
         class="jours-semaine"
         role="group"
         aria-labelledby="kf-repeter-lbl-jours"
         aria-invalid=${n.invalide}
-        aria-describedby=${n.decrit??y}
+        aria-describedby=${n.decrit??b}
       >
-        ${e.joursCourts.map((n,r)=>{let i=t.jours.includes(r);return g`<button
+        ${e.joursCourts.map((n,r)=>{let i=t.jours.includes(r);return _`<button
             type="button"
             class="jour"
             data-jour=${r}
-            data-champ=${r===0?`repeter-jours`:y}
+            data-champ=${r===0?`repeter-jours`:b}
             aria-pressed=${i?`true`:`false`}
             aria-label=${e.joursLongs[r]??n}
             @click=${()=>{let e=this.brouillon.jours;this._maj({jours:e.includes(r)?e.filter(e=>e!==r):[...e,r].sort((e,t)=>e-t)})}}
@@ -3144,24 +3215,24 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           </button>`})}
       </div>
       ${this._erreur(`jours`)}
-    </div>`}_jourDuMois(){let e=w.recurrence,t=this.brouillon,n=[...Array.from({length:28},(e,t)=>t+1),-1];return n.includes(t.jourMois)||n.splice(28,0,t.jourMois),g`<div class="champ-fiche">
+    </div>`}_jourDuMois(){let e=T.recurrence,t=this.brouillon,n=[...Array.from({length:28},(e,t)=>t+1),-1];return n.includes(t.jourMois)||n.splice(28,0,t.jourMois),_`<div class="champ-fiche">
       <label for="kf-repeter-jour-mois" class="etiquette-champ">${e.jourDuMois}</label>
       <div class="ligne-intervalle">
         <span>${e.le}</span>
         <select
           id="kf-repeter-jour-mois"
           class="champ court"
-          .value=${P(String(t.jourMois))}
+          .value=${I(String(t.jourMois))}
           @change=${e=>this._maj({jourMois:Number(e.target.value)})}
         >
-          ${n.map(n=>g`<option value=${String(n)} ?selected=${n===t.jourMois}>
+          ${n.map(n=>_`<option value=${String(n)} ?selected=${n===t.jourMois}>
               ${n===-1?e.dernierJour:String(n)}
             </option>`)}
         </select>
         <span>${e.duMois}</span>
       </div>
-    </div>`}_debutEtHeure(){let e=w.recurrence,t=this.brouillon,n=this._invalide(`debut`),r=this._invalide(`heure`);return g`<div class="rang-fiche deux-egaux">
-      ${this.situation===`edition`?y:g`<div class="champ-fiche">
+    </div>`}_debutEtHeure(){let e=T.recurrence,t=this.brouillon,n=this._invalide(`debut`),r=this._invalide(`heure`);return _`<div class="rang-fiche deux-egaux">
+      ${this.situation===`edition`?b:_`<div class="champ-fiche">
             <label for="kf-repeter-debut">${e.commenceLe}</label>
             <input
               id="kf-repeter-debut"
@@ -3169,8 +3240,8 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
               class="champ"
               type="date"
               aria-invalid=${n.invalide}
-              aria-describedby=${n.decrit??y}
-              .value=${P(t.debut)}
+              aria-describedby=${n.decrit??b}
+              .value=${I(t.debut)}
               @input=${e=>this._maj({debut:e.target.value})}
             />
             ${this._erreur(`debut`)}
@@ -3183,57 +3254,57 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           class="champ"
           type="time"
           aria-invalid=${r.invalide}
-          aria-describedby=${r.decrit??y}
-          .value=${P(t.heure)}
+          aria-describedby=${r.decrit??b}
+          .value=${I(t.heure)}
           @input=${e=>this._maj({heure:e.target.value})}
         />
         ${this._erreur(`heure`)}
       </div>
-    </div>`}_qui(){let e=w.recurrence,t=this.brouillon,{etat:n}=this.ctx,r=this._invalide(`qui`),i=[...n.membres.values()].filter(e=>!e.archive||t.membres.includes(e.id)),a=[...n.groupes.values()].filter(e=>!e.archive||t.groupe===e.id);return g`${this._segment(`kf-repeter-lbl-qui`,e.qui,ho,t.mode,t=>e.modes[t],e=>this._maj({mode:e}),{classe:`modes-qui`,partie:`qui`})}
-      ${t.mode===`premier`?g`<div
+    </div>`}_qui(){let e=T.recurrence,t=this.brouillon,{etat:n}=this.ctx,r=this._invalide(`qui`),i=[...n.membres.values()].filter(e=>!e.archive||t.membres.includes(e.id)),a=[...n.groupes.values()].filter(e=>!e.archive||t.groupe===e.id);return _`${this._segment(`kf-repeter-lbl-qui`,e.qui,mo,t.mode,t=>e.modes[t],e=>this._maj({mode:e}),{classe:`modes-qui`,partie:`qui`})}
+      ${t.mode===`premier`?_`<div
             class="groupe-puces"
             role="group"
             aria-label=${e.groupe}
             aria-invalid=${r.invalide}
-            aria-describedby=${r.decrit??y}
+            aria-describedby=${r.decrit??b}
           >
-            ${a.map(e=>g`<button
+            ${a.map(e=>_`<button
                 type="button"
                 class="puce"
                 data-groupe=${e.id}
                 aria-pressed=${t.groupe===e.id?`true`:`false`}
                 @click=${()=>this._maj({groupe:this.brouillon.groupe===e.id?null:e.id})}
               >
-                ${e.archive?w.archives.mention(e.nom):e.nom}
+                ${e.archive?T.archives.mention(e.nom):e.nom}
               </button>`)}
-          </div>`:g`<div
+          </div>`:_`<div
               class="groupe-puces"
               role="group"
               aria-label=${e.membres}
               aria-invalid=${r.invalide}
-              aria-describedby=${r.decrit??y}
+              aria-describedby=${r.decrit??b}
             >
-              ${i.map(e=>g`<button
+              ${i.map(e=>_`<button
                   type="button"
                   class="puce membre"
                   data-membre=${e.id}
                   aria-pressed=${t.membres.includes(e.id)?`true`:`false`}
-                  @click=${()=>this._maj({membres:ns(this.brouillon.membres,e.id)})}
+                  @click=${()=>this._maj({membres:os(this.brouillon.membres,e.id)})}
                 >
-                  <kf-avatar .membre=${e} .taille=${24}></kf-avatar>${e.archive?w.archives.mention(e.prenom):e.prenom}
+                  <kf-avatar .membre=${e} .taille=${24}></kf-avatar>${e.archive?T.archives.mention(e.prenom):e.prenom}
                 </button>`)}
             </div>
-            ${t.mode===`tour_de_role`&&t.membres.length>1?this._ordre():y}`}
-      ${this._erreur(`qui`)}`}_ordre(){let e=w.recurrence,t=this.brouillon,{etat:n}=this.ctx;return g`<div class="ordre">
+            ${t.mode===`tour_de_role`&&t.membres.length>1?this._ordre():b}`}
+      ${this._erreur(`qui`)}`}_ordre(){let e=T.recurrence,t=this.brouillon,{etat:n}=this.ctx;return _`<div class="ordre">
       <span class="aide" id="kf-repeter-lbl-ordre">${e.ordre}</span>
       <ol class="ordre-rotation" aria-labelledby="kf-repeter-lbl-ordre">
-      ${t.membres.map((r,i)=>{let a=n.membres.get(r),o=a?.prenom??r;return g`<li class="rang-rotation" data-membre=${r}>
+      ${t.membres.map((r,i)=>{let a=n.membres.get(r),o=a?.prenom??r;return _`<li class="rang-rotation" data-membre=${r}>
           <button
             type="button"
             class="bouton-rond petit"
             aria-label=${e.reculer(o)}
             ?disabled=${i===0}
-            @click=${()=>this._maj({membres:ts(this.brouillon.membres,r,-1)})}
+            @click=${()=>this._maj({membres:as(this.brouillon.membres,r,-1)})}
           >
             ‹
           </button>
@@ -3243,25 +3314,25 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
             class="bouton-rond petit"
             aria-label=${e.avancer(o)}
             ?disabled=${i===t.membres.length-1}
-            @click=${()=>this._maj({membres:ts(this.brouillon.membres,r,1)})}
+            @click=${()=>this._maj({membres:as(this.brouillon.membres,r,1)})}
           >
             ›
           </button>
         </li>`})}
       </ol>
-    </div>`}_fin(){let e=w.recurrence,t=this.brouillon,n=this._invalide(`fin`);return g`${this._segment(`kf-repeter-lbl-fin`,e.sarrete,_o,t.fin,t=>e.fins[t],e=>this._maj({fin:e}),{classe:`fins`,partie:`fin`})}
-      ${t.fin===`le`?g`<input
+    </div>`}_fin(){let e=T.recurrence,t=this.brouillon,n=this._invalide(`fin`);return _`${this._segment(`kf-repeter-lbl-fin`,e.sarrete,go,t.fin,t=>e.fins[t],e=>this._maj({fin:e}),{classe:`fins`,partie:`fin`})}
+      ${t.fin===`le`?_`<input
             class="champ court"
             type="date"
             data-champ="repeter-fin"
             aria-label=${e.dateFin}
-            min=${t.debut||y}
+            min=${t.debut||b}
             aria-invalid=${n.invalide}
-            aria-describedby=${n.decrit??y}
-            .value=${P(t.finDate)}
+            aria-describedby=${n.decrit??b}
+            .value=${I(t.finDate)}
             @input=${e=>this._maj({finDate:e.target.value})}
-          />`:y}
-      ${t.fin===`apres`?g`<div class="ligne-intervalle">
+          />`:b}
+      ${t.fin===`apres`?_`<div class="ligne-intervalle">
             <input
               class="champ court"
               type="number"
@@ -3270,35 +3341,35 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
               max=${999}
               aria-label=${e.nombreFois}
               aria-invalid=${n.invalide}
-              aria-describedby=${n.decrit??y}
-              .value=${P(String(t.finNombre))}
+              aria-describedby=${n.decrit??b}
+              .value=${I(String(t.finNombre))}
               @input=${e=>this._maj({finNombre:Number(e.target.value)})}
             />
             <span>${e.fois}</span>
-          </div>`:y}
-      ${this._erreur(`fin`)}`}_resume(){let e=w.recurrence,t=this.brouillon,{etat:n}=this.ctx,r=this._locales(),i=Object.values(r)[0],a=this._apercu,o=t.base===`apres_fin`&&a?.prochaines.length?this.situation===`edition`?a.prochaines[0]:a.prochaines[1]:void 0;return g`<div class="resume-repeter" aria-live="polite" aria-label=${e.resume}>
-      <p class="resume-en-clair">${Jo(t,n)}</p>
-      ${i?g`<p class="erreur-champ">${i}</p>`:g`<ul class="prochaines ${this._calcul?`calcul`:``}" aria-busy=${this._calcul?`true`:`false`}>
-            ${(a?.prochaines??[]).map(e=>{let t=Xo(e,n),r=e.assignes.length===1?n.membres.get(e.assignes[0]):void 0;return g`<li class="puce-date" data-date=${e.date}>
-                ${r?g`<kf-avatar .membre=${r} .taille=${22}></kf-avatar>`:y}
-                <span>${K(e.date)}${t?` · ${t}`:``}</span>
+          </div>`:b}
+      ${this._erreur(`fin`)}`}_resume(){let e=T.recurrence,t=this.brouillon,{etat:n}=this.ctx,r=this._locales(),i=Object.values(r)[0],a=this._apercu,o=Io(t),s=t.base===`apres_fin`&&a?.prochaines.length?this.situation===`edition`?a.prochaines[0]:a.prochaines[1]:void 0;return _`<div class="resume-repeter" aria-live="polite" aria-label=${e.resume}>
+      <p class="resume-en-clair">${Zo(t,n)}</p>
+      ${i?_`<p class="erreur-champ">${i}</p>`:_`<ul class="prochaines ${this._calcul?`calcul`:``}" aria-busy=${this._calcul?`true`:`false`}>
+            ${(a?.prochaines??[]).map(e=>{let t=$o(e,n),r=e.assignes.length===1?n.membres.get(e.assignes[0]):void 0;return _`<li class="puce-date" data-date=${e.date}>
+                ${r?_`<kf-avatar .membre=${r} .taille=${22}></kf-avatar>`:b}
+                <span>${Xo(e.date,o)}${t?` · ${t}`:``}</span>
               </li>`})}
-            ${a&&!a.prochaines.length?g`<li class="aide">${e.plusAucune}</li>`:y}
+            ${a&&!a.prochaines.length?_`<li class="aide">${e.plusAucune}</li>`:b}
           </ul>`}
-      ${i?y:this._premiereApparaitra()}
-      ${t.base===`dates_fixes`?g`<p class="aide ligne-regle">${e.ligneDatesFixes}</p>`:o?g`<p class="aide ligne-regle exemple-apres-fin">${e.exempleApresFin(K(o.date))}</p>`:y}
-    </div>`}_premiereApparaitra(){let e=this._apercu?.prochaines[0];return this.situation!==`creation`||this.brouillon.apparition!==`le_jour_meme`||!e||!this.aujourdhui||e.date<=this.aujourdhui?y:g`<p class="aide premiere-apparaitra">${w.recurrence.premiereApparaitra(K(e.date))}</p>`}render(){let e=this.brouillon;if(!e)return y;let t=w.recurrence,n=e.frequence!==`une_fois`;return g`<div class="repeter ${n?`ouvert`:``}">
+      ${i?b:this._premiereApparaitra()}
+      ${t.base===`dates_fixes`?_`<p class="aide ligne-regle">${e.ligneDatesFixes}</p>`:s?_`<p class="aide ligne-regle exemple-apres-fin">${e.exempleApresFin(Yo(s.date))}</p>`:b}
+    </div>`}_premiereApparaitra(){let e=T.recurrence,t=this._apercu?.prochaines[0];if(this.situation!==`creation`||this.brouillon.apparition!==`le_jour_meme`||!t||!this.aujourdhui||t.date<this.aujourdhui)return b;let n=Io(this.brouillon);return t.date===this.aujourdhui?!n||n<=Rt(/* @__PURE__ */ new Date)?b:_`<p class="aide premiere-apparaitra">${e.premiereApparaitraAujourdhui(n)}</p>`:_`<p class="aide premiere-apparaitra">${e.premiereApparaitra(Xo(t.date,n))}</p>`}render(){let e=this.brouillon;if(!e)return b;let t=T.recurrence,n=e.frequence!==`une_fois`;return _`<div class="repeter ${n?`ouvert`:``}">
       ${this._frequences()}
-      ${n?g`<div class="section-repeter">
+      ${n?_`<div class="section-repeter">
             ${this._bases()} ${this._intervalle()}
-            ${e.frequence===`semaine`&&e.base===`dates_fixes`?this._jours():y}
-            ${e.frequence===`mois`&&e.base===`dates_fixes`?this._jourDuMois():y}
+            ${e.frequence===`semaine`&&e.base===`dates_fixes`?this._jours():b}
+            ${e.frequence===`mois`&&e.base===`dates_fixes`?this._jourDuMois():b}
             ${this._apparitions()} ${this._debutEtHeure()} ${this._qui()} ${this._fin()} ${this._resume()}
-            ${this.situation===`edition`&&this.proposerRecalcul?g`<label class="case-recalcul">
+            ${this.situation===`edition`&&this.proposerRecalcul?_`<label class="case-recalcul">
                   <input
                     type="checkbox"
                     name="recalculer"
-                    .checked=${P(this.recalculer)}
+                    .checked=${I(this.recalculer)}
                     @change=${e=>this.surRecalculer(e.target.checked)}
                   />
                   <span
@@ -3307,21 +3378,21 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
                       >${this.recalculerProchaine?t.recalculerProchaineAide:t.recalculerAide}</span
                     ></span
                   >
-                </label>`:y}
-            ${this.situation===`edition`?g`<p class="aide mention-partages">${t.mentionPartages}</p>`:y}
-          </div>`:y}
-    </div>`}});var ms=/[.,;:!?]+$/,hs=[{re:/`([^`\n]+)`/,creer:e=>({t:`code`,v:e[1]})},{re:/\[([^\]\n]+)\]\((https:\/\/[^\s)<>"']+)\)/,creer:e=>({t:`lien`,href:e[2],enfants:q(e[1])})},{re:/\*\*([^*\n]+?)\*\*/,creer:e=>({t:`gras`,enfants:q(e[1])})},{re:/\*([^*\n]+)\*/,creer:e=>({t:`italique`,enfants:q(e[1])})},{re:/(?<![\p{L}\p{N}_])_([^_\n]+)_(?![\p{L}\p{N}_])/u,creer:e=>({t:`italique`,enfants:q(e[1])})},{re:/https:\/\/[^\s<>"'()]+/,creer:e=>({t:`lien`,href:e[0],enfants:[{t:`texte`,v:e[0]}]})}];function gs(e){return e?[{t:`texte`,v:e}]:[]}function q(e){let t=null;for(let n of hs){let r=n.re.exec(e);if(!r)continue;let i=r[0].length,a=n.creer(r);if(a.t===`lien`&&a.enfants.length===1&&a.enfants[0].t===`texte`&&a.href===r[0]){let e=r[0].replace(ms,``);i=e.length,a={t:`lien`,href:e,enfants:[{t:`texte`,v:e}]}}(!t||r.index<t.index)&&(t={index:r.index,fin:r.index+i,noeud:a})}return t?[...gs(e.slice(0,t.index)),t.noeud,...q(e.slice(t.fin))]:gs(e)}var _s=/^(#{1,3})\s+(.*)$/,vs=/^\s*[-*]\s+(.*)$/,ys=/^\s*\d{1,3}[.)]\s+(.*)$/,bs=/^\[([ xX])\]\s+(.*)$/;function xs(e){let t=[],n=[],r=null,i=()=>{if(!n.length)return;let e=[];n.forEach((t,n)=>{n>0&&e.push({t:`saut`}),e.push(...q(t))}),t.push({t:`paragraphe`,enfants:e}),n=[]},a=()=>{r&&t.push({t:`liste`,...r}),r=null};for(let o of e.replace(/\r\n?/g,`
+                </label>`:b}
+            ${this.situation===`edition`?_`<p class="aide mention-partages">${t.mentionPartages}</p>`:b}
+          </div>`:b}
+    </div>`}});var vs=/[.,;:!?]+$/,ys=[{re:/`([^`\n]+)`/,creer:e=>({t:`code`,v:e[1]})},{re:/\[([^\]\n]+)\]\((https:\/\/[^\s)<>"']+)\)/,creer:e=>({t:`lien`,href:e[2],enfants:q(e[1])})},{re:/\*\*([^*\n]+?)\*\*/,creer:e=>({t:`gras`,enfants:q(e[1])})},{re:/\*([^*\n]+)\*/,creer:e=>({t:`italique`,enfants:q(e[1])})},{re:/(?<![\p{L}\p{N}_])_([^_\n]+)_(?![\p{L}\p{N}_])/u,creer:e=>({t:`italique`,enfants:q(e[1])})},{re:/https:\/\/[^\s<>"'()]+/,creer:e=>({t:`lien`,href:e[0],enfants:[{t:`texte`,v:e[0]}]})}];function bs(e){return e?[{t:`texte`,v:e}]:[]}function q(e){let t=null;for(let n of ys){let r=n.re.exec(e);if(!r)continue;let i=r[0].length,a=n.creer(r);if(a.t===`lien`&&a.enfants.length===1&&a.enfants[0].t===`texte`&&a.href===r[0]){let e=r[0].replace(vs,``);i=e.length,a={t:`lien`,href:e,enfants:[{t:`texte`,v:e}]}}(!t||r.index<t.index)&&(t={index:r.index,fin:r.index+i,noeud:a})}return t?[...bs(e.slice(0,t.index)),t.noeud,...q(e.slice(t.fin))]:bs(e)}var xs=/^(#{1,3})\s+(.*)$/,Ss=/^\s*[-*]\s+(.*)$/,Cs=/^\s*\d{1,3}[.)]\s+(.*)$/,ws=/^\[([ xX])\]\s+(.*)$/;function Ts(e){let t=[],n=[],r=null,i=()=>{if(!n.length)return;let e=[];n.forEach((t,n)=>{n>0&&e.push({t:`saut`}),e.push(...q(t))}),t.push({t:`paragraphe`,enfants:e}),n=[]},a=()=>{r&&t.push({t:`liste`,...r}),r=null};for(let o of e.replace(/\r\n?/g,`
 `).split(`
-`)){let e=o.trimEnd();if(!e.trim()){i(),a();continue}let s=_s.exec(e);if(s){i(),a(),t.push({t:`titre`,niveau:s[1].length,enfants:q(s[2])});continue}let c=vs.exec(e),l=c?null:ys.exec(e);if(c||l){i();let e=!!l;r&&r.ordonnee!==e&&a(),r||={ordonnee:e,elements:[]};let t=(c??l)?.[1]??``,n=e?null:bs.exec(t);r.elements.push(n?{coche:n[1]!==` `,enfants:q(n[2])}:{coche:null,enfants:q(t)})}else a(),n.push(e)}return i(),a(),t}function Ss(e){return g`${e.map(e=>{switch(e.t){case`texte`:return e.v;case`saut`:return g`<br />`;case`gras`:return g`<strong>${Ss(e.enfants)}</strong>`;case`italique`:return g`<em>${Ss(e.enfants)}</em>`;case`code`:return g`<code>${e.v}</code>`;case`lien`:return g`<a href=${e.href} target="_blank" rel="noopener noreferrer">${Ss(e.enfants)}</a>`}})}`}function Cs(e){switch(e.t){case`paragraphe`:return g`<p>${Ss(e.enfants)}</p>`;case`titre`:return g`<p class="md-titre md-titre-${e.niveau}"><strong>${Ss(e.enfants)}</strong></p>`;case`liste`:{let t=e.elements.map(e=>g`<li class=${e.coche===null?``:`case`}>
-          ${e.coche===null?y:g`<span class="md-case" role="img" aria-label=${e.coche?w.markdown.coche:w.markdown.nonCoche}
+`)){let e=o.trimEnd();if(!e.trim()){i(),a();continue}let s=xs.exec(e);if(s){i(),a(),t.push({t:`titre`,niveau:s[1].length,enfants:q(s[2])});continue}let c=Ss.exec(e),l=c?null:Cs.exec(e);if(c||l){i();let e=!!l;r&&r.ordonnee!==e&&a(),r||={ordonnee:e,elements:[]};let t=(c??l)?.[1]??``,n=e?null:ws.exec(t);r.elements.push(n?{coche:n[1]!==` `,enfants:q(n[2])}:{coche:null,enfants:q(t)})}else a(),n.push(e)}return i(),a(),t}function Es(e){return _`${e.map(e=>{switch(e.t){case`texte`:return e.v;case`saut`:return _`<br />`;case`gras`:return _`<strong>${Es(e.enfants)}</strong>`;case`italique`:return _`<em>${Es(e.enfants)}</em>`;case`code`:return _`<code>${e.v}</code>`;case`lien`:return _`<a href=${e.href} target="_blank" rel="noopener noreferrer">${Es(e.enfants)}</a>`}})}`}function Ds(e){switch(e.t){case`paragraphe`:return _`<p>${Es(e.enfants)}</p>`;case`titre`:return _`<p class="md-titre md-titre-${e.niveau}"><strong>${Es(e.enfants)}</strong></p>`;case`liste`:{let t=e.elements.map(e=>_`<li class=${e.coche===null?``:`case`}>
+          ${e.coche===null?b:_`<span class="md-case" role="img" aria-label=${e.coche?T.markdown.coche:T.markdown.nonCoche}
                 >${e.coche?`☑`:`☐`}</span
-              >`}${Ss(e.enfants)}
-        </li>`);return e.ordonnee?g`<ol>${t}</ol>`:g`<ul>${t}</ul>`}}}D(`kf-markdown`,class extends A{static properties={texte:{type:String}};constructor(){super(),this.texte=``}render(){return g`<div class="markdown">${xs(this.texte??``).map(Cs)}</div>`}});var ws=3e3,Ts=[`obligatoire`,`coup_de_main`],Es=[`basse`,`normale`,`haute`],Ds=g`<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              >`}${Es(e.enfants)}
+        </li>`);return e.ordonnee?_`<ol>${t}</ol>`:_`<ul>${t}</ul>`}}}k(`kf-markdown`,class extends M{static properties={texte:{type:String}};constructor(){super(),this.texte=``}render(){return _`<div class="markdown">${Ts(this.texte??``).map(Ds)}</div>`}});var Os=3e3,ks=[`obligatoire`,`coup_de_main`],As=[`basse`,`normale`,`haute`],js=_`<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
   <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path>
-</svg>`;D(`kf-fiche`,class extends A{static properties={ctx:{attribute:!1},demande:{attribute:!1},ticket:{attribute:!1},simplifie:{type:Boolean},aujourdhui:{type:String},ouvrirIcones:{type:Boolean},_brouillon:{state:!0},_erreurs:{state:!0},_global:{state:!0},_envoi:{state:!0},_confirmation:{state:!0},_conflit:{state:!0},_onglet:{state:!0},_saisieEtiquette:{state:!0},_texteSauve:{state:!0},_succes:{state:!0},_choixIdee:{state:!0},_regle:{state:!0},_erreursRepeter:{state:!0},_recalculer:{state:!0},_apercuRegle:{state:!0}};api=null;surEnregistrerModele=null;surFermer=()=>void 0;_origine=null;_initial=null;_regleOrigine=null;_regleInitiale=null;_minuterieSucces=null;constructor(){super(),this.ticket=void 0,this.simplifie=!1,this.aujourdhui=``,this.ouvrirIcones=!1,this._brouillon=null,this._erreurs={},this._global=null,this._envoi=!1,this._confirmation=null,this._conflit=null,this._onglet=`ecrire`,this._saisieEtiquette=``,this._texteSauve=null,this._succes=null,this._choixIdee=`idee`,this._regle=null,this._erreursRepeter={},this._recalculer=!1,this._apercuRegle=null}set confirmationInitiale(e){this._confirmation=e}disconnectedCallback(){super.disconnectedCallback(),this._minuterieSucces!==null&&clearTimeout(this._minuterieSucces),this._minuterieSucces=null}_fermerApresEnvoi(){this.isConnected&&this.surFermer()}willUpdate(){if(!this._brouillon){let e=this.demande;if(e.mode===`edition`&&this.ticket)this._origine=this.ticket,this._brouillon=Ja(this.ticket,this.ctx.etat),this._initial=this._brouillon,this._initialiserRegle();else if(e.mode===`creation`){this._brouillon=qa(this.ctx.etat,e.statut,e.projet),this._initial=this._brouillon,this._initialiserRegle();let t=this.ctx.etat.reglages;this._choixIdee=t.enfants_creent_directement&&(e.statut===`a_faire`||!t.boite_a_idees)?`moi`:`idee`}}let e=this._origine;e&&this.ticket&&!this._envoi&&this.ticket.version>e.version&&this._conflit===null&&(this._conflit=`ailleurs`)}firstUpdated(){F(this.querySelector(`dialog`)),this.querySelector(`input[name=titre]`)?.focus(),this._regleOrigine&&this._lireApercuRegle()}get _regleEditee(){let e=this._origine?.recurrence_id;return e?this.ctx.etat.recurrences.get(e):void 0}get _situation(){return this.demande.mode===`creation`?`creation`:this._regleOrigine?`edition`:`conversion`}get _repete(){return!!(this._regle&&this._regle.frequence!==`une_fois`&&this._repeterDesactive()===null)}_initialiserRegle(){let e=this._regleEditee;this._regleOrigine=e??null,this._regle=e?To(e):xo(this.aujourdhui),this._regleInitiale=this._regle,this._recalculer=!1,this._erreursRepeter={}}async _lireApercuRegle(){let e=this._regleOrigine,t=this.api;if(e&&t)try{let n=await t.apercuRecurrence({recurrence_id:e.id,nombre:1});this.isConnected&&(this._apercuRegle=n)}catch{}}_repeterDesactive(){if(this.demande.mode!==`edition`||this._regleOrigine)return null;let e=this._origine?.statut;if(e===`idee`)return w.recurrence.desactiveIdee;if(e===`fait`)return w.recurrence.desactiveFait;let t=this._brouillon?.statut;return t===`fait`?w.recurrence.desactiveColonneFait:t===`idee`?w.recurrence.desactiveColonneIdee:null}_changerRegle(e){let t=this._regle,n=e;t&&t.frequence!==e.frequence&&(n=So(t,e.frequence,this._b),this.demande.mode===`creation`&&n.frequence!==`une_fois`&&this._maj({statut:`a_faire`})),this._regle=n,Object.keys(this._erreursRepeter).length&&(this._erreursRepeter={})}_suivanteEnClair(){let e=this._regleEditee,t=this._apercuRegle,n=t?.prochaines[0];return!e?.active||!n||t.carte_ouverte!==this._origine?.id?null:Zo(n,this.ctx.etat)}_derniereDeRegleQuiAttend(e){return!!(e&&$o(e)&&this._origine?.occurrence===e.derniere_occurrence)}_echecRegle(e){if(E(e)===`version_conflict`){this._conflit=`refus`,this._global=null;return}let{repeter:t,fiche:n,global:r}=Ho(e);this._erreursRepeter=t,this._erreurs=n,this._global=r,this._focusErreur()}get _b(){return this._brouillon}_maj(e){this._brouillon={...this._b,...e};let t=Object.keys(e);if(t.length&&Object.keys(this._erreurs).length){let e={...this._erreurs},n={statut:`colonne`,echeanceDate:`echeance`,echeanceHeure:`heure`,relance:`relance`,groupe:`assignes`};for(let r of t)delete e[n[r]??r];this._erreurs=e}}get _disparu(){return this.demande.mode===`edition`&&!this.ticket}_fermer=e=>{e?.preventDefault(),this.surFermer()};get _modifie(){if(this._succes||!this._initial||!this._brouillon)return!1;let e=this._regle!==null&&this._regleInitiale!==null&&JSON.stringify(this._regle)!==JSON.stringify(this._regleInitiale);return no(this._initial,this._brouillon)||e||this._saisieEtiquette.trim()!==``}_fermerSiRienAPerdre(){this._modifie?this._confirmation=`abandonner`:this.surFermer()}_surAnnulation=e=>{e.preventDefault(),this._confirmation?this._confirmation=null:this._fermerSiRienAPerdre()};async _focusErreur(){await this.updateComplete;let e=lo.find(e=>this._erreurs[e]);if(e)this.querySelector(`[data-champ="${e}"]`)?.focus();else{let e=[`rythme`,`jours`,`debut`,`heure`,`qui`,`fin`].find(e=>this._erreursRepeter[e]);if(e){await this.querySelector(`kf-repeter`)?.updateComplete,this.querySelector(`[data-champ="repeter-${e}"]`)?.focus();return}this.querySelector(`.erreur-globale`)?.focus()}}_echec(e){if(E(e)===`version_conflict`){this._conflit=`refus`,this._global=null;return}let{champs:t,global:n}=co(e);this._erreurs=t,this._global=n,this._focusErreur()}async _executer(e){if(!this.api||this._envoi)return!1;this._envoi=!0,this._global=null;try{return await e(),!0}catch(e){return this._echec(e),!1}finally{this._envoi=!1}}async _enregistrer(e){e?.preventDefault();let t=this.api;if(!t||this._disparu)return;let n=this._b,r=this.simplifie?ao(n):io(n,this._origine?.picto??null);if(this._erreurs=r,Object.keys(r).length){this._focusErreur();return}if(this.simplifie){let e=this.ctx.acteur.membreId,r=this._creationDirecte(),i={titre:n.titre.trim(),projet:n.projet,statut:r?`a_faire`:`idee`};if(r&&e&&(i.assignes=[e]),n.picto&&(i.picto=n.picto),await this._executer(()=>t.creer(i))){if(!this.isConnected)return;this._succes=r?w.fiche.ticketCree:w.fiche.ideePartie,this._minuterieSucces=setTimeout(()=>{this._minuterieSucces=null,this._fermerApresEnvoi()},ws)}return}if(this._regleOrigine){await this._enregistrerCarteRecurrente(t);return}let i=this._regle;if(i&&this._repete){let e=zo(i,!0);if(this._erreursRepeter=e,Object.keys(e).length){this._focusErreur();return}}if(this.demande.mode===`creation`){if(i&&this._repete){let e=Io(i,Po(n,i));await this._executerRegle(()=>t.creerRecurrence(e))&&this._fermerApresEnvoi();return}await this._executer(()=>t.creer(ro(n)))&&this._fermerApresEnvoi();return}let a=this._origine,o=to(a,n);if(i&&this._repete){let e=a;if(Object.keys(o).length){if(!await this._executer(async()=>{e=await t.modifier(a.id,a.version,o)}))return;this._recalerOrigine(e)}let n={...Io(i,Po(this._b,i)),ticket_id:e.id,version:e.version};await this._executerRegle(()=>t.creerRecurrence(n))&&this._fermerApresEnvoi()}else Object.keys(o).length?await this._executer(()=>t.modifier(a.id,a.version,o))&&this._fermerApresEnvoi():this.surFermer()}async _enregistrerCarteRecurrente(e){let t=this._regleOrigine,n=this._regle,r=zo(n,!1);if(this._erreursRepeter=r,Object.keys(r).length){this._focusErreur();return}let i=this._origine,a=this._b,o=to(i,a),s=Lo(t,n,Fo(t.modele,i,a,n));if(this._recalculer&&No(t,n)&&Object.keys(s).length&&(s.recalculer_carte_ouverte=!0),!Object.keys(o).length&&!Object.keys(s).length){this.surFermer();return}let c=async()=>{if(!Object.keys(o).length)return!0;let t=i,n=await this._executer(async()=>{t=await e.modifier(i.id,i.version,o)});return n&&this._recalerOrigine(t),n},l=async()=>{if(!Object.keys(s).length)return!0;let n={},r=await this._executerRegle(async()=>{n.resultat=await e.modifierRecurrence(t.id,t.version,s)});return r&&n.resultat&&this._recalerRegle(n.resultat.recurrence),r};if(o.statut===`fait`){if(delete s.recalculer_carte_ouverte,!await l()||!await c())return}else if(!await c()||!await l())return;this._fermerApresEnvoi()}_recalerRegle(e){this._regleOrigine=e,this._regleInitiale=this._regle}_recalerOrigine(e){this._origine=e,this._initial=Ja(e,this.ctx.etat),this._conflit===`ailleurs`&&(this._conflit=null)}async _executerRegle(e){if(!this.api||this._envoi)return!1;this._envoi=!0,this._global=null;try{return await e(),!0}catch(e){return this._echecRegle(e),!1}finally{this._envoi=!1}}async _valider(){let e=this.api,t=this._origine;if(!e||!t||this._disparu)return;let n=this._b,r=io(n,t.picto);this._erreurs=r,Object.keys(r).length?this._focusErreur():await this._executer(async()=>{let r=to(t,n,{sansNature:!0}),i=t;Object.keys(r).length&&(i=await e.modifier(t.id,t.version,r),this._origine=i,this._conflit===`ailleurs`&&(this._conflit=null)),await e.valider(i,n.natureTouchee?n.nature:void 0)})&&this._fermerApresEnvoi()}async _confirmer(){let e=this.api,t=this._origine,n=this._confirmation;if(!e||!t||!n||n===`abandonner`)return;if(n===`arreter`){await this._activerRegle(!1);return}let r=await this._executer(()=>n===`ecarter`?e.ecarter(t):n===`archiver`?e.archiver(t):e.supprimer(t));this._confirmation=null,r&&this._fermerApresEnvoi()}async _activerRegle(e){let t=this.api,n=this._regleOrigine;if(!t||!n)return;let r=await this._executerRegle(()=>t.activerRecurrence(n.id,n.version,e));this._confirmation=null,r&&this._fermerApresEnvoi()}_recharger(){let e=this.ticket;if(!e)return;let t=this._b.description,n=this._origine?.description??``;this._texteSauve=t!==n&&t!==e.description?t:null,this._origine=e,this._brouillon=Ja(e,this.ctx.etat),this._initial=this._brouillon,this._initialiserRegle(),this._regleOrigine&&this._lireApercuRegle(),this._conflit=null,this._erreurs={},this._global=null}_ajouterEtiquettes(){this._saisieEtiquette.trim()&&(this._maj({etiquettes:fo(this._b.etiquettes,this._saisieEtiquette)}),this._saisieEtiquette=``)}_aria(e){let t=this._erreurs[e];return{invalide:t?`true`:`false`,decrit:t?`kf-fiche-erreur-${e}`:void 0}}_erreur(e){let t=this._erreurs[e];return t?g`<span class="erreur-champ" id="kf-fiche-erreur-${e}">${t}</span>`:y}_pictoGrand(){let e=this._b.picto,t=N(e);return!e||!t?y:g`<span class="picto-grand" role="img" aria-label=${w.fiche.pictoChoisi}
-      >${t===`emoji`?e:g`<kf-icone .icone=${e} .repli=${e.slice(4)}></kf-icone>`}</span
-    >`}_champTitre(){let e=this._aria(`titre`);return g`<div class="champ-fiche">
-      <label for="kf-fiche-titre">${w.fiche.titre}</label>
+</svg>`;k(`kf-fiche`,class extends M{static properties={ctx:{attribute:!1},demande:{attribute:!1},ticket:{attribute:!1},simplifie:{type:Boolean},aujourdhui:{type:String},ouvrirIcones:{type:Boolean},_brouillon:{state:!0},_erreurs:{state:!0},_global:{state:!0},_envoi:{state:!0},_confirmation:{state:!0},_conflit:{state:!0},_onglet:{state:!0},_saisieEtiquette:{state:!0},_texteSauve:{state:!0},_succes:{state:!0},_choixIdee:{state:!0},_regle:{state:!0},_erreursRepeter:{state:!0},_recalculer:{state:!0},_apercuRegle:{state:!0}};api=null;surEnregistrerModele=null;surFermer=()=>void 0;_origine=null;_initial=null;_regleOrigine=null;_regleInitiale=null;_minuterieSucces=null;constructor(){super(),this.ticket=void 0,this.simplifie=!1,this.aujourdhui=``,this.ouvrirIcones=!1,this._brouillon=null,this._erreurs={},this._global=null,this._envoi=!1,this._confirmation=null,this._conflit=null,this._onglet=`ecrire`,this._saisieEtiquette=``,this._texteSauve=null,this._succes=null,this._choixIdee=`idee`,this._regle=null,this._erreursRepeter={},this._recalculer=!1,this._apercuRegle=null}set confirmationInitiale(e){this._confirmation=e}disconnectedCallback(){super.disconnectedCallback(),this._minuterieSucces!==null&&clearTimeout(this._minuterieSucces),this._minuterieSucces=null}_fermerApresEnvoi(){this.isConnected&&this.surFermer()}willUpdate(){if(!this._brouillon){let e=this.demande;if(e.mode===`edition`&&this.ticket)this._origine=this.ticket,this._brouillon=qa(this.ticket,this.ctx.etat),this._initial=this._brouillon,this._initialiserRegle();else if(e.mode===`creation`){this._brouillon=Ka(this.ctx.etat,e.statut,e.projet),this._initial=this._brouillon,this._initialiserRegle();let t=this.ctx.etat.reglages;this._choixIdee=t.enfants_creent_directement&&(e.statut===`a_faire`||!t.boite_a_idees)?`moi`:`idee`}else if(e.mode===`regle`){let t=this.ctx.etat.recurrences.get(e.recurrenceId);t&&this._ouvrirRegle(t)}}let e=this._origine;e&&this.ticket&&!this._envoi&&this.ticket.version>e.version&&this._conflit===null&&(this._conflit=`ailleurs`);let t=this._regleOrigine,n=this.demande.mode===`regle`?this._regleEditee:void 0;t&&n&&!this._envoi&&n.version>t.version&&this._conflit===null&&(this._conflit=`ailleurs`)}firstUpdated(){L(this.querySelector(`dialog`)),this.querySelector(`input[name=titre]`)?.focus(),this._regleOrigine&&this._lireApercuRegle()}get _regleEditee(){let e=this.demande,t=e.mode===`regle`?e.recurrenceId:this._origine?.recurrence_id;return t?this.ctx.etat.recurrences.get(t):void 0}get _situation(){return this.demande.mode===`creation`?`creation`:this._regleOrigine?`edition`:`conversion`}get _repete(){return!!(this._regle&&this._regle.frequence!==`une_fois`&&this._repeterDesactive()===null)}_initialiserRegle(){let e=this._regleEditee;this._regleOrigine=e??null,this._regle=e?wo(e):bo(this.aujourdhui),this._regleInitiale=this._regle,this._recalculer=!1,this._erreursRepeter={}}_ouvrirRegle(e){this._brouillon=No(e,this.ctx.etat),this._initial=this._brouillon,this._initialiserRegle()}async _lireApercuRegle(){let e=this._regleOrigine,t=this.api;if(e&&t)try{let n=await t.apercuRecurrence({recurrence_id:e.id,nombre:1});this.isConnected&&(this._apercuRegle=n)}catch{}}_repeterDesactive(){if(this.demande.mode!==`edition`||this._regleOrigine)return null;let e=this._origine?.statut;if(e===`idee`)return T.recurrence.desactiveIdee;if(e===`fait`)return T.recurrence.desactiveFait;let t=this._brouillon?.statut;return t===`fait`?T.recurrence.desactiveColonneFait:t===`idee`?T.recurrence.desactiveColonneIdee:null}_changerRegle(e){let t=this._regle,n=e;t&&t.frequence!==e.frequence&&(n=xo(t,e.frequence,this._b),this.demande.mode===`creation`&&n.frequence!==`une_fois`&&this._maj({statut:`a_faire`})),this._regle=n,Object.keys(this._erreursRepeter).length&&(this._erreursRepeter={})}_suivanteEnClair(){let e=this._regleEditee,t=this._apercuRegle,n=t?.prochaines[0];return!e?.active||!n||t.carte_ouverte!==this._origine?.id?null:es(n,this.ctx.etat,void 0,ns(e))}_derniereDeRegleQuiAttend(e){return!!(e&&rs(e)&&this._origine?.occurrence===e.derniere_occurrence)}_echecRegle(e){if(D(e)===`version_conflict`){this._conflit=`refus`,this._global=null;return}let{repeter:t,fiche:n,global:r}=Uo(e);this._erreursRepeter=t,this._erreurs=n,this._global=r,this._focusErreur()}get _b(){return this._brouillon}_maj(e){this._brouillon={...this._b,...e};let t=Object.keys(e);if(t.length&&Object.keys(this._erreurs).length){let e={...this._erreurs},n={statut:`colonne`,echeanceDate:`echeance`,echeanceHeure:`heure`,relance:`relance`,groupe:`assignes`};for(let r of t)delete e[n[r]??r];this._erreurs=e}}get _disparu(){return this.demande.mode===`regle`?!this._regleEditee:this.demande.mode===`edition`&&!this.ticket}_fermer=e=>{e?.preventDefault(),this.surFermer()};get _modifie(){if(this._succes||!this._initial||!this._brouillon)return!1;let e=this._regle!==null&&this._regleInitiale!==null&&JSON.stringify(this._regle)!==JSON.stringify(this._regleInitiale);return to(this._initial,this._brouillon)||e||this._saisieEtiquette.trim()!==``}_fermerSiRienAPerdre(){this._modifie?this._confirmation=`abandonner`:this.surFermer()}_surAnnulation=e=>{e.preventDefault(),this._confirmation?this._confirmation=null:this._fermerSiRienAPerdre()};async _focusErreur(){await this.updateComplete;let e=co.find(e=>this._erreurs[e]);if(e)this.querySelector(`[data-champ="${e}"]`)?.focus();else{let e=[`rythme`,`jours`,`heureApparition`,`debut`,`heure`,`qui`,`fin`].find(e=>this._erreursRepeter[e]);if(e){await this.querySelector(`kf-repeter`)?.updateComplete,this.querySelector(`[data-champ="repeter-${e}"]`)?.focus();return}this.querySelector(`.erreur-globale`)?.focus()}}_echec(e){if(D(e)===`version_conflict`){this._conflit=`refus`,this._global=null;return}let{champs:t,global:n}=so(e);this._erreurs=t,this._global=n,this._focusErreur()}async _executer(e){if(!this.api||this._envoi)return!1;this._envoi=!0,this._global=null;try{return await e(),!0}catch(e){return this._echec(e),!1}finally{this._envoi=!1}}async _enregistrer(e){e?.preventDefault();let t=this.api;if(!t||this._disparu)return;let n=this._b,r=this.simplifie?io(n):ro(n,this._pictoOrigine());if(this._erreurs=r,Object.keys(r).length){this._focusErreur();return}if(this.simplifie){let e=this.ctx.acteur.membreId,r=this._creationDirecte(),i={titre:n.titre.trim(),projet:n.projet,statut:r?`a_faire`:`idee`};if(r&&e&&(i.assignes=[e]),n.picto&&(i.picto=n.picto),await this._executer(()=>t.creer(i))){if(!this.isConnected)return;this._succes=r?T.fiche.ticketCree:T.fiche.ideePartie,this._minuterieSucces=setTimeout(()=>{this._minuterieSucces=null,this._fermerApresEnvoi()},Os)}return}if(this.demande.mode===`regle`){await this._enregistrerRegle(t);return}if(this._regleOrigine){await this._enregistrerCarteRecurrente(t);return}let i=this._regle;if(i&&this._repete){let e=Bo(i,!0);if(this._erreursRepeter=e,Object.keys(e).length){this._focusErreur();return}}if(this.demande.mode===`creation`){if(i&&this._repete){let e=Lo(i,Po(n,i));await this._executerRegle(()=>t.creerRecurrence(e))&&this._fermerApresEnvoi();return}await this._executer(()=>t.creer(no(n)))&&this._fermerApresEnvoi();return}let a=this._origine,o=eo(a,n);if(i&&this._repete){let e=a;if(Object.keys(o).length){if(!await this._executer(async()=>{e=await t.modifier(a.id,a.version,o)}))return;this._recalerOrigine(e)}let n={...Lo(i,Po(this._b,i)),ticket_id:e.id,version:e.version};await this._executerRegle(()=>t.creerRecurrence(n))&&this._fermerApresEnvoi()}else Object.keys(o).length?await this._executer(()=>t.modifier(a.id,a.version,o))&&this._fermerApresEnvoi():this.surFermer()}async _enregistrerCarteRecurrente(e){let t=this._regleOrigine,n=this._regle,r=Bo(n,!1);if(this._erreursRepeter=r,Object.keys(r).length){this._focusErreur();return}let i=this._origine,a=this._b,o=eo(i,a),s=Ro(t,n,Fo(t.modele,i,a,n));if(this._recalculer&&Mo(t,n)&&Object.keys(s).length&&(s.recalculer_carte_ouverte=!0),!Object.keys(o).length&&!Object.keys(s).length){this.surFermer();return}let c=async()=>{if(!Object.keys(o).length)return!0;let t=i,n=await this._executer(async()=>{t=await e.modifier(i.id,i.version,o)});return n&&this._recalerOrigine(t),n},l=async()=>{if(!Object.keys(s).length)return!0;let n={},r=await this._executerRegle(async()=>{n.resultat=await e.modifierRecurrence(t.id,t.version,s)});return r&&n.resultat&&this._recalerRegle(n.resultat.recurrence),r};if(o.statut===`fait`){if(delete s.recalculer_carte_ouverte,!await l()||!await c())return}else if(!await c()||!await l())return;this._fermerApresEnvoi()}async _enregistrerRegle(e){let t=this._regleOrigine,n=this._regle,r=Bo(n,!1);if(this._erreursRepeter=r,Object.keys(r).length){this._focusErreur();return}let i=Ro(t,n,Po(this._b,n));Object.keys(i).length?(this._recalculer&&this._proposerRecalcul()&&(i.recalculer_carte_ouverte=!0),await this._executerRegle(()=>e.modifierRecurrence(t.id,t.version,i))&&this._fermerApresEnvoi()):this.surFermer()}_pictoOrigine(){return this.demande.mode===`regle`?this._regleOrigine?.modele.picto??null:this._origine?.picto??null}_proposerRecalcul(){let e=this._regleOrigine,t=this._regle;return!e||!t||!Mo(e,t)?!1:this.demande.mode===`regle`?rs(e):this.ticket?.statut!==`fait`||this._derniereDeRegleQuiAttend(e)}_recalerRegle(e){this._regleOrigine=e,this._regleInitiale=this._regle}_recalerOrigine(e){this._origine=e,this._initial=qa(e,this.ctx.etat),this._conflit===`ailleurs`&&(this._conflit=null)}async _executerRegle(e){if(!this.api||this._envoi)return!1;this._envoi=!0,this._global=null;try{return await e(),!0}catch(e){return this._echecRegle(e),!1}finally{this._envoi=!1}}async _valider(){let e=this.api,t=this._origine;if(!e||!t||this._disparu)return;let n=this._b,r=ro(n,t.picto);this._erreurs=r,Object.keys(r).length?this._focusErreur():await this._executer(async()=>{let r=eo(t,n,{sansNature:!0}),i=t;Object.keys(r).length&&(i=await e.modifier(t.id,t.version,r),this._origine=i,this._conflit===`ailleurs`&&(this._conflit=null)),await e.valider(i,n.natureTouchee?n.nature:void 0)})&&this._fermerApresEnvoi()}async _confirmer(){let e=this.api,t=this._origine,n=this._confirmation;if(!e||!t||!n||n===`abandonner`)return;if(n===`arreter`){await this._activerRegle(!1);return}let r=await this._executer(()=>n===`ecarter`?e.ecarter(t):n===`archiver`?e.archiver(t):e.supprimer(t));this._confirmation=null,r&&this._fermerApresEnvoi()}async _activerRegle(e){let t=this.api,n=this._regleOrigine;if(!t||!n)return;let r=await this._executerRegle(()=>t.activerRecurrence(n.id,n.version,e));this._confirmation=null,r&&this._fermerApresEnvoi()}_recharger(){if(this.demande.mode===`regle`){let e=this._regleEditee;if(!e)return;this._ouvrirRegle(e),this._lireApercuRegle(),this._conflit=null,this._erreurs={},this._global=null;return}let e=this.ticket;if(!e)return;let t=this._b.description,n=this._origine?.description??``;this._texteSauve=t!==n&&t!==e.description?t:null,this._origine=e,this._brouillon=qa(e,this.ctx.etat),this._initial=this._brouillon,this._initialiserRegle(),this._regleOrigine&&this._lireApercuRegle(),this._conflit=null,this._erreurs={},this._global=null}_ajouterEtiquettes(){this._saisieEtiquette.trim()&&(this._maj({etiquettes:uo(this._b.etiquettes,this._saisieEtiquette)}),this._saisieEtiquette=``)}_aria(e){let t=this._erreurs[e];return{invalide:t?`true`:`false`,decrit:t?`kf-fiche-erreur-${e}`:void 0}}_erreur(e){let t=this._erreurs[e];return t?_`<span class="erreur-champ" id="kf-fiche-erreur-${e}">${t}</span>`:b}_pictoGrand(){let e=this._b.picto,t=F(e);return!e||!t?b:_`<span class="picto-grand" role="img" aria-label=${T.fiche.pictoChoisi}
+      >${t===`emoji`?e:_`<kf-icone .icone=${e} .repli=${e.slice(4)}></kf-icone>`}</span
+    >`}_champTitre(){let e=this._aria(`titre`);return _`<div class="champ-fiche">
+      <label for="kf-fiche-titre">${T.fiche.titre}</label>
       <div class="ligne-titre">
         ${this._pictoGrand()}
         <input
@@ -3331,45 +3402,45 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           class="champ"
           maxlength=${200}
           required
-          placeholder=${w.fiche.titreExemple}
+          placeholder=${T.fiche.titreExemple}
           aria-invalid=${e.invalide}
-          aria-describedby=${e.decrit??y}
-          .value=${P(this._b.titre)}
+          aria-describedby=${e.decrit??b}
+          .value=${I(this._b.titre)}
           @input=${e=>this._maj({titre:e.target.value})}
         />
       </div>
       ${this._erreur(`titre`)}
-    </div>`}_champProjet(e){let{etat:t}=this.ctx,n=this._b,r=[...t.projets.values()].filter(e=>!e.archive||e.id===n.projet),i=this._aria(`projet`);return g`<div class="champ-fiche">
-      <label for="kf-fiche-projet">${w.fiche.projet}</label>
+    </div>`}_champProjet(e){let{etat:t}=this.ctx,n=this._b,r=[...t.projets.values()].filter(e=>!e.archive||e.id===n.projet),i=this._aria(`projet`);return _`<div class="champ-fiche">
+      <label for="kf-fiche-projet">${T.fiche.projet}</label>
       <select
         id="kf-fiche-projet"
         data-champ="projet"
         class="champ"
         ?disabled=${e}
         aria-invalid=${i.invalide}
-        aria-describedby=${i.decrit??y}
-        .value=${P(n.projet)}
-        @change=${e=>{this._brouillon=Xa(this._b,e.target.value,t)}}
+        aria-describedby=${i.decrit??b}
+        .value=${I(n.projet)}
+        @change=${e=>{this._brouillon=Ya(this._b,e.target.value,t)}}
       >
-        ${r.map(e=>g`<option value=${e.id} ?selected=${e.id===n.projet}>
-            ${e.nom}${e.archive?` (${w.fiche.archive})`:``}
+        ${r.map(e=>_`<option value=${e.id} ?selected=${e.id===n.projet}>
+            ${e.nom}${e.archive?` (${T.fiche.archive})`:``}
           </option>`)}
       </select>
       ${this._erreur(`projet`)}
-    </div>`}_radios(e,t,n,r,i,a,o,s=!1){let c=this._aria(o);return g`<div class="champ-fiche">
+    </div>`}_radios(e,t,n,r,i,a,o,s=!1){let c=this._aria(o);return _`<div class="champ-fiche">
       <span id=${e} class="etiquette-champ">${t}</span>
       <div
         class="segment-fiche"
         role="radiogroup"
         aria-labelledby=${e}
         aria-invalid=${c.invalide}
-        aria-describedby=${c.decrit??y}
+        aria-describedby=${c.decrit??b}
       >
-        ${n.map((e,t)=>g`<button
+        ${n.map((e,t)=>_`<button
             type="button"
             role="radio"
             data-valeur=${e}
-            data-champ=${t===0?o:y}
+            data-champ=${t===0?o:b}
             aria-checked=${e===r?`true`:`false`}
             ?disabled=${this._envoi||s}
             @click=${()=>a(e)}
@@ -3378,70 +3449,70 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           </button>`)}
       </div>
       ${this._erreur(o)}
-    </div>`}_champAttente(){let e=this._b,t=this._aria(`motif`),n=this._aria(`relance`);return g`<div class="rang-fiche">
+    </div>`}_champAttente(){let e=this._b,t=this._aria(`motif`),n=this._aria(`relance`);return _`<div class="rang-fiche">
       <div class="champ-fiche large">
-        <label for="kf-fiche-motif">${w.fiche.motif}</label>
+        <label for="kf-fiche-motif">${T.fiche.motif}</label>
         <input
           id="kf-fiche-motif"
           data-champ="motif"
           class="champ"
           maxlength=${200}
-          placeholder=${w.fiche.motifExemple}
+          placeholder=${T.fiche.motifExemple}
           aria-invalid=${t.invalide}
-          aria-describedby=${t.decrit??y}
-          .value=${P(e.motif)}
+          aria-describedby=${t.decrit??b}
+          .value=${I(e.motif)}
           @input=${e=>this._maj({motif:e.target.value})}
         />
         ${this._erreur(`motif`)}
       </div>
       <div class="champ-fiche">
-        <label for="kf-fiche-relance">${w.fiche.relance}</label>
+        <label for="kf-fiche-relance">${T.fiche.relance}</label>
         <input
           id="kf-fiche-relance"
           data-champ="relance"
           class="champ"
           type="date"
-          min=${this.aujourdhui||y}
+          min=${this.aujourdhui||b}
           aria-invalid=${n.invalide}
-          aria-describedby=${n.decrit??y}
-          .value=${P(e.relance)}
+          aria-describedby=${n.decrit??b}
+          .value=${I(e.relance)}
           @input=${e=>this._maj({relance:e.target.value})}
         />
         ${this._erreur(`relance`)}
       </div>
-    </div>`}_champAssignes(e=w.fiche.assignes){let{etat:t}=this.ctx,n=this._b,r=this._aria(`assignes`);return g`<div class="champ-fiche">
+    </div>`}_champAssignes(e=T.fiche.assignes){let{etat:t}=this.ctx,n=this._b,r=this._aria(`assignes`);return _`<div class="champ-fiche">
       <span id="kf-fiche-lbl-qui" class="etiquette-champ">${e}</span>
       <div
         class="groupe-puces"
         role="group"
         aria-labelledby="kf-fiche-lbl-qui"
         aria-invalid=${r.invalide}
-        aria-describedby=${r.decrit??y}
+        aria-describedby=${r.decrit??b}
       >
-        ${[...t.membres.values()].filter(e=>!e.archive||n.assignes.includes(e.id)).map((e,t)=>{let r=n.assignes.includes(e.id);return g`<button
+        ${[...t.membres.values()].filter(e=>!e.archive||n.assignes.includes(e.id)).map((e,t)=>{let r=n.assignes.includes(e.id);return _`<button
             type="button"
             class="puce membre"
             data-membre=${e.id}
-            data-champ=${t===0?`assignes`:y}
+            data-champ=${t===0?`assignes`:b}
             aria-pressed=${r?`true`:`false`}
             @click=${()=>this._maj({assignes:this._b.assignes.includes(e.id)?this._b.assignes.filter(t=>t!==e.id):[...this._b.assignes,e.id]})}
           >
-            <kf-avatar .membre=${e} .taille=${24}></kf-avatar>${e.archive?w.archives.mention(e.prenom):e.prenom}
+            <kf-avatar .membre=${e} .taille=${24}></kf-avatar>${e.archive?T.archives.mention(e.prenom):e.prenom}
           </button>`})}
-        <span class="mention ou-groupe">${w.fiche.ouGroupe}</span>
-        ${[...t.groupes.values()].filter(e=>!e.archive||n.groupe===e.id).map(e=>{let t=n.groupe===e.id;return g`<button
+        <span class="mention ou-groupe">${T.fiche.ouGroupe}</span>
+        ${[...t.groupes.values()].filter(e=>!e.archive||n.groupe===e.id).map(e=>{let t=n.groupe===e.id;return _`<button
             type="button"
             class="puce"
             data-groupe=${e.id}
             aria-pressed=${t?`true`:`false`}
             @click=${()=>this._maj({groupe:this._b.groupe===e.id?null:e.id})}
           >
-            ${e.archive?w.archives.mention(e.nom):e.nom}
+            ${e.archive?T.archives.mention(e.nom):e.nom}
           </button>`})}
       </div>
       ${this._erreur(`assignes`)}
-    </div>`}_champEcheance(){let e=this._b,t=this._aria(`echeance`),n=this._aria(`heure`);return g`<div class="champ-fiche">
-      <label for="kf-fiche-echeance">${w.fiche.echeance}</label>
+    </div>`}_champEcheance(){let e=this._b,t=this._aria(`echeance`),n=this._aria(`heure`);return _`<div class="champ-fiche">
+      <label for="kf-fiche-echeance">${T.fiche.echeance}</label>
       <div class="ligne-echeance">
         <input
           id="kf-fiche-echeance"
@@ -3449,64 +3520,64 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           class="champ"
           type="date"
           aria-invalid=${t.invalide}
-          aria-describedby=${t.decrit??y}
-          .value=${P(e.echeanceDate)}
+          aria-describedby=${t.decrit??b}
+          .value=${I(e.echeanceDate)}
           @input=${e=>{let t=e.target.value;this._maj(t?{echeanceDate:t}:{echeanceDate:``,echeanceHeure:``})}}
         />
         <input
           data-champ="heure"
           class="champ"
           type="time"
-          aria-label=${w.fiche.heure}
+          aria-label=${T.fiche.heure}
           ?disabled=${!e.echeanceDate&&!e.echeanceHeure}
           aria-invalid=${n.invalide}
-          aria-describedby=${n.decrit??y}
-          .value=${P(e.echeanceHeure)}
+          aria-describedby=${n.decrit??b}
+          .value=${I(e.echeanceHeure)}
           @input=${e=>this._maj({echeanceHeure:e.target.value})}
         />
       </div>
       ${this._erreur(`echeance`)} ${this._erreur(`heure`)}
-    </div>`}_champNature(){let{etat:e}=this.ctx,t=this._b,n=Ya(t,e),r=e.projets.get(t.projet),i=this.demande.mode===`edition`&&this._origine?.statut===`idee`,a=this.demande.mode===`creation`?w.fiche.natureProjet(r?.nom??``,w.natures[r?.nature_par_defaut??`coup_de_main`]):i&&!t.natureTouchee?w.fiche.natureIdee:w.fiche.natureTicket;return g`${this._radios(`kf-fiche-lbl-nature`,g`${w.fiche.nature} <span class="aide">· ${w.fiche.natureAide}</span>`,Ts,n,e=>e===`coup_de_main`?w.natures.coupDeMainEtoile:w.natures.obligatoire,e=>this._brouillon=Za(this._b,e),`nature`)}
-      <span class="aide aide-nature">${a}</span>`}_champDescription(){let e=this._b,t=this._aria(`description`);return g`<div class="champ-fiche">
+    </div>`}_champNature(){let{etat:e}=this.ctx,t=this._b,n=Ja(t,e),r=e.projets.get(t.projet),i=this.demande.mode===`edition`&&this._origine?.statut===`idee`,a=this.demande.mode===`creation`?T.fiche.natureProjet(r?.nom??``,T.natures[r?.nature_par_defaut??`coup_de_main`]):i&&!t.natureTouchee?T.fiche.natureIdee:T.fiche.natureTicket;return _`${this._radios(`kf-fiche-lbl-nature`,_`${T.fiche.nature} <span class="aide">· ${T.fiche.natureAide}</span>`,ks,n,e=>e===`coup_de_main`?T.natures.coupDeMainEtoile:T.natures.obligatoire,e=>this._brouillon=Xa(this._b,e),`nature`)}
+      <span class="aide aide-nature">${a}</span>`}_champDescription(){let e=this._b,t=this._aria(`description`);return _`<div class="champ-fiche">
       <div class="tete-description">
-        <label for="kf-fiche-description">${w.fiche.description}</label>
+        <label for="kf-fiche-description">${T.fiche.description}</label>
         <div class="onglets-description" role="tablist">
-          ${[`ecrire`,`apercu`].map(e=>g`<button
+          ${[`ecrire`,`apercu`].map(e=>_`<button
               type="button"
               role="tab"
               aria-selected=${this._onglet===e?`true`:`false`}
               @click=${()=>this._onglet=e}
             >
-              ${e===`ecrire`?w.fiche.ecrire:w.fiche.apercu}
+              ${e===`ecrire`?T.fiche.ecrire:T.fiche.apercu}
             </button>`)}
         </div>
       </div>
-      ${this._onglet===`ecrire`?g`<textarea
+      ${this._onglet===`ecrire`?_`<textarea
             id="kf-fiche-description"
             data-champ="description"
             class="champ"
             rows="4"
-            maxlength=${Wa}
+            maxlength=${Ua}
             aria-invalid=${t.invalide}
-            aria-describedby=${t.decrit??y}
-            .value=${P(e.description)}
+            aria-describedby=${t.decrit??b}
+            .value=${I(e.description)}
             @input=${e=>this._maj({description:e.target.value})}
-          ></textarea>`:g`<div class="description apercu-markdown" role="tabpanel">
-            ${e.description.trim()?g`<kf-markdown .texte=${e.description}></kf-markdown>`:g`<span class="mention">${w.fiche.apercuVide}</span>`}
+          ></textarea>`:_`<div class="description apercu-markdown" role="tabpanel">
+            ${e.description.trim()?_`<kf-markdown .texte=${e.description}></kf-markdown>`:_`<span class="mention">${T.fiche.apercuVide}</span>`}
           </div>`}
-      ${this._texteSauve===null?y:g`<div class="texte-sauve">
-            <span class="etiquette-champ">${w.fiche.votreTexte}</span>
+      ${this._texteSauve===null?b:_`<div class="texte-sauve">
+            <span class="etiquette-champ">${T.fiche.votreTexte}</span>
             <textarea class="champ" readonly rows="3" .value=${this._texteSauve}></textarea>
           </div>`}
       ${this._erreur(`description`)}
-    </div>`}_champEtiquettes(){let e=this._b,t=this._aria(`etiquettes`),n=uo(this.ctx.etat).filter(t=>!e.etiquettes.includes(t));return g`<div class="champ-fiche">
-      <label for="kf-fiche-etiquette" class="etiquette-champ">${w.fiche.etiquettes}</label>
+    </div>`}_champEtiquettes(){let e=this._b,t=this._aria(`etiquettes`),n=lo(this.ctx.etat).filter(t=>!e.etiquettes.includes(t));return _`<div class="champ-fiche">
+      <label for="kf-fiche-etiquette" class="etiquette-champ">${T.fiche.etiquettes}</label>
       <div class="groupe-puces etiquettes">
-        ${e.etiquettes.map(e=>g`<span class="puce-etiquette"
+        ${e.etiquettes.map(e=>_`<span class="puce-etiquette"
             >${e}<button
               type="button"
               class="retirer"
-              aria-label=${w.fiche.retirerEtiquette(e)}
+              aria-label=${T.fiche.retirerEtiquette(e)}
               @click=${()=>this._maj({etiquettes:this._b.etiquettes.filter(t=>t!==e)})}
             >
               ×
@@ -3517,50 +3588,50 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           data-champ="etiquettes"
           class="champ etiquette"
           list="kf-fiche-suggestions"
-          placeholder=${w.fiche.nouvelleEtiquette}
+          placeholder=${T.fiche.nouvelleEtiquette}
           aria-invalid=${t.invalide}
-          aria-describedby=${t.decrit??y}
-          .value=${P(this._saisieEtiquette)}
+          aria-describedby=${t.decrit??b}
+          .value=${I(this._saisieEtiquette)}
           @input=${e=>{let t=e.target.value;t.includes(`,`)?(this._saisieEtiquette=t,this._ajouterEtiquettes()):this._saisieEtiquette=t}}
           @keydown=${e=>{e.key===`Enter`&&(e.preventDefault(),this._ajouterEtiquettes())}}
         />
         <datalist id="kf-fiche-suggestions">
-          ${n.map(e=>g`<option value=${e}></option>`)}
+          ${n.map(e=>_`<option value=${e}></option>`)}
         </datalist>
         <button type="button" class="bouton petit" @click=${()=>this._ajouterEtiquettes()}>
-          ${w.fiche.ajouterEtiquette}
+          ${T.fiche.ajouterEtiquette}
         </button>
       </div>
       ${this._erreur(`etiquettes`)}
-    </div>`}_repeter(){let e=this._regle,t=this._regleOrigine,n=this.api,r=this._derniereDeRegleQuiAttend(t),i=!!(t&&$o(t));return g`<kf-repeter
+    </div>`}_repeter(){let e=this._regle,t=this._regleOrigine,n=this.api,r=!!(t&&rs(t));return _`<kf-repeter
       .ctx=${this.ctx}
       .brouillon=${e}
       .situation=${this._situation}
       .erreurs=${this._erreursRepeter}
       .desactive=${this._repeterDesactive()}
       .recurrenceId=${t?.id??null}
-      .proposerRecalcul=${!!(t&&No(t,e)&&(this.ticket?.statut!==`fait`||r))}
+      .proposerRecalcul=${this._proposerRecalcul()}
       .recalculer=${this._recalculer}
-      .recalculerProchaine=${i}
-      .attendueLe=${t&&$o(t)?t.attendue_le??null:null}
+      .recalculerProchaine=${r}
+      .attendueLe=${t&&rs(t)?t.attendue_le??null:null}
       .aujourdhui=${this.aujourdhui}
       .apercu=${e=>n?n.apercuRecurrence(e):Promise.reject(/* @__PURE__ */ Error(`api absente`))}
       .surChanger=${e=>this._changerRegle(e)}
       .surRecalculer=${e=>this._recalculer=e}
-    ></kf-repeter>`}_historiqueRecurrente(e){let t=w.recurrence,{etat:n}=this.ctx,r=this._origine,i=e.cree_par?n.membres.get(e.cree_par)?.prenom??null:null,a=this._apercuRegle,o=[t.historique(i,Yt(e.cree_le))];a?.nb_faites!==null&&a?.nb_faites!==void 0&&o.push(t.dejaFaite(a.nb_faites)),r.occurrence&&o.push(t.carteNumero(r.occurrence));let s=this._regleEditee??e,c=a?.carte_ouverte===r.id,l=es(s,r,a,n);return s.active?l?o.push(l):c&&a?.terminee&&o.push(t.derniereFois):o.push(s.terminee_le?t.termineeLe(Yt(s.terminee_le)):t.arretee),g`<p class="historique historique-recurrente">${o.join(` · `)}</p>`}_historique(){let e=this._origine;if(!e)return y;if(this._regleOrigine)return this._historiqueRecurrente(this._regleOrigine);let t=e.cree_par?this.ctx.etat.membres.get(e.cree_par)?.prenom??null:null;return g`<p class="historique">
-      ${w.fiche.historique(t,Xt(e.cree_le),Xt(e.maj_le),!!e.cree_par_systeme)}
-    </p>`}_bandeauVerification(){let e=this.demande.mode===`edition`?this.ticket:void 0;if(!e)return y;let{etat:t,acteur:n,actif:r,enEnvoi:i,modeEnfants:a}=this.ctx,o=w.verification;if(is(e)){let s=ss(e,t).map(e=>e.prenom),c=n.profil===`parent`&&!a,l=!r||i.has(e.id);return g`<div class="bandeau bandeau-verifier" role="status">
+    ></kf-repeter>`}_historiqueRecurrente(e){let t=T.recurrence,{etat:n}=this.ctx,r=this._origine,i=e.cree_par?n.membres.get(e.cree_par)?.prenom??null:null,a=this._apercuRegle,o=[t.historique(i,qt(e.cree_le))];a?.nb_faites!==null&&a?.nb_faites!==void 0&&o.push(t.dejaFaite(a.nb_faites)),r.occurrence&&o.push(t.carteNumero(r.occurrence));let s=this._regleEditee??e,c=a?.carte_ouverte===r.id,l=is(s,r,a,n);return s.active?l?o.push(l):c&&a?.terminee&&o.push(t.derniereFois):o.push(s.terminee_le?t.termineeLe(qt(s.terminee_le)):t.arretee),_`<p class="historique historique-recurrente">${o.join(` · `)}</p>`}_historique(){let e=this._origine;if(!e)return b;if(this._regleOrigine)return this._historiqueRecurrente(this._regleOrigine);let t=e.cree_par?this.ctx.etat.membres.get(e.cree_par)?.prenom??null:null;return _`<p class="historique">
+      ${T.fiche.historique(t,Jt(e.cree_le),Jt(e.maj_le),!!e.cree_par_systeme)}
+    </p>`}_bandeauVerification(){let e=this.demande.mode===`edition`?this.ticket:void 0;if(!e)return b;let{etat:t,acteur:n,actif:r,enEnvoi:i,modeEnfants:a}=this.ctx,o=T.verification;if(cs(e)){let s=ds(e,t).map(e=>e.prenom),c=n.profil===`parent`&&!a,l=!r||i.has(e.id);return _`<div class="bandeau bandeau-verifier" role="status">
         <span class="texte-bandeau-verifier"
-          >${ba(18)}<strong>${o.fiche.titre}</strong> ${s.length?o.fiche.texte(s):y}</span
+          >${ya(18)}<strong>${o.fiche.titre}</strong> ${s.length?o.fiche.texte(s):b}</span
         >
-        ${c?g`<span class="actions-bandeau-verifier">
+        ${c?_`<span class="actions-bandeau-verifier">
               <button
                 type="button"
                 class="bouton valider-verif"
                 ?disabled=${l}
                 @click=${()=>this._decider(`valider`)}
               >
-                ${U(16)}${o.valider}
+                ${W(16)}${o.valider}
               </button>
               <button
                 type="button"
@@ -3570,21 +3641,21 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
               >
                 ${o.pasEncore}
               </button>
-            </span>`:y}
-      </div>`}if(as(e)&&e.verification?.etat===`refusee`&&e.verification){let n=us(e,t);return g`<div class="bandeau bandeau-refus" role="note">
+            </span>`:b}
+      </div>`}if(ls(e)&&e.verification?.etat===`refusee`&&e.verification){let n=ms(e,t);return _`<div class="bandeau bandeau-refus" role="note">
         <span><strong>${o.aRefaire}</strong> · ${o.fiche.refuse(n?.parent?.prenom??null)}</span>
-        ${n?.mot?g`<span class="mot-fiche">${n.mot}</span>`:y}
-      </div>`}return y}_decider(e){let t=this.ticket;t&&(e===`valider`?(this.ctx.action({type:`verifier`,ticketId:t.id,decision:e}),this._modifie||this.surFermer()):(this.surFermer(),this.ctx.action({type:`a-verifier`,ticketId:t.id})))}_bandeaux(){let e=[];this._disparu?e.push(g`<div class="bandeau erreur" role="alert">${w.fiche.disparu}</div>`):this._conflit&&e.push(g`<div class="bandeau alerte conflit-fiche" role="alert">
+        ${n?.mot?_`<span class="mot-fiche">${n.mot}</span>`:b}
+      </div>`}return b}_decider(e){let t=this.ticket;t&&(e===`valider`?(this.ctx.action({type:`verifier`,ticketId:t.id,decision:e}),this._modifie||this.surFermer()):(this.surFermer(),this.ctx.action({type:`a-verifier`,ticketId:t.id})))}_bandeaux(){let e=[];if(this._disparu){let t=this.demande.mode===`regle`?T.recurrence.regleDisparue:T.fiche.disparu;e.push(_`<div class="bandeau erreur" role="alert">${t}</div>`)}else this._conflit&&e.push(_`<div class="bandeau alerte conflit-fiche" role="alert">
         <span
-          >${w.fiche.modifieAilleurs}
-          ${this._conflit===`refus`?g`<strong>${w.fiche.nonEnregistre}</strong>`:y}</span
+          >${this.demande.mode===`regle`?T.recurrence.regleModifieeAilleurs:T.fiche.modifieAilleurs}
+          ${this._conflit===`refus`?_`<strong>${T.fiche.nonEnregistre}</strong>`:b}</span
         >
         <button type="button" class="bouton primaire" @click=${()=>this._recharger()}>
-          ${w.fiche.recharger}
+          ${T.fiche.recharger}
         </button>
-      </div>`);let t=this._bandeauVerification();return t!==y&&e.push(t),this._global&&e.push(g`<div class="bandeau erreur erreur-globale" role="alert" tabindex="-1">
+      </div>`);let t=this._bandeauVerification();return t!==b&&e.push(t),this._global&&e.push(_`<div class="bandeau erreur erreur-globale" role="alert" tabindex="-1">
         <strong>${this._global.titre}</strong> ${this._global.texte}
-      </div>`),e}_pied(){let e=this._confirmation;if(e){let t=w.fiche.confirmer,n=w.recurrence,r=e===`supprimer`||e===`archiver`?this._suivanteEnClair():null,i=this._regleEditee,a=!!(i&&Qo(i)===`le_jour_meme`),o=a?n.confirmerArchiverJourMeme:n.confirmerArchiver,s=a?n.confirmerSupprimerJourMeme:n.confirmerSupprimer,[c,l]=e===`ecarter`?[t.ecarter,t.boutonEcarter]:e===`archiver`?[r?o(r):t.archiver,t.boutonArchiver]:e===`abandonner`?[t.abandonner,t.boutonAbandonner]:e===`arreter`?[n.confirmerArreter,n.boutonArreter]:[r?s(r):t.supprimer,t.boutonSupprimer];return g`<div class="fiche-pied">
+      </div>`),e}_pied(){let e=this._confirmation;if(e){let t=T.fiche.confirmer,n=T.recurrence,r=e===`supprimer`||e===`archiver`?this._suivanteEnClair():null,i=this._regleEditee,a=!!(i&&ts(i)===`le_jour_meme`),o=a?n.confirmerArchiverJourMeme:n.confirmerArchiver,s=a?n.confirmerSupprimerJourMeme:n.confirmerSupprimer,[c,l]=e===`ecarter`?[t.ecarter,t.boutonEcarter]:e===`archiver`?[r?o(r):t.archiver,t.boutonArchiver]:e===`abandonner`?[t.abandonner,t.boutonAbandonner]:e===`arreter`?[n.confirmerArreter,n.boutonArreter]:[r?s(r):t.supprimer,t.boutonSupprimer];return _`<div class="fiche-pied">
         <kf-confirmation-inline
           .texte=${c}
           .libelle=${l}
@@ -3593,178 +3664,182 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           .surConfirmer=${()=>e===`abandonner`?this.surFermer():void this._confirmer()}
           .surAnnuler=${()=>this._confirmation=null}
         ></kf-confirmation-inline>
-      </div>`}let t=this.demande.mode===`edition`&&!this.simplifie,n=t&&this._origine?.statut===`idee`,r=this._envoi||!this.ctx.actif,i=this._disparu;return g`<div class="fiche-pied">
-      ${t&&!i?this._piedRecurrence(r):y}
-      ${t&&!i?g`<button
+      </div>`}let t=this.demande.mode===`edition`&&!this.simplifie,n=t&&this._origine?.statut===`idee`,r=this._envoi||!this.ctx.actif,i=this._disparu;return _`<div class="fiche-pied">
+      ${t&&!i?this._piedRecurrence(r):b}
+      ${t&&!i?_`<button
               type="button"
               class="bouton texte-erreur"
               ?disabled=${r}
               @click=${()=>this._confirmation=`supprimer`}
             >
-              ${w.fiche.supprimer}
+              ${T.fiche.supprimer}
             </button>
-            ${n?g`<button
+            ${n?_`<button
                   type="button"
                   class="bouton"
                   ?disabled=${r}
                   @click=${()=>this._confirmation=`ecarter`}
                 >
-                  ${w.fiche.ecarter}
-                </button>`:g`<button
+                  ${T.fiche.ecarter}
+                </button>`:_`<button
                   type="button"
                   class="bouton"
                   ?disabled=${r}
                   @click=${()=>this._confirmation=`archiver`}
                 >
-                  ${w.fiche.archiver}
+                  ${T.fiche.archiver}
                 </button>`}
-            ${this.surEnregistrerModele&&this.ticket?g`<button
+            ${this.surEnregistrerModele&&this.ticket?_`<button
                   type="button"
                   class="bouton enregistrer-comme-modele"
                   ?disabled=${r}
                   @click=${()=>this.ticket&&this.surEnregistrerModele?.(this.ticket)}
                 >
-                  ${w.fiche.enregistrerCommeModele}
-                </button>`:y}`:y}
+                  ${T.fiche.enregistrerCommeModele}
+                </button>`:b}`:b}
       <span class="espace"></span>
       <button type="button" class="bouton annuler" @click=${this._fermer}>
-        ${i?w.actions.fermer:w.fiche.annuler}
+        ${i?T.actions.fermer:T.fiche.annuler}
       </button>
-      ${n&&!i?g`<button type="button" class="bouton succes" ?disabled=${r} @click=${()=>void this._valider()}>
-            ${w.fiche.valider}
-          </button>`:y}
-      ${i?y:g`<button type="submit" class="bouton primaire enregistrer" ?disabled=${r}>
-            ${this._envoi?w.fiche.envoi:w.fiche.enregistrer}
+      ${n&&!i?_`<button type="button" class="bouton succes" ?disabled=${r} @click=${()=>void this._valider()}>
+            ${T.fiche.valider}
+          </button>`:b}
+      ${i?b:_`<button type="submit" class="bouton primaire enregistrer" ?disabled=${r}>
+            ${this._envoi?T.fiche.envoi:T.fiche.enregistrer}
           </button>`}
-    </div>`}_piedRecurrence(e){let t=this._regleEditee;if(!this._regleOrigine||!t)return y;let n=w.recurrence;return t.active?g`<button
+    </div>`}_piedRecurrence(e){let t=this._regleEditee;if(!this._regleOrigine||!t)return b;let n=T.recurrence;return t.active?_`<button
         type="button"
         class="bouton texte-erreur arreter-repetition"
         ?disabled=${e}
         @click=${()=>this._confirmation=`arreter`}
       >
-        ${ps}${n.arreter}
-      </button>`:t.terminee_le?g`<span class="mention repetition-terminee"
-        >${n.termineeLe(Yt(t.terminee_le))}</span
-      >`:g`<button
+        ${_s}${n.arreter}
+      </button>`:t.terminee_le?_`<span class="mention repetition-terminee"
+        >${n.termineeLe(qt(t.terminee_le))}</span
+      >`:_`<button
       type="button"
       class="bouton reprendre-repetition"
       ?disabled=${e}
       @click=${()=>void this._activerRegle(!0)}
     >
-      ${ps}${n.reprendre}
-    </button>`}_champColonne(e){let t=this._b;return g`${this._radios(`kf-fiche-lbl-colonne`,w.fiche.colonne,B,t.statut,e=>g`<span class="pastille" style=${j({background:Wn[e]})}></span
-        >${w.colonnes[e]}`,e=>this._maj({statut:e}),`colonne`,e)}${e?g`<span class="aide colonne-fixee">${w.recurrence.colonneFixee}</span>`:y}`}_champPriorite(){return this._radios(`kf-fiche-lbl-priorite`,w.fiche.priorite,Es,this._b.priorite,e=>w.apercu.priorites[e],e=>this._maj({priorite:e}),`priorite`)}_selecteurPicto(){return g`<kf-selecteur-picto
+      ${_s}${n.reprendre}
+    </button>`}_champColonne(e){let t=this._b;return _`${this._radios(`kf-fiche-lbl-colonne`,T.fiche.colonne,H,t.statut,e=>_`<span class="pastille" style=${N({background:Hn[e]})}></span
+        >${T.colonnes[e]}`,e=>this._maj({statut:e}),`colonne`,e)}${e?_`<span class="aide colonne-fixee">${T.recurrence.colonneFixee}</span>`:b}`}_champPriorite(){return this._radios(`kf-fiche-lbl-priorite`,T.fiche.priorite,As,this._b.priorite,e=>T.apercu.priorites[e],e=>this._maj({priorite:e}),`priorite`)}_selecteurPicto(){return _`<kf-selecteur-picto
       .valeur=${this._b.picto}
-      .origine=${this._origine?.picto??null}
+      .origine=${this._pictoOrigine()}
       .ouvert=${this.ouvrirIcones}
       .erreur=${this._erreurs.picto??``}
       .surChoisir=${e=>this._maj({picto:e})}
-    ></kf-selecteur-picto>`}_corpsComplet(){if(this._regleOrigine)return this._corpsRecurrente();let e=this._b,t=this.demande.mode===`creation`&&this._repete;return g`${this._champTitre()} ${this._champColonne(t)}
-    ${e.statut===`en_attente`?this._champAttente():y}
-    ${t?y:this._champAssignes()}
+    ></kf-selecteur-picto>`}_corpsComplet(){if(this.demande.mode===`regle`)return this._corpsRegle();if(this._regleOrigine)return this._corpsRecurrente();let e=this._b,t=this.demande.mode===`creation`&&this._repete;return _`${this._champTitre()} ${this._champColonne(t)}
+    ${e.statut===`en_attente`?this._champAttente():b}
+    ${t?b:this._champAssignes()}
     <div class="rang-fiche ${t?``:`trois`}">
-      ${this._champProjet(!1)} ${t?y:this._champEcheance()}
+      ${this._champProjet(!1)} ${t?b:this._champEcheance()}
       ${this._champPriorite()}
     </div>
     <div class="champ-fiche bloc-nature">${this._champNature()}</div>
     ${this._selecteurPicto()} ${this._repeter()} ${this._champDescription()} ${this._champEtiquettes()}
-    ${this.demande.mode===`edition`?this._historique():y}`}_corpsRecurrente(){let e=this._b,t=w.recurrence;return g`${this._champTitre()} ${this._selecteurPicto()}
+    ${this.demande.mode===`edition`?this._historique():b}`}_corpsRecurrente(){let e=this._b,t=T.recurrence;return _`${this._champTitre()} ${this._selecteurPicto()}
       <div class="rang-fiche">${this._champProjet(!1)} ${this._champPriorite()}</div>
       <div class="champ-fiche bloc-nature">${this._champNature()}</div>
       ${this._champDescription()} ${this._champEtiquettes()}
       <fieldset class="champ-fiche cette-carte">
         <legend class="etiquette-champ">${t.cetteCarte}</legend>
-        ${this._champColonne(!1)} ${e.statut===`en_attente`?this._champAttente():y}
+        ${this._champColonne(!1)} ${e.statut===`en_attente`?this._champAttente():b}
         ${this._champEcheance()} ${this._champAssignes(t.cetteFois)}
       </fieldset>
-      ${this._repeter()} ${this._historique()}`}_creationDirecte(){let e=this.ctx.etat.reglages;return e.enfants_creent_directement&&(this._choixIdee===`moi`||!e.boite_a_idees)}_corpsSimplifie(){let e=this.ctx.etat.reglages,t=e.enfants_creent_directement&&e.boite_a_idees;return g`${this._champTitre()} ${this._champProjet(!1)}
+      ${this._repeter()} ${this._historique()}`}_corpsRegle(){return _`<p class="aide aide-regle">${T.recurrence.aideRegle}</p>
+      ${this._champTitre()} ${this._selecteurPicto()}
+      <div class="rang-fiche">${this._champProjet(!1)} ${this._champPriorite()}</div>
+      <div class="champ-fiche bloc-nature">${this._champNature()}</div>
+      ${this._champDescription()} ${this._champEtiquettes()} ${this._repeter()} ${this._historiqueRegle()}`}_historiqueRegle(){let e=this._regleEditee??this._regleOrigine;if(!e)return b;let t=T.recurrence,{etat:n}=this.ctx,r=e.cree_par?n.membres.get(e.cree_par)?.prenom??null:null,i=this._apercuRegle,a=[t.historique(r,qt(e.cree_le))];i?.nb_faites!==null&&i?.nb_faites!==void 0&&a.push(t.dejaFaite(i.nb_faites));let o=i?.prochaines[0];if(!e.active)a.push(e.terminee_le?t.termineeLe(qt(e.terminee_le)):t.arretee);else if(rs(e)){let r=ns(e),i=o?t.prochaine(Xo(o.date,r),$o(o,n)):t.prochaine(Xo(e.attendue_le,r),``);a.push(`${i} ${t.apparaitCeJourLa}`)}return _`<p class="historique historique-recurrente">${a.join(` · `)}</p>`}_creationDirecte(){let e=this.ctx.etat.reglages;return e.enfants_creent_directement&&(this._choixIdee===`moi`||!e.boite_a_idees)}_corpsSimplifie(){let e=this.ctx.etat.reglages,t=e.enfants_creent_directement&&e.boite_a_idees;return _`${this._champTitre()} ${this._champProjet(!1)}
       <kf-selecteur-picto
         .valeur=${this._b.picto}
         .ouvert=${this.ouvrirIcones}
         .erreur=${this._erreurs.picto??``}
         .surChoisir=${e=>this._maj({picto:e})}
       ></kf-selecteur-picto>
-      ${t?g`<div class="champ-fiche">
-            <span id="kf-fiche-lbl-choix" class="etiquette-champ">${w.fiche.choixIdee}</span>
+      ${t?_`<div class="champ-fiche">
+            <span id="kf-fiche-lbl-choix" class="etiquette-champ">${T.fiche.choixIdee}</span>
             <div class="segment-fiche" role="radiogroup" aria-labelledby="kf-fiche-lbl-choix">
-              ${[`idee`,`moi`].map(e=>g`<button
+              ${[`idee`,`moi`].map(e=>_`<button
                   type="button"
                   role="radio"
                   data-valeur=${e}
                   aria-checked=${this._choixIdee===e?`true`:`false`}
                   @click=${()=>this._choixIdee=e}
                 >
-                  ${e===`idee`?w.fiche.cestUneIdee:w.fiche.jeMenOccupe}
+                  ${e===`idee`?T.fiche.cestUneIdee:T.fiche.jeMenOccupe}
                 </button>`)}
             </div>
-          </div>`:y}`}_titreFiche(){return this.simplifie?this.ctx.etat.reglages.enfants_creent_directement&&this.demande.mode===`creation`&&this.demande.statut===`a_faire`?w.creation.nouveauTicket:w.creation.jaiUneIdee:this.demande.mode===`creation`?w.creation.nouveauTicket:this._regleOrigine?w.recurrence.ticketRecurrent:w.fiche.titreFiche}render(){if(!this._brouillon)return y;let e=this.ctx.etat.projets.get(this._b.projet);return g`<dialog
+          </div>`:b}`}_titreFiche(){return this.simplifie?this.ctx.etat.reglages.enfants_creent_directement&&this.demande.mode===`creation`&&this.demande.statut===`a_faire`?T.creation.nouveauTicket:T.creation.jaiUneIdee:this.demande.mode===`creation`?T.creation.nouveauTicket:this.demande.mode===`regle`?T.recurrence.titreRegle:this._regleOrigine?T.recurrence.ticketRecurrent:T.fiche.titreFiche}render(){if(!this._brouillon)return b;let e=this.ctx.etat.projets.get(this._b.projet);return _`<dialog
       class=${[`fiche`,this.ctx.etroit?`plein-ecran`:``,this.simplifie?`simplifiee`:``].filter(Boolean).join(` `)}
       aria-labelledby="kf-fiche-titre"
       @cancel=${this._surAnnulation}
-      @click=${e=>fr(e)&&!this._confirmation&&this._fermerSiRienAPerdre()}
+      @click=${e=>ur(e)&&!this._confirmation&&this._fermerSiRienAPerdre()}
     >
       <form class="fiche-form" novalidate @submit=${e=>void this._enregistrer(e)}>
         <div class="fiche-tete">
           <span class="projet-fiche"
-            ><span class="pastille" style=${j({background:M(e?.couleur)})}></span
+            ><span class="pastille" style=${N({background:P(e?.couleur)})}></span
             >${e?.nom??``}</span
           >
           <h2 id="kf-fiche-titre" class=${this._regleOrigine?`titre-recurrent`:``}>
-            ${e?`· `:``}${this._regleOrigine?ps:y}${this._titreFiche()}
+            ${e?`· `:``}${this._regleOrigine?_s:b}${this._titreFiche()}
           </h2>
-          <button type="button" class="bouton-icone fermer" aria-label=${w.fiche.fermer} @click=${this._fermer}>
-            ${Ds}
+          <button type="button" class="bouton-icone fermer" aria-label=${T.fiche.fermer} @click=${this._fermer}>
+            ${js}
           </button>
         </div>
-        ${this._succes?g`<div class="fiche-corps"><p class="succes-idee" role="status">${this._succes}</p></div>`:g`<div class="fiche-corps">
+        ${this._succes?_`<div class="fiche-corps"><p class="succes-idee" role="status">${this._succes}</p></div>`:_`<div class="fiche-corps">
                 ${this._bandeaux()} ${this.simplifie?this._corpsSimplifie():this._corpsComplet()}
               </div>
               ${this._pied()}`}
       </form>
-    </dialog>`}});var Os=`kanban_familial_vues`,ks=1e4,As=Symbol(`expiration`),js=[`globale`,`projet`,`personne`],Ms=[`aucun`,`projet`,`personne`],Ns=e=>e===null||Array.isArray(e)&&e.every(e=>typeof e==`string`);function Ps(e){if(!e||typeof e!=`object`)return null;let t=e;return typeof t.id!=`string`||!t.id||typeof t.nom!=`string`||t.nom.trim().length===0||t.nom.length>40||!js.includes(t.type)||!Ms.includes(t.regroupement)||!Ns(t.projets)||!Ns(t.membres)||t.groupe!==null&&typeof t.groupe!=`string`||typeof t.epinglee!=`boolean`?null:{id:t.id,nom:t.nom,type:t.type,projets:t.projets,membres:t.membres,groupe:t.groupe,regroupement:t.regroupement,epinglee:t.epinglee}}function Fs(e){if(!e||typeof e!=`object`)return[];let t=e;if(t.version!==1||!Array.isArray(t.vues))return[];let n=[];for(let e of t.vues){let t=Ps(e);if(t&&!n.some(e=>e.id===t.id)&&n.push(t),n.length>=20)break}return n}function Is(e){return{version:1,vues:[...e]}}function Ls(e,t){if(t.length>=20)return w.vues.tropDeVues;let n=e.trim();return n?n.length>40?w.vues.nomLong:null:w.vues.nomVide}function Rs(){try{if(typeof crypto<`u`&&typeof crypto.randomUUID==`function`)return crypto.randomUUID()}catch{}return`vue-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,8)}`}function zs(e,t){return{id:Rs(),nom:e.trim(),type:t.type,projets:t.projets?[...t.projets]:null,membres:t.membres?[...t.membres]:null,groupe:t.groupe,regroupement:t.regroupement,epinglee:!1}}function Bs(e,t){return!e.membres?.some(e=>t.membres.get(e)?.archive)&&!(e.groupe&&t.groupes.get(e.groupe)?.archive)}function Vs(e,t){let n=e.projets?.filter(e=>t.projets.has(e))??null,r=e.membres?.filter(e=>t.membres.has(e))??null,i=e.groupe&&t.groupes.has(e.groupe)?e.groupe:null;return{type:e.type,projets:n&&n.length?n:null,membres:r&&r.length?r:null,groupe:i,regroupement:e.regroupement,recherche:``}}var Hs=class{connexion;stockageLocal;horloge;delai;_local=!1;_charge=!1;constructor(e,t,n=Ot,r=ks){this.connexion=e,this.stockageLocal=t,this.horloge=n,this.delai=r}get local(){return this._local}get charge(){return this._charge}async charger(){if(this.connexion){let e=null;try{let t=new Promise(t=>{e=this.horloge.setTimeout(()=>t(As),this.delai)}),n=await Promise.race([this.connexion.sendMessagePromise({type:`frontend/get_user_data`,key:Os}),t]);return n===As?(console.warn(`Kanban familial : vues non lues (délai dépassé)`),null):(this._local=!1,this._charge=!0,Fs(n?.value))}catch(e){if(E(e)!==`unknown_command`)return console.warn(`Kanban familial : vues non lues`,e),null;console.warn(`Kanban familial : vues lues dans localStorage`,e)}finally{e!==null&&this.horloge.clearTimeout(e)}}return this._local=!0,this._charge=!0,this._chargerLocal()}async enregistrer(e){if(!this._charge)return!1;let t=Is(e);if(!this._local&&this.connexion)try{return await this.connexion.sendMessagePromise({type:`frontend/set_user_data`,key:Os,value:t}),!0}catch(e){return console.warn(`Kanban familial : vues non enregistrées`,e),!1}try{return this.stockageLocal?(this.stockageLocal.setItem(Os,JSON.stringify(t)),!0):!1}catch{return!1}}_chargerLocal(){try{let e=this.stockageLocal?.getItem(Os);return e?Fs(JSON.parse(e)):[]}catch{return[]}}};D(`kf-menu-vues`,class extends A{static properties={vues:{attribute:!1},_nom:{state:!0},_erreur:{state:!0}};surEnregistrer=async()=>null;surOuvrir=()=>void 0;surEpingler=async()=>null;surSupprimer=async()=>null;surFermer=()=>void 0;constructor(){super(),this.vues=[],this._nom=``,this._erreur=``}firstUpdated(){F(this.querySelector(`dialog`)),this.querySelector(`input[name=nom]`)?.focus()}_fermer=e=>{e?.preventDefault(),this.surFermer()};async _enregistrer(e){e.preventDefault();let t=await this.surEnregistrer(this._nom);this._erreur=t??``,t||(this._nom=``)}async _agir(e,t){let n=await e(t);this._erreur=n??``}render(){return g`<dialog
+    </dialog>`}});var Ms=`kanban_familial_vues`,Ns=1e4,Ps=Symbol(`expiration`),Fs=[`globale`,`projet`,`personne`],Is=[`aucun`,`projet`,`personne`],Ls=e=>e===null||Array.isArray(e)&&e.every(e=>typeof e==`string`);function Rs(e){if(!e||typeof e!=`object`)return null;let t=e;return typeof t.id!=`string`||!t.id||typeof t.nom!=`string`||t.nom.trim().length===0||t.nom.length>40||!Fs.includes(t.type)||!Is.includes(t.regroupement)||!Ls(t.projets)||!Ls(t.membres)||t.groupe!==null&&typeof t.groupe!=`string`||typeof t.epinglee!=`boolean`?null:{id:t.id,nom:t.nom,type:t.type,projets:t.projets,membres:t.membres,groupe:t.groupe,regroupement:t.regroupement,epinglee:t.epinglee}}function zs(e){if(!e||typeof e!=`object`)return[];let t=e;if(t.version!==1||!Array.isArray(t.vues))return[];let n=[];for(let e of t.vues){let t=Rs(e);if(t&&!n.some(e=>e.id===t.id)&&n.push(t),n.length>=20)break}return n}function Bs(e){return{version:1,vues:[...e]}}function Vs(e,t){if(t.length>=20)return T.vues.tropDeVues;let n=e.trim();return n?n.length>40?T.vues.nomLong:null:T.vues.nomVide}function Hs(){try{if(typeof crypto<`u`&&typeof crypto.randomUUID==`function`)return crypto.randomUUID()}catch{}return`vue-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,8)}`}function Us(e,t){return{id:Hs(),nom:e.trim(),type:t.type,projets:t.projets?[...t.projets]:null,membres:t.membres?[...t.membres]:null,groupe:t.groupe,regroupement:t.regroupement,epinglee:!1}}function Ws(e,t){return!e.membres?.some(e=>t.membres.get(e)?.archive)&&!(e.groupe&&t.groupes.get(e.groupe)?.archive)}function Gs(e,t){let n=e.projets?.filter(e=>t.projets.has(e))??null,r=e.membres?.filter(e=>t.membres.has(e))??null,i=e.groupe&&t.groupes.has(e.groupe)?e.groupe:null;return{type:e.type,projets:n&&n.length?n:null,membres:r&&r.length?r:null,groupe:i,regroupement:e.regroupement,recherche:``}}var Ks=class{connexion;stockageLocal;horloge;delai;_local=!1;_charge=!1;constructor(e,t,n=Dt,r=Ns){this.connexion=e,this.stockageLocal=t,this.horloge=n,this.delai=r}get local(){return this._local}get charge(){return this._charge}async charger(){if(this.connexion){let e=null;try{let t=new Promise(t=>{e=this.horloge.setTimeout(()=>t(Ps),this.delai)}),n=await Promise.race([this.connexion.sendMessagePromise({type:`frontend/get_user_data`,key:Ms}),t]);return n===Ps?(console.warn(`Kanban familial : vues non lues (délai dépassé)`),null):(this._local=!1,this._charge=!0,zs(n?.value))}catch(e){if(D(e)!==`unknown_command`)return console.warn(`Kanban familial : vues non lues`,e),null;console.warn(`Kanban familial : vues lues dans localStorage`,e)}finally{e!==null&&this.horloge.clearTimeout(e)}}return this._local=!0,this._charge=!0,this._chargerLocal()}async enregistrer(e){if(!this._charge)return!1;let t=Bs(e);if(!this._local&&this.connexion)try{return await this.connexion.sendMessagePromise({type:`frontend/set_user_data`,key:Ms,value:t}),!0}catch(e){return console.warn(`Kanban familial : vues non enregistrées`,e),!1}try{return this.stockageLocal?(this.stockageLocal.setItem(Ms,JSON.stringify(t)),!0):!1}catch{return!1}}_chargerLocal(){try{let e=this.stockageLocal?.getItem(Ms);return e?zs(JSON.parse(e)):[]}catch{return[]}}};k(`kf-menu-vues`,class extends M{static properties={vues:{attribute:!1},_nom:{state:!0},_erreur:{state:!0}};surEnregistrer=async()=>null;surOuvrir=()=>void 0;surEpingler=async()=>null;surSupprimer=async()=>null;surFermer=()=>void 0;constructor(){super(),this.vues=[],this._nom=``,this._erreur=``}firstUpdated(){L(this.querySelector(`dialog`)),this.querySelector(`input[name=nom]`)?.focus()}_fermer=e=>{e?.preventDefault(),this.surFermer()};async _enregistrer(e){e.preventDefault();let t=await this.surEnregistrer(this._nom);this._erreur=t??``,t||(this._nom=``)}async _agir(e,t){let n=await e(t);this._erreur=n??``}render(){return _`<dialog
       aria-labelledby="kf-titre-vues"
       @cancel=${this._fermer}
-      @click=${e=>fr(e)&&this._fermer()}
+      @click=${e=>ur(e)&&this._fermer()}
     >
       <div class="dialogue">
-        <h2 id="kf-titre-vues">${w.vues.menu}</h2>
+        <h2 id="kf-titre-vues">${T.vues.menu}</h2>
         <form @submit=${this._enregistrer} style="display:flex;flex-direction:column;gap:8px">
           <label>
-            ${w.vues.enregistrer}
+            ${T.vues.enregistrer}
             <input
               name="nom"
               type="text"
               maxlength=${50}
-              placeholder=${w.vues.nom}
-              aria-label=${w.vues.nom}
+              placeholder=${T.vues.nom}
+              aria-label=${T.vues.nom}
               .value=${this._nom}
               @input=${e=>this._nom=e.target.value}
             />
           </label>
-          ${this._erreur?g`<span class="erreur" role="alert">${this._erreur}</span>`:y}
+          ${this._erreur?_`<span class="erreur" role="alert">${this._erreur}</span>`:b}
           <div class="boutons">
-            <button type="submit" class="bouton primaire">${w.vues.valider}</button>
+            <button type="submit" class="bouton primaire">${T.vues.valider}</button>
           </div>
         </form>
-        ${this.vues.length===0?g`<p class="mention">${w.vues.aucune}</p>`:g`<ul class="liste-vues-enregistrees">
-              ${this.vues.map(e=>g`<li data-vue=${e.id}>
+        ${this.vues.length===0?_`<p class="mention">${T.vues.aucune}</p>`:_`<ul class="liste-vues-enregistrees">
+              ${this.vues.map(e=>_`<li data-vue=${e.id}>
                   <span class="nom">${e.nom}</span>
                   <button type="button" class="bouton petit ouvrir" @click=${()=>this.surOuvrir(e.id)}>
-                    ${w.vues.ouvrir}
+                    ${T.vues.ouvrir}
                   </button>
                   <button type="button" class="bouton petit epingler" @click=${()=>this._agir(this.surEpingler,e.id)}>
-                    ${e.epinglee?w.vues.desepingler:w.vues.epingler}
+                    ${e.epinglee?T.vues.desepingler:T.vues.epingler}
                   </button>
                   <button type="button" class="bouton petit supprimer" @click=${()=>this._agir(this.surSupprimer,e.id)}>
-                    ${w.vues.supprimer}
+                    ${T.vues.supprimer}
                   </button>
                 </li>`)}
             </ul>`}
         <div class="boutons">
-          <button type="button" class="bouton fermer" @click=${this._fermer}>${w.vues.fermer}</button>
+          <button type="button" class="bouton fermer" @click=${this._fermer}>${T.vues.fermer}</button>
         </div>
       </div>
-    </dialog>`}}),D(`kf-param-archives`,class extends A{static properties={ctx:{attribute:!1},_ouvert:{state:!0},_erreur:{state:!0},_envoi:{state:!0}};appel=()=>Promise.resolve();constructor(){super(),this._ouvert=!1,this._erreur=null,this._envoi=null}deplier(){this._ouvert=!0}async _reactiver(e,t,n){this._envoi=n,this._erreur=null;try{await this.appel(e,{...t,archive:!1})}catch(e){this._erreur=R(e,[]).global}finally{this._envoi=null}}render(){let e=w.parametres.archives,{etat:t}=this.ctx,n=[...t.membres.values()].filter(e=>e.archive),r=[...t.groupes.values()].filter(e=>e.archive),i=n.length+r.length;if(!i)return y;let a=w.parametres.membres;return g`<section class="carte-param archives" aria-labelledby="kf-param-archives">
+    </dialog>`}}),k(`kf-param-archives`,class extends M{static properties={ctx:{attribute:!1},_ouvert:{state:!0},_erreur:{state:!0},_envoi:{state:!0}};appel=()=>Promise.resolve();constructor(){super(),this._ouvert=!1,this._erreur=null,this._envoi=null}deplier(){this._ouvert=!0}async _reactiver(e,t,n){this._envoi=n,this._erreur=null;try{await this.appel(e,{...t,archive:!1})}catch(e){this._erreur=B(e,[]).global}finally{this._envoi=null}}render(){let e=T.parametres.archives,{etat:t}=this.ctx,n=[...t.membres.values()].filter(e=>e.archive),r=[...t.groupes.values()].filter(e=>e.archive),i=n.length+r.length;if(!i)return b;let a=T.parametres.membres;return _`<section class="carte-param archives" aria-labelledby="kf-param-archives">
       <div class="tete-param">
         <h2 id="kf-param-archives">${e.titre}</h2>
         <span class="nombre">${i}</span>
@@ -3779,11 +3854,11 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           ${this._ouvert?e.masquer:e.afficher}
         </button>
       </div>
-      ${this._ouvert?g`<div id="kf-param-archives-liste" class="liste-archives">
+      ${this._ouvert?_`<div id="kf-param-archives-liste" class="liste-archives">
             <p class="aide">${e.aide}</p>
-            ${this._erreur?g`<div class="bandeau erreur" role="alert">${this._erreur}</div>`:y}
-            ${n.length?g`<h3 class="sous-titre-param">${e.membres}</h3>
-                  ${n.map(t=>g`<div class="ligne-param archive-grise" data-membre-archive=${t.id}>
+            ${this._erreur?_`<div class="bandeau erreur" role="alert">${this._erreur}</div>`:b}
+            ${n.length?_`<h3 class="sous-titre-param">${e.membres}</h3>
+                  ${n.map(t=>_`<div class="ligne-param archive-grise" data-membre-archive=${t.id}>
                       <kf-avatar .membre=${t} .taille=${32}></kf-avatar>
                       <span class="nom-param"
                         >${t.prenom}<span class="badge-role ${t.role}">${t.role===`parent`?a.parent:a.enfant}</span></span
@@ -3795,11 +3870,11 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
                         ?disabled=${this._envoi!==null||!this.ctx.actif}
                         @click=${()=>void this._reactiver(`membre/archiver`,{membre_id:t.id},`membre:${t.id}`)}
                       >
-                        ${w.parametres.reactiver}
+                        ${T.parametres.reactiver}
                       </button>
-                    </div>`)}`:y}
-            ${r.length?g`<h3 class="sous-titre-param">${e.groupes}</h3>
-                  ${r.map(t=>g`<div class="ligne-param archive-grise" data-groupe-archive=${t.id}>
+                    </div>`)}`:b}
+            ${r.length?_`<h3 class="sous-titre-param">${e.groupes}</h3>
+                  ${r.map(t=>_`<div class="ligne-param archive-grise" data-groupe-archive=${t.id}>
                       <span class="nom-param">${t.nom}</span>
                       <button
                         type="button"
@@ -3808,11 +3883,11 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
                         ?disabled=${this._envoi!==null||!this.ctx.actif}
                         @click=${()=>void this._reactiver(`groupe/archiver`,{groupe_id:t.id},`groupe:${t.id}`)}
                       >
-                        ${w.parametres.reactiver}
+                        ${T.parametres.reactiver}
                       </button>
-                    </div>`)}`:y}
-          </div>`:y}
-    </section>`}});function J(e){return Math.max(0,e?.disponible??0)}function Us(e){return Math.max(0,e?.reserve??0)}function Ws(e,t){if(!e)return 0;let n=new Date(e.semaine_fin).getTime();return!Number.isNaN(n)&&t.getTime()>=n?0:Math.max(0,e.semaine)}function Gs(e,t){return Math.max(0,t-J(e))}function Ks(e,t){let n=J(e);return Array.from({length:Math.max(0,t)},(e,t)=>t<n)}function qs(e,t,n){return e.gains.get(pr(t,n))??0}function Js(e,t,n){if(t.reglages.etoiles_actives===!1)return null;let r=t.membres.get(n);return!r||r.role!==`enfant`?null:e.profil===`parent`||e.profil===`enfant`&&e.membreId===n?t.etoiles.get(n)??null:null}function Ys(e,t){let n=e.projets.get(t);return n&&!n.archive?t:Ka(e,null)}function Xs(e){let t=w.parametres.tirelires.lignes,n=w.parametres.tirelires.raisons,r=e.titre??``;switch(e.type){case`gain`:return t.gain(r);case`retrait`:{let i=e.cause===`sortie_fait`||e.cause===`nature`||e.cause===`assignes`?n[e.cause]:n.autre;return t.retrait(e.montant,`${i}${e.plancher?t.tirelireVide:``}`,r)}case`reservation`:return t.reservation(Math.abs(e.reserve),r);case`debit`:return t.debit(Math.abs(e.reserve),r);case`remboursement`:return t.remboursement(Math.abs(e.montant),r);case`correction`:return t.correction(e.montant,e.motif??``)}}function Zs(e,t){let n=w.parametres.tirelires;return e.par?n.par(t.membres.get(e.par)?.prenom??e.par):n.parAutomatisation}D(`kf-param-etoiles`,class extends A{static properties={ctx:{attribute:!1},_correction:{state:!0},_envoi:{state:!0},_erreur:{state:!0},_journaux:{state:!0}};appel=()=>Promise.resolve();_lectures=/* @__PURE__ */ new Map;constructor(){super(),this._correction=null,this._envoi=!1,this._erreur=null,this._journaux=/* @__PURE__ */ new Map}willUpdate(e){let t=e.get(`ctx`);if(t&&this._journaux.size)for(let e of[...this._journaux.keys()])t.etat.etoiles.get(e)!==this.ctx.etat.etoiles.get(e)&&this._lireJournal(e)}_dispo(e){return J(this.ctx.etat.etoiles.get(e))}ouvrir(e){this._correction={membreId:e,montant:-2,motif:w.parametres.tirelires.motifExemple},this._lireJournal(e)}_corriger(e){this._erreur=null,this._correction=this._correction?.membreId===e?null:{membreId:e,montant:0,motif:``}}_majCorrection(e){if(!this._correction)return;let t=Math.max(-999,Math.min(999,e.montant??this._correction.montant));this._correction={...this._correction,...e,montant:t}}_ajuster(e){this._correction&&this._majCorrection({montant:this._correction.montant+e})}_refusLocal(e){let t=w.parametres.tirelires;if(e.montant===0)return t.nul;let n=this._dispo(e.membreId);return n+e.montant<0?t.negatif(n):null}async _enregistrer(){let e=this._correction;if(!(!e||this._envoi||this._refusLocal(e))){this._envoi=!0,this._erreur=null;try{let t={membre_id:e.membreId,montant:e.montant},n=e.motif.trim();n&&(t.motif=n.slice(0,200)),await this.appel(`etoiles/corriger`,t),this._correction=null,this._journaux.has(e.membreId)&&this._lireJournal(e.membreId)}catch(e){let t=R(e,[`montant`,`motif`]);this._erreur=t.global??Object.values(t.champs)[0]??null}finally{this._envoi=!1}}}_poserJournal(e,t){let n=new Map(this._journaux);t===null?n.delete(e):n.set(e,t),this._journaux=n}async _lireJournal(e){let t=(this._lectures.get(e)??0)+1;this._lectures.set(e,t),Array.isArray(this._journaux.get(e))||this._poserJournal(e,`chargement`);let n=()=>this._journaux.has(e)&&this._lectures.get(e)===t;try{let t=await this.appel(`etoiles/journal`,{membre_id:e,limite:20});n()&&this._poserJournal(e,t?.mouvements??[])}catch{n()&&this._poserJournal(e,`erreur`)}}_basculerJournal(e){this._journaux.has(e)?this._poserJournal(e,null):this._lireJournal(e)}_formulaire(e,t){let n=w.parametres.tirelires,r=this._dispo(e.id),i=this._refusLocal(t);return g`<div class="correction-etoiles" data-correction=${e.id}>
+                    </div>`)}`:b}
+          </div>`:b}
+    </section>`}});function J(e){return Math.max(0,e?.disponible??0)}function qs(e){return Math.max(0,e?.reserve??0)}function Js(e,t){if(!e)return 0;let n=new Date(e.semaine_fin).getTime();return!Number.isNaN(n)&&t.getTime()>=n?0:Math.max(0,e.semaine)}function Ys(e,t){return Math.max(0,t-J(e))}function Xs(e,t){let n=J(e);return Array.from({length:Math.max(0,t)},(e,t)=>t<n)}function Zs(e,t,n){return e.gains.get(dr(t,n))??0}function Qs(e,t,n){if(t.reglages.etoiles_actives===!1)return null;let r=t.membres.get(n);return!r||r.role!==`enfant`?null:e.profil===`parent`||e.profil===`enfant`&&e.membreId===n?t.etoiles.get(n)??null:null}function $s(e,t){let n=e.projets.get(t);return n&&!n.archive?t:Ga(e,null)}function ec(e){let t=T.parametres.tirelires.lignes,n=T.parametres.tirelires.raisons,r=e.titre??``;switch(e.type){case`gain`:return t.gain(r);case`retrait`:{let i=e.cause===`sortie_fait`||e.cause===`nature`||e.cause===`assignes`?n[e.cause]:n.autre;return t.retrait(e.montant,`${i}${e.plancher?t.tirelireVide:``}`,r)}case`reservation`:return t.reservation(Math.abs(e.reserve),r);case`debit`:return t.debit(Math.abs(e.reserve),r);case`remboursement`:return t.remboursement(Math.abs(e.montant),r);case`correction`:return t.correction(e.montant,e.motif??``)}}function tc(e,t){let n=T.parametres.tirelires;return e.par?n.par(t.membres.get(e.par)?.prenom??e.par):n.parAutomatisation}k(`kf-param-etoiles`,class extends M{static properties={ctx:{attribute:!1},_correction:{state:!0},_envoi:{state:!0},_erreur:{state:!0},_journaux:{state:!0}};appel=()=>Promise.resolve();_lectures=/* @__PURE__ */ new Map;constructor(){super(),this._correction=null,this._envoi=!1,this._erreur=null,this._journaux=/* @__PURE__ */ new Map}willUpdate(e){let t=e.get(`ctx`);if(t&&this._journaux.size)for(let e of[...this._journaux.keys()])t.etat.etoiles.get(e)!==this.ctx.etat.etoiles.get(e)&&this._lireJournal(e)}_dispo(e){return J(this.ctx.etat.etoiles.get(e))}ouvrir(e){this._correction={membreId:e,montant:-2,motif:T.parametres.tirelires.motifExemple},this._lireJournal(e)}_corriger(e){this._erreur=null,this._correction=this._correction?.membreId===e?null:{membreId:e,montant:0,motif:``}}_majCorrection(e){if(!this._correction)return;let t=Math.max(-999,Math.min(999,e.montant??this._correction.montant));this._correction={...this._correction,...e,montant:t}}_ajuster(e){this._correction&&this._majCorrection({montant:this._correction.montant+e})}_refusLocal(e){let t=T.parametres.tirelires;if(e.montant===0)return t.nul;let n=this._dispo(e.membreId);return n+e.montant<0?t.negatif(n):null}async _enregistrer(){let e=this._correction;if(!(!e||this._envoi||this._refusLocal(e))){this._envoi=!0,this._erreur=null;try{let t={membre_id:e.membreId,montant:e.montant},n=e.motif.trim();n&&(t.motif=n.slice(0,200)),await this.appel(`etoiles/corriger`,t),this._correction=null,this._journaux.has(e.membreId)&&this._lireJournal(e.membreId)}catch(e){let t=B(e,[`montant`,`motif`]);this._erreur=t.global??Object.values(t.champs)[0]??null}finally{this._envoi=!1}}}_poserJournal(e,t){let n=new Map(this._journaux);t===null?n.delete(e):n.set(e,t),this._journaux=n}async _lireJournal(e){let t=(this._lectures.get(e)??0)+1;this._lectures.set(e,t),Array.isArray(this._journaux.get(e))||this._poserJournal(e,`chargement`);let n=()=>this._journaux.has(e)&&this._lectures.get(e)===t;try{let t=await this.appel(`etoiles/journal`,{membre_id:e,limite:20});n()&&this._poserJournal(e,t?.mouvements??[])}catch{n()&&this._poserJournal(e,`erreur`)}}_basculerJournal(e){this._journaux.has(e)?this._poserJournal(e,null):this._lireJournal(e)}_formulaire(e,t){let n=T.parametres.tirelires,r=this._dispo(e.id),i=this._refusLocal(t);return _`<div class="correction-etoiles" data-correction=${e.id}>
       <span class="ligne-correction">
         <span id="kf-lbl-correction-${e.id}" class="etiquette-champ">${n.montant}</span>
         <button type="button" class="bouton-icone" aria-label=${n.moins} @click=${()=>this._ajuster(-1)}>
@@ -3825,7 +3900,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           min=${-999}
           max=${999}
           step="1"
-          .value=${P(String(t.montant))}
+          .value=${I(String(t.montant))}
           @change=${e=>{let t=Number(e.target.value);this._majCorrection({montant:Number.isInteger(t)?t:0})}}
         />
         <button type="button" class="bouton-icone" aria-label=${n.plus} @click=${()=>this._ajuster(1)}>
@@ -3839,12 +3914,12 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           class="champ motif-correction"
           maxlength=${200}
           placeholder=${n.motifExemple}
-          .value=${P(t.motif)}
+          .value=${I(t.motif)}
           @input=${e=>this._majCorrection({motif:e.target.value})}
         />
       </label>
-      ${i&&t.montant!==0?g`<span class="erreur-champ" role="alert">${i}</span>`:y}
-      ${this._erreur?g`<div class="bandeau erreur" role="alert">${this._erreur}</div>`:y}
+      ${i&&t.montant!==0?_`<span class="erreur-champ" role="alert">${i}</span>`:b}
+      ${this._erreur?_`<div class="bandeau erreur" role="alert">${this._erreur}</div>`:b}
       <div class="boutons">
         <span class="espace"></span>
         <button type="button" class="bouton" @click=${()=>this._correction=null}>${n.annuler}</button>
@@ -3857,13 +3932,13 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           ${n.enregistrer}
         </button>
       </div>
-    </div>`}_journal(e){let t=w.parametres.tirelires,n=this._journaux.get(e.id);return n===void 0?y:n===`chargement`?g`<p class="aide journal-etoiles">${t.chargement}</p>`:n===`erreur`?g`<p class="erreur-champ journal-etoiles" role="alert">${t.erreurJournal}</p>`:n.length?g`<ol class="journal-etoiles" aria-label=${t.historiqueNom(e.prenom)}>
-      ${n.map(e=>g`<li data-type=${e.type}>
-          <span class="date-journal">${Yt(e.le)}</span>
-          <span class="texte-journal">${Xs(e)}</span>
-          <span class="mention">${Zs(e,this.ctx.etat)}</span>
+    </div>`}_journal(e){let t=T.parametres.tirelires,n=this._journaux.get(e.id);return n===void 0?b:n===`chargement`?_`<p class="aide journal-etoiles">${t.chargement}</p>`:n===`erreur`?_`<p class="erreur-champ journal-etoiles" role="alert">${t.erreurJournal}</p>`:n.length?_`<ol class="journal-etoiles" aria-label=${t.historiqueNom(e.prenom)}>
+      ${n.map(e=>_`<li data-type=${e.type}>
+          <span class="date-journal">${qt(e.le)}</span>
+          <span class="texte-journal">${ec(e)}</span>
+          <span class="mention">${tc(e,this.ctx.etat)}</span>
         </li>`)}
-    </ol>`:g`<p class="aide journal-etoiles">${t.aucun}</p>`}_ligne(e){let t=w.parametres.tirelires,n=this.ctx.etat.etoiles.get(e.id),r=J(n),i=Us(n),a=this._correction?.membreId===e.id?this._correction:null,o=this._journaux.has(e.id);return g`<div class="ligne-param ligne-tirelire" data-membre=${e.id}>
+    </ol>`:_`<p class="aide journal-etoiles">${t.aucun}</p>`}_ligne(e){let t=T.parametres.tirelires,n=this.ctx.etat.etoiles.get(e.id),r=J(n),i=qs(n),a=this._correction?.membreId===e.id?this._correction:null,o=this._journaux.has(e.id);return _`<div class="ligne-param ligne-tirelire" data-membre=${e.id}>
         <kf-avatar .membre=${e} .taille=${36}></kf-avatar>
         <span class="nom-param">${e.prenom}</span>
         <span class="chiffres-tirelire">
@@ -3871,8 +3946,8 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
             ><span aria-hidden="true">${t.disponible(r)}</span
             ><span class="visuellement-cache">${t.disponibleLong(r)}</span></strong
           >
-          ${i?g`<span class="mention">${t.reserve(i)}</span>`:y}
-          <span class="mention">${t.semaine(Ws(n,this.ctx.maintenant))}</span>
+          ${i?_`<span class="mention">${t.reserve(i)}</span>`:b}
+          <span class="mention">${t.semaine(Js(n,this.ctx.maintenant))}</span>
         </span>
         <button
           type="button"
@@ -3894,24 +3969,24 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           ${o?t.masquer:t.historique}
         </button>
       </div>
-      ${a?this._formulaire(e,a):y} ${this._journal(e)}`}render(){let e=w.parametres.tirelires,{membres:t,etoiles:n}=this.ctx.etat,r=[...t.values()].filter(e=>e.role===`enfant`||n.has(e.id));if(!r.length)return y;let i=r.filter(e=>!e.archive),a=r.filter(e=>e.archive);return g`<section class="carte-param tirelires" aria-labelledby="kf-param-tirelires">
+      ${a?this._formulaire(e,a):b} ${this._journal(e)}`}render(){let e=T.parametres.tirelires,{membres:t,etoiles:n}=this.ctx.etat,r=[...t.values()].filter(e=>e.role===`enfant`||n.has(e.id));if(!r.length)return b;let i=r.filter(e=>!e.archive),a=r.filter(e=>e.archive);return _`<section class="carte-param tirelires" aria-labelledby="kf-param-tirelires">
       <div class="tete-param"><h2 id="kf-param-tirelires">${e.titre}</h2></div>
       <p class="aide">${e.aide}</p>
       ${i.map(e=>this._ligne(e))}
-      ${a.length?g`<details class="tirelires-archives">
+      ${a.length?_`<details class="tirelires-archives">
             <summary>${e.archives(a.length)}</summary>
             ${a.map(e=>this._ligne(e))}
-          </details>`:y}
-    </section>`}}),D(`kf-param-groupes`,class extends A{static properties={ctx:{attribute:!1},_edition:{state:!0},_form:{state:!0},_erreurs:{state:!0},_global:{state:!0},_confirmation:{state:!0},_archivage:{state:!0},_refus:{state:!0},_ouverts:{state:!0},_envoi:{state:!0}};appel=()=>Promise.resolve();constructor(){super(),this._edition=null,this._form=null,this._erreurs={},this._global=null,this._confirmation=!1,this._archivage=!1,this._refus=null,this._ouverts=null,this._envoi=!1}ouvrir(e){if(this._erreurs={},this._global=null,this._confirmation=!1,this._archivage=!1,this._refus=null,this._ouverts=null,e===null||this._edition===e){this._edition=null,this._form=null;return}let t=e===`nouveau`?null:this.ctx.etat.groupes.get(e);this._edition=e,this._form=t?{nom:t.nom,membres:[...t.membres]}:{nom:``,membres:[]}}async _executer(e,t=null){this._envoi=!0,this._global=null,this._refus=null,this._ouverts=null;try{return await e(),!0}catch(e){let n=R(e,[`nom`,`membres`]);return this._erreurs=n.champs,this._global=n.global,t&&E(e)===`conflict`&&(this._refus=t),!1}finally{this._envoi=!1}}demanderArchivage(e){this.ouvrir(e),this._archivage=!0}async _archiver(){let e=this._edition;e&&e!==`nouveau`&&(this._archivage=!1,await this._executer(()=>this.appel(`groupe/archiver`,{groupe_id:e,archive:!0}),`archiver`)?this.ouvrir(null):this._refus===`archiver`&&(this._ouverts=Lr(this.ctx.etat,e).map(e=>e.titre)))}async _enregistrer(e){e.preventDefault();let t=this._form,n=this._edition;if(!t||!n)return;let r=t.nom.trim();if(!r){this._erreurs={nom:w.parametres.nomVide};return}let i;if(n===`nouveau`)i=await this._executer(()=>this.appel(`groupe/creer`,{nom:r,membres:t.membres}));else{let e=this.ctx.etat.groupes.get(n);if(!e)return;let a={};if(r!==e.nom&&(a.nom=r),e.regle_auto===null&&JSON.stringify(t.membres)!==JSON.stringify(e.membres)&&(a.membres=t.membres),!Object.keys(a).length){this.ouvrir(null);return}i=await this._executer(()=>this.appel(`groupe/modifier`,{groupe_id:n,...a}))}i&&this.ouvrir(null)}async _supprimer(){let e=this._edition;e&&(this._confirmation=!1,await this._executer(()=>this.appel(`groupe/supprimer`,{groupe_id:e}),`supprimer`)&&this.ouvrir(null))}_regle(e){let t=w.parametres.groupes.regles;return e.regle_auto?t[e.regle_auto]:t.libre}_formulaire(){let e=this._form,t=this._edition;if(!e||!t)return y;let n=w.parametres.groupes,r=t===`nouveau`?null:this.ctx.etat.groupes.get(t)??null,i=r?.regle_auto!=null;return g`<form class="formulaire-param" @submit=${e=>void this._enregistrer(e)}>
-      ${this._global?g`<div class="bandeau erreur refus-param" role="alert">
+          </details>`:b}
+    </section>`}}),k(`kf-param-groupes`,class extends M{static properties={ctx:{attribute:!1},_edition:{state:!0},_form:{state:!0},_erreurs:{state:!0},_global:{state:!0},_confirmation:{state:!0},_archivage:{state:!0},_refus:{state:!0},_ouverts:{state:!0},_envoi:{state:!0}};appel=()=>Promise.resolve();constructor(){super(),this._edition=null,this._form=null,this._erreurs={},this._global=null,this._confirmation=!1,this._archivage=!1,this._refus=null,this._ouverts=null,this._envoi=!1}ouvrir(e){if(this._erreurs={},this._global=null,this._confirmation=!1,this._archivage=!1,this._refus=null,this._ouverts=null,e===null||this._edition===e){this._edition=null,this._form=null;return}let t=e===`nouveau`?null:this.ctx.etat.groupes.get(e);this._edition=e,this._form=t?{nom:t.nom,membres:[...t.membres]}:{nom:``,membres:[]}}async _executer(e,t=null){this._envoi=!0,this._global=null,this._refus=null,this._ouverts=null;try{return await e(),!0}catch(e){let n=B(e,[`nom`,`membres`]);return this._erreurs=n.champs,this._global=n.global,t&&D(e)===`conflict`&&(this._refus=t),!1}finally{this._envoi=!1}}demanderArchivage(e){this.ouvrir(e),this._archivage=!0}async _archiver(){let e=this._edition;e&&e!==`nouveau`&&(this._archivage=!1,await this._executer(()=>this.appel(`groupe/archiver`,{groupe_id:e,archive:!0}),`archiver`)?this.ouvrir(null):this._refus===`archiver`&&(this._ouverts=Fr(this.ctx.etat,e).map(e=>e.titre)))}async _enregistrer(e){e.preventDefault();let t=this._form,n=this._edition;if(!t||!n)return;let r=t.nom.trim();if(!r){this._erreurs={nom:T.parametres.nomVide};return}let i;if(n===`nouveau`)i=await this._executer(()=>this.appel(`groupe/creer`,{nom:r,membres:t.membres}));else{let e=this.ctx.etat.groupes.get(n);if(!e)return;let a={};if(r!==e.nom&&(a.nom=r),e.regle_auto===null&&JSON.stringify(t.membres)!==JSON.stringify(e.membres)&&(a.membres=t.membres),!Object.keys(a).length){this.ouvrir(null);return}i=await this._executer(()=>this.appel(`groupe/modifier`,{groupe_id:n,...a}))}i&&this.ouvrir(null)}async _supprimer(){let e=this._edition;e&&(this._confirmation=!1,await this._executer(()=>this.appel(`groupe/supprimer`,{groupe_id:e}),`supprimer`)&&this.ouvrir(null))}_regle(e){let t=T.parametres.groupes.regles;return e.regle_auto?t[e.regle_auto]:t.libre}_formulaire(){let e=this._form,t=this._edition;if(!e||!t)return b;let n=T.parametres.groupes,r=t===`nouveau`?null:this.ctx.etat.groupes.get(t)??null,i=r?.regle_auto!=null;return _`<form class="formulaire-param" @submit=${e=>void this._enregistrer(e)}>
+      ${this._global?_`<div class="bandeau erreur refus-param" role="alert">
             <span>${this._global}</span>
-            ${Hr(this._ouverts)}
-            ${this._refus===`supprimer`&&r&&!i?g`<span class="aide">${n.refusAide}</span>
+            ${Br(this._ouverts)}
+            ${this._refus===`supprimer`&&r&&!i?_`<span class="aide">${n.refusAide}</span>
                   <button type="button" class="bouton petit proposer-archiver" @click=${()=>this._archivage=!0}>
-                    ${w.parametres.archiver}
-                  </button>`:y}
-          </div>`:y}
-      ${i?g`<p class="aide">${n.parDefaut}</p>`:y}
+                    ${T.parametres.archiver}
+                  </button>`:b}
+          </div>`:b}
+      ${i?_`<p class="aide">${n.parDefaut}</p>`:b}
       <div class="champ-fiche">
         <label for="kf-groupe-nom">${n.nom}</label>
         <input
@@ -3919,14 +3994,14 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           class="champ"
           maxlength="200"
           aria-invalid=${this._erreurs.nom?`true`:`false`}
-          .value=${P(e.nom)}
+          .value=${I(e.nom)}
           @input=${e=>this._form={...this._form,nom:e.target.value}}
         />
-        ${z(`kf-groupe-nom-erreur`,this._erreurs.nom)}
+        ${V(`kf-groupe-nom-erreur`,this._erreurs.nom)}
       </div>
-      ${i?y:g`<fieldset class="champ-fiche cases">
+      ${i?b:_`<fieldset class="champ-fiche cases">
             <legend class="etiquette-champ">${n.membres}</legend>
-            ${Yi(this.ctx.etat).map(t=>g`<label class="case-membre">
+            ${Ji(this.ctx.etat).map(t=>_`<label class="case-membre">
                 <input
                   type="checkbox"
                   .checked=${e.membres.includes(t.id)}
@@ -3935,43 +4010,43 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
                 <kf-avatar .membre=${t} .taille=${24}></kf-avatar>${t.prenom}
               </label>`)}
           </fieldset>`}
-      ${r&&!i&&Fr(this.ctx.etat,r.id)?g`<p class="aide">${n.refusAide}</p>`:y}
-      ${this._archivage?g`<kf-confirmation-inline
+      ${r&&!i&&Nr(this.ctx.etat,r.id)?_`<p class="aide">${n.refusAide}</p>`:b}
+      ${this._archivage?_`<kf-confirmation-inline
             class="confirmer-archiver"
             .texte=${n.confirmerArchivage(r?.nom??``)}
-            .libelle=${w.parametres.archiver}
+            .libelle=${T.parametres.archiver}
             .occupe=${this._envoi}
             .surConfirmer=${()=>void this._archiver()}
             .surAnnuler=${()=>this._archivage=!1}
-          ></kf-confirmation-inline>`:this._confirmation?g`<kf-confirmation-inline
+          ></kf-confirmation-inline>`:this._confirmation?_`<kf-confirmation-inline
             .texte=${n.confirmerSuppression(r?.nom??``)}
-            .libelle=${w.parametres.supprimer}
+            .libelle=${T.parametres.supprimer}
             .danger=${!0}
             .occupe=${this._envoi}
             .surConfirmer=${()=>void this._supprimer()}
             .surAnnuler=${()=>this._confirmation=!1}
-          ></kf-confirmation-inline>`:g`<div class="boutons">
-            ${r&&!i?g`<button type="button" class="bouton texte-erreur" ?disabled=${this._envoi||!this.ctx.actif} @click=${()=>this._confirmation=!0}>
-                  ${w.parametres.supprimer}
+          ></kf-confirmation-inline>`:_`<div class="boutons">
+            ${r&&!i?_`<button type="button" class="bouton texte-erreur" ?disabled=${this._envoi||!this.ctx.actif} @click=${()=>this._confirmation=!0}>
+                  ${T.parametres.supprimer}
                 </button>
                 <button type="button" class="bouton archiver" ?disabled=${this._envoi||!this.ctx.actif} @click=${()=>this._archivage=!0}>
-                  ${w.parametres.archiver}
-                </button>`:y}
+                  ${T.parametres.archiver}
+                </button>`:b}
             <span class="espace"></span>
-            <button type="button" class="bouton" @click=${()=>this.ouvrir(null)}>${w.parametres.annuler}</button>
-            <button type="submit" class="bouton primaire" ?disabled=${this._envoi||!this.ctx.actif}>${w.parametres.enregistrer}</button>
+            <button type="button" class="bouton" @click=${()=>this.ouvrir(null)}>${T.parametres.annuler}</button>
+            <button type="submit" class="bouton primaire" ?disabled=${this._envoi||!this.ctx.actif}>${T.parametres.enregistrer}</button>
           </div>`}
-    </form>`}render(){let e=w.parametres.groupes,{etat:t}=this.ctx;return g`<section class="carte-param" aria-labelledby="kf-param-groupes">
+    </form>`}render(){let e=T.parametres.groupes,{etat:t}=this.ctx;return _`<section class="carte-param" aria-labelledby="kf-param-groupes">
       <div class="tete-param">
         <h2 id="kf-param-groupes">${e.titre}</h2>
         <span class="espace"></span>
         <button type="button" class="bouton petit" ?disabled=${!this.ctx.actif} @click=${()=>this.ouvrir(`nouveau`)}>${e.creer}</button>
       </div>
-      ${this._edition===`nouveau`?this._formulaire():y}
-      ${Xi(t).map(n=>g`<div class="ligne-param" data-groupe=${n.id}>
+      ${this._edition===`nouveau`?this._formulaire():b}
+      ${Yi(t).map(n=>_`<div class="ligne-param" data-groupe=${n.id}>
             <span class="nom-param">${n.nom}</span>
             <span class="avatars">
-              ${n.membres.map(e=>{let n=t.membres.get(e);return n?g`<kf-avatar .membre=${n} .taille=${26}></kf-avatar>`:y})}
+              ${n.membres.map(e=>{let n=t.membres.get(e);return n?_`<kf-avatar .membre=${n} .taille=${26}></kf-avatar>`:b})}
             </span>
             <span class="detail-param">${this._regle(n)}</span>
             <button
@@ -3981,11 +4056,11 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
               aria-label=${e.modifierNom(n.nom)}
               @click=${()=>this.ouvrir(n.id)}
             >
-              ${w.parametres.modifier}
+              ${T.parametres.modifier}
             </button>
           </div>
-          ${this._edition===n.id?this._formulaire():y}`)}
-    </section>`}}),D(`kf-choix-avatar`,class extends A{static properties={apercu:{attribute:!1},actuel:{attribute:!1},valeur:{attribute:!1},etiquette:{type:String}};surChoisir=()=>void 0;constructor(){super(),this.actuel=null,this.valeur={avatar:null,avatar_kawaii:null},this.etiquette=``}render(){let e=w.parametres.membres,{avatar:t}=this.valeur,n=Hn(this.valeur.avatar_kawaii)?.id??null,r=M(this.apercu.couleur),i={...this.apercu,avatar:null,avatar_kawaii:null};return g`<div class="choix-avatar" role="radiogroup" aria-labelledby=${this.etiquette||y}>
+          ${this._edition===n.id?this._formulaire():b}`)}
+    </section>`}}),k(`kf-choix-avatar`,class extends M{static properties={apercu:{attribute:!1},actuel:{attribute:!1},valeur:{attribute:!1},etiquette:{type:String}};surChoisir=()=>void 0;constructor(){super(),this.actuel=null,this.valeur={avatar:null,avatar_kawaii:null},this.etiquette=``}render(){let e=T.parametres.membres,{avatar:t}=this.valeur,n=Bn(this.valeur.avatar_kawaii)?.id??null,r=P(this.apercu.couleur),i={...this.apercu,avatar:null,avatar_kawaii:null};return _`<div class="choix-avatar" role="radiogroup" aria-labelledby=${this.etiquette||b}>
         <button
           type="button"
           role="radio"
@@ -3996,7 +4071,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         >
           <kf-avatar .membre=${i} .taille=${40}></kf-avatar>${e.initiales}
         </button>
-        ${this.actuel?g`<button
+        ${this.actuel?_`<button
               type="button"
               role="radio"
               class="avatar-choix"
@@ -4005,85 +4080,85 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
               @click=${()=>this.surChoisir({avatar:this.actuel,avatar_kawaii:null})}
             >
               <kf-avatar .membre=${{...i,avatar:this.actuel}} .taille=${40}></kf-avatar>${e.avatarActuel}
-            </button>`:y}
+            </button>`:b}
         <div class="grille-kawaii">
-        ${Rn.map(e=>{let i=n===e.id;return g`<button
+        ${In.map(e=>{let i=n===e.id;return _`<button
             type="button"
             role="radio"
             class="kawaii-choix"
             data-kawaii=${e.id}
             aria-checked=${i?`true`:`false`}
-            aria-label=${zn(e)}
-            title=${zn(e)}
-            style=${j({background:`color-mix(in srgb, ${r} 22%, var(--kf-surface))`,boxShadow:i?`0 0 0 3px ${r}`:`none`})}
+            aria-label=${Ln(e)}
+            title=${Ln(e)}
+            style=${N({background:`color-mix(in srgb, ${r} 22%, var(--kf-surface))`,boxShadow:i?`0 0 0 3px ${r}`:`none`})}
             @click=${()=>this.surChoisir({avatar:t,avatar_kawaii:e.id})}
           >
-            <img src=${Un(e.id)??``} alt="" />
-            ${i?g`<span class="coche-kawaii" aria-hidden="true" style=${j({background:r})}>✓</span>`:y}
+            <img src=${Vn(e.id)??``} alt="" />
+            ${i?_`<span class="coche-kawaii" aria-hidden="true" style=${N({background:r})}>✓</span>`:b}
           </button>`})}
         </div>
       </div>
-      <span class="aide">${e.kawaiiAide}</span>`}});var Qs=[`prenom`,`role`,`couleur`,`avatar`,`avatar_kawaii`,`person`,`utilisateur_id`];D(`kf-param-membres`,class extends A{static properties={ctx:{attribute:!1},utilisateurs:{attribute:!1},personnes:{attribute:!1},destinataires:{attribute:!1},_edition:{state:!0},_form:{state:!0},_erreurs:{state:!0},_global:{state:!0},_confirmation:{state:!0},_archivage:{state:!0},_refus:{state:!0},_ouverts:{state:!0},_envoi:{state:!0}};appel=()=>Promise.resolve();constructor(){super(),this.utilisateurs=null,this.personnes=null,this.destinataires=null,this._edition=null,this._form=null,this._erreurs={},this._global=null,this._confirmation=!1,this._archivage=!1,this._refus=null,this._ouverts=null,this._envoi=!1}ouvrir(e){if(this._erreurs={},this._global=null,this._confirmation=!1,this._archivage=!1,this._refus=null,this._ouverts=null,e===null||this._edition===e){this._edition=null,this._form=null;return}let t=e===`nouveau`?null:this.ctx.etat.membres.get(e);this._edition=e,this._form=t?{prenom:t.prenom,role:t.role,couleur:t.couleur,avatar:t.avatar,avatar_kawaii:t.avatar_kawaii??null,person:t.person,utilisateur_id:t.utilisateur_id}:{prenom:``,role:`enfant`,couleur:Br[[...this.ctx.etat.membres.values()].length%Br.length],avatar:null,avatar_kawaii:null,person:null,utilisateur_id:null}}async supprimerDirectement(e){this.ouvrir(e),await this._supprimer()}demanderArchivage(e){this.ouvrir(e),this._archivage=!0}async archiverDirectement(e){this.ouvrir(e),await this._archiver()}_maj(e){this._form&&={...this._form,...e}}async _executer(e,t=null){this._envoi=!0,this._global=null,this._refus=null,this._ouverts=null;try{return await e(),!0}catch(e){let n=R(e,Qs);return this._erreurs=n.champs,this._global=n.global,t&&E(e)===`conflict`&&(this._refus=t),!1}finally{this._envoi=!1}}async _enregistrer(e){e.preventDefault();let t=this._form,n=this._edition;if(!t||!n)return;if(!t.prenom.trim()){this._erreurs={prenom:w.parametres.membres.prenomVide};return}if(t.person&&!kr(t.person)){this._erreurs={person:w.parametres.membres.personneTexte};return}let r;if(n===`nouveau`){let e={prenom:t.prenom.trim(),role:t.role,couleur:t.couleur};t.person&&(e.person=t.person),t.avatar_kawaii&&(e.avatar_kawaii=t.avatar_kawaii),t.utilisateur_id&&t.role===`parent`&&(e.utilisateur_id=t.utilisateur_id),r=await this._executer(()=>this.appel(`membre/creer`,e))}else{let e=this.ctx.etat.membres.get(n);if(!e)return;let i=Vr({...e,avatar_kawaii:e.avatar_kawaii??null},{...t,prenom:t.prenom.trim()});if(!Object.keys(i).length){this.ouvrir(null);return}r=await this._executer(()=>this.appel(`membre/modifier`,{membre_id:n,...i}))}r&&this.ouvrir(null)}async _supprimer(){let e=this._edition;e&&e!==`nouveau`&&(this._confirmation=!1,await this._executer(()=>this.appel(`membre/supprimer`,{membre_id:e}),`supprimer`)&&this.ouvrir(null))}async _archiver(){let e=this._edition;e&&e!==`nouveau`&&(this._archivage=!1,await this._executer(()=>this.appel(`membre/archiver`,{membre_id:e,archive:!0}),`archiver`)?this.ouvrir(null):this._refus===`archiver`&&(this._ouverts=Ir(this.ctx.etat,e).map(e=>e.titre)))}_champCompte(e,t){let n=this._form,r=w.parametres.membres;if(n.role===`enfant`)return g`<div class="champ-fiche">
+      <span class="aide">${e.kawaiiAide}</span>`}});var nc=[`prenom`,`role`,`couleur`,`avatar`,`avatar_kawaii`,`person`,`utilisateur_id`];k(`kf-param-membres`,class extends M{static properties={ctx:{attribute:!1},utilisateurs:{attribute:!1},personnes:{attribute:!1},destinataires:{attribute:!1},_edition:{state:!0},_form:{state:!0},_erreurs:{state:!0},_global:{state:!0},_confirmation:{state:!0},_archivage:{state:!0},_refus:{state:!0},_ouverts:{state:!0},_envoi:{state:!0}};appel=()=>Promise.resolve();constructor(){super(),this.utilisateurs=null,this.personnes=null,this.destinataires=null,this._edition=null,this._form=null,this._erreurs={},this._global=null,this._confirmation=!1,this._archivage=!1,this._refus=null,this._ouverts=null,this._envoi=!1}ouvrir(e){if(this._erreurs={},this._global=null,this._confirmation=!1,this._archivage=!1,this._refus=null,this._ouverts=null,e===null||this._edition===e){this._edition=null,this._form=null;return}let t=e===`nouveau`?null:this.ctx.etat.membres.get(e);this._edition=e,this._form=t?{prenom:t.prenom,role:t.role,couleur:t.couleur,avatar:t.avatar,avatar_kawaii:t.avatar_kawaii??null,person:t.person,utilisateur_id:t.utilisateur_id}:{prenom:``,role:`enfant`,couleur:Rr[[...this.ctx.etat.membres.values()].length%Rr.length],avatar:null,avatar_kawaii:null,person:null,utilisateur_id:null}}async supprimerDirectement(e){this.ouvrir(e),await this._supprimer()}demanderArchivage(e){this.ouvrir(e),this._archivage=!0}async archiverDirectement(e){this.ouvrir(e),await this._archiver()}_maj(e){this._form&&={...this._form,...e}}async _executer(e,t=null){this._envoi=!0,this._global=null,this._refus=null,this._ouverts=null;try{return await e(),!0}catch(e){let n=B(e,nc);return this._erreurs=n.champs,this._global=n.global,t&&D(e)===`conflict`&&(this._refus=t),!1}finally{this._envoi=!1}}async _enregistrer(e){e.preventDefault();let t=this._form,n=this._edition;if(!t||!n)return;if(!t.prenom.trim()){this._erreurs={prenom:T.parametres.membres.prenomVide};return}if(t.person&&!Dr(t.person)){this._erreurs={person:T.parametres.membres.personneTexte};return}let r;if(n===`nouveau`){let e={prenom:t.prenom.trim(),role:t.role,couleur:t.couleur};t.person&&(e.person=t.person),t.avatar_kawaii&&(e.avatar_kawaii=t.avatar_kawaii),t.utilisateur_id&&t.role===`parent`&&(e.utilisateur_id=t.utilisateur_id),r=await this._executer(()=>this.appel(`membre/creer`,e))}else{let e=this.ctx.etat.membres.get(n);if(!e)return;let i=zr({...e,avatar_kawaii:e.avatar_kawaii??null},{...t,prenom:t.prenom.trim()});if(!Object.keys(i).length){this.ouvrir(null);return}r=await this._executer(()=>this.appel(`membre/modifier`,{membre_id:n,...i}))}r&&this.ouvrir(null)}async _supprimer(){let e=this._edition;e&&e!==`nouveau`&&(this._confirmation=!1,await this._executer(()=>this.appel(`membre/supprimer`,{membre_id:e}),`supprimer`)&&this.ouvrir(null))}async _archiver(){let e=this._edition;e&&e!==`nouveau`&&(this._archivage=!1,await this._executer(()=>this.appel(`membre/archiver`,{membre_id:e,archive:!0}),`archiver`)?this.ouvrir(null):this._refus===`archiver`&&(this._ouverts=Pr(this.ctx.etat,e).map(e=>e.titre)))}_champCompte(e,t){let n=this._form,r=T.parametres.membres;if(n.role===`enfant`)return _`<div class="champ-fiche">
         <span class="etiquette-champ">${r.compte}</span>
         <span class="aide">${r.enfantSansCompte}</span>
-        ${n.utilisateur_id?g`<span class="ligne-lien"
+        ${n.utilisateur_id?_`<span class="ligne-lien"
               >${r.lieA(this.utilisateurs?.find(e=>e.id===n.utilisateur_id)?.nom??n.utilisateur_id)}
               <button type="button" class="bouton petit" ?disabled=${e} @click=${()=>this._maj({utilisateur_id:null})}>
                 ${r.delier}
               </button></span
-            >`:y}
-      </div>`;let i=jr(t,this.utilisateurs??[]);return g`<div class="champ-fiche">
+            >`:b}
+      </div>`;let i=kr(t,this.utilisateurs??[]);return _`<div class="champ-fiche">
       <label for="kf-membre-compte">${r.compte}</label>
       <select
         id="kf-membre-compte"
         class="champ"
         ?disabled=${e||this.utilisateurs===null}
         aria-invalid=${this._erreurs.utilisateur_id?`true`:`false`}
-        aria-describedby=${this._erreurs.utilisateur_id?`kf-membre-compte-erreur`:y}
-        .value=${P(n.utilisateur_id??``)}
+        aria-describedby=${this._erreurs.utilisateur_id?`kf-membre-compte-erreur`:b}
+        .value=${I(n.utilisateur_id??``)}
         @change=${e=>this._maj({utilisateur_id:e.target.value||null})}
       >
         <option value="" ?selected=${!n.utilisateur_id}>${r.aucunCompte}</option>
-        ${i.map(e=>g`<option value=${e.id} ?disabled=${e.raison!==null} ?selected=${e.id===n.utilisateur_id}>
+        ${i.map(e=>_`<option value=${e.id} ?disabled=${e.raison!==null} ?selected=${e.id===n.utilisateur_id}>
             ${e.nom}${e.raison?` (${e.raison})`:``}
           </option>`)}
       </select>
-      ${this.utilisateurs===null?g`<span class="aide">${w.parametres.chargement}</span>`:y}
-      ${z(`kf-membre-compte-erreur`,this._erreurs.utilisateur_id)}
-    </div>`}_champPersonne(e,t){let n=this._form,r=w.parametres.membres,i=this._erreurs.person;return this.personnes===null?g`<div class="champ-fiche">
+      ${this.utilisateurs===null?_`<span class="aide">${T.parametres.chargement}</span>`:b}
+      ${V(`kf-membre-compte-erreur`,this._erreurs.utilisateur_id)}
+    </div>`}_champPersonne(e,t){let n=this._form,r=T.parametres.membres,i=this._erreurs.person;return this.personnes===null?_`<div class="champ-fiche">
         <label for="kf-membre-personne">${r.personne}</label>
         <input
           id="kf-membre-personne"
           class="champ mono"
           placeholder=${r.personneTexte}
           aria-invalid=${i?`true`:`false`}
-          .value=${P(n.person??``)}
+          .value=${I(n.person??``)}
           @input=${e=>this._maj({person:e.target.value.trim()||null})}
         />
-        ${z(`kf-membre-personne-erreur`,i)}
-      </div>`:g`<div class="champ-fiche">
+        ${V(`kf-membre-personne-erreur`,i)}
+      </div>`:_`<div class="champ-fiche">
       <label for="kf-membre-personne">${r.personne}</label>
       <select
         id="kf-membre-personne"
         class="champ"
         aria-invalid=${i?`true`:`false`}
-        .value=${P(n.person??``)}
-        @change=${r=>{let i=r.target.value||null,a=this.personnes?.find(e=>e.entityId===i),o=e||n.role!==`parent`?null:Mr(a,t,this.utilisateurs??[]);this._maj(o?{person:i,utilisateur_id:o}:{person:i})}}
+        .value=${I(n.person??``)}
+        @change=${r=>{let i=r.target.value||null,a=this.personnes?.find(e=>e.entityId===i),o=e||n.role!==`parent`?null:Ar(a,t,this.utilisateurs??[]);this._maj(o?{person:i,utilisateur_id:o}:{person:i})}}
       >
         <option value="" ?selected=${!n.person}>${r.aucune}</option>
-        ${this.personnes.map(e=>g`<option value=${e.entityId} ?selected=${e.entityId===n.person}>${e.nom} (${e.entityId})</option>`)}
+        ${this.personnes.map(e=>_`<option value=${e.entityId} ?selected=${e.entityId===n.person}>${e.nom} (${e.entityId})</option>`)}
       </select>
-      ${z(`kf-membre-personne-erreur`,i)}
-    </div>`}_formulaire(){let e=this._form,t=this._edition;if(!e||!t)return y;let n=w.parametres.membres,r=t===`nouveau`?null:this.ctx.etat.membres.get(t)??null,i=r!==null&&r.id===this.ctx.acteur.membreId,a=r?Pr(this.ctx.etat,r.id):!1,o={id:`apercu`,prenom:e.prenom||`?`,role:e.role,couleur:e.couleur,avatar:null,avatar_kawaii:null,person:null,utilisateur_id:null,archive:!1},s=this._refus===`supprimer`&&r!==null&&!i;return g`<form class="formulaire-param" @submit=${e=>void this._enregistrer(e)}>
-      ${this._global?g`<div class="bandeau erreur refus-param" role="alert">
+      ${V(`kf-membre-personne-erreur`,i)}
+    </div>`}_formulaire(){let e=this._form,t=this._edition;if(!e||!t)return b;let n=T.parametres.membres,r=t===`nouveau`?null:this.ctx.etat.membres.get(t)??null,i=r!==null&&r.id===this.ctx.acteur.membreId,a=r?Mr(this.ctx.etat,r.id):!1,o={id:`apercu`,prenom:e.prenom||`?`,role:e.role,couleur:e.couleur,avatar:null,avatar_kawaii:null,person:null,utilisateur_id:null,archive:!1},s=this._refus===`supprimer`&&r!==null&&!i;return _`<form class="formulaire-param" @submit=${e=>void this._enregistrer(e)}>
+      ${this._global?_`<div class="bandeau erreur refus-param" role="alert">
             <span>${this._global}</span>
-            ${Hr(this._ouverts)}
-            ${s?g`<span class="aide">${n.historiqueAide}</span>
+            ${Br(this._ouverts)}
+            ${s?_`<span class="aide">${n.historiqueAide}</span>
                   <button type="button" class="bouton petit proposer-archiver" @click=${()=>this._archivage=!0}>
-                    ${w.parametres.archiver}
-                  </button>`:y}
-          </div>`:y}
-      ${i?g`<p class="aide">${n.soiMeme}</p>`:y}
+                    ${T.parametres.archiver}
+                  </button>`:b}
+          </div>`:b}
+      ${i?_`<p class="aide">${n.soiMeme}</p>`:b}
       <div class="champ-fiche">
         <label for="kf-membre-prenom">${n.prenom}</label>
         <input
@@ -4091,16 +4166,16 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           class="champ"
           maxlength="200"
           aria-invalid=${this._erreurs.prenom?`true`:`false`}
-          aria-describedby=${this._erreurs.prenom?`kf-membre-prenom-erreur`:y}
-          .value=${P(e.prenom)}
+          aria-describedby=${this._erreurs.prenom?`kf-membre-prenom-erreur`:b}
+          .value=${I(e.prenom)}
           @input=${e=>this._maj({prenom:e.target.value})}
         />
-        ${z(`kf-membre-prenom-erreur`,this._erreurs.prenom)}
+        ${V(`kf-membre-prenom-erreur`,this._erreurs.prenom)}
       </div>
       <div class="champ-fiche">
         <span id="kf-membre-lbl-role" class="etiquette-champ">${n.role}</span>
         <div class="segment-fiche" role="radiogroup" aria-labelledby="kf-membre-lbl-role">
-          ${[`parent`,`enfant`].map(t=>g`<button
+          ${[`parent`,`enfant`].map(t=>_`<button
               type="button"
               role="radio"
               data-valeur=${t}
@@ -4111,9 +4186,9 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
               ${t===`parent`?n.parent:n.enfant}
             </button>`)}
         </div>
-        ${z(`kf-membre-role-erreur`,this._erreurs.role)}
+        ${V(`kf-membre-role-erreur`,this._erreurs.role)}
       </div>
-      ${Ur(`kf-membre-couleur`,e.couleur,e=>this._maj({couleur:e}),this._erreurs.couleur)}
+      ${Vr(`kf-membre-couleur`,e.couleur,e=>this._maj({couleur:e}),this._erreurs.couleur)}
       <div class="champ-fiche">
         <span id="kf-membre-lbl-avatar" class="etiquette-champ">${n.avatar}</span>
         <kf-choix-avatar
@@ -4123,27 +4198,27 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           .valeur=${{avatar:e.avatar,avatar_kawaii:e.avatar_kawaii}}
           .surChoisir=${e=>this._maj(e)}
         ></kf-choix-avatar>
-        ${z(`kf-membre-avatar-erreur`,this._erreurs.avatar_kawaii??this._erreurs.avatar)}
+        ${V(`kf-membre-avatar-erreur`,this._erreurs.avatar_kawaii??this._erreurs.avatar)}
       </div>
       ${this._champPersonne(i,r)} ${this._champCompte(i,r)}
-      ${a?g`<p class="aide">${n.historique}</p>`:y}
-      ${this._archivage?g`<kf-confirmation-inline
+      ${a?_`<p class="aide">${n.historique}</p>`:b}
+      ${this._archivage?_`<kf-confirmation-inline
             class="confirmer-archiver"
             .texte=${n.confirmerArchivage(r?.prenom??``)}
-            .libelle=${w.parametres.archiver}
+            .libelle=${T.parametres.archiver}
             .occupe=${this._envoi}
             .surConfirmer=${()=>void this._archiver()}
             .surAnnuler=${()=>this._archivage=!1}
-          ></kf-confirmation-inline>`:this._confirmation?g`<kf-confirmation-inline
+          ></kf-confirmation-inline>`:this._confirmation?_`<kf-confirmation-inline
             .texte=${n.confirmerSuppression(r?.prenom??``)}
-            .libelle=${w.parametres.supprimer}
+            .libelle=${T.parametres.supprimer}
             .danger=${!0}
             .occupe=${this._envoi}
             .surConfirmer=${()=>void this._supprimer()}
             .surAnnuler=${()=>this._confirmation=!1}
-          ></kf-confirmation-inline>`:g`<div class="boutons">
-            ${r?g`<button type="button" class="bouton texte-erreur" ?disabled=${i||this._envoi||!this.ctx.actif} title=${i?n.soiMeme:``} @click=${()=>this._confirmation=!0}>
-                  ${w.parametres.supprimer}
+          ></kf-confirmation-inline>`:_`<div class="boutons">
+            ${r?_`<button type="button" class="bouton texte-erreur" ?disabled=${i||this._envoi||!this.ctx.actif} title=${i?n.soiMeme:``} @click=${()=>this._confirmation=!0}>
+                  ${T.parametres.supprimer}
                 </button>
                 <button
                   type="button"
@@ -4152,21 +4227,21 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
                   title=${i?n.soiArchiver:``}
                   @click=${()=>this._archivage=!0}
                 >
-                  ${w.parametres.archiver}
-                </button>`:y}
+                  ${T.parametres.archiver}
+                </button>`:b}
             <span class="espace"></span>
-            <button type="button" class="bouton" @click=${()=>this.ouvrir(null)}>${w.parametres.annuler}</button>
-            <button type="submit" class="bouton primaire" ?disabled=${this._envoi||!this.ctx.actif}>${w.parametres.enregistrer}</button>
+            <button type="button" class="bouton" @click=${()=>this.ouvrir(null)}>${T.parametres.annuler}</button>
+            <button type="submit" class="bouton primaire" ?disabled=${this._envoi||!this.ctx.actif}>${T.parametres.enregistrer}</button>
           </div>`}
-    </form>`}_telephones(e){if(e.role!==`parent`||this.destinataires===null)return y;let t=this.destinataires.find(t=>t.membre_id===e.id)?.cibles.length??0,n=w.parametres.membres;return g`<span class="notif-membre">${t?n.telephones(t):n.aucunTelephone}</span>`}render(){let e=w.parametres.membres,t=Yi(this.ctx.etat);return g`<section class="carte-param" aria-labelledby="kf-param-membres">
+    </form>`}_telephones(e){if(e.role!==`parent`||this.destinataires===null)return b;let t=this.destinataires.find(t=>t.membre_id===e.id)?.cibles.length??0,n=T.parametres.membres;return _`<span class="notif-membre">${t?n.telephones(t):n.aucunTelephone}</span>`}render(){let e=T.parametres.membres,t=Ji(this.ctx.etat);return _`<section class="carte-param" aria-labelledby="kf-param-membres">
       <div class="tete-param">
         <h2 id="kf-param-membres">${e.titre}</h2>
         <span class="nombre">${t.length}</span>
         <span class="espace"></span>
         <button type="button" class="bouton petit" ?disabled=${this._envoi||!this.ctx.actif} @click=${()=>this.ouvrir(`nouveau`)}>${e.ajouter}</button>
       </div>
-      ${this._edition===`nouveau`?g`<div class="ligne-param ouverte"><strong>${e.nouveau}</strong></div>${this._formulaire()}`:y}
-      ${t.map(t=>g`<div class="ligne-param" data-membre=${t.id}>
+      ${this._edition===`nouveau`?_`<div class="ligne-param ouverte"><strong>${e.nouveau}</strong></div>${this._formulaire()}`:b}
+      ${t.map(t=>_`<div class="ligne-param" data-membre=${t.id}>
             <kf-avatar .membre=${t} .taille=${36}></kf-avatar>
             <span class="nom-param">${t.prenom}<span class="badge-role ${t.role}">${t.role===`parent`?e.parent:e.enfant}</span></span>
             <span class="detail-param ${t.person?`mono`:``}">${t.person??(t.role===`enfant`&&!t.utilisateur_id?e.sansCompte:``)}${this._telephones(t)}</span>
@@ -4177,11 +4252,11 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
               aria-label=${e.modifierNom(t.prenom)}
               @click=${()=>this.ouvrir(t.id)}
             >
-              ${w.parametres.modifier}
+              ${T.parametres.modifier}
             </button>
           </div>
-          ${this._edition===t.id?this._formulaire():y}`)}
-    </section>`}});function $s(e){return`notifier_${e}`}function ec(e,t){return e.etat.reglages[$s(t)]!==!1}D(`kf-param-notifications`,class extends A{static properties={ctx:{attribute:!1},destinataires:{attribute:!1},erreurDestinataires:{type:Boolean},_erreurs:{state:!0},_tests:{state:!0}};appel=()=>Promise.resolve();tester=()=>Promise.resolve({envoyees:[],erreurs:[]});constructor(){super(),this.destinataires=null,this.erreurDestinataires=!1,this._erreurs={},this._tests={}}async _envoyer(e,t,n){this._erreurs={...this._erreurs,[e]:void 0};try{await this.appel(t,n)}catch(t){this._erreurs={...this._erreurs,[e]:R(t,[]).global??``},this.requestUpdate()}}_basculerFamille(e){let t=$s(e);this._envoyer(t,`reglages/modifier`,{[t]:!ec(this.ctx,e)})}_basculerParent(e,t){let n=new Set(e.notifications_coupees??[]);n.has(t)?n.delete(t):n.add(t),this._envoyer(e.id,`membre/modifier`,{membre_id:e.id,notifications_coupees:ii.filter(e=>n.has(e))})}async _tester(e){let t=w.parametres.notifications;if(this._tests[e.id]?.envoi)return;this._tests={...this._tests,[e.id]:{envoi:!0,message:null,erreur:!1}};let n;try{let r=await this.tester(e.id);n=r.erreurs.length?{envoi:!1,message:t.testErreur(r.erreurs.map(e=>`${e.service} (${e.message})`).join(`, `)),erreur:!0}:{envoi:!1,message:t.testEnvoye(r.envoyees.length),erreur:!1}}catch(e){n={envoi:!1,message:R(e,[]).global,erreur:!0}}this._tests={...this._tests,[e.id]:n}}_famille(){let e=w.parametres.notifications;return ii.map(t=>{let n=ec(this.ctx,t),{libelle:r,aide:i}=e.types[t],a=this._erreurs[$s(t)];return g`<div class="ligne-option" data-notifier=${t}>
+          ${this._edition===t.id?this._formulaire():b}`)}
+    </section>`}});function rc(e){return`notifier_${e}`}function ic(e,t){return e.etat.reglages[rc(t)]!==!1}k(`kf-param-notifications`,class extends M{static properties={ctx:{attribute:!1},destinataires:{attribute:!1},erreurDestinataires:{type:Boolean},_erreurs:{state:!0},_tests:{state:!0}};appel=()=>Promise.resolve();tester=()=>Promise.resolve({envoyees:[],erreurs:[]});constructor(){super(),this.destinataires=null,this.erreurDestinataires=!1,this._erreurs={},this._tests={}}async _envoyer(e,t,n){this._erreurs={...this._erreurs,[e]:void 0};try{await this.appel(t,n)}catch(t){this._erreurs={...this._erreurs,[e]:B(t,[]).global??``},this.requestUpdate()}}_basculerFamille(e){let t=rc(e);this._envoyer(t,`reglages/modifier`,{[t]:!ic(this.ctx,e)})}_basculerParent(e,t){let n=new Set(e.notifications_coupees??[]);n.has(t)?n.delete(t):n.add(t),this._envoyer(e.id,`membre/modifier`,{membre_id:e.id,notifications_coupees:ni.filter(e=>n.has(e))})}async _tester(e){let t=T.parametres.notifications;if(this._tests[e.id]?.envoi)return;this._tests={...this._tests,[e.id]:{envoi:!0,message:null,erreur:!1}};let n;try{let r=await this.tester(e.id);n=r.erreurs.length?{envoi:!1,message:t.testErreur(r.erreurs.map(e=>`${e.service} (${e.message})`).join(`, `)),erreur:!0}:{envoi:!1,message:t.testEnvoye(r.envoyees.length),erreur:!1}}catch(e){n={envoi:!1,message:B(e,[]).global,erreur:!0}}this._tests={...this._tests,[e.id]:n}}_famille(){let e=T.parametres.notifications;return ni.map(t=>{let n=ic(this.ctx,t),{libelle:r,aide:i}=e.types[t],a=this._erreurs[rc(t)];return _`<div class="ligne-option" data-notifier=${t}>
         <span class="texte-option"><strong>${r}</strong><span class="aide">${i}</span></span>
         <button
           type="button"
@@ -4194,9 +4269,9 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         >
           <span></span>
         </button>
-        ${a?g`<span class="erreur-champ">${a}</span>`:y}
-      </div>`})}_telephones(e){let t=w.parametres.notifications;if(this.erreurDestinataires)return g`<span class="aide">${t.erreurLecture}</span>`;if(this.destinataires===null)return g`<span class="aide">${t.chargement}</span>`;let n=this.destinataires.find(t=>t.membre_id===e.id)?.cibles??[];return n.length?g`<span class="aide telephones" title=${n.map(e=>e.lien?e.service:`${e.service} (${t.sansLien})`).join(`
-`)}>${t.telephones(n.length)}</span>`:g`<span class="aide aucun-telephone">${t.aucunTelephone}</span>`}_parent(e){let t=w.parametres.notifications,n=new Set(e.notifications_coupees??[]),r=this.destinataires?.find(t=>t.membre_id===e.id)?.cibles??[],i=this._tests[e.id],a=this._erreurs[e.id];return g`<div class="ligne-notif-parent" data-parent=${e.id}>
+        ${a?_`<span class="erreur-champ">${a}</span>`:b}
+      </div>`})}_telephones(e){let t=T.parametres.notifications;if(this.erreurDestinataires)return _`<span class="aide">${t.erreurLecture}</span>`;if(this.destinataires===null)return _`<span class="aide">${t.chargement}</span>`;let n=this.destinataires.find(t=>t.membre_id===e.id)?.cibles??[];return n.length?_`<span class="aide telephones" title=${n.map(e=>e.lien?e.service:`${e.service} (${t.sansLien})`).join(`
+`)}>${t.telephones(n.length)}</span>`:_`<span class="aide aucun-telephone">${t.aucunTelephone}</span>`}_parent(e){let t=T.parametres.notifications,n=new Set(e.notifications_coupees??[]),r=this.destinataires?.find(t=>t.membre_id===e.id)?.cibles??[],i=this._tests[e.id],a=this._erreurs[e.id];return _`<div class="ligne-notif-parent" data-parent=${e.id}>
       <div class="tete-notif-parent">
         <kf-avatar .membre=${e} .taille=${32}></kf-avatar>
         <span class="texte-option"><strong>${e.prenom}</strong>${this._telephones(e)}</span>
@@ -4211,7 +4286,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         </button>
       </div>
       <div class="cases-notif" role="group" aria-label=${t.choixDe(e.prenom)}>
-        ${ii.map(r=>{let i=ec(this.ctx,r),a=t.types[r].court;return g`<button
+        ${ni.map(r=>{let i=ic(this.ctx,r),a=t.types[r].court;return _`<button
             type="button"
             role="checkbox"
             class="case-ecran case-notif"
@@ -4224,14 +4299,14 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           >
             <span class="boite" aria-hidden="true"></span>
             <span>${a}</span>
-            ${i?y:g`<span class="aide">${t.coupeFamille}</span>`}
+            ${i?b:_`<span class="aide">${t.coupeFamille}</span>`}
           </button>`})}
       </div>
-      ${i?.message?g`<span class=${i.erreur?`erreur-champ resultat-test`:`aide resultat-test`} role="status"
+      ${i?.message?_`<span class=${i.erreur?`erreur-champ resultat-test`:`aide resultat-test`} role="status"
             >${i.message}</span
-          >`:y}
-      ${a?g`<span class="erreur-champ">${a}</span>`:y}
-    </div>`}render(){let e=w.parametres.notifications,t=[...this.ctx.etat.membres.values()].filter(e=>e.role===`parent`&&!e.archive);return g`<section class="carte-param notifications-parents" aria-labelledby="kf-param-notifications">
+          >`:b}
+      ${a?_`<span class="erreur-champ">${a}</span>`:b}
+    </div>`}render(){let e=T.parametres.notifications,t=[...this.ctx.etat.membres.values()].filter(e=>e.role===`parent`&&!e.archive);return _`<section class="carte-param notifications-parents" aria-labelledby="kf-param-notifications">
       <div class="tete-param">
         <h2 id="kf-param-notifications">${e.titre}</h2>
         <span class="espace"></span>
@@ -4240,16 +4315,16 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       <span class="etiquette-champ">${e.famille}</span>
       ${this._famille()}
       <span class="etiquette-champ">${e.parents}</span>
-      ${t.length?t.map(e=>this._parent(e)):g`<span class="aide">${e.aucunParent}</span>`}
-    </section>`}});var tc=(e,t,n)=>{let r=/* @__PURE__ */ new Map;for(let i=t;i<=n;i++)r.set(e[i],i);return r},Y=Pn(class extends Fn{constructor(e){if(super(e),e.type!==Nn.CHILD)throw Error(`repeat() can only be used in text expressions`)}dt(e,t,n){let r;n===void 0?n=t:t!==void 0&&(r=t);let i=[],a=[],o=0;for(let t of e)i[o]=r?r(t,o):o,a[o]=n(t,o),o++;return{values:a,keys:i}}render(e,t,n){return this.dt(e,t,n).values}update(e,[t,n,r]){let i=ur(e),{values:a,keys:o}=this.dt(t,n,r);if(!Array.isArray(i))return this.ut=o,a;let s=this.ut??=[],c=[],l,u,d=0,f=i.length-1,p=0,m=a.length-1;for(;d<=f&&p<=m;)if(i[d]===null)d++;else if(i[f]===null)f--;else if(s[d]===o[p])c[p]=sr(i[d],a[p]),d++,p++;else if(s[f]===o[m])c[m]=sr(i[f],a[m]),f--,m--;else if(s[d]===o[m])c[m]=sr(i[d],a[m]),or(e,c[m+1],i[d]),d++,m--;else if(s[f]===o[p])c[p]=sr(i[f],a[p]),or(e,i[d],i[f]),f--,p++;else if(l===void 0&&(l=tc(o,p,m),u=tc(s,d,f)),l.has(s[d])){if(l.has(s[f])){let t=u.get(o[p]),n=t===void 0?null:i[t];if(n===null){let t=or(e,i[d]);sr(t,a[p]),c[p]=t}else c[p]=sr(n,a[p]),or(e,i[d],n),i[t]=null;p++}else dr(i[f]),f--}else dr(i[d]),d++;for(;p<=m;){let t=or(e,c[m+1]);sr(t,a[p]),c[p++]=t}for(;d<=f;){let e=i[d++];e!==null&&dr(e)}return this.ut=o,lr(e,c),v}});function nc(e){return e?.envie_proposee}async function rc(e,t){return nc(await e(`envie_proposee/creer`,{...t}))}async function ic(e,t,n,r){return nc(await e(`envie_proposee/modifier`,{envie_proposee_id:t,version:n,...r}))}async function ac(e,t,n,r=!0){return nc(await e(`envie_proposee/archiver`,{envie_proposee_id:t,version:n,archive:r}))}async function oc(e,t){return(await e(`envie_proposee/ordonner`,{ids:[...t]}))?.envies_proposees??[]}var sc=[{id:`histoire`,picto:`📖`},{id:`dessert`,picto:`🍨`},{id:`film`,picto:`🎬`},{id:`parc`,picto:`🛝`},{id:`gouter`,picto:`🧁`},{id:`jeu_video`,picto:`🎮`},{id:`pizza`,picto:`🍕`},{id:`copine`,picto:`🧸`}];function cc(e){return w.donnees.envies[e.id]}var lc=`quotidien`;function uc(e){return Number.isFinite(e)?Math.min(50,Math.max(1,Math.round(e))):1}function dc(e,t){return!e.archive&&(e.pour===`tous`||e.enfants.includes(t))}function fc(e,t){return e.ordre===t.ordre?e.cree_le===t.cree_le?e.id<t.id?-1:+(e.id>t.id):e.cree_le<t.cree_le?-1:1:e.ordre-t.ordre}var pc=fc;function mc(e,t){return e.prix===t.prix?fc(e,t):e.prix-t.prix}function hc(e){return[...e.enviesProposees?.values()??[]].filter(e=>!e.archive).sort(pc)}function gc(e){return hc(e).sort(mc)}function _c(e,t){return[...e.enviesProposees?.values()??[]].filter(e=>dc(e,t)).sort(mc)}function vc(e,t,n){for(let r of e.tickets.values())if(!r.archive_le&&r.envie?.etat===`reservee`&&r.envie.membre===t&&r.envie.proposee===n)return r}function yc(e,t){return Math.min(e.reglages.prix_envie,..._c(e,t).map(e=>e.prix))}function bc(e,t){let n=H(t);return e.pour===`tous`?n:n.filter(t=>e.enfants.includes(t.id))}function xc(e,t){let n=w.parametres.envies;return e.pour===`tous`?n.tous:n.seulement(bc(e,t).map(e=>e.prenom))}function Sc(e){return H(e).map(t=>{let n=_c(e,t.id).map(e=>e.prix);return{prenom:t.prenom,nombre:n.length,min:n.length?Math.min(...n):0,max:n.length?Math.max(...n):0}})}function Cc(e){return w.parametres.envies.resume(Sc(e))}function wc(e){let t=new Set(hc(e).map(e=>e.titre.trim().toLocaleLowerCase())),n=sc.filter(e=>!t.has(cc(e).trim().toLocaleLowerCase()));return{libres:n,deja:sc.length-n.length}}var Tc=`🎁`;function Ec(e){return{titre:``,picto:Tc,prix:uc(e.reglages.prix_envie),pour:`tous`,enfants:H(e).map(e=>e.id),une_seule_fois:!1}}function Dc(e,t){return{titre:e.titre,picto:e.picto,prix:uc(e.prix),pour:e.pour,enfants:e.pour===`tous`?H(t).map(e=>e.id):[...e.enfants],une_seule_fois:e.une_seule_fois}}function Oc(e,t){return H(t).map(e=>e.id).filter(t=>e.enfants.includes(t))}function kc(e,t){return e.pour===`certains`&&Oc(e,t).length===0}function Ac(e,t){return{titre:e.titre.trim().slice(0,100),picto:e.picto,prix:uc(e.prix),pour:e.pour,enfants:e.pour===`tous`?[]:Oc(e,t),une_seule_fois:e.une_seule_fois}}function jc(e,t){let n={};return t.titre!==e.titre&&(n.titre=t.titre),t.picto!==e.picto&&(n.picto=t.picto),t.prix!==e.prix&&(n.prix=t.prix),t.une_seule_fois!==e.une_seule_fois&&(n.une_seule_fois=t.une_seule_fois),t.pour===e.pour&&t.enfants.length===e.enfants.length&&t.enfants.every(t=>e.enfants.includes(t))||(n.pour=t.pour,n.enfants=t.enfants),n}function Mc(){try{return typeof matchMedia==`function`&&matchMedia(`(prefers-reduced-motion: reduce)`).matches}catch{return!1}}function Nc(e,t){let n=0;for(let r of t)e>r&&(n+=1);return n}var Pc=class{_lignes;_surChange;_surLacher;_de=-1;_milieux=[];_vers=-1;_pointeur=null;_poignee=null;constructor(e,t,n){this._lignes=e,this._surChange=t,this._surLacher=n}commencer(e,t){if(e.button!==0||this._pointeur!==null)return;let n=this._lignes();this._de=t,this._vers=t,this._milieux=n.filter((e,n)=>n!==t).map(e=>{let t=e.getBoundingClientRect();return t.top+t.height/2}),this._pointeur=e.pointerId,this._poignee=e.currentTarget;try{this._poignee.setPointerCapture?.(e.pointerId)}catch{}this._poignee.addEventListener(`pointermove`,this._bouger),this._poignee.addEventListener(`pointerup`,this._lacher),this._poignee.addEventListener(`pointercancel`,this._annuler),this._poignee.addEventListener(`keydown`,this._echap),e.preventDefault(),this._surChange({de:this._de,vers:this._vers})}_bouger=e=>{if(e.pointerId!==this._pointeur)return;let t=Nc(e.clientY,this._milieux);t!==this._vers&&(this._vers=t,this._surChange({de:this._de,vers:t}))};_lacher=e=>{if(e.pointerId!==this._pointeur)return;let{_de:t,_vers:n}=this;this._finir(),t!==n&&this._surLacher(t,n)};_annuler=()=>{this._finir()};_echap=e=>{e.key===`Escape`&&this._finir()};_finir(){let e=this._poignee;e&&(e.removeEventListener(`pointermove`,this._bouger),e.removeEventListener(`pointerup`,this._lacher),e.removeEventListener(`pointercancel`,this._annuler),e.removeEventListener(`keydown`,this._echap)),this._poignee=null,this._pointeur=null,this._de=-1,this._vers=-1,this._surChange(null)}},Fc={"📖":`#e9e7fd`,"🍨":`#fdebd3`,"🎬":`#fde2ea`,"🛝":`#e3f4d4`,"🌳":`#e3f4d4`,"🧁":`#fff1c2`,"🌙":`#f3e8ff`,"🏊":`#d9f3f8`,"🎮":`#e0f2fe`,"🍕":`#fde7d9`,"🧸":`#fce7f3`,"🎨":`#fef3c7`,"🚲":`#dcfce7`},Ic=[`#e9e7fd`,`#fdebd3`,`#fde2ea`,`#e3f4d4`,`#fff1c2`,`#d9f3f8`,`#f3e8ff`,`#fce7f3`];function Lc(e){let t=Fc[e];if(t)return t;let n=0;for(let t of e)n=(n+(t.codePointAt(0)??0))%9973;return Ic[n%Ic.length]}function Rc(e,t,n=``){let r=N(e)===`mdi`;return g`<span
+      ${t.length?t.map(e=>this._parent(e)):_`<span class="aide">${e.aucunParent}</span>`}
+    </section>`}});var ac=(e,t,n)=>{let r=/* @__PURE__ */ new Map;for(let i=t;i<=n;i++)r.set(e[i],i);return r},Y=Mn(class extends Nn{constructor(e){if(super(e),e.type!==jn.CHILD)throw Error(`repeat() can only be used in text expressions`)}dt(e,t,n){let r;n===void 0?n=t:t!==void 0&&(r=t);let i=[],a=[],o=0;for(let t of e)i[o]=r?r(t,o):o,a[o]=n(t,o),o++;return{values:a,keys:i}}render(e,t,n){return this.dt(e,t,n).values}update(e,[t,n,r]){let i=cr(e),{values:a,keys:o}=this.dt(t,n,r);if(!Array.isArray(i))return this.ut=o,a;let s=this.ut??=[],c=[],l,u,d=0,f=i.length-1,p=0,m=a.length-1;for(;d<=f&&p<=m;)if(i[d]===null)d++;else if(i[f]===null)f--;else if(s[d]===o[p])c[p]=ar(i[d],a[p]),d++,p++;else if(s[f]===o[m])c[m]=ar(i[f],a[m]),f--,m--;else if(s[d]===o[m])c[m]=ar(i[d],a[m]),ir(e,c[m+1],i[d]),d++,m--;else if(s[f]===o[p])c[p]=ar(i[f],a[p]),ir(e,i[d],i[f]),f--,p++;else if(l===void 0&&(l=ac(o,p,m),u=ac(s,d,f)),l.has(s[d])){if(l.has(s[f])){let t=u.get(o[p]),n=t===void 0?null:i[t];if(n===null){let t=ir(e,i[d]);ar(t,a[p]),c[p]=t}else c[p]=ar(n,a[p]),ir(e,i[d],n),i[t]=null;p++}else lr(i[f]),f--}else lr(i[d]),d++;for(;p<=m;){let t=ir(e,c[m+1]);ar(t,a[p]),c[p++]=t}for(;d<=f;){let e=i[d++];e!==null&&lr(e)}return this.ut=o,sr(e,c),y}});function oc(e){return e?.envie_proposee}async function sc(e,t){return oc(await e(`envie_proposee/creer`,{...t}))}async function cc(e,t,n,r){return oc(await e(`envie_proposee/modifier`,{envie_proposee_id:t,version:n,...r}))}async function lc(e,t,n,r=!0){return oc(await e(`envie_proposee/archiver`,{envie_proposee_id:t,version:n,archive:r}))}async function uc(e,t){return(await e(`envie_proposee/ordonner`,{ids:[...t]}))?.envies_proposees??[]}var dc=[{id:`histoire`,picto:`📖`},{id:`dessert`,picto:`🍨`},{id:`film`,picto:`🎬`},{id:`parc`,picto:`🛝`},{id:`gouter`,picto:`🧁`},{id:`jeu_video`,picto:`🎮`},{id:`pizza`,picto:`🍕`},{id:`copine`,picto:`🧸`}];function fc(e){return T.donnees.envies[e.id]}var pc=`quotidien`;function mc(e){return Number.isFinite(e)?Math.min(50,Math.max(1,Math.round(e))):1}function hc(e,t){return!e.archive&&(e.pour===`tous`||e.enfants.includes(t))}function gc(e,t){return e.ordre===t.ordre?e.cree_le===t.cree_le?e.id<t.id?-1:+(e.id>t.id):e.cree_le<t.cree_le?-1:1:e.ordre-t.ordre}var _c=gc;function vc(e,t){return e.prix===t.prix?gc(e,t):e.prix-t.prix}function yc(e){return[...e.enviesProposees?.values()??[]].filter(e=>!e.archive).sort(_c)}function bc(e){return yc(e).sort(vc)}function xc(e,t){return[...e.enviesProposees?.values()??[]].filter(e=>hc(e,t)).sort(vc)}function Sc(e,t,n){for(let r of e.tickets.values())if(!r.archive_le&&r.envie?.etat===`reservee`&&r.envie.membre===t&&r.envie.proposee===n)return r}function Cc(e,t){return Math.min(e.reglages.prix_envie,...xc(e,t).map(e=>e.prix))}function wc(e,t){let n=U(t);return e.pour===`tous`?n:n.filter(t=>e.enfants.includes(t.id))}function Tc(e,t){let n=T.parametres.envies;return e.pour===`tous`?n.tous:n.seulement(wc(e,t).map(e=>e.prenom))}function Ec(e){return U(e).map(t=>{let n=xc(e,t.id).map(e=>e.prix);return{prenom:t.prenom,nombre:n.length,min:n.length?Math.min(...n):0,max:n.length?Math.max(...n):0}})}function Dc(e){return T.parametres.envies.resume(Ec(e))}function Oc(e){let t=new Set(yc(e).map(e=>e.titre.trim().toLocaleLowerCase())),n=dc.filter(e=>!t.has(fc(e).trim().toLocaleLowerCase()));return{libres:n,deja:dc.length-n.length}}var kc=`🎁`;function Ac(e){return{titre:``,picto:kc,prix:mc(e.reglages.prix_envie),pour:`tous`,enfants:U(e).map(e=>e.id),une_seule_fois:!1}}function jc(e,t){return{titre:e.titre,picto:e.picto,prix:mc(e.prix),pour:e.pour,enfants:e.pour===`tous`?U(t).map(e=>e.id):[...e.enfants],une_seule_fois:e.une_seule_fois}}function Mc(e,t){return U(t).map(e=>e.id).filter(t=>e.enfants.includes(t))}function Nc(e,t){return e.pour===`certains`&&Mc(e,t).length===0}function Pc(e,t){return{titre:e.titre.trim().slice(0,100),picto:e.picto,prix:mc(e.prix),pour:e.pour,enfants:e.pour===`tous`?[]:Mc(e,t),une_seule_fois:e.une_seule_fois}}function Fc(e,t){let n={};return t.titre!==e.titre&&(n.titre=t.titre),t.picto!==e.picto&&(n.picto=t.picto),t.prix!==e.prix&&(n.prix=t.prix),t.une_seule_fois!==e.une_seule_fois&&(n.une_seule_fois=t.une_seule_fois),t.pour===e.pour&&t.enfants.length===e.enfants.length&&t.enfants.every(t=>e.enfants.includes(t))||(n.pour=t.pour,n.enfants=t.enfants),n}function Ic(){try{return typeof matchMedia==`function`&&matchMedia(`(prefers-reduced-motion: reduce)`).matches}catch{return!1}}function Lc(e,t){let n=0;for(let r of t)e>r&&(n+=1);return n}var Rc=class{_lignes;_surChange;_surLacher;_de=-1;_milieux=[];_vers=-1;_pointeur=null;_poignee=null;constructor(e,t,n){this._lignes=e,this._surChange=t,this._surLacher=n}commencer(e,t){if(e.button!==0||this._pointeur!==null)return;let n=this._lignes();this._de=t,this._vers=t,this._milieux=n.filter((e,n)=>n!==t).map(e=>{let t=e.getBoundingClientRect();return t.top+t.height/2}),this._pointeur=e.pointerId,this._poignee=e.currentTarget;try{this._poignee.setPointerCapture?.(e.pointerId)}catch{}this._poignee.addEventListener(`pointermove`,this._bouger),this._poignee.addEventListener(`pointerup`,this._lacher),this._poignee.addEventListener(`pointercancel`,this._annuler),this._poignee.addEventListener(`keydown`,this._echap),e.preventDefault(),this._surChange({de:this._de,vers:this._vers})}_bouger=e=>{if(e.pointerId!==this._pointeur)return;let t=Lc(e.clientY,this._milieux);t!==this._vers&&(this._vers=t,this._surChange({de:this._de,vers:t}))};_lacher=e=>{if(e.pointerId!==this._pointeur)return;let{_de:t,_vers:n}=this;this._finir(),t!==n&&this._surLacher(t,n)};_annuler=()=>{this._finir()};_echap=e=>{e.key===`Escape`&&this._finir()};_finir(){let e=this._poignee;e&&(e.removeEventListener(`pointermove`,this._bouger),e.removeEventListener(`pointerup`,this._lacher),e.removeEventListener(`pointercancel`,this._annuler),e.removeEventListener(`keydown`,this._echap)),this._poignee=null,this._pointeur=null,this._de=-1,this._vers=-1,this._surChange(null)}},zc={"📖":`#e9e7fd`,"🍨":`#fdebd3`,"🎬":`#fde2ea`,"🛝":`#e3f4d4`,"🌳":`#e3f4d4`,"🧁":`#fff1c2`,"🌙":`#f3e8ff`,"🏊":`#d9f3f8`,"🎮":`#e0f2fe`,"🍕":`#fde7d9`,"🧸":`#fce7f3`,"🎨":`#fef3c7`,"🚲":`#dcfce7`},Bc=[`#e9e7fd`,`#fdebd3`,`#fde2ea`,`#e3f4d4`,`#fff1c2`,`#d9f3f8`,`#f3e8ff`,`#fce7f3`];function Vc(e){let t=zc[e];if(t)return t;let n=0;for(let t of e)n=(n+(t.codePointAt(0)??0))%9973;return Bc[n%Bc.length]}function Hc(e,t,n=``){let r=F(e)===`mdi`;return _`<span
     class="picto-envie ${n}"
     aria-hidden="true"
-    style=${j({width:`${t}px`,height:`${t}px`,fontSize:`${Math.round(t*.6)}px`,background:`color-mix(in srgb, ${Lc(e)} 85%, var(--kf-surface, #fff))`})}
-    >${r?g`<kf-icone .icone=${e} .repli=${`•`}></kf-icone>`:e}</span
-  >`}var zc=[`titre`,`picto`,`prix`,`pour`,`enfants`],Bc=0;D(`kf-formulaire-envie`,class extends A{static properties={ctx:{attribute:!1},envie:{attribute:!1},initial:{attribute:!1},compact:{type:Boolean},_brouillon:{state:!0},_pictoOuvert:{state:!0},_envoi:{state:!0},_erreurs:{state:!0},_global:{state:!0}};appel=()=>Promise.resolve();surEnregistre=()=>void 0;surAnnuler=()=>void 0;_id=`kf-envie-${++Bc}`;constructor(){super(),this.envie=null,this.compact=!1,this._brouillon=null,this._pictoOuvert=!1,this._envoi=!1,this._erreurs={},this._global=null}willUpdate(e){super.willUpdate(e),e.has(`initial`)&&e.get(`initial`)!==void 0&&(this._brouillon=null,this._erreurs={},this._global=null,this._pictoOuvert=!1)}get brouillon(){return this._brouillon??this.initial}_maj(e){this._brouillon={...this.brouillon,...e};for(let t of Object.keys(e))this._erreurs[t]&&(this._erreurs={...this._erreurs,[t]:``})}_basculerEnfant(e){let t=this.brouillon;this._maj({enfants:t.enfants.includes(e)?t.enfants.filter(t=>t!==e):[...t.enfants,e]})}async _enregistrer(e){e.preventDefault();let{etat:t}=this.ctx,n=this.brouillon;if(this._envoi||!this.ctx.actif||kc(n,t))return;let r=Ac(n,t);if(!r.titre)this._erreurs={...this._erreurs,titre:w.parametres.envies.titreObligatoire},this.querySelector(`#${this._id}-titre`)?.focus();else{this._envoi=!0,this._global=null,this._erreurs={};try{if(this.envie){let e=jc(this.envie,r);if(!Object.keys(e).length){this.surAnnuler();return}this.surEnregistre(await ic(this.appel,this.envie.id,this.envie.version,e),!1)}else this.surEnregistre(await rc(this.appel,r),!0)}catch(e){let t=R(e,zc);this._erreurs=t.champs,this._global=t.global}finally{this._envoi=!1}}}_idees(){let e=w.parametres.envies,{libres:t,deja:n}=wc(this.ctx.etat);if(!t.length&&!n)return y;let r=this.brouillon;return g`<div class="idees-envie" role="group" aria-label=${e.idees}>
+    style=${N({width:`${t}px`,height:`${t}px`,fontSize:`${Math.round(t*.6)}px`,background:`color-mix(in srgb, ${Vc(e)} 85%, var(--kf-surface, #fff))`})}
+    >${r?_`<kf-icone .icone=${e} .repli=${`•`}></kf-icone>`:e}</span
+  >`}var Uc=[`titre`,`picto`,`prix`,`pour`,`enfants`],Wc=0;k(`kf-formulaire-envie`,class extends M{static properties={ctx:{attribute:!1},envie:{attribute:!1},initial:{attribute:!1},compact:{type:Boolean},_brouillon:{state:!0},_pictoOuvert:{state:!0},_envoi:{state:!0},_erreurs:{state:!0},_global:{state:!0}};appel=()=>Promise.resolve();surEnregistre=()=>void 0;surAnnuler=()=>void 0;_id=`kf-envie-${++Wc}`;constructor(){super(),this.envie=null,this.compact=!1,this._brouillon=null,this._pictoOuvert=!1,this._envoi=!1,this._erreurs={},this._global=null}willUpdate(e){super.willUpdate(e),e.has(`initial`)&&e.get(`initial`)!==void 0&&(this._brouillon=null,this._erreurs={},this._global=null,this._pictoOuvert=!1)}get brouillon(){return this._brouillon??this.initial}_maj(e){this._brouillon={...this.brouillon,...e};for(let t of Object.keys(e))this._erreurs[t]&&(this._erreurs={...this._erreurs,[t]:``})}_basculerEnfant(e){let t=this.brouillon;this._maj({enfants:t.enfants.includes(e)?t.enfants.filter(t=>t!==e):[...t.enfants,e]})}async _enregistrer(e){e.preventDefault();let{etat:t}=this.ctx,n=this.brouillon;if(this._envoi||!this.ctx.actif||Nc(n,t))return;let r=Pc(n,t);if(!r.titre)this._erreurs={...this._erreurs,titre:T.parametres.envies.titreObligatoire},this.querySelector(`#${this._id}-titre`)?.focus();else{this._envoi=!0,this._global=null,this._erreurs={};try{if(this.envie){let e=Fc(this.envie,r);if(!Object.keys(e).length){this.surAnnuler();return}this.surEnregistre(await cc(this.appel,this.envie.id,this.envie.version,e),!1)}else this.surEnregistre(await sc(this.appel,r),!0)}catch(e){let t=B(e,Uc);this._erreurs=t.champs,this._global=t.global}finally{this._envoi=!1}}}_idees(){let e=T.parametres.envies,{libres:t,deja:n}=Oc(this.ctx.etat);if(!t.length&&!n)return b;let r=this.brouillon;return _`<div class="idees-envie" role="group" aria-label=${e.idees}>
       <span class="liste-idees">
         <span class="prefixe-idees">${e.ideesPrefixe}</span>
-        ${t.map(e=>{let t=cc(e);return g`<button
+        ${t.map(e=>{let t=fc(e);return _`<button
             type="button"
             class="idee-envie"
             data-idee=${e.id}
@@ -4258,12 +4333,12 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           >
             <span aria-hidden="true">${e.picto}</span>${t}
           </button>`})}
-        ${n?g`<span class="aide deja-la">${e.dejaLa(n)}</span>`:y}
+        ${n?_`<span class="aide deja-la">${e.dejaLa(n)}</span>`:b}
       </span>
-    </div>`}_pourQui(){let e=w.parametres.envies,t=this.brouillon,n=[[`tous`,e.tous],[`certains`,e.certains]];return g`<div class="champ-envie pour-qui">
+    </div>`}_pourQui(){let e=T.parametres.envies,t=this.brouillon,n=[[`tous`,e.tous],[`certains`,e.certains]];return _`<div class="champ-envie pour-qui">
       <span class="etiquette-champ" id="${this._id}-cible">${e.pourQui}</span>
       <span class="segment-fiche choix-pour" role="radiogroup" aria-labelledby="${this._id}-cible">
-        ${n.map(([e,n])=>g`<button
+        ${n.map(([e,n])=>_`<button
             type="button"
             role="radio"
             data-pour=${e}
@@ -4273,8 +4348,8 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
             ${n}
           </button>`)}
       </span>
-      ${t.pour===`certains`?g`<span class="enfants-envie" role="group" aria-labelledby="${this._id}-cible">
-            ${H(this.ctx.etat).map(e=>g`<button
+      ${t.pour===`certains`?_`<span class="enfants-envie" role="group" aria-labelledby="${this._id}-cible">
+            ${U(this.ctx.etat).map(e=>_`<button
                 type="button"
                 class="enfant-envie"
                 data-membre=${e.id}
@@ -4283,9 +4358,9 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
               >
                 <kf-avatar .membre=${e} .taille=${28}></kf-avatar>${e.prenom}
               </button>`)}
-          </span>`:y}
-      ${this._erreurs.enfants||this._erreurs.pour?g`<span class="erreur-champ">${this._erreurs.enfants||this._erreurs.pour}</span>`:y}
-    </div>`}_libelleBouton(){let e=w.parametres.envies,{etat:t}=this.ctx,n=this.brouillon;if(kc(n,t))return e.auMoinsUn;if(this.envie)return e.enregistrer;let r=uc(n.prix);if(!this.compact)return e.boutonAjouter(r);let i=n.pour===`tous`?null:Oc(n,t).map(e=>t.membres.get(e)?.prenom??e);return w.enviesParents.ajouterPour(r,i)}render(){let e=w.parametres.envies,t=this.brouillon,{etat:n,actif:r}=this.ctx,i=uc(t.prix),a=kc(t,n);return g`<form
+          </span>`:b}
+      ${this._erreurs.enfants||this._erreurs.pour?_`<span class="erreur-champ">${this._erreurs.enfants||this._erreurs.pour}</span>`:b}
+    </div>`}_libelleBouton(){let e=T.parametres.envies,{etat:t}=this.ctx,n=this.brouillon;if(Nc(n,t))return e.auMoinsUn;if(this.envie)return e.enregistrer;let r=mc(n.prix);if(!this.compact)return e.boutonAjouter(r);let i=n.pour===`tous`?null:Mc(n,t).map(e=>t.membres.get(e)?.prenom??e);return T.enviesParents.ajouterPour(r,i)}render(){let e=T.parametres.envies,t=this.brouillon,{etat:n,actif:r}=this.ctx,i=mc(t.prix),a=Nc(t,n);return _`<form
       class="formulaire-envie ${this.compact?`compact`:``}"
       aria-labelledby="${this._id}-titre-form"
       @submit=${e=>void this._enregistrer(e)}
@@ -4293,8 +4368,8 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       <h3 id="${this._id}-titre-form" class=${this.compact?`visuellement-cache`:``}>
         ${this.envie?e.modifier(this.envie.titre):e.nouvelle}
       </h3>
-      ${this._global?g`<div class="bandeau erreur" role="alert">${this._global}</div>`:y}
-      ${this.envie?y:this._idees()}
+      ${this._global?_`<div class="bandeau erreur" role="alert">${this._global}</div>`:b}
+      ${this.envie?b:this._idees()}
       <div class="ligne-picto-titre">
         <div class="champ-envie champ-picto-envie">
           <span class="etiquette-champ" aria-hidden="true">${e.pictoLibelle}</span>
@@ -4305,7 +4380,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
             aria-expanded=${this._pictoOuvert?`true`:`false`}
             @click=${()=>this._pictoOuvert=!this._pictoOuvert}
           >
-            ${Rc(t.picto,48)}
+            ${Hc(t.picto,48)}
           </button>
         </div>
         <label class="champ-envie champ-titre-envie">
@@ -4317,18 +4392,18 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
             maxlength=${100}
             placeholder=${e.exemple}
             aria-invalid=${this._erreurs.titre?`true`:`false`}
-            .value=${P(t.titre)}
+            .value=${I(t.titre)}
             @input=${e=>this._maj({titre:e.target.value})}
           />
-          ${this._erreurs.titre?g`<span class="erreur-champ">${this._erreurs.titre}</span>`:y}
+          ${this._erreurs.titre?_`<span class="erreur-champ">${this._erreurs.titre}</span>`:b}
         </label>
       </div>
-      ${this._pictoOuvert?g`<kf-selecteur-picto
+      ${this._pictoOuvert?_`<kf-selecteur-picto
             .valeur=${t.picto}
             .origine=${this.envie?.picto??null}
             .erreur=${this._erreurs.picto??``}
             .surChoisir=${e=>{e&&this._maj({picto:e}),this._pictoOuvert=!1}}
-          ></kf-selecteur-picto>`:this._erreurs.picto?g`<span class="erreur-champ">${this._erreurs.picto}</span>`:y}
+          ></kf-selecteur-picto>`:this._erreurs.picto?_`<span class="erreur-champ">${this._erreurs.picto}</span>`:b}
       <div class="ligne-prix-pour">
         <div class="champ-envie prix-envie-form" role="group" aria-labelledby="${this._id}-prix">
           <span class="etiquette-champ" id="${this._id}-prix">${this.compact?e.champPrixCourt:e.champPrix}</span>
@@ -4336,24 +4411,24 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
             <button
               type="button"
               class="bouton-icone"
-              aria-label=${w.parametres.options.moinsCher}
+              aria-label=${T.parametres.options.moinsCher}
               ?disabled=${i<=1}
-              @click=${()=>this._maj({prix:uc(i-1)})}
+              @click=${()=>this._maj({prix:mc(i-1)})}
             >
               −
             </button>
-            <output class="valeur-prix" aria-live="polite">${w.parametres.options.prixEtoiles(i)}</output>
+            <output class="valeur-prix" aria-live="polite">${T.parametres.options.prixEtoiles(i)}</output>
             <button
               type="button"
               class="bouton-icone"
-              aria-label=${w.parametres.options.plusCher}
+              aria-label=${T.parametres.options.plusCher}
               ?disabled=${i>=50}
-              @click=${()=>this._maj({prix:uc(i+1)})}
+              @click=${()=>this._maj({prix:mc(i+1)})}
             >
               +
             </button>
           </span>
-          ${this._erreurs.prix?g`<span class="erreur-champ">${this._erreurs.prix}</span>`:y}
+          ${this._erreurs.prix?_`<span class="erreur-champ">${this._erreurs.prix}</span>`:b}
         </div>
         ${this._pourQui()}
       </div>
@@ -4361,7 +4436,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         <input
           type="checkbox"
           name="une-seule-fois"
-          .checked=${P(t.une_seule_fois)}
+          .checked=${I(t.une_seule_fois)}
           @change=${e=>this._maj({une_seule_fois:e.target.checked})}
         />
         <span class="texte-une-fois"
@@ -4374,7 +4449,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         </button>
         <button type="button" class="bouton annuler-envie" @click=${()=>this.surAnnuler()}>${e.fermer}</button>
       </div>
-    </form>`}});var Vc=`nouvelle`;D(`kf-param-envies`,class extends A{static properties={ctx:{attribute:!1},_ouvert:{state:!0},_initial:{state:!0},_glisse:{state:!0},_ordre:{state:!0},_annonce:{state:!0},_statut:{state:!0},_erreur:{state:!0},_prixEnvoye:{state:!0}};appel=()=>Promise.resolve();_glisser=new Pc(()=>[...this.querySelectorAll(`.liste-param-envies > li`)],e=>this._glisse=e,(e,t)=>void this._ordonner(e,t));constructor(){super(),this._ouvert=null,this._initial=null,this._glisse=null,this._ordre=null,this._annonce=``,this._statut=null,this._erreur=null,this._prixEnvoye=/* @__PURE__ */ new Map}ouvrir(e=Vc){let t=this.ctx.etat;if(e===Vc)this._initial=Ec(t);else{let n=t.enviesProposees?.get(e);if(!n||n.archive)return;this._initial=Dc(n,t)}this._ouvert=e,this._statut=null,this.updateComplete.then(()=>{let e=this.querySelector(`kf-formulaire-envie`);e?.scrollIntoView?.({block:`nearest`,behavior:Mc()?`auto`:`smooth`}),e?.querySelector(`input[name=titre-envie]`)?.focus()})}_fermer(){this._ouvert=null,this._initial=null}_actives(){let e=hc(this.ctx.etat);if(!this._ordre)return e;let t=new Map(e.map(e=>[e.id,e])),n=this._ordre.map(e=>t.get(e)).filter(e=>!!e);return n.length===e.length?n:e}async _executer(e){this._erreur=null;try{return await e(),!0}catch(e){return this._erreur=Pt(e)??w.erreurs.inattendue,!1}}async _ordonner(e,t){let n=an(this._actives().map(e=>e.id),e,t);this._ordre=n;let r=this._statut,i=await this._executer(()=>oc(this.appel,n));this._ordre=null,i&&r?.retiree&&this._statut===r&&(this._statut=null)}_clavier(e,t,n){let r=e.key===`ArrowUp`?-1:+(e.key===`ArrowDown`);if(!r)return;e.preventDefault();let i=this._actives().length,a=t+r;a<0||a>=i||(this._annonce=w.parametres.envies.position(n.titre,a+1,i),this._ordonner(t,a),this.updateComplete.then(()=>this.querySelector(`[data-envie="${n.id}"] .poignee-envie`)?.focus()))}_prixEnCours(e){let t=this._prixEnvoye.get(e.id);return t!==void 0&&e.version<=t}_oublierPrix(e){if(!this._prixEnvoye.has(e))return;let t=new Map(this._prixEnvoye);t.delete(e),this._prixEnvoye=t}async _changerPrix(e,t){let n=uc(t);n!==e.prix&&this.ctx.actif&&!this._prixEnCours(e)&&(this._prixEnvoye=new Map(this._prixEnvoye).set(e.id,e.version),await this._executer(()=>ic(this.appel,e.id,e.version,{prix:n}))||this._oublierPrix(e.id))}async _retirer(e){if(!this.ctx.actif)return;let t=null;if(!await this._executer(async()=>{t=await ac(this.appel,e.id,e.version,!0)}))return;this._ouvert===e.id&&this._fermer();let n=e.titre;this._statut={texte:()=>w.parametres.envies.retiree(n),retiree:t??e}}async _annulerRetrait(){let e=this._statut?.retiree;if(!e)return;let t=this.ctx.etat.enviesProposees?.get(e.id)??e,n=Math.max(t.version,e.version);await this._executer(()=>ac(this.appel,e.id,n,!1))&&(this._statut=null)}_enregistree(e,t){let n=w.parametres.envies,r=e.titre,i=e.prix;this._fermer(),this._statut={texte:()=>t?n.ajoutee(r,i):n.enregistree(r),retiree:null}}_ligne(e,t){let n=w.parametres.envies,{etat:r,actif:i}=this.ctx,a=this._glisse&&t===this._glisse.de,o=e.pour===`certains`?bc(e,r):[],s=this._prixEnCours(e);return g`<li
+    </form>`}});var Gc=`nouvelle`;k(`kf-param-envies`,class extends M{static properties={ctx:{attribute:!1},_ouvert:{state:!0},_initial:{state:!0},_glisse:{state:!0},_ordre:{state:!0},_annonce:{state:!0},_statut:{state:!0},_erreur:{state:!0},_prixEnvoye:{state:!0}};appel=()=>Promise.resolve();_glisser=new Rc(()=>[...this.querySelectorAll(`.liste-param-envies > li`)],e=>this._glisse=e,(e,t)=>void this._ordonner(e,t));constructor(){super(),this._ouvert=null,this._initial=null,this._glisse=null,this._ordre=null,this._annonce=``,this._statut=null,this._erreur=null,this._prixEnvoye=/* @__PURE__ */ new Map}ouvrir(e=Gc){let t=this.ctx.etat;if(e===Gc)this._initial=Ac(t);else{let n=t.enviesProposees?.get(e);if(!n||n.archive)return;this._initial=jc(n,t)}this._ouvert=e,this._statut=null,this.updateComplete.then(()=>{let e=this.querySelector(`kf-formulaire-envie`);e?.scrollIntoView?.({block:`nearest`,behavior:Ic()?`auto`:`smooth`}),e?.querySelector(`input[name=titre-envie]`)?.focus()})}_fermer(){this._ouvert=null,this._initial=null}_actives(){let e=yc(this.ctx.etat);if(!this._ordre)return e;let t=new Map(e.map(e=>[e.id,e])),n=this._ordre.map(e=>t.get(e)).filter(e=>!!e);return n.length===e.length?n:e}async _executer(e){this._erreur=null;try{return await e(),!0}catch(e){return this._erreur=O(e)??T.erreurs.inattendue,!1}}async _ordonner(e,t){let n=nn(this._actives().map(e=>e.id),e,t);this._ordre=n;let r=this._statut,i=await this._executer(()=>uc(this.appel,n));this._ordre=null,i&&r?.retiree&&this._statut===r&&(this._statut=null)}_clavier(e,t,n){let r=e.key===`ArrowUp`?-1:+(e.key===`ArrowDown`);if(!r)return;e.preventDefault();let i=this._actives().length,a=t+r;a<0||a>=i||(this._annonce=T.parametres.envies.position(n.titre,a+1,i),this._ordonner(t,a),this.updateComplete.then(()=>this.querySelector(`[data-envie="${n.id}"] .poignee-envie`)?.focus()))}_prixEnCours(e){let t=this._prixEnvoye.get(e.id);return t!==void 0&&e.version<=t}_oublierPrix(e){if(!this._prixEnvoye.has(e))return;let t=new Map(this._prixEnvoye);t.delete(e),this._prixEnvoye=t}async _changerPrix(e,t){let n=mc(t);n!==e.prix&&this.ctx.actif&&!this._prixEnCours(e)&&(this._prixEnvoye=new Map(this._prixEnvoye).set(e.id,e.version),await this._executer(()=>cc(this.appel,e.id,e.version,{prix:n}))||this._oublierPrix(e.id))}async _retirer(e){if(!this.ctx.actif)return;let t=null;if(!await this._executer(async()=>{t=await lc(this.appel,e.id,e.version,!0)}))return;this._ouvert===e.id&&this._fermer();let n=e.titre;this._statut={texte:()=>T.parametres.envies.retiree(n),retiree:t??e}}async _annulerRetrait(){let e=this._statut?.retiree;if(!e)return;let t=this.ctx.etat.enviesProposees?.get(e.id)??e,n=Math.max(t.version,e.version);await this._executer(()=>lc(this.appel,e.id,n,!1))&&(this._statut=null)}_enregistree(e,t){let n=T.parametres.envies,r=e.titre,i=e.prix;this._fermer(),this._statut={texte:()=>t?n.ajoutee(r,i):n.enregistree(r),retiree:null}}_ligne(e,t){let n=T.parametres.envies,{etat:r,actif:i}=this.ctx,a=this._glisse&&t===this._glisse.de,o=e.pour===`certains`?wc(e,r):[],s=this._prixEnCours(e);return _`<li
       class="ligne-param-envie ${this._ouvert===e.id?`courante`:``} ${a?`glissee`:``}"
       data-envie=${e.id}
     >
@@ -4388,7 +4463,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         @keydown=${n=>this._clavier(n,t,e)}
       >
         <svg width="12" height="18" viewBox="0 0 12 18" aria-hidden="true">
-          ${[3,9,15].map(e=>_`<circle cx="3" cy=${e} r="1.6" fill="currentColor"></circle>
+          ${[3,9,15].map(e=>v`<circle cx="3" cy=${e} r="1.6" fill="currentColor"></circle>
               <circle cx="9" cy=${e} r="1.6" fill="currentColor"></circle>`)}
         </svg>
       </button>
@@ -4399,13 +4474,13 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         aria-current=${this._ouvert===e.id?`true`:`false`}
         @click=${()=>this.ouvrir(e.id)}
       >
-        ${Rc(e.picto,36)}
+        ${Hc(e.picto,36)}
         <span class="textes-envie">
           <span class="titre-envie-param">${e.titre}</span>
           <span class="cible-envie">
-            ${o.map(e=>g`<kf-avatar .membre=${e} .taille=${20}></kf-avatar>`)}
-            <span>${xc(e,r)}</span>
-            ${e.une_seule_fois?g`<span class="etiquette-une-fois">${n.uneSeuleFoisCourt}</span>`:y}
+            ${o.map(e=>_`<kf-avatar .membre=${e} .taille=${20}></kf-avatar>`)}
+            <span>${Tc(e,r)}</span>
+            ${e.une_seule_fois?_`<span class="etiquette-une-fois">${n.uneSeuleFoisCourt}</span>`:b}
           </span>
         </span>
       </button>
@@ -4420,7 +4495,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         >
           −
         </button>
-        <span class="valeur-prix-envie" aria-hidden="true">${e.prix}${U(16)}</span>
+        <span class="valeur-prix-envie" aria-hidden="true">${e.prix}${W(16)}</span>
         <button
           type="button"
           class="bouton-icone plus-cher"
@@ -4441,37 +4516,37 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       >
         ${n.retirerCourt}
       </button>
-    </li>`}_liste(e){let t=this._glisse,n=t?an(e,t.de,t.vers):e;return g`<ul class="liste-param-envies" aria-label=${w.parametres.envies.liste}>
+    </li>`}_liste(e){let t=this._glisse,n=t?nn(e,t.de,t.vers):e;return _`<ul class="liste-param-envies" aria-label=${T.parametres.envies.liste}>
       ${Y(n,e=>e.id,t=>this._ligne(t,e.indexOf(t)))}
-    </ul>`}render(){let e=w.parametres.envies,{etat:t,actif:n}=this.ctx;if(!t.enviesProposees)return y;let r=this._actives(),i=this._ouvert&&this._ouvert!==Vc?t.enviesProposees.get(this._ouvert)??null:null,a=this._ouvert===Vc||i!==null&&!i.archive;return g`<section class="param-envies" aria-labelledby="kf-titre-param-envies">
+    </ul>`}render(){let e=T.parametres.envies,{etat:t,actif:n}=this.ctx;if(!t.enviesProposees)return b;let r=this._actives(),i=this._ouvert&&this._ouvert!==Gc?t.enviesProposees.get(this._ouvert)??null:null,a=this._ouvert===Gc||i!==null&&!i.archive;return _`<section class="param-envies" aria-labelledby="kf-titre-param-envies">
       <div class="tete-param-envies">
         <h3 id="kf-titre-param-envies">${e.titre}</h3>
         <span class="compte-envies">${r.length?e.nombre(r.length):e.vide}</span>
       </div>
       <p class="aide">${e.aide}</p>
-      ${this._erreur?g`<div class="bandeau erreur" role="alert">${this._erreur}</div>`:y}
-      ${r.length?g`${this._liste(r)}
-            <p class="resume-envies">${Cc(t)}</p>`:g`<p class="aide liste-vide-envies">${e.listeVide(t.reglages.prix_envie)}</p>`}
-      ${this._statut?g`<div class="statut-envies" role="status">
+      ${this._erreur?_`<div class="bandeau erreur" role="alert">${this._erreur}</div>`:b}
+      ${r.length?_`${this._liste(r)}
+            <p class="resume-envies">${Dc(t)}</p>`:_`<p class="aide liste-vide-envies">${e.listeVide(t.reglages.prix_envie)}</p>`}
+      ${this._statut?_`<div class="statut-envies" role="status">
             <span>${this._statut.texte()}</span>
-            ${this._statut.retiree?g`<button type="button" class="bouton petit annuler-retrait" ?disabled=${!n} @click=${()=>void this._annulerRetrait()}>
+            ${this._statut.retiree?_`<button type="button" class="bouton petit annuler-retrait" ?disabled=${!n} @click=${()=>void this._annulerRetrait()}>
                   ${e.annuler}
-                </button>`:y}
-          </div>`:y}
-      ${a&&this._initial?g`<kf-formulaire-envie
+                </button>`:b}
+          </div>`:b}
+      ${a&&this._initial?_`<kf-formulaire-envie
             .ctx=${this.ctx}
             .envie=${i}
             .initial=${this._initial}
             .appel=${this.appel}
             .surEnregistre=${(e,t)=>this._enregistree(e,t)}
             .surAnnuler=${()=>this._fermer()}
-          ></kf-formulaire-envie>`:g`<button type="button" class="ajouter-envie" ?disabled=${!n} @click=${()=>this.ouvrir()}>
+          ></kf-formulaire-envie>`:_`<button type="button" class="ajouter-envie" ?disabled=${!n} @click=${()=>this.ouvrir()}>
             + ${e.ajouter}
           </button>`}
       <div class="visuellement-cache" aria-live="polite">${this._annonce}</div>
-    </section>`}});var Hc=g`<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+    </section>`}});var Kc=_`<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
   <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
-</svg>`;D(`kf-param-verification`,class extends A{static properties={ctx:{attribute:!1},_envoi:{state:!0},_erreur:{state:!0},_garde:{state:!0}};appel=()=>Promise.resolve();constructor(){super(),this._envoi=/* @__PURE__ */ new Set,this._erreur=null,this._garde=null}async _basculer(e){if(this._envoi.has(e.id))return;let t=e.coups_de_main_a_verifier===!0,n=cs(this.ctx.etat.tickets.values(),e.id);this._envoi=/* @__PURE__ */ new Set([...this._envoi,e.id]),this._erreur=null;try{await this.appel(`membre/modifier`,{membre_id:e.id,coups_de_main_a_verifier:!t}),this._garde=t&&n>0?{prenom:e.prenom,n}:null}catch(e){this._erreur=R(e,[]).global??``}finally{let t=new Set(this._envoi);t.delete(e.id),this._envoi=t}}_case(e){let t=w.parametres.verification,n=e.coups_de_main_a_verifier===!0,r=cs(this.ctx.etat.tickets.values(),e.id);return g`<button
+</svg>`;k(`kf-param-verification`,class extends M{static properties={ctx:{attribute:!1},_envoi:{state:!0},_erreur:{state:!0},_garde:{state:!0}};appel=()=>Promise.resolve();constructor(){super(),this._envoi=/* @__PURE__ */ new Set,this._erreur=null,this._garde=null}async _basculer(e){if(this._envoi.has(e.id))return;let t=e.coups_de_main_a_verifier===!0,n=fs(this.ctx.etat.tickets.values(),e.id);this._envoi=/* @__PURE__ */ new Set([...this._envoi,e.id]),this._erreur=null;try{await this.appel(`membre/modifier`,{membre_id:e.id,coups_de_main_a_verifier:!t}),this._garde=t&&n>0?{prenom:e.prenom,n}:null}catch(e){this._erreur=B(e,[]).global??``}finally{let t=new Set(this._envoi);t.delete(e.id),this._envoi=t}}_case(e){let t=T.parametres.verification,n=e.coups_de_main_a_verifier===!0,r=fs(this.ctx.etat.tickets.values(),e.id);return _`<button
       type="button"
       role="checkbox"
       class="case-verification ${n?`cochee`:``}"
@@ -4481,34 +4556,34 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       ?disabled=${!this.ctx.actif||this._envoi.has(e.id)}
       @click=${()=>void this._basculer(e)}
     >
-      <span class="boite-case" aria-hidden="true">${n?Hc:y}</span>
+      <span class="boite-case" aria-hidden="true">${n?Kc:b}</span>
       <kf-avatar .membre=${e} .taille=${40}></kf-avatar>
       <span class="nom-case">
         <strong>${e.prenom}</strong>
         <span class="effet-case" id=${`kf-effet-verif-${e.id}`}>${n?t.effetOui:t.effetNon}</span>
       </span>
-      ${r>0?g`<span class="pastille-en-attente" title=${t.enAttenteLong(r)}
-            >${G(18)}${t.enAttente(r)}<span class="visuellement-cache">, ${t.enAttenteLong(r)}</span></span
-          >`:y}
-    </button>`}_enClair(e){let t=w.parametres.verification,n=e.filter(e=>e.coups_de_main_a_verifier===!0).map(e=>e.prenom),r=e.filter(e=>e.coups_de_main_a_verifier!==!0).map(e=>e.prenom);return g`<div class="en-clair-verification" role="note" aria-labelledby="kf-en-clair-verif">
+      ${r>0?_`<span class="pastille-en-attente" title=${t.enAttenteLong(r)}
+            >${K(18)}${t.enAttente(r)}<span class="visuellement-cache">, ${t.enAttenteLong(r)}</span></span
+          >`:b}
+    </button>`}_enClair(e){let t=T.parametres.verification,n=e.filter(e=>e.coups_de_main_a_verifier===!0).map(e=>e.prenom),r=e.filter(e=>e.coups_de_main_a_verifier!==!0).map(e=>e.prenom);return _`<div class="en-clair-verification" role="note" aria-labelledby="kf-en-clair-verif">
       <strong id="kf-en-clair-verif">${t.enClair}</strong>
-      ${n.length?g`<p>${t.clairOui(n)}</p>`:y}
-      ${r.length?g`<p>${t.clairNon(r)}</p>`:y}
+      ${n.length?_`<p>${t.clairOui(n)}</p>`:b}
+      ${r.length?_`<p>${t.clairNon(r)}</p>`:b}
       <p>${t.clairOu}</p>
-    </div>`}render(){let e=w.parametres.verification,t=H(this.ctx.etat);return g`<div class="param-verification" data-reglage="coups_de_main_a_verifier">
+    </div>`}render(){let e=T.parametres.verification,t=U(this.ctx.etat);return _`<div class="param-verification" data-reglage="coups_de_main_a_verifier">
       <div class="tete-verification">
         <h3 id="kf-titre-verification">${e.titre}</h3>
         <span class="tag-nouveau">${e.nouveau}</span>
       </div>
       <p class="aide">${e.aide}</p>
-      ${t.length?g`<div class="cases-verification" role="group" aria-labelledby="kf-titre-verification">
+      ${t.length?_`<div class="cases-verification" role="group" aria-labelledby="kf-titre-verification">
             ${t.map(e=>this._case(e))}
-          </div>`:g`<p class="aide">${e.aucunEnfant}</p>`}
-      <p class="garde-verification" role="status">${this._garde?e.garde(this._garde.prenom,this._garde.n):y}</p>
-      ${this._erreur?g`<p class="erreur-champ" role="alert">${this._erreur}</p>`:y}
+          </div>`:_`<p class="aide">${e.aucunEnfant}</p>`}
+      <p class="garde-verification" role="status">${this._garde?e.garde(this._garde.prenom,this._garde.n):b}</p>
+      ${this._erreur?_`<p class="erreur-champ" role="alert">${this._erreur}</p>`:b}
       <p class="aide regle-verification">${e.regle}</p>
-      ${t.length?this._enClair(t):y}
-    </div>`}});var Uc={limite_en_cours:[1,20],archiver_fait_apres_jours:[1,365],prix_envie:[1,20]};D(`kf-param-options`,class extends A{static properties={ctx:{attribute:!1},utilisateurs:{attribute:!1},erreurComptes:{type:Boolean},_ecranDemande:{state:!0},_erreurEcrans:{state:!0},_erreurs:{state:!0},_envoi:{state:!0}};appel=()=>Promise.resolve();lireComptes=()=>Promise.resolve(this.utilisateurs);constructor(){super(),this.utilisateurs=null,this.erreurComptes=!1,this._ecranDemande=null,this._erreurEcrans=null,this._erreurs={},this._envoi=!1}demanderEcran(e,t){this._ecranDemande={id:e,ajout:t}}async _reglage(e,t){this._erreurs={...this._erreurs,[t]:void 0};try{await this.appel(`reglages/modifier`,e)}catch(e){this._erreurs={...this._erreurs,[t]:R(e,[]).global??``},this.requestUpdate()}}_nombre(e,t){let n=t.target,r=Number(n.value),[i,a]=Uc[e],o=this.ctx.etat.reglages[e];!Number.isInteger(r)||r<i||r>a?(this._erreurs={...this._erreurs,[e]:w.parametres.options.borne(i,a)},n.value=String(o)):r!==o&&this._reglage({[e]:r},e)}async _confirmerEcran(){let e=this._ecranDemande;if(e&&!this._envoi){this._envoi=!0,this._erreurEcrans=null;try{let t=await this.lireComptes();if(!t){this._erreurEcrans=w.parametres.erreurComptes;return}let n=t.filter(e=>e.ecran).map(e=>e.id);if(n.includes(e.id)===e.ajout){this._ecranDemande=null;return}let r=e.ajout?[...n,e.id]:n.filter(t=>t!==e.id);await this.appel(`ecrans/modifier`,{ecrans_partages:r}),this._ecranDemande=null}catch(e){this._erreurEcrans=R(e,[]).global}finally{this._envoi=!1}}}_texteRetrait(e,t){let n=w.parametres.options;if(e?.membre_id){let r=this.ctx.etat.membres.get(e.membre_id)?.prenom??e.membre_id;return{texte:n.confirmerRetraitLie(t,r),danger:!0}}return e?.admin?{texte:n.confirmerRetraitAdmin(t),danger:!0}:{texte:n.confirmerRetrait(t),danger:!1}}_interrupteur(e,t,n,r=y){let i=this.ctx.etat.reglages[e];return g`<div class="ligne-option" data-reglage=${e}>
+      ${t.length?this._enClair(t):b}
+    </div>`}});var qc={limite_en_cours:[1,20],archiver_fait_apres_jours:[1,365],prix_envie:[1,20]};k(`kf-param-options`,class extends M{static properties={ctx:{attribute:!1},utilisateurs:{attribute:!1},erreurComptes:{type:Boolean},_ecranDemande:{state:!0},_erreurEcrans:{state:!0},_erreurs:{state:!0},_envoi:{state:!0}};appel=()=>Promise.resolve();lireComptes=()=>Promise.resolve(this.utilisateurs);constructor(){super(),this.utilisateurs=null,this.erreurComptes=!1,this._ecranDemande=null,this._erreurEcrans=null,this._erreurs={},this._envoi=!1}demanderEcran(e,t){this._ecranDemande={id:e,ajout:t}}async _reglage(e,t){this._erreurs={...this._erreurs,[t]:void 0};try{await this.appel(`reglages/modifier`,e)}catch(e){this._erreurs={...this._erreurs,[t]:B(e,[]).global??``},this.requestUpdate()}}_nombre(e,t){let n=t.target,r=Number(n.value),[i,a]=qc[e],o=this.ctx.etat.reglages[e];!Number.isInteger(r)||r<i||r>a?(this._erreurs={...this._erreurs,[e]:T.parametres.options.borne(i,a)},n.value=String(o)):r!==o&&this._reglage({[e]:r},e)}async _confirmerEcran(){let e=this._ecranDemande;if(e&&!this._envoi){this._envoi=!0,this._erreurEcrans=null;try{let t=await this.lireComptes();if(!t){this._erreurEcrans=T.parametres.erreurComptes;return}let n=t.filter(e=>e.ecran).map(e=>e.id);if(n.includes(e.id)===e.ajout){this._ecranDemande=null;return}let r=e.ajout?[...n,e.id]:n.filter(t=>t!==e.id);await this.appel(`ecrans/modifier`,{ecrans_partages:r}),this._ecranDemande=null}catch(e){this._erreurEcrans=B(e,[]).global}finally{this._envoi=!1}}}_texteRetrait(e,t){let n=T.parametres.options;if(e?.membre_id){let r=this.ctx.etat.membres.get(e.membre_id)?.prenom??e.membre_id;return{texte:n.confirmerRetraitLie(t,r),danger:!0}}return e?.admin?{texte:n.confirmerRetraitAdmin(t),danger:!0}:{texte:n.confirmerRetrait(t),danger:!1}}_interrupteur(e,t,n,r=b){let i=this.ctx.etat.reglages[e];return _`<div class="ligne-option" data-reglage=${e}>
       <span class="texte-option"><strong>${t}</strong><span class="aide">${n}</span>${r}</span>
       <button
         type="button"
@@ -4521,8 +4596,8 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       >
         <span></span>
       </button>
-      ${this._erreurs[e]?g`<span class="erreur-champ">${this._erreurs[e]}</span>`:y}
-    </div>`}_champNombre(e,t,n,r){let[i,a]=Uc[e];return g`<span class="ligne-nombre"
+      ${this._erreurs[e]?_`<span class="erreur-champ">${this._erreurs[e]}</span>`:b}
+    </div>`}_champNombre(e,t,n,r){let[i,a]=qc[e];return _`<span class="ligne-nombre"
         ><input
           type="number"
           class="champ nombre-option"
@@ -4538,13 +4613,13 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           @keydown=${e=>e.key===`Enter`&&e.target.blur()}
         />
         ${n}</span
-      >${this._erreurs[e]?g`<span class="erreur-champ">${this._erreurs[e]}</span>`:y}`}_ecrans(){let e=w.parametres.options,t=(this.utilisateurs??[]).filter(e=>e.eligible_ecran||e.ecran),n=this._ecranDemande,r=n?this.utilisateurs?.find(e=>e.id===n.id):void 0,i=n?r?.nom??n.id:``,a=this._texteRetrait(r,i),o=this.erreurComptes&&this._erreurEcrans===w.parametres.erreurComptes?null:this._erreurEcrans;return g`<section class="carte-param ecrans" aria-labelledby="kf-param-ecrans">
+      >${this._erreurs[e]?_`<span class="erreur-champ">${this._erreurs[e]}</span>`:b}`}_ecrans(){let e=T.parametres.options,t=(this.utilisateurs??[]).filter(e=>e.eligible_ecran||e.ecran),n=this._ecranDemande,r=n?this.utilisateurs?.find(e=>e.id===n.id):void 0,i=n?r?.nom??n.id:``,a=this._texteRetrait(r,i),o=this.erreurComptes&&this._erreurEcrans===T.parametres.erreurComptes?null:this._erreurEcrans;return _`<section class="carte-param ecrans" aria-labelledby="kf-param-ecrans">
       <div class="tete-param"><h2 id="kf-param-ecrans">${e.ecrans}</h2></div>
-      ${this.erreurComptes?g`<div class="bandeau erreur" role="alert">${w.parametres.erreurComptes}</div>`:y}
-      ${o?g`<div class="bandeau erreur" role="alert">${o}</div>`:y}
+      ${this.erreurComptes?_`<div class="bandeau erreur" role="alert">${T.parametres.erreurComptes}</div>`:b}
+      ${o?_`<div class="bandeau erreur" role="alert">${o}</div>`:b}
       <span id="kf-lbl-ecrans" class="etiquette-champ">${e.comptesDeclares}</span>
       <div class="liste-ecrans" role="group" aria-labelledby="kf-lbl-ecrans">
-        ${this.utilisateurs===null&&!this.erreurComptes?g`<span class="aide">${w.parametres.chargement}</span>`:t.length?t.map(t=>{let n=t.ecran&&!t.eligible_ecran;return g`<button
+        ${this.utilisateurs===null&&!this.erreurComptes?_`<span class="aide">${T.parametres.chargement}</span>`:t.length?t.map(t=>{let n=t.ecran&&!t.eligible_ecran;return _`<button
                   type="button"
                   role="checkbox"
                   class="case-ecran ${n?`non-conforme`:``}"
@@ -4558,16 +4633,16 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
                   <span class="aide"
                     >${n?e.nonConforme(t.raisons.map(t=>e.raisons[t]??t).join(`, `)):t.ecran?e.compteEcran:e.compteLecteur}</span
                   >
-                </button>`}):g`<span class="aide">${e.aucunCompte}</span>`}
+                </button>`}):_`<span class="aide">${e.aucunCompte}</span>`}
       </div>
-      ${n?g`<kf-confirmation-inline
+      ${n?_`<kf-confirmation-inline
             .texte=${n.ajout?e.confirmerAjout(i):a.texte}
             .libelle=${e.confirmer}
             .danger=${!n.ajout&&a.danger}
             .occupe=${this._envoi}
             .surConfirmer=${()=>void this._confirmerEcran()}
             .surAnnuler=${()=>this._ecranDemande=null}
-          ></kf-confirmation-inline>`:y}
+          ></kf-confirmation-inline>`:b}
       <dl class="explication-ecran">
         <dt>${e.droits}</dt>
         <dd>${e.droitsTexte}</dd>
@@ -4575,7 +4650,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         <dd>${e.quiAgitTexte}</dd>
       </dl>
       <p class="aide">${e.rappel}</p>
-    </section>`}_prixEnvie(){let e=w.parametres.options,t=this.ctx.etat.reglages.prix_envie,[n,r]=Uc.prix_envie,i=e=>{e<n||e>r||e===t||this._reglage({prix_envie:e},`prix_envie`)};return g`<span class="prix-envie-param" role="group" aria-labelledby="kf-lbl-prix-envie">
+    </section>`}_prixEnvie(){let e=T.parametres.options,t=this.ctx.etat.reglages.prix_envie,[n,r]=qc.prix_envie,i=e=>{e<n||e>r||e===t||this._reglage({prix_envie:e},`prix_envie`)};return _`<span class="prix-envie-param" role="group" aria-labelledby="kf-lbl-prix-envie">
       <span id="kf-lbl-prix-envie" class="etiquette-champ">${e.prixEnvie}</span>
       <span class="stepper-prix">
         <button
@@ -4599,8 +4674,8 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         </button>
       </span>
       <span class="aide">${e.prixEnvieAide}</span>
-      ${this._erreurs.prix_envie?g`<span class="erreur-champ">${this._erreurs.prix_envie}</span>`:y}
-    </span>`}_langueActuelle(){let e=this.ctx.etat.reglages.langue;return pt(e)?e:`auto`}_choixLangues(){return[{valeur:`auto`,nom:w.parametres.options.langueAuto,lang:St()},...vt.map(e=>({valeur:e.code,nom:e.nom,lang:e.code}))]}_aideLangue(e){let t=w.parametres.options,n=w.langues.noms;if(e!==`auto`)return t.langueAideForcee(n[e]);let r=n[ht(`auto`,this.ctx.langueProfil)],i=mt(this.ctx.langueSysteme);return i?`${t.langueAideAuto(r)} ${t.langueAideNotifications(n[i])}`:t.langueAideAuto(r)}_choisirLangue(e){e!==this._langueActuelle()&&this.ctx.actif&&this._reglage({langue:e},`langue`)}_clavierLangue(e,t){let n=e.key===`ArrowRight`||e.key===`ArrowDown`?1:e.key===`ArrowLeft`||e.key===`ArrowUp`?-1:0;if(!n)return;e.preventDefault();let r=this._choixLangues(),i=(t+n+r.length)%r.length;e.currentTarget.parentElement?.querySelectorAll(`[role=radio]`)[i]?.focus(),this._choisirLangue(r[i].valeur)}_langue(){let e=w.parametres.options,t=this._langueActuelle();return g`<div class="ligne-langue" data-reglage="langue">
+      ${this._erreurs.prix_envie?_`<span class="erreur-champ">${this._erreurs.prix_envie}</span>`:b}
+    </span>`}_langueActuelle(){let e=this.ctx.etat.reglages.langue;return ft(e)?e:`auto`}_choixLangues(){return[{valeur:`auto`,nom:T.parametres.options.langueAuto,lang:xt()},..._t.map(e=>({valeur:e.code,nom:e.nom,lang:e.code}))]}_aideLangue(e){let t=T.parametres.options,n=T.langues.noms;if(e!==`auto`)return t.langueAideForcee(n[e]);let r=n[mt(`auto`,this.ctx.langueProfil)],i=pt(this.ctx.langueSysteme);return i?`${t.langueAideAuto(r)} ${t.langueAideNotifications(n[i])}`:t.langueAideAuto(r)}_choisirLangue(e){e!==this._langueActuelle()&&this.ctx.actif&&this._reglage({langue:e},`langue`)}_clavierLangue(e,t){let n=e.key===`ArrowRight`||e.key===`ArrowDown`?1:e.key===`ArrowLeft`||e.key===`ArrowUp`?-1:0;if(!n)return;e.preventDefault();let r=this._choixLangues(),i=(t+n+r.length)%r.length;e.currentTarget.parentElement?.querySelectorAll(`[role=radio]`)[i]?.focus(),this._choisirLangue(r[i].valeur)}_langue(){let e=T.parametres.options,t=this._langueActuelle();return _`<div class="ligne-langue" data-reglage="langue">
       <span class="texte-option"
         ><strong id="kf-lbl-langue">${e.langue}</strong><span class="aide" id="kf-aide-langue"
           >${this._aideLangue(t)}</span
@@ -4612,7 +4687,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         aria-labelledby="kf-lbl-langue"
         aria-describedby="kf-aide-langue"
       >
-        ${this._choixLangues().map((e,n)=>g`<button
+        ${this._choixLangues().map((e,n)=>_`<button
             type="button"
             role="radio"
             lang=${e.lang}
@@ -4626,8 +4701,8 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
             ${e.nom}
           </button>`)}
       </div>
-      ${this._erreurs.langue?g`<span class="erreur-champ">${this._erreurs.langue}</span>`:y}
-    </div>`}render(){let e=w.parametres.options,t=this.ctx.etat.reglages;return g`${this._ecrans()}
+      ${this._erreurs.langue?_`<span class="erreur-champ">${this._erreurs.langue}</span>`:b}
+    </div>`}render(){let e=T.parametres.options,t=this.ctx.etat.reglages;return _`${this._ecrans()}
       <section class="carte-param options" aria-labelledby="kf-param-options">
         <div class="tete-param"><h2 id="kf-param-options">${e.titre}</h2></div>
         ${this._langue()}
@@ -4635,11 +4710,11 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         ${this._interrupteur(`enfants_creent_directement`,e.enfantsCreent,e.enfantsCreentAide)}
         ${this._interrupteur(`archiver_fait`,e.faitsVisibles,t.archiver_fait?e.faitsVisiblesAide:e.faitsTousVisibles,this._champNombre(`archiver_fait_apres_jours`,e.faitsVisibles,e.jours(t.archiver_fait_apres_jours),t.archiver_fait))}
         ${this._interrupteur(`limite_en_cours_active`,e.limite,e.limiteAide,this._champNombre(`limite_en_cours`,e.limite,e.parEnfant,t.limite_en_cours_active))}
-        ${this._interrupteur(`etoiles_actives`,e.etoiles,e.etoilesAide,t.etoiles_actives?this._prixEnvie():y)}
-        ${t.etoiles_actives?g`<kf-param-envies .ctx=${this.ctx} .appel=${this.appel}></kf-param-envies>`:y}
-        ${t.etoiles_actives?g`<kf-param-verification .ctx=${this.ctx} .appel=${this.appel}></kf-param-verification>`:y}
-      </section>`}});var Wc=[`obligatoire`,`coup_de_main`],Gc=[`nom`,`icone`,`couleur`,`nature_par_defaut`,`archive`];D(`kf-param-projets`,class extends A{static properties={ctx:{attribute:!1},etats:{attribute:!1},_edition:{state:!0},_form:{state:!0},_erreurs:{state:!0},_global:{state:!0},_confirmation:{state:!0},_envoi:{state:!0},_icones:{state:!0},_refusSuppression:{state:!0},_erreurLigne:{state:!0}};appel=()=>Promise.resolve();constructor(){super(),this.etats=null,this._edition=null,this._form=null,this._erreurs={},this._global=null,this._confirmation=!1,this._envoi=!1,this._icones=!1,this._refusSuppression=!1,this._erreurLigne=null}ouvrir(e){if(this._erreurs={},this._global=null,this._confirmation=!1,this._icones=!1,this._refusSuppression=!1,e===null||this._edition===e){this._edition=null,this._form=null;return}let t=e===`nouveau`?null:this.ctx.etat.projets.get(e);this._edition=e,this._form=t?{nom:t.nom,icone:t.icone,couleur:t.couleur,nature_par_defaut:t.nature_par_defaut}:{nom:``,icone:`mdi:folder`,couleur:Br[this.ctx.etat.projets.size%Br.length],nature_par_defaut:`coup_de_main`}}async _executer(e){this._envoi=!0,this._global=null;try{return await e(),!0}catch(e){let t=R(e,Gc);return this._erreurs=t.champs,this._global=t.global,!1}finally{this._envoi=!1}}async _natureLigne(e,t){if(e.nature_par_defaut!==t){this._erreurLigne=null;try{await this.appel(`projet/modifier`,{projet_id:e.id,nature_par_defaut:t})}catch(e){this._erreurLigne=R(e,[]).global}}}async _enregistrer(e){e.preventDefault();let t=this._form,n=this._edition;if(!t||!n)return;let r=t.nom.trim();if(!r){this._erreurs={nom:w.parametres.nomVide};return}let i;if(n===`nouveau`)i=await this._executer(()=>this.appel(`projet/creer`,{...t,nom:r}));else{let e=this.ctx.etat.projets.get(n);if(!e)return;let a=Vr(e,{...t,nom:r});if(!Object.keys(a).length){this.ouvrir(null);return}i=await this._executer(()=>this.appel(`projet/modifier`,{projet_id:n,...a}))}i&&this.ouvrir(null)}async _archiver(e){await this._executer(()=>this.appel(`projet/modifier`,{projet_id:e.id,archive:!e.archive})),this._refusSuppression=!1}async _supprimer(){let e=this._edition;e&&(this._confirmation=!1,await this._executer(()=>this.appel(`projet/supprimer`,{projet_id:e}))?this.ouvrir(null):this._refusSuppression=!0)}_natures(e){return g`<div class="segment-fiche petit" role="radiogroup" aria-label=${w.parametres.projets.natureLibelle(e.nom)}>
-      ${Wc.map(t=>g`<button
+        ${this._interrupteur(`etoiles_actives`,e.etoiles,e.etoilesAide,t.etoiles_actives?this._prixEnvie():b)}
+        ${t.etoiles_actives?_`<kf-param-envies .ctx=${this.ctx} .appel=${this.appel}></kf-param-envies>`:b}
+        ${t.etoiles_actives?_`<kf-param-verification .ctx=${this.ctx} .appel=${this.appel}></kf-param-verification>`:b}
+      </section>`}});var Jc=[`obligatoire`,`coup_de_main`],Yc=[`nom`,`icone`,`couleur`,`nature_par_defaut`,`archive`];k(`kf-param-projets`,class extends M{static properties={ctx:{attribute:!1},etats:{attribute:!1},_edition:{state:!0},_form:{state:!0},_erreurs:{state:!0},_global:{state:!0},_confirmation:{state:!0},_envoi:{state:!0},_icones:{state:!0},_refusSuppression:{state:!0},_erreurLigne:{state:!0}};appel=()=>Promise.resolve();constructor(){super(),this.etats=null,this._edition=null,this._form=null,this._erreurs={},this._global=null,this._confirmation=!1,this._envoi=!1,this._icones=!1,this._refusSuppression=!1,this._erreurLigne=null}ouvrir(e){if(this._erreurs={},this._global=null,this._confirmation=!1,this._icones=!1,this._refusSuppression=!1,e===null||this._edition===e){this._edition=null,this._form=null;return}let t=e===`nouveau`?null:this.ctx.etat.projets.get(e);this._edition=e,this._form=t?{nom:t.nom,icone:t.icone,couleur:t.couleur,nature_par_defaut:t.nature_par_defaut}:{nom:``,icone:`mdi:folder`,couleur:Rr[this.ctx.etat.projets.size%Rr.length],nature_par_defaut:`coup_de_main`}}async _executer(e){this._envoi=!0,this._global=null;try{return await e(),!0}catch(e){let t=B(e,Yc);return this._erreurs=t.champs,this._global=t.global,!1}finally{this._envoi=!1}}async _natureLigne(e,t){if(e.nature_par_defaut!==t){this._erreurLigne=null;try{await this.appel(`projet/modifier`,{projet_id:e.id,nature_par_defaut:t})}catch(e){this._erreurLigne=B(e,[]).global}}}async _enregistrer(e){e.preventDefault();let t=this._form,n=this._edition;if(!t||!n)return;let r=t.nom.trim();if(!r){this._erreurs={nom:T.parametres.nomVide};return}let i;if(n===`nouveau`)i=await this._executer(()=>this.appel(`projet/creer`,{...t,nom:r}));else{let e=this.ctx.etat.projets.get(n);if(!e)return;let a=zr(e,{...t,nom:r});if(!Object.keys(a).length){this.ouvrir(null);return}i=await this._executer(()=>this.appel(`projet/modifier`,{projet_id:n,...a}))}i&&this.ouvrir(null)}async _archiver(e){await this._executer(()=>this.appel(`projet/modifier`,{projet_id:e.id,archive:!e.archive})),this._refusSuppression=!1}async _supprimer(){let e=this._edition;e&&(this._confirmation=!1,await this._executer(()=>this.appel(`projet/supprimer`,{projet_id:e}))?this.ouvrir(null):this._refusSuppression=!0)}_natures(e){return _`<div class="segment-fiche petit" role="radiogroup" aria-label=${T.parametres.projets.natureLibelle(e.nom)}>
+      ${Jc.map(t=>_`<button
           type="button"
           role="radio"
           data-valeur=${t}
@@ -4647,13 +4722,13 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           ?disabled=${!this.ctx.actif}
           @click=${()=>void this._natureLigne(e,t)}
         >
-          ${t===`coup_de_main`?w.natures.coupDeMainEtoile:w.natures.obligatoire}
+          ${t===`coup_de_main`?T.natures.coupDeMainEtoile:T.natures.obligatoire}
         </button>`)}
-    </div>`}_formulaire(){let e=this._form,t=this._edition;if(!e||!t)return y;let n=w.parametres.projets,r=t===`nouveau`?null:this.ctx.etat.projets.get(t)??null;return g`<form class="formulaire-param" @submit=${e=>void this._enregistrer(e)}>
-      ${this._global?g`<div class="bandeau erreur" role="alert">
+    </div>`}_formulaire(){let e=this._form,t=this._edition;if(!e||!t)return b;let n=T.parametres.projets,r=t===`nouveau`?null:this.ctx.etat.projets.get(t)??null;return _`<form class="formulaire-param" @submit=${e=>void this._enregistrer(e)}>
+      ${this._global?_`<div class="bandeau erreur" role="alert">
             ${this._global}
-            ${this._refusSuppression&&r&&!r.archive?g`<button type="button" class="bouton petit" @click=${()=>void this._archiver(r)}>${n.archiverPlutot}</button>`:y}
-          </div>`:y}
+            ${this._refusSuppression&&r&&!r.archive?_`<button type="button" class="bouton petit" @click=${()=>void this._archiver(r)}>${n.archiverPlutot}</button>`:b}
+          </div>`:b}
       <div class="champ-fiche">
         <label for="kf-projet-nom">${n.nom}</label>
         <input
@@ -4661,74 +4736,74 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           class="champ"
           maxlength="200"
           aria-invalid=${this._erreurs.nom?`true`:`false`}
-          .value=${P(e.nom)}
+          .value=${I(e.nom)}
           @input=${e=>this._form={...this._form,nom:e.target.value}}
         />
-        ${z(`kf-projet-nom-erreur`,this._erreurs.nom)}
+        ${V(`kf-projet-nom-erreur`,this._erreurs.nom)}
       </div>
       <div class="champ-fiche">
         <span class="etiquette-champ">${n.icone}</span>
         <div class="ligne-icone">
-          <span class="icone-projet-param" style=${j({color:M(e.couleur)})}
+          <span class="icone-projet-param" style=${N({color:P(e.couleur)})}
             ><kf-icone .icone=${e.icone}></kf-icone></span
           ><code class="mono">${e.icone}</code>
           <button type="button" class="bouton petit" aria-expanded=${this._icones?`true`:`false`} @click=${()=>this._icones=!this._icones}>
-            ${w.fiche.chercherIcone}
+            ${T.fiche.chercherIcone}
           </button>
         </div>
-        ${this._icones?g`<kf-recherche-icone
+        ${this._icones?_`<kf-recherche-icone
               .valeur=${e.icone}
               .surChoisir=${e=>{this._form={...this._form,icone:e},this._icones=!1}}
-            ></kf-recherche-icone>`:y}
-        ${z(`kf-projet-icone-erreur`,this._erreurs.icone)}
+            ></kf-recherche-icone>`:b}
+        ${V(`kf-projet-icone-erreur`,this._erreurs.icone)}
       </div>
-      ${Ur(`kf-projet-couleur`,e.couleur,e=>this._form={...this._form,couleur:e},this._erreurs.couleur)}
+      ${Vr(`kf-projet-couleur`,e.couleur,e=>this._form={...this._form,couleur:e},this._erreurs.couleur)}
       <div class="champ-fiche">
         <span id="kf-projet-lbl-nature" class="etiquette-champ">${n.natureParDefaut}</span>
         <div class="segment-fiche" role="radiogroup" aria-labelledby="kf-projet-lbl-nature">
-          ${Wc.map(t=>g`<button
+          ${Jc.map(t=>_`<button
               type="button"
               role="radio"
               data-valeur=${t}
               aria-checked=${e.nature_par_defaut===t?`true`:`false`}
               @click=${()=>this._form={...this._form,nature_par_defaut:t}}
             >
-              ${t===`coup_de_main`?w.natures.coupDeMainEtoile:w.natures.obligatoire}
+              ${t===`coup_de_main`?T.natures.coupDeMainEtoile:T.natures.obligatoire}
             </button>`)}
         </div>
       </div>
-      ${this._confirmation?g`<kf-confirmation-inline
+      ${this._confirmation?_`<kf-confirmation-inline
             .texte=${n.confirmerSuppression(r?.nom??``)}
-            .libelle=${w.parametres.supprimer}
+            .libelle=${T.parametres.supprimer}
             .danger=${!0}
             .occupe=${this._envoi}
             .surConfirmer=${()=>void this._supprimer()}
             .surAnnuler=${()=>this._confirmation=!1}
-          ></kf-confirmation-inline>`:g`<div class="boutons">
-            ${r?g`<button type="button" class="bouton texte-erreur" ?disabled=${this._envoi||!this.ctx.actif} @click=${()=>this._confirmation=!0}>
-                    ${w.parametres.supprimer}
+          ></kf-confirmation-inline>`:_`<div class="boutons">
+            ${r?_`<button type="button" class="bouton texte-erreur" ?disabled=${this._envoi||!this.ctx.actif} @click=${()=>this._confirmation=!0}>
+                    ${T.parametres.supprimer}
                   </button>
                   <button type="button" class="bouton" ?disabled=${this._envoi||!this.ctx.actif} @click=${()=>void this._archiver(r)}>
                     ${r.archive?n.desarchiver:n.archiver}
-                  </button>`:y}
+                  </button>`:b}
             <span class="espace"></span>
-            <button type="button" class="bouton" @click=${()=>this.ouvrir(null)}>${w.parametres.annuler}</button>
-            <button type="submit" class="bouton primaire" ?disabled=${this._envoi||!this.ctx.actif}>${w.parametres.enregistrer}</button>
+            <button type="button" class="bouton" @click=${()=>this.ouvrir(null)}>${T.parametres.annuler}</button>
+            <button type="submit" class="bouton primaire" ?disabled=${this._envoi||!this.ctx.actif}>${T.parametres.enregistrer}</button>
           </div>`}
-    </form>`}_entite(e){let t=Rr(this.etats,e);return t?g`<span class="entite-todo mono" title=${w.parametres.projets.entite(t)}>${t}</span>`:y}render(){let e=w.parametres.projets,{etat:t}=this.ctx;return g`<section class="carte-param" aria-labelledby="kf-param-projets">
+    </form>`}_entite(e){let t=Ir(this.etats,e);return t?_`<span class="entite-todo mono" title=${T.parametres.projets.entite(t)}>${t}</span>`:b}render(){let e=T.parametres.projets,{etat:t}=this.ctx;return _`<section class="carte-param" aria-labelledby="kf-param-projets">
       <div class="tete-param">
         <h2 id="kf-param-projets">${e.titre}</h2>
         <span class="espace"></span>
         <button type="button" class="bouton petit" ?disabled=${!this.ctx.actif} @click=${()=>this.ouvrir(`nouveau`)}>${e.nouveau}</button>
       </div>
-      ${this._erreurLigne?g`<div class="bandeau erreur" role="alert">${this._erreurLigne}</div>`:y}
-      ${this._edition===`nouveau`?this._formulaire():y}
-      ${[...t.projets.values()].map(n=>g`<div class="ligne-param ligne-projet-param" data-projet=${n.id}>
-            <span class="pastille grande" style=${j({background:M(n.couleur)})}></span>
-            <span class="icone-projet-param" style=${j({color:M(n.couleur)})}><kf-icone .icone=${n.icone}></kf-icone></span>
+      ${this._erreurLigne?_`<div class="bandeau erreur" role="alert">${this._erreurLigne}</div>`:b}
+      ${this._edition===`nouveau`?this._formulaire():b}
+      ${[...t.projets.values()].map(n=>_`<div class="ligne-param ligne-projet-param" data-projet=${n.id}>
+            <span class="pastille grande" style=${N({background:P(n.couleur)})}></span>
+            <span class="icone-projet-param" style=${N({color:P(n.couleur)})}><kf-icone .icone=${n.icone}></kf-icone></span>
             <span class="nom-param"
-              >${n.nom}<span class="detail-param">${e.ouverts(zr(t,n.id))}</span>
-              ${n.archive?g`<span class="mention">${e.archive}</span>`:y}</span
+              >${n.nom}<span class="detail-param">${e.ouverts(Lr(t,n.id))}</span>
+              ${n.archive?_`<span class="mention">${e.archive}</span>`:b}</span
             >
             ${this._entite(n.id)}
             <span class="nature-ligne"><span class="etiquette-filtre">${e.natureParDefaut}</span>${this._natures(n)}</span>
@@ -4739,12 +4814,12 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
               aria-label=${e.modifierNom(n.nom)}
               @click=${()=>this.ouvrir(n.id)}
             >
-              ${w.parametres.modifier}
+              ${T.parametres.modifier}
             </button>
           </div>
-          ${this._edition===n.id?this._formulaire():y}`)}
+          ${this._edition===n.id?this._formulaire():b}`)}
       <p class="aide">${e.note}</p>
-    </section>`}}),D(`kf-param-recurrences`,class extends A{static properties={ctx:{attribute:!1},_confirmation:{state:!0},_erreur:{state:!0},_envoi:{state:!0},_reprise:{state:!0}};appel=()=>Promise.resolve();ouvrirCarte=()=>void 0;lireApercu=()=>Promise.reject(/* @__PURE__ */ Error(`aperçu indisponible`));_prochaines=/* @__PURE__ */ new Map;constructor(){super(),this._confirmation=null,this._erreur=null,this._envoi=null,this._reprise=null}willUpdate(e){super.willUpdate(e);let t=this._reprise;if(t&&this._envoi!==t.id){let e=this.ctx.etat.recurrences.get(t.id);(!e||e.active)&&(this._reprise=null)}}updated(e){super.updated(e);for(let e of this.ctx.etat.recurrences.values())$o(e)&&this._prochaines.get(e.id)?.version!==e.version&&this._lireProchaine(e)}async _lireProchaine(e){let{id:t,version:n}=e;this._prochaines.set(t,{version:n,apercu:null});let r=null;try{r=await this.lireApercu({recurrence_id:t,nombre:1})}catch{}this._prochaines.get(t)?.version===n&&r&&(this._prochaines.set(t,{version:n,apercu:r}),this.requestUpdate())}_prochaine(e){let t=w.recurrence,n=this._prochaines.get(e.id),r=n?.version===e.version?n.apercu?.prochaines[0]:void 0;return`${r?t.prochaine(K(r.date),Xo(r,this.ctx.etat)):t.prochaine(K(e.attendue_le),``)} ${t.apparaitCeJourLa}`}_derniereCarte(e){for(let t of this.ctx.etat.tickets.values())if(t.recurrence_id===e.id&&t.occurrence===e.derniere_occurrence&&!t.archive_le)return t}async _envoyer(e,t,n={}){this._envoi=e.id,this._erreur=null;try{await this.appel(t,{recurrence_id:e.id,version:e.version,...n}),this._confirmation=null}catch(e){this._erreur=R(e,[]).global}finally{this._envoi=null}}_focaliser(e){this.updateComplete.then(()=>this.querySelector(e)?.focus())}ouvrirReprise(e){let t=this.ctx.etat.recurrences.get(e);t&&!t.active&&t.terminee_le&&(this._ouvrirReprise(t),this.updateComplete.then(()=>this.querySelector(`[data-regle="${e}"]`)?.scrollIntoView?.({block:`nearest`})))}_ouvrirReprise(e){this._erreur=null,this._confirmation=null,this._reprise={id:e.id,base:e,brouillon:Ao(e),erreurFin:null,erreur:null},this._focaliser(`[data-regle="${e.id}"] .reprise-fin [role=radio][aria-checked=true]`)}_fermerReprise(e){this._reprise=null,this._focaliser(`[data-regle="${e.id}"] button.reprendre`)}_majReprise(e){let t=this._reprise;t&&(this._reprise={...t,brouillon:{...t.brouillon,...e},erreurFin:null})}async _reprendre(e){let t=this._reprise;if(!t||t.id!==e.id||this._envoi!==null)return;let n=Mo(t.brouillon);if(n){this._reprise={...t,erreurFin:n,erreur:null},this._focaliser(`[data-regle="${e.id}"] .reprise-fin [data-champ=reprise-fin]`);return}this._envoi=e.id,this._reprise={...t,erreurFin:null,erreur:null};let r=t.base;try{jo(r,t.brouillon)&&(r=(await this.appel(`recurrence/modifier`,{recurrence_id:e.id,version:r.version,fin:Oo(t.brouillon)}))?.recurrence??this.ctx.etat.recurrences.get(e.id)??r,this._reprise?.id===e.id&&(this._reprise={...this._reprise,base:r})),await this.appel(`recurrence/activer`,{recurrence_id:e.id,version:r.version,active:!0}),this._reprise=null,this._focaliser(`[data-regle="${e.id}"] .boutons-regle button`)}catch(t){let n=this._reprise;if(n?.id!==e.id)return;if(E(t)===`version_conflict`){let t=this.ctx.etat.recurrences.get(e.id)??r;this._reprise={...n,base:t,erreur:w.recurrence.repriseConflitVersion}}else{let{champs:e,global:r}=R(t,[`fin`]);this._reprise={...n,erreurFin:e.fin??null,erreur:r}}}finally{this._envoi=null}}_editeurFin(e,t){let n=w.recurrence,r=t.brouillon,i=e.id,a=this._envoi!==null||!this.ctx.actif,o=`kf-reprise-erreur-${i}`,s=`kf-reprise-aide-${i}`,c=t.erreurFin?`true`:`false`,l=t.erreurFin?o:y;return g`<form
+    </section>`}}),k(`kf-param-recurrences`,class extends M{static properties={ctx:{attribute:!1},_confirmation:{state:!0},_erreur:{state:!0},_envoi:{state:!0},_reprise:{state:!0}};appel=()=>Promise.resolve();ouvrirCarte=()=>void 0;ouvrirRegle=()=>void 0;lireApercu=()=>Promise.reject(/* @__PURE__ */ Error(`aperçu indisponible`));_prochaines=/* @__PURE__ */ new Map;constructor(){super(),this._confirmation=null,this._erreur=null,this._envoi=null,this._reprise=null}willUpdate(e){super.willUpdate(e);let t=this._reprise;if(t&&this._envoi!==t.id){let e=this.ctx.etat.recurrences.get(t.id);(!e||e.active)&&(this._reprise=null)}}updated(e){super.updated(e);for(let e of this.ctx.etat.recurrences.values())rs(e)&&this._prochaines.get(e.id)?.version!==e.version&&this._lireProchaine(e)}async _lireProchaine(e){let{id:t,version:n}=e;this._prochaines.set(t,{version:n,apercu:null});let r=null;try{r=await this.lireApercu({recurrence_id:t,nombre:1})}catch{}this._prochaines.get(t)?.version===n&&r&&(this._prochaines.set(t,{version:n,apercu:r}),this.requestUpdate())}_prochaine(e){let t=T.recurrence,n=this._prochaines.get(e.id),r=n?.version===e.version?n.apercu?.prochaines[0]:void 0,i=ns(e);return`${r?t.prochaine(Xo(r.date,i),$o(r,this.ctx.etat)):t.prochaine(Xo(e.attendue_le,i),``)} ${t.apparaitCeJourLa}`}_derniereCarte(e){for(let t of this.ctx.etat.tickets.values())if(t.recurrence_id===e.id&&t.occurrence===e.derniere_occurrence&&!t.archive_le)return t}async _envoyer(e,t,n={}){this._envoi=e.id,this._erreur=null;try{await this.appel(t,{recurrence_id:e.id,version:e.version,...n}),this._confirmation=null}catch(e){this._erreur=B(e,[]).global}finally{this._envoi=null}}_focaliser(e){this.updateComplete.then(()=>this.querySelector(e)?.focus())}ouvrirReprise(e){let t=this.ctx.etat.recurrences.get(e);t&&!t.active&&t.terminee_le&&(this._ouvrirReprise(t),this.updateComplete.then(()=>this.querySelector(`[data-regle="${e}"]`)?.scrollIntoView?.({block:`nearest`})))}_ouvrirReprise(e){this._erreur=null,this._confirmation=null,this._reprise={id:e.id,base:e,brouillon:ko(e),erreurFin:null,erreur:null},this._focaliser(`[data-regle="${e.id}"] .reprise-fin [role=radio][aria-checked=true]`)}_fermerReprise(e){this._reprise=null,this._focaliser(`[data-regle="${e.id}"] button.reprendre`)}_majReprise(e){let t=this._reprise;t&&(this._reprise={...t,brouillon:{...t.brouillon,...e},erreurFin:null})}async _reprendre(e){let t=this._reprise;if(!t||t.id!==e.id||this._envoi!==null)return;let n=jo(t.brouillon);if(n){this._reprise={...t,erreurFin:n,erreur:null},this._focaliser(`[data-regle="${e.id}"] .reprise-fin [data-champ=reprise-fin]`);return}this._envoi=e.id,this._reprise={...t,erreurFin:null,erreur:null};let r=t.base;try{Ao(r,t.brouillon)&&(r=(await this.appel(`recurrence/modifier`,{recurrence_id:e.id,version:r.version,fin:Do(t.brouillon)}))?.recurrence??this.ctx.etat.recurrences.get(e.id)??r,this._reprise?.id===e.id&&(this._reprise={...this._reprise,base:r})),await this.appel(`recurrence/activer`,{recurrence_id:e.id,version:r.version,active:!0}),this._reprise=null,this._focaliser(`[data-regle="${e.id}"] .boutons-regle button`)}catch(t){let n=this._reprise;if(n?.id!==e.id)return;if(D(t)===`version_conflict`){let t=this.ctx.etat.recurrences.get(e.id)??r;this._reprise={...n,base:t,erreur:T.recurrence.repriseConflitVersion}}else{let{champs:e,global:r}=B(t,[`fin`]);this._reprise={...n,erreurFin:e.fin??null,erreur:r}}}finally{this._envoi=null}}_editeurFin(e,t){let n=T.recurrence,r=t.brouillon,i=e.id,a=this._envoi!==null||!this.ctx.actif,o=`kf-reprise-erreur-${i}`,s=`kf-reprise-aide-${i}`,c=t.erreurFin?`true`:`false`,l=t.erreurFin?o:b;return _`<form
       class="reprise-fin"
       aria-label=${n.reprendreRegle(e.modele.titre)}
       novalidate
@@ -4760,7 +4835,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           aria-labelledby=${`kf-reprise-lbl-${i}`}
           aria-describedby=${s}
         >
-          ${_o.map(e=>g`<button
+          ${go.map(e=>_`<button
               type="button"
               role="radio"
               data-valeur=${e}
@@ -4771,7 +4846,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
               ${n.fins[e]}
             </button>`)}
         </div>
-        ${r.fin===`le`?g`<input
+        ${r.fin===`le`?_`<input
               class="champ court"
               type="date"
               data-champ="reprise-fin"
@@ -4779,10 +4854,10 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
               min=${e.debut}
               aria-invalid=${c}
               aria-describedby=${l}
-              .value=${P(r.finDate)}
+              .value=${I(r.finDate)}
               @input=${e=>this._majReprise({finDate:e.target.value})}
-            />`:y}
-        ${r.fin===`apres`?g`<div class="ligne-intervalle">
+            />`:b}
+        ${r.fin===`apres`?_`<div class="ligne-intervalle">
               <input
                 class="champ court"
                 type="number"
@@ -4793,14 +4868,14 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
                 aria-label=${n.nombreFois}
                 aria-invalid=${c}
                 aria-describedby=${l}
-                .value=${P(String(r.finNombre))}
+                .value=${I(String(r.finNombre))}
                 @input=${e=>this._majReprise({finNombre:Number(e.target.value)})}
               />
               <span>${n.fois}</span>
-            </div>`:y}
-        ${t.erreurFin?g`<span class="erreur-champ" id=${o}>${t.erreurFin}</span>`:y}
+            </div>`:b}
+        ${t.erreurFin?_`<span class="erreur-champ" id=${o}>${t.erreurFin}</span>`:b}
       </div>
-      ${t.erreur?g`<div class="bandeau erreur" role="alert">${t.erreur}</div>`:y}
+      ${t.erreur?_`<div class="bandeau erreur" role="alert">${t.erreur}</div>`:b}
       <div class="boutons-regle">
         <button type="submit" class="bouton petit primaire valider-reprise" ?disabled=${a}>
           ${n.reprendreCourt}
@@ -4814,24 +4889,24 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           ${n.annuler}
         </button>
       </div>
-    </form>`}_etat(e){let t=w.recurrence.etats;return e.active?t.active:e.terminee_le?t.terminee(Yt(e.terminee_le)):t.arretee}_picto(e){let t=e.modele.picto,n=N(t);return!t||!n?g`<span class="picto-regle" aria-hidden="true">${ps}</span>`:g`<span class="picto-regle" aria-hidden="true"
-      >${n===`emoji`?t:g`<kf-icone .icone=${t} .repli=${t.slice(4)}></kf-icone>`}</span
-    >`}_boutons(e){let t=w.recurrence,n=this._envoi!==null||!this.ctx.actif;return this._confirmation===e.id?g`<kf-confirmation-inline
+    </form>`}_etat(e){let t=T.recurrence.etats;return e.active?t.active:e.terminee_le?t.terminee(qt(e.terminee_le)):t.arretee}_picto(e){let t=e.modele.picto,n=F(t);return!t||!n?_`<span class="picto-regle" aria-hidden="true">${_s}</span>`:_`<span class="picto-regle" aria-hidden="true"
+      >${n===`emoji`?t:_`<kf-icone .icone=${t} .repli=${t.slice(4)}></kf-icone>`}</span
+    >`}_boutons(e){let t=T.recurrence,n=this._envoi!==null||!this.ctx.actif;return this._confirmation===e.id?_`<kf-confirmation-inline
         .texte=${t.confirmerSupprimerRegle}
         .libelle=${t.boutonSupprimerRegle}
         .danger=${!0}
         .occupe=${this._envoi===e.id}
         .surConfirmer=${()=>void this._envoyer(e,`recurrence/supprimer`)}
         .surAnnuler=${()=>this._confirmation=null}
-      ></kf-confirmation-inline>`:!e.active&&this._reprise?.id===e.id?this._editeurFin(e,this._reprise):g`<div class="boutons-regle">
-      ${e.active?g`<button
+      ></kf-confirmation-inline>`:!e.active&&this._reprise?.id===e.id?this._editeurFin(e,this._reprise):_`<div class="boutons-regle">
+      ${e.active?_`<button
             type="button"
             class="bouton petit arreter"
             ?disabled=${n}
             @click=${()=>void this._envoyer(e,`recurrence/activer`,{active:!1})}
           >
             ${t.arreterCourt}
-          </button>`:g`<button
+          </button>`:_`<button
             type="button"
             class="bouton petit reprendre"
             ?disabled=${n}
@@ -4847,7 +4922,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       >
         ${t.supprimer}
       </button>
-    </div>`}_ligne(e){let t=w.recurrence,{etat:n}=this.ctx,r=e.active?rs(e,n):void 0,i=!r&&$o(e),a=i?this._derniereCarte(e):void 0,o=this._etat(e);return g`<li class="ligne-param ligne-regle ${e.active?``:`archive-grise`}" data-regle=${e.id}>
+    </div>`}_ligne(e){let t=T.recurrence,{etat:n}=this.ctx,r=e.active?ss(e,n):void 0,i=!r&&rs(e),a=i?this._derniereCarte(e):void 0,o=this._etat(e);return _`<li class="ligne-param ligne-regle ${e.active?``:`archive-grise`}" data-regle=${e.id}>
       ${this._picto(e)}
       <div class="texte-regle">
         <span class="nom-param">${e.modele.titre}
@@ -4855,40 +4930,48 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
             >${o}</span
           ></span
         >
-        <span class="aide resume-regle">${Yo(e,n)}</span>
-        ${r?g`<button
+        <span class="aide resume-regle">${Qo(e,n)}</span>
+        ${r?_`<button
               type="button"
               class="lien ouvrir-carte"
               aria-label=${t.ouvrirCarteDe(e.modele.titre)}
               @click=${()=>this.ouvrirCarte(r.id)}
             >
               ${t.ouvrirCarte}
-            </button>`:y}
-        ${i?g`<span class="aide prochaine-regle">${this._prochaine(e)}</span>`:y}
-        ${a?g`<button
+            </button>`:b}
+        ${i?_`<span class="aide prochaine-regle">${this._prochaine(e)}</span>`:b}
+        ${r?b:_`<button
+              type="button"
+              class="lien modifier-regle"
+              aria-label=${t.modifierRegleDe(e.modele.titre)}
+              @click=${()=>this.ouvrirRegle(e.id)}
+            >
+              ${t.modifierRegle}
+            </button>`}
+        ${a?_`<button
               type="button"
               class="lien ouvrir-carte ouvrir-derniere-carte"
               aria-label=${t.ouvrirDerniereCarteDe(e.modele.titre)}
               @click=${()=>this.ouvrirCarte(a.id)}
             >
               ${t.ouvrirDerniereCarte}
-            </button>`:y}
+            </button>`:b}
       </div>
       ${this._boutons(e)}
-    </li>`}render(){let e=w.recurrence,t=[...this.ctx.etat.recurrences.values()].sort((e,t)=>Number(t.active)-Number(e.active)||e.modele.titre.localeCompare(t.modele.titre,Ct()));return g`<section class="carte-param recurrences" aria-labelledby="kf-param-recurrences">
+    </li>`}render(){let e=T.recurrence,t=[...this.ctx.etat.recurrences.values()].sort((e,t)=>Number(t.active)-Number(e.active)||e.modele.titre.localeCompare(t.modele.titre,St()));return _`<section class="carte-param recurrences" aria-labelledby="kf-param-recurrences">
       <div class="tete-param">
         <h2 id="kf-param-recurrences">${e.titreParametres}</h2>
-        ${t.length?g`<span class="nombre">${t.length}</span>`:y}
+        ${t.length?_`<span class="nombre">${t.length}</span>`:b}
       </div>
-      ${this._erreur?g`<div class="bandeau erreur" role="alert">${this._erreur}</div>`:y}
-      ${t.length?g`<ul class="liste-regles">
+      ${this._erreur?_`<div class="bandeau erreur" role="alert">${this._erreur}</div>`:b}
+      ${t.length?_`<ul class="liste-regles">
             ${t.map(e=>this._ligne(e))}
-          </ul>`:g`<p class="aide">${e.aucune}</p>`}
-    </section>`}});var Kc=`nouveau`;D(`kf-param-modeles`,class extends A{static properties={ctx:{attribute:!1},etats:{attribute:!1},ouvrirInitial:{attribute:!1},_ouvert:{state:!0},_initial:{state:!0},_dernier:{state:!0},_glisse:{state:!0},_ordre:{state:!0},_annonce:{state:!0},_archivesOuverts:{state:!0},_quitterVers:{state:!0},_erreur:{state:!0}};appel=()=>Promise.resolve();surRetour=()=>void 0;_glisser=new Pc(()=>[...this.querySelectorAll(`.liste-param-modeles > li`)],e=>this._glisse=e,(e,t)=>void this._ordonner(e,t));constructor(){super(),this.etats=null,this.ouvrirInitial=null,this._ouvert=null,this._initial=null,this._dernier=null,this._glisse=null,this._ordre=null,this._annonce=``,this._archivesOuverts=!1,this._quitterVers=null,this._erreur=null}firstUpdated(){this.ouvrirInitial&&this._ouvrir(this.ouvrirInitial),this.querySelector(`h1`)?.focus()}_modele(e){let t=this.ctx.etat.modeles?.get(e)??null,n=this._dernier?.id===e?this._dernier:null;return t&&n?n.version>t.version?n:t:t??n}_actifs(){let e=nn(this.ctx.etat);if(!this._ordre)return e;let t=new Map(e.map(e=>[e.id,e])),n=this._ordre.map(e=>t.get(e)).filter(e=>!!e);return n.length===e.length?n:e}_demander(e){e!==this._ouvert&&(this.querySelector(`kf-fiche-modele`)?.modifiee()?this._quitterVers=e:this._ouvrir(e))}_ouvrir(e){if(this._quitterVers=null,e===Kc)this._ouvert=Kc,this._initial=Cn(this.ctx.etat);else{let t=this._modele(e);if(!t)return;this._ouvert=e,this._initial=wn(t,this.ctx.etat)}this.updateComplete.then(()=>{let e=this.querySelector(`kf-fiche-modele`);e?.scrollIntoView?.({block:`start`,behavior:`smooth`}),e?.querySelector(`#kf-modele-titre`)?.focus()})}async _ordonner(e,t){let n=an(this._actifs().map(e=>e.id),e,t);this._ordre=n,this._erreur=null;try{await this.appel(`modele/ordonner`,{modele_ids:n})}catch(e){this._erreur=Pt(e)??w.erreurs.inattendue}finally{this._ordre=null}}_clavier(e,t,n){let r=e.key===`ArrowUp`?-1:+(e.key===`ArrowDown`);if(!r)return;e.preventDefault();let i=this._actifs().length,a=t+r;a<0||a>=i||(this._annonce=w.modeles.parametres.position(n.nom,a+1,i),this._ordonner(t,a),this.updateComplete.then(()=>this.querySelector(`[data-modele="${n.id}"] .poignee-modele`)?.focus()))}_ligne(e,t){let{etat:n}=this.ctx,r=w.modeles.parametres,i=this._ouvert===e.id,a=mn(e,n),o=this._glisse&&t===this._glisse.de;return g`<li
+          </ul>`:_`<p class="aide">${e.aucune}</p>`}
+    </section>`}});var Xc=`nouveau`;k(`kf-param-modeles`,class extends M{static properties={ctx:{attribute:!1},etats:{attribute:!1},ouvrirInitial:{attribute:!1},_ouvert:{state:!0},_initial:{state:!0},_dernier:{state:!0},_glisse:{state:!0},_ordre:{state:!0},_annonce:{state:!0},_archivesOuverts:{state:!0},_quitterVers:{state:!0},_erreur:{state:!0}};appel=()=>Promise.resolve();surRetour=()=>void 0;_glisser=new Rc(()=>[...this.querySelectorAll(`.liste-param-modeles > li`)],e=>this._glisse=e,(e,t)=>void this._ordonner(e,t));constructor(){super(),this.etats=null,this.ouvrirInitial=null,this._ouvert=null,this._initial=null,this._dernier=null,this._glisse=null,this._ordre=null,this._annonce=``,this._archivesOuverts=!1,this._quitterVers=null,this._erreur=null}firstUpdated(){this.ouvrirInitial&&this._ouvrir(this.ouvrirInitial),this.querySelector(`h1`)?.focus()}_modele(e){let t=this.ctx.etat.modeles?.get(e)??null,n=this._dernier?.id===e?this._dernier:null;return t&&n?n.version>t.version?n:t:t??n}_actifs(){let e=en(this.ctx.etat);if(!this._ordre)return e;let t=new Map(e.map(e=>[e.id,e])),n=this._ordre.map(e=>t.get(e)).filter(e=>!!e);return n.length===e.length?n:e}_demander(e){e!==this._ouvert&&(this.querySelector(`kf-fiche-modele`)?.modifiee()?this._quitterVers=e:this._ouvrir(e))}_ouvrir(e){if(this._quitterVers=null,e===Xc)this._ouvert=Xc,this._initial=xn(this.ctx.etat);else{let t=this._modele(e);if(!t)return;this._ouvert=e,this._initial=Sn(t,this.ctx.etat)}this.updateComplete.then(()=>{let e=this.querySelector(`kf-fiche-modele`);e?.scrollIntoView?.({block:`start`,behavior:`smooth`}),e?.querySelector(`#kf-modele-titre`)?.focus()})}async _ordonner(e,t){let n=nn(this._actifs().map(e=>e.id),e,t);this._ordre=n,this._erreur=null;try{await this.appel(`modele/ordonner`,{modele_ids:n})}catch(e){this._erreur=O(e)??T.erreurs.inattendue}finally{this._ordre=null}}_clavier(e,t,n){let r=e.key===`ArrowUp`?-1:+(e.key===`ArrowDown`);if(!r)return;e.preventDefault();let i=this._actifs().length,a=t+r;a<0||a>=i||(this._annonce=T.modeles.parametres.position(n.nom,a+1,i),this._ordonner(t,a),this.updateComplete.then(()=>this.querySelector(`[data-modele="${n.id}"] .poignee-modele`)?.focus()))}_ligne(e,t){let{etat:n}=this.ctx,r=T.modeles.parametres,i=this._ouvert===e.id,a=fn(e,n),o=this._glisse&&t===this._glisse.de;return _`<li
       class="ligne-param-modele ${i?`courante`:``} ${o?`glissee`:``} ${e.archive?`archivee`:``}"
       data-modele=${e.id}
     >
-      ${t===null?y:g`<button
+      ${t===null?b:_`<button
             type="button"
             class="poignee-modele"
             aria-label=${r.deplacer(e.nom)}
@@ -4897,7 +4980,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
             @keydown=${n=>this._clavier(n,t,e)}
           >
             <svg width="12" height="18" viewBox="0 0 12 18" aria-hidden="true">
-              ${[3,9,15].map(e=>_`<circle cx="3" cy=${e} r="1.6" fill="currentColor"></circle>
+              ${[3,9,15].map(e=>v`<circle cx="3" cy=${e} r="1.6" fill="currentColor"></circle>
                   <circle cx="9" cy=${e} r="1.6" fill="currentColor"></circle>`)}
             </svg>
           </button>`}
@@ -4907,25 +4990,25 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         aria-current=${i?`true`:`false`}
         @click=${()=>this._demander(e.id)}
       >
-        ${tr(e.contenu,n,38)}
+        ${$n(e.contenu,n,38)}
         <span class="textes-modele">
           <span class="nom-modele">${e.nom}</span>
-          <span class="resume-modele">${fn(e,n)}</span>
-          ${a.map(e=>g`<span class="avertissement-modele">${e}</span>`)}
+          <span class="resume-modele">${un(e,n)}</span>
+          ${a.map(e=>_`<span class="avertissement-modele">${e}</span>`)}
         </span>
       </button>
-    </li>`}_liste(){let e=this._actifs(),t=this._glisse;return g`<ul class="liste-param-modeles">
-      ${(t?an(e,t.de,t.vers):e).map(t=>this._ligne(t,e.indexOf(t)))}
-    </ul>`}_fiche(){if(!this._ouvert||!this._initial)return y;let e=this._ouvert===Kc?null:this._modele(this._ouvert);return this._ouvert!==Kc&&!e?y:g`<kf-fiche-modele
+    </li>`}_liste(){let e=this._actifs(),t=this._glisse;return _`<ul class="liste-param-modeles">
+      ${(t?nn(e,t.de,t.vers):e).map(t=>this._ligne(t,e.indexOf(t)))}
+    </ul>`}_fiche(){if(!this._ouvert||!this._initial)return b;let e=this._ouvert===Xc?null:this._modele(this._ouvert);return this._ouvert!==Xc&&!e?b:_`<kf-fiche-modele
       .ctx=${this.ctx}
       .modele=${e}
       .initial=${this._initial}
       .etats=${this.etats}
       .appel=${this.appel}
-      .surEnregistre=${e=>{this._dernier=e,this._ouvert=e.id,this._initial=wn(e,this.ctx.etat)}}
+      .surEnregistre=${e=>{this._dernier=e,this._ouvert=e.id,this._initial=Sn(e,this.ctx.etat)}}
       .surSupprime=${()=>{this._ouvert=null,this._initial=null,this._dernier=null}}
-      .surRecharger=${()=>{let e=this._ouvert;this._dernier=null,e&&e!==Kc&&this._ouvrir(e)}}
-    ></kf-fiche-modele>`}render(){let e=w.modeles.parametres,t=rn(this.ctx.etat);return g`<div class="page-modeles">
+      .surRecharger=${()=>{let e=this._ouvert;this._dernier=null,e&&e!==Xc&&this._ouvrir(e)}}
+    ></kf-fiche-modele>`}render(){let e=T.modeles.parametres,t=tn(this.ctx.etat);return _`<div class="page-modeles">
       <nav class="fil-param" aria-label=${e.titre}>
         <button type="button" class="lien retour-parametres" @click=${()=>this.surRetour()}>${e.fil}</button>
         <span aria-hidden="true">›</span>
@@ -4933,39 +5016,39 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       </nav>
       <h1 tabindex="-1">${e.titre}</h1>
       <p class="intro-modeles">${e.intro}</p>
-      ${this._erreur?g`<div class="bandeau erreur" role="alert">${this._erreur}</div>`:y}
+      ${this._erreur?_`<div class="bandeau erreur" role="alert">${this._erreur}</div>`:b}
       <section class="carte-param liste-modeles-param" aria-labelledby="kf-liste-modeles">
         <h2 id="kf-liste-modeles" class="visuellement-cache">${e.liste}</h2>
-        ${nn(this.ctx.etat).length?this._liste():g`<p class="aide">${e.aucun}</p>`}
+        ${en(this.ctx.etat).length?this._liste():_`<p class="aide">${e.aucun}</p>`}
         <button
           type="button"
           class="nouveau-modele"
           ?disabled=${!this.ctx.actif}
-          @click=${()=>this._demander(Kc)}
+          @click=${()=>this._demander(Xc)}
         >
           ${e.nouveau}
         </button>
-        ${t.length?g`<details class="archives-modeles" ?open=${this._archivesOuverts}>
+        ${t.length?_`<details class="archives-modeles" ?open=${this._archivesOuverts}>
               <summary @click=${e=>{e.preventDefault(),this._archivesOuverts=!this._archivesOuverts}}>${e.archives(t.length)}</summary>
               <ul class="liste-archives-modeles">
                 ${t.map(e=>this._ligne(e,null))}
               </ul>
-            </details>`:y}
+            </details>`:b}
       </section>
       <div class="visuellement-cache" aria-live="polite">${this._annonce}</div>
-      ${this._quitterVers?g`<kf-confirmation-inline
-            .texte=${w.modeles.fiche.quitter}
-            .libelle=${w.modeles.fiche.abandonner}
+      ${this._quitterVers?_`<kf-confirmation-inline
+            .texte=${T.modeles.fiche.quitter}
+            .libelle=${T.modeles.fiche.abandonner}
             .danger=${!0}
             .surConfirmer=${()=>this._ouvrir(this._quitterVers)}
             .surAnnuler=${()=>this._quitterVers=null}
-          ></kf-confirmation-inline>`:y}
+          ></kf-confirmation-inline>`:b}
       ${this._fiche()}
-    </div>`}}),D(`kf-parametres`,class extends A{static properties={ctx:{attribute:!1},utilisateurs:{attribute:!1},erreurComptes:{type:Boolean},personnes:{attribute:!1},etats:{attribute:!1},destinataires:{attribute:!1},erreurDestinataires:{type:Boolean},page:{attribute:!1},modeleOuvert:{attribute:!1}};surPage=()=>void 0;appel=()=>Promise.resolve();tester=()=>Promise.resolve({envoyees:[],erreurs:[]});lireComptes=()=>Promise.resolve(this.utilisateurs);surRetour=()=>void 0;ouvrirCarte=()=>void 0;lireApercu=()=>Promise.reject(/* @__PURE__ */ Error(`aperçu indisponible`));ouvrir=``;constructor(){super(),this.utilisateurs=null,this.erreurComptes=!1,this.personnes=null,this.etats=null,this.destinataires=null,this.erreurDestinataires=!1,this.page=``,this.modeleOuvert=null}async firstUpdated(){let[e,t]=this.ouvrir.split(`:`);if(!e)return;await this.updateComplete;let n=this.querySelector(`kf-param-membres`),r=this.querySelector(`kf-param-projets`),i=this.querySelector(`kf-param-options`),a=this.querySelector(`kf-param-groupes`),o=this.querySelector(`kf-param-archives`);if(e===`membre`&&t&&n?.ouvrir(t),e===`archiver-membre`&&t&&n?.demanderArchivage(t),e===`archiver-groupe`&&t&&a?.demanderArchivage(t),e===`refus-archivage`&&t&&n?.archiverDirectement(t),e===`archives`&&o?.deplier(),e===`recurrences`||e===`reprise`){let n=this.querySelector(`kf-param-recurrences`);n?.scrollIntoView?.({block:`start`}),e===`reprise`&&t&&n?.ouvrirReprise(t)}if((e===`tirelires`||e===`tirelire`||e===`options`)&&(this.querySelector(e===`options`?`kf-param-options .options`:`kf-param-etoiles`)?.scrollIntoView?.({block:`start`}),e===`tirelire`&&t&&this.querySelector(`kf-param-etoiles`)?.ouvrir(t)),e===`envies`){let e=this.querySelector(`kf-param-envies`);t===`ajouter`?e?.ouvrir():t&&e?.ouvrir(t),await e?.updateComplete,e?.scrollIntoView?.({block:`start`})}if(e===`notifications`&&this.querySelector(`kf-param-notifications`)?.scrollIntoView?.({block:`start`}),e===`projet`&&t&&r?.ouvrir(t),e===`refus-membre`){let e=[...this.ctx.etat.membres.values()].find(e=>e.id!==this.ctx.acteur.membreId&&Pr(this.ctx.etat,e.id));e&&n?.supprimerDirectement(e.id)}if(e===`confirmer-ecran`){let e=()=>{let t=this.utilisateurs?.find(e=>e.eligible_ecran&&!e.ecran);t?i?.demanderEcran(t.id,!0):setTimeout(e,100)};e()}}_ligneModeles(){if(!this.ctx.etat.modeles)return g``;let e=w.modeles.parametres,t=nn(this.ctx.etat).length;return g`<button type="button" class="carte-param ligne-nav-modeles" @click=${()=>this.surPage(`modeles`)}>
+    </div>`}}),k(`kf-parametres`,class extends M{static properties={ctx:{attribute:!1},utilisateurs:{attribute:!1},erreurComptes:{type:Boolean},personnes:{attribute:!1},etats:{attribute:!1},destinataires:{attribute:!1},erreurDestinataires:{type:Boolean},page:{attribute:!1},modeleOuvert:{attribute:!1}};surPage=()=>void 0;appel=()=>Promise.resolve();tester=()=>Promise.resolve({envoyees:[],erreurs:[]});lireComptes=()=>Promise.resolve(this.utilisateurs);surRetour=()=>void 0;ouvrirCarte=()=>void 0;ouvrirRegle=()=>void 0;lireApercu=()=>Promise.reject(/* @__PURE__ */ Error(`aperçu indisponible`));ouvrir=``;constructor(){super(),this.utilisateurs=null,this.erreurComptes=!1,this.personnes=null,this.etats=null,this.destinataires=null,this.erreurDestinataires=!1,this.page=``,this.modeleOuvert=null}async firstUpdated(){let[e,t]=this.ouvrir.split(`:`);if(!e)return;await this.updateComplete;let n=this.querySelector(`kf-param-membres`),r=this.querySelector(`kf-param-projets`),i=this.querySelector(`kf-param-options`),a=this.querySelector(`kf-param-groupes`),o=this.querySelector(`kf-param-archives`);if(e===`membre`&&t&&n?.ouvrir(t),e===`archiver-membre`&&t&&n?.demanderArchivage(t),e===`archiver-groupe`&&t&&a?.demanderArchivage(t),e===`refus-archivage`&&t&&n?.archiverDirectement(t),e===`archives`&&o?.deplier(),e===`recurrences`||e===`reprise`){let n=this.querySelector(`kf-param-recurrences`);n?.scrollIntoView?.({block:`start`}),e===`reprise`&&t&&n?.ouvrirReprise(t)}if((e===`tirelires`||e===`tirelire`||e===`options`)&&(this.querySelector(e===`options`?`kf-param-options .options`:`kf-param-etoiles`)?.scrollIntoView?.({block:`start`}),e===`tirelire`&&t&&this.querySelector(`kf-param-etoiles`)?.ouvrir(t)),e===`envies`){let e=this.querySelector(`kf-param-envies`);t===`ajouter`?e?.ouvrir():t&&e?.ouvrir(t),await e?.updateComplete,e?.scrollIntoView?.({block:`start`})}if(e===`notifications`&&this.querySelector(`kf-param-notifications`)?.scrollIntoView?.({block:`start`}),e===`projet`&&t&&r?.ouvrir(t),e===`refus-membre`){let e=[...this.ctx.etat.membres.values()].find(e=>e.id!==this.ctx.acteur.membreId&&Mr(this.ctx.etat,e.id));e&&n?.supprimerDirectement(e.id)}if(e===`confirmer-ecran`){let e=()=>{let t=this.utilisateurs?.find(e=>e.eligible_ecran&&!e.ecran);t?i?.demanderEcran(t.id,!0):setTimeout(e,100)};e()}}_ligneModeles(){if(!this.ctx.etat.modeles)return _``;let e=T.modeles.parametres,t=en(this.ctx.etat).length;return _`<button type="button" class="carte-param ligne-nav-modeles" @click=${()=>this.surPage(`modeles`)}>
       <span class="titre-nav">${e.ligne}</span>
       <span class="mention">${e.ligneNombre(t)}</span>
       <span aria-hidden="true" class="chevron">›</span>
-    </button>`}render(){let e=w.parametres;return this.page===`modeles`&&this.ctx.etat.modeles?g`<div class="parametres">
+    </button>`}render(){let e=T.parametres;return this.page===`modeles`&&this.ctx.etat.modeles?_`<div class="parametres">
         <kf-param-modeles
           .ctx=${this.ctx}
           .etats=${this.etats}
@@ -4973,7 +5056,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           .ouvrirInitial=${this.modeleOuvert}
           .surRetour=${()=>this.surPage(``)}
         ></kf-param-modeles>
-      </div>`:g`<div class="parametres">
+      </div>`:_`<div class="parametres">
       <div class="tete-parametres">
         <button type="button" class="bouton petit retour" @click=${()=>this.surRetour()}>${e.retour}</button>
         <h1>${e.titre}</h1>
@@ -5008,24 +5091,25 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           .ctx=${this.ctx}
           .appel=${this.appel}
           .ouvrirCarte=${this.ouvrirCarte}
+          .ouvrirRegle=${this.ouvrirRegle}
           .lireApercu=${this.lireApercu}
         ></kf-param-recurrences>
         ${this._ligneModeles()}
         <kf-param-archives .ctx=${this.ctx} .appel=${this.appel}></kf-param-archives>
       </div>
-    </div>`}});function qc(e){let{etat:t,acteur:n}=e;return n.profil!==`parent`||!t.enviesProposees||t.reglages.etoiles_actives===!1?y:g`<button
+    </div>`}});function Zc(e){let{etat:t,acteur:n}=e;return n.profil!==`parent`||!t.enviesProposees||t.reglages.etoiles_actives===!1?b:_`<button
     type="button"
     class="bouton petit bouton-envies-parents"
     @click=${()=>e.action({type:`envies-parents`})}
   >
-    ${Aa(18)}${w.enviesParents.bouton}
-  </button>`}function Jc(e){return[...e].filter(e=>e.statut===`idee`&&!e.archive_le).sort((e,t)=>e.cree_le<t.cree_le?-1:e.cree_le>t.cree_le?1:e.id<t.id?-1:1)}function Yc(e,t){let n=e.envie?.membre??e.cree_par;return n?t.membres.get(n):void 0}D(`kf-ligne-a-valider`,class extends A{static properties={ctx:{attribute:!1},ticket:{attribute:!1},_nature:{state:!0},_confirmerEcart:{state:!0}};constructor(){super(),this._nature=null,this._confirmerEcart=!1}_ecarterEnvie(){this._confirmerEcart=!1,this.ctx.action({type:`ecarter`,ticketId:this.ticket.id,confirme:!0})}_natureCourante(){return this._nature??this.ctx.etat.projets.get(this.ticket.projet)?.nature_par_defaut??`obligatoire`}_picto(){let e=this.ticket,t=N(e.picto),n=this.ctx.etat.projets.get(e.projet);return g`<span class="picto-valider" aria-hidden="true">${t===`emoji`?e.picto:t===`mdi`&&e.picto?g`<kf-icone .icone=${e.picto} .repli=${`•`}></kf-icone>`:g`<kf-icone .icone=${n?.icone??``} .repli=${`•`}></kf-icone>`}</span>`}render(){let{etat:e,acteur:t,actif:n,enEnvoi:r}=this.ctx,i=this.ticket,a=w.enfants.aValider,o=Yc(i,e),s=o?.prenom??``,c=!n||r.has(i.id)||!hi(t,i),l=i.envie?.etat===`reservee`,u=i.envie?a.envieDe(s,i.envie.prix):o?a.ideeDe(o.prenom):i.cree_par_systeme?a.parAutomatisation:a.ideeProposee,d=this._natureCourante(),f=g`<button
+    ${ka(18)}${T.enviesParents.bouton}
+  </button>`}function Qc(e){return[...e].filter(e=>e.statut===`idee`&&!e.archive_le).sort((e,t)=>e.cree_le<t.cree_le?-1:e.cree_le>t.cree_le?1:e.id<t.id?-1:1)}function $c(e,t){let n=e.envie?.membre??e.cree_par;return n?t.membres.get(n):void 0}k(`kf-ligne-a-valider`,class extends M{static properties={ctx:{attribute:!1},ticket:{attribute:!1},_nature:{state:!0},_confirmerEcart:{state:!0}};constructor(){super(),this._nature=null,this._confirmerEcart=!1}_ecarterEnvie(){this._confirmerEcart=!1,this.ctx.action({type:`ecarter`,ticketId:this.ticket.id,confirme:!0})}_natureCourante(){return this._nature??this.ctx.etat.projets.get(this.ticket.projet)?.nature_par_defaut??`obligatoire`}_picto(){let e=this.ticket,t=F(e.picto),n=this.ctx.etat.projets.get(e.projet);return _`<span class="picto-valider" aria-hidden="true">${t===`emoji`?e.picto:t===`mdi`&&e.picto?_`<kf-icone .icone=${e.picto} .repli=${`•`}></kf-icone>`:_`<kf-icone .icone=${n?.icone??``} .repli=${`•`}></kf-icone>`}</span>`}render(){let{etat:e,acteur:t,actif:n,enEnvoi:r}=this.ctx,i=this.ticket,a=T.enfants.aValider,o=$c(i,e),s=o?.prenom??``,c=!n||r.has(i.id)||!pi(t,i),l=i.envie?.etat===`reservee`,u=i.envie?a.envieDe(s,i.envie.prix):o?a.ideeDe(o.prenom):i.cree_par_systeme?a.parAutomatisation:a.ideeProposee,d=this._natureCourante(),f=_`<button
       type="button"
       class="bouton petit ouvrir"
       @click=${()=>this.ctx.action({type:`apercu`,ticketId:i.id})}
     >
       ${a.ouvrir}
-    </button>`;return g`<div class="ligne-valider-enfant ${i.envie?`envie`:``}" data-ticket=${i.id}>
+    </button>`;return _`<div class="ligne-valider-enfant ${i.envie?`envie`:``}" data-ticket=${i.id}>
       <span class="qui-valider">
         <kf-avatar .membre=${o} .taille=${40} .texte=${`?`} .pointille=${!o}></kf-avatar>
         ${this._picto()}
@@ -5033,10 +5117,10 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       <span class="corps-valider">
         <span class="genre ${i.envie?`genre-envie`:``}">${u}</span>
         <span class="titre-valider">${i.titre}</span>
-        <span class="mention">${e.projets.get(i.projet)?.nom??w.carte.projetInconnu}</span>
+        <span class="mention">${e.projets.get(i.projet)?.nom??T.carte.projetInconnu}</span>
       </span>
       <span class="actions-valider">
-        ${i.envie?g`<span class="choix-envie">
+        ${i.envie?_`<span class="choix-envie">
                 <button
                   type="button"
                   class="bouton succes petit oui"
@@ -5045,16 +5129,16 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
                 >
                   ${a.oui}
                 </button>
-                ${l?g`<span class="aide">${a.ouiAide(i.envie.prix,s)}</span>`:y}
+                ${l?_`<span class="aide">${a.ouiAide(i.envie.prix,s)}</span>`:b}
               </span>
-              ${this._confirmerEcart?g`<kf-confirmation-inline
+              ${this._confirmerEcart?_`<kf-confirmation-inline
                     class="confirmer-ecart"
                     .texte=${a.confirmerEcart(i.envie.prix,s,l)}
                     .libelle=${a.ouiEcarter}
                     .occupe=${c}
                     .surConfirmer=${()=>this._ecarterEnvie()}
                     .surAnnuler=${()=>this._confirmerEcart=!1}
-                  ></kf-confirmation-inline>`:g`<span class="choix-envie">
+                  ></kf-confirmation-inline>`:_`<span class="choix-envie">
                     <button
                       type="button"
                       class="bouton petit pas-maintenant"
@@ -5063,9 +5147,9 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
                     >
                       ${a.pasMaintenant}
                     </button>
-                    ${l?g`<span class="aide">${a.nonAide(i.envie.prix,s)}</span>`:y}
+                    ${l?_`<span class="aide">${a.nonAide(i.envie.prix,s)}</span>`:b}
                   </span>`}
-              ${f}`:g`<span class="segment-fiche nature-valider" role="radiogroup" aria-label=${a.nature}>
+              ${f}`:_`<span class="segment-fiche nature-valider" role="radiogroup" aria-label=${a.nature}>
                 <button
                   type="button"
                   role="radio"
@@ -5075,7 +5159,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
                   aria-label=${a.natureEtoile}
                   @click=${()=>this._nature=`coup_de_main`}
                 >
-                  ${U(18)}
+                  ${W(18)}
                 </button>
                 <button
                   type="button"
@@ -5086,7 +5170,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
                   aria-label=${a.natureEpingle}
                   @click=${()=>this._nature=`obligatoire`}
                 >
-                  ${Ea(18)}
+                  ${Ta(18)}
                 </button>
               </span>
               <button
@@ -5107,28 +5191,28 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
               </button>
               ${f}`}
       </span>
-    </div>`}}),D(`kf-idees-a-valider`,class extends A{static properties={ctx:{attribute:!1}};surRetour=()=>void 0;render(){let e=w.enfants.aValider,t=Jc(this.ctx.etat.tickets.values());return g`<section class="idees-a-valider" aria-labelledby="kf-titre-idees-a-valider">
+    </div>`}}),k(`kf-idees-a-valider`,class extends M{static properties={ctx:{attribute:!1}};surRetour=()=>void 0;render(){let e=T.enfants.aValider,t=Qc(this.ctx.etat.tickets.values());return _`<section class="idees-a-valider" aria-labelledby="kf-titre-idees-a-valider">
       <div class="tete-idee">
         <button type="button" class="bouton" @click=${()=>this.surRetour()}>← ${e.retour}</button>
         <h1 id="kf-titre-idees-a-valider">${e.titre}</h1>
         <span class="nombre">${t.length}</span>
         <span class="espace"></span>
-        ${qc(this.ctx)}
+        ${Zc(this.ctx)}
       </div>
-      ${t.length===0?g`<p class="aide">${e.vide}</p>`:y}
+      ${t.length===0?_`<p class="aide">${e.vide}</p>`:b}
       <div class="liste-a-valider">
-        ${Y(t,e=>e.id,e=>g`<kf-ligne-a-valider .ctx=${this.ctx} .ticket=${e}></kf-ligne-a-valider>`)}
+        ${Y(t,e=>e.id,e=>_`<kf-ligne-a-valider .ctx=${this.ctx} .ticket=${e}></kf-ligne-a-valider>`)}
       </div>
-    </section>`}});var Xc=`kanban_familial`,Zc=[1e3,2e3,5e3,1e4,3e4],Qc=class{connexion;observateur;horloge;_etat=`arrete`;_desabonner=null;_generation=0;_essais=0;_minuterie=null;auNomDe=null;_surPret=()=>this._pret();_surDeconnecte=()=>this._deconnecte();_surErreurReconnexion=()=>this._sessionExpiree();constructor(e,t,n=Ot){this.connexion=e,this.observateur=t,this.horloge=n}get etat(){return this._etat}demarrer(){this._etat===`arrete`&&(this.connexion.addEventListener(`ready`,this._surPret),this.connexion.addEventListener(`disconnected`,this._surDeconnecte),this.connexion.addEventListener(`reconnect-error`,this._surErreurReconnexion),this._essais=0,this._abonner())}arreter(){if(this._etat===`arrete`)return;this.connexion.removeEventListener(`ready`,this._surPret),this.connexion.removeEventListener(`disconnected`,this._surDeconnecte),this.connexion.removeEventListener(`reconnect-error`,this._surErreurReconnexion),this._annulerMinuterie(),this._generation+=1;let e=this._desabonner;this._desabonner=null,e&&e().catch(()=>void 0),this._changerEtat(`arrete`)}_changerEtat(e){this._etat!==e&&(this._etat=e,this.observateur.surEtat(e))}async _abonner(){this._annulerMinuterie();let e=++this._generation;this._desabonner=null,this._etat!==`deconnecte`&&this._etat!==`indisponible`&&this._changerEtat(`connexion`);try{let t=await this.connexion.subscribeMessage(t=>{e===this._generation&&this._recevoir(t)},{type:`${Xc}/subscribe`},{resubscribe:!1});if(e!==this._generation){t().catch(()=>void 0);return}this._desabonner=t}catch(t){if(e!==this._generation)return;let n=E(t);if(n===3){this._changerEtat(`deconnecte`);return}n===`not_loaded`&&this._changerEtat(`indisponible`),this._planifier()}}_recevoir(e){switch(e.type){case`instantane`:{let{type:t,...n}=e;this._essais=0,this.observateur.surInstantane(n),this._changerEtat(`abonne`);break}case`changements`:this.observateur.surChangements(e.changements),e.changements.some(e=>e.collection===`membre`||e.collection===`ecrans`)&&this._relireMoi();break;case`fin`:this._generation+=1,this._desabonner?.().catch(()=>void 0),this._desabonner=null,this._changerEtat(`indisponible`),this._planifier()}}async _relireMoi(){try{let e=await this.connexion.sendMessagePromise({type:`${Xc}/tableau`});e?.moi&&this._etat!==`arrete`&&this.observateur.surMoi(e.moi)}catch{}}_planifier(){this._annulerMinuterie();let e=Zc[Math.min(this._essais,Zc.length-1)];this._essais+=1,this._minuterie=this.horloge.setTimeout(()=>{this._minuterie=null,this._abonner()},e)}_annulerMinuterie(){this._minuterie!==null&&(this.horloge.clearTimeout(this._minuterie),this._minuterie=null)}_pret(){this._etat!==`arrete`&&this._etat!==`session_expiree`&&(this._essais=0,this._abonner())}_deconnecte(){this._etat!==`arrete`&&(this._generation+=1,this._desabonner=null,this._annulerMinuterie(),this._changerEtat(`deconnecte`))}_sessionExpiree(){this._etat!==`arrete`&&(this._generation+=1,this._desabonner=null,this._annulerMinuterie(),this._changerEtat(`session_expiree`))}async appel(e,t={}){let n={type:`${Xc}/${e}`,...t};return this.auNomDe&&(n.au_nom_de=this.auNomDe),this.connexion.sendMessagePromise(n)}lecture(e){return this.connexion.sendMessagePromise({type:`${Xc}/${e}`})}async commande(e,t){let n=await this.appel(e,t);return n?.ticket&&this.observateur.surTicket(n.ticket),n?.ticket}creer(e){return this.commande(`ticket/creer`,e)}modifier(e,t,n){return this.commande(`ticket/modifier`,{ticket_id:e,version:t,...n})}archiver(e){return this.commande(`ticket/archiver`,{ticket_id:e.id,version:e.version})}async supprimer(e){await this.appel(`ticket/supprimer`,{ticket_id:e.id,version:e.version})}deplacer(e,t,n,r,i={}){let a={ticket_id:e.id,version:e.version,statut:t};return n!==void 0&&(a.ordre=n),r!==void 0&&(a.attente=r),i.modeEnfants&&(a.mode_enfants=!0),this.commande(`ticket/deplacer`,a)}async verifier(e,t,n){let r={ticket_id:e.id,version:e.version,decision:t},i=n?.trim();t===`pas_encore`&&i&&(r.mot=i);let a=await this.appel(`ticket/verifier`,r);return a?.ticket&&this.observateur.surTicket(a.ticket),a}prendre(e){return this.commande(`ticket/prendre`,{ticket_id:e.id,version:e.version})}rendre(e){return this.commande(`ticket/rendre`,{ticket_id:e.id,version:e.version})}valider(e,t){let n={ticket_id:e.id,version:e.version};return t!==void 0&&(n.nature=t),this.commande(`ticket/valider`,n)}ecarter(e){return this.commande(`ticket/ecarter`,{ticket_id:e.id,version:e.version})}async archiverMembre(e,t=!0){await this.appel(`membre/archiver`,{membre_id:e,archive:t})}async archiverGroupe(e,t=!0){await this.appel(`groupe/archiver`,{groupe_id:e,archive:t})}async destinatairesNotifications(){return(await this.lecture(`notifications/destinataires`))?.destinataires??[]}async _recurrence(e,t){let n=await this.appel(`recurrence/${e}`,t);return n?.ticket&&this.observateur.surTicket(n.ticket),n}creerRecurrence(e){return this._recurrence(`creer`,e)}modifierRecurrence(e,t,n){return this._recurrence(`modifier`,{recurrence_id:e,version:t,...n})}activerRecurrence(e,t,n){return this._recurrence(`activer`,{recurrence_id:e,version:t,active:n})}async supprimerRecurrence(e,t){await this.appel(`recurrence/supprimer`,{recurrence_id:e,version:t})}apercuRecurrence(e){return this.connexion.sendMessagePromise({type:`${Xc}/recurrence/apercu`,...e})}assigner(e,t,n){return this.commande(`ticket/assigner`,{ticket_id:e.id,version:e.version,assignes:t,groupe:n})}async proposerEnvie(e){let t=await this.appel(`envie/proposer`,{...e});return t?.ticket&&this.observateur.surTicket(t.ticket),t}creerEnvieProposee(e){return rc((e,t)=>this.appel(e,t),e)}modifierEnvieProposee(e,t,n){return ic((e,t)=>this.appel(e,t),e,t,n)}archiverEnvieProposee(e,t,n=!0){return ac((e,t)=>this.appel(e,t),e,t,n)}ordonnerEnviesProposees(e){return oc((e,t)=>this.appel(e,t),e)}async corrigerEtoiles(e,t,n){let r={membre_id:e,montant:t};return n&&(r.motif=n),(await this.appel(`etoiles/corriger`,r))?.etoiles}async journalEtoiles(e,t=20){let n={limite:t};return e&&(n.membre_id=e),(await this.appel(`etoiles/journal`,n))?.mouvements??[]}testerNotification(e){return this.connexion.sendMessagePromise({type:`${Xc}/notifications/tester`,membre_id:e})}};function $c(e){return e.recalculer?.()??e}var el=g`<span class="jauge-douce" aria-hidden="true"><span></span><span></span><span></span></span>`,tl=8e3;D(`kf-notifications`,class extends A{static properties={notifications:{attribute:!1}};surFermer=()=>void 0;constructor(){super(),this.notifications=[]}surSuspendre=()=>void 0;surReprendre=()=>void 0;_fermerBouton(e){return g`<button
+    </section>`}});var el=`kanban_familial`,tl=[1e3,2e3,5e3,1e4,3e4],nl=class{connexion;observateur;horloge;_etat=`arrete`;_desabonner=null;_generation=0;_essais=0;_minuterie=null;auNomDe=null;_surPret=()=>this._pret();_surDeconnecte=()=>this._deconnecte();_surErreurReconnexion=()=>this._sessionExpiree();constructor(e,t,n=Dt){this.connexion=e,this.observateur=t,this.horloge=n}get etat(){return this._etat}demarrer(){this._etat===`arrete`&&(this.connexion.addEventListener(`ready`,this._surPret),this.connexion.addEventListener(`disconnected`,this._surDeconnecte),this.connexion.addEventListener(`reconnect-error`,this._surErreurReconnexion),this._essais=0,this._abonner())}arreter(){if(this._etat===`arrete`)return;this.connexion.removeEventListener(`ready`,this._surPret),this.connexion.removeEventListener(`disconnected`,this._surDeconnecte),this.connexion.removeEventListener(`reconnect-error`,this._surErreurReconnexion),this._annulerMinuterie(),this._generation+=1;let e=this._desabonner;this._desabonner=null,e&&e().catch(()=>void 0),this._changerEtat(`arrete`)}_changerEtat(e){this._etat!==e&&(this._etat=e,this.observateur.surEtat(e))}async _abonner(){this._annulerMinuterie();let e=++this._generation;this._desabonner=null,this._etat!==`deconnecte`&&this._etat!==`indisponible`&&this._changerEtat(`connexion`);try{let t=await this.connexion.subscribeMessage(t=>{e===this._generation&&this._recevoir(t)},{type:`${el}/subscribe`},{resubscribe:!1});if(e!==this._generation){t().catch(()=>void 0);return}this._desabonner=t}catch(t){if(e!==this._generation)return;let n=D(t);if(n===3){this._changerEtat(`deconnecte`);return}n===`not_loaded`&&this._changerEtat(`indisponible`),this._planifier()}}_recevoir(e){switch(e.type){case`instantane`:{let{type:t,...n}=e;this._essais=0,this.observateur.surInstantane(n),this._changerEtat(`abonne`);break}case`changements`:this.observateur.surChangements(e.changements),e.changements.some(e=>e.collection===`membre`||e.collection===`ecrans`)&&this._relireMoi();break;case`fin`:this._generation+=1,this._desabonner?.().catch(()=>void 0),this._desabonner=null,this._changerEtat(`indisponible`),this._planifier()}}async _relireMoi(){try{let e=await this.connexion.sendMessagePromise({type:`${el}/tableau`});e?.moi&&this._etat!==`arrete`&&this.observateur.surMoi(e.moi)}catch{}}_planifier(){this._annulerMinuterie();let e=tl[Math.min(this._essais,tl.length-1)];this._essais+=1,this._minuterie=this.horloge.setTimeout(()=>{this._minuterie=null,this._abonner()},e)}_annulerMinuterie(){this._minuterie!==null&&(this.horloge.clearTimeout(this._minuterie),this._minuterie=null)}_pret(){this._etat!==`arrete`&&this._etat!==`session_expiree`&&(this._essais=0,this._abonner())}_deconnecte(){this._etat!==`arrete`&&(this._generation+=1,this._desabonner=null,this._annulerMinuterie(),this._changerEtat(`deconnecte`))}_sessionExpiree(){this._etat!==`arrete`&&(this._generation+=1,this._desabonner=null,this._annulerMinuterie(),this._changerEtat(`session_expiree`))}async appel(e,t={}){let n={type:`${el}/${e}`,...t};return this.auNomDe&&(n.au_nom_de=this.auNomDe),this.connexion.sendMessagePromise(n)}lecture(e){return this.connexion.sendMessagePromise({type:`${el}/${e}`})}async commande(e,t){let n=await this.appel(e,t);return n?.ticket&&this.observateur.surTicket(n.ticket),n?.ticket}creer(e){return this.commande(`ticket/creer`,e)}modifier(e,t,n){return this.commande(`ticket/modifier`,{ticket_id:e,version:t,...n})}archiver(e){return this.commande(`ticket/archiver`,{ticket_id:e.id,version:e.version})}async supprimer(e){await this.appel(`ticket/supprimer`,{ticket_id:e.id,version:e.version})}deplacer(e,t,n,r,i={}){let a={ticket_id:e.id,version:e.version,statut:t};return n!==void 0&&(a.ordre=n),r!==void 0&&(a.attente=r),i.modeEnfants&&(a.mode_enfants=!0),this.commande(`ticket/deplacer`,a)}async verifier(e,t,n){let r={ticket_id:e.id,version:e.version,decision:t},i=n?.trim();t===`pas_encore`&&i&&(r.mot=i);let a=await this.appel(`ticket/verifier`,r);return a?.ticket&&this.observateur.surTicket(a.ticket),a}prendre(e){return this.commande(`ticket/prendre`,{ticket_id:e.id,version:e.version})}rendre(e){return this.commande(`ticket/rendre`,{ticket_id:e.id,version:e.version})}valider(e,t){let n={ticket_id:e.id,version:e.version};return t!==void 0&&(n.nature=t),this.commande(`ticket/valider`,n)}ecarter(e){return this.commande(`ticket/ecarter`,{ticket_id:e.id,version:e.version})}async archiverMembre(e,t=!0){await this.appel(`membre/archiver`,{membre_id:e,archive:t})}async archiverGroupe(e,t=!0){await this.appel(`groupe/archiver`,{groupe_id:e,archive:t})}async destinatairesNotifications(){return(await this.lecture(`notifications/destinataires`))?.destinataires??[]}async _recurrence(e,t){let n=await this.appel(`recurrence/${e}`,t);return n?.ticket&&this.observateur.surTicket(n.ticket),n}creerRecurrence(e){return this._recurrence(`creer`,e)}modifierRecurrence(e,t,n){return this._recurrence(`modifier`,{recurrence_id:e,version:t,...n})}activerRecurrence(e,t,n){return this._recurrence(`activer`,{recurrence_id:e,version:t,active:n})}async supprimerRecurrence(e,t){await this.appel(`recurrence/supprimer`,{recurrence_id:e,version:t})}apercuRecurrence(e){return this.connexion.sendMessagePromise({type:`${el}/recurrence/apercu`,...e})}assigner(e,t,n){return this.commande(`ticket/assigner`,{ticket_id:e.id,version:e.version,assignes:t,groupe:n})}async proposerEnvie(e){let t=await this.appel(`envie/proposer`,{...e});return t?.ticket&&this.observateur.surTicket(t.ticket),t}creerEnvieProposee(e){return sc((e,t)=>this.appel(e,t),e)}modifierEnvieProposee(e,t,n){return cc((e,t)=>this.appel(e,t),e,t,n)}archiverEnvieProposee(e,t,n=!0){return lc((e,t)=>this.appel(e,t),e,t,n)}ordonnerEnviesProposees(e){return uc((e,t)=>this.appel(e,t),e)}async corrigerEtoiles(e,t,n){let r={membre_id:e,montant:t};return n&&(r.motif=n),(await this.appel(`etoiles/corriger`,r))?.etoiles}async journalEtoiles(e,t=20){let n={limite:t};return e&&(n.membre_id=e),(await this.appel(`etoiles/journal`,n))?.mouvements??[]}testerNotification(e){return this.connexion.sendMessagePromise({type:`${el}/notifications/tester`,membre_id:e})}};function rl(e){return e.recalculer?.()??e}var il=_`<span class="jauge-douce" aria-hidden="true"><span></span><span></span><span></span></span>`,al=8e3;k(`kf-notifications`,class extends M{static properties={notifications:{attribute:!1}};surFermer=()=>void 0;constructor(){super(),this.notifications=[]}surSuspendre=()=>void 0;surReprendre=()=>void 0;_fermerBouton(e){return _`<button
       type="button"
       class="bouton-icone"
-      aria-label=${w.notifications.fermer}
+      aria-label=${T.notifications.fermer}
       @click=${()=>this.surFermer(e.id)}
     >
       <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
         <path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
       </svg>
-    </button>`}_texte(e){let{titre:t,texte:n}=$c(e);return g`<span class="texte">${t?g`<strong>${t}</strong>`:y}<span>${n}</span></span>`}_info(e){return g`<div
+    </button>`}_texte(e){let{titre:t,texte:n}=rl(e);return _`<span class="texte">${t?_`<strong>${t}</strong>`:b}<span>${n}</span></span>`}_info(e){return _`<div
       class="notification info"
       data-notification=${e.id}
       @pointerenter=${()=>this.surSuspendre(e.id)}
@@ -5137,154 +5221,154 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       @focusout=${t=>{let n=t.relatedTarget;n&&t.currentTarget.contains(n)||this.surReprendre(e.id)}}
     >
       ${this._texte(e)}
-      ${e.action?g`<button
+      ${e.action?_`<button
             type="button"
             class="action-notification"
             @click=${()=>{let t=e.action;this.surFermer(e.id),t?.faire()}}
           >
             ${typeof e.action.libelle==`function`?e.action.libelle():e.action.libelle}
           </button>`:this._fermerBouton(e)}
-    </div>`}render(){let e=this.notifications.filter(e=>!e.info),t=this.notifications.filter(e=>e.info);return g`<div class="notifications" role="alert" aria-live="assertive" aria-label=${w.notifications.region}>
-        ${Y(e,e=>e.id,e=>g`<div class="notification ${e.doux?`douce`:``}">
-            ${e.doux?el:y}
+    </div>`}render(){let e=this.notifications.filter(e=>!e.info),t=this.notifications.filter(e=>e.info);return _`<div class="notifications" role="alert" aria-live="assertive" aria-label=${T.notifications.region}>
+        ${Y(e,e=>e.id,e=>_`<div class="notification ${e.doux?`douce`:``}">
+            ${e.doux?il:b}
             ${this._texte(e)} ${this._fermerBouton(e)}
           </div>`)}
       </div>
-      <div class="notifications-info" role="status" aria-live="polite" aria-label=${w.notifications.regionInfo}>
+      <div class="notifications-info" role="status" aria-live="polite" aria-label=${T.notifications.regionInfo}>
         ${Y(t,e=>e.id,e=>this._info(e))}
-      </div>`}}),D(`kf-apercu`,class extends A{static properties={ctx:{attribute:!1},ticket:{attribute:!1},_regle:{state:!0}};surFermer=()=>void 0;lireRegle=null;lienEdition=null;surLienEdition=()=>void 0;constructor(){super(),this._regle=null}firstUpdated(){F(this.querySelector(`dialog`)),this.querySelector(`button.fermer`)?.focus(),this._lireRegle()}async _lireRegle(){let e=this.ticket.recurrence_id;if(e&&this.lireRegle&&this.ctx.etat.recurrences.has(e))try{let t=await this.lireRegle(e);this.isConnected&&(this._regle=t)}catch{}}_ligneRecurrence(){let e=this.ticket,t=e.recurrence_id?this.ctx.etat.recurrences.get(e.recurrence_id):void 0;if(!t)return y;let n=w.recurrence,r=[n.ticketRecurrent];e.occurrence&&r.push(n.carteNumeroCourt(e.occurrence));let i=this._regle,a=i?.carte_ouverte===e.id,o=es(t,e,i,this.ctx.etat);return t.active?o?r.push(o):a&&i?.terminee&&r.push(n.derniereFois):r.push(t.terminee_le?n.terminee:n.arretee),g`<p class="ligne-recurrence">${ps}<span>${r.join(` · `)}</span></p>`}_fermer=e=>{e?.preventDefault(),this.surFermer()};_actions(){let{etat:e,acteur:t,actif:n,enEnvoi:r}=this.ctx,i=this.ticket;if(!n)return y;let a=r.has(i.id),o=_i(t,i,e,B),s=t.ecranPartage,c=[];return pi(t,i,e)&&c.push(g`<button
+      </div>`}}),k(`kf-apercu`,class extends M{static properties={ctx:{attribute:!1},ticket:{attribute:!1},_regle:{state:!0}};surFermer=()=>void 0;lireRegle=null;lienEdition=null;surLienEdition=()=>void 0;constructor(){super(),this._regle=null}firstUpdated(){L(this.querySelector(`dialog`)),this.querySelector(`button.fermer`)?.focus(),this._lireRegle()}async _lireRegle(){let e=this.ticket.recurrence_id;if(e&&this.lireRegle&&this.ctx.etat.recurrences.has(e))try{let t=await this.lireRegle(e);this.isConnected&&(this._regle=t)}catch{}}_ligneRecurrence(){let e=this.ticket,t=e.recurrence_id?this.ctx.etat.recurrences.get(e.recurrence_id):void 0;if(!t)return b;let n=T.recurrence,r=[n.ticketRecurrent];e.occurrence&&r.push(n.carteNumeroCourt(e.occurrence));let i=this._regle,a=i?.carte_ouverte===e.id,o=is(t,e,i,this.ctx.etat);return t.active?o?r.push(o):a&&i?.terminee&&r.push(n.derniereFois):r.push(t.terminee_le?n.terminee:n.arretee),_`<p class="ligne-recurrence">${_s}<span>${r.join(` · `)}</span></p>`}_fermer=e=>{e?.preventDefault(),this.surFermer()};_actions(){let{etat:e,acteur:t,actif:n,enEnvoi:r}=this.ctx,i=this.ticket;if(!n)return b;let a=r.has(i.id),o=hi(t,i,e,H),s=t.ecranPartage,c=[];return di(t,i,e)&&c.push(_`<button
         type="button"
         class="bouton primaire"
         ?disabled=${a}
         @click=${()=>this.ctx.action({type:`prendre`,ticketId:i.id})}
       >
-        ${s?w.actions.prendreEcran:w.actions.prendre}
-      </button>`),mi(t,i)&&c.push(g`<button
+        ${s?T.actions.prendreEcran:T.actions.prendre}
+      </button>`),fi(t,i)&&c.push(_`<button
         type="button"
         class="bouton"
         ?disabled=${a}
         @click=${()=>this.ctx.action({type:`rendre`,ticketId:i.id})}
       >
-        ${s?w.actions.rendreEcran:w.actions.rendre}
-      </button>`),hi(t,i)&&c.push(g`<button
+        ${s?T.actions.rendreEcran:T.actions.rendre}
+      </button>`),pi(t,i)&&c.push(_`<button
         type="button"
         class="bouton succes"
         ?disabled=${a}
         @click=${()=>this.ctx.action({type:`valider`,ticketId:i.id})}
       >
-        ${w.actions.valider}
-      </button>`),gi(t,i)&&c.push(g`<button
+        ${T.actions.valider}
+      </button>`),mi(t,i)&&c.push(_`<button
         type="button"
         class="bouton"
         ?disabled=${a}
         @click=${()=>this.ctx.action({type:`ecarter`,ticketId:i.id})}
       >
-        ${w.actions.ecarter}
-      </button>`),g`${o.length?g`<div role="group" aria-label=${w.actions.deplacerVers} class="deplacer-vers">
-            <span class="etiquette-filtre">${w.actions.deplacerVers}</span>
+        ${T.actions.ecarter}
+      </button>`),_`${o.length?_`<div role="group" aria-label=${T.actions.deplacerVers} class="deplacer-vers">
+            <span class="etiquette-filtre">${T.actions.deplacerVers}</span>
             <div class="groupe-puces">
-              ${o.map(e=>g`<button
+              ${o.map(e=>_`<button
                   type="button"
                   class="puce"
                   data-statut=${e}
                   ?disabled=${a}
                   @click=${()=>this.ctx.action({type:`deplacer`,ticketId:i.id,statut:e})}
                 >
-                  <span class="pastille" style=${j({background:Wn[e]})}></span>${w.colonnes[e]}
+                  <span class="pastille" style=${N({background:Hn[e]})}></span>${T.colonnes[e]}
                 </button>`)}
             </div>
-          </div>`:y}
-      ${c.length?g`<div class="boutons" style="justify-content:flex-start">${c}</div>`:y}`}render(){let{etat:e,maintenant:t}=this.ctx,n=this.ticket,r=e.projets.get(n.projet),i=n.groupe?e.groupes.get(n.groupe):void 0,a=n.cree_par?e.membres.get(n.cree_par):void 0,o=Ht(n,t),s=N(n.picto),c=this.ctx.acteur.profil===`parent`;return g`<dialog
+          </div>`:b}
+      ${c.length?_`<div class="boutons" style="justify-content:flex-start">${c}</div>`:b}`}render(){let{etat:e,maintenant:t}=this.ctx,n=this.ticket,r=e.projets.get(n.projet),i=n.groupe?e.groupes.get(n.groupe):void 0,a=n.cree_par?e.membres.get(n.cree_par):void 0,o=Bt(n,t),s=F(n.picto),c=this.ctx.acteur.profil===`parent`;return _`<dialog
       class=${this.ctx.etroit?`plein-ecran`:``}
       aria-labelledby="kf-titre-apercu"
       @cancel=${this._fermer}
-      @click=${e=>fr(e)&&this._fermer()}
+      @click=${e=>ur(e)&&this._fermer()}
     >
       <div class="dialogue">
         <h2 id="kf-titre-apercu">
-          ${s===`emoji`?g`<span class="picto" aria-hidden="true">${n.picto}</span>`:s===`mdi`&&n.picto?g`<kf-icone class="picto" .icone=${n.picto} .repli=${n.picto.slice(4)}></kf-icone>`:y}${n.titre}
+          ${s===`emoji`?_`<span class="picto" aria-hidden="true">${n.picto}</span>`:s===`mdi`&&n.picto?_`<kf-icone class="picto" .icone=${n.picto} .repli=${n.picto.slice(4)}></kf-icone>`:b}${n.titre}
         </h2>
         <dl class="champs-apercu">
-          <dt>${w.apercu.projet}</dt>
+          <dt>${T.apercu.projet}</dt>
           <dd>
-            <span class="pastille" style=${j({background:M(r?.couleur)})}></span>
-            ${r?.nom??w.carte.projetInconnu}
+            <span class="pastille" style=${N({background:P(r?.couleur)})}></span>
+            ${r?.nom??T.carte.projetInconnu}
           </dd>
-          <dt>${w.apercu.statut}</dt>
+          <dt>${T.apercu.statut}</dt>
           <dd>
-            <span class="pastille" style=${j({background:Wn[n.statut]})}></span>
-            ${w.colonnes[n.statut]}
+            <span class="pastille" style=${N({background:Hn[n.statut]})}></span>
+            ${T.colonnes[n.statut]}
           </dd>
-          <dt>${n.assignes.length||!i?w.apercu.assignes:w.apercu.groupe}</dt>
+          <dt>${n.assignes.length||!i?T.apercu.assignes:T.apercu.groupe}</dt>
           <dd class="assignes">
-            ${n.assignes.length?n.assignes.map(t=>{let n=e.membres.get(t);return g`<span class="qui" style="font-size:14px"
+            ${n.assignes.length?n.assignes.map(t=>{let n=e.membres.get(t);return _`<span class="qui" style="font-size:14px"
                     ><kf-avatar .membre=${n} .taille=${24}></kf-avatar>${n?.prenom??`?`}</span
-                  >`}):n.groupe?w.apercu.groupeAPrendre(i?.nom??n.groupe):w.apercu.personne}
+                  >`}):n.groupe?T.apercu.groupeAPrendre(i?.nom??n.groupe):T.apercu.personne}
           </dd>
-          <dt>${w.fiche.nature}</dt>
+          <dt>${T.fiche.nature}</dt>
           <dd class="nature-apercu">
-            ${n.nature===`coup_de_main`?w.natures.coupDeMainEtoile:w.natures.obligatoire}
-            ${c?y:g`<span class="mention">· ${w.natures.choisiParUnParent}</span>`}
+            ${n.nature===`coup_de_main`?T.natures.coupDeMainEtoile:T.natures.obligatoire}
+            ${c?b:_`<span class="mention">· ${T.natures.choisiParUnParent}</span>`}
           </dd>
-          <dt>${w.apercu.priorite}</dt>
+          <dt>${T.apercu.priorite}</dt>
           <dd>
-            ${w.apercu.priorites[n.priorite]}
-            ${n.priorite===`haute`?g`<span class="prioritaire">${w.carte.prioritaire}</span>`:y}
+            ${T.apercu.priorites[n.priorite]}
+            ${n.priorite===`haute`?_`<span class="prioritaire">${T.carte.prioritaire}</span>`:b}
           </dd>
-          ${n.echeance?g`<dt>${w.apercu.echeance}</dt>
+          ${n.echeance?_`<dt>${T.apercu.echeance}</dt>
                 <dd class=${o?`echeance en-retard`:``}>
-                  ${Qt(n.echeance,t)}
-                  ${o?g`· ${w.carte.enRetard}`:y}
-                </dd>`:y}
-          ${n.attente?g`<dt>${w.apercu.attente}</dt>
+                  ${Xt(n.echeance,t)}
+                  ${o?_`· ${T.carte.enRetard}`:b}
+                </dd>`:b}
+          ${n.attente?_`<dt>${T.apercu.attente}</dt>
                 <dd>${n.attente.motif}</dd>
-                ${n.attente.relance_le?g`<dt>${w.apercu.relance}</dt>
-                      <dd class=${$t(n,t)?`relance-echue`:``}>
-                        ${Jt(n.attente.relance_le)}
-                        ${$t(n,t)?g`· ${w.apercu.aRelancer}`:y}
-                      </dd>`:y}`:y}
-          ${n.etiquettes.length?g`<dt>${w.apercu.etiquettes}</dt>
-                <dd>${n.etiquettes.map(e=>g`<span class="groupe-a-prendre">${e}</span>`)}</dd>`:y}
+                ${n.attente.relance_le?_`<dt>${T.apercu.relance}</dt>
+                      <dd class=${Zt(n,t)?`relance-echue`:``}>
+                        ${Kt(n.attente.relance_le)}
+                        ${Zt(n,t)?_`· ${T.apercu.aRelancer}`:b}
+                      </dd>`:b}`:b}
+          ${n.etiquettes.length?_`<dt>${T.apercu.etiquettes}</dt>
+                <dd>${n.etiquettes.map(e=>_`<span class="groupe-a-prendre">${e}</span>`)}</dd>`:b}
         </dl>
         ${this._ligneRecurrence()}
-        ${n.description?g`<div>
-              <span class="etiquette-filtre">${w.apercu.description}</span>
+        ${n.description?_`<div>
+              <span class="etiquette-filtre">${T.apercu.description}</span>
               <div class="description"><kf-markdown .texte=${n.description}></kf-markdown></div>
-            </div>`:y}
+            </div>`:b}
         <div class="historique">
-          ${a?n.statut===`idee`?g`${w.carte.proposeePar(a.prenom)} · `:g`${w.apercu.creePar(a.prenom)} · `:n.cree_par_systeme?g`<span class="cree-par-automatisation"
-                    >${n.recurrence_id?w.recurrence.creeeParLaRepetition:w.apercu.creeParAutomatisation}</span
+          ${a?n.statut===`idee`?_`${T.carte.proposeePar(a.prenom)} · `:_`${T.apercu.creePar(a.prenom)} · `:n.cree_par_systeme?_`<span class="cree-par-automatisation"
+                    >${n.recurrence_id?T.recurrence.creeeParLaRepetition:T.apercu.creeParAutomatisation}</span
                   >
-                  · `:y}
-          ${w.apercu.creeLe(Xt(n.cree_le))} ·
-          ${w.apercu.majLe(Xt(n.maj_le))}
-          ${n.statut===`fait`&&n.fait_le?g` · ${w.apercu.faitLe(Xt(n.fait_le))}`:y}
+                  · `:b}
+          ${T.apercu.creeLe(Jt(n.cree_le))} ·
+          ${T.apercu.majLe(Jt(n.maj_le))}
+          ${n.statut===`fait`&&n.fait_le?_` · ${T.apercu.faitLe(Jt(n.fait_le))}`:b}
         </div>
         ${this._actions()}
         <div class="boutons">
-          ${this.lienEdition?g`<a
+          ${this.lienEdition?_`<a
                 class="bouton primaire lien-edition"
                 href=${this.lienEdition}
                 @click=${e=>{e.preventDefault(),this.lienEdition&&this.surLienEdition(this.lienEdition)}}
-                >${w.carteMurale.modifierDansKanban}</a
-              >`:y}
-          <button type="button" class="bouton fermer" @click=${this._fermer}>${w.actions.fermer}</button>
+                >${T.carteMurale.modifierDansKanban}</a
+              >`:b}
+          <button type="button" class="bouton fermer" @click=${this._fermer}>${T.actions.fermer}</button>
         </div>
       </div>
-    </dialog>`}});function nl(e,t,n){let r=new Set(e??n);r.has(t)?r.delete(t):r.add(t);let i=n.filter(e=>r.has(e));return i.length===0||i.length===n.length?null:i}D(`kf-barre-filtres`,class extends A{static properties={ctx:{attribute:!1},vue:{attribute:!1},compteur:{type:String}};constructor(){super(),this.compteur=``}_changer(e){this.ctx.action({type:`vue`,vue:{...this.vue,...e}})}render(){let{etat:e}=this.ctx,t=Ji(e),n=t.map(e=>e.id),r=new Set(this.vue.projets??n),i=Yi(e),a=i.map(e=>e.id),o=this.vue.groupe===null?this.vue.membres:null,s=[[`aucun`,w.filtres.aucun],[`projet`,w.filtres.projet],[`personne`,w.filtres.personne]];return g`<div class="filtres" role="group" aria-label=${w.filtres.groupe}>
-      <span class="etiquette-filtre">${w.filtres.projets}</span>
+    </dialog>`}});function ol(e,t,n){let r=new Set(e??n);r.has(t)?r.delete(t):r.add(t);let i=n.filter(e=>r.has(e));return i.length===0||i.length===n.length?null:i}k(`kf-barre-filtres`,class extends M{static properties={ctx:{attribute:!1},vue:{attribute:!1},compteur:{type:String}};constructor(){super(),this.compteur=``}_changer(e){this.ctx.action({type:`vue`,vue:{...this.vue,...e}})}render(){let{etat:e}=this.ctx,t=qi(e),n=t.map(e=>e.id),r=new Set(this.vue.projets??n),i=Ji(e),a=i.map(e=>e.id),o=this.vue.groupe===null?this.vue.membres:null,s=[[`aucun`,T.filtres.aucun],[`projet`,T.filtres.projet],[`personne`,T.filtres.personne]];return _`<div class="filtres" role="group" aria-label=${T.filtres.groupe}>
+      <span class="etiquette-filtre">${T.filtres.projets}</span>
       <div class="groupe-puces">
-        ${t.map(e=>g`<button
+        ${t.map(e=>_`<button
             type="button"
             class="puce"
             aria-pressed=${r.has(e.id)?`true`:`false`}
-            @click=${()=>this._changer({projets:nl(this.vue.projets,e.id,n)})}
+            @click=${()=>this._changer({projets:ol(this.vue.projets,e.id,n)})}
           >
-            <span class="pastille" style=${j({background:M(e.couleur)})}></span>${e.nom}
+            <span class="pastille" style=${N({background:P(e.couleur)})}></span>${e.nom}
           </button>`)}
       </div>
       <span class="separateur"></span>
-      <span class="etiquette-filtre">${w.filtres.personnes}</span>
+      <span class="etiquette-filtre">${T.filtres.personnes}</span>
       <div class="groupe-puces">
         <button
           type="button"
@@ -5292,9 +5376,9 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           aria-pressed=${this.vue.groupe===null&&this.vue.membres===null?`true`:`false`}
           @click=${()=>this._changer({groupe:null,membres:null})}
         >
-          ${w.filtres.toutLeMonde}
+          ${T.filtres.toutLeMonde}
         </button>
-        ${Zi(e).map(e=>g`<button
+        ${Xi(e).map(e=>_`<button
             type="button"
             class="puce"
             aria-pressed=${this.vue.groupe===e.id?`true`:`false`}
@@ -5302,21 +5386,21 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           >
             ${e.nom}
           </button>`)}
-        ${i.map(e=>g`<button
+        ${i.map(e=>_`<button
             type="button"
             class="puce avatar-seul"
             aria-label=${e.prenom}
             title=${e.prenom}
             aria-pressed=${o?.includes(e.id)?`true`:`false`}
-            @click=${()=>this._changer({groupe:null,membres:nl(o??[],e.id,a)??null})}
+            @click=${()=>this._changer({groupe:null,membres:ol(o??[],e.id,a)??null})}
           >
             <kf-avatar .membre=${e} .taille=${32}></kf-avatar>
           </button>`)}
       </div>
       <span class="separateur"></span>
-      <span class="etiquette-filtre">${w.filtres.regrouper}</span>
+      <span class="etiquette-filtre">${T.filtres.regrouper}</span>
       <div class="segment">
-        ${s.map(([e,t])=>g`<button
+        ${s.map(([e,t])=>_`<button
             type="button"
             aria-pressed=${this.vue.regroupement===e?`true`:`false`}
             @click=${()=>this._changer({regroupement:e})}
@@ -5325,46 +5409,46 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           </button>`)}
       </div>
       <span class="compteur">${this.compteur}</span>
-    </div>`}}),D(`kf-confirmation`,class extends A{static properties={titreTicket:{type:String}};surConfirmer=()=>void 0;surAnnuler=()=>void 0;constructor(){super(),this.titreTicket=``}firstUpdated(){F(this.querySelector(`dialog`)),this.querySelector(`button.annuler`)?.focus()}_annuler=e=>{e?.preventDefault(),this.surAnnuler()};render(){return g`<dialog
+    </div>`}}),k(`kf-confirmation`,class extends M{static properties={titreTicket:{type:String}};surConfirmer=()=>void 0;surAnnuler=()=>void 0;constructor(){super(),this.titreTicket=``}firstUpdated(){L(this.querySelector(`dialog`)),this.querySelector(`button.annuler`)?.focus()}_annuler=e=>{e?.preventDefault(),this.surAnnuler()};render(){return _`<dialog
       role="alertdialog"
       aria-labelledby="kf-titre-confirmation"
       @cancel=${this._annuler}
-      @click=${e=>fr(e)&&this._annuler()}
+      @click=${e=>ur(e)&&this._annuler()}
     >
       <div class="dialogue">
-        <h2 id="kf-titre-confirmation">${w.confirmation.titre}</h2>
+        <h2 id="kf-titre-confirmation">${T.confirmation.titre}</h2>
         <p>${this.titreTicket}</p>
-        <p>${w.confirmation.texte}</p>
+        <p>${T.confirmation.texte}</p>
         <div class="boutons">
           <button type="button" class="bouton annuler" @click=${this._annuler}>
-            ${w.actions.annuler}
+            ${T.actions.annuler}
           </button>
           <button type="button" class="bouton primaire confirmer" @click=${()=>this.surConfirmer()}>
-            ${w.actions.ecarter}
+            ${T.actions.ecarter}
           </button>
         </div>
       </div>
-    </dialog>`}}),D(`kf-dialogue-attente`,class extends A{static properties={ticket:{attribute:!1},aujourdhui:{type:String},_motif:{state:!0},_relance:{state:!0}};surValider=()=>void 0;surAnnuler=()=>void 0;constructor(){super(),this.aujourdhui=``,this._motif=``,this._relance=``}firstUpdated(){F(this.querySelector(`dialog`)),this.querySelector(`input[name=motif]`)?.focus()}_valider(e){e.preventDefault();let t=this._motif.trim();!t||t.length>200||this.surValider({motif:t,relance_le:this._relance||null})}_annuler=e=>{e?.preventDefault(),this.surAnnuler()};render(){let e=this._motif.trim().length===0;return g`<dialog
+    </dialog>`}}),k(`kf-dialogue-attente`,class extends M{static properties={ticket:{attribute:!1},aujourdhui:{type:String},_motif:{state:!0},_relance:{state:!0}};surValider=()=>void 0;surAnnuler=()=>void 0;constructor(){super(),this.aujourdhui=``,this._motif=``,this._relance=``}firstUpdated(){L(this.querySelector(`dialog`)),this.querySelector(`input[name=motif]`)?.focus()}_valider(e){e.preventDefault();let t=this._motif.trim();!t||t.length>200||this.surValider({motif:t,relance_le:this._relance||null})}_annuler=e=>{e?.preventDefault(),this.surAnnuler()};render(){let e=this._motif.trim().length===0;return _`<dialog
       aria-labelledby="kf-titre-attente"
       @cancel=${this._annuler}
-      @click=${e=>fr(e)&&this._annuler()}
+      @click=${e=>ur(e)&&this._annuler()}
     >
       <form class="dialogue" method="dialog" @submit=${this._valider}>
-        <h2 id="kf-titre-attente">${w.attente.titre(this.ticket.titre)}</h2>
+        <h2 id="kf-titre-attente">${T.attente.titre(this.ticket.titre)}</h2>
         <label>
-          ${w.attente.motif}
+          ${T.attente.motif}
           <input
             name="motif"
             type="text"
             required
             maxlength=${200}
-            placeholder=${w.attente.exemple}
+            placeholder=${T.attente.exemple}
             .value=${this._motif}
             @input=${e=>this._motif=e.target.value}
           />
         </label>
         <label>
-          ${w.attente.relance}
+          ${T.attente.relance}
           <input
             name="relance"
             type="date"
@@ -5374,37 +5458,37 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           />
         </label>
         <div class="boutons">
-          <button type="button" class="bouton" @click=${this._annuler}>${w.actions.annuler}</button>
-          <button type="submit" class="bouton primaire" ?disabled=${e}>${w.attente.valider}</button>
+          <button type="button" class="bouton" @click=${this._annuler}>${T.actions.annuler}</button>
+          <button type="submit" class="bouton primaire" ?disabled=${e}>${T.attente.valider}</button>
         </div>
       </form>
-    </dialog>`}});function rl(e,t){let n=e=>t.membres.get(e)?.role===`enfant`;return!!(e.assignes.some(n)||e.groupe&&t.groupes.get(e.groupe)?.membres.some(n))}function il(e,t){return e.envie||t.reglages.etoiles_actives===!1||!rl(e,t)?null:e.nature===`coup_de_main`?`etoile`:`epingle`}function al(e,t){return il(e,t)===`etoile`}function ol(e,t=22){if(e<=0)return y;let n=w.enfants.verification;return g`<span class="pastille-attente" role="img" aria-label=${n.enAttente(e)} title=${n.enAttente(e)} data-attente=${e}
-    >${ba(t)}<span class="plus-attente">${w.carte.plus(e)}</span>${G(t)}</span
-  >`}function sl(e,t,n){if(!e||!e.mot)return y;let{mot:r,parent:i}=e;return g`<span class="mot-parent" role="note" aria-label=${i?n.motDe(i.prenom,r):n.motParent(r)}>
-    ${i?g`<kf-avatar .membre=${i} .taille=${t}></kf-avatar>`:g`<kf-avatar .membre=${null} .taille=${t} .texte=${`?`}></kf-avatar>`}
+    </dialog>`}});function sl(e,t){let n=e=>t.membres.get(e)?.role===`enfant`;return!!(e.assignes.some(n)||e.groupe&&t.groupes.get(e.groupe)?.membres.some(n))}function cl(e,t){return e.envie||t.reglages.etoiles_actives===!1||!sl(e,t)?null:e.nature===`coup_de_main`?`etoile`:`epingle`}function ll(e,t){return cl(e,t)===`etoile`}function ul(e,t=22){if(e<=0)return b;let n=T.enfants.verification;return _`<span class="pastille-attente" role="img" aria-label=${n.enAttente(e)} title=${n.enAttente(e)} data-attente=${e}
+    >${ya(t)}<span class="plus-attente">${T.carte.plus(e)}</span>${K(t)}</span
+  >`}function dl(e,t,n){if(!e||!e.mot)return b;let{mot:r,parent:i}=e;return _`<span class="mot-parent" role="note" aria-label=${i?n.motDe(i.prenom,r):n.motParent(r)}>
+    ${i?_`<kf-avatar .membre=${i} .taille=${t}></kf-avatar>`:_`<kf-avatar .membre=${null} .taille=${t} .texte=${`?`}></kf-avatar>`}
     <span class="bulle-mot" aria-hidden="true">${r}</span>
-  </span>`}var cl=g`<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+  </span>`}var fl=_`<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
   <rect x="2" y="1" width="3" height="10" rx="1" fill="currentColor"></rect>
   <rect x="7" y="1" width="3" height="10" rx="1" fill="currentColor"></rect>
-</svg>`,ll=g`<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+</svg>`,pl=_`<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
   <rect x="1.5" y="2.5" width="9" height="8" rx="1.5" stroke="currentColor" stroke-width="1.3" fill="none"></rect>
   <path d="M1.5 5h9M4 1v3M8 1v3" stroke="currentColor" stroke-width="1.3"></path>
-</svg>`,ul=g`<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+</svg>`,ml=_`<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
   <path d="M6 1l5 9H1z" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linejoin="round"></path>
   <path d="M6 5v2.2M6 8.6v.1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"></path>
-</svg>`,dl=g`<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true">
+</svg>`,hl=_`<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true">
   <path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"></path>
-</svg>`;D(`kf-carte`,class extends A{static properties={ctx:{attribute:!1},ticket:{attribute:!1},couloir:{type:String},membreCouloir:{attribute:!1},perso:{type:Boolean},prendre:{type:Boolean},fixe:{type:Boolean}};constructor(){super(),this.couloir=``,this.membreCouloir=null,this.perso=!1,this.prendre=!1,this.fixe=!1}_action(e,t){t.stopPropagation(),this.ctx.action({type:e,ticketId:this.ticket.id})}_ouvrir(){this.ctx.action({type:`apercu`,ticketId:this.ticket.id})}_surClic(e){e.target.closest(`button`)||this.querySelector(`[data-glisser]`)||this._ouvrir()}_surTouche(e){e.target===e.currentTarget&&(e.key===`Enter`||e.key===` `)&&(e.preventDefault(),this._ouvrir())}_avatars(){let{etat:e}=this.ctx,t=this.ticket;if(t.assignes.length===0)return t.groupe?g`<span class="groupe-a-prendre">${e.groupes.get(t.groupe)?.nom??t.groupe} · ${w.carte.aPrendre}</span>`:y;let n=t.assignes.slice(0,3),r=t.assignes.length-n.length,i=t.assignes.map(t=>e.membres.get(t)?.prenom??`?`).join(`, `);return g`<span class="avatars" title=${i}>
-      ${n.map(t=>{let n=e.membres.get(t);return n?g`<kf-avatar .membre=${n} .taille=${28}></kf-avatar>`:y})}
-      ${r>0?g`<span class="plus">${w.carte.plus(r)}</span>`:y}
+</svg>`;k(`kf-carte`,class extends M{static properties={ctx:{attribute:!1},ticket:{attribute:!1},couloir:{type:String},membreCouloir:{attribute:!1},perso:{type:Boolean},prendre:{type:Boolean},fixe:{type:Boolean}};constructor(){super(),this.couloir=``,this.membreCouloir=null,this.perso=!1,this.prendre=!1,this.fixe=!1}_action(e,t){t.stopPropagation(),this.ctx.action({type:e,ticketId:this.ticket.id})}_ouvrir(){this.ctx.action({type:`apercu`,ticketId:this.ticket.id})}_surClic(e){e.target.closest(`button`)||this.querySelector(`[data-glisser]`)||this._ouvrir()}_surTouche(e){e.target===e.currentTarget&&(e.key===`Enter`||e.key===` `)&&(e.preventDefault(),this._ouvrir())}_avatars(){let{etat:e}=this.ctx,t=this.ticket;if(t.assignes.length===0)return t.groupe?_`<span class="groupe-a-prendre">${e.groupes.get(t.groupe)?.nom??t.groupe} · ${T.carte.aPrendre}</span>`:b;let n=t.assignes.slice(0,3),r=t.assignes.length-n.length,i=t.assignes.map(t=>e.membres.get(t)?.prenom??`?`).join(`, `);return _`<span class="avatars" title=${i}>
+      ${n.map(t=>{let n=e.membres.get(t);return n?_`<kf-avatar .membre=${n} .taille=${28}></kf-avatar>`:b})}
+      ${r>0?_`<span class="plus">${T.carte.plus(r)}</span>`:b}
       <span class="visuellement-cache">${i}</span>
-    </span>`}_picto(){let e=this.ticket,t=N(e.picto);if(t===`emoji`)return g`<span class="picto" aria-hidden="true">${e.picto}</span>`;if(t===`mdi`&&e.picto)return g`<kf-icone class="picto" .icone=${e.picto} .repli=${e.picto.slice(4)}></kf-icone>`;let n=this.ctx.etat.projets.get(e.projet);return n?g`<kf-icone class="picto picto-projet" .icone=${n.icone}></kf-icone>`:y}_echeance(){let e=this.ticket,{maintenant:t}=this.ctx;if(e.statut===`fait`)return e.fait_le?g`<span class="echeance">${w.carte.faitLe(Yt(e.fait_le))}</span>`:y;if(!e.echeance)return y;if(Ht(e,t)){let t=Jt(e.echeance.date),n=e.echeance.heure?w.temps.aHeure(t,e.echeance.heure):t;return g`<span class="echeance en-retard">${ul}${w.carte.enRetard} · ${n}</span>`}return g`<span class="echeance">${ll}${Qt(e.echeance,t)}</span>`}render(){let{etat:e,acteur:t,actif:n,enEnvoi:r,glisse:i}=this.ctx,a=this.ticket,o=e.projets.get(a.projet),s=r.has(a.id),c=!this.fixe&&n&&!s&&!i&&ci(t,a,a.statut),l=a.statut===`idee`,u=[`carte`,l?`idee`:``,a.statut===`fait`?`faite`:``,s?`envoi`:``,i?.ticketId===a.id?`source`:``,e.derniersCrees.has(a.id)?`depuis-modele`:``,is(a)?`a-verifier`:``,as(a)?`a-refaire`:``].filter(Boolean).join(` `),d=a.cree_par?e.membres.get(a.cree_par):void 0,f=this.membreCouloir===null?[]:a.assignes.filter(e=>e!==this.membreCouloir).map(t=>e.membres.get(t)?.prenom).filter(e=>!!e),p=!n||s,m=is(a),ee=as(a),te=t.ecranPartage,ne=l&&hi(t,a),re=this.perso&&mi(t,a),ie=this.prendre&&pi(t,a,e),ae=l&&a.assignes.length===0?y:this._avatars(),oe=this._echeance(),se=a.recurrence_id?g`<span
+    </span>`}_picto(){let e=this.ticket,t=F(e.picto);if(t===`emoji`)return _`<span class="picto" aria-hidden="true">${e.picto}</span>`;if(t===`mdi`&&e.picto)return _`<kf-icone class="picto" .icone=${e.picto} .repli=${e.picto.slice(4)}></kf-icone>`;let n=this.ctx.etat.projets.get(e.projet);return n?_`<kf-icone class="picto picto-projet" .icone=${n.icone}></kf-icone>`:b}_echeance(){let e=this.ticket,{maintenant:t}=this.ctx;if(e.statut===`fait`)return e.fait_le?_`<span class="echeance">${T.carte.faitLe(qt(e.fait_le))}</span>`:b;if(!e.echeance)return b;if(Bt(e,t)){let t=Kt(e.echeance.date),n=e.echeance.heure?T.temps.aHeure(t,e.echeance.heure):t;return _`<span class="echeance en-retard">${ml}${T.carte.enRetard} · ${n}</span>`}return _`<span class="echeance">${pl}${Xt(e.echeance,t)}</span>`}render(){let{etat:e,acteur:t,actif:n,enEnvoi:r,glisse:i}=this.ctx,a=this.ticket,o=e.projets.get(a.projet),s=r.has(a.id),c=!this.fixe&&n&&!s&&!i&&oi(t,a,a.statut),l=a.statut===`idee`,u=[`carte`,l?`idee`:``,a.statut===`fait`?`faite`:``,s?`envoi`:``,i?.ticketId===a.id?`source`:``,e.derniersCrees.has(a.id)?`depuis-modele`:``,cs(a)?`a-verifier`:``,ls(a)?`a-refaire`:``].filter(Boolean).join(` `),d=a.cree_par?e.membres.get(a.cree_par):void 0,f=this.membreCouloir===null?[]:a.assignes.filter(e=>e!==this.membreCouloir).map(t=>e.membres.get(t)?.prenom).filter(e=>!!e),p=!n||s,m=cs(a),ee=ls(a),te=t.ecranPartage,ne=l&&pi(t,a),re=this.perso&&fi(t,a),ie=this.prendre&&di(t,a,e),ae=l&&a.assignes.length===0?b:this._avatars(),oe=this._echeance(),se=a.recurrence_id?_`<span
           class="recurrent"
           role="img"
-          aria-label=${w.recurrence.ticketRecurrent}
-          title=${w.recurrence.ticketRecurrent}
-          >${dl}</span
-        >`:y,ce=ae===y&&oe===y&&se===y?null:g`${ae} ${se}${oe}`;return g`<article
+          aria-label=${T.recurrence.ticketRecurrent}
+          title=${T.recurrence.ticketRecurrent}
+          >${hl}</span
+        >`:b,h=ae===b&&oe===b&&se===b?null:_`${ae} ${se}${oe}`;return _`<article
       class=${u}
       tabindex="0"
       data-carte
@@ -5416,40 +5500,40 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       @keydown=${this._surTouche}
     >
       <span class="ligne-projet">
-        <span class="pastille" style=${j({background:M(o?.couleur)})}></span>
-        ${o?.nom??w.carte.projetInconnu}
-        ${a.priorite===`haute`?g`<span class="prioritaire">${w.carte.prioritaire}</span>`:y}
-        ${e.derniersCrees.has(a.id)?g`<span class="pastille-modele">${w.modeles.depuisModele}</span>`:y}
-        ${ee?g`<span class="badge-a-refaire">${Ca(12)}${w.verification.aRefaire}</span>`:y}
+        <span class="pastille" style=${N({background:P(o?.couleur)})}></span>
+        ${o?.nom??T.carte.projetInconnu}
+        ${a.priorite===`haute`?_`<span class="prioritaire">${T.carte.prioritaire}</span>`:b}
+        ${e.derniersCrees.has(a.id)?_`<span class="pastille-modele">${T.modeles.depuisModele}</span>`:b}
+        ${ee?_`<span class="badge-a-refaire">${Sa(12)}${T.verification.aRefaire}</span>`:b}
       </span>
       <span class="ligne-titre-carte"
-        >${this._picto()}<span class="titre">${a.titre}</span>${m?g`<span class="marque-verifier" role="img" aria-label=${w.verification.marque} title=${w.verification.marque}
-              >${ba(16)}${G(16)}</span
-            >`:al(a,e)?g`<span class="etoile" role="img" aria-label=${w.natures.etoile} title=${w.natures.etoileTitre}
+        >${this._picto()}<span class="titre">${a.titre}</span>${m?_`<span class="marque-verifier" role="img" aria-label=${T.verification.marque} title=${T.verification.marque}
+              >${ya(16)}${K(16)}</span
+            >`:ll(a,e)?_`<span class="etoile" role="img" aria-label=${T.natures.etoile} title=${T.natures.etoileTitre}
                 >★</span
-              >`:y}</span
+              >`:b}</span
       >
-      ${ee?sl(us(a,e),24,w.verification):y}
-      ${a.statut===`en_attente`&&a.attente?g`<span class="attente"
-            >${cl}<span
-              >${a.attente.motif}${a.attente.relance_le&&!$t(a,this.ctx.maintenant)?` · ${w.carte.relance(Jt(a.attente.relance_le))}`:``}</span
+      ${ee?dl(ms(a,e),24,T.verification):b}
+      ${a.statut===`en_attente`&&a.attente?_`<span class="attente"
+            >${fl}<span
+              >${a.attente.motif}${a.attente.relance_le&&!Zt(a,this.ctx.maintenant)?` · ${T.carte.relance(Kt(a.attente.relance_le))}`:``}</span
             ></span
-          >`:y}
-      ${a.attente?.relance_le&&$t(a,this.ctx.maintenant)?g`<span class="relance-echue">${w.carte.aRelancer(Jt(a.attente.relance_le))}</span>`:y}
-      ${l?g`<span class="mention">
-            ${d?g`<kf-avatar .membre=${d} .taille=${24}></kf-avatar>
-                  ${w.carte.proposeePar(d.prenom)}`:w.carte.ideeProposee}
-          </span>`:y}
-      ${ce?g`<span class="pied">${ce}</span>`:y}
-      ${f.length?g`<span class="mention">${w.carte.avec(f.join(`, `))}</span>`:y}
-      ${ne||re||ie?g`<span class="actions-carte">
-            ${ne?g`<button
+          >`:b}
+      ${a.attente?.relance_le&&Zt(a,this.ctx.maintenant)?_`<span class="relance-echue">${T.carte.aRelancer(Kt(a.attente.relance_le))}</span>`:b}
+      ${l?_`<span class="mention">
+            ${d?_`<kf-avatar .membre=${d} .taille=${24}></kf-avatar>
+                  ${T.carte.proposeePar(d.prenom)}`:T.carte.ideeProposee}
+          </span>`:b}
+      ${h?_`<span class="pied">${h}</span>`:b}
+      ${f.length?_`<span class="mention">${T.carte.avec(f.join(`, `))}</span>`:b}
+      ${ne||re||ie?_`<span class="actions-carte">
+            ${ne?_`<button
                     type="button"
                     class="bouton succes petit"
                     ?disabled=${p}
                     @click=${e=>this._action(`valider`,e)}
                   >
-                    ${w.actions.valider}
+                    ${T.actions.valider}
                   </button>
                   <button
                     type="button"
@@ -5457,32 +5541,32 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
                     ?disabled=${p}
                     @click=${e=>this._action(`ecarter`,e)}
                   >
-                    ${w.actions.ecarter}
-                  </button>`:y}
-            ${re?g`<button
+                    ${T.actions.ecarter}
+                  </button>`:b}
+            ${re?_`<button
                   type="button"
                   class="bouton petit"
                   ?disabled=${p}
                   @click=${e=>this._action(`rendre`,e)}
                 >
-                  ${te?w.actions.rendreEcran:w.actions.rendre}
-                </button>`:y}
-            ${ie?g`<button
+                  ${te?T.actions.rendreEcran:T.actions.rendre}
+                </button>`:b}
+            ${ie?_`<button
                   type="button"
                   class="bouton primaire petit"
                   ?disabled=${p}
                   @click=${e=>this._action(`prendre`,e)}
                 >
-                  ${te?w.actions.prendreEcran:w.actions.prendre}
-                </button>`:y}
-          </span>`:y}
-    </article>`}}),D(`kf-a-prendre`,class extends A{static properties={ctx:{attribute:!1},groupe:{attribute:!1},tickets:{attribute:!1}};constructor(){super(),this.tickets=[]}render(){let e=w.personne.aPrendre(this.groupe.nom);return g`<section class="bloc" aria-label=${e}>
+                  ${te?T.actions.prendreEcran:T.actions.prendre}
+                </button>`:b}
+          </span>`:b}
+    </article>`}}),k(`kf-a-prendre`,class extends M{static properties={ctx:{attribute:!1},groupe:{attribute:!1},tickets:{attribute:!1}};constructor(){super(),this.tickets=[]}render(){let e=T.personne.aPrendre(this.groupe.nom);return _`<section class="bloc" aria-label=${e}>
       <div>
         <h2>${e}</h2>
-        <span class="aide">${w.personne.aPrendreAide}</span>
+        <span class="aide">${T.personne.aPrendreAide}</span>
       </div>
       <div class="liste">
-        ${Y(this.tickets,e=>e.id,e=>g`<kf-carte
+        ${Y(this.tickets,e=>e.id,e=>_`<kf-carte
             .ctx=${this.ctx}
             .ticket=${e}
             .couloir=${`prendre:${this.groupe.id}`}
@@ -5490,15 +5574,15 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
             .fixe=${!0}
           ></kf-carte>`)}
       </div>
-    </section>`}}),D(`kf-a-valider`,class extends A{static properties={ctx:{attribute:!1},idees:{attribute:!1}};constructor(){super(),this.idees=[]}render(){let e=Jc(this.idees);return g`<section class="bloc a-valider" aria-labelledby="kf-titre-a-valider">
+    </section>`}}),k(`kf-a-valider`,class extends M{static properties={ctx:{attribute:!1},idees:{attribute:!1}};constructor(){super(),this.idees=[]}render(){let e=Qc(this.idees);return _`<section class="bloc a-valider" aria-labelledby="kf-titre-a-valider">
       <div class="tete-colonne">
-        <h2 id="kf-titre-a-valider">${w.personne.aValider}</h2>
+        <h2 id="kf-titre-a-valider">${T.personne.aValider}</h2>
         <span class="nombre">${e.length}</span>
-        ${qc(this.ctx)}
+        ${Zc(this.ctx)}
       </div>
-      ${e.length===0?g`<span class="aide">${w.personne.rienAValider}</span>`:y}
-      ${Y(e,e=>e.id,e=>g`<kf-ligne-a-valider .ctx=${this.ctx} .ticket=${e}></kf-ligne-a-valider>`)}
-    </section>`}});function fl(e,t){let n=/* @__PURE__ */ new Set,r=[];for(let i of e)for(let e of ss(i,t.etat))n.has(e.id)||(n.add(e.id),r.push(e.prenom));return r}D(`kf-ligne-a-verifier`,class extends A{static properties={ctx:{attribute:!1},ticket:{attribute:!1},ouvert:{type:Boolean},_refus:{state:!0},_mot:{state:!0}};_focaliser=!1;constructor(){super(),this.ouvert=!1,this._refus=!1,this._mot=``}willUpdate(e){e.has(`ouvert`)&&this.ouvert&&!this._refus&&(this._refus=!0,this._focaliser=!0)}updated(){if(!this._focaliser)return;this._focaliser=!1;let e=this.querySelector(`textarea`);e?.focus(),e?.scrollIntoView?.({block:`center`})}_desactive(){let{actif:e,enEnvoi:t,acteur:n}=this.ctx;return!e||t.has(this.ticket.id)||n.profil!==`parent`}_valider(){this.ctx.action({type:`verifier`,ticketId:this.ticket.id,decision:`valider`})}_ouvrirRefus(){this._refus=!0,this._focaliser=!0}_annulerRefus(){this._refus=!1,this._mot=``,this.updateComplete.then(()=>this.querySelector(`button.pas-encore`)?.focus())}_renvoyer(e){if(e.preventDefault(),this._desactive())return;let t=this._mot.trim().slice(0,200);this.ctx.action({type:`verifier`,ticketId:this.ticket.id,decision:`pas_encore`,...t?{mot:t}:{}})}_picto(){let e=this.ticket,t=N(e.picto);return t===`emoji`?g`<span class="picto" aria-hidden="true">${e.picto}</span>`:t===`mdi`&&e.picto?g`<kf-icone class="picto" .icone=${e.picto} .repli=${e.picto.slice(4)}></kf-icone>`:y}_formulaire(e,t){let n=w.verification,r=this._desactive(),i=`kf-mot-${this.ticket.id}`;return g`<form class="refus-verifier" @submit=${this._renvoyer}>
+      ${e.length===0?_`<span class="aide">${T.personne.rienAValider}</span>`:b}
+      ${Y(e,e=>e.id,e=>_`<kf-ligne-a-valider .ctx=${this.ctx} .ticket=${e}></kf-ligne-a-valider>`)}
+    </section>`}});function gl(e,t){let n=/* @__PURE__ */ new Set,r=[];for(let i of e)for(let e of ds(i,t.etat))n.has(e.id)||(n.add(e.id),r.push(e.prenom));return r}k(`kf-ligne-a-verifier`,class extends M{static properties={ctx:{attribute:!1},ticket:{attribute:!1},ouvert:{type:Boolean},_refus:{state:!0},_mot:{state:!0}};_focaliser=!1;constructor(){super(),this.ouvert=!1,this._refus=!1,this._mot=``}willUpdate(e){e.has(`ouvert`)&&this.ouvert&&!this._refus&&(this._refus=!0,this._focaliser=!0)}updated(){if(!this._focaliser)return;this._focaliser=!1;let e=this.querySelector(`textarea`);e?.focus(),e?.scrollIntoView?.({block:`center`})}_desactive(){let{actif:e,enEnvoi:t,acteur:n}=this.ctx;return!e||t.has(this.ticket.id)||n.profil!==`parent`}_valider(){this.ctx.action({type:`verifier`,ticketId:this.ticket.id,decision:`valider`})}_ouvrirRefus(){this._refus=!0,this._focaliser=!0}_annulerRefus(){this._refus=!1,this._mot=``,this.updateComplete.then(()=>this.querySelector(`button.pas-encore`)?.focus())}_renvoyer(e){if(e.preventDefault(),this._desactive())return;let t=this._mot.trim().slice(0,200);this.ctx.action({type:`verifier`,ticketId:this.ticket.id,decision:`pas_encore`,...t?{mot:t}:{}})}_picto(){let e=this.ticket,t=F(e.picto);return t===`emoji`?_`<span class="picto" aria-hidden="true">${e.picto}</span>`:t===`mdi`&&e.picto?_`<kf-icone class="picto" .icone=${e.picto} .repli=${e.picto.slice(4)}></kf-icone>`:b}_formulaire(e,t){let n=T.verification,r=this._desactive(),i=`kf-mot-${this.ticket.id}`;return _`<form class="refus-verifier" @submit=${this._renvoyer}>
       <label class="libelle-mot" for=${i}>${n.motPour(e)}</label>
       <textarea
         id=${i}
@@ -5510,7 +5594,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         @input=${e=>this._mot=e.target.value}
       ></textarea>
       <p class="aide aide-refus">${n.aideRefus}</p>
-      ${t.length?g`<p class="aide aide-mixte">${n.aideMixte(t.map(e=>e.prenom))}</p>`:y}
+      ${t.length?_`<p class="aide aide-mixte">${n.aideMixte(t.map(e=>e.prenom))}</p>`:b}
       <div class="actions-refus">
         <button type="button" class="bouton retour-refus" @click=${()=>this._annulerRefus()}>
           ${n.retourFormulaire}
@@ -5519,54 +5603,54 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           ${this.ctx.enEnvoi.has(this.ticket.id)?n.envoi:n.renvoyer}
         </button>
       </div>
-    </form>`}render(){let{etat:e,maintenant:t}=this.ctx,n=this.ticket,r=w.verification,i=ss(n,e),a=i.map(e=>e.prenom),o=n.verification?.etat===`a_verifier`?n.verification.depuis:``,s=e.projets.get(n.projet),c=this._desactive();return g`<article class="ligne-verifier ${this._refus?`refus`:``}" data-ticket=${n.id}>
+    </form>`}render(){let{etat:e,maintenant:t}=this.ctx,n=this.ticket,r=T.verification,i=ds(n,e),a=i.map(e=>e.prenom),o=n.verification?.etat===`a_verifier`?n.verification.depuis:``,s=e.projets.get(n.projet),c=this._desactive();return _`<article class="ligne-verifier ${this._refus?`refus`:``}" data-ticket=${n.id}>
       <div class="haut-verifier">
         <span class="avatars-verifier">
-          ${i.length?i.map(e=>g`<kf-avatar .membre=${e} .taille=${40}></kf-avatar>`):g`<kf-avatar .membre=${null} .taille=${40} .texte=${`?`} .pointille=${!0}></kf-avatar>`}
+          ${i.length?i.map(e=>_`<kf-avatar .membre=${e} .taille=${40}></kf-avatar>`):_`<kf-avatar .membre=${null} .taille=${40} .texte=${`?`} .pointille=${!0}></kf-avatar>`}
         </span>
         <span class="corps-verifier">
-          <span class="qui-verifier">${r.qui(a,fs(o,t))}</span>
+          <span class="qui-verifier">${r.qui(a,gs(o,t))}</span>
           <button
             type="button"
             class="titre-verifier"
             @click=${()=>this.ctx.action({type:`apercu`,ticketId:n.id})}
           >
             ${this._picto()}<span class="titre">${n.titre}</span
-            ><span class="etoile-verifier" role="img" aria-label=${r.marque} title=${r.marque}>${ba(18)}</span>
+            ><span class="etoile-verifier" role="img" aria-label=${r.marque} title=${r.marque}>${ya(18)}</span>
           </button>
           <span class="projet-verifier">
-            <span class="pastille" style=${j({background:M(s?.couleur)})}></span>
-            ${s?.nom??w.carte.projetInconnu}
+            <span class="pastille" style=${N({background:P(s?.couleur)})}></span>
+            ${s?.nom??T.carte.projetInconnu}
           </span>
         </span>
       </div>
-      ${this._refus?this._formulaire(a,ds(n,e)):g`<div class="actions-verifier">
+      ${this._refus?this._formulaire(a,hs(n,e)):_`<div class="actions-verifier">
             <button type="button" class="bouton valider-verif" ?disabled=${c} @click=${()=>this._valider()}>
-              ${U(18)}${r.valider}
+              ${W(18)}${r.valider}
             </button>
             <button type="button" class="bouton pas-encore" ?disabled=${c} @click=${()=>this._ouvrirRefus()}>
               ${r.pasEncore}
             </button>
           </div>`}
-    </article>`}}),D(`kf-coups-a-verifier`,class extends A{static properties={ctx:{attribute:!1},ouvert:{attribute:!1}};surRetour=()=>void 0;constructor(){super(),this.ouvert=null}render(){let e=w.verification,t=os(this.ctx.etat.tickets.values()),n=fl(t,this.ctx);return g`<section class="coups-a-verifier" aria-labelledby="kf-titre-a-verifier">
+    </article>`}}),k(`kf-coups-a-verifier`,class extends M{static properties={ctx:{attribute:!1},ouvert:{attribute:!1}};surRetour=()=>void 0;constructor(){super(),this.ouvert=null}render(){let e=T.verification,t=us(this.ctx.etat.tickets.values()),n=gl(t,this.ctx);return _`<section class="coups-a-verifier" aria-labelledby="kf-titre-a-verifier">
       <div class="tete-idee tete-verifier">
         <button type="button" class="bouton" @click=${()=>this.surRetour()}>← ${e.retour}</button>
         <h1 id="kf-titre-a-verifier">${e.titre}</h1>
         <span class="nombre nombre-verifier" aria-label=${e.nombre(t.length)}>${t.length}</span>
       </div>
-      ${t.length?g`<p class="intro-verifier">${e.intro(n)}</p>
+      ${t.length?_`<p class="intro-verifier">${e.intro(n)}</p>
             <div class="liste-a-verifier">
-              ${Y(t,e=>e.id,e=>g`<kf-ligne-a-verifier .ctx=${this.ctx} .ticket=${e} .ouvert=${e.id===this.ouvert}></kf-ligne-a-verifier>`)}
-            </div>`:g`<p class="vide-verifier" role="status">${e.vide}</p>`}
+              ${Y(t,e=>e.id,e=>_`<kf-ligne-a-verifier .ctx=${this.ctx} .ticket=${e} .ouvert=${e.id===this.ouvert}></kf-ligne-a-verifier>`)}
+            </div>`:_`<p class="vide-verifier" role="status">${e.vide}</p>`}
       <p class="note-verifier">${e.note}</p>
-    </section>`}}),D(`kf-a-verifier`,class extends A{static properties={ctx:{attribute:!1}};render(){let e=w.verification,t=os(this.ctx.etat.tickets.values());return t.length?g`<section class="bloc a-verifier" aria-labelledby="kf-titre-bloc-a-verifier">
+    </section>`}}),k(`kf-a-verifier`,class extends M{static properties={ctx:{attribute:!1}};render(){let e=T.verification,t=us(this.ctx.etat.tickets.values());return t.length?_`<section class="bloc a-verifier" aria-labelledby="kf-titre-bloc-a-verifier">
       <div class="tete-colonne">
         <h2 id="kf-titre-bloc-a-verifier">${e.titre}</h2>
         <span class="nombre">${t.length}</span>
       </div>
-      <p class="intro-verifier">${e.intro(fl(t,this.ctx))}</p>
-      ${Y(t,e=>e.id,e=>g`<kf-ligne-a-verifier .ctx=${this.ctx} .ticket=${e}></kf-ligne-a-verifier>`)}
-    </section>`:y}});function pl(e,t){if(e.sansCreation||!bi(e.acteur,e.etat,[t]).length)return y;let n=e.acteur.profil===`parent`?w.creation.plusColonne(w.colonnes[t]):t===`idee`?w.creation.ideeColonne:w.creation.plusColonne(w.colonnes[t]);return g`<button
+      <p class="intro-verifier">${e.intro(gl(t,this.ctx))}</p>
+      ${Y(t,e=>e.id,e=>_`<kf-ligne-a-verifier .ctx=${this.ctx} .ticket=${e}></kf-ligne-a-verifier>`)}
+    </section>`:b}});function _l(e,t){if(e.sansCreation||!vi(e.acteur,e.etat,[t]).length)return b;let n=e.acteur.profil===`parent`?T.creation.plusColonne(T.colonnes[t]):t===`idee`?T.creation.ideeColonne:T.creation.plusColonne(T.colonnes[t]);return _`<button
     type="button"
     class="bouton-plus"
     data-creer=${t}
@@ -5576,7 +5660,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     @click=${()=>e.action({type:`creer`,statut:t})}
   >
     +
-  </button>`}D(`kf-colonne`,class extends A{static properties={ctx:{attribute:!1},statut:{type:String},tickets:{attribute:!1},zone:{type:String},couloir:{type:String},cellule:{type:Boolean},indication:{type:String},membreCouloir:{attribute:!1},perso:{type:Boolean}};constructor(){super(),this.tickets=[],this.zone=``,this.couloir=``,this.cellule=!1,this.indication=``,this.membreCouloir=null,this.perso=!1}render(){let{ctx:e,statut:t,tickets:n}=this,r=e.glisse,i=!!r?.zonesInterdites.has(this.zone),a=r?.cible?.zoneId===this.zone,o=null,s=!1;if(a&&r?.cible){let e=n.filter(e=>e.id!==r.ticketId);r.cible.index>=e.length?s=!0:o=e[r.cible.index].id}let c=w.colonnes[t],l=t===`en_cours`&&e.actif&&ui(e.acteur,e.etat);return g`<section
+  </button>`}k(`kf-colonne`,class extends M{static properties={ctx:{attribute:!1},statut:{type:String},tickets:{attribute:!1},zone:{type:String},couloir:{type:String},cellule:{type:Boolean},indication:{type:String},membreCouloir:{attribute:!1},perso:{type:Boolean}};constructor(){super(),this.tickets=[],this.zone=``,this.couloir=``,this.cellule=!1,this.indication=``,this.membreCouloir=null,this.perso=!1}render(){let{ctx:e,statut:t,tickets:n}=this,r=e.glisse,i=!!r?.zonesInterdites.has(this.zone),a=r?.cible?.zoneId===this.zone,o=null,s=!1;if(a&&r?.cible){let e=n.filter(e=>e.id!==r.ticketId);r.cible.index>=e.length?s=!0:o=e[r.cible.index].id}let c=T.colonnes[t],l=t===`en_cours`&&e.actif&&ci(e.acteur,e.etat);return _`<section
       class=${[`colonne`,this.cellule?`cellule`:``,i?`interdite`:``,a?`survolee`:``].filter(Boolean).join(` `)}
       aria-label=${c}
       data-zone=${this.zone}
@@ -5584,20 +5668,20 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       data-couloir=${this.couloir}
       data-defile
     >
-      ${this.cellule?y:g`<div class="tete-colonne">
+      ${this.cellule?b:_`<div class="tete-colonne">
             <span
               class="pastille grande"
-              style=${j({background:Wn[t]})}
+              style=${N({background:Hn[t]})}
             ></span>
             <h2>${c}</h2>
             <span class="nombre">${n.length}</span>
-            ${this.indication?g`<span class="indication">${this.indication}</span>`:y}
-            ${pl(e,t)}
+            ${this.indication?_`<span class="indication">${this.indication}</span>`:b}
+            ${_l(e,t)}
           </div>`}
-      ${l?g`<span class="message-limite" role="note"
-            >${w.erreurs.limiteMessage(e.etat.reglages.limite_en_cours)}</span
-          >`:y}
-      ${Y(n,e=>`${this.couloir}:${e.id}`,t=>g`${o===t.id?g`<div class="emplacement" aria-hidden="true"></div>`:y}
+      ${l?_`<span class="message-limite" role="note"
+            >${T.erreurs.limiteMessage(e.etat.reglages.limite_en_cours)}</span
+          >`:b}
+      ${Y(n,e=>`${this.couloir}:${e.id}`,t=>_`${o===t.id?_`<div class="emplacement" aria-hidden="true"></div>`:b}
           <kf-carte
             .ctx=${e}
             .ticket=${t}
@@ -5605,51 +5689,51 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
             .membreCouloir=${this.membreCouloir}
             .perso=${this.perso}
           ></kf-carte>`)}
-      ${s?g`<div class="emplacement" aria-hidden="true"></div>`:y}
-    </section>`}});function ml(e,t){return t===`idee`?w.indications.idee:t===`fait`&&e.etat.reglages.archiver_fait?w.indicationFait(e.etat.reglages.archiver_fait_apres_jours):``}D(`kf-tableau`,class extends A{static properties={ctx:{attribute:!1},tickets:{attribute:!1},couloirs:{attribute:!1},statuts:{attribute:!1}};constructor(){super(),this.tickets=[],this.couloirs=null,this.statuts=B}_teteCouloir(e){if(e.type===`membre`&&e.membre){let t=e.membre?Vi(this.ctx.etat,e.membre.id):null;return g`<div class="tete-couloir" role="rowheader">
+      ${s?_`<div class="emplacement" aria-hidden="true"></div>`:b}
+    </section>`}});function vl(e,t){return t===`idee`?T.indications.idee:t===`fait`&&e.etat.reglages.archiver_fait?T.indicationFait(e.etat.reglages.archiver_fait_apres_jours):``}k(`kf-tableau`,class extends M{static properties={ctx:{attribute:!1},tickets:{attribute:!1},couloirs:{attribute:!1},statuts:{attribute:!1}};constructor(){super(),this.tickets=[],this.couloirs=null,this.statuts=H}_teteCouloir(e){if(e.type===`membre`&&e.membre){let t=e.membre?Bi(this.ctx.etat,e.membre.id):null;return _`<div class="tete-couloir" role="rowheader">
         <span class="nom"><kf-avatar .membre=${e.membre} .taille=${32}></kf-avatar>${e.titre}</span>
-        ${t?g`<span class="badge-en-cours ${t.atteint?`atteint`:``}"
-              >${w.personne.enCours(t.n,t.limite)}</span
-            >`:y}
-      </div>`}return e.type===`groupe`?g`<div class="tete-couloir" role="rowheader">
+        ${t?_`<span class="badge-en-cours ${t.atteint?`atteint`:``}"
+              >${T.personne.enCours(t.n,t.limite)}</span
+            >`:b}
+      </div>`}return e.type===`groupe`?_`<div class="tete-couloir" role="rowheader">
         <span class="nom"
-          ><kf-avatar .pointille=${!0} .texte=${Jn(e.groupe?.nom??`?`)} .taille=${32}></kf-avatar
+          ><kf-avatar .pointille=${!0} .texte=${Kn(e.groupe?.nom??`?`)} .taille=${32}></kf-avatar
           >${e.titre}</span
         >
-      </div>`:e.type===`projet`&&e.projet?g`<div class="tete-couloir" role="rowheader">
+      </div>`:e.type===`projet`&&e.projet?_`<div class="tete-couloir" role="rowheader">
         <span class="nom"
-          ><span class="pastille grande" style=${j({background:M(e.projet.couleur)})}></span
+          ><span class="pastille grande" style=${N({background:P(e.projet.couleur)})}></span
           >${e.titre}</span
         >
-        ${e.archive?g`<span class="mention">${w.carte.archive}</span>`:y}
-      </div>`:g`<div class="tete-couloir" role="rowheader"><span class="nom">${e.titre}</span></div>`}_colonnes(){let e=Fi(this.tickets);return g`<div class="defile-horizontal" data-defile>
-      <div class="grille" style=${j({gridTemplateColumns:`repeat(${this.statuts.length}, minmax(180px, 1fr))`})}>
-        ${this.statuts.map(t=>g`<kf-colonne
+        ${e.archive?_`<span class="mention">${T.carte.archive}</span>`:b}
+      </div>`:_`<div class="tete-couloir" role="rowheader"><span class="nom">${e.titre}</span></div>`}_colonnes(){let e=Pi(this.tickets);return _`<div class="defile-horizontal" data-defile>
+      <div class="grille" style=${N({gridTemplateColumns:`repeat(${this.statuts.length}, minmax(180px, 1fr))`})}>
+        ${this.statuts.map(t=>_`<kf-colonne
             .ctx=${this.ctx}
             .statut=${t}
             .tickets=${e[t]}
             .zone=${`:${t}`}
             .couloir=${``}
-            .indication=${ml(this.ctx,t)}
+            .indication=${vl(this.ctx,t)}
           ></kf-colonne>`)}
       </div>
-    </div>`}render(){if(!this.couloirs)return this._colonnes();let e=Fi([...new Map(this.couloirs.flatMap(e=>e.tickets.map(e=>[e.id,e]))).values()]),t=this.ctx.acteur;return g`<div class="defile-horizontal" data-defile>
+    </div>`}render(){if(!this.couloirs)return this._colonnes();let e=Pi([...new Map(this.couloirs.flatMap(e=>e.tickets.map(e=>[e.id,e]))).values()]),t=this.ctx.acteur;return _`<div class="defile-horizontal" data-defile>
       <div
         class="couloirs"
         role="table"
-        aria-label=${w.filtres.couloirs}
-        style=${j({gridTemplateColumns:`130px repeat(${this.statuts.length}, minmax(150px, 1fr))`})}
+        aria-label=${T.filtres.couloirs}
+        style=${N({gridTemplateColumns:`130px repeat(${this.statuts.length}, minmax(150px, 1fr))`})}
       >
         <div class="tete-colonnes" role="row">
           <span role="columnheader"></span>
-          ${this.statuts.map(t=>g`<span role="columnheader"
-              ><span class="pastille grande" style=${j({background:Wn[t]})}></span
-              >${w.colonnes[t]}<span class="nombre">${e[t].length}</span>${pl(this.ctx,t)}</span
+          ${this.statuts.map(t=>_`<span role="columnheader"
+              ><span class="pastille grande" style=${N({background:Hn[t]})}></span
+              >${T.colonnes[t]}<span class="nombre">${e[t].length}</span>${_l(this.ctx,t)}</span
             >`)}
         </div>
-        ${Y(this.couloirs,e=>e.cle,e=>{let n=Fi(e.tickets),r=e.type===`membre`?e.membre?.id??null:null;return g`<div class="couloir" role="row" aria-label=${e.titre}>
+        ${Y(this.couloirs,e=>e.cle,e=>{let n=Pi(e.tickets),r=e.type===`membre`?e.membre?.id??null:null;return _`<div class="couloir" role="row" aria-label=${e.titre}>
               ${this._teteCouloir(e)}
-              ${this.statuts.map(i=>g`<kf-colonne
+              ${this.statuts.map(i=>_`<kf-colonne
                   role="cell"
                   .ctx=${this.ctx}
                   .statut=${i}
@@ -5662,67 +5746,67 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
                 ></kf-colonne>`)}
             </div>`})}
       </div>
-    </div>`}});function hl(e,t,n=null){let{etat:r,acteur:i}=e,a=Yi(r),o=a.map(e=>e.id),s=Di(t,i),c=t.groupe===null?t.membres:null,l=t=>e.action({type:`vue`,vue:t});return g`<div class="filtres" role="group" aria-label=${w.filtres.afficher}>
-    <span class="etiquette-filtre">${w.filtres.afficher}</span>
+    </div>`}});function yl(e,t,n=null){let{etat:r,acteur:i}=e,a=Ji(r),o=a.map(e=>e.id),s=Ei(t,i),c=t.groupe===null?t.membres:null,l=t=>e.action({type:`vue`,vue:t});return _`<div class="filtres" role="group" aria-label=${T.filtres.afficher}>
+    <span class="etiquette-filtre">${T.filtres.afficher}</span>
     <div class="groupe-puces">
-      ${i.membreId?g`<button
+      ${i.membreId?_`<button
             type="button"
             class="puce"
             aria-pressed=${s?`true`:`false`}
-            @click=${()=>l(Ti(i.membreId))}
+            @click=${()=>l(wi(i.membreId))}
           >
-            ${w.vues.mesTaches}
-          </button>`:y}
-      ${Zi(r).map(e=>g`<button
+            ${T.vues.mesTaches}
+          </button>`:b}
+      ${Xi(r).map(e=>_`<button
           type="button"
           class="puce"
           aria-pressed=${t.groupe===e.id?`true`:`false`}
-          @click=${()=>l(Ei(e.id))}
+          @click=${()=>l(Ti(e.id))}
         >
           ${e.nom}
         </button>`)}
       <span class="separateur"></span>
-      ${a.map(e=>g`<button
+      ${a.map(e=>_`<button
           type="button"
           class="puce"
           aria-pressed=${!s&&c?.includes(e.id)?`true`:`false`}
-          @click=${()=>{let n=nl(s?[]:c??[],e.id,o);l({...t,groupe:null,membres:n??o})}}
+          @click=${()=>{let n=ol(s?[]:c??[],e.id,o);l({...t,groupe:null,membres:n??o})}}
         >
           <kf-avatar .membre=${e} .taille=${28}></kf-avatar>${e.prenom}
         </button>`)}
     </div>
     <span class="compteur"
-      >${n?w.filtres.projetsDeLaCarte(n.map(e=>r.projets.get(e)?.nom??e)):w.filtres.tousLesProjets}</span
+      >${n?T.filtres.projetsDeLaCarte(n.map(e=>r.projets.get(e)?.nom??e)):T.filtres.tousLesProjets}</span
     >
-  </div>`}D(`kf-vue-personne`,class extends A{static properties={ctx:{attribute:!1},vue:{attribute:!1},visibles:{attribute:!1},aPrendre:{attribute:!1},tickets:{attribute:!1},statuts:{attribute:!1},projetsProposes:{attribute:!1},avecAValider:{attribute:!1}};constructor(){super(),this.visibles=[],this.aPrendre=null,this.tickets=[],this.statuts=B,this.projetsProposes=null,this.avecAValider=!0}render(){let{ctx:e,vue:t}=this,{etat:n,acteur:r}=e,i=Di(t,r),a=Ni(t,n)??[...n.membres.keys()],o=Ri(this.tickets,n,{membres:a,garderVides:!0,complets:!1}),s=this.visibles.filter(e=>e.statut===`idee`),c=(this.aPrendre??this.visibles).filter(e=>this.statuts.includes(e.statut));return g`${hl(e,t,this.projetsProposes)}
-      ${i&&r.membreId?g`<div class="titre-mes-taches">
-            <h2>${w.vues.mesTaches}</h2>
-            <span class="mention">${Ui(this.aPrendre??this.visibles,r.membreId,this.statuts)}</span>
-          </div>`:y}
-      ${i&&r.profil===`parent`&&this.avecAValider&&!e.modeEnfants?g`<kf-a-verifier .ctx=${e}></kf-a-verifier>`:y}
-      ${i&&r.profil===`parent`&&this.avecAValider?g`<kf-a-valider .ctx=${e} .idees=${s}></kf-a-valider>`:y}
-      ${Bi(n,t,c).map(t=>g`<kf-a-prendre .ctx=${e} .groupe=${t.groupe} .tickets=${t.tickets}></kf-a-prendre>`)}
-      <kf-tableau .ctx=${e} .tickets=${this.tickets} .couloirs=${o} .statuts=${this.statuts}></kf-tableau>`}});var gl=g`<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+  </div>`}k(`kf-vue-personne`,class extends M{static properties={ctx:{attribute:!1},vue:{attribute:!1},visibles:{attribute:!1},aPrendre:{attribute:!1},tickets:{attribute:!1},statuts:{attribute:!1},projetsProposes:{attribute:!1},avecAValider:{attribute:!1}};constructor(){super(),this.visibles=[],this.aPrendre=null,this.tickets=[],this.statuts=H,this.projetsProposes=null,this.avecAValider=!0}render(){let{ctx:e,vue:t}=this,{etat:n,acteur:r}=e,i=Ei(t,r),a=Mi(t,n)??[...n.membres.keys()],o=Li(this.tickets,n,{membres:a,garderVides:!0,complets:!1}),s=this.visibles.filter(e=>e.statut===`idee`),c=(this.aPrendre??this.visibles).filter(e=>this.statuts.includes(e.statut));return _`${yl(e,t,this.projetsProposes)}
+      ${i&&r.membreId?_`<div class="titre-mes-taches">
+            <h2>${T.vues.mesTaches}</h2>
+            <span class="mention">${Hi(this.aPrendre??this.visibles,r.membreId,this.statuts)}</span>
+          </div>`:b}
+      ${i&&r.profil===`parent`&&this.avecAValider&&!e.modeEnfants?_`<kf-a-verifier .ctx=${e}></kf-a-verifier>`:b}
+      ${i&&r.profil===`parent`&&this.avecAValider?_`<kf-a-valider .ctx=${e} .idees=${s}></kf-a-valider>`:b}
+      ${zi(n,t,c).map(t=>_`<kf-a-prendre .ctx=${e} .groupe=${t.groupe} .tickets=${t.tickets}></kf-a-prendre>`)}
+      <kf-tableau .ctx=${e} .tickets=${this.tickets} .couloirs=${o} .statuts=${this.statuts}></kf-tableau>`}});var bl=_`<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
   <path d="M4 3l9 5-9 5z" fill="currentColor"></path>
-</svg>`,_l=g`<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+</svg>`,xl=_`<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
   <path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"></path>
-</svg>`;function vl(e){return e?B.filter(e=>e!==`idee`):[...B]}D(`kf-mobile`,class extends A{static properties={ctx:{attribute:!1},vue:{attribute:!1},visibles:{attribute:!1},aPrendre:{attribute:!1},tickets:{attribute:!1},onglet:{type:String},statuts:{attribute:!1},projetsProposes:{attribute:!1},avecAValider:{attribute:!1}};constructor(){super(),this.visibles=[],this.aPrendre=null,this.tickets=[],this.onglet=`en_cours`,this.statuts=B,this.projetsProposes=null,this.avecAValider=!0}_boutonRapide(e){let{acteur:t,etat:n,actif:r,enEnvoi:i}=this.ctx;if(!t.membreId||!e.assignes.includes(t.membreId))return y;let a=!r||i.has(e.id);return e.statut===`a_faire`&&ci(t,e,`en_cours`)&&!di(t,e,`en_cours`,n)?g`<button
+</svg>`;function Sl(e){return e?H.filter(e=>e!==`idee`):[...H]}k(`kf-mobile`,class extends M{static properties={ctx:{attribute:!1},vue:{attribute:!1},visibles:{attribute:!1},aPrendre:{attribute:!1},tickets:{attribute:!1},onglet:{type:String},statuts:{attribute:!1},projetsProposes:{attribute:!1},avecAValider:{attribute:!1}};constructor(){super(),this.visibles=[],this.aPrendre=null,this.tickets=[],this.onglet=`en_cours`,this.statuts=H,this.projetsProposes=null,this.avecAValider=!0}_boutonRapide(e){let{acteur:t,etat:n,actif:r,enEnvoi:i}=this.ctx;if(!t.membreId||!e.assignes.includes(t.membreId))return b;let a=!r||i.has(e.id);return e.statut===`a_faire`&&oi(t,e,`en_cours`)&&!li(t,e,`en_cours`,n)?_`<button
         type="button"
         class="bouton-rapide go"
-        aria-label=${`${w.actions.goLong} : ${e.titre}`}
+        aria-label=${`${T.actions.goLong} : ${e.titre}`}
         ?disabled=${a}
         @click=${()=>this.ctx.action({type:`deplacer`,ticketId:e.id,statut:`en_cours`})}
       >
-        ${gl}${w.actions.go}
-      </button>`:e.statut===`en_cours`&&ci(t,e,`fait`)?g`<button
+        ${bl}${T.actions.go}
+      </button>`:e.statut===`en_cours`&&oi(t,e,`fait`)?_`<button
         type="button"
         class="bouton-rapide fini"
-        aria-label=${`${w.actions.finiLong} : ${e.titre}`}
+        aria-label=${`${T.actions.finiLong} : ${e.titre}`}
         ?disabled=${a}
         @click=${()=>this.ctx.action({type:`deplacer`,ticketId:e.id,statut:`fait`})}
       >
-        ${_l}${w.actions.fini}
-      </button>`:y}_flottant(e){let{ctx:t}=this;if(t.sansCreation)return y;let n=bi(t.acteur,t.etat,B);if(!n.length)return y;let r=n.includes(e)?e:n[0],i=t.acteur.profil===`parent`?w.creation.nouveauTicket:w.creation.jaiUneIdee;return t.modeles&&t.acteur.profil===`parent`?g`<div class="boutons-bas">
+        ${xl}${T.actions.fini}
+      </button>`:b}_flottant(e){let{ctx:t}=this;if(t.sansCreation)return b;let n=vi(t.acteur,t.etat,H);if(!n.length)return b;let r=n.includes(e)?e:n[0],i=t.acteur.profil===`parent`?T.creation.nouveauTicket:T.creation.jaiUneIdee;return t.modeles&&t.acteur.profil===`parent`?_`<div class="boutons-bas">
         <button
           type="button"
           class="bouton-modeles"
@@ -5731,7 +5815,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           data-modeles
           @click=${()=>t.action({type:`modeles`})}
         >
-          ${Ia}${w.modeles.bouton}
+          ${Fa}${T.modeles.bouton}
         </button>
         <button
           type="button"
@@ -5740,9 +5824,9 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           ?disabled=${!t.actif}
           @click=${()=>t.action({type:`creer`,statut:r})}
         >
-          ${La}${i}
+          ${Ia}${i}
         </button>
-      </div>`:g`<button
+      </div>`:_`<button
       type="button"
       class="bouton-flottant"
       data-creer=${r}
@@ -5751,27 +5835,27 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       @click=${()=>t.action({type:`creer`,statut:r})}
     >
       +
-    </button>`}render(){let{ctx:e,vue:t}=this,{etat:n,acteur:r,glisse:i}=e,a=Di(t,r),o=vl(a).filter(e=>this.statuts.includes(e)),s=o.length?o:[...this.statuts],c=s.includes(this.onglet)?this.onglet:s[0],l=Fi(this.tickets),u=l[c],d=`mobile:${c}`,f=null,p=!1;if(i?.cible?.zoneId===d){let e=u.filter(e=>e.id!==i.ticketId);i.cible.index>=e.length?p=!0:f=e[i.cible.index].id}let m=this.visibles.filter(e=>e.statut===`idee`),ee=t.projets?.[0]??null;return g`${t.type===`personne`&&!a?hl(e,t,this.projetsProposes):y}
-      ${t.type===`projet`?g`<div class="onglets-projets" role="tablist" aria-label=${w.projet.onglets}>
-            ${Ji(n).filter(e=>!this.projetsProposes||this.projetsProposes.includes(e.id)).map(n=>g`<button
+    </button>`}render(){let{ctx:e,vue:t}=this,{etat:n,acteur:r,glisse:i}=e,a=Ei(t,r),o=Sl(a).filter(e=>this.statuts.includes(e)),s=o.length?o:[...this.statuts],c=s.includes(this.onglet)?this.onglet:s[0],l=Pi(this.tickets),u=l[c],d=`mobile:${c}`,f=null,p=!1;if(i?.cible?.zoneId===d){let e=u.filter(e=>e.id!==i.ticketId);i.cible.index>=e.length?p=!0:f=e[i.cible.index].id}let m=this.visibles.filter(e=>e.statut===`idee`),ee=t.projets?.[0]??null;return _`${t.type===`personne`&&!a?yl(e,t,this.projetsProposes):b}
+      ${t.type===`projet`?_`<div class="onglets-projets" role="tablist" aria-label=${T.projet.onglets}>
+            ${qi(n).filter(e=>!this.projetsProposes||this.projetsProposes.includes(e.id)).map(n=>_`<button
                 type="button"
                 role="tab"
                 aria-selected=${n.id===ee?`true`:`false`}
                 @click=${()=>e.action({type:`vue`,vue:{...t,projets:[n.id]}})}
               >
-                <span class="pastille" style=${j({background:M(n.couleur)})}></span>${n.nom}
-                <span class="nombre-ouverts">${Ki(this.visibles,n.id)}</span>
+                <span class="pastille" style=${N({background:P(n.couleur)})}></span>${n.nom}
+                <span class="nombre-ouverts">${Gi(this.visibles,n.id)}</span>
               </button>`)}
-          </div>`:y}
-      ${a&&r.profil===`parent`&&this.avecAValider&&!e.modeEnfants?g`<kf-a-verifier .ctx=${e}></kf-a-verifier>`:y}
-      ${a&&r.profil===`parent`&&this.avecAValider?g`<kf-a-valider .ctx=${e} .idees=${m}></kf-a-valider>`:y}
-      ${t.type===`personne`?Bi(n,t,(this.aPrendre??this.visibles).filter(e=>this.statuts.includes(e.statut))).map(t=>g`<kf-a-prendre .ctx=${e} .groupe=${t.groupe} .tickets=${t.tickets}></kf-a-prendre>`):y}
-      ${a&&r.membreId?g`<div class="titre-mes-taches">
-            <h2>${w.vues.mesTaches}</h2>
-            <span class="mention">${Ui(this.aPrendre??this.visibles,r.membreId,this.statuts)}</span>
-          </div>`:y}
-      <div class="onglets-colonnes" role="tablist" aria-label=${w.mobile.colonnes}>
-        ${s.map(t=>{let n=`onglet:${t}`;return g`<button
+          </div>`:b}
+      ${a&&r.profil===`parent`&&this.avecAValider&&!e.modeEnfants?_`<kf-a-verifier .ctx=${e}></kf-a-verifier>`:b}
+      ${a&&r.profil===`parent`&&this.avecAValider?_`<kf-a-valider .ctx=${e} .idees=${m}></kf-a-valider>`:b}
+      ${t.type===`personne`?zi(n,t,(this.aPrendre??this.visibles).filter(e=>this.statuts.includes(e.statut))).map(t=>_`<kf-a-prendre .ctx=${e} .groupe=${t.groupe} .tickets=${t.tickets}></kf-a-prendre>`):b}
+      ${a&&r.membreId?_`<div class="titre-mes-taches">
+            <h2>${T.vues.mesTaches}</h2>
+            <span class="mention">${Hi(this.aPrendre??this.visibles,r.membreId,this.statuts)}</span>
+          </div>`:b}
+      <div class="onglets-colonnes" role="tablist" aria-label=${T.mobile.colonnes}>
+        ${s.map(t=>{let n=`onglet:${t}`;return _`<button
             type="button"
             role="tab"
             class=${[i?.cible?.zoneId===n?`survolee`:``,i?.zonesInterdites.has(n)?`interdite`:``].join(` `)}
@@ -5783,8 +5867,8 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
             @click=${()=>e.action({type:`onglet-mobile`,statut:t})}
           >
             <span
-              ><span class="pastille" style=${j({background:Wn[t]})}></span>
-              ${w.colonnesCourtes[t]}</span
+              ><span class="pastille" style=${N({background:Hn[t]})}></span>
+              ${T.colonnesCourtes[t]}</span
             >
             <span class="nombre">${l[t].length}</span>
           </button>`})}
@@ -5792,23 +5876,23 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       <div
         class="liste-mobile"
         role="tabpanel"
-        aria-label=${w.colonnes[c]}
+        aria-label=${T.colonnes[c]}
         data-zone=${d}
         data-statut=${c}
         data-couloir=""
       >
-        ${Y(u,e=>e.id,t=>g`${f===t.id?g`<div class="emplacement" aria-hidden="true"></div>`:y}
+        ${Y(u,e=>e.id,t=>_`${f===t.id?_`<div class="emplacement" aria-hidden="true"></div>`:b}
             <div class="ligne-mobile">
               <kf-carte .ctx=${e} .ticket=${t} .perso=${!0}></kf-carte>
               ${this._boutonRapide(t)}
             </div>`)}
-        ${p?g`<div class="emplacement" aria-hidden="true"></div>`:y}
-        ${u.length===0?g`<div class="vide">${w.mobile.vide}</div>`:y}
+        ${p?_`<div class="emplacement" aria-hidden="true"></div>`:b}
+        ${u.length===0?_`<div class="vide">${T.mobile.vide}</div>`:b}
       </div>
-      ${this._flottant(c)}`}}),D(`kf-qui-es-tu`,class extends A{static properties={etat:{attribute:!1},enfants:{type:Boolean},compact:{type:Boolean},etroit:{type:Boolean},choisi:{attribute:!1},minutesRetour:{type:Number},tickets:{attribute:!1}};surChoisir=()=>void 0;constructor(){super(),this.enfants=!1,this.compact=!1,this.etroit=!1,this.choisi=null,this.minutesRetour=2,this.tickets=null}_compact(){let e=[...this.etat.membres.values()].filter(e=>e.role===`enfant`&&!e.archive),t=this.choisi?this.etat.membres.get(this.choisi):void 0;return g`<section class="qui-compact" aria-labelledby="kf-titre-qui-compact">
-      <h2 id="kf-titre-qui-compact">${w.ecran.quiEsTu}</h2>
+      ${this._flottant(c)}`}}),k(`kf-qui-es-tu`,class extends M{static properties={etat:{attribute:!1},enfants:{type:Boolean},compact:{type:Boolean},etroit:{type:Boolean},choisi:{attribute:!1},minutesRetour:{type:Number},tickets:{attribute:!1}};surChoisir=()=>void 0;constructor(){super(),this.enfants=!1,this.compact=!1,this.etroit=!1,this.choisi=null,this.minutesRetour=2,this.tickets=null}_compact(){let e=[...this.etat.membres.values()].filter(e=>e.role===`enfant`&&!e.archive),t=this.choisi?this.etat.membres.get(this.choisi):void 0;return _`<section class="qui-compact" aria-labelledby="kf-titre-qui-compact">
+      <h2 id="kf-titre-qui-compact">${T.ecran.quiEsTu}</h2>
       <div class="rangee-qui" role="radiogroup" aria-labelledby="kf-titre-qui-compact">
-        ${e.map(e=>g`<button
+        ${e.map(e=>_`<button
             type="button"
             role="radio"
             class="enfant-compact"
@@ -5819,65 +5903,65 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
             <kf-avatar .membre=${e} .taille=${this.etroit?60:92}></kf-avatar>
             <span class="prenom">${e.prenom}</span>
           </button>`)}
-        ${t&&!this.etroit?g`<span class="aide-qui">${w.enfants.quiEsTuAide(t.prenom,this.minutesRetour)}</span>`:y}
+        ${t&&!this.etroit?_`<span class="aide-qui">${T.enfants.quiEsTuAide(t.prenom,this.minutesRetour)}</span>`:b}
       </div>
-    </section>`}render(){if(this.compact)return this._compact();let e=[...this.etat.membres.values()].filter(e=>e.role===`enfant`&&!e.archive);if(e.length===0)return g`<div class="bandeau alerte" role="status">${w.ecran.aucunEnfant}</div>`;let t=this.enfants?this.etroit?140:200:128;return g`<section class="qui-es-tu ${this.enfants?`habille`:``}" aria-labelledby="kf-titre-qui">
-      <h1 id="kf-titre-qui">${w.ecran.quiEsTu}</h1>
+    </section>`}render(){if(this.compact)return this._compact();let e=[...this.etat.membres.values()].filter(e=>e.role===`enfant`&&!e.archive);if(e.length===0)return _`<div class="bandeau alerte" role="status">${T.ecran.aucunEnfant}</div>`;let t=this.enfants?this.etroit?140:200:128;return _`<section class="qui-es-tu ${this.enfants?`habille`:``}" aria-labelledby="kf-titre-qui">
+      <h1 id="kf-titre-qui">${T.ecran.quiEsTu}</h1>
       <div class="enfants">
-        ${e.map(e=>g`<button type="button" class="bouton-enfant" data-membre=${e.id} @click=${()=>this.surChoisir(e.id)}>
+        ${e.map(e=>_`<button type="button" class="bouton-enfant" data-membre=${e.id} @click=${()=>this.surChoisir(e.id)}>
             <kf-avatar .membre=${e} .taille=${t}></kf-avatar>
             <span class="prenom">${e.prenom}</span>
-            <span class="taches">${w.ecran.taches(Wi(this.etat,e.id,this.tickets??void 0))}</span>
+            <span class="taches">${T.ecran.taches(Ui(this.etat,e.id,this.tickets??void 0))}</span>
           </button>`)}
       </div>
-      <span class="note-ecran">${w.ecran.note}</span>
-    </section>`}}),D(`kf-vue-projet`,class extends A{static properties={ctx:{attribute:!1},vue:{attribute:!1},visibles:{attribute:!1},tickets:{attribute:!1},statuts:{attribute:!1},projetsProposes:{attribute:!1}};constructor(){super(),this.visibles=[],this.tickets=[],this.statuts=B,this.projetsProposes=null}_changer(e){this.ctx.action({type:`vue`,vue:{...this.vue,...e}})}render(){let{etat:e}=this.ctx,t=Ji(e).filter(e=>!this.projetsProposes||this.projetsProposes.includes(e.id)),n=this.vue.projets?.[0]??null,r=n?e.projets.get(n):void 0;if(!r)return g`<p class="message-central">${w.projet.aucun}</p>`;let i=Gi(this.tickets),a=i.total?Math.round(i.faits/i.total*100):0,o=M(r.couleur),s=this.vue.regroupement===`personne`?Ri(this.tickets,e,{membres:Ni(this.vue,e),garderVides:!1,complets:!0}):null;return g`<div class="onglets-projets" role="tablist" aria-label=${w.projet.onglets}>
-        ${t.map(e=>g`<button
+      <span class="note-ecran">${T.ecran.note}</span>
+    </section>`}}),k(`kf-vue-projet`,class extends M{static properties={ctx:{attribute:!1},vue:{attribute:!1},visibles:{attribute:!1},tickets:{attribute:!1},statuts:{attribute:!1},projetsProposes:{attribute:!1}};constructor(){super(),this.visibles=[],this.tickets=[],this.statuts=H,this.projetsProposes=null}_changer(e){this.ctx.action({type:`vue`,vue:{...this.vue,...e}})}render(){let{etat:e}=this.ctx,t=qi(e).filter(e=>!this.projetsProposes||this.projetsProposes.includes(e.id)),n=this.vue.projets?.[0]??null,r=n?e.projets.get(n):void 0;if(!r)return _`<p class="message-central">${T.projet.aucun}</p>`;let i=Wi(this.tickets),a=i.total?Math.round(i.faits/i.total*100):0,o=P(r.couleur),s=this.vue.regroupement===`personne`?Li(this.tickets,e,{membres:Mi(this.vue,e),garderVides:!1,complets:!0}):null;return _`<div class="onglets-projets" role="tablist" aria-label=${T.projet.onglets}>
+        ${t.map(e=>_`<button
             type="button"
             role="tab"
             aria-selected=${e.id===n?`true`:`false`}
             @click=${()=>this._changer({projets:[e.id]})}
           >
-            <span class="pastille" style=${j({background:M(e.couleur)})}></span>${e.nom}
-            <span class="nombre-ouverts">${Ki(this.visibles,e.id)}</span>
+            <span class="pastille" style=${N({background:P(e.couleur)})}></span>${e.nom}
+            <span class="nombre-ouverts">${Gi(this.visibles,e.id)}</span>
           </button>`)}
       </div>
       <div class="entete-projet">
-        <span class="icone-projet" style=${j({background:o})}
+        <span class="icone-projet" style=${N({background:o})}
           ><kf-icone .icone=${r.icone} .repli=${[...r.nom][0]??``}></kf-icone
         ></span>
         <div>
-          <h2>${r.nom}${r.archive?g` <span class="mention">${w.carte.archive}</span>`:y}</h2>
-          <span class="mention">${w.projet.resume(i.total,i.idees)}</span>
+          <h2>${r.nom}${r.archive?_` <span class="mention">${T.carte.archive}</span>`:b}</h2>
+          <span class="mention">${T.projet.resume(i.total,i.idees)}</span>
         </div>
         <div class="avancement">
-          <span class="mention">${w.projet.avancement} · ${w.projet.faits(i.faits,i.total)}</span>
+          <span class="mention">${T.projet.avancement} · ${T.projet.faits(i.faits,i.total)}</span>
           <span
             class="barre"
             role="progressbar"
-            aria-label=${w.projet.avancement}
+            aria-label=${T.projet.avancement}
             aria-valuemin="0"
             aria-valuemax=${i.total}
             aria-valuenow=${i.faits}
-            ><span style=${j({width:`${a}%`})}></span
+            ><span style=${N({width:`${a}%`})}></span
           ></span>
         </div>
         <span class="espace"></span>
-        <span class="etiquette-filtre">${w.filtres.couloirs}</span>
+        <span class="etiquette-filtre">${T.filtres.couloirs}</span>
         <div class="segment">
           <button
             type="button"
             aria-pressed=${this.vue.regroupement===`personne`?`false`:`true`}
             @click=${()=>this._changer({regroupement:`aucun`})}
           >
-            ${w.filtres.aucun}
+            ${T.filtres.aucun}
           </button>
           <button
             type="button"
             aria-pressed=${this.vue.regroupement===`personne`?`true`:`false`}
             @click=${()=>this._changer({regroupement:`personne`})}
           >
-            ${w.filtres.parPersonne}
+            ${T.filtres.parPersonne}
           </button>
         </div>
       </div>
@@ -5886,42 +5970,42 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         .tickets=${this.tickets}
         .couloirs=${s}
         .statuts=${this.statuts}
-      ></kf-tableau>`}});function yl(e,t){return!e.echeance||e.statut===`fait`||e.statut===`idee`?null:Ht(e,t)?{texte:w.enfants.reperes.enRetard,retard:!0}:e.echeance.date===zt(t)&&(e.echeance.heure??``)>=`17:00`?{texte:w.enfants.reperes.ceSoir,retard:!1}:{texte:Zt(e.echeance.date,t),retard:!1}}D(`kf-carte-enfant`,class extends A{static properties={ctx:{attribute:!1},ticket:{attribute:!1},membreCouloir:{attribute:!1},prendre:{type:Boolean},ligne:{type:Boolean},preneurUnique:{attribute:!1}};constructor(){super(),this.membreCouloir=null,this.prendre=!1,this.ligne=!1,this.preneurUnique=null}_ouvrir(e){e.target.closest(`button`)||this.ctx.action({type:`apercu`,ticketId:this.ticket.id})}_touche(e){e.target===e.currentTarget&&(e.key===`Enter`||e.key===` `)&&(e.preventDefault(),this.ctx.action({type:`apercu`,ticketId:this.ticket.id}))}_picto(e){let t=this.ticket,n=this.ctx.etat.projets.get(t.projet),r=`color-mix(in srgb, ${M(n?.couleur)} 18%, var(--kf-surface))`,i=N(t.picto),a=i===`emoji`?t.picto:i===`mdi`&&t.picto?g`<kf-icone .icone=${t.picto} .repli=${`•`}></kf-icone>`:n?g`<kf-icone .icone=${n.icone} .repli=${`•`}></kf-icone>`:`•`;return g`<span class="picto-enfant-cadre">
-      <span class="picto-enfant" aria-hidden="true" style=${j({background:r})}>${a}</span>
-      ${this._attend()?g`<span
+      ></kf-tableau>`}});function Cl(e,t){return!e.echeance||e.statut===`fait`||e.statut===`idee`?null:Bt(e,t)?{texte:T.enfants.reperes.enRetard,retard:!0}:e.echeance.date===Lt(t)&&(e.echeance.heure??``)>=`17:00`?{texte:T.enfants.reperes.ceSoir,retard:!1}:{texte:Yt(e.echeance.date,t),retard:!1}}k(`kf-carte-enfant`,class extends M{static properties={ctx:{attribute:!1},ticket:{attribute:!1},membreCouloir:{attribute:!1},prendre:{type:Boolean},ligne:{type:Boolean},preneurUnique:{attribute:!1}};constructor(){super(),this.membreCouloir=null,this.prendre=!1,this.ligne=!1,this.preneurUnique=null}_ouvrir(e){e.target.closest(`button`)||this.ctx.action({type:`apercu`,ticketId:this.ticket.id})}_touche(e){e.target===e.currentTarget&&(e.key===`Enter`||e.key===` `)&&(e.preventDefault(),this.ctx.action({type:`apercu`,ticketId:this.ticket.id}))}_picto(e){let t=this.ticket,n=this.ctx.etat.projets.get(t.projet),r=`color-mix(in srgb, ${P(n?.couleur)} 18%, var(--kf-surface))`,i=F(t.picto),a=i===`emoji`?t.picto:i===`mdi`&&t.picto?_`<kf-icone .icone=${t.picto} .repli=${`•`}></kf-icone>`:n?_`<kf-icone .icone=${n.icone} .repli=${`•`}></kf-icone>`:`•`;return _`<span class="picto-enfant-cadre">
+      <span class="picto-enfant" aria-hidden="true" style=${N({background:r})}>${a}</span>
+      ${this._attend()?_`<span
             class="coin-etoile attente"
             role="img"
-            aria-label=${w.enfants.verification.etoileAttente}
-            title=${w.enfants.verification.etoileAttente}
-            >${ba(22)}</span
-          >`:e===`etoile`&&t.statut!==`idee`?g`<span class="coin-etoile" role="img" aria-label=${w.enfants.reperes.etoile} title=${w.enfants.reperes.etoile}
-              >${U(this.prendre?28:22)}</span
-            >`:y}
-    </span>`}_attend(){return ls(this.ticket,this.membreCouloir)}_boiteAttente(){return this._attend()?g`<span class="boite-attente">${G(26)}${w.enfants.verification.papaMaman}</span>`:y}_badgeARefaire(){return as(this.ticket)?g`<span class="puce-enfant a-refaire">${Ca(14)}${w.enfants.verification.aRefaire}</span>`:y}_motParent(){return sl(us(this.ticket,this.ctx.etat),34,w.enfants.verification)}_reperes(e){let t=this.ticket,n=w.enfants.reperes,{etat:r,maintenant:i}=this.ctx,a=yl(t,i),o=this.membreCouloir===null?[]:t.assignes.filter(e=>e!==this.membreCouloir).map(e=>r.membres.get(e)?.prenom).filter(e=>!!e),s=[this._badgeARefaire(),t.recurrence_id?g`<span class="puce-enfant recurrente" role="img" aria-label=${n.recurrente} title=${n.recurrente}
-            >${Oa()}</span
-          >`:y,a?g`<span class="puce-enfant ${a.retard?`retard`:``}">${Da()}${a.texte}</span>`:y,this.prendre&&e===`etoile`?g`<span class="puce-enfant plus-etoile">${U(16)}${n.plusUneEtoile}</span>`:y,e===`epingle`&&t.statut!==`idee`&&t.statut!==`fait`?g`<span class="puce-enfant epingle">${Ea()}${n.epingle}</span>`:y,t.envie?g`<span class="puce-enfant prix-envie" role="img" aria-label=${n.prixEnvieLong(t.envie.prix)}
+            aria-label=${T.enfants.verification.etoileAttente}
+            title=${T.enfants.verification.etoileAttente}
+            >${ya(22)}</span
+          >`:e===`etoile`&&t.statut!==`idee`?_`<span class="coin-etoile" role="img" aria-label=${T.enfants.reperes.etoile} title=${T.enfants.reperes.etoile}
+              >${W(this.prendre?28:22)}</span
+            >`:b}
+    </span>`}_attend(){return ps(this.ticket,this.membreCouloir)}_boiteAttente(){return this._attend()?_`<span class="boite-attente">${K(26)}${T.enfants.verification.papaMaman}</span>`:b}_badgeARefaire(){return ls(this.ticket)?_`<span class="puce-enfant a-refaire">${Sa(14)}${T.enfants.verification.aRefaire}</span>`:b}_motParent(){return dl(ms(this.ticket,this.ctx.etat),34,T.enfants.verification)}_reperes(e){let t=this.ticket,n=T.enfants.reperes,{etat:r,maintenant:i}=this.ctx,a=Cl(t,i),o=this.membreCouloir===null?[]:t.assignes.filter(e=>e!==this.membreCouloir).map(e=>r.membres.get(e)?.prenom).filter(e=>!!e),s=[this._badgeARefaire(),t.recurrence_id?_`<span class="puce-enfant recurrente" role="img" aria-label=${n.recurrente} title=${n.recurrente}
+            >${Da()}</span
+          >`:b,a?_`<span class="puce-enfant ${a.retard?`retard`:``}">${Ea()}${a.texte}</span>`:b,this.prendre&&e===`etoile`?_`<span class="puce-enfant plus-etoile">${W(16)}${n.plusUneEtoile}</span>`:b,e===`epingle`&&t.statut!==`idee`&&t.statut!==`fait`?_`<span class="puce-enfant epingle">${Ta()}${n.epingle}</span>`:b,t.envie?_`<span class="puce-enfant prix-envie" role="img" aria-label=${n.prixEnvieLong(t.envie.prix)}
             >${n.prixEnvie(t.envie.prix)}</span
-          >`:y,t.envie?.etat===`reservee`&&t.statut===`idee`?g`<span class="puce-enfant demandee">${G()}${n.demandee}</span>`:y,o.length?g`<span class="puce-enfant">${n.avec(o.join(`, `))}</span>`:y].filter(e=>e!==y);return s.length?g`<span class="reperes-enfant">${s}</span>`:y}_bouton(){return g`${this._action()}${this._pasMoi()}`}_action(){let{acteur:e,etat:t,actif:n,enEnvoi:r}=this.ctx,i=this.ticket,a=this.membreCouloir;if(a===null)return y;let o=ma(e,i,t,a),s=w.enfants.actions,c=!n||r.has(i.id);return o?o.bloquee?g`<button type="button" class="action-enfant bloquee" aria-disabled="true" data-action=${o.type}>
-            ${ka()}${s.bloquee}
-          </button>`:g`<button
+          >`:b,t.envie?.etat===`reservee`&&t.statut===`idee`?_`<span class="puce-enfant demandee">${K()}${n.demandee}</span>`:b,o.length?_`<span class="puce-enfant">${n.avec(o.join(`, `))}</span>`:b].filter(e=>e!==b);return s.length?_`<span class="reperes-enfant">${s}</span>`:b}_bouton(){return _`${this._action()}${this._pasMoi()}`}_action(){let{acteur:e,etat:t,actif:n,enEnvoi:r}=this.ctx,i=this.ticket,a=this.membreCouloir;if(a===null)return b;let o=pa(e,i,t,a),s=T.enfants.actions,c=!n||r.has(i.id);return o?o.bloquee?_`<button type="button" class="action-enfant bloquee" aria-disabled="true" data-action=${o.type}>
+            ${Oa()}${s.bloquee}
+          </button>`:_`<button
             type="button"
             class="action-enfant ${o.type}"
             data-action=${o.type}
             ?disabled=${c}
             @click=${()=>this.ctx.action({type:`deplacer`,ticketId:i.id,statut:o.statut,...o.type===`finir`?{felicitation:a}:{}})}
           >
-            ${o.type===`finir`?Sa():xa()}${s[o.type]}
-          </button>`:y}_pasMoi(){let{acteur:e,actif:t,enEnvoi:n}=this.ctx,r=this.ticket,i=this.membreCouloir;if(i===null)return y;let a=w.enfants.actions,o=!t||n.has(r.id);return ha(e,r,i)?g`<button
+            ${o.type===`finir`?xa():ba()}${s[o.type]}
+          </button>`:b}_pasMoi(){let{acteur:e,actif:t,enEnvoi:n}=this.ctx,r=this.ticket,i=this.membreCouloir;if(i===null)return b;let a=T.enfants.actions,o=!t||n.has(r.id);return ma(e,r,i)?_`<button
           type="button"
           class="pas-moi"
           aria-label=${a.pasMoiLong}
           ?disabled=${o}
           @click=${()=>this.ctx.action({type:`rendre`,ticketId:r.id})}
         >
-          ${Ca()}${a.pasMoi}
-        </button>`:y}_preneurs(){let{acteur:e,etat:t,actif:n,enEnvoi:r}=this.ctx,i=this.ticket,a=fa(e,i,t),o=this.preneurUnique,s=o===null?a:a.filter(e=>e.id===o);if(!s.length)return y;let c=w.enfants.prendre,l=e.profil===`parent`;return o===null?g`<span class="preneurs">
+          ${Sa()}${a.pasMoi}
+        </button>`:b}_preneurs(){let{acteur:e,etat:t,actif:n,enEnvoi:r}=this.ctx,i=this.ticket,a=da(e,i,t),o=this.preneurUnique,s=o===null?a:a.filter(e=>e.id===o);if(!s.length)return b;let c=T.enfants.prendre,l=e.profil===`parent`;return o===null?_`<span class="preneurs">
       <span class="c-est-moi">${c.cestMoi}</span>
-      ${s.map(a=>{let o=pa(e,i,t,a.id);return g`<button
+      ${s.map(a=>{let o=fa(e,i,t,a.id);return _`<button
           type="button"
           class="preneur ${o?`bloque`:``}"
           data-membre=${a.id}
@@ -5933,27 +6017,27 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         >
           <kf-avatar .membre=${a} .taille=${54}></kf-avatar>
         </button>`})}
-    </span>`:this._cestMoi(s[0])}_cestMoi(e){let{acteur:t,etat:n,actif:r,enEnvoi:i}=this.ctx,a=this.ticket,o=pa(t,a,n,e.id);return g`<button
+    </span>`:this._cestMoi(s[0])}_cestMoi(e){let{acteur:t,etat:n,actif:r,enEnvoi:i}=this.ctx,a=this.ticket,o=fa(t,a,n,e.id);return _`<button
       type="button"
       class="preneur unique ${o?`bloque`:``}"
       data-membre=${e.id}
       aria-disabled=${o?`true`:`false`}
-      style=${j({borderColor:M(e.couleur)})}
+      style=${N({borderColor:P(e.couleur)})}
       ?disabled=${!r||i.has(a.id)}
       @click=${()=>this.ctx.action({type:`prendre-pour`,ticketId:a.id,membreId:e.id})}
     >
-      <kf-avatar .membre=${e} .taille=${40}></kf-avatar>${w.unEnfant.cestMoi}
-    </button>`}_reperesLigne(e){let t=this.ticket,n=w.enfants.reperes,r=w.unEnfant.etats[t.statut],i=yl(t,this.ctx.maintenant),a=t.assignes.filter(e=>e!==this.membreCouloir).map(e=>this.ctx.etat.membres.get(e)?.prenom).filter(e=>!!e);return g`<span class="reperes-enfant">
+      <kf-avatar .membre=${e} .taille=${40}></kf-avatar>${T.unEnfant.cestMoi}
+    </button>`}_reperesLigne(e){let t=this.ticket,n=T.enfants.reperes,r=T.unEnfant.etats[t.statut],i=Cl(t,this.ctx.maintenant),a=t.assignes.filter(e=>e!==this.membreCouloir).map(e=>this.ctx.etat.membres.get(e)?.prenom).filter(e=>!!e);return _`<span class="reperes-enfant">
       ${this._badgeARefaire()}
-      ${r?g`<span class="puce-enfant etat-ligne ${t.statut} ${i?.retard?`retard`:``}"
-            >${t.statut===`en_cours`?xa():t.statut===`en_attente`?G():Da()}${i?`${r} · ${i.texte}`:r}</span
-          >`:y}
-      ${e===`epingle`?g`<span class="puce-enfant epingle">${Ea()}${n.epingle}</span>`:y}
-      ${t.recurrence_id?g`<span class="puce-enfant recurrente" role="img" aria-label=${n.recurrente} title=${n.recurrente}
-            >${Oa()}</span
-          >`:y}
-      ${a.length?g`<span class="puce-enfant">${n.avec(a.join(`, `))}</span>`:y}
-    </span>`}render(){let e=this.ticket,t=il(e,this.ctx.etat),n=[`carte-enfant`,e.statut===`idee`?`idee`:``,e.statut===`fait`?`faite`:``,this.prendre?`a-prendre`:``,this.ligne?`ligne-enfant`:``,this.ctx.enEnvoi.has(e.id)?`envoi`:``,this._attend()?`en-attente-verif`:``,as(e)?`a-refaire`:``].filter(Boolean).join(` `);return this.ligne?g`<article
+      ${r?_`<span class="puce-enfant etat-ligne ${t.statut} ${i?.retard?`retard`:``}"
+            >${t.statut===`en_cours`?ba():t.statut===`en_attente`?K():Ea()}${i?`${r} · ${i.texte}`:r}</span
+          >`:b}
+      ${e===`epingle`?_`<span class="puce-enfant epingle">${Ta()}${n.epingle}</span>`:b}
+      ${t.recurrence_id?_`<span class="puce-enfant recurrente" role="img" aria-label=${n.recurrente} title=${n.recurrente}
+            >${Da()}</span
+          >`:b}
+      ${a.length?_`<span class="puce-enfant">${n.avec(a.join(`, `))}</span>`:b}
+    </span>`}render(){let e=this.ticket,t=cl(e,this.ctx.etat),n=[`carte-enfant`,e.statut===`idee`?`idee`:``,e.statut===`fait`?`faite`:``,this.prendre?`a-prendre`:``,this.ligne?`ligne-enfant`:``,this.ctx.enEnvoi.has(e.id)?`envoi`:``,this._attend()?`en-attente-verif`:``,ls(e)?`a-refaire`:``].filter(Boolean).join(` `);return this.ligne?_`<article
         class=${n}
         tabindex="0"
         data-carte-enfant
@@ -5968,7 +6052,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           ${this._reperesLigne(t)} ${this._motParent()}
         </span>
         ${this._pasMoi()}${this._action()}
-      </article>`:g`<article
+      </article>`:_`<article
       class=${n}
       tabindex="0"
       data-carte-enfant
@@ -5985,116 +6069,116 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       </span>
       ${this._motParent()} ${this._boiteAttente()}
       ${this.prendre?this._preneurs():this._bouton()}
-    </article>`}});var bl=4e3;D(`kf-felicitation`,class extends A{static properties={felicitation:{attribute:!1}};constructor(){super(),this.felicitation=null}render(){let e=this.felicitation,t=e!==null&&!Mc();return g`<span class="zone-felicitation" role="status" aria-live="polite"
-      >${e?g`<span class="felicitation ${t?`animee`:``} ${e.attente?`attente`:``}" data-numero=${e.numero}
-            >${e.attente?w.enfants.felicitation.attente:e.etoile?w.enfants.felicitation.etoile:w.enfants.felicitation.sansEtoile}${t?g`<span class="etincelles" aria-hidden="true"
-                  ><span>${U(18)}</span><span>${U(14)}</span><span>${U(18)}</span></span
-                >`:y}</span
-          >`:y}</span
-    >`}}),D(`kf-tirelire`,class extends A{static properties={ctx:{attribute:!1},membre:{attribute:!1}};constructor(){super(),this.membre=null}render(){let e=w.enfants.etoiles,{etat:t,acteur:n,maintenant:r}=this.ctx,i=this.membre,a=i?Js(n,t,i.id):null;if(!i||!a)return y;let o=yc(t,i.id),s=J(a),c=Us(a),l=Gs(a,o),u=Si(n,t.reglages);return g`<section class="tirelire" aria-label=${e.tirelireRegion} data-membre=${i.id}>
-      <span class="cadre-cochon">${ja(54)}</span>
+    </article>`}});var wl=4e3;k(`kf-felicitation`,class extends M{static properties={felicitation:{attribute:!1}};constructor(){super(),this.felicitation=null}render(){let e=this.felicitation,t=e!==null&&!Ic();return _`<span class="zone-felicitation" role="status" aria-live="polite"
+      >${e?_`<span class="felicitation ${t?`animee`:``} ${e.attente?`attente`:``}" data-numero=${e.numero}
+            >${e.attente?T.enfants.felicitation.attente:e.etoile?T.enfants.felicitation.etoile:T.enfants.felicitation.sansEtoile}${t?_`<span class="etincelles" aria-hidden="true"
+                  ><span>${W(18)}</span><span>${W(14)}</span><span>${W(18)}</span></span
+                >`:b}</span
+          >`:b}</span
+    >`}}),k(`kf-tirelire`,class extends M{static properties={ctx:{attribute:!1},membre:{attribute:!1}};constructor(){super(),this.membre=null}render(){let e=T.enfants.etoiles,{etat:t,acteur:n,maintenant:r}=this.ctx,i=this.membre,a=i?Qs(n,t,i.id):null;if(!i||!a)return b;let o=Cc(t,i.id),s=J(a),c=qs(a),l=Ys(a,o),u=bi(n,t.reglages);return _`<section class="tirelire" aria-label=${e.tirelireRegion} data-membre=${i.id}>
+      <span class="cadre-cochon">${Aa(54)}</span>
       <span class="tirelire-chiffres">
         <span class="tirelire-de">${e.tirelire(i.prenom)}</span>
         <span class="tirelire-total"
-          >${s}<span role="img" aria-label=${e.etoiles}>${U(40)}</span>${ol(cs(t.tickets.values(),i.id),24)}</span
+          >${s}<span role="img" aria-label=${e.etoiles}>${W(40)}</span>${ul(fs(t.tickets.values(),i.id),24)}</span
         >
-        <span class="tirelire-semaine">${e.semaine(Ws(a,r))}</span>
-        ${c?g`<span class="tirelire-reserve">${e.misesDeCote(c)}</span>`:y}
+        <span class="tirelire-semaine">${e.semaine(Js(a,r))}</span>
+        ${c?_`<span class="tirelire-reserve">${e.misesDeCote(c)}</span>`:b}
       </span>
-      ${u?g`<span class="tirelire-envie">
+      ${u?_`<span class="tirelire-envie">
             <button
               type="button"
               class="bouton-envie ${l?`manque`:``}"
               aria-label=${e.proposerLabel(o,l)}
               @click=${()=>this.ctx.action({type:`envies`,membreId:i.id})}
             >
-              <span class="libelle-envie">${Aa()}${e.proposer}</span>
-              <span class="rangee-etoiles" aria-hidden="true">${Ks(a,o).map(e=>U(22,e))}</span>
+              <span class="libelle-envie">${ka()}${e.proposer}</span>
+              <span class="rangee-etoiles" aria-hidden="true">${Xs(a,o).map(e=>W(22,e))}</span>
             </button>
             <span class="gratuit">${e.gratuit}</span>
-          </span>`:y}
-    </section>`}}),D(`kf-vue-enfants`,class extends A{static properties={ctx:{attribute:!1},tickets:{attribute:!1},enfants:{attribute:!1},choisi:{attribute:!1},ecranPartage:{type:Boolean},felicitations:{attribute:!1},statuts:{attribute:!1},minutesRetour:{type:Number},_pauseDepliee:{state:!0},_couloirEtroit:{state:!0}};constructor(){super(),this.tickets=[],this.enfants=[],this.choisi=null,this.ecranPartage=!1,this.felicitations=/* @__PURE__ */ new Map,this.statuts=B,this.minutesRetour=2,this._pauseDepliee=!1,this._couloirEtroit=null}willUpdate(e){e.has(`choisi`)&&e.get(`choisi`)!==void 0&&(this._pauseDepliee=!1)}_haut(){let{ctx:e}=this,t=this.choisi?e.etat.membres.get(this.choisi)??null:null,n=this.ecranPartage?g`<kf-qui-es-tu
+          </span>`:b}
+    </section>`}}),k(`kf-vue-enfants`,class extends M{static properties={ctx:{attribute:!1},tickets:{attribute:!1},enfants:{attribute:!1},choisi:{attribute:!1},ecranPartage:{type:Boolean},felicitations:{attribute:!1},statuts:{attribute:!1},minutesRetour:{type:Number},_pauseDepliee:{state:!0},_couloirEtroit:{state:!0}};constructor(){super(),this.tickets=[],this.enfants=[],this.choisi=null,this.ecranPartage=!1,this.felicitations=/* @__PURE__ */ new Map,this.statuts=H,this.minutesRetour=2,this._pauseDepliee=!1,this._couloirEtroit=null}willUpdate(e){e.has(`choisi`)&&e.get(`choisi`)!==void 0&&(this._pauseDepliee=!1)}_haut(){let{ctx:e}=this,t=this.choisi?e.etat.membres.get(this.choisi)??null:null,n=this.ecranPartage?_`<kf-qui-es-tu
           .etat=${e.etat}
           .compact=${!0}
           .etroit=${e.etroit}
           .choisi=${this.choisi}
           .minutesRetour=${this.minutesRetour}
           .surChoisir=${t=>e.action({type:`choisir-enfant`,membreId:t})}
-        ></kf-qui-es-tu>`:y,r=t&&e.etat.reglages.etoiles_actives!==!1?g`<kf-tirelire .ctx=${e} .membre=${t}></kf-tirelire>`:y;return n===y&&r===y?y:g`<div class="haut-enfants">${n}${r}</div>`}_aPrendre(){let e=w.enfants.prendre,t=da(this.ctx.etat,this.tickets).filter(e=>this.statuts.includes(e.statut));return g`<section class="a-prendre-enfants" aria-labelledby="kf-titre-a-prendre-enfants">
+        ></kf-qui-es-tu>`:b,r=t&&e.etat.reglages.etoiles_actives!==!1?_`<kf-tirelire .ctx=${e} .membre=${t}></kf-tirelire>`:b;return n===b&&r===b?b:_`<div class="haut-enfants">${n}${r}</div>`}_aPrendre(){let e=T.enfants.prendre,t=ua(this.ctx.etat,this.tickets).filter(e=>this.statuts.includes(e.statut));return _`<section class="a-prendre-enfants" aria-labelledby="kf-titre-a-prendre-enfants">
       <div class="tete-a-prendre">
         <h2 id="kf-titre-a-prendre-enfants">${e.titre}</h2>
         <span class="aide-a-prendre">${e.aide}</span>
       </div>
-      ${t.length===0?g`<span class="tout-est-pris">${e.vide}</span>`:g`<div class="grille-a-prendre">
-            ${Y(t,e=>e.id,e=>g`<kf-carte-enfant .ctx=${this.ctx} .ticket=${e} .prendre=${!0}></kf-carte-enfant>`)}
+      ${t.length===0?_`<span class="tout-est-pris">${e.vide}</span>`:_`<div class="grille-a-prendre">
+            ${Y(t,e=>e.id,e=>_`<kf-carte-enfant .ctx=${this.ctx} .ticket=${e} .prendre=${!0}></kf-carte-enfant>`)}
           </div>`}
-    </section>`}_teteCouloir(e){let{ctx:t}=this,n=M(e.couleur),r=Vi(t.etat,e.id),i=Js(t.acteur,t.etat,e.id),a=w.enfants;return g`<div class="tete-couloir-enfant" role="rowheader">
+    </section>`}_teteCouloir(e){let{ctx:t}=this,n=P(e.couleur),r=Bi(t.etat,e.id),i=Qs(t.acteur,t.etat,e.id),a=T.enfants;return _`<div class="tete-couloir-enfant" role="rowheader">
       <span class="qui-couloir">
         <kf-avatar .membre=${e} .taille=${t.etroit?56:76}></kf-avatar>
         <span class="prenom-couloir">${e.prenom}</span>
       </span>
-      ${r?g`<span class="jauge ${r.atteint?`pleine`:``}" role="img" aria-label=${a.jauge(r.n,r.limite)}>
-            ${Array.from({length:r.limite},(e,t)=>g`<span
+      ${r?_`<span class="jauge ${r.atteint?`pleine`:``}" role="img" aria-label=${a.jauge(r.n,r.limite)}>
+            ${Array.from({length:r.limite},(e,t)=>_`<span
                   class="case-jauge"
-                  style=${j({borderColor:n,background:t<r.n?n:`var(--kf-surface)`})}
+                  style=${N({borderColor:n,background:t<r.n?n:`var(--kf-surface)`})}
                 ></span>`)}<span class="jauge-texte">${a.jaugeCourte(r.n,r.limite)}</span>
-          </span>`:y}
-      ${i?g`<button
+          </span>`:b}
+      ${i?_`<button
             type="button"
             class="pastille-etoiles"
             data-membre=${e.id}
             aria-label=${a.etoiles.pastille(J(i))}
             @click=${()=>t.action({type:`mes-etoiles`,membreId:e.id})}
           >
-            ${U(26)}${J(i)}
-          </button>`:y}
-      ${i?ol(cs(t.etat.tickets.values(),e.id),20):y}
+            ${W(26)}${J(i)}
+          </button>`:b}
+      ${i?ul(fs(t.etat.tickets.values(),e.id),20):b}
       <kf-felicitation .felicitation=${this.felicitations.get(e.id)??null}></kf-felicitation>
-    </div>`}_cellule(e,t,n,r,i=!0){return r?g`<div class="cellule-enfant repliee" role="cell"></div>`:g`<div class="cellule-enfant" role=${i?`cell`:y} data-statut=${t}>
-      ${Y(n,e=>e.id,t=>g`<kf-carte-enfant .ctx=${this.ctx} .ticket=${t} .membreCouloir=${e.id}></kf-carte-enfant>`)}
-    </div>`}_enteteColonne(e,t,n,r=!1){let i=w.enfants.colonnes[e],a=g`<span class="icone-colonne" style=${j({background:Wn[e]})}
-      >${ya(e)}</span
-    >`;return n?g`<span role="columnheader" class="colonne-enfant repliee">
+    </div>`}_cellule(e,t,n,r,i=!0){return r?_`<div class="cellule-enfant repliee" role="cell"></div>`:_`<div class="cellule-enfant" role=${i?`cell`:b} data-statut=${t}>
+      ${Y(n,e=>e.id,t=>_`<kf-carte-enfant .ctx=${this.ctx} .ticket=${t} .membreCouloir=${e.id}></kf-carte-enfant>`)}
+    </div>`}_enteteColonne(e,t,n,r=!1){let i=T.enfants.colonnes[e],a=_`<span class="icone-colonne" style=${N({background:Hn[e]})}
+      >${va(e)}</span
+    >`;return n?_`<span role="columnheader" class="colonne-enfant repliee">
         <button
           type="button"
           class="deplier-pause"
           aria-expanded="false"
-          aria-label=${w.enfants.deplierPause(t)}
+          aria-label=${T.enfants.deplierPause(t)}
           title=${i}
           @click=${()=>this._pauseDepliee=!0}
         >
           ${a}<span class="nombre">${t}</span>
         </button>
-      </span>`:r?g`<span role="columnheader" class="colonne-enfant" data-statut=${e}>
+      </span>`:r?_`<span role="columnheader" class="colonne-enfant" data-statut=${e}>
         <button
           type="button"
           class="replier-pause"
           aria-expanded="true"
-          aria-label=${w.enfants.replierPause}
-          title=${w.enfants.replierPause}
+          aria-label=${T.enfants.replierPause}
+          title=${T.enfants.replierPause}
           @click=${()=>this._pauseDepliee=!1}
         >
           ${a}${i}
         </button>
-      </span>`:g`<span role="columnheader" class="colonne-enfant" data-statut=${e}>${a}${i}</span>`}_grille(){let e=sa(this.enfants,this.choisi).map(e=>({m:e,tickets:ca(this.tickets,e.id)})),t=e.flatMap(e=>e.tickets),n=ga(t),r=n&&!this._pauseDepliee,i=t.filter(e=>e.statut===`en_attente`).length,a={gridTemplateColumns:`170px ${this.statuts.map(e=>e===`en_attente`&&r?`56px`:`minmax(0, 1fr)`).join(` `)}`};return g`<div class="defile-horizontal" data-defile>
-      <div class="tableau-enfants" role="table" aria-label=${w.enfants.titre}>
-        <div class="ligne-colonnes-enfants" role="row" style=${j(a)}>
+      </span>`:_`<span role="columnheader" class="colonne-enfant" data-statut=${e}>${a}${i}</span>`}_grille(){let e=oa(this.enfants,this.choisi).map(e=>({m:e,tickets:sa(this.tickets,e.id)})),t=e.flatMap(e=>e.tickets),n=ha(t),r=n&&!this._pauseDepliee,i=t.filter(e=>e.statut===`en_attente`).length,a={gridTemplateColumns:`170px ${this.statuts.map(e=>e===`en_attente`&&r?`56px`:`minmax(0, 1fr)`).join(` `)}`};return _`<div class="defile-horizontal" data-defile>
+      <div class="tableau-enfants" role="table" aria-label=${T.enfants.titre}>
+        <div class="ligne-colonnes-enfants" role="row" style=${N(a)}>
           <span role="columnheader"></span>
           ${this.statuts.map(e=>this._enteteColonne(e,e===`en_attente`?i:0,e===`en_attente`&&r,e===`en_attente`&&n&&this._pauseDepliee))}
         </div>
-        ${Y(e,e=>e.m.id,({m:e,tickets:t})=>{let n=Fi(t),i=M(e.couleur),o=e.id===this.choisi;return g`<div
+        ${Y(e,e=>e.m.id,({m:e,tickets:t})=>{let n=Pi(t),i=P(e.couleur),o=e.id===this.choisi;return _`<div
               class="couloir-enfant ${o?`choisi`:``}"
               role="row"
               aria-label=${e.prenom}
               data-membre=${e.id}
-              style=${j({...a,background:`color-mix(in srgb, ${i} 10%, var(--kf-surface))`,borderColor:o?i:`transparent`})}
+              style=${N({...a,background:`color-mix(in srgb, ${i} 10%, var(--kf-surface))`,borderColor:o?i:`transparent`})}
             >
               ${this._teteCouloir(e)}
               ${this.statuts.map(t=>this._cellule(e,t,n[t],t===`en_attente`&&r))}
             </div>`})}
       </div>
-    </div>`}_etroit(){let{ctx:e}=this,t=e.acteur.profil===`parent`,n=(t?this._couloirEtroit:this.choisi)??this.enfants.find(e=>e.id===this.choisi)?.id??this.enfants[0]?.id??null,r=this.enfants.find(e=>e.id===n)??this.enfants[0],i=t&&this.enfants.length>1?g`<div class="rangee-qui" role="radiogroup" aria-label=${w.enfants.titre}>
-            ${this.enfants.map(e=>g`<button
+    </div>`}_etroit(){let{ctx:e}=this,t=e.acteur.profil===`parent`,n=(t?this._couloirEtroit:this.choisi)??this.enfants.find(e=>e.id===this.choisi)?.id??this.enfants[0]?.id??null,r=this.enfants.find(e=>e.id===n)??this.enfants[0],i=t&&this.enfants.length>1?_`<div class="rangee-qui" role="radiogroup" aria-label=${T.enfants.titre}>
+            ${this.enfants.map(e=>_`<button
                 type="button"
                 role="radio"
                 class="enfant-compact"
@@ -6105,32 +6189,32 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
                 <kf-avatar .membre=${e} .taille=${56}></kf-avatar>
                 <span class="prenom">${e.prenom}</span>
               </button>`)}
-          </div>`:y;if(!r)return g`${this._haut()}${this._aPrendre()}`;let a=Fi(ca(this.tickets,r.id)),o=M(r.couleur);return g`${this._haut()}${i}${this._aPrendre()}
+          </div>`:b;if(!r)return _`${this._haut()}${this._aPrendre()}`;let a=Pi(sa(this.tickets,r.id)),o=P(r.couleur);return _`${this._haut()}${i}${this._aPrendre()}
       <section
         class="couloir-enfant etroit choisi"
         aria-label=${r.prenom}
         data-membre=${r.id}
-        style=${j({background:`color-mix(in srgb, ${o} 10%, var(--kf-surface))`,borderColor:o})}
+        style=${N({background:`color-mix(in srgb, ${o} 10%, var(--kf-surface))`,borderColor:o})}
       >
         ${this._teteCouloir(r)}
-        ${this.statuts.filter(e=>e!==`en_attente`||a[e].length>0).map(e=>g`<div class="colonne-etroite" data-statut=${e}>
+        ${this.statuts.filter(e=>e!==`en_attente`||a[e].length>0).map(e=>_`<div class="colonne-etroite" data-statut=${e}>
             <h3 class="colonne-enfant">
-              <span class="icone-colonne" style=${j({background:Wn[e]})}>${ya(e)}</span
-              >${w.enfants.colonnes[e]}<span class="nombre">${a[e].length}</span>
+              <span class="icone-colonne" style=${N({background:Hn[e]})}>${va(e)}</span
+              >${T.enfants.colonnes[e]}<span class="nombre">${a[e].length}</span>
             </h3>
             ${this._cellule(r,e,a[e],!1,!1)}
           </div>`)}
-      </section>`}render(){return this.ctx.etroit?this._etroit():g`${this._haut()}${this._aPrendre()}${this._grille()}`}});var xl=[{id:`jouer`,picto:`🎲`,projet:`quotidien`},{id:`sortir`,picto:`🌳`,projet:`quotidien`},{id:`manger`,picto:`🍰`,projet:`quotidien`},{id:`film`,picto:`🎬`,projet:`quotidien`},{id:`dessiner`,picto:`🖍️`,projet:`quotidien`},{id:`animal`,picto:`🐾`,projet:`quotidien`},{id:`maison`,picto:`🏠`,projet:`maison`},{id:`autre`,picto:`✨`,projet:`quotidien`}];function Sl(e){return w.donnees.idees[e.id]}D(`kf-idee-enfant`,class extends A{static properties={ctx:{attribute:!1},membre:{attribute:!1},envie:{type:Boolean},retourVers:{attribute:!1},_etape:{state:!0},_tuile:{state:!0},_texte:{state:!0},_envoi:{state:!0},_erreur:{state:!0},_manque:{state:!0}};envoyerIdee=()=>Promise.resolve();envoyerEnvie=()=>Promise.resolve();surFermer=()=>void 0;constructor(){super(),this.envie=!1,this.retourVers=`tableau`,this._etape=1,this._tuile=null,this._texte=``,this._envoi=!1,this._erreur=null,this._manque=null}_recommencer(){this._etape=1,this._tuile=null,this._texte=``,this._erreur=null,this._manque=null}_choisir(e){this._tuile=e,this._erreur=null,this._manque=null,this._etape=2}_champs(){let e=this._tuile;if(!e)return null;let t=this._texte.trim().slice(0,200)||Sl(e),n=Ys(this.ctx.etat,this.envie?lc:e.projet);return{titre:t,picto:e.picto,projet:n}}async _envoyer(){let e=this._champs();if(e&&!this._envoi){this._envoi=!0,this._erreur=null,this._manque=null;try{this.envie?await this.envoyerEnvie(e):await this.envoyerIdee({...e,statut:`idee`,assignes:[this.membre.id]}),this._etape=3}catch(e){let t=Mt(e);t===null?this._erreur=()=>Ft(e,!1).texte:this._manque=t}finally{this._envoi=!1}}}_etapes(){let e=w.enfants.idee;return g`<span class="etapes-idee" role="img" aria-label=${e.etape(this._etape,e.etapes[this._etape-1])}>
-      ${[1,2,3].map(e=>g`<span class="point-etape ${e<=this._etape?`fait`:``}"></span>`)}
-    </span>`}_prix(){let{etat:e,acteur:t}=this.ctx,n=e.reglages.prix_envie,r=Js(t,e,this.membre.id);return{prix:n,manque:this._manque??Gs(r,n),rangee:Ks(r,n)}}_rangeeManque(e,t){return g`<span class="manque-envie" role="img" aria-label=${w.enfants.idee.manque(e)}>
-      ${t.map(e=>U(34,e))}
-    </span>`}_etape1(){let e=w.enfants.idee;return g`<h2 id="kf-titre-etape-idee">${this.envie?e.pourQuoiEnvie:e.pourQuoi}</h2>
+      </section>`}render(){return this.ctx.etroit?this._etroit():_`${this._haut()}${this._aPrendre()}${this._grille()}`}});var Tl=[{id:`jouer`,picto:`🎲`,projet:`quotidien`},{id:`sortir`,picto:`🌳`,projet:`quotidien`},{id:`manger`,picto:`🍰`,projet:`quotidien`},{id:`film`,picto:`🎬`,projet:`quotidien`},{id:`dessiner`,picto:`🖍️`,projet:`quotidien`},{id:`animal`,picto:`🐾`,projet:`quotidien`},{id:`maison`,picto:`🏠`,projet:`maison`},{id:`autre`,picto:`✨`,projet:`quotidien`}];function El(e){return T.donnees.idees[e.id]}k(`kf-idee-enfant`,class extends M{static properties={ctx:{attribute:!1},membre:{attribute:!1},envie:{type:Boolean},retourVers:{attribute:!1},_etape:{state:!0},_tuile:{state:!0},_texte:{state:!0},_envoi:{state:!0},_erreur:{state:!0},_manque:{state:!0}};envoyerIdee=()=>Promise.resolve();envoyerEnvie=()=>Promise.resolve();surFermer=()=>void 0;constructor(){super(),this.envie=!1,this.retourVers=`tableau`,this._etape=1,this._tuile=null,this._texte=``,this._envoi=!1,this._erreur=null,this._manque=null}_recommencer(){this._etape=1,this._tuile=null,this._texte=``,this._erreur=null,this._manque=null}_choisir(e){this._tuile=e,this._erreur=null,this._manque=null,this._etape=2}_champs(){let e=this._tuile;if(!e)return null;let t=this._texte.trim().slice(0,200)||El(e),n=$s(this.ctx.etat,this.envie?pc:e.projet);return{titre:t,picto:e.picto,projet:n}}async _envoyer(){let e=this._champs();if(e&&!this._envoi){this._envoi=!0,this._erreur=null,this._manque=null;try{this.envie?await this.envoyerEnvie(e):await this.envoyerIdee({...e,statut:`idee`,assignes:[this.membre.id]}),this._etape=3}catch(e){let t=jt(e);t===null?this._erreur=()=>Nt(e,!1).texte:this._manque=t}finally{this._envoi=!1}}}_etapes(){let e=T.enfants.idee;return _`<span class="etapes-idee" role="img" aria-label=${e.etape(this._etape,e.etapes[this._etape-1])}>
+      ${[1,2,3].map(e=>_`<span class="point-etape ${e<=this._etape?`fait`:``}"></span>`)}
+    </span>`}_prix(){let{etat:e,acteur:t}=this.ctx,n=e.reglages.prix_envie,r=Qs(t,e,this.membre.id);return{prix:n,manque:this._manque??Ys(r,n),rangee:Xs(r,n)}}_rangeeManque(e,t){return _`<span class="manque-envie" role="img" aria-label=${T.enfants.idee.manque(e)}>
+      ${t.map(e=>W(34,e))}
+    </span>`}_etape1(){let e=T.enfants.idee;return _`<h2 id="kf-titre-etape-idee">${this.envie?e.pourQuoiEnvie:e.pourQuoi}</h2>
       <div class="tuiles-idee" role="group" aria-labelledby="kf-titre-etape-idee">
-        ${xl.map(e=>g`<button type="button" class="tuile-idee" data-picto=${e.picto} @click=${()=>this._choisir(e)}>
+        ${Tl.map(e=>_`<button type="button" class="tuile-idee" data-picto=${e.picto} @click=${()=>this._choisir(e)}>
             <span class="picto-tuile" aria-hidden="true">${e.picto}</span>
-            <span class="mot-tuile">${Sl(e)}</span>
+            <span class="mot-tuile">${El(e)}</span>
           </button>`)}
-      </div>`}_etape2(){let e=w.enfants.idee,t=this._tuile,n=this._champs(),r=this.envie?this._prix():null,i=M(this.membre.couleur);return g`<h2 id="kf-titre-etape-idee">${e.raconter}</h2>
+      </div>`}_etape2(){let e=T.enfants.idee,t=this._tuile,n=this._champs(),r=this.envie?this._prix():null,i=P(this.membre.couleur);return _`<h2 id="kf-titre-etape-idee">${e.raconter}</h2>
       <div class="raconter-idee">
         <label class="champ-idee">
           <span>${e.ecrire}</span>
@@ -6138,61 +6222,61 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
             class="champ"
             name="titre-idee"
             maxlength=${200}
-            .value=${P(this._texte)}
+            .value=${I(this._texte)}
             @input=${e=>this._texte=e.target.value}
           />
         </label>
-        <div class="apercu-idee" style=${j({borderColor:i})}>
+        <div class="apercu-idee" style=${N({borderColor:i})}>
           <span class="picto-tuile" aria-hidden="true">${t.picto}</span>
           <span class="titre-enfant">${n.titre}</span>
           <kf-avatar .membre=${this.membre} .taille=${44}></kf-avatar>
         </div>
         <span class="aide-idee">${e.pasOblige}</span>
-        ${this._erreur?g`<div class="bandeau erreur" role="alert">${this._erreur()}</div>`:y}
-        ${r&&r.manque>0?this._rangeeManque(r.manque,r.rangee):g`<button type="button" class="envoyer-idee" ?disabled=${this._envoi||!this.ctx.actif} @click=${()=>void this._envoyer()}>
+        ${this._erreur?_`<div class="bandeau erreur" role="alert">${this._erreur()}</div>`:b}
+        ${r&&r.manque>0?this._rangeeManque(r.manque,r.rangee):_`<button type="button" class="envoyer-idee" ?disabled=${this._envoi||!this.ctx.actif} @click=${()=>void this._envoyer()}>
               ${this._envoi?e.envoi:e.envoyer}
             </button>`}
         <button type="button" class="bouton retour-idee" @click=${()=>this._recommencer()}>${e.retour}</button>
-      </div>`}_etape3(){let e=w.enfants.idee;return g`<div class="idee-partie" role="status">
+      </div>`}_etape3(){let e=T.enfants.idee;return _`<div class="idee-partie" role="status">
       <span class="picto-tuile" aria-hidden="true">${this._tuile?.picto??`✨`}</span>
       <h2>${this.envie?e.partieEnvie:e.partie}</h2>
       <p>
-        ${this.envie?g`<span class="puce-enfant demandee">${G()}${w.enfants.reperes.demandee}</span>`:e.regarder}
+        ${this.envie?_`<span class="puce-enfant demandee">${K()}${T.enfants.reperes.demandee}</span>`:e.regarder}
       </p>
       <div class="boutons-idee">
-        ${this.envie?y:g`<button type="button" class="bouton une-autre" @click=${()=>this._recommencer()}>${e.uneAutre}</button>`}
+        ${this.envie?b:_`<button type="button" class="bouton une-autre" @click=${()=>this._recommencer()}>${e.uneAutre}</button>`}
         <button type="button" class="bouton primaire" @click=${()=>this.surFermer()}>
-          ${this.retourVers===`envies`?w.enfants.envies.retourListe:this.retourVers===`etoiles`?e.retourEtoiles:e.retourTableau}
+          ${this.retourVers===`envies`?T.enfants.envies.retourListe:this.retourVers===`etoiles`?e.retourEtoiles:e.retourTableau}
         </button>
       </div>
-    </div>`}render(){let e=w.enfants.idee,t=this.envie?this._prix():null;return g`<section class="idee-enfant" aria-labelledby="kf-titre-idee">
+    </div>`}render(){let e=T.enfants.idee,t=this.envie?this._prix():null;return _`<section class="idee-enfant" aria-labelledby="kf-titre-idee">
       <div class="tete-idee">
         <button type="button" class="bouton fermer-idee" @click=${()=>this.surFermer()}>✕ ${e.fermer}</button>
         <h1 id="kf-titre-idee">${this.envie?e.titreEnvie:e.titre}</h1>
-        ${t?g`<span class="puce-enfant prix-envie">${U(16)}${e.prix(t.prix)}</span>`:y}
+        ${t?_`<span class="puce-enfant prix-envie">${W(16)}${e.prix(t.prix)}</span>`:b}
         <span class="espace"></span>
         ${this._etapes()}
       </div>
       ${this._etape===1?this._etape1():this._etape===2?this._etape2():this._etape3()}
-    </section>`}});function Cl(e,t,n){let r=Math.max(1,n),i=e+t;return Math.min(40,Math.max(r,Math.ceil((i+1)/r)*r))}D(`kf-mes-etoiles`,class extends A{static properties={ctx:{attribute:!1},membre:{attribute:!1},enfants:{attribute:!1}};surRetour=()=>void 0;surChoisir=()=>void 0;constructor(){super(),this.enfants=[]}_grille(e,t,n){let r=w.enfants.mesEtoiles,i=Cl(e,t,n);return g`<span class="grille-etoiles" role="img" aria-label=${r.grille(e,t)}>
-      ${Array.from({length:i},(n,r)=>g`<span class="case-etoile ${r<e?`pleine`:r<e+t?`reservee`:`libre`}"
-          >${U(26,r<e+t)}</span
+    </section>`}});function Dl(e,t,n){let r=Math.max(1,n),i=e+t;return Math.min(40,Math.max(r,Math.ceil((i+1)/r)*r))}k(`kf-mes-etoiles`,class extends M{static properties={ctx:{attribute:!1},membre:{attribute:!1},enfants:{attribute:!1}};surRetour=()=>void 0;surChoisir=()=>void 0;constructor(){super(),this.enfants=[]}_grille(e,t,n){let r=T.enfants.mesEtoiles,i=Dl(e,t,n);return _`<span class="grille-etoiles" role="img" aria-label=${r.grille(e,t)}>
+      ${Array.from({length:i},(n,r)=>_`<span class="case-etoile ${r<e?`pleine`:r<e+t?`reservee`:`libre`}"
+          >${W(26,r<e+t)}</span
         >`)}
-    </span>`}_choisirEnvie(){let{etat:e,acteur:t}=this.ctx,n=w.enfants.mesEtoiles,r=Js(t,e,this.membre.id),i=yc(e,this.membre.id),a=Gs(r,i);return g`<button
+    </span>`}_choisirEnvie(){let{etat:e,acteur:t}=this.ctx,n=T.enfants.mesEtoiles,r=Qs(t,e,this.membre.id),i=Cc(e,this.membre.id),a=Ys(r,i);return _`<button
       type="button"
       class="bouton-envie vers-liste ${a?`manque`:``}"
       aria-label=${n.choisirEnvieLabel(i,a)}
       @click=${()=>this.ctx.action({type:`envies`,membreId:this.membre.id})}
     >
-      <span class="libelle-envie">${Aa()}${n.choisirEnvie}</span>
-      <span class="rangee-etoiles" aria-hidden="true">${Ks(r,i).map(e=>U(22,e))}</span>
-    </button>`}render(){let e=w.enfants.mesEtoiles,{etat:t,acteur:n,maintenant:r}=this.ctx,i=n.profil===`parent`,a=Si(n,t.reglages)&&n.membreId===this.membre.id,o=Js(n,t,this.membre.id),s=t.reglages.prix_envie,c=J(o),l=Us(o);return g`<section class="mes-etoiles" aria-labelledby="kf-titre-mes-etoiles">
+      <span class="libelle-envie">${ka()}${n.choisirEnvie}</span>
+      <span class="rangee-etoiles" aria-hidden="true">${Xs(r,i).map(e=>W(22,e))}</span>
+    </button>`}render(){let e=T.enfants.mesEtoiles,{etat:t,acteur:n,maintenant:r}=this.ctx,i=n.profil===`parent`,a=bi(n,t.reglages)&&n.membreId===this.membre.id,o=Qs(n,t,this.membre.id),s=t.reglages.prix_envie,c=J(o),l=qs(o);return _`<section class="mes-etoiles" aria-labelledby="kf-titre-mes-etoiles">
       <div class="tete-idee">
         <button type="button" class="bouton" @click=${()=>this.surRetour()}>← ${e.retour}</button>
         <h1 id="kf-titre-mes-etoiles">${i?e.titreDe(this.membre.prenom):e.titre}</h1>
       </div>
-      ${i&&this.enfants.length>1?g`<div class="rangee-qui" role="radiogroup" aria-label=${e.choisir}>
-            ${this.enfants.map(e=>g`<button
+      ${i&&this.enfants.length>1?_`<div class="rangee-qui" role="radiogroup" aria-label=${e.choisir}>
+            ${this.enfants.map(e=>_`<button
                 type="button"
                 role="radio"
                 class="enfant-compact"
@@ -6202,29 +6286,29 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
               >
                 <kf-avatar .membre=${e} .taille=${56}></kf-avatar><span class="prenom">${e.prenom}</span>
               </button>`)}
-          </div>`:y}
+          </div>`:b}
       <div class="tirelire grande">
-        <span class="cadre-cochon">${ja(54)}</span>
+        <span class="cadre-cochon">${Aa(54)}</span>
         <span class="tirelire-chiffres">
-          <span class="tirelire-de">${w.enfants.etoiles.tirelire(this.membre.prenom)}</span>
-          <span class="tirelire-total">${c}<span role="img" aria-label=${w.enfants.etoiles.etoiles}>${U(40)}</span></span>
-          <span class="tirelire-semaine">${e.semaine(Ws(o,r))}</span>
-          ${l?g`<span class="tirelire-reserve">${e.reserve(l)}</span>`:y}
+          <span class="tirelire-de">${T.enfants.etoiles.tirelire(this.membre.prenom)}</span>
+          <span class="tirelire-total">${c}<span role="img" aria-label=${T.enfants.etoiles.etoiles}>${W(40)}</span></span>
+          <span class="tirelire-semaine">${e.semaine(Js(o,r))}</span>
+          ${l?_`<span class="tirelire-reserve">${e.reserve(l)}</span>`:b}
         </span>
         ${this._grille(c,l,s)}
       </div>
       <section class="comment-gagner" aria-labelledby="kf-titre-gagner">
         <h2 id="kf-titre-gagner">${e.commentGagner}</h2>
-        <span class="regle-etoile">${U(22)}${e.regleCoup}</span>
-        <span class="regle-etoile">${Ea(20)}${e.regleOblig}</span>
+        <span class="regle-etoile">${W(22)}${e.regleCoup}</span>
+        <span class="regle-etoile">${Ta(20)}${e.regleOblig}</span>
       </section>
       <section class="envies" aria-labelledby="kf-titre-envies">
         <h2 id="kf-titre-envies">${e.proposer}</h2>
-        ${i?g`<span class="aide">${e.parentSansBouton}</span>`:y}
-        ${a||i&&t.enviesProposees?this._choisirEnvie():y}
-        ${!a&&!i?g`<span class="aide">${w.enfants.idee.fermee}</span>`:y}
+        ${i?_`<span class="aide">${e.parentSansBouton}</span>`:b}
+        ${a||i&&t.enviesProposees?this._choisirEnvie():b}
+        ${!a&&!i?_`<span class="aide">${T.enfants.idee.fermee}</span>`:b}
       </section>
-    </section>`}});function wl(e,t){return Math.min(60,Math.max(12,Math.ceil((e+t)/6)*6))}function Tl(e,t,n,r){return Array.from({length:Math.max(0,e)},(e,i)=>Ma(r,n?`reservee`:i<t?`pleine`:`manquante`))}D(`kf-choix-envie`,class extends A{static properties={ctx:{attribute:!1},membre:{attribute:!1},_choisie:{state:!0},_fait:{state:!0},_envoi:{state:!0},_erreur:{state:!0}};demander=()=>Promise.resolve();surRetour=()=>void 0;surAutre=()=>void 0;constructor(){super(),this._choisie=null,this._fait=null,this._envoi=!1,this._erreur=null}updated(e){super.updated(e);let t=this.querySelector(`dialog.confirmer-envie`);if(!t)return;let n=!t.open;n&&F(t),(n||e.has(`_fait`)&&this._fait)&&t.querySelector(`[data-focus]`)?.focus()}_peutDemander(){let{acteur:e,etat:t}=this.ctx;return Si(e,t.reglages)&&e.membreId===this.membre.id}_envieChoisie(){return this._fait?this._fait:this._choisie?_c(this.ctx.etat,this.membre.id).find(e=>e.id===this._choisie)??null:null}_toucher(e,t){this._peutDemander()&&t!==`demandee`&&(this._erreur=null,this._fait=null,this._choisie=e.id)}_fermer(){this._choisie=null,this._fait=null,this._erreur=null}async _demander(e){if(!this._envoi&&this.ctx.actif){this._envoi=!0,this._erreur=null;try{await this.demander(e.id),this._fait=e}catch(e){let t=Mt(e);this._erreur=()=>t===null?Ft(e,!1).texte:w.enfants.mesEtoiles.insuffisantes(t)}finally{this._envoi=!1}}}_etatTuile(e,t){if(vc(this.ctx.etat,this.membre.id,e.id))return{etat:`demandee`,manque:0};let n=Gs(t,e.prix);return{etat:n>0?`loin`:`portee`,manque:n}}_tuile(e,t,n){let r=w.enfants.envies,{etat:i,manque:a}=this._etatTuile(e,t),o=J(t),s=!n||i===`demandee`,c=e.prix>12?16:22;return g`<button
+    </section>`}});function Ol(e,t){return Math.min(60,Math.max(12,Math.ceil((e+t)/6)*6))}function kl(e,t,n,r){return Array.from({length:Math.max(0,e)},(e,i)=>ja(r,n?`reservee`:i<t?`pleine`:`manquante`))}k(`kf-choix-envie`,class extends M{static properties={ctx:{attribute:!1},membre:{attribute:!1},_choisie:{state:!0},_fait:{state:!0},_envoi:{state:!0},_erreur:{state:!0}};demander=()=>Promise.resolve();surRetour=()=>void 0;surAutre=()=>void 0;constructor(){super(),this._choisie=null,this._fait=null,this._envoi=!1,this._erreur=null}updated(e){super.updated(e);let t=this.querySelector(`dialog.confirmer-envie`);if(!t)return;let n=!t.open;n&&L(t),(n||e.has(`_fait`)&&this._fait)&&t.querySelector(`[data-focus]`)?.focus()}_peutDemander(){let{acteur:e,etat:t}=this.ctx;return bi(e,t.reglages)&&e.membreId===this.membre.id}_envieChoisie(){return this._fait?this._fait:this._choisie?xc(this.ctx.etat,this.membre.id).find(e=>e.id===this._choisie)??null:null}_toucher(e,t){this._peutDemander()&&t!==`demandee`&&(this._erreur=null,this._fait=null,this._choisie=e.id)}_fermer(){this._choisie=null,this._fait=null,this._erreur=null}async _demander(e){if(!this._envoi&&this.ctx.actif){this._envoi=!0,this._erreur=null;try{await this.demander(e.id),this._fait=e}catch(e){let t=jt(e);this._erreur=()=>t===null?Nt(e,!1).texte:T.enfants.mesEtoiles.insuffisantes(t)}finally{this._envoi=!1}}}_etatTuile(e,t){if(Sc(this.ctx.etat,this.membre.id,e.id))return{etat:`demandee`,manque:0};let n=Ys(t,e.prix);return{etat:n>0?`loin`:`portee`,manque:n}}_tuile(e,t,n){let r=T.enfants.envies,{etat:i,manque:a}=this._etatTuile(e,t),o=J(t),s=!n||i===`demandee`,c=e.prix>12?16:22;return _`<button
       type="button"
       class="tuile-envie ${i}"
       data-envie=${e.id}
@@ -6233,46 +6317,46 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       @click=${()=>this._toucher(e,i)}
     >
       <span class="haut-tuile">
-        ${Rc(e.picto,84,i===`loin`?`terne`:``)}
+        ${Hc(e.picto,84,i===`loin`?`terne`:``)}
         <span class="prix-tuile" aria-hidden="true">
-          <span class="nombre-prix">${e.prix}${Ma(30,i===`loin`?`manquante`:`pleine`)}</span>
-          ${i===`loin`?g`<span class="encore-tuile">${r.encore(a)}${Ma(18,`manquante`)}</span>`:y}
-          ${i===`demandee`?g`<span class="badge-demandee">${G(16)}${r.demandee}</span>`:y}
+          <span class="nombre-prix">${e.prix}${ja(30,i===`loin`?`manquante`:`pleine`)}</span>
+          ${i===`loin`?_`<span class="encore-tuile">${r.encore(a)}${ja(18,`manquante`)}</span>`:b}
+          ${i===`demandee`?_`<span class="badge-demandee">${K(16)}${r.demandee}</span>`:b}
         </span>
       </span>
       <span class="titre-tuile">${e.titre}</span>
-      <span class="etoiles-tuile" aria-hidden="true">${Tl(e.prix,o,i===`demandee`,c)}</span>
-    </button>`}_tirelire(e){let t=w.enfants.envies,n=w.enfants.mesEtoiles,r=J(e),i=Us(e),a=wl(r,i);return g`<section class="tirelire-envies" aria-labelledby="kf-titre-tirelire-envies">
+      <span class="etoiles-tuile" aria-hidden="true">${kl(e.prix,o,i===`demandee`,c)}</span>
+    </button>`}_tirelire(e){let t=T.enfants.envies,n=T.enfants.mesEtoiles,r=J(e),i=qs(e),a=Ol(r,i);return _`<section class="tirelire-envies" aria-labelledby="kf-titre-tirelire-envies">
       <span class="sur-titre">${t.tirelire}</span>
       <h2 id="kf-titre-tirelire-envies" class="solde-envies">
-        ${r}<span role="img" aria-label=${w.enfants.etoiles.etoiles}>${U(52)}</span>
+        ${r}<span role="img" aria-label=${T.enfants.etoiles.etoiles}>${W(52)}</span>
       </h2>
       <span class="grille-tirelire" role="img" aria-label=${n.grille(r,i)}>
-        ${Array.from({length:a},(e,t)=>Ma(34,t<r?`pleine`:t<r+i?`reservee`:`manquante`))}
+        ${Array.from({length:a},(e,t)=>ja(34,t<r?`pleine`:t<r+i?`reservee`:`manquante`))}
       </span>
-      ${i?g`<span class="reserve-envies">${G(20)}${w.enfants.etoiles.misesDeCote(i)}</span>`:y}
-      <span class="semaine-envies">${Pa()}${n.semaine(Ws(e,this.ctx.maintenant))}</span>
-      <span class="regle-envies"><span class="cadre-etoile">${U(26)}</span>${n.regleCoup}</span>
-    </section>`}_confirmation(e,t){let n=w.enfants.envies,r=this._fait!==null,i=J(t),a=r?0:Gs(t,e.prix),o=r?g`<span class="rond-demande" aria-hidden="true">${G(70)}</span>
+      ${i?_`<span class="reserve-envies">${K(20)}${T.enfants.etoiles.misesDeCote(i)}</span>`:b}
+      <span class="semaine-envies">${Na()}${n.semaine(Js(e,this.ctx.maintenant))}</span>
+      <span class="regle-envies"><span class="cadre-etoile">${W(26)}</span>${n.regleCoup}</span>
+    </section>`}_confirmation(e,t){let n=T.enfants.envies,r=this._fait!==null,i=J(t),a=r?0:Ys(t,e.prix),o=r?_`<span class="rond-demande" aria-hidden="true">${K(70)}</span>
           <h2 id="kf-titre-confirmer-envie">${n.demande}</h2>
           <p class="dire-oui">${n.direOui}</p>
           <span class="rappel-demande">
-            ${Rc(e.picto,56)}
+            ${Hc(e.picto,56)}
             <span class="titre-rappel">${e.titre}</span>
             <span class="etoiles-rappel" role="img" aria-label=${n.misesDeCote(e.prix)}
-              >${Tl(e.prix,0,!0,24)}</span
+              >${kl(e.prix,0,!0,24)}</span
             >
           </span>
-          <button type="button" class="retour-envies" data-focus @click=${()=>this._fermer()}>${n.retourListe}</button>`:g`${Rc(e.picto,150,`grand`)}
+          <button type="button" class="retour-envies" data-focus @click=${()=>this._fermer()}>${n.retourListe}</button>`:_`${Hc(e.picto,150,`grand`)}
           <h2 id="kf-titre-confirmer-envie">${e.titre}</h2>
           <span class="etoiles-confirmer" role="img" aria-label=${n.coute(e.prix,a)}
-            >${Tl(e.prix,i,!1,e.prix>20?22:e.prix>10?30:38)}</span
+            >${kl(e.prix,i,!1,e.prix>20?22:e.prix>10?30:38)}</span
           >
-          ${this._erreur?g`<div class="bandeau erreur" role="alert">${this._erreur()}</div>`:y}
-          ${a>0?g`<span class="encore-confirmer" aria-hidden="true">${n.encore(a)}${Ma(26,`manquante`)}</span>
+          ${this._erreur?_`<div class="bandeau erreur" role="alert">${this._erreur()}</div>`:b}
+          ${a>0?_`<span class="encore-confirmer" aria-hidden="true">${n.encore(a)}${ja(26,`manquante`)}</span>
                 <button type="button" class="retour-confirmer seul" data-focus @click=${()=>this._fermer()}>
                   ${n.retour}
-                </button>`:g`<div class="boutons-confirmer">
+                </button>`:_`<div class="boutons-confirmer">
                 <button type="button" class="retour-confirmer" @click=${()=>this._fermer()}>${n.retour}</button>
                 <button
                   type="button"
@@ -6281,18 +6365,18 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
                   ?disabled=${this._envoi||!this.ctx.actif}
                   @click=${()=>void this._demander(e)}
                 >
-                  ${Fa()}${this._envoi?n.envoi:n.confirmer}
+                  ${Pa()}${this._envoi?n.envoi:n.confirmer}
                 </button>
-              </div>`}`;return g`<dialog
+              </div>`}`;return _`<dialog
       class="confirmer-envie ${r?`fait`:``}"
       aria-labelledby="kf-titre-confirmer-envie"
       @cancel=${e=>{e.preventDefault(),this._fermer()}}
     >
       <div class="corps-confirmer">${o}</div>
-    </dialog>`}render(){let e=w.enfants.envies,{etat:t,acteur:n}=this.ctx,r=Js(n,t,this.membre.id),i=J(r),a=this._peutDemander(),o=n.profil===`parent`,s=_c(t,this.membre.id),c=!t.reglages.boite_a_idees,l=this._envieChoisie(),u=t.reglages.prix_envie;return g`<section class="ecran-envies" aria-labelledby="kf-titre-choix-envie" data-membre=${this.membre.id}>
+    </dialog>`}render(){let e=T.enfants.envies,{etat:t,acteur:n}=this.ctx,r=Qs(n,t,this.membre.id),i=J(r),a=this._peutDemander(),o=n.profil===`parent`,s=xc(t,this.membre.id),c=!t.reglages.boite_a_idees,l=this._envieChoisie(),u=t.reglages.prix_envie;return _`<section class="ecran-envies" aria-labelledby="kf-titre-choix-envie" data-membre=${this.membre.id}>
       <div class="tete-envies">
         <button type="button" class="retour-envies-tete" @click=${()=>this.surRetour()}>
-          ${Na()}${e.retour}
+          ${Ma()}${e.retour}
         </button>
         <h1 id="kf-titre-choix-envie">${e.titre}</h1>
         <span class="espace"></span>
@@ -6302,45 +6386,45 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           <span
             class="pastille-solde"
             role="img"
-            aria-label=${w.enfants.mesEtoiles.grille(i,Us(r))}
-            >${U(30)}${i}</span
+            aria-label=${T.enfants.mesEtoiles.grille(i,qs(r))}
+            >${W(30)}${i}</span
           >
         </span>
       </div>
       <div class="corps-envies">
         ${this._tirelire(r)}
         <section class="region-envies" aria-label=${e.region}>
-          ${o?g`<p class="aide">${w.enfants.mesEtoiles.parentSansBouton}</p>`:y}
-          ${c&&!o?g`<p class="aide fermee-envies">${w.enfants.idee.fermee}</p>`:y}
-          ${s.length?g`<div class="grille-envies">
+          ${o?_`<p class="aide">${T.enfants.mesEtoiles.parentSansBouton}</p>`:b}
+          ${c&&!o?_`<p class="aide fermee-envies">${T.enfants.idee.fermee}</p>`:b}
+          ${s.length?_`<div class="grille-envies">
                 ${Y(s,e=>e.id,e=>this._tuile(e,r,a))}
-              </div>`:g`<p class="aide aucune-envie">${e.aucune}</p>`}
-          ${a?g`<button type="button" class="autre-envie-bas" @click=${()=>this.surAutre()}>
-                ${wa(26)}<span>${e.autre}</span>
-                <span class="puce-prix-ecrite" aria-hidden="true">${u}${U(20)}</span>
+              </div>`:_`<p class="aide aucune-envie">${e.aucune}</p>`}
+          ${a?_`<button type="button" class="autre-envie-bas" @click=${()=>this.surAutre()}>
+                ${Ca(26)}<span>${e.autre}</span>
+                <span class="puce-prix-ecrite" aria-hidden="true">${u}${W(20)}</span>
                 <span class="visuellement-cache">${e.autreAide(u)}</span>
-              </button>`:y}
+              </button>`:b}
         </section>
       </div>
-      ${l?this._confirmation(l,r):y}
-    </section>`}});function El(e){return Jc(e).filter(e=>e.envie?.etat===`reservee`)}D(`kf-envies-parents`,class extends A{static properties={ctx:{attribute:!1},_feuille:{state:!0},_initial:{state:!0}};appel=()=>Promise.resolve();informer=()=>void 0;surRetour=()=>void 0;surGerer=()=>void 0;constructor(){super(),this._feuille=!1,this._initial=null}updated(e){super.updated(e);let t=this.querySelector(`dialog.feuille-envie`);if(t&&!t.open){F(t);let e=t.querySelector(`kf-formulaire-envie`);e?.updateComplete.then(()=>e.querySelector(`input[name=titre-envie]`)?.focus())}}ouvrirFeuille(){this._initial=Ec(this.ctx.etat),this._feuille=!0}_fermerFeuille(){this._feuille=!1,this._initial=null,this.updateComplete.then(()=>this.querySelector(`.ajouter-envie-flottant`)?.focus())}_ajoutee(e){let t=bc(e,this.ctx.etat).map(e=>e.prenom),{titre:n,prix:r}=e;this._fermerFeuille(),this.informer(()=>w.enviesParents.ajouteeVue(n,r,t),{libelle:()=>w.parametres.envies.annuler,faire:()=>void this._annuler(e)})}async _annuler(e){let t=this.ctx.etat.enviesProposees?.get(e.id)??e;try{await ac(this.appel,e.id,Math.max(t.version,e.version),!0)}catch(e){let t=Pt(e)??w.erreurs.inattendue;this.informer(()=>t)}}_ligne(e){let t=w.parametres.envies,n=`${xc(e,this.ctx.etat)}${e.une_seule_fois?` · ${t.uneSeuleFoisCourt}`:``}`;return g`<li class="ligne-envie-parent" data-envie=${e.id}>
-      ${Rc(e.picto,40)}
+      ${l?this._confirmation(l,r):b}
+    </section>`}});function Al(e){return Qc(e).filter(e=>e.envie?.etat===`reservee`)}k(`kf-envies-parents`,class extends M{static properties={ctx:{attribute:!1},_feuille:{state:!0},_initial:{state:!0}};appel=()=>Promise.resolve();informer=()=>void 0;surRetour=()=>void 0;surGerer=()=>void 0;constructor(){super(),this._feuille=!1,this._initial=null}updated(e){super.updated(e);let t=this.querySelector(`dialog.feuille-envie`);if(t&&!t.open){L(t);let e=t.querySelector(`kf-formulaire-envie`);e?.updateComplete.then(()=>e.querySelector(`input[name=titre-envie]`)?.focus())}}ouvrirFeuille(){this._initial=Ac(this.ctx.etat),this._feuille=!0}_fermerFeuille(){this._feuille=!1,this._initial=null,this.updateComplete.then(()=>this.querySelector(`.ajouter-envie-flottant`)?.focus())}_ajoutee(e){let t=wc(e,this.ctx.etat).map(e=>e.prenom),{titre:n,prix:r}=e;this._fermerFeuille(),this.informer(()=>T.enviesParents.ajouteeVue(n,r,t),{libelle:()=>T.parametres.envies.annuler,faire:()=>void this._annuler(e)})}async _annuler(e){let t=this.ctx.etat.enviesProposees?.get(e.id)??e;try{await lc(this.appel,e.id,Math.max(t.version,e.version),!0)}catch(e){let t=O(e)??T.erreurs.inattendue;this.informer(()=>t)}}_ligne(e){let t=T.parametres.envies,n=`${Tc(e,this.ctx.etat)}${e.une_seule_fois?` · ${t.uneSeuleFoisCourt}`:``}`;return _`<li class="ligne-envie-parent" data-envie=${e.id}>
+      ${Hc(e.picto,40)}
       <span class="textes-envie">
         <span class="titre-envie-param">${e.titre}</span>
         <span class="cible-envie">${n}</span>
       </span>
       <span class="puce-prix-envie" role="img" aria-label=${t.prix(e.prix)}
-        >${w.enviesParents.prixCourt(e.prix)}</span
+        >${T.enviesParents.prixCourt(e.prix)}</span
       >
-    </li>`}_feuilleHtml(){if(!this._feuille||!this._initial)return y;let e=w.enviesParents;return g`<dialog
+    </li>`}_feuilleHtml(){if(!this._feuille||!this._initial)return b;let e=T.enviesParents;return _`<dialog
       class="feuille-envie"
       aria-labelledby="kf-titre-feuille-envie"
       @cancel=${e=>{e.preventDefault(),this._fermerFeuille()}}
-      @click=${e=>fr(e)&&this._fermerFeuille()}
+      @click=${e=>ur(e)&&this._fermerFeuille()}
     >
       <div class="corps-feuille-envie">
         <div class="tete-feuille-envie">
-          <h2 id="kf-titre-feuille-envie">${w.parametres.envies.ajouter}</h2>
+          <h2 id="kf-titre-feuille-envie">${T.parametres.envies.ajouter}</h2>
           <button type="button" class="lien gerer-envies" @click=${()=>this.surGerer()}>${e.gerer}</button>
           <button type="button" class="bouton petit fermer-feuille" @click=${()=>this._fermerFeuille()}>
             ${e.fermer}
@@ -6356,7 +6440,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           .surAnnuler=${()=>this._fermerFeuille()}
         ></kf-formulaire-envie>
       </div>
-    </dialog>`}render(){let e=w.enviesParents,{etat:t}=this.ctx,n=El(t.tickets.values()),r=gc(t);return g`<section class="envies-parents" aria-labelledby="kf-titre-envies-parents">
+    </dialog>`}render(){let e=T.enviesParents,{etat:t}=this.ctx,n=Al(t.tickets.values()),r=bc(t);return _`<section class="envies-parents" aria-labelledby="kf-titre-envies-parents">
       <div class="tete-envies-parents">
         <h1 id="kf-titre-envies-parents">${e.titre}</h1>
         <span class="espace"></span>
@@ -6368,19 +6452,19 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           <h2 id="kf-titre-a-repondre">${e.aRepondre}</h2>
           <span class="nombre" role="img" aria-label=${e.aRepondreAria(n.length)}>${n.length}</span>
         </div>
-        ${n.length?Y(n,e=>e.id,e=>g`<kf-ligne-a-valider .ctx=${this.ctx} .ticket=${e}></kf-ligne-a-valider>`):g`<p class="aide">${e.rien}</p>`}
+        ${n.length?Y(n,e=>e.id,e=>_`<kf-ligne-a-valider .ctx=${this.ctx} .ticket=${e}></kf-ligne-a-valider>`):_`<p class="aide">${e.rien}</p>`}
       </section>
       <section class="bloc liste-envies-parents" aria-labelledby="kf-titre-envies-proposees">
         <div class="tete-colonne">
           <h2 id="kf-titre-envies-proposees">${e.proposees}</h2>
-          <span class="mention">${w.parametres.envies.nombre(r.length)}</span>
+          <span class="mention">${T.parametres.envies.nombre(r.length)}</span>
           <span class="espace"></span>
           <button type="button" class="lien gerer-envies" @click=${()=>this.surGerer()}>${e.gerer}</button>
         </div>
         <p class="aide">${e.triees}</p>
-        ${r.length?g`<ul class="liste-envies-parent">
+        ${r.length?_`<ul class="liste-envies-parent">
               ${Y(r,e=>e.id,e=>this._ligne(e))}
-            </ul>`:g`<p class="aide">${w.parametres.envies.listeVide(t.reglages.prix_envie)}</p>`}
+            </ul>`:_`<p class="aide">${T.parametres.envies.listeVide(t.reglages.prix_envie)}</p>`}
       </section>
       <button
         type="button"
@@ -6390,10 +6474,10 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         ?disabled=${!this.ctx.actif}
         @click=${()=>this.ouvrirFeuille()}
       >
-        + ${w.parametres.envies.ajouter}
+        + ${T.parametres.envies.ajouter}
       </button>
       ${this._feuilleHtml()}
-    </section>`}});var Dl=class{envoyer;notifier;changement;_surcouches=/* @__PURE__ */ new Map;_enEnvoi=/* @__PURE__ */ new Set;constructor(e,t,n){this.envoyer=e,this.notifier=t,this.changement=n}get surcouches(){return this._surcouches}get enEnvoi(){return this._enEnvoi}async deplacer(e){let t=e.ticket.id;return!this._enEnvoi.has(t)&&(this._surcouches.set(t,{statut:e.statut,ordre:e.ordre??2**53-1}),this._executer(t,()=>this.envoyer(e),!0))}action(e,t){return this._enEnvoi.has(e)?Promise.resolve(!1):this._executer(e,t,!1)}annulerSurcouches(){this._surcouches.size!==0&&(this._surcouches.clear(),this.changement())}async _executer(e,t,n){this._enEnvoi.add(e),this.changement();let r=!1,i=null;try{await t(),r=!0}catch(e){i=e}return this._surcouches.delete(e),this._enEnvoi.delete(e),this.changement(),r||this.notifier(T(()=>Ft(i,n)),i),r}};function Ol(e,t){if(t.size===0)return e;let n=new Map(e);for(let[e,r]of t){let t=n.get(e);t&&n.set(e,{...t,statut:r.statut,ordre:r.ordre})}return n}var kl=12e4,Al=class{surRetour;horloge;delai;_enfant=null;_minuterie=null;constructor(e,t=Ot,n=kl){this.surRetour=e,this.horloge=t,this.delai=n}get enfantChoisi(){return this._enfant}choisir(e){this._enfant=e,this.activite()}oublier(){this._arreterMinuterie(),this._enfant!==null&&(this._enfant=null,this.surRetour())}activite(){let e=this.delai;this._enfant!==null&&e!==null&&(this._arreterMinuterie(),this._minuterie=this.horloge.setTimeout(()=>{this._minuterie=null,this.oublier()},e))}verifier(e){if(this._enfant===null)return;let t=e.membres.get(this._enfant);(!t||t.role!==`enfant`||t.archive)&&this.oublier()}arreter(){this._arreterMinuterie()}_arreterMinuterie(){this._minuterie!==null&&(this.horloge.clearTimeout(this._minuterie),this._minuterie=null)}};function jl(e,t){if(e.length===0)return;let n=Math.max(0,Math.min(t,e.length));return n===0?e[0]-1:n===e.length?e[e.length-1]+1:(e[n-1]+e[n])/2}var Ml=(e,t,n)=>t>=e.left&&t<=e.right&&n>=e.top&&n<=e.bottom;function Nl(e,t){if(e.onglet)return e.cartes.length;let n=e.cartes.findIndex(e=>t<(e.rect.top+e.rect.bottom)/2);return n===-1?e.cartes.length:n}function Pl(e,t,n,r){let i=[...e].sort((e,t)=>Number(!!t.onglet)-Number(!!e.onglet)).find(e=>Ml(e.rect,t,n));return!i||!i.autorisee||!i.onglet&&i.couloir!==r?null:{zone:i,index:Nl(i,n)}}var X={nom:`repos`},Fl=(e,t,n,r)=>Math.hypot(n-e,r-t);function Il(e,t){switch(e.nom){case`repos`:return t.type===`bas`?t.pointeur===`doigt`?{etat:{nom:`arme_doigt`,x0:t.x,y0:t.y},effet:`armer_minuterie`}:{etat:{nom:`arme_souris`,x0:t.x,y0:t.y},effet:`aucun`}:{etat:e,effet:`aucun`};case`arme_souris`:return t.type===`deplace`?Fl(e.x0,e.y0,t.x,t.y)>4?{etat:{nom:`glisse`,x:t.x,y:t.y},effet:`demarrer`}:{etat:e,effet:`aucun`}:t.type===`haut`?{etat:X,effet:`clic`}:t.type===`annule`||t.type===`echap`?{etat:X,effet:`abandon`}:{etat:e,effet:`aucun`};case`arme_doigt`:return t.type===`minuterie`?{etat:{nom:`glisse`,x:e.x0,y:e.y0},effet:`demarrer`}:t.type===`deplace`?Fl(e.x0,e.y0,t.x,t.y)>8?{etat:X,effet:`abandon`}:{etat:e,effet:`aucun`}:t.type===`haut`?{etat:X,effet:`clic`}:t.type===`annule`||t.type===`echap`?{etat:X,effet:`abandon`}:{etat:e,effet:`aucun`};case`glisse`:return t.type===`deplace`?{etat:{nom:`glisse`,x:t.x,y:t.y},effet:`suivre`}:t.type===`haut`?{etat:X,effet:`deposer`}:t.type===`echap`||t.type===`annule`?{etat:X,effet:`retour`}:{etat:e,effet:`aucun`}}}var Ll=12,Rl=e=>({left:e.left,top:e.top,right:e.right,bottom:e.bottom}),zl=class{hote;options;_etat=X;_ticket=null;_couloir=``;_carte=null;_pointeurId=null;_minuterie=null;_zones=[];_fantome=null;_decalage={x:0,y:0};_dernier={x:0,y:0};_defilement=null;_animation=null;_clicIgnore=null;_ticketClicIgnore=null;constructor(e,t){this.hote=e,this.options=t,e.addController(this)}get ticketGlisse(){return this._etat.nom===`glisse`?this._ticket:null}hostConnected(){this.hote.addEventListener(`pointerdown`,this._surBas),this.hote.addEventListener(`touchmove`,this._surToucher,{passive:!1})}hostDisconnected(){this.hote.removeEventListener(`pointerdown`,this._surBas),this.hote.removeEventListener(`touchmove`,this._surToucher),this.annuler(),this._finIgnorerClic()}annuler(){this._etat.nom!==`repos`&&this._appliquer({type:`annule`})}_surBas=e=>{if(this._etat.nom!==`repos`||e.pointerType===`mouse`&&e.button!==0)return;let t=e.composedPath(),n=null;for(let e of t)if(e instanceof HTMLElement){if(e.matches(`button, a, input, select, textarea, [data-sans-glisser]`))return;if(e.dataset.carte!==void 0){n=e;break}}if(!n||!n.hasAttribute(`data-glisser`)||!n.dataset.ticket)return;this._ticket=n.dataset.ticket,this._couloir=n.dataset.couloir??``,this._carte=n,this._pointeurId=e.pointerId;let r=e.pointerType===`touch`?`doigt`:e.pointerType===`pen`?`stylet`:`souris`;this._dernier={x:e.clientX,y:e.clientY},this._ecouter(!0),this._appliquer({type:`bas`,x:e.clientX,y:e.clientY,pointeur:r})};_surDeplace=e=>{(this._pointeurId===null||e.pointerId===this._pointeurId)&&(this._dernier={x:e.clientX,y:e.clientY},this._appliquer({type:`deplace`,x:e.clientX,y:e.clientY}))};_surHaut=e=>{(this._pointeurId===null||e.pointerId===this._pointeurId)&&(this._dernier={x:e.clientX,y:e.clientY},this._appliquer({type:`haut`,x:e.clientX,y:e.clientY}))};_surAnnule=e=>{(this._pointeurId===null||e.pointerId===this._pointeurId)&&this._appliquer({type:`annule`})};_surTouche=e=>{e.key===`Escape`&&this._appliquer({type:`echap`})};_surToucher=e=>{this._etat.nom===`glisse`&&e.cancelable&&e.preventDefault()};_avalerClic=e=>{let t=this._ticketClicIgnore;e.composedPath().some(e=>e instanceof HTMLElement&&e.dataset.carte!==void 0&&e.dataset.ticket===t)&&(e.stopPropagation(),e.preventDefault(),this._finIgnorerClic())};_ignorerProchainClic(e){this._finIgnorerClic(),this._ticketClicIgnore=e,window.addEventListener(`click`,this._avalerClic,{capture:!0}),this._clicIgnore=setTimeout(()=>this._finIgnorerClic(),400)}_finIgnorerClic(){window.removeEventListener(`click`,this._avalerClic,{capture:!0}),this._ticketClicIgnore=null,this._clicIgnore!==null&&(clearTimeout(this._clicIgnore),this._clicIgnore=null)}_surMenu=e=>{this._etat.nom!==`repos`&&e.preventDefault()};_ecouter(e){let t=e?`addEventListener`:`removeEventListener`;window[t](`pointermove`,this._surDeplace),window[t](`pointerup`,this._surHaut),window[t](`pointercancel`,this._surAnnule),window[t](`keydown`,this._surTouche),window[t](`contextmenu`,this._surMenu)}_appliquer(e){let{etat:t,effet:n}=Il(this._etat,e);this._etat=t;let r=this._ticket;switch(n){case`armer_minuterie`:this._minuterie=setTimeout(()=>{this._minuterie=null,this._appliquer({type:`minuterie`})},300);break;case`demarrer`:this._demarrer();break;case`suivre`:this._suivre();break;case`clic`:this._terminer(),r&&this.options.surClic(r);break;case`deposer`:{let e=Pl(this._zones,this._dernier.x,this._dernier.y,this._couloir);this._terminer(),r&&this.options.surDepot(r,e);break}case`retour`:case`abandon`:this._terminer()}}_relever(){let e=this.options.racine(),t=this._ticket;this._zones=!e||!t?[]:[...e.querySelectorAll(`[data-zone]`)].map(e=>{let n={statut:e.dataset.statut,couloir:e.dataset.couloir??``,onglet:e.hasAttribute(`data-onglet`)};return{id:e.dataset.zone??``,...n,autorisee:this.options.autorisee(t,n),rect:Rl(e.getBoundingClientRect()),cartes:[...e.querySelectorAll(`[data-carte]`)].filter(e=>e.dataset.ticket!==t).map(e=>({id:e.dataset.ticket??``,rect:Rl(e.getBoundingClientRect())}))}})}_demarrer(){let e=this._carte;if(!e||!this._ticket)return;this._relever();let t=e.getBoundingClientRect();this._decalage={x:this._dernier.x-t.left,y:this._dernier.y-t.top};try{this._pointeurId!==null&&e.setPointerCapture(this._pointeurId)}catch{}let n=e.cloneNode(!0);if(n.removeAttribute(`data-carte`),n.removeAttribute(`data-glisser`),n.removeAttribute(`tabindex`),n.removeAttribute(`id`),n.classList.add(`fantome`),n.setAttribute(`aria-hidden`,`true`),Object.assign(n.style,{position:`fixed`,left:`0px`,top:`0px`,width:`${t.width}px`,pointerEvents:`none`,zIndex:`1000`}),(this.options.racine()?.querySelector(`[data-fantome]`)??null??e.parentElement)?.appendChild(n),this._fantome=n,this._placerFantome(),typeof navigator<`u`&&typeof navigator.vibrate==`function`)try{navigator.vibrate(15)}catch{}this.options.surDebut(this._ticket,this._couloir,this._zones.filter(e=>!e.autorisee||!e.onglet&&e.couloir!==this._couloir).map(e=>e.id)),this._suivre()}_placerFantome(){if(!this._fantome)return;let e=this._dernier.x-this._decalage.x,t=this._dernier.y-this._decalage.y;this._fantome.style.transform=`translate(${e}px, ${t}px) rotate(1.5deg)`}_suivre(){this._placerFantome();let e=Pl(this._zones,this._dernier.x,this._dernier.y,this._couloir);this.options.surSurvol(e?{zoneId:e.zone.id,index:e.index}:null),this._preparerDefilement()}_preparerDefilement(){let e=this.options.racine(),{x:t,y:n}=this._dernier;if(this._defilement=null,e){for(let r of e.querySelectorAll(`[data-defile]`)){let e=r.getBoundingClientRect();if(t<e.left||t>e.right||n<e.top||n>e.bottom)continue;let i=0,a=0;if(r.scrollWidth>r.clientWidth&&(t<e.left+48?i=-12:t>e.right-48&&(i=Ll)),r.scrollHeight>r.clientHeight&&(n<e.top+48?a=-12:n>e.bottom-48&&(a=Ll)),i||a){this._defilement={el:r,dx:i,dy:a};break}}this._defilement&&this._animation===null&&typeof requestAnimationFrame==`function`&&(this._animation=requestAnimationFrame(this._defiler))}}_defiler=()=>{this._animation=null;let e=this._defilement;e&&this._etat.nom===`glisse`&&(e.el.scrollBy(e.dx,e.dy),this._relever(),this._suivre())};_terminer(){let e=this._fantome!==null;if(this._minuterie!==null&&(clearTimeout(this._minuterie),this._minuterie=null),this._animation!==null&&typeof cancelAnimationFrame==`function`&&cancelAnimationFrame(this._animation),this._animation=null,this._defilement=null,this._ecouter(!1),this._fantome?.remove(),this._fantome=null,this._carte&&this._pointeurId!==null)try{this._carte.releasePointerCapture(this._pointeurId)}catch{}this._carte=null,this._pointeurId=null,this._zones=[],this._etat=X,e&&(this._ticket&&this._ignorerProchainClic(this._ticket),this.options.surFin()),this._ticket=null}},Bl=o`
+    </section>`}});var jl=class{envoyer;notifier;changement;_surcouches=/* @__PURE__ */ new Map;_enEnvoi=/* @__PURE__ */ new Set;constructor(e,t,n){this.envoyer=e,this.notifier=t,this.changement=n}get surcouches(){return this._surcouches}get enEnvoi(){return this._enEnvoi}async deplacer(e){let t=e.ticket.id;return!this._enEnvoi.has(t)&&(this._surcouches.set(t,{statut:e.statut,ordre:e.ordre??2**53-1}),this._executer(t,()=>this.envoyer(e),!0))}action(e,t){return this._enEnvoi.has(e)?Promise.resolve(!1):this._executer(e,t,!1)}annulerSurcouches(){this._surcouches.size!==0&&(this._surcouches.clear(),this.changement())}async _executer(e,t,n){this._enEnvoi.add(e),this.changement();let r=!1,i=null;try{await t(),r=!0}catch(e){i=e}return this._surcouches.delete(e),this._enEnvoi.delete(e),this.changement(),r||this.notifier(E(()=>Nt(i,n)),i),r}};function Ml(e,t){if(t.size===0)return e;let n=new Map(e);for(let[e,r]of t){let t=n.get(e);t&&n.set(e,{...t,statut:r.statut,ordre:r.ordre})}return n}var Nl=12e4,Pl=class{surRetour;horloge;delai;_enfant=null;_minuterie=null;constructor(e,t=Dt,n=Nl){this.surRetour=e,this.horloge=t,this.delai=n}get enfantChoisi(){return this._enfant}choisir(e){this._enfant=e,this.activite()}oublier(){this._arreterMinuterie(),this._enfant!==null&&(this._enfant=null,this.surRetour())}activite(){let e=this.delai;this._enfant!==null&&e!==null&&(this._arreterMinuterie(),this._minuterie=this.horloge.setTimeout(()=>{this._minuterie=null,this.oublier()},e))}verifier(e){if(this._enfant===null)return;let t=e.membres.get(this._enfant);(!t||t.role!==`enfant`||t.archive)&&this.oublier()}arreter(){this._arreterMinuterie()}_arreterMinuterie(){this._minuterie!==null&&(this.horloge.clearTimeout(this._minuterie),this._minuterie=null)}};function Fl(e,t){if(e.length===0)return;let n=Math.max(0,Math.min(t,e.length));return n===0?e[0]-1:n===e.length?e[e.length-1]+1:(e[n-1]+e[n])/2}var Il=(e,t,n)=>t>=e.left&&t<=e.right&&n>=e.top&&n<=e.bottom;function Ll(e,t){if(e.onglet)return e.cartes.length;let n=e.cartes.findIndex(e=>t<(e.rect.top+e.rect.bottom)/2);return n===-1?e.cartes.length:n}function Rl(e,t,n,r){let i=[...e].sort((e,t)=>Number(!!t.onglet)-Number(!!e.onglet)).find(e=>Il(e.rect,t,n));return!i||!i.autorisee||!i.onglet&&i.couloir!==r?null:{zone:i,index:Ll(i,n)}}var X={nom:`repos`},zl=(e,t,n,r)=>Math.hypot(n-e,r-t);function Bl(e,t){switch(e.nom){case`repos`:return t.type===`bas`?t.pointeur===`doigt`?{etat:{nom:`arme_doigt`,x0:t.x,y0:t.y},effet:`armer_minuterie`}:{etat:{nom:`arme_souris`,x0:t.x,y0:t.y},effet:`aucun`}:{etat:e,effet:`aucun`};case`arme_souris`:return t.type===`deplace`?zl(e.x0,e.y0,t.x,t.y)>4?{etat:{nom:`glisse`,x:t.x,y:t.y},effet:`demarrer`}:{etat:e,effet:`aucun`}:t.type===`haut`?{etat:X,effet:`clic`}:t.type===`annule`||t.type===`echap`?{etat:X,effet:`abandon`}:{etat:e,effet:`aucun`};case`arme_doigt`:return t.type===`minuterie`?{etat:{nom:`glisse`,x:e.x0,y:e.y0},effet:`demarrer`}:t.type===`deplace`?zl(e.x0,e.y0,t.x,t.y)>8?{etat:X,effet:`abandon`}:{etat:e,effet:`aucun`}:t.type===`haut`?{etat:X,effet:`clic`}:t.type===`annule`||t.type===`echap`?{etat:X,effet:`abandon`}:{etat:e,effet:`aucun`};case`glisse`:return t.type===`deplace`?{etat:{nom:`glisse`,x:t.x,y:t.y},effet:`suivre`}:t.type===`haut`?{etat:X,effet:`deposer`}:t.type===`echap`||t.type===`annule`?{etat:X,effet:`retour`}:{etat:e,effet:`aucun`}}}var Vl=12,Hl=e=>({left:e.left,top:e.top,right:e.right,bottom:e.bottom}),Ul=class{hote;options;_etat=X;_ticket=null;_couloir=``;_carte=null;_pointeurId=null;_minuterie=null;_zones=[];_fantome=null;_decalage={x:0,y:0};_dernier={x:0,y:0};_defilement=null;_animation=null;_clicIgnore=null;_ticketClicIgnore=null;constructor(e,t){this.hote=e,this.options=t,e.addController(this)}get ticketGlisse(){return this._etat.nom===`glisse`?this._ticket:null}hostConnected(){this.hote.addEventListener(`pointerdown`,this._surBas),this.hote.addEventListener(`touchmove`,this._surToucher,{passive:!1})}hostDisconnected(){this.hote.removeEventListener(`pointerdown`,this._surBas),this.hote.removeEventListener(`touchmove`,this._surToucher),this.annuler(),this._finIgnorerClic()}annuler(){this._etat.nom!==`repos`&&this._appliquer({type:`annule`})}_surBas=e=>{if(this._etat.nom!==`repos`||e.pointerType===`mouse`&&e.button!==0)return;let t=e.composedPath(),n=null;for(let e of t)if(e instanceof HTMLElement){if(e.matches(`button, a, input, select, textarea, [data-sans-glisser]`))return;if(e.dataset.carte!==void 0){n=e;break}}if(!n||!n.hasAttribute(`data-glisser`)||!n.dataset.ticket)return;this._ticket=n.dataset.ticket,this._couloir=n.dataset.couloir??``,this._carte=n,this._pointeurId=e.pointerId;let r=e.pointerType===`touch`?`doigt`:e.pointerType===`pen`?`stylet`:`souris`;this._dernier={x:e.clientX,y:e.clientY},this._ecouter(!0),this._appliquer({type:`bas`,x:e.clientX,y:e.clientY,pointeur:r})};_surDeplace=e=>{(this._pointeurId===null||e.pointerId===this._pointeurId)&&(this._dernier={x:e.clientX,y:e.clientY},this._appliquer({type:`deplace`,x:e.clientX,y:e.clientY}))};_surHaut=e=>{(this._pointeurId===null||e.pointerId===this._pointeurId)&&(this._dernier={x:e.clientX,y:e.clientY},this._appliquer({type:`haut`,x:e.clientX,y:e.clientY}))};_surAnnule=e=>{(this._pointeurId===null||e.pointerId===this._pointeurId)&&this._appliquer({type:`annule`})};_surTouche=e=>{e.key===`Escape`&&this._appliquer({type:`echap`})};_surToucher=e=>{this._etat.nom===`glisse`&&e.cancelable&&e.preventDefault()};_avalerClic=e=>{let t=this._ticketClicIgnore;e.composedPath().some(e=>e instanceof HTMLElement&&e.dataset.carte!==void 0&&e.dataset.ticket===t)&&(e.stopPropagation(),e.preventDefault(),this._finIgnorerClic())};_ignorerProchainClic(e){this._finIgnorerClic(),this._ticketClicIgnore=e,window.addEventListener(`click`,this._avalerClic,{capture:!0}),this._clicIgnore=setTimeout(()=>this._finIgnorerClic(),400)}_finIgnorerClic(){window.removeEventListener(`click`,this._avalerClic,{capture:!0}),this._ticketClicIgnore=null,this._clicIgnore!==null&&(clearTimeout(this._clicIgnore),this._clicIgnore=null)}_surMenu=e=>{this._etat.nom!==`repos`&&e.preventDefault()};_ecouter(e){let t=e?`addEventListener`:`removeEventListener`;window[t](`pointermove`,this._surDeplace),window[t](`pointerup`,this._surHaut),window[t](`pointercancel`,this._surAnnule),window[t](`keydown`,this._surTouche),window[t](`contextmenu`,this._surMenu)}_appliquer(e){let{etat:t,effet:n}=Bl(this._etat,e);this._etat=t;let r=this._ticket;switch(n){case`armer_minuterie`:this._minuterie=setTimeout(()=>{this._minuterie=null,this._appliquer({type:`minuterie`})},300);break;case`demarrer`:this._demarrer();break;case`suivre`:this._suivre();break;case`clic`:this._terminer(),r&&this.options.surClic(r);break;case`deposer`:{let e=Rl(this._zones,this._dernier.x,this._dernier.y,this._couloir);this._terminer(),r&&this.options.surDepot(r,e);break}case`retour`:case`abandon`:this._terminer()}}_relever(){let e=this.options.racine(),t=this._ticket;this._zones=!e||!t?[]:[...e.querySelectorAll(`[data-zone]`)].map(e=>{let n={statut:e.dataset.statut,couloir:e.dataset.couloir??``,onglet:e.hasAttribute(`data-onglet`)};return{id:e.dataset.zone??``,...n,autorisee:this.options.autorisee(t,n),rect:Hl(e.getBoundingClientRect()),cartes:[...e.querySelectorAll(`[data-carte]`)].filter(e=>e.dataset.ticket!==t).map(e=>({id:e.dataset.ticket??``,rect:Hl(e.getBoundingClientRect())}))}})}_demarrer(){let e=this._carte;if(!e||!this._ticket)return;this._relever();let t=e.getBoundingClientRect();this._decalage={x:this._dernier.x-t.left,y:this._dernier.y-t.top};try{this._pointeurId!==null&&e.setPointerCapture(this._pointeurId)}catch{}let n=e.cloneNode(!0);if(n.removeAttribute(`data-carte`),n.removeAttribute(`data-glisser`),n.removeAttribute(`tabindex`),n.removeAttribute(`id`),n.classList.add(`fantome`),n.setAttribute(`aria-hidden`,`true`),Object.assign(n.style,{position:`fixed`,left:`0px`,top:`0px`,width:`${t.width}px`,pointerEvents:`none`,zIndex:`1000`}),(this.options.racine()?.querySelector(`[data-fantome]`)??null??e.parentElement)?.appendChild(n),this._fantome=n,this._placerFantome(),typeof navigator<`u`&&typeof navigator.vibrate==`function`)try{navigator.vibrate(15)}catch{}this.options.surDebut(this._ticket,this._couloir,this._zones.filter(e=>!e.autorisee||!e.onglet&&e.couloir!==this._couloir).map(e=>e.id)),this._suivre()}_placerFantome(){if(!this._fantome)return;let e=this._dernier.x-this._decalage.x,t=this._dernier.y-this._decalage.y;this._fantome.style.transform=`translate(${e}px, ${t}px) rotate(1.5deg)`}_suivre(){this._placerFantome();let e=Rl(this._zones,this._dernier.x,this._dernier.y,this._couloir);this.options.surSurvol(e?{zoneId:e.zone.id,index:e.index}:null),this._preparerDefilement()}_preparerDefilement(){let e=this.options.racine(),{x:t,y:n}=this._dernier;if(this._defilement=null,e){for(let r of e.querySelectorAll(`[data-defile]`)){let e=r.getBoundingClientRect();if(t<e.left||t>e.right||n<e.top||n>e.bottom)continue;let i=0,a=0;if(r.scrollWidth>r.clientWidth&&(t<e.left+48?i=-12:t>e.right-48&&(i=Vl)),r.scrollHeight>r.clientHeight&&(n<e.top+48?a=-12:n>e.bottom-48&&(a=Vl)),i||a){this._defilement={el:r,dx:i,dy:a};break}}this._defilement&&this._animation===null&&typeof requestAnimationFrame==`function`&&(this._animation=requestAnimationFrame(this._defiler))}}_defiler=()=>{this._animation=null;let e=this._defilement;e&&this._etat.nom===`glisse`&&(e.el.scrollBy(e.dx,e.dy),this._relever(),this._suivre())};_terminer(){let e=this._fantome!==null;if(this._minuterie!==null&&(clearTimeout(this._minuterie),this._minuterie=null),this._animation!==null&&typeof cancelAnimationFrame==`function`&&cancelAnimationFrame(this._animation),this._animation=null,this._defilement=null,this._ecouter(!1),this._fantome?.remove(),this._fantome=null,this._carte&&this._pointeurId!==null)try{this._carte.releasePointerCapture(this._pointeurId)}catch{}this._carte=null,this._pointeurId=null,this._zones=[],this._etat=X,e&&(this._ticket&&this._ignorerProchainClic(this._ticket),this.options.surFin()),this._ticket=null}},Wl=o`
   .panneau {
     --kf-jaune: color-mix(in srgb, #f7c234 18%, var(--kf-surface));
     --kf-jaune-bord: color-mix(in srgb, #e0b43a 45%, var(--kf-surface));
@@ -6458,6 +6542,13 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     order: 21;
     flex: none;
     padding: 0 10px;
+  }
+  /* 1.6.0 : la roue des Paramètres finit la dernière ligne, à droite, avec la
+     même marge que le menu à gauche (elle touchait le bord). */
+  .etroit .entete:not(.entete-enfants) .roue {
+    order: 30;
+    flex: none;
+    margin-left: auto;
   }
   .etroit .entete-enfants h1 {
     flex: 1 1 160px;
@@ -7810,7 +7901,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       opacity: 0.6;
     }
   }
-`,Vl=o`
+`,Gl=o`
   :host {
     --kf-envie-or: #f7c234;
     --kf-envie-or-bord: #b07a00;
@@ -8389,6 +8480,9 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
   }
   .ligne-param-envie {
     display: flex;
+    /* 1.6.0 : au téléphone, les boutons passent à la ligne au lieu d'élargir
+       toutes les cartes des Paramètres (« Supprimer » était coupé). */
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     padding: 6px 8px;
@@ -8413,7 +8507,9 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     touch-action: none;
   }
   .modifier-envie {
-    flex: 1;
+    /* Base de 160 px : quand la ligne est trop étroite, le prix et « Retirer »
+       passent à la ligne suivante au lieu d'écraser le titre. */
+    flex: 1 1 160px;
     min-width: 0;
     display: flex;
     align-items: center;
@@ -8455,6 +8551,8 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
   }
   .prix-ligne-envie {
     flex: none;
+    /* Seul sur sa ligne (téléphone) : le prix et « Retirer » à droite. */
+    margin-left: auto;
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -8719,7 +8817,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     flex: 1;
     min-height: 52px;
   }
-`,Hl=o`
+`,Kl=o`
   :host {
     --kf-modele-bleu: var(--primary-color, #1f62c4);
     --kf-modele-voile: rgba(15, 23, 42, 0.38);
@@ -9277,7 +9375,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
   .dialogue-fiche-modele::backdrop {
     background: var(--kf-modele-voile);
   }
-`,Ul=o`
+`,ql=o`
   :host {
     --kf-verif-violet: #5b34a3;
     --kf-verif-violet-fond: #ede4fb;
@@ -9717,17 +9815,17 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     background: var(--kf-verif-clair);
     font-size: 14px;
   }
-`,Wl=1,Gl=700;function Kl(e){try{return new URL(e).searchParams.get(`v`)}catch{return null}}var ql=Kl(import.meta.url),Jl=[`pointerdown`,`keydown`,`wheel`,`touchstart`],Yl=class extends Ke{static styles=[Kn,Bl,Hl,Ul,Vl];static properties={_etat:{state:!0},_etatClient:{state:!0},_vue:{state:!0},_bandeau:{state:!0},_notifications:{state:!0},_apercu:{state:!0},_attente:{state:!0},_confirmation:{state:!0},_enfant:{state:!0},_maintenant:{state:!0},_onglet:{state:!0},_glisse:{state:!0},_largeurEtroite:{state:!0},_felicitations:{state:!0},_ecranEnfant:{state:!0}};_numeroFelicitation=0;_minuteriesFelicitations=/* @__PURE__ */ new Map;versionModule=ql;horloge=Ot;_hass;_connexion=null;_client=null;_intervalle=null;_observateurTaille=null;_numeroNotification=0;_minuteriesNotifications=/* @__PURE__ */ new Map;_ecranPartage;_deplacements;_glisser;constructor(){if(super(),Object.prototype.hasOwnProperty.call(this,`hass`)){let e=this.hass;delete this.hass,this._hass=e}this._etat=null,this._etatClient=`arrete`,this._vue=null,this._bandeau=null,this._notifications=[],this._apercu=null,this._attente=null,this._confirmation=null,this._enfant=null,this._maintenant=/* @__PURE__ */ new Date,this._onglet=`en_cours`,this._glisse=null,this._largeurEtroite=!1,this._felicitations=/* @__PURE__ */ new Map,this._ecranEnfant=null,this._ecranPartage=new Al(()=>this._retourSelecteur(),{setTimeout:(e,t)=>this.horloge.setTimeout(e,t),clearTimeout:e=>this.horloge.clearTimeout(e)},this.delaiEcranPartage()),this._deplacements=new Dl(e=>this._exigerClient().deplacer(e.ticket,e.statut,e.ordre,e.attente,{modeEnfants:e.modeEnfants}),(e,t)=>this._notifierRefus(e,t),()=>this.requestUpdate()),this._glisser=new zl(this,{racine:()=>this.renderRoot,autorisee:(e,t)=>this._zoneAutorisee(e,t),surDebut:(e,t,n)=>{this._glisse={ticketId:e,couloir:t,zonesInterdites:new Set(n),cible:null}},surSurvol:e=>{let t=this._glisse;!t||t.cible?.zoneId===e?.zoneId&&t.cible?.index===e?.index||(this._glisse={...t,cible:e})},surDepot:(e,t)=>this._deposer(e,t),surFin:()=>{this._glisse=null},surClic:e=>this._ouvrirTicket(e)})}vueInitiale(e){return ki(e.moi,e)}ecritureAutorisee(){return!0}versionAttendue(){}delaiEcranPartage(){return kl}surClientDemarre(e){}avantArretClient(){}_ouvrirTicket(e){let t=this._etat;t&&t.tickets.has(e)&&(this._apercu=e)}_ouvrirCreation(e){}projetsProposes(){return null}statutsAffiches(){return B}ticketsDesProjets(e,t){return t}avecAValider(){return!0}lienEdition(e,t){return null}surLienEdition(e){}get hass(){return this._hass}set hass(e){let t=this._hass?.language;this._hass=e,e?.language!==t&&this._appliquerLangue(),(e?.connection??null)!==this._connexion&&this.isConnected&&this._demarrerClient()}_appliquerLangue(){if(!this._etat&&Dt()){this.lang=St();return}let e=ht(this._etat?.reglages.langue,this._hass?.language);this.lang=e,Tt(e,!!this._etat)}_arreterLangue;connectedCallback(){super.connectedCallback(),this._appliquerLangue(),this._arreterLangue??=Et(()=>this.requestUpdate()),this._demarrerClient(),this._demarrerRafraichissement();for(let e of Jl)this.addEventListener(e,this._surActivite,{passive:!0,capture:!0});typeof ResizeObserver<`u`&&(this._observateurTaille=new ResizeObserver(e=>{let t=e[0]?.contentRect.width??0;t>0&&(this._largeurEtroite=t<700)}),this._observateurTaille.observe(this))}disconnectedCallback(){super.disconnectedCallback(),this._arreterLangue?.(),this._arreterLangue=void 0,this._arreterClient(),this._ecranPartage.oublier(),this._ecranPartage.arreter(),this._fermerNotifications(),this._fermerFelicitations(),this._arreterRafraichissement();for(let e of Jl)this.removeEventListener(e,this._surActivite,{capture:!0});this._observateurTaille?.disconnect(),this._observateurTaille=null}_demarrerRafraichissement(){this._intervalle===null&&(this._intervalle=setInterval(()=>{this._maintenant=/* @__PURE__ */ new Date},It))}_arreterRafraichissement(){this._intervalle!==null&&clearInterval(this._intervalle),this._intervalle=null}_surActivite=()=>{this.surActivite()};surActivite(){this._ecranPartage.activite()}_exigerClient(){if(!this._client)throw{code:3,message:w.erreurs.connexionPerdue};return this._client}_arreterClient(){this.avantArretClient(),this._client?.arreter(),this._client=null,this._connexion=null}_demarrerClient(){let e=this._hass?.connection??null;if(e===this._connexion&&this._client||(this._arreterClient(),!e))return;this._connexion=e;let t={surEtat:e=>this._surEtatClient(e),surInstantane:e=>this._surInstantane(e),surChangements:e=>this._surChangements(e),surMoi:e=>this._surMoi(e),surTicket:e=>this._majEtat(_r(this._exigerEtat(),e))};this._client=new Qc(e,t,this.horloge),this._client.auNomDe=this._enfant,this._client.demarrer(),this.surClientDemarre(e)}_exigerEtat(){if(!this._etat)throw Error(`état absent`);return this._etat}_surEtatClient(e){this._etatClient=e,(e===`deconnecte`||e===`indisponible`||e===`session_expiree`)&&(this._deplacements.annulerSurcouches(),this._glisser.annuler(),this._attente=null,this._confirmation=null)}_surInstantane(e){let t=this._etat===null,n=hr(e);if(t||this._vue===null){let e=this.vueInitiale(n);this._vue=e.vue,this._bandeau=e.bandeau}this._majEtat(n)}_surChangements(e){this._etat&&this._majEtat(Tr(this._etat,e))}_surMoi(e){this._etat&&this._majEtat(Er(this._etat,e))}_majEtat(e){let t=this._etat;this._etat=e,e.reglages.langue!==t?.reglages.langue&&this._appliquerLangue(),t&&(t.moi.profil!==e.moi.profil||t.moi.membre_id!==e.moi.membre_id)&&(this._bandeau=ki(e.moi,e).bandeau),e.moi.profil===`ecran`?this._ecranPartage.verifier(e):this._enfant&&this._ecranPartage.oublier();let n=this._glisse;if(n&&t){let r=t.tickets.get(n.ticketId),i=e.tickets.get(n.ticketId);(!i||r&&i.version!==r.version)&&(this._glisser.annuler(),this._glisse=null,this.notifier(T(()=>({titre:w.erreurs.conflitVersion,texte:w.erreurs.glissementAnnule}))))}this._apercu&&!e.tickets.has(this._apercu)&&(this._apercu=null,this.notifier(T(()=>({titre:w.erreurs.introuvable,texte:w.apercu.disparu})))),this._attente&&!e.tickets.has(this._attente.ticket.id)&&(this._attente=null),this._confirmation&&!e.tickets.has(this._confirmation.id)&&(this._confirmation=null),this._ecranEnfant&&!this._ecranEnfantPermis(this._ecranEnfant,e)&&(this._ecranEnfant=null)}_ecranEnfantPermis(e,t){let n=this._acteur(t);if(e.type===`a-valider`||e.type===`envies-parents`)return n.profil===`parent`;if(e.type===`a-verifier`)return n.profil===`parent`&&!this.gesteEnfants(t);if(e.type===`idee`)return e.envie?Si(n,t.reglages):xi(n,t.reglages);let r=t.membres.get(e.membreId);return!r||r.role!==`enfant`||t.reglages.etoiles_actives===!1?!1:n.profil===`parent`||n.membreId===e.membreId}notifier(e){let t=++this._numeroNotification;return this._notifications=[...this._notifications,{id:t,...e}],this._armerNotification(t),t}informer(e,t){for(let e of this._notifications)e.info&&this._fermerNotification(e.id);let n=typeof e==`string`?{titre:``,texte:e}:T(()=>({titre:``,texte:e()}));return this.notifier({...n,info:!0,action:t})}_armerNotification(e){this._minuteriesNotifications.set(e,this.horloge.setTimeout(()=>this._fermerNotification(e),tl))}_suspendreNotification(e){let t=this._minuteriesNotifications.get(e);t!==void 0&&(this.horloge.clearTimeout(t),this._minuteriesNotifications.delete(e))}_reprendreNotification(e){this._notifications.some(t=>t.id===e)&&!this._minuteriesNotifications.has(e)&&this._armerNotification(e)}_notifierRefus(e,t){this._etat&&this._modeEnfantsActif(this._etat)&&E(t)===`limite_en_cours`?this.notifier({...T(()=>({titre:``,texte:w.enfants.limiteDouce})),doux:!0}):this.notifier(e)}_fermerNotification(e){let t=this._minuteriesNotifications.get(e);t!==void 0&&this.horloge.clearTimeout(t),this._minuteriesNotifications.delete(e),this._notifications=this._notifications.filter(t=>t.id!==e)}_fermerNotifications(){for(let e of this._minuteriesNotifications.values())this.horloge.clearTimeout(e);this._minuteriesNotifications.clear(),this._notifications.length&&(this._notifications=[])}_choisirEnfant(e){this._ecranPartage.choisir(e),this._enfant!==null&&this._enfant!==e&&(this._fermerNotifications(),this._fermerFelicitations()),this._enfant!==e&&(this._ecranEnfant=null),this._enfant=e,this._client&&(this._client.auNomDe=e);let t=this._etat;this._vue=Ei(t?Oi(t)?.id??null:null),this.surEnfantChoisi()}surEnfantChoisi(){}_retourSelecteur(){this._enfant=null,this._client&&(this._client.auNomDe=null),this._glisser.annuler(),this._glisse=null,this._apercu=null,this._attente=null,this._confirmation=null,this._ecranEnfant=null,this._fermerNotifications(),this._fermerFelicitations()}_modeEnfantsActif(e){return ra(this.choixModeEnfants(),e.moi,this._vue,e)}gesteEnfants(e){return this._modeEnfantsActif(e)}_feliciter(e,t,n){let r=this._etat;if(!r)return;let i=++this._numeroFelicitation,a=qs(r,t,e)>n,o=r.tickets.get(t)?.verification,s=!a&&o?.etat===`a_verifier`&&o.enfants.includes(e),c=new Map(this._felicitations);c.set(e,{numero:i,etoile:a,...s?{attente:s}:{}}),this._felicitations=c;let l=this._minuteriesFelicitations.get(e);l!==void 0&&this.horloge.clearTimeout(l),this._minuteriesFelicitations.set(e,this.horloge.setTimeout(()=>{if(this._minuteriesFelicitations.delete(e),this._felicitations.get(e)?.numero!==i)return;let t=new Map(this._felicitations);t.delete(e),this._felicitations=t},bl))}_fermerFelicitations(){for(let e of this._minuteriesFelicitations.values())this.horloge.clearTimeout(e);this._minuteriesFelicitations.clear(),this._felicitations.size&&(this._felicitations=/* @__PURE__ */ new Map)}_ouvrirEcranEnfant(e){let t=this._etat;t&&this._ecranEnfantPermis(e,t)&&(this.avantEcranEnfant(),this._apercu=null,this._ecranEnfant=e)}avantEcranEnfant(){}_revenir(e){let t=this._etat;this._ecranEnfant=e&&t&&this._ecranEnfantPermis(e,t)?e:null}_ouvrirEnvies(e){let t=this._etat;if(!t)return;let n=this._ecranEnfant??void 0,r=this._acteur(t);Si(r,t.reglages)&&r.membreId===e&&_c(t,e).length===0?this._ouvrirEcranEnfant({type:`idee`,envie:!0,retour:n}):this._ouvrirEcranEnfant({type:`envies`,membreId:e,retour:n})}_demanderEnvie(e){if(!this.ecritureAutorisee())return Promise.reject(this._refusLecture());let t=this._exigerEtat();return this._exigerClient().proposerEnvie({envie_proposee_id:e,projet:Ys(t,lc)})}surGererEnvies(){}_envoyerIdee(e){return this.ecritureAutorisee()?this._exigerClient().creer({...e}):Promise.reject(this._refusLecture())}_refusLecture(){return{code:`unauthorized`,titre:w.erreurs.refusee,texte:w.carteMurale.apercuLectureSeule}}_envoyerEnvie(e){return this.ecritureAutorisee()?this._exigerClient().proposerEnvie(e):Promise.reject(this._refusLecture())}_ecranPlein(e,t){let n=()=>this._ecranEnfant=null;if(t.type===`a-valider`)return g`<kf-idees-a-valider .ctx=${e} .surRetour=${n}></kf-idees-a-valider>`;if(t.type===`a-verifier`)return g`<kf-coups-a-verifier
+`,Jl=1,Yl=700;function Xl(e){try{return new URL(e).searchParams.get(`v`)}catch{return null}}var Zl=Xl(import.meta.url),Ql=[`pointerdown`,`keydown`,`wheel`,`touchstart`],$l=class extends Ge{static styles=[Wn,Wl,Kl,ql,Gl];static properties={_etat:{state:!0},_etatClient:{state:!0},_vue:{state:!0},_bandeau:{state:!0},_notifications:{state:!0},_apercu:{state:!0},_attente:{state:!0},_confirmation:{state:!0},_enfant:{state:!0},_maintenant:{state:!0},_onglet:{state:!0},_glisse:{state:!0},_largeurEtroite:{state:!0},_felicitations:{state:!0},_ecranEnfant:{state:!0}};_numeroFelicitation=0;_minuteriesFelicitations=/* @__PURE__ */ new Map;versionModule=Zl;horloge=Dt;_hass;_connexion=null;_client=null;_intervalle=null;_observateurTaille=null;_numeroNotification=0;_minuteriesNotifications=/* @__PURE__ */ new Map;_ecranPartage;_deplacements;_glisser;constructor(){if(super(),Object.prototype.hasOwnProperty.call(this,`hass`)){let e=this.hass;delete this.hass,this._hass=e}this._etat=null,this._etatClient=`arrete`,this._vue=null,this._bandeau=null,this._notifications=[],this._apercu=null,this._attente=null,this._confirmation=null,this._enfant=null,this._maintenant=/* @__PURE__ */ new Date,this._onglet=`en_cours`,this._glisse=null,this._largeurEtroite=!1,this._felicitations=/* @__PURE__ */ new Map,this._ecranEnfant=null,this._ecranPartage=new Pl(()=>this._retourSelecteur(),{setTimeout:(e,t)=>this.horloge.setTimeout(e,t),clearTimeout:e=>this.horloge.clearTimeout(e)},this.delaiEcranPartage()),this._deplacements=new jl(e=>this._exigerClient().deplacer(e.ticket,e.statut,e.ordre,e.attente,{modeEnfants:e.modeEnfants}),(e,t)=>this._notifierRefus(e,t),()=>this.requestUpdate()),this._glisser=new Ul(this,{racine:()=>this.renderRoot,autorisee:(e,t)=>this._zoneAutorisee(e,t),surDebut:(e,t,n)=>{this._glisse={ticketId:e,couloir:t,zonesInterdites:new Set(n),cible:null}},surSurvol:e=>{let t=this._glisse;!t||t.cible?.zoneId===e?.zoneId&&t.cible?.index===e?.index||(this._glisse={...t,cible:e})},surDepot:(e,t)=>this._deposer(e,t),surFin:()=>{this._glisse=null},surClic:e=>this._ouvrirTicket(e)})}vueInitiale(e){return Oi(e.moi,e)}ecritureAutorisee(){return!0}versionAttendue(){}delaiEcranPartage(){return Nl}surClientDemarre(e){}avantArretClient(){}_ouvrirTicket(e){let t=this._etat;t&&t.tickets.has(e)&&(this._apercu=e)}_ouvrirCreation(e){}projetsProposes(){return null}statutsAffiches(){return H}ticketsDesProjets(e,t){return t}avecAValider(){return!0}lienEdition(e,t){return null}surLienEdition(e){}get hass(){return this._hass}set hass(e){let t=this._hass?.language;this._hass=e,e?.language!==t&&this._appliquerLangue(),(e?.connection??null)!==this._connexion&&this.isConnected&&this._demarrerClient()}_appliquerLangue(){if(!this._etat&&Et()){this.lang=xt();return}let e=mt(this._etat?.reglages.langue,this._hass?.language);this.lang=e,wt(e,!!this._etat)}_arreterLangue;connectedCallback(){super.connectedCallback(),this._appliquerLangue(),this._arreterLangue??=Tt(()=>this.requestUpdate()),this._demarrerClient(),this._demarrerRafraichissement();for(let e of Ql)this.addEventListener(e,this._surActivite,{passive:!0,capture:!0});typeof ResizeObserver<`u`&&(this._observateurTaille=new ResizeObserver(e=>{let t=e[0]?.contentRect.width??0;t>0&&(this._largeurEtroite=t<700)}),this._observateurTaille.observe(this))}disconnectedCallback(){super.disconnectedCallback(),this._arreterLangue?.(),this._arreterLangue=void 0,this._arreterClient(),this._ecranPartage.oublier(),this._ecranPartage.arreter(),this._fermerNotifications(),this._fermerFelicitations(),this._arreterRafraichissement();for(let e of Ql)this.removeEventListener(e,this._surActivite,{capture:!0});this._observateurTaille?.disconnect(),this._observateurTaille=null}_demarrerRafraichissement(){this._intervalle===null&&(this._intervalle=setInterval(()=>{this._maintenant=/* @__PURE__ */ new Date},Pt))}_arreterRafraichissement(){this._intervalle!==null&&clearInterval(this._intervalle),this._intervalle=null}_surActivite=()=>{this.surActivite()};surActivite(){this._ecranPartage.activite()}_exigerClient(){if(!this._client)throw{code:3,message:T.erreurs.connexionPerdue};return this._client}_arreterClient(){this.avantArretClient(),this._client?.arreter(),this._client=null,this._connexion=null}_demarrerClient(){let e=this._hass?.connection??null;if(e===this._connexion&&this._client||(this._arreterClient(),!e))return;this._connexion=e;let t={surEtat:e=>this._surEtatClient(e),surInstantane:e=>this._surInstantane(e),surChangements:e=>this._surChangements(e),surMoi:e=>this._surMoi(e),surTicket:e=>this._majEtat(hr(this._exigerEtat(),e))};this._client=new nl(e,t,this.horloge),this._client.auNomDe=this._enfant,this._client.demarrer(),this.surClientDemarre(e)}_exigerEtat(){if(!this._etat)throw Error(`état absent`);return this._etat}_surEtatClient(e){this._etatClient=e,(e===`deconnecte`||e===`indisponible`||e===`session_expiree`)&&(this._deplacements.annulerSurcouches(),this._glisser.annuler(),this._attente=null,this._confirmation=null)}_surInstantane(e){let t=this._etat===null,n=pr(e);if(t||this._vue===null){let e=this.vueInitiale(n);this._vue=e.vue,this._bandeau=e.bandeau}this._majEtat(n)}_surChangements(e){this._etat&&this._majEtat(Cr(this._etat,e))}_surMoi(e){this._etat&&this._majEtat(wr(this._etat,e))}_majEtat(e){let t=this._etat;this._etat=e,e.reglages.langue!==t?.reglages.langue&&this._appliquerLangue(),t&&(t.moi.profil!==e.moi.profil||t.moi.membre_id!==e.moi.membre_id)&&(this._bandeau=Oi(e.moi,e).bandeau),e.moi.profil===`ecran`?this._ecranPartage.verifier(e):this._enfant&&this._ecranPartage.oublier();let n=this._glisse;if(n&&t){let r=t.tickets.get(n.ticketId),i=e.tickets.get(n.ticketId);(!i||r&&i.version!==r.version)&&(this._glisser.annuler(),this._glisse=null,this.notifier(E(()=>({titre:T.erreurs.conflitVersion,texte:T.erreurs.glissementAnnule}))))}this._apercu&&!e.tickets.has(this._apercu)&&(this._apercu=null,this.notifier(E(()=>({titre:T.erreurs.introuvable,texte:T.apercu.disparu})))),this._attente&&!e.tickets.has(this._attente.ticket.id)&&(this._attente=null),this._confirmation&&!e.tickets.has(this._confirmation.id)&&(this._confirmation=null),this._ecranEnfant&&!this._ecranEnfantPermis(this._ecranEnfant,e)&&(this._ecranEnfant=null)}_ecranEnfantPermis(e,t){let n=this._acteur(t);if(e.type===`a-valider`||e.type===`envies-parents`)return n.profil===`parent`;if(e.type===`a-verifier`)return n.profil===`parent`&&!this.gesteEnfants(t);if(e.type===`idee`)return e.envie?bi(n,t.reglages):yi(n,t.reglages);let r=t.membres.get(e.membreId);return!r||r.role!==`enfant`||t.reglages.etoiles_actives===!1?!1:n.profil===`parent`||n.membreId===e.membreId}notifier(e){let t=++this._numeroNotification;return this._notifications=[...this._notifications,{id:t,...e}],this._armerNotification(t),t}informer(e,t){for(let e of this._notifications)e.info&&this._fermerNotification(e.id);let n=typeof e==`string`?{titre:``,texte:e}:E(()=>({titre:``,texte:e()}));return this.notifier({...n,info:!0,action:t})}_armerNotification(e){this._minuteriesNotifications.set(e,this.horloge.setTimeout(()=>this._fermerNotification(e),al))}_suspendreNotification(e){let t=this._minuteriesNotifications.get(e);t!==void 0&&(this.horloge.clearTimeout(t),this._minuteriesNotifications.delete(e))}_reprendreNotification(e){this._notifications.some(t=>t.id===e)&&!this._minuteriesNotifications.has(e)&&this._armerNotification(e)}_notifierRefus(e,t){this._etat&&this._modeEnfantsActif(this._etat)&&D(t)===`limite_en_cours`?this.notifier({...E(()=>({titre:``,texte:T.enfants.limiteDouce})),doux:!0}):this.notifier(e)}_fermerNotification(e){let t=this._minuteriesNotifications.get(e);t!==void 0&&this.horloge.clearTimeout(t),this._minuteriesNotifications.delete(e),this._notifications=this._notifications.filter(t=>t.id!==e)}_fermerNotifications(){for(let e of this._minuteriesNotifications.values())this.horloge.clearTimeout(e);this._minuteriesNotifications.clear(),this._notifications.length&&(this._notifications=[])}_choisirEnfant(e){this._ecranPartage.choisir(e),this._enfant!==null&&this._enfant!==e&&(this._fermerNotifications(),this._fermerFelicitations()),this._enfant!==e&&(this._ecranEnfant=null),this._enfant=e,this._client&&(this._client.auNomDe=e);let t=this._etat;this._vue=Ti(t?Di(t)?.id??null:null),this.surEnfantChoisi()}surEnfantChoisi(){}_retourSelecteur(){this._enfant=null,this._client&&(this._client.auNomDe=null),this._glisser.annuler(),this._glisse=null,this._apercu=null,this._attente=null,this._confirmation=null,this._ecranEnfant=null,this._fermerNotifications(),this._fermerFelicitations()}_modeEnfantsActif(e){return na(this.choixModeEnfants(),e.moi,this._vue,e)}gesteEnfants(e){return this._modeEnfantsActif(e)}_feliciter(e,t,n){let r=this._etat;if(!r)return;let i=++this._numeroFelicitation,a=Zs(r,t,e)>n,o=r.tickets.get(t)?.verification,s=!a&&o?.etat===`a_verifier`&&o.enfants.includes(e),c=new Map(this._felicitations);c.set(e,{numero:i,etoile:a,...s?{attente:s}:{}}),this._felicitations=c;let l=this._minuteriesFelicitations.get(e);l!==void 0&&this.horloge.clearTimeout(l),this._minuteriesFelicitations.set(e,this.horloge.setTimeout(()=>{if(this._minuteriesFelicitations.delete(e),this._felicitations.get(e)?.numero!==i)return;let t=new Map(this._felicitations);t.delete(e),this._felicitations=t},wl))}_fermerFelicitations(){for(let e of this._minuteriesFelicitations.values())this.horloge.clearTimeout(e);this._minuteriesFelicitations.clear(),this._felicitations.size&&(this._felicitations=/* @__PURE__ */ new Map)}_ouvrirEcranEnfant(e){let t=this._etat;t&&this._ecranEnfantPermis(e,t)&&(this.avantEcranEnfant(),this._apercu=null,this._ecranEnfant=e)}avantEcranEnfant(){}_revenir(e){let t=this._etat;this._ecranEnfant=e&&t&&this._ecranEnfantPermis(e,t)?e:null}_ouvrirEnvies(e){let t=this._etat;if(!t)return;let n=this._ecranEnfant??void 0,r=this._acteur(t);bi(r,t.reglages)&&r.membreId===e&&xc(t,e).length===0?this._ouvrirEcranEnfant({type:`idee`,envie:!0,retour:n}):this._ouvrirEcranEnfant({type:`envies`,membreId:e,retour:n})}_demanderEnvie(e){if(!this.ecritureAutorisee())return Promise.reject(this._refusLecture());let t=this._exigerEtat();return this._exigerClient().proposerEnvie({envie_proposee_id:e,projet:$s(t,pc)})}surGererEnvies(){}_envoyerIdee(e){return this.ecritureAutorisee()?this._exigerClient().creer({...e}):Promise.reject(this._refusLecture())}_refusLecture(){return{code:`unauthorized`,titre:T.erreurs.refusee,texte:T.carteMurale.apercuLectureSeule}}_envoyerEnvie(e){return this.ecritureAutorisee()?this._exigerClient().proposerEnvie(e):Promise.reject(this._refusLecture())}_ecranPlein(e,t){let n=()=>this._ecranEnfant=null;if(t.type===`a-valider`)return _`<kf-idees-a-valider .ctx=${e} .surRetour=${n}></kf-idees-a-valider>`;if(t.type===`a-verifier`)return _`<kf-coups-a-verifier
         .ctx=${e}
         .ouvert=${t.ticketId??null}
         .surRetour=${n}
-      ></kf-coups-a-verifier>`;if(t.type===`envies-parents`)return g`<kf-envies-parents
+      ></kf-coups-a-verifier>`;if(t.type===`envies-parents`)return _`<kf-envies-parents
         .ctx=${e}
         .appel=${(e,t)=>this.ecritureAutorisee()?this._exigerClient().appel(e,t):Promise.reject(this._refusLecture())}
         .informer=${(e,t)=>this.informer(e,t)}
         .surRetour=${n}
         .surGerer=${()=>this.surGererEnvies()}
-      ></kf-envies-parents>`;let r=t.type===`etoiles`||t.type===`envies`?t.membreId:e.acteur.membreId,i=r?e.etat.membres.get(r):void 0;return i?t.type===`idee`?g`<kf-idee-enfant
+      ></kf-envies-parents>`;let r=t.type===`etoiles`||t.type===`envies`?t.membreId:e.acteur.membreId,i=r?e.etat.membres.get(r):void 0;return i?t.type===`idee`?_`<kf-idee-enfant
         .ctx=${e}
         .membre=${i}
         .envie=${t.envie}
@@ -9735,34 +9833,34 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         .envoyerIdee=${e=>this._envoyerIdee(e)}
         .envoyerEnvie=${e=>this._envoyerEnvie(e)}
         .surFermer=${()=>this._revenir(t.retour)}
-      ></kf-idee-enfant>`:t.type===`envies`?g`<kf-choix-envie
+      ></kf-idee-enfant>`:t.type===`envies`?_`<kf-choix-envie
         .ctx=${e}
         .membre=${i}
         .demander=${e=>this._demanderEnvie(e)}
         .surRetour=${()=>this._revenir(t.retour)}
         .surAutre=${()=>this._ouvrirEcranEnfant({type:`idee`,envie:!0,retour:t})}
-      ></kf-choix-envie>`:g`<kf-mes-etoiles
+      ></kf-choix-envie>`:_`<kf-mes-etoiles
       .ctx=${e}
       .membre=${i}
-      .enfants=${e.acteur.profil===`parent`?H(e.etat):[]}
+      .enfants=${e.acteur.profil===`parent`?U(e.etat):[]}
       .surRetour=${n}
       .surChoisir=${e=>this._ouvrirEcranEnfant({type:`etoiles`,membreId:e})}
-    ></kf-mes-etoiles>`:y}_prendrePour(e,t){let n=this._etat,r=this._client;if(!n||!r)return;let i=this._acteur(n);if(i.profil===`parent`)this._deplacements.action(e.id,()=>r.assigner(e,[t],e.groupe));else{if(n.moi.profil===`ecran`)this._enfant!==t&&this._choisirEnfant(t);else if(i.membreId!==t)return;pa(i,e,n,t)?this.notifier({...T(()=>({titre:``,texte:w.enfants.limiteDouce})),doux:!0}):this._deplacements.action(e.id,()=>r.prendre(e))}}_etroit(){return this._largeurEtroite}_acteur(e){return ai(e.moi,this._enfant)}_actif(e,t){return this._etatClient===`abonne`&&e.protocole===1&&!oi(t)&&this.ecritureAutorisee()}_contexte(e){let t=this._acteur(e);return{etat:{...e,tickets:Ol(e.tickets,this._deplacements.surcouches)},acteur:t,actif:this._actif(e,t),maintenant:this._maintenant,enEnvoi:this._deplacements.enEnvoi,glisse:this._glisse,etroit:this._etroit(),modeEnfants:this.gesteEnfants(e),langueProfil:this._hass?.language,langueSysteme:this._hass?.config?.language,action:e=>this._agir(e)}}_ticketServeur(e){return this._etat?.tickets.get(e)}_apercuRegle(e){return this._exigerClient().apercuRecurrence({recurrence_id:e,nombre:1})}_agir(e){switch(e.type){case`apercu`:this._ouvrirTicket(e.ticketId);return;case`creer`:this._ouvrirCreation(e.statut);return;case`vue`:this._vue=e.vue,this.surVueChoisie();return;case`onglet-mobile`:this._onglet=e.statut;return;case`choisir-enfant`:this._etat?.moi.profil===`ecran`&&this._choisirEnfant(e.membreId);return;case`mes-etoiles`:this._ouvrirEcranEnfant({type:`etoiles`,membreId:e.membreId});return;case`envies`:this._ouvrirEnvies(e.membreId);return;case`envies-parents`:this._ouvrirEcranEnfant({type:`envies-parents`});return;case`modeles`:return;case`a-verifier`:this._ouvrirEcranEnfant({type:`a-verifier`,...e.ticketId?{ticketId:e.ticketId}:{}});return}if(!this.ecritureAutorisee())return;let t=this._ticketServeur(e.ticketId);if(!t||!this._client)return;let n=this._client;switch(e.type){case`prendre`:this._deplacements.action(t.id,()=>n.prendre(t));return;case`rendre`:this._deplacements.action(t.id,()=>n.rendre(t));return;case`valider`:this._deplacements.action(t.id,()=>n.valider(t,e.nature));return;case`ecarter`:if(e.confirme){this._deplacements.action(t.id,()=>n.ecarter(t));return}this._confirmation=t;return;case`deplacer`:this._demanderDeplacement(t,e.statut,void 0,e.felicitation);return;case`prendre-pour`:this._prendrePour(t,e.membreId);return;case`verifier`:this._verifier(t,e.decision,e.mot);return}}_verifier(e,t,n){let r=this._etat,i=this._client;if(!r||!i||e.verification?.etat!==`a_verifier`||this._acteur(r).profil!==`parent`||this.gesteEnfants(r))return Promise.resolve(!1);let a=e.verification.enfants,o=e.titre,s=e=>e.map(e=>this._etat?.membres.get(e)?.prenom).filter(e=>!!e),c=[];return this._deplacements.action(e.id,async()=>{c=(await i.verifier(e,t,n))?.gagnants??[]}).then(e=>{if(!e)return!1;let n=w.verification;return t===`valider`?this.informer(()=>{let e=s(c);return e.length?n.valide(e,o):n.valideSansGain(o)}):this.informer(()=>n.refuse(o,s(a))),!0})}surVueChoisie(){}_demanderDeplacement(e,t,n,r){let i=this._etat,a=i&&this.gesteEnfants(i)?{modeEnfants:!0}:{};if(t===`en_attente`&&e.statut!==`en_attente`)this._attente={ticket:e,statut:t,ordre:n,...a};else if(r&&i){let o=qs(i,e.id,r);this._deplacements.deplacer({ticket:e,statut:t,ordre:n,...a}).then(t=>{t&&this._feliciter(r,e.id,o)})}else this._deplacements.deplacer({ticket:e,statut:t,ordre:n,...a})}_validerAttente(e){let t=this._attente;this._attente=null,t&&this._deplacements.deplacer({...t,attente:e})}_confirmerEcart(){let e=this._confirmation;this._confirmation=null;let t=this._client;e&&t&&this._deplacements.action(e.id,()=>t.ecarter(e))}_zoneAutorisee(e,t){let n=this._etat,r=this._ticketServeur(e);if(!n||!r)return!1;let i=this._acteur(n);return this._actif(n,i)?t.statut===r.statut?ci(i,r,r.statut):ci(i,r,t.statut)&&!di(i,r,t.statut,n):!1}_deposer(e,t){let n=this._etat,r=this._ticketServeur(e);if(!t||!n||!r||!this.ecritureAutorisee())return;let i=Ol(n.tickets,this._deplacements.surcouches),a=t.zone.statut,o,s=t.index;if(t.zone.onglet){if(a!==r.statut){this._demanderDeplacement(r,a,void 0);return}o=this._ticketsColonneAffichee(a).filter(e=>e.id!==r.id),s=o.length}else o=t.zone.cartes.map(e=>i.get(e.id)).filter(e=>e!==void 0&&e.id!==r.id);if(a===r.statut&&o.filter(e=>Dr(e,r)<0).length===s)return;let c=jl(o.map(e=>e.ordre),s);this._demanderDeplacement(r,a,c)}_ticketsColonneAffichee(e){let t=this._etat,n=this._vue;return!t||!n?[]:Pi({...t,tickets:Ol(t.tickets,this._deplacements.surcouches)},n,this._maintenant).filter(t=>t.statut===e).sort(Dr)}_bandeaux(e,t){let n=this.versionAttendue();return g`${n&&this.versionModule&&n!==this.versionModule?g`<div class="bandeau alerte" role="status">
-          ${w.bandeaux.nouvelleVersion}
+    ></kf-mes-etoiles>`:b}_prendrePour(e,t){let n=this._etat,r=this._client;if(!n||!r)return;let i=this._acteur(n);if(i.profil===`parent`)this._deplacements.action(e.id,()=>r.assigner(e,[t],e.groupe));else{if(n.moi.profil===`ecran`)this._enfant!==t&&this._choisirEnfant(t);else if(i.membreId!==t)return;fa(i,e,n,t)?this.notifier({...E(()=>({titre:``,texte:T.enfants.limiteDouce})),doux:!0}):this._deplacements.action(e.id,()=>r.prendre(e))}}_etroit(){return this._largeurEtroite}_acteur(e){return ri(e.moi,this._enfant)}_actif(e,t){return this._etatClient===`abonne`&&e.protocole===1&&!ii(t)&&this.ecritureAutorisee()}_contexte(e){let t=this._acteur(e);return{etat:{...e,tickets:Ml(e.tickets,this._deplacements.surcouches)},acteur:t,actif:this._actif(e,t),maintenant:this._maintenant,enEnvoi:this._deplacements.enEnvoi,glisse:this._glisse,etroit:this._etroit(),modeEnfants:this.gesteEnfants(e),langueProfil:this._hass?.language,langueSysteme:this._hass?.config?.language,action:e=>this._agir(e)}}_ticketServeur(e){return this._etat?.tickets.get(e)}_apercuRegle(e){return this._exigerClient().apercuRecurrence({recurrence_id:e,nombre:1})}_agir(e){switch(e.type){case`apercu`:this._ouvrirTicket(e.ticketId);return;case`creer`:this._ouvrirCreation(e.statut);return;case`vue`:this._vue=e.vue,this.surVueChoisie();return;case`onglet-mobile`:this._onglet=e.statut;return;case`choisir-enfant`:this._etat?.moi.profil===`ecran`&&this._choisirEnfant(e.membreId);return;case`mes-etoiles`:this._ouvrirEcranEnfant({type:`etoiles`,membreId:e.membreId});return;case`envies`:this._ouvrirEnvies(e.membreId);return;case`envies-parents`:this._ouvrirEcranEnfant({type:`envies-parents`});return;case`modeles`:return;case`a-verifier`:this._ouvrirEcranEnfant({type:`a-verifier`,...e.ticketId?{ticketId:e.ticketId}:{}});return}if(!this.ecritureAutorisee())return;let t=this._ticketServeur(e.ticketId);if(!t||!this._client)return;let n=this._client;switch(e.type){case`prendre`:this._deplacements.action(t.id,()=>n.prendre(t));return;case`rendre`:this._deplacements.action(t.id,()=>n.rendre(t));return;case`valider`:this._deplacements.action(t.id,()=>n.valider(t,e.nature));return;case`ecarter`:if(e.confirme){this._deplacements.action(t.id,()=>n.ecarter(t));return}this._confirmation=t;return;case`deplacer`:this._demanderDeplacement(t,e.statut,void 0,e.felicitation);return;case`prendre-pour`:this._prendrePour(t,e.membreId);return;case`verifier`:this._verifier(t,e.decision,e.mot);return}}_verifier(e,t,n){let r=this._etat,i=this._client;if(!r||!i||e.verification?.etat!==`a_verifier`||this._acteur(r).profil!==`parent`||this.gesteEnfants(r))return Promise.resolve(!1);let a=e.verification.enfants,o=e.titre,s=e=>e.map(e=>this._etat?.membres.get(e)?.prenom).filter(e=>!!e),c=[];return this._deplacements.action(e.id,async()=>{c=(await i.verifier(e,t,n))?.gagnants??[]}).then(e=>{if(!e)return!1;let n=T.verification;return t===`valider`?this.informer(()=>{let e=s(c);return e.length?n.valide(e,o):n.valideSansGain(o)}):this.informer(()=>n.refuse(o,s(a))),!0})}surVueChoisie(){}_demanderDeplacement(e,t,n,r){let i=this._etat,a=i&&this.gesteEnfants(i)?{modeEnfants:!0}:{};if(t===`en_attente`&&e.statut!==`en_attente`)this._attente={ticket:e,statut:t,ordre:n,...a};else if(r&&i){let o=Zs(i,e.id,r);this._deplacements.deplacer({ticket:e,statut:t,ordre:n,...a}).then(t=>{t&&this._feliciter(r,e.id,o)})}else this._deplacements.deplacer({ticket:e,statut:t,ordre:n,...a})}_validerAttente(e){let t=this._attente;this._attente=null,t&&this._deplacements.deplacer({...t,attente:e})}_confirmerEcart(){let e=this._confirmation;this._confirmation=null;let t=this._client;e&&t&&this._deplacements.action(e.id,()=>t.ecarter(e))}_zoneAutorisee(e,t){let n=this._etat,r=this._ticketServeur(e);if(!n||!r)return!1;let i=this._acteur(n);return this._actif(n,i)?t.statut===r.statut?oi(i,r,r.statut):oi(i,r,t.statut)&&!li(i,r,t.statut,n):!1}_deposer(e,t){let n=this._etat,r=this._ticketServeur(e);if(!t||!n||!r||!this.ecritureAutorisee())return;let i=Ml(n.tickets,this._deplacements.surcouches),a=t.zone.statut,o,s=t.index;if(t.zone.onglet){if(a!==r.statut){this._demanderDeplacement(r,a,void 0);return}o=this._ticketsColonneAffichee(a).filter(e=>e.id!==r.id),s=o.length}else o=t.zone.cartes.map(e=>i.get(e.id)).filter(e=>e!==void 0&&e.id!==r.id);if(a===r.statut&&o.filter(e=>Tr(e,r)<0).length===s)return;let c=Fl(o.map(e=>e.ordre),s);this._demanderDeplacement(r,a,c)}_ticketsColonneAffichee(e){let t=this._etat,n=this._vue;return!t||!n?[]:Ni({...t,tickets:Ml(t.tickets,this._deplacements.surcouches)},n,this._maintenant).filter(t=>t.statut===e).sort(Tr)}_bandeaux(e,t){let n=this.versionAttendue();return _`${n&&this.versionModule&&n!==this.versionModule?_`<div class="bandeau alerte" role="status">
+          ${T.bandeaux.nouvelleVersion}
           <button type="button" class="bouton primaire" @click=${()=>location.reload()}>
-            ${w.bandeaux.recharger}
+            ${T.bandeaux.recharger}
           </button>
-        </div>`:y}
-    ${e.protocole===1?y:g`<div class="bandeau erreur" role="status">${w.bandeaux.protocole}</div>`}
-    ${t.profil===`lecteur`?g`<div class="bandeau" role="status">
-          ${e.moi.membre_archive?w.bandeaux.lectureSeuleArchive:w.bandeaux.lectureSeule}
-        </div>`:y}
-    ${this._bandeau===`sans_membre`&&t.profil===`parent`&&!t.membreId?g`<div class="bandeau" role="status">${w.bandeaux.sansMembre}</div>`:y}`}_vueGlobale(e,t,n){let{etat:r}=e,i=t.regroupement===`projet`?Ii(n,r):t.regroupement===`personne`?Ri(n,r,{membres:Ni(t,r),garderVides:!1,complets:!0}):null;return g`<kf-barre-filtres
+        </div>`:b}
+    ${e.protocole===1?b:_`<div class="bandeau erreur" role="status">${T.bandeaux.protocole}</div>`}
+    ${t.profil===`lecteur`?_`<div class="bandeau" role="status">
+          ${e.moi.membre_archive?T.bandeaux.lectureSeuleArchive:T.bandeaux.lectureSeule}
+        </div>`:b}
+    ${this._bandeau===`sans_membre`&&t.profil===`parent`&&!t.membreId?_`<div class="bandeau" role="status">${T.bandeaux.sansMembre}</div>`:b}`}_vueGlobale(e,t,n){let{etat:r}=e,i=t.regroupement===`projet`?Fi(n,r):t.regroupement===`personne`?Li(n,r,{membres:Mi(t,r),garderVides:!1,complets:!0}):null;return _`<kf-barre-filtres
         .ctx=${e}
         .vue=${t}
-        .compteur=${qi(n.length,r.reglages)}
+        .compteur=${Ki(n.length,r.reglages)}
       ></kf-barre-filtres>
-      <kf-tableau .ctx=${e} .tickets=${n} .couloirs=${i} .statuts=${this.statutsAffiches()}></kf-tableau>`}_contenu(e,t){let n=Ai(e.etat,e.maintenant),r=Pi(e.etat,t,e.maintenant),i=t.type===`personne`?this.ticketsDesProjets(e.etat,n):null;return e.etroit?g`<kf-mobile
+      <kf-tableau .ctx=${e} .tickets=${n} .couloirs=${i} .statuts=${this.statutsAffiches()}></kf-tableau>`}_contenu(e,t){let n=ki(e.etat,e.maintenant),r=Ni(e.etat,t,e.maintenant),i=t.type===`personne`?this.ticketsDesProjets(e.etat,n):null;return e.etroit?_`<kf-mobile
         .ctx=${e}
         .vue=${t}
         .visibles=${n}
@@ -9772,14 +9870,14 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         .statuts=${this.statutsAffiches()}
         .projetsProposes=${this.projetsProposes()}
         .avecAValider=${this.avecAValider()}
-      ></kf-mobile>`:t.type===`projet`?g`<kf-vue-projet
+      ></kf-mobile>`:t.type===`projet`?_`<kf-vue-projet
         .ctx=${e}
         .vue=${t}
         .visibles=${n}
         .tickets=${r}
         .statuts=${this.statutsAffiches()}
         .projetsProposes=${this.projetsProposes()}
-      ></kf-vue-projet>`:t.type===`personne`?g`<kf-vue-personne
+      ></kf-vue-projet>`:t.type===`personne`?_`<kf-vue-personne
         .ctx=${e}
         .vue=${t}
         .visibles=${n}
@@ -9788,86 +9886,86 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         .statuts=${this.statutsAffiches()}
         .projetsProposes=${this.projetsProposes()}
         .avecAValider=${this.avecAValider()}
-      ></kf-vue-personne>`:this._vueGlobale(e,t,r)}_dialoguesCommuns(e){let t=this._apercu?e.etat.tickets.get(this._apercu):void 0;return g`${t?g`<kf-apercu
+      ></kf-vue-personne>`:this._vueGlobale(e,t,r)}_dialoguesCommuns(e){let t=this._apercu?e.etat.tickets.get(this._apercu):void 0;return _`${t?_`<kf-apercu
           .ctx=${e}
           .ticket=${t}
           .lireRegle=${e=>this._apercuRegle(e)}
           .lienEdition=${this.lienEdition(t,e)}
           .surLienEdition=${e=>this.surLienEdition(e)}
           .surFermer=${()=>this._apercu=null}
-        ></kf-apercu>`:y}
-    ${this._attente?g`<kf-dialogue-attente
+        ></kf-apercu>`:b}
+    ${this._attente?_`<kf-dialogue-attente
           .ticket=${this._attente.ticket}
-          .aujourdhui=${zt(this._maintenant)}
+          .aujourdhui=${Lt(this._maintenant)}
           .surValider=${e=>this._validerAttente(e)}
           .surAnnuler=${()=>this._attente=null}
-        ></kf-dialogue-attente>`:y}
-    ${this._confirmation?g`<kf-confirmation
+        ></kf-dialogue-attente>`:b}
+    ${this._confirmation?_`<kf-confirmation
           .titreTicket=${this._confirmation.titre}
           .surConfirmer=${()=>this._confirmerEcart()}
           .surAnnuler=${()=>this._confirmation=null}
-        ></kf-confirmation>`:y}`}_notificationsHtml(){return g`<kf-notifications
+        ></kf-confirmation>`:b}`}_notificationsHtml(){return _`<kf-notifications
       .notifications=${this._notifications}
       .surFermer=${e=>this._fermerNotification(e)}
       .surSuspendre=${e=>this._suspendreNotification(e)}
       .surReprendre=${e=>this._reprendreNotification(e)}
-    ></kf-notifications>`}},Xl=[`en_cours`,`a_faire`,`en_attente`];function Zl(e,t,n){let r=ca(e,t);return Xl.filter(e=>n.includes(e)).flatMap(e=>r.filter(t=>t.statut===e))}D(`kf-vue-un-enfant`,class extends A{static properties={ctx:{attribute:!1},tickets:{attribute:!1},membreId:{attribute:!1},felicitations:{attribute:!1},statuts:{attribute:!1},aide:{type:Boolean}};constructor(){super(),this.tickets=[],this.felicitations=/* @__PURE__ */ new Map,this.statuts=B,this.aide=!1}_tete(){let{ctx:e}=this,t=e.etat.membres.get(this.membreId);if(!t)return y;let n=Js(e.acteur,e.etat,t.id);return g`<div class="tete-un-enfant">
+    ></kf-notifications>`}},eu=[`en_cours`,`a_faire`,`en_attente`];function tu(e,t,n){let r=sa(e,t);return eu.filter(e=>n.includes(e)).flatMap(e=>r.filter(t=>t.statut===e))}k(`kf-vue-un-enfant`,class extends M{static properties={ctx:{attribute:!1},tickets:{attribute:!1},membreId:{attribute:!1},felicitations:{attribute:!1},statuts:{attribute:!1},aide:{type:Boolean}};constructor(){super(),this.tickets=[],this.felicitations=/* @__PURE__ */ new Map,this.statuts=H,this.aide=!1}_tete(){let{ctx:e}=this,t=e.etat.membres.get(this.membreId);if(!t)return b;let n=Qs(e.acteur,e.etat,t.id);return _`<div class="tete-un-enfant">
       <kf-avatar .membre=${t} .taille=${72}></kf-avatar>
       <h2 class="prenom-un-enfant">${t.prenom}</h2>
-      ${n?g`<button
+      ${n?_`<button
             type="button"
             class="pastille-etoiles"
             data-membre=${t.id}
-            aria-label=${w.enfants.etoiles.pastille(J(n))}
+            aria-label=${T.enfants.etoiles.pastille(J(n))}
             @click=${()=>e.action({type:`mes-etoiles`,membreId:t.id})}
           >
-            ${U(28)}${J(n)}
-          </button>`:y}
-      ${n?ol(cs(e.etat.tickets.values(),t.id),22):y}
+            ${W(28)}${J(n)}
+          </button>`:b}
+      ${n?ul(fs(e.etat.tickets.values(),t.id),22):b}
       <kf-felicitation .felicitation=${this.felicitations.get(t.id)??null}></kf-felicitation>
-    </div>`}_jauge(){let{ctx:e}=this,t=Vi(e.etat,this.membreId);if(!t)return y;let n=M(e.etat.membres.get(this.membreId)?.couleur),r=w.enfants;return g`<span class="jauge ${t.atteint?`pleine`:``}" role="img" aria-label=${r.jauge(t.n,t.limite)}>
-      ${Array.from({length:t.limite},(e,r)=>g`<span
+    </div>`}_jauge(){let{ctx:e}=this,t=Bi(e.etat,this.membreId);if(!t)return b;let n=P(e.etat.membres.get(this.membreId)?.couleur),r=T.enfants;return _`<span class="jauge ${t.atteint?`pleine`:``}" role="img" aria-label=${r.jauge(t.n,t.limite)}>
+      ${Array.from({length:t.limite},(e,r)=>_`<span
             class="case-jauge"
-            style=${j({borderColor:n,background:r<t.n?n:`var(--kf-surface)`})}
+            style=${N({borderColor:n,background:r<t.n?n:`var(--kf-surface)`})}
           ></span>`)}<span class="jauge-texte">${r.jaugeCourte(t.n,t.limite)}</span>
-    </span>`}_fini(e){let t=this.ctx.etat.projets.get(e.projet),n=N(e.picto),r=n===`emoji`?e.picto:n===`mdi`&&e.picto?g`<kf-icone .icone=${e.picto} .repli=${`•`}></kf-icone>`:t?g`<kf-icone .icone=${t.icone} .repli=${`•`}></kf-icone>`:`•`,i=il(e,this.ctx.etat)===`etoile`,a=ls(e,this.membreId);return g`<span class="fini-un-enfant" data-ticket=${e.id}>
-      <span class="picto-fini" role="img" title=${e.titre} aria-label=${`${w.unEnfant.fini} ${e.titre}`}
+    </span>`}_fini(e){let t=this.ctx.etat.projets.get(e.projet),n=F(e.picto),r=n===`emoji`?e.picto:n===`mdi`&&e.picto?_`<kf-icone .icone=${e.picto} .repli=${`•`}></kf-icone>`:t?_`<kf-icone .icone=${t.icone} .repli=${`•`}></kf-icone>`:`•`,i=cl(e,this.ctx.etat)===`etoile`,a=ps(e,this.membreId);return _`<span class="fini-un-enfant" data-ticket=${e.id}>
+      <span class="picto-fini" role="img" title=${e.titre} aria-label=${`${T.unEnfant.fini} ${e.titre}`}
         >${r}</span
-      >${a?g`<span class="coin-etoile attente" role="img" aria-label=${w.enfants.verification.etoileAttente}
-            >${ba(16)}</span
-          >`:i?g`<span class="coin-etoile" role="img" aria-label=${w.enfants.reperes.etoile}>${U(16)}</span>`:y}
-    </span>`}_mesTaches(){let{ctx:e}=this,t=w.unEnfant,n=Zl(this.tickets,this.membreId,this.statuts),r=ca(this.tickets,this.membreId),i=this.statuts.includes(`fait`)?r.filter(e=>e.statut===`fait`):[],a=this.statuts.includes(`idee`)?r.filter(e=>e.statut===`idee`).length:0;return g`<section
+      >${a?_`<span class="coin-etoile attente" role="img" aria-label=${T.enfants.verification.etoileAttente}
+            >${ya(16)}</span
+          >`:i?_`<span class="coin-etoile" role="img" aria-label=${T.enfants.reperes.etoile}>${W(16)}</span>`:b}
+    </span>`}_mesTaches(){let{ctx:e}=this,t=T.unEnfant,n=tu(this.tickets,this.membreId,this.statuts),r=sa(this.tickets,this.membreId),i=this.statuts.includes(`fait`)?r.filter(e=>e.statut===`fait`):[],a=this.statuts.includes(`idee`)?r.filter(e=>e.statut===`idee`).length:0;return _`<section
       class="mes-taches-un-enfant"
       aria-labelledby="kf-titre-mes-taches-un-enfant"
-      style=${j({background:`color-mix(in srgb, ${M(e.etat.membres.get(this.membreId)?.couleur)} 10%, var(--kf-surface))`})}
+      style=${N({background:`color-mix(in srgb, ${P(e.etat.membres.get(this.membreId)?.couleur)} 10%, var(--kf-surface))`})}
     >
       <div class="tete-mes-taches">
         <h3 id="kf-titre-mes-taches-un-enfant">${t.mesTaches}</h3>
         ${this._jauge()}
       </div>
-      ${n.length===0?g`<span class="rien-a-faire-un-enfant">${t.vide}</span>`:g`<div class="lignes-un-enfant">
-            ${Y(n,e=>e.id,t=>g`<kf-carte-enfant .ctx=${e} .ticket=${t} .membreCouloir=${this.membreId} .ligne=${!0}></kf-carte-enfant>`)}
+      ${n.length===0?_`<span class="rien-a-faire-un-enfant">${t.vide}</span>`:_`<div class="lignes-un-enfant">
+            ${Y(n,e=>e.id,t=>_`<kf-carte-enfant .ctx=${e} .ticket=${t} .membreCouloir=${this.membreId} .ligne=${!0}></kf-carte-enfant>`)}
           </div>`}
-      ${i.length||a?g`<div class="pied-mes-taches">
-            ${i.length?g`<span class="titre-fini">${t.fini}</span>${Y(i,e=>e.id,e=>this._fini(e))}`:y}
+      ${i.length||a?_`<div class="pied-mes-taches">
+            ${i.length?_`<span class="titre-fini">${t.fini}</span>${Y(i,e=>e.id,e=>this._fini(e))}`:b}
             <span class="espace"></span>
-            ${a?g`<span class="idees-attente">${t.ideesAttendent(a)}</span>`:y}
-          </div>`:y}
-    </section>`}_aPrendre(){let{ctx:e}=this,t=w.enfants.prendre,n=da(e.etat,this.tickets).filter(e=>this.statuts.includes(e.statut));return g`<section class="a-prendre-enfants a-prendre-un-enfant" aria-labelledby="kf-titre-a-prendre-un-enfant">
+            ${a?_`<span class="idees-attente">${t.ideesAttendent(a)}</span>`:b}
+          </div>`:b}
+    </section>`}_aPrendre(){let{ctx:e}=this,t=T.enfants.prendre,n=ua(e.etat,this.tickets).filter(e=>this.statuts.includes(e.statut));return _`<section class="a-prendre-enfants a-prendre-un-enfant" aria-labelledby="kf-titre-a-prendre-un-enfant">
       <h3 id="kf-titre-a-prendre-un-enfant">${t.titre}</h3>
-      ${n.length===0?g`<span class="tout-est-pris">${t.vide}</span>`:g`<div class="liste-a-prendre-un-enfant">
-            ${Y(n,e=>e.id,t=>g`<kf-carte-enfant
+      ${n.length===0?_`<span class="tout-est-pris">${t.vide}</span>`:_`<div class="liste-a-prendre-un-enfant">
+            ${Y(n,e=>e.id,t=>_`<kf-carte-enfant
                   .ctx=${e}
                   .ticket=${t}
                   .prendre=${!0}
                   .preneurUnique=${this.membreId}
                 ></kf-carte-enfant>`)}
           </div>`}
-    </section>`}render(){return this.ctx.etat.membres.get(this.membreId)?g`<div class="un-enfant">
+    </section>`}render(){return this.ctx.etat.membres.get(this.membreId)?_`<div class="un-enfant">
       ${this._tete()}
       <div class="blocs-un-enfant ${this.ctx.etroit?`empile`:``}">${this._mesTaches()}${this._aPrendre()}</div>
-      ${this.aide?g`<p class="aide-un-enfant">${w.unEnfant.aide}</p>`:y}
-    </div>`:y}});var Ql=o`
+      ${this.aide?_`<p class="aide-un-enfant">${T.unEnfant.aide}</p>`:b}
+    </div>`:b}});var nu=o`
   :host {
     /* Pas de fond propre : celui de la carte du tableau de bord. */
     --kf-fond: var(--ha-card-background, var(--card-background-color, #ffffff));
@@ -10005,25 +10103,25 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     min-height: 100%;
     background: color-mix(in srgb, var(--kf-primaire) 6%, var(--primary-background-color, #f3f5f8));
   }
-`,$l=[`depart`,`globale`,`projet`,`personne`],eu=[`aucun`,`projet`,`personne`],tu=[`auto`,`oui`,`non`],nu=[`un_enfant`,`couloirs`],ru=[`confortable`,`compacte`],iu=/^[a-z0-9_-]{1,64}$/,au=Object.freeze({titre:`Kanban`,vue:`depart`,projets:null,membres:null,groupe:null,regroupement:`aucun`,colonnes:[...B],mode_enfants:`auto`,disposition_enfants:`un_enfant`,taille:`confortable`,retour_auto:2,vue_enregistree:null}),ou=Object.freeze({titre:`Kanban`,vue:`depart`,mode_enfants:`auto`,taille:`confortable`,retour_auto:2}),su=[`type`,`grid_options`,`layout_options`,`view_layout`,`visibility`],cu=[`titre`,`vue`,`projets`,`membres`,`groupe`,`regroupement`,`colonnes`,`mode_enfants`,`disposition_enfants`,`taille`,`retour_auto`,`vue_enregistree`],lu=`Kanban familial : `,uu=(e,t)=>e.length<2?e.join(``):`${e.slice(0,-1).join(`, `)} ${t} ${e[e.length-1]}`,du={fr:{prefixe:lu,ou:e=>uu(e,`ou`),choix:(e,t)=>`« ${e} » doit valoir ${t}.`,identifiant:(e,t)=>`« ${e} » : identifiant invalide « ${t} » (lettres minuscules, chiffres, _ et -).`,liste:(e,t)=>`« ${e} » est une liste de 1 à ${t} identifiants.`,colonnes:e=>`« colonnes » doit lister au moins une colonne parmi ${e}, sans doublon.`,objet:`la configuration de la carte doit être un objet.`,titre:e=>`« titre » est un texte de ${e} caractères au plus.`,retour:(e,t)=>`« retour_auto » est un nombre entier de minutes, de ${e} à ${t}.`,vueEnregistree:e=>`« vue_enregistree » est un texte de 1 à ${e} caractères.`},en:{prefixe:`Family Kanban: `,ou:e=>uu(e,`or`),choix:(e,t)=>`“${e}” must be ${t}.`,identifiant:(e,t)=>`“${e}”: invalid identifier “${t}” (lowercase letters, digits, _ and -).`,liste:(e,t)=>`“${e}” is a list of 1 to ${t} identifiers.`,colonnes:e=>`“colonnes” must list at least one column among ${e}, with no duplicates.`,objet:`the card configuration must be an object.`,titre:e=>`“titre” is a text of at most ${e} characters.`,retour:(e,t)=>`“retour_auto” is a whole number of minutes, from ${e} to ${t}.`,vueEnregistree:e=>`“vue_enregistree” is a text of 1 to ${e} characters.`}};function Z(){return du[gt()]}function Q(e){return Error(Z().prefixe+e)}function fu(e){return Z().ou(e)}function pu(e){return typeof e==`object`&&!!e&&!Array.isArray(e)}function mu(e,t,n,r){let i=e[t];if(i===void 0)return r;if(typeof i!=`string`||!n.includes(i))throw Q(Z().choix(t,fu(n)));return i}function hu(e,t){if(typeof t!=`string`||!iu.test(t)){let n=typeof t==`string`?t:JSON.stringify(t);throw Q(Z().identifiant(e,n))}return t}function gu(e,t){let n=e[t];if(n==null)return null;if(!Array.isArray(n)||n.length===0||n.length>50)throw Q(Z().liste(t,50));let r=n.map(e=>hu(t,e));return[...new Set(r)]}function _u(e){let t=e.colonnes;if(t===void 0)return[...B];let n=Z().colonnes(B.join(`, `));if(!Array.isArray(t)||t.length===0)throw Q(n);let r=/* @__PURE__ */ new Set;for(let e of t){if(typeof e!=`string`||!B.includes(e)||r.has(e))throw Q(n);r.add(e)}return B.filter(e=>r.has(e))}function vu(e){if(!pu(e))throw Q(Z().objet);let t=e,n=au.titre;if(t.titre!==void 0){if(typeof t.titre!=`string`||[...t.titre].length>60)throw Q(Z().titre(60));n=t.titre}let r=null;t.groupe!==void 0&&t.groupe!==null&&(r=hu(`groupe`,t.groupe));let i=au.retour_auto;if(t.retour_auto!==void 0){let e=t.retour_auto;if(typeof e!=`number`||!Number.isInteger(e)||e<1||e>30)throw Q(Z().retour(1,30));i=e}let a=null;if(t.vue_enregistree!==void 0&&t.vue_enregistree!==null){let e=t.vue_enregistree;if(typeof e!=`string`||e.trim().length===0||[...e].length>40)throw Q(Z().vueEnregistree(40));a=e}return{titre:n,vue:mu(t,`vue`,$l,au.vue),projets:gu(t,`projets`),membres:gu(t,`membres`),groupe:r,regroupement:mu(t,`regroupement`,eu,au.regroupement),colonnes:_u(t),mode_enfants:mu(t,`mode_enfants`,tu,au.mode_enfants),disposition_enfants:mu(t,`disposition_enfants`,nu,au.disposition_enfants),taille:mu(t,`taille`,ru,au.taille),retour_auto:i,vue_enregistree:a}}function yu(e){if(!pu(e))return[];let t=/* @__PURE__ */ new Set([...cu,...su]);return Object.keys(e).filter(e=>!t.has(e))}function bu(e){return e.mode_enfants===`oui`?`allume`:e.mode_enfants===`non`?`eteint`:`auto`}var xu=class{_delaiMs;surExpiration;horloge;maintenant;_derniere=null;_minuterie=null;constructor(e,t,n=Ot,r=()=>Date.now()){this._delaiMs=e,this.surExpiration=t,this.horloge=n,this.maintenant=r}get delaiMs(){return this._delaiMs}get armee(){return this._minuterie!==null}activite(){this._derniere=this.maintenant(),this._minuterie===null&&this._armer(this._delaiMs)}verifier(){this._derniere!==null&&this.maintenant()-this._derniere>=this._delaiMs&&this._expirer()}arreter(){this._derniere=null,this._annuler()}changerDelai(e){if(e===this._delaiMs||(this._delaiMs=e,this._derniere===null))return;this._annuler();let t=this._derniere+e-this.maintenant();t>0?this._armer(t):this._expirer()}_armer(e){this._minuterie=this.horloge.setTimeout(()=>this._echeance(),e)}_echeance(){if(this._minuterie=null,this._derniere===null)return;let e=this._derniere+this._delaiMs-this.maintenant();e>0?this._armer(e):this._expirer()}_expirer(){this._annuler(),this._derniere=null,this.surExpiration()}_annuler(){this._minuterie!==null&&(this.horloge.clearTimeout(this._minuterie),this._minuterie=null)}},Su=`/kanban-familial`;function Cu(e){return`${Su}/ticket/${encodeURIComponent(e)}/modifier`}function wu(e,t={}){let n=t.remplacer??!1;try{n?history.replaceState(history.state,``,e):history.pushState(null,``,e)}catch{}window.dispatchEvent(new CustomEvent(`location-changed`,{detail:{replace:n},bubbles:!0,composed:!0}))}function Tu(e,t){if(!e.projets)return null;let n=e.projets.filter(e=>{let n=t.projets.get(e);return n!==void 0&&!n.archive});return n.length?n:null}function Eu(e,t){if(!e.membres)return null;let n=e.membres.filter(e=>{let n=t.membres.get(e);return n!==void 0&&!n.archive});return n.length?n:null}function Du(e,t){if(!e.groupe)return null;let n=t.groupes.get(e.groupe);return n&&!n.archive?n.id:null}function Ou(e,t,n){let r=Tu(e,n);switch(e.vue){case`globale`:return{...V(),projets:r,regroupement:e.regroupement};case`projet`:return wi(r?.[0]??Ji(n)[0]?.id??null);case`personne`:{let i=Du(e,n),a=Eu(e,n),o;return o=i?Ei(i):a?{...Ei(null),membres:a}:(t.profil===`parent`||t.profil===`enfant`)&&t.membre_id?Ti(t.membre_id):Ei(Oi(n)?.id??Zi(n)[0]?.id??null),{...o,projets:r}}default:return{...ki(t,n).vue,projets:r}}}function ku(e,t){let n=(e,t)=>{let n=e.get(t);return n===void 0||!!n.archive};return(e.projets??[]).some(e=>n(t.projets,e))||(e.membres??[]).some(e=>n(t.membres,e))||e.groupe!==null&&n(t.groupes,e.groupe)}function Au(){let e=globalThis.IntersectionObserver;return{document,...typeof e==`function`?{IntersectionObserver:e}:{}}}var ju=class{hote;surChangement;environnement;_pageVisible=!0;_aLEcran=!0;_visible=!0;_observateur=null;_env=null;_demarree=!1;constructor(e,t,n=Au){this.hote=e,this.surChangement=t,this.environnement=n}get visible(){return this._visible}demarrer(){if(this._demarree)return;this._demarree=!0;let e=this.environnement();this._env=e,this._pageVisible=e.document.visibilityState!==`hidden`,this._aLEcran=!0,e.document.addEventListener(`visibilitychange`,this._surPage),e.IntersectionObserver&&(this._observateur=new e.IntersectionObserver(this._surIntersection,{threshold:0}),this._observateur.observe(this.hote)),this._visible=!0,this._calculer()}arreter(){this._demarree&&(this._demarree=!1,this._env?.document.removeEventListener(`visibilitychange`,this._surPage),this._env=null,this._observateur?.disconnect(),this._observateur=null,this._pageVisible=!0,this._aLEcran=!0,this._visible=!0)}_surPage=()=>{this._pageVisible=this._env?.document.visibilityState!==`hidden`,this._calculer()};_surIntersection=e=>{let t=e[e.length-1];t&&(this._aLEcran=t.isIntersecting,this._calculer())};_calculer(){let e=this._pageVisible&&this._aLEcran;e!==this._visible&&(this._visible=e,this.surChangement(e))}},Mu=6e4,Nu=[`vue`,`projets`,`membres`,`groupe`,`regroupement`];function Pu(e,t){return Nu.some(n=>JSON.stringify(e[n])!==JSON.stringify(t[n]))}var Fu=`(max-width: 699px)`;function Iu(){return typeof matchMedia==`function`?matchMedia(Fu).matches:typeof innerWidth==`number`&&innerWidth>0&&innerWidth<700}D(`kf-carte-murale`,class extends Yl{static styles=[Kn,Bl,Ul,Vl,Ql];static properties={preview:{type:Boolean},_config:{state:!0}};inactivite;visibilite;_requeteEtroite=null;_surRotation=()=>this.requestUpdate();constructor(){super(),this.preview=!1,this._config=vu({}),this.inactivite=new xu(this._config.retour_auto*Mu,()=>this._retourAuto(),{setTimeout:(e,t)=>this.horloge.setTimeout(e,t),clearTimeout:e=>this.horloge.clearTimeout(e)}),this.visibilite=new ju(this,e=>this._surVisibilite(e))}setConfig(e){let t=vu(e),n=this._config;this._config=t,this.inactivite.changerDelai(t.retour_auto*Mu);let r=this._etat;r&&Pu(n,t)&&(this._vue=Ou(t,r.moi,r))}get hass(){return super.hass}set hass(e){let t=this.versionAttendue();super.hass=e,this.versionAttendue()!==t&&this.requestUpdate()}get config(){return this._config}choixModeEnfants(){return bu(this._config)}vueInitiale(e){return{vue:Ou(this._config,e.moi,e),bandeau:ki(e.moi,e).bandeau}}ecritureAutorisee(){return!this.preview}delaiEcranPartage(){return null}surActivite(){this.preview||this.inactivite.activite()}versionAttendue(){return this._hass?.panels?.[`kanban-familial`]?.config?.version??void 0}statutsAffiches(){return this._config.colonnes}projetsProposes(){return this._etat?Tu(this._config,this._etat):null}ticketsDesProjets(e,t){let n=Tu(this._config,e);return n?t.filter(e=>n.includes(e.projet)):t}avecAValider(){return!1}surVueChoisie(){let e=this._etat;if(!e||!this._vue||this._vue.projets!==null)return;let t=Tu(this._config,e);t&&(this._vue={...this._vue,projets:t})}lienEdition(e,t){return!vi(t.acteur)||this._modeEnfantsActif(t.etat)?null:Cu(e.id)}surLienEdition(e){this._apercu=null,wu(e)}surEnfantChoisi(){let e=this._etat;e&&(this._vue=Ou(this._config,e.moi,e))}gesteEnfants(){return!0}_contexte(e){return{...super._contexte(e),sansCreation:!0}}connectedCallback(){super.connectedCallback(),this.visibilite.demarrer()}disconnectedCallback(){super.disconnectedCallback(),this.visibilite.arreter(),this.inactivite.arreter(),this._suivreLargeur(!1),this.removeAttribute(`data-cachee`)}_surVisibilite(e){e?(this.removeAttribute(`data-cachee`),this._maintenant=/* @__PURE__ */ new Date,this._demarrerRafraichissement(),this.inactivite.verifier()):(this.setAttribute(`data-cachee`,``),this._arreterRafraichissement())}_retourAuto(){this.preview||(this._ecranPartage.enfantChoisi===null?this._retourSelecteur():this._ecranPartage.oublier(),this.revenirALaVue())}revenirALaVue(){let e=this._etat;e&&(this._vue=Ou(this._config,e.moi,e)),this._onglet=`en_cours`;for(let e of this.renderRoot.querySelectorAll(`kf-vue-enfants`))e._pauseDepliee=!1;this._remonter(),this.updateComplete.then(()=>this._remonter())}_remonter(){for(let e of this.renderRoot.querySelectorAll(`[data-defile]`))e.scrollTop=0,e.scrollLeft=0}willUpdate(e){super.willUpdate(e),e.has(`preview`)&&this.preview&&this.inactivite.arreter()}updated(e){super.updated(e),F(this.renderRoot.querySelector(`dialog.ecran-plein-carte`)),this._suivreLargeur(this.isConnected&&this._ecranEnfant!==null)}_suivreLargeur(e){e&&!this._requeteEtroite&&typeof matchMedia==`function`?(this._requeteEtroite=matchMedia(Fu),this._requeteEtroite.addEventListener(`change`,this._surRotation)):!e&&this._requeteEtroite&&(this._requeteEtroite.removeEventListener(`change`,this._surRotation),this._requeteEtroite=null)}_ticketsEnfants(e){return this.ticketsDesProjets(e.etat,Ai(e.etat,e.maintenant))}_dialoguePlein(e){let t=this._ecranEnfant;if(!t)return y;let n=Iu();return g`<dialog class="ecran-plein-carte" aria-label=${w.enfants.titre} @cancel=${e=>{e.preventDefault(),this._ecranEnfant=null}}>
+`,ru=[`depart`,`globale`,`projet`,`personne`],iu=[`aucun`,`projet`,`personne`],au=[`auto`,`oui`,`non`],ou=[`un_enfant`,`couloirs`],su=[`confortable`,`compacte`],cu=/^[a-z0-9_-]{1,64}$/,lu=Object.freeze({titre:`Kanban`,vue:`depart`,projets:null,membres:null,groupe:null,regroupement:`aucun`,colonnes:[...H],mode_enfants:`auto`,disposition_enfants:`un_enfant`,taille:`confortable`,retour_auto:2,vue_enregistree:null}),uu=Object.freeze({titre:`Kanban`,vue:`depart`,mode_enfants:`auto`,taille:`confortable`,retour_auto:2}),du=[`type`,`grid_options`,`layout_options`,`view_layout`,`visibility`],fu=[`titre`,`vue`,`projets`,`membres`,`groupe`,`regroupement`,`colonnes`,`mode_enfants`,`disposition_enfants`,`taille`,`retour_auto`,`vue_enregistree`],pu=`Kanban familial : `,mu=(e,t)=>e.length<2?e.join(``):`${e.slice(0,-1).join(`, `)} ${t} ${e[e.length-1]}`,hu={fr:{prefixe:pu,ou:e=>mu(e,`ou`),choix:(e,t)=>`« ${e} » doit valoir ${t}.`,identifiant:(e,t)=>`« ${e} » : identifiant invalide « ${t} » (lettres minuscules, chiffres, _ et -).`,liste:(e,t)=>`« ${e} » est une liste de 1 à ${t} identifiants.`,colonnes:e=>`« colonnes » doit lister au moins une colonne parmi ${e}, sans doublon.`,objet:`la configuration de la carte doit être un objet.`,titre:e=>`« titre » est un texte de ${e} caractères au plus.`,retour:(e,t)=>`« retour_auto » est un nombre entier de minutes, de ${e} à ${t}.`,vueEnregistree:e=>`« vue_enregistree » est un texte de 1 à ${e} caractères.`},en:{prefixe:`Family Kanban: `,ou:e=>mu(e,`or`),choix:(e,t)=>`“${e}” must be ${t}.`,identifiant:(e,t)=>`“${e}”: invalid identifier “${t}” (lowercase letters, digits, _ and -).`,liste:(e,t)=>`“${e}” is a list of 1 to ${t} identifiers.`,colonnes:e=>`“colonnes” must list at least one column among ${e}, with no duplicates.`,objet:`the card configuration must be an object.`,titre:e=>`“titre” is a text of at most ${e} characters.`,retour:(e,t)=>`“retour_auto” is a whole number of minutes, from ${e} to ${t}.`,vueEnregistree:e=>`“vue_enregistree” is a text of 1 to ${e} characters.`}};function Z(){return hu[ht()]}function Q(e){return Error(Z().prefixe+e)}function gu(e){return Z().ou(e)}function _u(e){return typeof e==`object`&&!!e&&!Array.isArray(e)}function vu(e,t,n,r){let i=e[t];if(i===void 0)return r;if(typeof i!=`string`||!n.includes(i))throw Q(Z().choix(t,gu(n)));return i}function yu(e,t){if(typeof t!=`string`||!cu.test(t)){let n=typeof t==`string`?t:JSON.stringify(t);throw Q(Z().identifiant(e,n))}return t}function bu(e,t){let n=e[t];if(n==null)return null;if(!Array.isArray(n)||n.length===0||n.length>50)throw Q(Z().liste(t,50));let r=n.map(e=>yu(t,e));return[...new Set(r)]}function xu(e){let t=e.colonnes;if(t===void 0)return[...H];let n=Z().colonnes(H.join(`, `));if(!Array.isArray(t)||t.length===0)throw Q(n);let r=/* @__PURE__ */ new Set;for(let e of t){if(typeof e!=`string`||!H.includes(e)||r.has(e))throw Q(n);r.add(e)}return H.filter(e=>r.has(e))}function Su(e){if(!_u(e))throw Q(Z().objet);let t=e,n=lu.titre;if(t.titre!==void 0){if(typeof t.titre!=`string`||[...t.titre].length>60)throw Q(Z().titre(60));n=t.titre}let r=null;t.groupe!==void 0&&t.groupe!==null&&(r=yu(`groupe`,t.groupe));let i=lu.retour_auto;if(t.retour_auto!==void 0){let e=t.retour_auto;if(typeof e!=`number`||!Number.isInteger(e)||e<1||e>30)throw Q(Z().retour(1,30));i=e}let a=null;if(t.vue_enregistree!==void 0&&t.vue_enregistree!==null){let e=t.vue_enregistree;if(typeof e!=`string`||e.trim().length===0||[...e].length>40)throw Q(Z().vueEnregistree(40));a=e}return{titre:n,vue:vu(t,`vue`,ru,lu.vue),projets:bu(t,`projets`),membres:bu(t,`membres`),groupe:r,regroupement:vu(t,`regroupement`,iu,lu.regroupement),colonnes:xu(t),mode_enfants:vu(t,`mode_enfants`,au,lu.mode_enfants),disposition_enfants:vu(t,`disposition_enfants`,ou,lu.disposition_enfants),taille:vu(t,`taille`,su,lu.taille),retour_auto:i,vue_enregistree:a}}function Cu(e){if(!_u(e))return[];let t=/* @__PURE__ */ new Set([...fu,...du]);return Object.keys(e).filter(e=>!t.has(e))}function wu(e){return e.mode_enfants===`oui`?`allume`:e.mode_enfants===`non`?`eteint`:`auto`}var Tu=class{_delaiMs;surExpiration;horloge;maintenant;_derniere=null;_minuterie=null;constructor(e,t,n=Dt,r=()=>Date.now()){this._delaiMs=e,this.surExpiration=t,this.horloge=n,this.maintenant=r}get delaiMs(){return this._delaiMs}get armee(){return this._minuterie!==null}activite(){this._derniere=this.maintenant(),this._minuterie===null&&this._armer(this._delaiMs)}verifier(){this._derniere!==null&&this.maintenant()-this._derniere>=this._delaiMs&&this._expirer()}arreter(){this._derniere=null,this._annuler()}changerDelai(e){if(e===this._delaiMs||(this._delaiMs=e,this._derniere===null))return;this._annuler();let t=this._derniere+e-this.maintenant();t>0?this._armer(t):this._expirer()}_armer(e){this._minuterie=this.horloge.setTimeout(()=>this._echeance(),e)}_echeance(){if(this._minuterie=null,this._derniere===null)return;let e=this._derniere+this._delaiMs-this.maintenant();e>0?this._armer(e):this._expirer()}_expirer(){this._annuler(),this._derniere=null,this.surExpiration()}_annuler(){this._minuterie!==null&&(this.horloge.clearTimeout(this._minuterie),this._minuterie=null)}},Eu=`/kanban-familial`;function Du(e){return`${Eu}/ticket/${encodeURIComponent(e)}/modifier`}function Ou(e,t={}){let n=t.remplacer??!1;try{n?history.replaceState(history.state,``,e):history.pushState(null,``,e)}catch{}window.dispatchEvent(new CustomEvent(`location-changed`,{detail:{replace:n},bubbles:!0,composed:!0}))}function ku(e,t){if(!e.projets)return null;let n=e.projets.filter(e=>{let n=t.projets.get(e);return n!==void 0&&!n.archive});return n.length?n:null}function Au(e,t){if(!e.membres)return null;let n=e.membres.filter(e=>{let n=t.membres.get(e);return n!==void 0&&!n.archive});return n.length?n:null}function ju(e,t){if(!e.groupe)return null;let n=t.groupes.get(e.groupe);return n&&!n.archive?n.id:null}function Mu(e,t,n){let r=ku(e,n);switch(e.vue){case`globale`:return{...Si(),projets:r,regroupement:e.regroupement};case`projet`:return Ci(r?.[0]??qi(n)[0]?.id??null);case`personne`:{let i=ju(e,n),a=Au(e,n),o;return o=i?Ti(i):a?{...Ti(null),membres:a}:(t.profil===`parent`||t.profil===`enfant`)&&t.membre_id?wi(t.membre_id):Ti(Di(n)?.id??Xi(n)[0]?.id??null),{...o,projets:r}}default:return{...Oi(t,n).vue,projets:r}}}function Nu(e,t){let n=(e,t)=>{let n=e.get(t);return n===void 0||!!n.archive};return(e.projets??[]).some(e=>n(t.projets,e))||(e.membres??[]).some(e=>n(t.membres,e))||e.groupe!==null&&n(t.groupes,e.groupe)}function Pu(){let e=globalThis.IntersectionObserver;return{document,...typeof e==`function`?{IntersectionObserver:e}:{}}}var Fu=class{hote;surChangement;environnement;_pageVisible=!0;_aLEcran=!0;_visible=!0;_observateur=null;_env=null;_demarree=!1;constructor(e,t,n=Pu){this.hote=e,this.surChangement=t,this.environnement=n}get visible(){return this._visible}demarrer(){if(this._demarree)return;this._demarree=!0;let e=this.environnement();this._env=e,this._pageVisible=e.document.visibilityState!==`hidden`,this._aLEcran=!0,e.document.addEventListener(`visibilitychange`,this._surPage),e.IntersectionObserver&&(this._observateur=new e.IntersectionObserver(this._surIntersection,{threshold:0}),this._observateur.observe(this.hote)),this._visible=!0,this._calculer()}arreter(){this._demarree&&(this._demarree=!1,this._env?.document.removeEventListener(`visibilitychange`,this._surPage),this._env=null,this._observateur?.disconnect(),this._observateur=null,this._pageVisible=!0,this._aLEcran=!0,this._visible=!0)}_surPage=()=>{this._pageVisible=this._env?.document.visibilityState!==`hidden`,this._calculer()};_surIntersection=e=>{let t=e[e.length-1];t&&(this._aLEcran=t.isIntersecting,this._calculer())};_calculer(){let e=this._pageVisible&&this._aLEcran;e!==this._visible&&(this._visible=e,this.surChangement(e))}},Iu=6e4,Lu=[`vue`,`projets`,`membres`,`groupe`,`regroupement`];function Ru(e,t){return Lu.some(n=>JSON.stringify(e[n])!==JSON.stringify(t[n]))}var zu=`(max-width: 699px)`;function Bu(){return typeof matchMedia==`function`?matchMedia(zu).matches:typeof innerWidth==`number`&&innerWidth>0&&innerWidth<700}k(`kf-carte-murale`,class extends $l{static styles=[Wn,Wl,ql,Gl,nu];static properties={preview:{type:Boolean},_config:{state:!0}};inactivite;visibilite;_requeteEtroite=null;_surRotation=()=>this.requestUpdate();constructor(){super(),this.preview=!1,this._config=Su({}),this.inactivite=new Tu(this._config.retour_auto*Iu,()=>this._retourAuto(),{setTimeout:(e,t)=>this.horloge.setTimeout(e,t),clearTimeout:e=>this.horloge.clearTimeout(e)}),this.visibilite=new Fu(this,e=>this._surVisibilite(e))}setConfig(e){let t=Su(e),n=this._config;this._config=t,this.inactivite.changerDelai(t.retour_auto*Iu);let r=this._etat;r&&Ru(n,t)&&(this._vue=Mu(t,r.moi,r))}get hass(){return super.hass}set hass(e){let t=this.versionAttendue();super.hass=e,this.versionAttendue()!==t&&this.requestUpdate()}get config(){return this._config}choixModeEnfants(){return wu(this._config)}vueInitiale(e){return{vue:Mu(this._config,e.moi,e),bandeau:Oi(e.moi,e).bandeau}}ecritureAutorisee(){return!this.preview}delaiEcranPartage(){return null}surActivite(){this.preview||this.inactivite.activite()}versionAttendue(){return this._hass?.panels?.[`kanban-familial`]?.config?.version??void 0}statutsAffiches(){return this._config.colonnes}projetsProposes(){return this._etat?ku(this._config,this._etat):null}ticketsDesProjets(e,t){let n=ku(this._config,e);return n?t.filter(e=>n.includes(e.projet)):t}avecAValider(){return!1}surVueChoisie(){let e=this._etat;if(!e||!this._vue||this._vue.projets!==null)return;let t=ku(this._config,e);t&&(this._vue={...this._vue,projets:t})}lienEdition(e,t){return!gi(t.acteur)||this._modeEnfantsActif(t.etat)?null:Du(e.id)}surLienEdition(e){this._apercu=null,Ou(e)}surEnfantChoisi(){let e=this._etat;e&&(this._vue=Mu(this._config,e.moi,e))}gesteEnfants(){return!0}_contexte(e){return{...super._contexte(e),sansCreation:!0}}connectedCallback(){super.connectedCallback(),this.visibilite.demarrer()}disconnectedCallback(){super.disconnectedCallback(),this.visibilite.arreter(),this.inactivite.arreter(),this._suivreLargeur(!1),this.removeAttribute(`data-cachee`)}_surVisibilite(e){e?(this.removeAttribute(`data-cachee`),this._maintenant=/* @__PURE__ */ new Date,this._demarrerRafraichissement(),this.inactivite.verifier()):(this.setAttribute(`data-cachee`,``),this._arreterRafraichissement())}_retourAuto(){this.preview||(this._ecranPartage.enfantChoisi===null?this._retourSelecteur():this._ecranPartage.oublier(),this.revenirALaVue())}revenirALaVue(){let e=this._etat;e&&(this._vue=Mu(this._config,e.moi,e)),this._onglet=`en_cours`;for(let e of this.renderRoot.querySelectorAll(`kf-vue-enfants`))e._pauseDepliee=!1;this._remonter(),this.updateComplete.then(()=>this._remonter())}_remonter(){for(let e of this.renderRoot.querySelectorAll(`[data-defile]`))e.scrollTop=0,e.scrollLeft=0}willUpdate(e){super.willUpdate(e),e.has(`preview`)&&this.preview&&this.inactivite.arreter()}updated(e){super.updated(e),L(this.renderRoot.querySelector(`dialog.ecran-plein-carte`)),this._suivreLargeur(this.isConnected&&this._ecranEnfant!==null)}_suivreLargeur(e){e&&!this._requeteEtroite&&typeof matchMedia==`function`?(this._requeteEtroite=matchMedia(zu),this._requeteEtroite.addEventListener(`change`,this._surRotation)):!e&&this._requeteEtroite&&(this._requeteEtroite.removeEventListener(`change`,this._surRotation),this._requeteEtroite=null)}_ticketsEnfants(e){return this.ticketsDesProjets(e.etat,ki(e.etat,e.maintenant))}_dialoguePlein(e){let t=this._ecranEnfant;if(!t)return b;let n=Bu();return _`<dialog class="ecran-plein-carte" aria-label=${T.enfants.titre} @cancel=${e=>{e.preventDefault(),this._ecranEnfant=null}}>
       <div class="panneau mode-enfants ${n?`etroit`:``} ${this._config.taille===`compacte`?`compacte`:``}">
         ${this._ecranPlein({...e,etroit:n},t)}
       </div>
-    </dialog>`}_bandeauxCarte(e,t){return g`${this.preview?g`<div class="bandeau apercu-editeur" role="status">${w.carteMurale.apercuLectureSeule}</div>`:y}
-    ${e&&t&&ku(this._config,e)?g`<div class="bandeau alerte" role="status">${w.carteMurale.referencesIntrouvables}</div>`:y}`}render(){let e=this._config,t=this._etroit(),n=this._etat,r=e.titre||w.carteMurale.titre,i=[`panneau`,`carte-murale`,t?`etroit`:``,this._etatClient===`abonne`?``:`hors-ligne`,e.taille===`compacte`?`compacte`:``];if(!n){let n=this._etatClient===`indisponible`?w.etat.nonCharge:this._etatClient===`session_expiree`?w.etat.sessionExpiree:w.etat.chargement;return g`<ha-card role="region" aria-label=${r}>
+    </dialog>`}_bandeauxCarte(e,t){return _`${this.preview?_`<div class="bandeau apercu-editeur" role="status">${T.carteMurale.apercuLectureSeule}</div>`:b}
+    ${e&&t&&Nu(this._config,e)?_`<div class="bandeau alerte" role="status">${T.carteMurale.referencesIntrouvables}</div>`:b}`}render(){let e=this._config,t=this._etroit(),n=this._etat,r=e.titre||T.carteMurale.titre,i=[`panneau`,`carte-murale`,t?`etroit`:``,this._etatClient===`abonne`?``:`hors-ligne`,e.taille===`compacte`?`compacte`:``];if(!n){let n=this._etatClient===`indisponible`?T.etat.nonCharge:this._etatClient===`session_expiree`?T.etat.sessionExpiree:T.etat.chargement;return _`<ha-card role="region" aria-label=${r}>
         <div class=${i.join(` `)}>
           <kf-entete .titre=${e.titre} .menuHA=${!1} .etroit=${t} .etatClient=${this._etatClient}></kf-entete>
           ${this._bandeauxCarte(null,!1)}
           <p class="message-central" role="status">${n}</p>
           ${this._notificationsHtml()}
         </div>
-      </ha-card>`}let a=this._contexte(n),o=a.acteur,s=o.profil===`parent`,c=n.moi.profil===`ecran`,l=this._enfant?n.membres.get(this._enfant)??null:null,u=c&&![...n.membres.values()].some(e=>e.role===`enfant`&&!e.archive),d=c&&!this._enfant&&!u,f=u&&!this._enfant?V():this._vue??V(),p=this._modeEnfantsActif(n)&&!u,m=p&&!d&&e.disposition_enfants===`un_enfant`&&o.profil===`enfant`?o.membreId:null,ee=p&&!d&&o.profil===`enfant`&&xi(o,n.reglages)?`simplifie`:``;return p&&i.push(`mode-enfants`),g`<ha-card role="region" aria-label=${r}>
+      </ha-card>`}let a=this._contexte(n),o=a.acteur,s=o.profil===`parent`,c=n.moi.profil===`ecran`,l=this._enfant?n.membres.get(this._enfant)??null:null,u=c&&![...n.membres.values()].some(e=>e.role===`enfant`&&!e.archive),d=c&&!this._enfant&&!u,f=u&&!this._enfant?Si():this._vue??Si(),p=this._modeEnfantsActif(n)&&!u,m=p&&!d&&e.disposition_enfants===`un_enfant`&&o.profil===`enfant`?o.membreId:null,ee=p&&!d&&o.profil===`enfant`&&yi(o,n.reglages)?`simplifie`:``;return p&&i.push(`mode-enfants`),_`<ha-card role="region" aria-label=${r}>
       <div class=${i.join(` `)}>
         <kf-entete
           .titre=${e.titre}
           .menuHA=${!1}
           .lienPanneau=${s}
-          .surLienPanneau=${()=>wu(Su)}
+          .surLienPanneau=${()=>Ou(Eu)}
           .modeEnfants=${p}
           .interrupteur=${null}
           .horloge=${this.horloge}
@@ -10043,36 +10141,36 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         ></kf-entete>
         ${this._bandeaux(n,o)} ${this._bandeauxCarte(n,s)}
         <div class="contenu" data-defile>
-          ${d?g`<kf-qui-es-tu
+          ${d?_`<kf-qui-es-tu
                 .etat=${n}
                 .tickets=${this.ticketsDesProjets(n,[...n.tickets.values()])}
                 .enfants=${p}
                 .etroit=${t}
                 .surChoisir=${e=>this._choisirEnfant(e)}
-              ></kf-qui-es-tu>`:m?g`<kf-vue-un-enfant
+              ></kf-qui-es-tu>`:m?_`<kf-vue-un-enfant
                   .ctx=${a}
                   .tickets=${this._ticketsEnfants(a)}
                   .membreId=${m}
                   .felicitations=${this._felicitations}
                   .statuts=${e.colonnes}
                   .aide=${c&&e.taille===`confortable`}
-                ></kf-vue-un-enfant>`:p?g`<kf-vue-enfants
+                ></kf-vue-un-enfant>`:p?_`<kf-vue-enfants
                     .ctx=${a}
                     .tickets=${this._ticketsEnfants(a)}
-                    .enfants=${oa(n,f)}
+                    .enfants=${aa(n,f)}
                     .choisi=${o.profil===`enfant`?o.membreId:null}
                     .ecranPartage=${c}
                     .felicitations=${this._felicitations}
                     .statuts=${e.colonnes}
                     .minutesRetour=${e.retour_auto}
-                  ></kf-vue-enfants>`:g`${u?g`<div class="bandeau alerte" role="status">${w.ecran.aucunEnfant}</div>`:y}
+                  ></kf-vue-enfants>`:_`${u?_`<div class="bandeau alerte" role="status">${T.ecran.aucunEnfant}</div>`:b}
                   ${this._contenu(a,f)}`}
         </div>
-        ${d?y:this._dialoguesCommuns(a)} ${d?y:this._dialoguePlein(a)}
+        ${d?b:this._dialoguesCommuns(a)} ${d?b:this._dialoguePlein(a)}
         ${this._notificationsHtml()}
         <div data-fantome></div>
       </div>
-    </ha-card>`}});var Lu=`kanban-familial-card-editor`,Ru=/* @__PURE__ */ new Set([`vue`,`projets`,`membres`,`groupe`,`regroupement`]),$=()=>w.editeurCarte;function zu(){try{return typeof localStorage>`u`?null:localStorage}catch{return null}}function Bu(e){let t=(e??[]).filter(e=>iu.test(e));return t.length?t:null}D(Lu,class extends Ke{static properties={_brute:{state:!0},_listes:{state:!0},_vues:{state:!0},_retourInvalide:{state:!0}};static styles=o`
+    </ha-card>`}});var Vu=`kanban-familial-card-editor`,Hu=/* @__PURE__ */ new Set([`vue`,`projets`,`membres`,`groupe`,`regroupement`]),$=()=>T.editeurCarte;function Uu(){try{return typeof localStorage>`u`?null:localStorage}catch{return null}}function Wu(e){let t=(e??[]).filter(e=>cu.test(e));return t.length?t:null}k(Vu,class extends Ge{static properties={_brute:{state:!0},_listes:{state:!0},_vues:{state:!0},_retourInvalide:{state:!0}};static styles=o`
     :host {
       display: block;
       color: var(--primary-text-color, #17212c);
@@ -10149,28 +10247,28 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     .avertissement p {
       margin: 0;
     }
-  `;_config=vu({});_hass;_reglageLangue;_instantaneLu=!1;_arreterLangue;_connexion=null;constructor(){super(),this._brute={},this._listes=`attente`,this._vues=null,this._retourInvalide=!1}get config(){return this._config}setConfig(e){let t=vu(e);this._config=t,this._brute={...e},this._retourInvalide=!1}get hass(){return this._hass}set hass(e){let t=this._hass?.language;this._hass=e,e?.language!==t&&this._appliquerLangue();let n=e?.connection??null;n&&n!==this._connexion&&(this._connexion=n,this._lire(n))}async _lire(e){this._listes=`attente`,this._instantaneLu=!1;try{let t=await e.sendMessagePromise({type:`kanban_familial/tableau`});if(e!==this._connexion)return;this._reglageLangue=t?.reglages?.langue,this._instantaneLu=!0,this._appliquerLangue(),this._listes={projets:(t?.projets??[]).filter(e=>!e.archive),membres:(t?.membres??[]).filter(e=>!e.archive),groupes:(t?.groupes??[]).filter(e=>!e.archive)}}catch{e===this._connexion&&(this._listes=`injoignable`)}let t=await new Hs(e,zu()).charger();e===this._connexion&&(this._vues=t)}_appliquerLangue(){if(!this._instantaneLu&&Dt()){this.lang=St();return}let e=ht(this._reglageLangue,this._hass?.language);this.lang=e,Tt(e,this._instantaneLu)}connectedCallback(){super.connectedCallback(),this._arreterLangue??=Et(()=>this.requestUpdate())}disconnectedCallback(){super.disconnectedCallback(),this._arreterLangue?.(),this._arreterLangue=void 0}_changer(e){let t={...this._brute},n=`vue_enregistree`in e,r=Object.entries(e);!n&&r.some(([e])=>Ru.has(e))&&r.push([`vue_enregistree`,null]);for(let[e,n]of r){let r=au[e],i=e in ou;n===null||!i&&JSON.stringify(n)===JSON.stringify(r)?delete t[e]:t[e]=n}this._config=vu(t),this._brute=t,this.dispatchEvent(new CustomEvent(`config-changed`,{detail:{config:{...t}},bubbles:!0,composed:!0}))}_choisirVueEnregistree(e){let t=(this._vues??[]).find(t=>t.id===e);if(!t)return;let n=t.groupe&&iu.test(t.groupe)?t.groupe:null;this._changer({vue:t.type,projets:Bu(t.projets),membres:Bu(t.membres),groupe:n,regroupement:t.regroupement,vue_enregistree:[...t.nom].slice(0,40).join(``).trim()||null})}_basculer(e,t,n,r){let i=new Set(this._config[e]??[]);n?i.add(t):i.delete(t);let a=r.filter(e=>i.has(e));this._changer({[e]:a.length?a:null})}_basculerColonne(e,t){let n=new Set(this._config.colonnes);e.target.checked?n.add(t):n.delete(t),n.size!==0&&this._changer({colonnes:B.filter(e=>n.has(e))})}_garderDerniere(e,t){this._config.colonnes.length===1&&this._config.colonnes[0]===t&&e.preventDefault()}_changerRetour(e){let t=e.target,n=Number(t.value);t.value.trim()===``||!Number.isInteger(n)||n<1||n>30?this._retourInvalide=!0:(this._retourInvalide=!1,this._changer({retour_auto:n}))}_radios(e,t,n,r,i,a={}){return g`<div class="choix">
-      ${t.map(t=>g`<label class="case">
+  `;_config=Su({});_hass;_reglageLangue;_instantaneLu=!1;_arreterLangue;_connexion=null;constructor(){super(),this._brute={},this._listes=`attente`,this._vues=null,this._retourInvalide=!1}get config(){return this._config}setConfig(e){let t=Su(e);this._config=t,this._brute={...e},this._retourInvalide=!1}get hass(){return this._hass}set hass(e){let t=this._hass?.language;this._hass=e,e?.language!==t&&this._appliquerLangue();let n=e?.connection??null;n&&n!==this._connexion&&(this._connexion=n,this._lire(n))}async _lire(e){this._listes=`attente`,this._instantaneLu=!1;try{let t=await e.sendMessagePromise({type:`kanban_familial/tableau`});if(e!==this._connexion)return;this._reglageLangue=t?.reglages?.langue,this._instantaneLu=!0,this._appliquerLangue(),this._listes={projets:(t?.projets??[]).filter(e=>!e.archive),membres:(t?.membres??[]).filter(e=>!e.archive),groupes:(t?.groupes??[]).filter(e=>!e.archive)}}catch{e===this._connexion&&(this._listes=`injoignable`)}let t=await new Ks(e,Uu()).charger();e===this._connexion&&(this._vues=t)}_appliquerLangue(){if(!this._instantaneLu&&Et()){this.lang=xt();return}let e=mt(this._reglageLangue,this._hass?.language);this.lang=e,wt(e,this._instantaneLu)}connectedCallback(){super.connectedCallback(),this._arreterLangue??=Tt(()=>this.requestUpdate())}disconnectedCallback(){super.disconnectedCallback(),this._arreterLangue?.(),this._arreterLangue=void 0}_changer(e){let t={...this._brute},n=`vue_enregistree`in e,r=Object.entries(e);!n&&r.some(([e])=>Hu.has(e))&&r.push([`vue_enregistree`,null]);for(let[e,n]of r){let r=lu[e],i=e in uu;n===null||!i&&JSON.stringify(n)===JSON.stringify(r)?delete t[e]:t[e]=n}this._config=Su(t),this._brute=t,this.dispatchEvent(new CustomEvent(`config-changed`,{detail:{config:{...t}},bubbles:!0,composed:!0}))}_choisirVueEnregistree(e){let t=(this._vues??[]).find(t=>t.id===e);if(!t)return;let n=t.groupe&&cu.test(t.groupe)?t.groupe:null;this._changer({vue:t.type,projets:Wu(t.projets),membres:Wu(t.membres),groupe:n,regroupement:t.regroupement,vue_enregistree:[...t.nom].slice(0,40).join(``).trim()||null})}_basculer(e,t,n,r){let i=new Set(this._config[e]??[]);n?i.add(t):i.delete(t);let a=r.filter(e=>i.has(e));this._changer({[e]:a.length?a:null})}_basculerColonne(e,t){let n=new Set(this._config.colonnes);e.target.checked?n.add(t):n.delete(t),n.size!==0&&this._changer({colonnes:H.filter(e=>n.has(e))})}_garderDerniere(e,t){this._config.colonnes.length===1&&this._config.colonnes[0]===t&&e.preventDefault()}_changerRetour(e){let t=e.target,n=Number(t.value);t.value.trim()===``||!Number.isInteger(n)||n<1||n>30?this._retourInvalide=!0:(this._retourInvalide=!1,this._changer({retour_auto:n}))}_radios(e,t,n,r,i,a={}){return _`<div class="choix">
+      ${t.map(t=>_`<label class="case">
           <input
             type="radio"
             name=${e}
             value=${t}
             .checked=${t===r}
-            aria-describedby=${a[t]??y}
+            aria-describedby=${a[t]??b}
             @change=${()=>i(t)}
           />${n[t]}
         </label>`)}
-    </div>`}_cases(e,t){let n=this._config[e]??[],r=n.filter(e=>!t.some(t=>t.id===e)),i=[...t,...r.map(e=>({id:e,nom:e,introuvable:!0}))],a=i.map(e=>e.id);return g`<div class="choix">
-      ${i.map(t=>g`<label class="case">
+    </div>`}_cases(e,t){let n=this._config[e]??[],r=n.filter(e=>!t.some(t=>t.id===e)),i=[...t,...r.map(e=>({id:e,nom:e,introuvable:!0}))],a=i.map(e=>e.id);return _`<div class="choix">
+      ${i.map(t=>_`<label class="case">
           <input
             type="checkbox"
             name=${e}
             value=${t.id}
             .checked=${n.includes(t.id)}
             @change=${n=>this._basculer(e,t.id,n.target.checked,a)}
-          />${t.nom}${`introuvable`in t?g` <span class="introuvable">${$().introuvable}</span>`:y}
+          />${t.nom}${`introuvable`in t?_` <span class="introuvable">${$().introuvable}</span>`:b}
         </label>`)}
-    </div>`}_affichage(){let e=this._config;return g`<fieldset>
+    </div>`}_affichage(){let e=this._config;return _`<fieldset>
       <legend>${$().rubriques.affichage}</legend>
       <div class="champ">
         <label for="kf-ed-titre">${$().titreCarte}</label>
@@ -10186,35 +10284,35 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       </div>
       <fieldset>
         <legend>${$().taille}</legend>
-        ${this._radios(`taille`,ru,$().tailles,e.taille,e=>this._changer({taille:e}))}
+        ${this._radios(`taille`,su,$().tailles,e.taille,e=>this._changer({taille:e}))}
       </fieldset>
-    </fieldset>`}_vueDepart(){let e=this._config,t=this._vues;return g`<fieldset>
+    </fieldset>`}_vueDepart(){let e=this._config,t=this._vues;return _`<fieldset>
       <legend>${$().rubriques.vue}</legend>
-      ${this._radios(`vue`,$l,$().vues,e.vue,e=>this._changer({vue:e}),{depart:`kf-ed-vue-aide`})}
+      ${this._radios(`vue`,ru,$().vues,e.vue,e=>this._changer({vue:e}),{depart:`kf-ed-vue-aide`})}
       <span id="kf-ed-vue-aide" class="aide">${$().departAide}</span>
       <div class="champ">
         <label for="kf-ed-vue-enregistree">${$().vueEnregistree}</label>
-        ${t&&t.length?g`<select
+        ${t&&t.length?_`<select
               id="kf-ed-vue-enregistree"
-              aria-describedby=${e.vue_enregistree?`kf-ed-copiee`:y}
+              aria-describedby=${e.vue_enregistree?`kf-ed-copiee`:b}
               @change=${e=>{let t=e.target,n=t.value;t.value=``,this._choisirVueEnregistree(n)}}
             >
               <option value="" selected>${$().choisirVue}</option>
-              ${t.map(e=>g`<option value=${e.id}>${e.nom}</option>`)}
-            </select>`:g`<select id="kf-ed-vue-enregistree" disabled aria-describedby="kf-ed-aucune-vue">
+              ${t.map(e=>_`<option value=${e.id}>${e.nom}</option>`)}
+            </select>`:_`<select id="kf-ed-vue-enregistree" disabled aria-describedby="kf-ed-aucune-vue">
                 <option>${$().choisirVue}</option>
               </select>
               <span id="kf-ed-aucune-vue" class="aide">${$().aucuneVue}</span>`}
-        ${e.vue_enregistree?g`<span id="kf-ed-copiee" class="aide">${$().copiee(e.vue_enregistree)}</span>`:y}
+        ${e.vue_enregistree?_`<span id="kf-ed-copiee" class="aide">${$().copiee(e.vue_enregistree)}</span>`:b}
       </div>
-    </fieldset>`}_filtres(e){let t=this._config,n=(e?.projets??[]).map(e=>({id:e.id,nom:e.nom})),r=(e?.membres??[]).map(e=>({id:e.id,nom:e.prenom})),i=e?.groupes??[],a=t.groupe!==null&&!i.some(e=>e.id===t.groupe);return g`<fieldset>
+    </fieldset>`}_filtres(e){let t=this._config,n=(e?.projets??[]).map(e=>({id:e.id,nom:e.nom})),r=(e?.membres??[]).map(e=>({id:e.id,nom:e.prenom})),i=e?.groupes??[],a=t.groupe!==null&&!i.some(e=>e.id===t.groupe);return _`<fieldset>
       <legend>${$().rubriques.filtres}</legend>
       <fieldset aria-describedby="kf-ed-projets-aide">
         <legend>${$().projets}</legend>
         ${this._cases(`projets`,n)}
         <span id="kf-ed-projets-aide" class="aide">${$().projetsAide}</span>
       </fieldset>
-      ${t.vue===`personne`?g`<fieldset aria-describedby="kf-ed-personnes-aide">
+      ${t.vue===`personne`?_`<fieldset aria-describedby="kf-ed-personnes-aide">
               <legend>${$().personnes}</legend>
               ${this._cases(`membres`,r)}
               <span id="kf-ed-personnes-aide" class="aide">${$().personnesAide}</span>
@@ -10226,41 +10324,41 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
                 @change=${e=>this._changer({groupe:e.target.value||null})}
               >
                 <option value="" ?selected=${t.groupe===null}>${$().aucunGroupe}</option>
-                ${i.map(e=>g`<option value=${e.id} ?selected=${e.id===t.groupe}>${e.nom}</option>`)}
-                ${a?g`<option value=${t.groupe} selected>${t.groupe} ${$().introuvable}</option>`:y}
+                ${i.map(e=>_`<option value=${e.id} ?selected=${e.id===t.groupe}>${e.nom}</option>`)}
+                ${a?_`<option value=${t.groupe} selected>${t.groupe} ${$().introuvable}</option>`:b}
               </select>
-            </div>`:y}
-      ${t.vue===`globale`?g`<fieldset>
+            </div>`:b}
+      ${t.vue===`globale`?_`<fieldset>
             <legend>${$().regroupement}</legend>
-            ${this._radios(`regroupement`,eu,$().regroupements,t.regroupement,e=>this._changer({regroupement:e}))}
-          </fieldset>`:y}
-    </fieldset>`}_colonnes(){let e=this._config,t=e.colonnes.length===1?e.colonnes[0]:null;return g`<fieldset aria-describedby="kf-ed-colonnes-aide">
+            ${this._radios(`regroupement`,iu,$().regroupements,t.regroupement,e=>this._changer({regroupement:e}))}
+          </fieldset>`:b}
+    </fieldset>`}_colonnes(){let e=this._config,t=e.colonnes.length===1?e.colonnes[0]:null;return _`<fieldset aria-describedby="kf-ed-colonnes-aide">
       <legend>${$().rubriques.colonnes}</legend>
       <div class="choix">
-        ${B.map(n=>g`<label class="case">
+        ${H.map(n=>_`<label class="case">
             <input
               type="checkbox"
               name="colonnes"
               value=${n}
               .checked=${e.colonnes.includes(n)}
               aria-disabled=${n===t?`true`:`false`}
-              aria-describedby=${n===t?`kf-ed-colonnes-aide`:y}
+              aria-describedby=${n===t?`kf-ed-colonnes-aide`:b}
               @click=${e=>this._garderDerniere(e,n)}
               @change=${e=>this._basculerColonne(e,n)}
-            />${w.colonnes[n]}
+            />${T.colonnes[n]}
           </label>`)}
       </div>
       <span id="kf-ed-colonnes-aide" class="aide">${$().auMoinsUne}</span>
-    </fieldset>`}_modeEnfants(){let e=this._config;return g`<fieldset>
+    </fieldset>`}_modeEnfants(){let e=this._config;return _`<fieldset>
       <legend>${$().rubriques.modeEnfants}</legend>
-      ${this._radios(`mode_enfants`,tu,$().modes,e.mode_enfants,e=>this._changer({mode_enfants:e}),{auto:`kf-ed-mode-aide`})}
+      ${this._radios(`mode_enfants`,au,$().modes,e.mode_enfants,e=>this._changer({mode_enfants:e}),{auto:`kf-ed-mode-aide`})}
       <span id="kf-ed-mode-aide" class="aide">${$().modeAide}</span>
-      ${e.mode_enfants===`non`?y:g`<fieldset aria-describedby="kf-ed-disposition-aide">
+      ${e.mode_enfants===`non`?b:_`<fieldset aria-describedby="kf-ed-disposition-aide">
             <legend>${$().disposition}</legend>
-            ${this._radios(`disposition_enfants`,nu,$().dispositions,e.disposition_enfants,e=>this._changer({disposition_enfants:e}))}
+            ${this._radios(`disposition_enfants`,ou,$().dispositions,e.disposition_enfants,e=>this._changer({disposition_enfants:e}))}
             <span id="kf-ed-disposition-aide" class="aide">${$().dispositionAide}</span>
           </fieldset>`}
-    </fieldset>`}_tablette(){let e=this._config,t=this._retourInvalide?`kf-ed-retour-aide kf-ed-retour-erreur`:`kf-ed-retour-aide`;return g`<fieldset>
+    </fieldset>`}_tablette(){let e=this._config,t=this._retourInvalide?`kf-ed-retour-aide kf-ed-retour-erreur`:`kf-ed-retour-aide`;return _`<fieldset>
       <legend>${$().rubriques.tablette}</legend>
       <div class="champ">
         <label for="kf-ed-retour">${$().retour}</label>
@@ -10276,28 +10374,28 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           aria-describedby=${t}
           @change=${e=>this._changerRetour(e)}
         />
-        ${this._retourInvalide?g`<span id="kf-ed-retour-erreur" class="erreur" role="alert">${$().retourInvalide}</span>`:y}
+        ${this._retourInvalide?_`<span id="kf-ed-retour-erreur" class="erreur" role="alert">${$().retourInvalide}</span>`:b}
         <span id="kf-ed-retour-aide" class="aide">${$().retourAide}</span>
       </div>
-    </fieldset>`}render(){let e=yu(this._brute),t=typeof this._listes==`object`?this._listes:null;return g`<form aria-label=${$().titre} @submit=${e=>e.preventDefault()}>
-      ${e.length?g`<div class="avertissement" role="status">
-            ${e.map(e=>g`<p>${$().cleInconnue(e)}</p>`)}
-          </div>`:y}
-      ${this._listes===`injoignable`?g`<div class="avertissement" role="status"><p>${$().injoignable}</p></div>`:this._listes===`attente`&&this._connexion?g`<p class="aide" role="status">${$().chargement}</p>`:y}
+    </fieldset>`}render(){let e=Cu(this._brute),t=typeof this._listes==`object`?this._listes:null;return _`<form aria-label=${$().titre} @submit=${e=>e.preventDefault()}>
+      ${e.length?_`<div class="avertissement" role="status">
+            ${e.map(e=>_`<p>${$().cleInconnue(e)}</p>`)}
+          </div>`:b}
+      ${this._listes===`injoignable`?_`<div class="avertissement" role="status"><p>${$().injoignable}</p></div>`:this._listes===`attente`&&this._connexion?_`<p class="aide" role="status">${$().chargement}</p>`:b}
       ${this._affichage()} ${this._vueDepart()} ${this._filtres(t)} ${this._colonnes()}
       ${this._modeEnfants()} ${this._tablette()}
-    </form>`}});function Vu(){try{return typeof localStorage>`u`?null:localStorage}catch{return null}}var Hu=class extends Yl{static properties={narrow:{type:Boolean},panel:{attribute:!1},route:{attribute:!1},_courante:{state:!0},_menuVues:{state:!0},_vuesEnregistrees:{state:!0},_fiche:{state:!0},_ecran:{state:!0},_utilisateurs:{state:!0},_erreurComptes:{state:!0},_destinataires:{state:!0},_erreurDestinataires:{state:!0},_choixModeEnfants:{state:!0},_menuModeles:{state:!0},_pageParametres:{state:!0},_brouillonModele:{state:!0}};_applicationEnCours=!1;choisirModele=null;modeleParametres=null;_cheminTraite=null;ouvrirIcones=!1;ouvrirParametres=``;_sectionParametres=``;_stockage=null;_chargementVues=Promise.resolve();constructor(){super(),this.narrow=!1,this.panel=void 0,this.route=void 0,this._courante=null,this._menuVues=!1,this._vuesEnregistrees=[],this._fiche=null,this._ecran=`tableau`,this._utilisateurs=null,this._erreurComptes=!1,this._destinataires=null,this._erreurDestinataires=!1,this._choixModeEnfants=ea(Vu()),this._menuModeles=!1,this._pageParametres=``,this._brouillonModele=null}choixModeEnfants(){return this._choixModeEnfants}versionAttendue(){return this.panel?.config?.version}_etroit(){return this.narrow||this._largeurEtroite}surEnfantChoisi(){this._courante=null}surVueChoisie(){this._courante=null}avantEcranEnfant(){this._fiche=null}surGererEnvies(){this._ouvrirParametres(``,`envies`)}_boutonModeles(e){return this._acteur(e).profil===`parent`&&e.modeles!==null&&this._ecran!==`parametres`&&!this._ecranEnfant&&!this._modeEnfantsActif(e)}_contexte(e){return{...super._contexte(e),modeles:this._boutonModeles(e),menuModeles:this._menuModeles}}_agir(e){e.type===`modeles`?this._basculerMenuModeles():super._agir(e)}_basculerMenuModeles(){if(this._menuModeles)this._fermerMenuModeles();else{for(let e of this._notifications)e.info&&this._fermerNotification(e.id);this._menuModeles=!0}}_fermerMenuModeles(){this._menuModeles&&(this._menuModeles=!1,this.updateComplete.then(()=>this.renderRoot.querySelector(`[data-modeles]`)?.focus()))}_gererModeles(){this._menuModeles=!1,this._ouvrirParametres(`modeles`)}async appliquerModele(e,t={}){if(!this._applicationEnCours){this._applicationEnCours=!0,this._fermerMenuModeles();try{let n=await this._exigerClient().appel(`modele/appliquer`,{modele_id:e,...t});if(this._etat){let e=this._etat;for(let t of n.tickets)e=_r(e,t);this._majEtat(gr(e,n.ticket_ids))}let r=n.tickets,i=this._etat,a=i?.modeles?.get(e);this.informer(i&&a?()=>jn(a,n,i):n.message,r.length?{libelle:()=>w.modeles.annuler,faire:()=>void this._annulerApplication(r)}:void 0)}catch(e){this.notifier(T(()=>Ft(e,!1)))}finally{this._applicationEnCours=!1}}}async _annulerApplication(e){try{let t=await this._exigerClient().appel(`modele/annuler`,{tickets:e.map(e=>({ticket_id:e.id,version:e.version}))});this._etat&&this._majEtat(gr(this._etat,[])),this.informer(()=>Mn(t.archives.length,t.gardes.length))}catch(e){this.notifier(T(()=>Ft(e,!1)))}}_enregistrerCommeModele(e){let t=this._etat;t&&(this._brouillonModele=Tn(e,zt(this._maintenant),t))}_modeleEnregistre(e){this._brouillonModele=null,this.informer(()=>w.modeles.enregistre(e.nom))}surClientDemarre(e){this._stockage=new Hs(e,Vu(),this.horloge),e.addEventListener(`ready`,this._surPret),this._chargerVues()}avantArretClient(){this._connexion?.removeEventListener(`ready`,this._surPret)}_surPret=()=>{this._chargerVues()};_chargerVues(){let e=this._stockage;e&&(this._chargementVues=this._chargementVues.then(async()=>{let t=await e.charger();this._stockage===e&&t&&(this._vuesEnregistrees=t)}))}async _vuesPretes(){return await this._chargementVues,this._stockage&&!this._stockage.charge&&(this._chargerVues(),await this._chargementVues),this._stockage?.charge??!1}_surChangements(e){this._etat&&(super._surChangements(e),this._ecran===`parametres`&&e.some(e=>e.collection===`ecrans`||e.collection===`membre`)&&this._chargerUtilisateurs(),this._ecran===`parametres`&&e.some(e=>e.collection===`membre`)&&this._chargerDestinataires())}_majEtat(e){super._majEtat(e),this._ecran===`parametres`&&!Ci(e.moi)&&(this._ecran=`tableau`,this.notifier(T(()=>({titre:w.erreurs.refusee,texte:w.parametres.refuses})))),(this._menuModeles||this._brouillonModele)&&!this._boutonModeles(e)&&this._ecran!==`parametres`&&(this._menuModeles=!1,this._brouillonModele=null),this._fiche&&!this._fichePermise(this._fiche,e)&&(this._fiche=null,this.notifier(T(()=>({titre:w.erreurs.refusee,texte:w.fiche.droitsChanges}))))}_fichePermise(e,t){let n=this._acteur(t);return e.mode===`edition`?vi(n):yi(n)===(e.simplifie?`simplifie`:`complet`)}_retourSelecteur(){super._retourSelecteur(),this._menuVues=!1,this._menuModeles=!1,this._brouillonModele=null,this._fiche=null}_basculerModeEnfants(){let e=this._etat;if(!e)return;let t=ia(this._modeEnfantsActif(e));ta(Vu(),t),this._choixModeEnfants=t}_modeEnfantsAuto(){ta(Vu(),`auto`),this._choixModeEnfants=`auto`}_creation(e,t,n){let r=yi(t);return r===`simplifie`?n?xi(t,e.reglages)?`simplifie`:``:bi(t,e,[`idee`,`a_faire`]).length?`simplifie`:``:r??``}_creer(e,t,n){t.profil===`parent`?this._ouvrirCreation(`a_faire`):n?this._ouvrirEcranEnfant({type:`idee`,envie:!1}):this._ouvrirCreation(bi(t,e,[`idee`,`a_faire`])[0]??`idee`)}_ouvrirTicket(e){let t=this._etat;t&&t.tickets.has(e)&&(vi(this._acteur(t))&&!this.gesteEnfants(t)?this._fiche={mode:`edition`,ticketId:e}:this._apercu=e)}_ouvrirCreation(e){let t=this._etat;if(!t)return;let n=this._acteur(t);if(!bi(n,t,[e]).length)return;let r=this._vue,i=r?.type===`projet`?r.projets?.[0]??null:null;this._fiche={mode:`creation`,statut:e,projet:Ka(t,i),simplifie:yi(n)===`simplifie`}}_fermerFiche(e){this._fiche===e&&(this._fiche=null,e.mode===`edition`&&this.updateComplete.then(()=>{this.renderRoot.querySelector(`[data-carte][data-ticket="${e.ticketId}"]`)?.focus()}))}_apiFiche(){let e=()=>this._exigerClient();return{creer:t=>e().creer(t),modifier:(t,n,r)=>e().modifier(t,n,r),valider:(t,n)=>e().valider(t,n),ecarter:t=>e().ecarter(t),archiver:t=>e().archiver(t),supprimer:t=>e().supprimer(t),creerRecurrence:t=>e().creerRecurrence(t),modifierRecurrence:(t,n,r)=>e().modifierRecurrence(t,n,r),activerRecurrence:(t,n,r)=>e().activerRecurrence(t,n,r),apercuRecurrence:t=>e().apercuRecurrence(t)}}_ouvrirCarteDepuisParametres(e){this._ecran=`tableau`,this._ouvrirTicket(e)}_ouvrirParametres(e=``,t=``){this._sectionParametres=t,this._ecran=`parametres`,this._pageParametres=e,this._menuModeles=!1,this._fiche=null,this._apercu=null,this._ecranEnfant=null,this._chargerUtilisateurs(),this._chargerDestinataires()}async _chargerDestinataires(){let e=this._client;if(e)try{this._destinataires=await e.destinatairesNotifications(),this._erreurDestinataires=!1}catch{this._erreurDestinataires=!0}}async _testerNotification(e){let t=await this._exigerClient().testerNotification(e);return this._chargerDestinataires(),t}updated(e){super.updated(e),this.toggleAttribute(`data-mode-enfants`,this.renderRoot.querySelector(`.panneau.mode-enfants`)!==null)}willUpdate(e){super.willUpdate(e),(e.has(`route`)||e.has(`_etat`))&&this._traiterLien()}_traiterLien(){let e=this.route,t=e?.path??``,n=/^\/ticket\/([^/?#]+)(\/modifier)?\/?$/.exec(t),r=/^\/a-verifier(?:\/([^/?#]+))?\/?$/.exec(t);if(!n&&!r){this._cheminTraite=null;return}if(t===this._cheminTraite||!this._etat)return;if(this._cheminTraite=t,r){this._lienAVerifier(r[1]),this._revenirAuPrefixe(e?.prefix);return}if(!n)return;let i=n[1];try{i=decodeURIComponent(i)}catch{}this._etat.tickets.has(i)?(this._ecran=`tableau`,this._fiche=null,n[2]?this._ouvrirTicket(i):this._apercu=i):this.notifier(T(()=>({titre:w.erreurs.introuvable,texte:w.lien.absent}))),this._revenirAuPrefixe(e?.prefix)}_lienAVerifier(e){let t=this._etat;if(!t)return;let n=e;if(n)try{n=decodeURIComponent(n)}catch{}if(this._ecran=`tableau`,this._fiche=null,this._acteur(t).profil===`parent`&&this.gesteEnfants(t)){this.informer(()=>w.verification.quitterModeEnfants);return}let r=n?t.tickets.get(n)?.verification?.etat===`a_verifier`:!1;this._ouvrirEcranEnfant({type:`a-verifier`,...n&&r?{ticketId:n}:{}}),n&&!t.tickets.has(n)&&this.notifier(T(()=>({titre:w.erreurs.introuvable,texte:w.lien.absent})))}_revenirAuPrefixe(e){let t=e||`/kanban-familial`;try{history.replaceState(history.state,``,t)}catch{}window.dispatchEvent(new CustomEvent(`location-changed`,{detail:{replace:!0},bubbles:!0,composed:!0}))}async _chargerUtilisateurs(){let e=this._client;if(!e)return null;try{let t=await e.lecture(`utilisateurs`);return this._utilisateurs=t?.utilisateurs??[],this._erreurComptes=!1,this._utilisateurs}catch{return this._erreurComptes=!0,null}}_choisirOnglet(e){let t=this._etat;if(!t)return;let n=this._acteur(t);if(e.startsWith(`enr:`)){this._ouvrirVueEnregistree(e.slice(4));return}let r;r=e===`globale`?V():e===`projet`?wi(Ji(t)[0]?.id??null):e===`mes-taches`&&n.membreId||n.membreId&&!n.ecranPartage?Ti(n.membreId):Ei(Oi(t)?.id??Zi(t)[0]?.id??null),this._vue=r,this._courante=null}_ouvrirVueEnregistree(e){let t=this._etat,n=this._vuesEnregistrees.find(t=>t.id===e);t&&n&&(this._vue=Vs(n,t),this._vue.type===`projet`&&!this._vue.projets&&(this._vue={...this._vue,projets:Ji(t)[0]?[Ji(t)[0].id]:null}),this._courante=e,this._menuVues=!1)}async _sauverVues(e){let t=this._stockage,n=!1;if(await this._vuesPretes()&&t&&this._stockage===t){let r=this._vuesEnregistrees,i=e(r);this._vuesEnregistrees=i,n=await t.enregistrer(i),!n&&this._vuesEnregistrees===i&&(this._vuesEnregistrees=r)}return n?null:(this._menuVues||this.notifier(T(()=>({titre:w.erreurs.erreur,texte:w.vues.nonEnregistree}))),w.vues.nonEnregistree)}async _enregistrerVue(e){let t=this._vue;if(!t)return null;if(!await this._vuesPretes())return w.vues.nonEnregistree;let n=Ls(e,this._vuesEnregistrees);if(n)return n;let r=zs(e,t),i=await this._sauverVues(e=>[...e,r]);return i||(this._courante=r.id),i}_epinglerVue(e){return this._sauverVues(t=>t.map(t=>t.id===e?{...t,epinglee:!t.epinglee}:t))}async _supprimerVue(e){let t=await this._sauverVues(t=>t.filter(t=>t.id!==e));return!t&&this._courante===e&&(this._courante=null),t}_dialogues(e){let t=this._fiche;return g`${t?g`<kf-fiche
+    </form>`}});function Gu(){try{return typeof localStorage>`u`?null:localStorage}catch{return null}}var Ku=class extends $l{static properties={narrow:{type:Boolean},panel:{attribute:!1},route:{attribute:!1},_courante:{state:!0},_menuVues:{state:!0},_vuesEnregistrees:{state:!0},_fiche:{state:!0},_ecran:{state:!0},_utilisateurs:{state:!0},_erreurComptes:{state:!0},_destinataires:{state:!0},_erreurDestinataires:{state:!0},_choixModeEnfants:{state:!0},_menuModeles:{state:!0},_pageParametres:{state:!0},_brouillonModele:{state:!0}};_applicationEnCours=!1;choisirModele=null;modeleParametres=null;_cheminTraite=null;ouvrirIcones=!1;ouvrirParametres=``;_sectionParametres=``;_stockage=null;_chargementVues=Promise.resolve();constructor(){super(),this.narrow=!1,this.panel=void 0,this.route=void 0,this._courante=null,this._menuVues=!1,this._vuesEnregistrees=[],this._fiche=null,this._ecran=`tableau`,this._utilisateurs=null,this._erreurComptes=!1,this._destinataires=null,this._erreurDestinataires=!1,this._choixModeEnfants=$i(Gu()),this._menuModeles=!1,this._pageParametres=``,this._brouillonModele=null}choixModeEnfants(){return this._choixModeEnfants}versionAttendue(){return this.panel?.config?.version}_etroit(){return this.narrow||this._largeurEtroite}surEnfantChoisi(){this._courante=null}surVueChoisie(){this._courante=null}avantEcranEnfant(){this._fiche=null}surGererEnvies(){this._ouvrirParametres(``,`envies`)}_boutonModeles(e){return this._acteur(e).profil===`parent`&&e.modeles!==null&&this._ecran!==`parametres`&&!this._ecranEnfant&&!this._modeEnfantsActif(e)}_contexte(e){return{...super._contexte(e),modeles:this._boutonModeles(e),menuModeles:this._menuModeles}}_agir(e){e.type===`modeles`?this._basculerMenuModeles():super._agir(e)}_basculerMenuModeles(){if(this._menuModeles)this._fermerMenuModeles();else{for(let e of this._notifications)e.info&&this._fermerNotification(e.id);this._menuModeles=!0}}_fermerMenuModeles(){this._menuModeles&&(this._menuModeles=!1,this.updateComplete.then(()=>this.renderRoot.querySelector(`[data-modeles]`)?.focus()))}_gererModeles(){this._menuModeles=!1,this._ouvrirParametres(`modeles`)}async appliquerModele(e,t={}){if(!this._applicationEnCours){this._applicationEnCours=!0,this._fermerMenuModeles();try{let n=await this._exigerClient().appel(`modele/appliquer`,{modele_id:e,...t});if(this._etat){let e=this._etat;for(let t of n.tickets)e=hr(e,t);this._majEtat(mr(e,n.ticket_ids))}let r=n.tickets,i=this._etat,a=i?.modeles?.get(e);this.informer(i&&a?()=>kn(a,n,i):n.message,r.length?{libelle:()=>T.modeles.annuler,faire:()=>void this._annulerApplication(r)}:void 0)}catch(e){this.notifier(E(()=>Nt(e,!1)))}finally{this._applicationEnCours=!1}}}async _annulerApplication(e){try{let t=await this._exigerClient().appel(`modele/annuler`,{tickets:e.map(e=>({ticket_id:e.id,version:e.version}))});this._etat&&this._majEtat(mr(this._etat,[])),this.informer(()=>An(t.archives.length,t.gardes.length))}catch(e){this.notifier(E(()=>Nt(e,!1)))}}_enregistrerCommeModele(e){let t=this._etat;t&&(this._brouillonModele=Cn(e,Lt(this._maintenant),t))}_modeleEnregistre(e){this._brouillonModele=null,this.informer(()=>T.modeles.enregistre(e.nom))}surClientDemarre(e){this._stockage=new Ks(e,Gu(),this.horloge),e.addEventListener(`ready`,this._surPret),this._chargerVues()}avantArretClient(){this._connexion?.removeEventListener(`ready`,this._surPret)}_surPret=()=>{this._chargerVues()};_chargerVues(){let e=this._stockage;e&&(this._chargementVues=this._chargementVues.then(async()=>{let t=await e.charger();this._stockage===e&&t&&(this._vuesEnregistrees=t)}))}async _vuesPretes(){return await this._chargementVues,this._stockage&&!this._stockage.charge&&(this._chargerVues(),await this._chargementVues),this._stockage?.charge??!1}_surChangements(e){this._etat&&(super._surChangements(e),this._ecran===`parametres`&&e.some(e=>e.collection===`ecrans`||e.collection===`membre`)&&this._chargerUtilisateurs(),this._ecran===`parametres`&&e.some(e=>e.collection===`membre`)&&this._chargerDestinataires())}_majEtat(e){super._majEtat(e),this._ecran===`parametres`&&!xi(e.moi)&&(this._ecran=`tableau`,this.notifier(E(()=>({titre:T.erreurs.refusee,texte:T.parametres.refuses})))),(this._menuModeles||this._brouillonModele)&&!this._boutonModeles(e)&&this._ecran!==`parametres`&&(this._menuModeles=!1,this._brouillonModele=null),this._fiche&&!this._fichePermise(this._fiche,e)&&(this._fiche=null,this.notifier(E(()=>({titre:T.erreurs.refusee,texte:T.fiche.droitsChanges}))))}_fichePermise(e,t){let n=this._acteur(t);return e.mode===`edition`||e.mode===`regle`?gi(n):_i(n)===(e.simplifie?`simplifie`:`complet`)}_retourSelecteur(){super._retourSelecteur(),this._menuVues=!1,this._menuModeles=!1,this._brouillonModele=null,this._fiche=null}_basculerModeEnfants(){let e=this._etat;if(!e)return;let t=ra(this._modeEnfantsActif(e));ea(Gu(),t),this._choixModeEnfants=t}_modeEnfantsAuto(){ea(Gu(),`auto`),this._choixModeEnfants=`auto`}_creation(e,t,n){let r=_i(t);return r===`simplifie`?n?yi(t,e.reglages)?`simplifie`:``:vi(t,e,[`idee`,`a_faire`]).length?`simplifie`:``:r??``}_creer(e,t,n){t.profil===`parent`?this._ouvrirCreation(`a_faire`):n?this._ouvrirEcranEnfant({type:`idee`,envie:!1}):this._ouvrirCreation(vi(t,e,[`idee`,`a_faire`])[0]??`idee`)}_ouvrirTicket(e){let t=this._etat;t&&t.tickets.has(e)&&(gi(this._acteur(t))&&!this.gesteEnfants(t)?this._fiche={mode:`edition`,ticketId:e}:this._apercu=e)}_ouvrirCreation(e){let t=this._etat;if(!t)return;let n=this._acteur(t);if(!vi(n,t,[e]).length)return;let r=this._vue,i=r?.type===`projet`?r.projets?.[0]??null:null;this._fiche={mode:`creation`,statut:e,projet:Ga(t,i),simplifie:_i(n)===`simplifie`}}_fermerFiche(e){this._fiche===e&&(this._fiche=null,e.mode===`regle`?this.updateComplete.then(()=>{this.renderRoot.querySelector(`[data-regle="${e.recurrenceId}"]`)?.querySelector(`button.modifier-regle`)?.focus()}):e.mode===`edition`&&this.updateComplete.then(()=>{this.renderRoot.querySelector(`[data-carte][data-ticket="${e.ticketId}"]`)?.focus()}))}_apiFiche(){let e=()=>this._exigerClient();return{creer:t=>e().creer(t),modifier:(t,n,r)=>e().modifier(t,n,r),valider:(t,n)=>e().valider(t,n),ecarter:t=>e().ecarter(t),archiver:t=>e().archiver(t),supprimer:t=>e().supprimer(t),creerRecurrence:t=>e().creerRecurrence(t),modifierRecurrence:(t,n,r)=>e().modifierRecurrence(t,n,r),activerRecurrence:(t,n,r)=>e().activerRecurrence(t,n,r),apercuRecurrence:t=>e().apercuRecurrence(t)}}_ouvrirCarteDepuisParametres(e){this._ecran=`tableau`,this._ouvrirTicket(e)}_ouvrirRegleDepuisParametres(e){let t=this._etat;t&&t.recurrences.has(e)&&gi(this._acteur(t))&&(this._fiche={mode:`regle`,recurrenceId:e})}_ouvrirParametres(e=``,t=``){this._sectionParametres=t,this._ecran=`parametres`,this._pageParametres=e,this._menuModeles=!1,this._fiche=null,this._apercu=null,this._ecranEnfant=null,this._chargerUtilisateurs(),this._chargerDestinataires()}async _chargerDestinataires(){let e=this._client;if(e)try{this._destinataires=await e.destinatairesNotifications(),this._erreurDestinataires=!1}catch{this._erreurDestinataires=!0}}async _testerNotification(e){let t=await this._exigerClient().testerNotification(e);return this._chargerDestinataires(),t}updated(e){super.updated(e),this.toggleAttribute(`data-mode-enfants`,this.renderRoot.querySelector(`.panneau.mode-enfants`)!==null)}willUpdate(e){super.willUpdate(e),(e.has(`route`)||e.has(`_etat`))&&this._traiterLien()}_traiterLien(){let e=this.route,t=e?.path??``,n=/^\/ticket\/([^/?#]+)(\/modifier)?\/?$/.exec(t),r=/^\/a-verifier(?:\/([^/?#]+))?\/?$/.exec(t);if(!n&&!r){this._cheminTraite=null;return}if(t===this._cheminTraite||!this._etat)return;if(this._cheminTraite=t,r){this._lienAVerifier(r[1]),this._revenirAuPrefixe(e?.prefix);return}if(!n)return;let i=n[1];try{i=decodeURIComponent(i)}catch{}this._etat.tickets.has(i)?(this._ecran=`tableau`,this._fiche=null,n[2]?this._ouvrirTicket(i):this._apercu=i):this.notifier(E(()=>({titre:T.erreurs.introuvable,texte:T.lien.absent}))),this._revenirAuPrefixe(e?.prefix)}_lienAVerifier(e){let t=this._etat;if(!t)return;let n=e;if(n)try{n=decodeURIComponent(n)}catch{}if(this._ecran=`tableau`,this._fiche=null,this._acteur(t).profil===`parent`&&this.gesteEnfants(t)){this.informer(()=>T.verification.quitterModeEnfants);return}let r=n?t.tickets.get(n)?.verification?.etat===`a_verifier`:!1;this._ouvrirEcranEnfant({type:`a-verifier`,...n&&r?{ticketId:n}:{}}),n&&!t.tickets.has(n)&&this.notifier(E(()=>({titre:T.erreurs.introuvable,texte:T.lien.absent})))}_revenirAuPrefixe(e){let t=e||`/kanban-familial`;try{history.replaceState(history.state,``,t)}catch{}window.dispatchEvent(new CustomEvent(`location-changed`,{detail:{replace:!0},bubbles:!0,composed:!0}))}async _chargerUtilisateurs(){let e=this._client;if(!e)return null;try{let t=await e.lecture(`utilisateurs`);return this._utilisateurs=t?.utilisateurs??[],this._erreurComptes=!1,this._utilisateurs}catch{return this._erreurComptes=!0,null}}_choisirOnglet(e){let t=this._etat;if(!t)return;let n=this._acteur(t);if(e.startsWith(`enr:`)){this._ouvrirVueEnregistree(e.slice(4));return}let r;r=e===`globale`?Si():e===`projet`?Ci(qi(t)[0]?.id??null):e===`mes-taches`&&n.membreId||n.membreId&&!n.ecranPartage?wi(n.membreId):Ti(Di(t)?.id??Xi(t)[0]?.id??null),this._vue=r,this._courante=null}_ouvrirVueEnregistree(e){let t=this._etat,n=this._vuesEnregistrees.find(t=>t.id===e);t&&n&&(this._vue=Gs(n,t),this._vue.type===`projet`&&!this._vue.projets&&(this._vue={...this._vue,projets:qi(t)[0]?[qi(t)[0].id]:null}),this._courante=e,this._menuVues=!1)}async _sauverVues(e){let t=this._stockage,n=!1;if(await this._vuesPretes()&&t&&this._stockage===t){let r=this._vuesEnregistrees,i=e(r);this._vuesEnregistrees=i,n=await t.enregistrer(i),!n&&this._vuesEnregistrees===i&&(this._vuesEnregistrees=r)}return n?null:(this._menuVues||this.notifier(E(()=>({titre:T.erreurs.erreur,texte:T.vues.nonEnregistree}))),T.vues.nonEnregistree)}async _enregistrerVue(e){let t=this._vue;if(!t)return null;if(!await this._vuesPretes())return T.vues.nonEnregistree;let n=Vs(e,this._vuesEnregistrees);if(n)return n;let r=Us(e,t),i=await this._sauverVues(e=>[...e,r]);return i||(this._courante=r.id),i}_epinglerVue(e){return this._sauverVues(t=>t.map(t=>t.id===e?{...t,epinglee:!t.epinglee}:t))}async _supprimerVue(e){let t=await this._sauverVues(t=>t.filter(t=>t.id!==e));return!t&&this._courante===e&&(this._courante=null),t}_ficheHtml(e){let t=this._fiche;return t?_`<kf-fiche
           .ctx=${e}
           .demande=${t}
           .ticket=${t.mode===`edition`?this._etat?.tickets.get(t.ticketId):void 0}
           .simplifie=${t.mode===`creation`&&t.simplifie}
-          .aujourdhui=${zt(this._maintenant)}
+          .aujourdhui=${Lt(this._maintenant)}
           .ouvrirIcones=${this.ouvrirIcones}
           .api=${this._apiFiche()}
           .surEnregistrerModele=${t.mode===`edition`&&this._acteur(e.etat).profil===`parent`&&e.etat.modeles?e=>this._enregistrerCommeModele(e):null}
           .surFermer=${()=>this._fermerFiche(t)}
-        ></kf-fiche>`:y}
-    ${this._brouillonModele?g`<kf-fiche-modele
+        ></kf-fiche>`:b}_dialogues(e){return _`${this._ficheHtml(e)}
+    ${this._brouillonModele?_`<kf-fiche-modele
           .ctx=${e}
           .modele=${null}
           .initial=${this._brouillonModele}
@@ -10306,38 +10404,38 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
           .appel=${(e,t)=>this._exigerClient().appel(e,t)}
           .surEnregistre=${e=>this._modeleEnregistre(e)}
           .surFermer=${()=>this._brouillonModele=null}
-        ></kf-fiche-modele>`:y}
-    ${this._menuModeles&&e.modeles?g`<kf-menu-modeles
+        ></kf-fiche-modele>`:b}
+    ${this._menuModeles&&e.modeles?_`<kf-menu-modeles
           .ctx=${e}
-          .modeles=${nn(e.etat)}
+          .modeles=${en(e.etat)}
           .choisirInitial=${this.choisirModele}
           .surAppliquer=${(e,t)=>void this.appliquerModele(e,t)}
           .surGerer=${()=>this._gererModeles()}
           .surFermer=${()=>this._fermerMenuModeles()}
-        ></kf-menu-modeles>`:y}
+        ></kf-menu-modeles>`:b}
     ${this._dialoguesCommuns(e)}
-    ${this._menuVues?g`<kf-menu-vues
-          .vues=${this._vuesEnregistrees.filter(t=>Bs(t,e.etat))}
+    ${this._menuVues?_`<kf-menu-vues
+          .vues=${this._vuesEnregistrees.filter(t=>Ws(t,e.etat))}
           .surEnregistrer=${e=>this._enregistrerVue(e)}
           .surOuvrir=${e=>this._ouvrirVueEnregistree(e)}
           .surEpingler=${e=>this._epinglerVue(e)}
           .surSupprimer=${e=>this._supprimerVue(e)}
           .surFermer=${()=>this._menuVues=!1}
-        ></kf-menu-vues>`:y}`}render(){let e=this._etroit(),t=this._etat,n=`panneau ${e?`etroit`:``} ${this._etatClient===`abonne`?``:`hors-ligne`}`;if(!t){let t=this._etatClient===`indisponible`?w.etat.nonCharge:this._etatClient===`session_expiree`?w.etat.sessionExpiree:w.etat.chargement;return g`<div class=${n}>
+        ></kf-menu-vues>`:b}`}render(){let e=this._etroit(),t=this._etat,n=`panneau ${e?`etroit`:``} ${this._etatClient===`abonne`?``:`hors-ligne`}`;if(!t){let t=this._etatClient===`indisponible`?T.etat.nonCharge:this._etatClient===`session_expiree`?T.etat.sessionExpiree:T.etat.chargement;return _`<div class=${n}>
         <kf-entete .etroit=${e} .etatClient=${this._etatClient}></kf-entete>
         <p class="message-central" role="status">${t}</p>
         ${this._notificationsHtml()}
-      </div>`}let r=this._contexte(t),i=r.acteur,a=t.moi.profil===`ecran`,o=this._enfant?t.membres.get(this._enfant)??null:null,s=a&&![...t.membres.values()].some(e=>e.role===`enfant`&&!e.archive),c=a&&!this._enfant&&!s,l=s&&!this._enfant?V():this._vue??V(),u=this._ecran===`parametres`&&Ci(t.moi),d=this._modeEnfantsActif(t)&&!s,f=d&&!u&&!c;return g`<div class="${n} ${d&&!u?`mode-enfants`:``}">
+      </div>`}let r=this._contexte(t),i=r.acteur,a=t.moi.profil===`ecran`,o=this._enfant?t.membres.get(this._enfant)??null:null,s=a&&![...t.membres.values()].some(e=>e.role===`enfant`&&!e.archive),c=a&&!this._enfant&&!s,l=s&&!this._enfant?Si():this._vue??Si(),u=this._ecran===`parametres`&&xi(t.moi),d=this._modeEnfantsActif(t)&&!s,f=d&&!u&&!c;return _`<div class="${n} ${d&&!u?`mode-enfants`:``}">
       <kf-entete
         .modeEnfants=${d&&!u}
-        .interrupteur=${u?null:aa(t.moi,d)}
+        .interrupteur=${u?null:ia(t.moi,d)}
         .horloge=${this.horloge}
         .surModeEnfants=${()=>this._basculerModeEnfants()}
         .retourAuto=${t.moi.profil===`parent`&&!u&&this._choixModeEnfants!==`auto`}
         .surRetourAuto=${()=>this._modeEnfantsAuto()}
         .ctx=${r}
         .vue=${c||u?null:l}
-        .epinglees=${this._vuesEnregistrees.filter(e=>e.epinglee&&Bs(e,t))}
+        .epinglees=${this._vuesEnregistrees.filter(e=>e.epinglee&&Ws(e,t))}
         .courante=${this._courante}
         .etatClient=${this._etatClient}
         .etroit=${e}
@@ -10349,53 +10447,54 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         .surMenuVues=${()=>this._menuVues=!0}
         .surPasMoi=${()=>this._ecranPartage.oublier()}
         .creation=${c||u?``:this._creation(t,i,d)}
-        .parametres=${Ci(t.moi)&&!u}
+        .parametres=${xi(t.moi)&&!u}
         .surCreer=${()=>this._creer(t,i,d)}
         .modeles=${r.modeles??!1}
         .menuModeles=${this._menuModeles}
         .surModeles=${()=>this._basculerMenuModeles()}
         .surParametres=${()=>this._ouvrirParametres()}
-        .aValider=${i.profil===`parent`&&!u?Jc(t.tickets.values()).length:0}
+        .aValider=${i.profil===`parent`&&!u?Qc(t.tickets.values()).length:0}
         .surAValider=${()=>this._ouvrirEcranEnfant({type:`a-valider`})}
-        .aVerifier=${i.profil===`parent`&&!u&&!d?os(t.tickets.values()).length:0}
+        .aVerifier=${i.profil===`parent`&&!u&&!d?us(t.tickets.values()).length:0}
         .surAVerifier=${()=>this._ouvrirEcranEnfant({type:`a-verifier`})}
       ></kf-entete>
       ${this._bandeaux(t,i)}
       <div class="contenu">
-        ${!u&&!c&&this._ecranEnfant?this._ecranPlein(r,this._ecranEnfant):u?g`<kf-parametres
+        ${!u&&!c&&this._ecranEnfant?this._ecranPlein(r,this._ecranEnfant):u?_`<kf-parametres
               .ctx=${r}
               .utilisateurs=${this._utilisateurs}
               .erreurComptes=${this._erreurComptes}
               .destinataires=${this._destinataires}
               .erreurDestinataires=${this._erreurDestinataires}
               .tester=${e=>this._testerNotification(e)}
-              .personnes=${Ar(this._hass?.states)}
+              .personnes=${Or(this._hass?.states)}
               .etats=${this._hass?.states??null}
               .appel=${(e,t)=>this._exigerClient().appel(e,t)}
               .lireComptes=${()=>this._chargerUtilisateurs()}
               .ouvrirCarte=${e=>this._ouvrirCarteDepuisParametres(e)}
+              .ouvrirRegle=${e=>this._ouvrirRegleDepuisParametres(e)}
               .lireApercu=${e=>this._exigerClient().apercuRecurrence(e)}
               .ouvrir=${this._sectionParametres||this.ouvrirParametres}
               .page=${this._pageParametres}
               .modeleOuvert=${this.modeleParametres}
               .surPage=${e=>this._pageParametres=e}
               .surRetour=${()=>this._ecran=`tableau`}
-            ></kf-parametres>`:c?g`<kf-qui-es-tu
+            ></kf-parametres>`:c?_`<kf-qui-es-tu
                 .etat=${t}
                 .enfants=${d}
                 .etroit=${e}
                 .surChoisir=${e=>this._choisirEnfant(e)}
-              ></kf-qui-es-tu>`:f?g`<kf-vue-enfants
+              ></kf-qui-es-tu>`:f?_`<kf-vue-enfants
                   .ctx=${r}
-                  .tickets=${Ai(r.etat,r.maintenant)}
-                  .enfants=${oa(t,l)}
+                  .tickets=${ki(r.etat,r.maintenant)}
+                  .enfants=${aa(t,l)}
                   .choisi=${i.profil===`enfant`?i.membreId:null}
                   .ecranPartage=${a}
                   .felicitations=${this._felicitations}
-                ></kf-vue-enfants>`:g`${s?g`<div class="bandeau alerte" role="status">${w.ecran.aucunEnfant}</div>`:y}
+                ></kf-vue-enfants>`:_`${s?_`<div class="bandeau alerte" role="status">${T.ecran.aucunEnfant}</div>`:b}
                 ${this._contenu(r,l)}`}
       </div>
-      ${c||u?y:this._dialogues(r)}
+      ${c?b:u?this._fiche?.mode===`regle`?this._ficheHtml(r):b:this._dialogues(r)}
       ${this._notificationsHtml()}
       <div data-fantome></div>
-    </div>`}};D(`kanban-familial-panel`,Hu);export{Hu as KanbanFamilialPanel,Gl as LARGEUR_ETROITE_PX,Wl as PROTOCOLE,Kl as lireVersionModule};
+    </div>`}};k(`kanban-familial-panel`,Ku);export{Ku as KanbanFamilialPanel,Yl as LARGEUR_ETROITE_PX,Jl as PROTOCOLE,Xl as lireVersionModule};

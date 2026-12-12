@@ -11,7 +11,7 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er
 from custom_components.kanban_familial.const import CLES_CAPTEURS, DOMAIN
 from custom_components.kanban_familial.manager import KanbanManager
 
-from .common import MEMBRES_NEUTRES, MockConfigEntry
+from .common import MEMBRES_NEUTRES, NB_ECOUTEURS_INTERNES, MockConfigEntry
 from .conftest import recharger
 
 
@@ -175,7 +175,7 @@ async def test_appareil_unique(
     assert appareil.identifiers == {(DOMAIN, "kanban")}
     assert appareil.name == "Kanban"
     assert appareil.entry_type is dr.DeviceEntryType.SERVICE
-    assert appareil.sw_version == "1.5.0"
+    assert appareil.sw_version == "1.6.0"
     assert appareil.manufacturer == "Kanban familial"
     assert appareil.configuration_url == "homeassistant://kanban-familial"
     entites = er.async_entries_for_device(er.async_get(hass), appareil.id)
@@ -216,8 +216,8 @@ async def test_dechargement_et_rechargement(
 
     nouveau = await recharger_apres_dechargement(hass, entree_chargee)
     assert sorted(hass.states.async_entity_ids()) == avant
-    # Le relais et la diffusion (P2-b).
-    assert nouveau.nb_ecouteurs == 2
+    # Le relais, la diffusion (P2-b) et le travail planifié (P3-i).
+    assert nouveau.nb_ecouteurs == NB_ECOUTEURS_INTERNES
 
 
 async def test_publication_pendant_le_dechargement(

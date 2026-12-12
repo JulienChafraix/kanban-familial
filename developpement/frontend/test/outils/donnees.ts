@@ -107,6 +107,14 @@ export const MOI_ADMIN: Moi = {
 
 let numero = 0;
 
+/**
+ * Horodatage d'il y a `jours` jours : une carte faite reste affichée 14 jours
+ * (archiver_fait_apres_jours) ; une date fixe finit par la cacher.
+ */
+export function ilYa(jours: number): string {
+  return new Date(Date.now() - jours * 86_400_000).toISOString();
+}
+
 export function ticket(champs: Partial<Ticket> = {}): Ticket {
   numero += 1;
   return {

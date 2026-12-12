@@ -348,3 +348,14 @@ def test_notes_1_5_0_du_journal() -> None:
     assert "Une seule fois" in texte
     assert "**1.12**" in texte
     assert "1.4.0" in texte
+
+
+def test_notes_1_6_0_du_journal() -> None:
+    """P3-i : la section 1.6.0, datée, dit l'heure d'apparition, l'annonce de
+    08:00, le stockage 1.13 et le retour en arrière."""
+    texte = paquet.notes("1.6.0", exiger_date=True)
+    assert "heure d'apparition" in texte
+    assert "À partir de" in texte
+    assert "8 h" in texte
+    assert "**1.13**" in texte
+    assert "1.5.0" in texte

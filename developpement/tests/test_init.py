@@ -18,7 +18,7 @@ from custom_components.kanban_familial.const import DOMAIN, STORAGE_KEY
 from custom_components.kanban_familial.manager import KanbanManager
 from custom_components.kanban_familial.storage import KanbanStore
 
-from .common import MockConfigEntry
+from .common import NB_ECOUTEURS_INTERNES, MockConfigEntry
 from .conftest import recharger
 
 MANIFESTE = (
@@ -45,7 +45,7 @@ def test_manifeste() -> None:
         "requirements": ["python-dateutil>=2.8.2"],
         "single_config_entry": True,
         # P3-c : carte Lovelace (chargeur ajouté aux modules du frontend).
-        "version": "1.5.0",
+        "version": "1.6.0",
     }
     for cle, valeur in attendu.items():
         assert manifeste[cle] == valeur, cle
@@ -313,7 +313,8 @@ async def test_dechargement_arrete_diffusion_et_travail(
     reste sur le gestionnaire.
     """
     manager: KanbanManager = entree_chargee.runtime_data
-    assert manager.nb_ecouteurs == 2
+    # Entités, diffusion et (P3-i) travail planifié, qui réarme sa minuterie.
+    assert manager.nb_ecouteurs == NB_ECOUTEURS_INTERNES
     diffusion = hass.data[f"{DOMAIN}_diffusion"]
     travail = hass.data[f"{DOMAIN}_travail"]
     assert diffusion.actif and travail.actif

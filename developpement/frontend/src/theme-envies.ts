@@ -587,6 +587,9 @@ export const stylesEnvies = css`
   }
   .ligne-param-envie {
     display: flex;
+    /* 1.6.0 : au téléphone, les boutons passent à la ligne au lieu d'élargir
+       toutes les cartes des Paramètres (« Supprimer » était coupé). */
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     padding: 6px 8px;
@@ -611,7 +614,9 @@ export const stylesEnvies = css`
     touch-action: none;
   }
   .modifier-envie {
-    flex: 1;
+    /* Base de 160 px : quand la ligne est trop étroite, le prix et « Retirer »
+       passent à la ligne suivante au lieu d'écraser le titre. */
+    flex: 1 1 160px;
     min-width: 0;
     display: flex;
     align-items: center;
@@ -653,6 +658,8 @@ export const stylesEnvies = css`
   }
   .prix-ligne-envie {
     flex: none;
+    /* Seul sur sa ligne (téléphone) : le prix et « Retirer » à droite. */
+    margin-left: auto;
     display: inline-flex;
     align-items: center;
     gap: 4px;

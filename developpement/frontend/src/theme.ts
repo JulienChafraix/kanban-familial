@@ -1246,6 +1246,7 @@ export const styles = css`
     padding: 0;
   }
   .champ-fiche > label,
+  .heure-apparition > label,
   .etiquette-champ {
     font-weight: 700;
     font-size: 13px;
@@ -1922,7 +1923,8 @@ export const styles = css`
     left: 24px;
   }
   .etroit .grille-parametres {
-    grid-template-columns: 1fr;
+    /* minmax(0, …) : un contenu trop large ne peut plus élargir la colonne. */
+    grid-template-columns: minmax(0, 1fr);
   }
   /* P2-b : notifications, relance échue, auteur système */
   .ligne-notif-parent {
@@ -2014,6 +2016,44 @@ export const styles = css`
   .choix-base[aria-checked="true"] {
     border: 2px solid var(--kf-primaire);
     padding: 7px 11px;
+  }
+  /* P3-i : « À partir de », juste sous le premier choix « Le jour prévu » et
+     avant le second. Deux colonnes : le second choix à droite, sur la première
+     rangée, le champ sous le premier ; une colonne : l'ordre du document. */
+  .choix-apparitions > .choix-base[data-valeur="des_que_faite"] {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .choix-apparitions > .heure-apparition {
+    grid-column: 1;
+  }
+  dialog.plein-ecran .choix-apparitions > .choix-base[data-valeur="des_que_faite"],
+  dialog.plein-ecran .choix-apparitions > .heure-apparition {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .heure-apparition {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 4px 0 0 12px;
+    padding-left: 12px;
+    border-left: 3px solid color-mix(in srgb, var(--kf-primaire) 35%, transparent);
+  }
+  .ligne-heure-apparition {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  dialog.plein-ecran .heure-apparition {
+    margin-left: 0;
+  }
+  /* Cible de 44 × 44 px au moins (« Vider » est un lien-bouton). */
+  .lien.vider-heure-apparition {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 6px;
   }
   .ligne-intervalle {
     display: flex;
@@ -2223,6 +2263,8 @@ export const styles = css`
     display: flex;
     flex-direction: column;
     gap: 2px;
+    /* 1.6.0 : un titre sans espace ne pousse pas la ligne au-delà du bord. */
+    overflow-wrap: anywhere;
   }
   .badge-etat {
     padding: 2px 8px;

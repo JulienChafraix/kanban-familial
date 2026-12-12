@@ -114,7 +114,8 @@ describe("accessibilité de « Quand la carte apparaît-elle ? » (P3-d, CA24)",
     await stabiliser(panneau);
     const f = racine.querySelector("kf-fiche") as HTMLElement;
     const g = f.querySelector('[aria-labelledby="kf-repeter-lbl-apparition"]') as HTMLElement;
-    expect(g.getAttribute("role")).toBe("radiogroup");
+    // P3-i (relecture) : group, car le champ « À partir de » est entre les radios.
+    expect(g.getAttribute("role")).toBe("group");
     expect(texte(f.querySelector("#kf-repeter-lbl-apparition"))).toBe("Quand la carte apparaît-elle ?");
     const radios = tous<HTMLButtonElement>(g, "[role=radio]");
     expect(radios.map((b) => b.getAttribute("aria-checked"))).toEqual(["true", "false"]);

@@ -110,7 +110,7 @@ async def test_fichier_1_10_migre(
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     fichier = hass_storage[STORAGE_KEY]
-    assert (fichier["version"], fichier["minor_version"]) == (1, 12)
+    assert (fichier["version"], fichier["minor_version"]) == (1, 13)
     assert fichier["data"]["reglages"]["notifier_verification"] is True
     manager: KanbanManager = entree.runtime_data
     assert manager.tickets_a_verifier() == []
@@ -229,5 +229,5 @@ async def test_premier_demarrage_en_1_11(
     P3-h)."""
     await _setup(hass)
     fichier = hass_storage[STORAGE_KEY]
-    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 12
+    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 13
     assert fichier["data"]["reglages"]["notifier_verification"] is True

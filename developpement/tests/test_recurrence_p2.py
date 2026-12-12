@@ -388,7 +388,7 @@ async def test_minuit_created_puis_tour_a_huit_heures(
     le changement du seul drapeau n'émet aucun événement."""
     regle = await _attendre_jeudi(hass, kanban_poubelles, telephones)
     bus.clear()
-    await _passer(hass, freezer, MINUIT_JEUDI, relancer=False, minuit=True)
+    await _passer(hass, freezer, MINUIT_JEUDI, relancer=False, naissances_seules=True)
     (cree,) = bus
     assert cree.event_type == EVENEMENT_CREE
     assert (
@@ -430,7 +430,7 @@ async def test_tache_a_prendre_differee(
             "groupe": "tout_le_monde",
         },
     )
-    await _passer(hass, freezer, MINUIT_JEUDI, relancer=False, minuit=True)
+    await _passer(hass, freezer, MINUIT_JEUDI, relancer=False, naissances_seules=True)
     assert telephones.tous() == []
     await _passer(hass, freezer, HUIT_HEURES_JEUDI, relancer=True)
     attendu = [
@@ -483,7 +483,7 @@ async def test_arret_a_huit_heures_annonce_au_demarrage(
 ) -> None:
     """CA7 : née à minuit, HA arrêté à 08:00 et redémarré à 10:00 : annoncée."""
     await _attendre_jeudi(hass, kanban_poubelles, telephones)
-    await _passer(hass, freezer, MINUIT_JEUDI, relancer=False, minuit=True)
+    await _passer(hass, freezer, MINUIT_JEUDI, relancer=False, naissances_seules=True)
     freezer.move_to("2026-12-03T09:00:00+00:00")
     await recharger(hass, kanban_poubelles.entree)
     await _attendre(hass)
@@ -498,7 +498,7 @@ async def test_carte_faite_avant_huit_heures(
 ) -> None:
     """CA7 : carte faite à 07:30 : aucune annonce ; le drapeau est effacé."""
     regle = await _attendre_jeudi(hass, kanban_poubelles, telephones)
-    await _passer(hass, freezer, MINUIT_JEUDI, relancer=False, minuit=True)
+    await _passer(hass, freezer, MINUIT_JEUDI, relancer=False, naissances_seules=True)
     manager = kanban_poubelles.manager
     carte = cartes(manager, regle.id)[1]
     freezer.move_to("2026-12-03T06:30:00+00:00")
@@ -529,7 +529,7 @@ async def test_parent_qui_l_a_prise(
             "groupe": "parents",
         },
     )
-    await _passer(hass, freezer, MINUIT_JEUDI, relancer=False, minuit=True)
+    await _passer(hass, freezer, MINUIT_JEUDI, relancer=False, naissances_seules=True)
     manager = kanban_poubelles.manager
     carte = cartes(manager, regle.id)[1]
     await manager.async_prendre_ticket(carte.id, "parent_b")
@@ -549,7 +549,7 @@ async def test_annonce_coupee_par_le_reglage(
     regle = await _attendre_jeudi(hass, kanban_poubelles, telephones)
     manager = kanban_poubelles.manager
     await manager.async_modifier_reglages(notifier_assignation=False)
-    await _passer(hass, freezer, MINUIT_JEUDI, relancer=False, minuit=True)
+    await _passer(hass, freezer, MINUIT_JEUDI, relancer=False, naissances_seules=True)
     await _passer(hass, freezer, HUIT_HEURES_JEUDI, relancer=True)
     assert telephones.tous() == []
     assert cartes(manager, regle.id)[1].annonce_differee is False

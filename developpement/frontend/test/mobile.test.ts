@@ -236,3 +236,34 @@ describe("modèles de tâches au téléphone (P3-e, CA25, 390 × 844)", () => {
     expect(racine.querySelector("kf-param-modeles .liste-param-modeles")).not.toBeNull();
   });
 });
+
+// 1.6.0 (constat 9 de la relecture P3-i) : l'en-tête du téléphone. La largeur
+// réelle (360, 390 et 412 px) est mesurée par le bout en bout (captures.spec.ts).
+describe("téléphone : en-tête", () => {
+  it("avec la liste des vues, le titre n'est plus réduit à « K » : il reste pour les lecteurs d'écran ; la roue est mdi:cog", async () => {
+    const { panneau, racine } = await monterPanneau({ narrow: true, instantane: instantane() });
+    const h1 = racine.querySelector("kf-entete header h1") as HTMLElement;
+    expect(texte(h1)).toBe("Kanban familial");
+    expect(h1.classList.contains("visuellement-cache")).toBe(true);
+    expect(racine.querySelector("kf-entete .liste-vues")).not.toBeNull();
+    // « + » poussé à droite par un espace ; la roue finit la dernière ligne.
+    expect(racine.querySelector("kf-entete header > .espace + .creer, kf-entete header > .espace ~ .creer")).not.toBeNull();
+    const roue = racine.querySelector("kf-entete button.roue") as HTMLButtonElement;
+    const trace = roue.querySelector("svg path") as SVGPathElement;
+    expect(trace.getAttribute("fill")).toBe("currentColor");
+    expect(trace.getAttribute("d")).toMatch(/^M12,15\.5A3\.5,3\.5 0 0,1 8\.5,12A3\.5,3\.5 0 0,1 12,8\.5/);
+    expect(trace.getAttribute("stroke")).toBeNull();
+    // Dans les Paramètres, sans liste des vues : le titre se voit.
+    roue.click();
+    await stabiliser(panneau);
+    const titre = racine.querySelector("kf-entete header h1") as HTMLElement;
+    expect(texte(titre)).toBe("Kanban familial");
+    expect(titre.classList.contains("visuellement-cache")).toBe(false);
+  });
+
+  it("CSS : la roue en dernier, à droite (même marge que le menu à gauche)", async () => {
+    const { stylesEnfants } = await import("../src/theme-enfants.ts");
+    const css = stylesEnfants.cssText.replace(/\/\*.*?\*\//gs, "").replace(/\s+/g, " ");
+    expect(css).toContain(".etroit .entete:not(.entete-enfants) .roue { order: 30; flex: none; margin-left: auto; }");
+  });
+});

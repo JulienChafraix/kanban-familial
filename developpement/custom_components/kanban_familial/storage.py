@@ -388,6 +388,28 @@ def _migrer_1_12(
     return donnees
 
 
+def _migrer_1_13(donnees: dict[str, Any]) -> dict[str, Any]:
+    """1.12 -> 1.13 (idempotente) : heure d'apparition des règles (lot P3-i).
+
+    - Règles : ``heure_apparition`` (null) : toutes les règles gardent la
+      naissance à minuit de P3-d.
+
+    Retour arrière en 1.12 (intégration 1.5.0) : le fichier se charge, la
+    clé est ignorée puis perdue à la prochaine écriture. Une carte attendue
+    aujourd'hui ou avant naît au démarrage de la 1.5.0, les suivantes à
+    minuit. Au retour en 1.13, cette étape remet null : l'heure est à
+    ressaisir.
+    """
+    if not isinstance(donnees, dict):
+        return donnees
+    recurrences = donnees.get("recurrences")
+    if isinstance(recurrences, dict):
+        for regle in recurrences.values():
+            if isinstance(regle, dict):
+                regle.setdefault("heure_apparition", None)
+    return donnees
+
+
 # Version cible (majeure, mineure) -> étape qui y mène depuis la version
 # précédente.
 MIGRATIONS: dict[tuple[int, int], EtapeMigration] = {
@@ -402,6 +424,7 @@ MIGRATIONS: dict[tuple[int, int], EtapeMigration] = {
     (1, 10): _migrer_1_10,
     (1, 11): _migrer_1_11,
     (1, 12): _migrer_1_12,
+    (1, 13): _migrer_1_13,
 }
 
 # Étapes qui reçoivent ``langue_systeme`` (lot P3-h) ; les autres gardent leur

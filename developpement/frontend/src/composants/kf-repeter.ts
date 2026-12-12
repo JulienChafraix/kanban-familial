@@ -14,6 +14,7 @@ import {
   BASES,
   basculerMembre,
   champsApercu,
+  datePrevue,
   datePuce,
   DELAI_APERCU_MS,
   deplacerMembre,
@@ -21,6 +22,7 @@ import {
   FINS,
   FOIS_MAX,
   FREQUENCES,
+  heureApparitionEnvoyee,
   INTERVALLE_MAX,
   JOUR_MOIS_MAX,
   MODES,
@@ -28,6 +30,7 @@ import {
   resumeEnClair,
   validerRecurrence,
 } from "../etat/recurrence.ts";
+import { heureLocale } from "../etat/temps.ts";
 import { textes } from "../textes.ts";
 import type { Contexte } from "./contexte.ts";
 import { ElementLeger } from "./element-leger.ts";
@@ -304,6 +307,8 @@ export class KfRepeter extends ElementLeger {
    * « Quand la carte apparaît-elle ? » (lot P3-d, 3.9.2), dans le style de
    * « Elle revient ». En édition d'une règle qui attend, passer à « Dès que
    * la précédente est faite » annonce la carte créée tout de suite.
+   * P3-i (relecture) : role="group" et non radiogroup, car le champ « À
+   * partir de » est entre les deux radios ; les boutons gardent role="radio".
    */
   private _apparitions(): TemplateResult {
     const t = textes.recurrence;
@@ -316,28 +321,82 @@ export class KfRepeter extends ElementLeger {
       <span id="kf-repeter-lbl-apparition" class="etiquette-champ">${t.apparition}</span>
       <div
         class="choix-bases choix-apparitions"
-        role="radiogroup"
+        role="group"
         aria-labelledby="kf-repeter-lbl-apparition"
         aria-describedby=${changement ? "kf-repeter-aide-apparition" : nothing}
       >
         ${APPARITIONS.map(
           (apparition: Apparition) => html`<button
-            type="button"
-            role="radio"
-            class="choix-base"
-            data-valeur=${apparition}
-            aria-checked=${b.apparition === apparition ? "true" : "false"}
-            @click=${() => this._maj({ apparition })}
-          >
-            <strong>${t.apparitions[apparition]}</strong>
-            <span class="aide">${t.apparitionsAide[apparition]}</span>
-          </button>`,
+              type="button"
+              role="radio"
+              class="choix-base"
+              data-valeur=${apparition}
+              aria-checked=${b.apparition === apparition ? "true" : "false"}
+              @click=${() => this._maj({ apparition })}
+            >
+              <strong>${t.apparitions[apparition]}</strong>
+              <span class="aide">${t.apparitionsAide[apparition]}</span>
+            </button>
+            ${apparition === "le_jour_meme" && b.apparition === "le_jour_meme" ? this._heureApparition() : nothing}`,
         )}
       </div>
       ${changement
         ? html`<span class="aide aide-apparition" id="kf-repeter-aide-apparition">${changement}</span>`
         : nothing}
     </div>`;
+  }
+
+  /**
+   * P3-i : « À partir de », juste sous « Le jour prévu, pas avant » et avant
+   * le second choix, dans toutes les dispositions (un champ ne peut pas être
+   * dans un bouton radio). Masqué pour « Dès que la précédente est faite » ;
+   * le brouillon garde la valeur tant que la fiche est ouverte.
+   */
+  private _heureApparition(): TemplateResult {
+    const t = textes.recurrence;
+    const b = this.brouillon;
+    const a = this._invalide("heureApparition");
+    return html`<div class="heure-apparition">
+      <label for="kf-repeter-heure-apparition"
+        >${t.aPartirDe} <span class="aide">· ${t.aPartirDeAide}</span></label
+      >
+      <div class="ligne-heure-apparition">
+        <input
+          id="kf-repeter-heure-apparition"
+          data-champ="repeter-heureApparition"
+          class="champ court"
+          type="time"
+          aria-invalid=${a.invalide}
+          aria-describedby=${a.decrit ?? nothing}
+          .value=${live(b.heureApparition)}
+          @input=${(e: Event) => this._maj({ heureApparition: (e.target as HTMLInputElement).value })}
+        />
+        ${b.heureApparition
+          ? html`<button
+              type="button"
+              class="lien vider-heure-apparition"
+              aria-label=${t.viderHeureAria}
+              @click=${() => this._viderHeureApparition()}
+            >
+              ${t.viderHeure}
+            </button>`
+          : nothing}
+      </div>
+      ${this._erreur("heureApparition")}
+    </div>`;
+  }
+
+  /**
+   * « Vider » disparaît avec l'heure : s'il avait le focus (clavier), le
+   * focus passe au champ, sans se perdre. Après un toucher (le bouton n'a
+   * pas le focus, sur iPhone), rien : la roue des heures ne s'ouvre pas.
+   */
+  private async _viderHeureApparition(): Promise<void> {
+    const racine = this.getRootNode() as Document | ShadowRoot;
+    const avaitFocus = racine.activeElement?.classList.contains("vider-heure-apparition") ?? false;
+    this._maj({ heureApparition: "" });
+    await this.updateComplete;
+    if (avaitFocus) this.querySelector<HTMLInputElement>("#kf-repeter-heure-apparition")?.focus();
   }
 
   private _intervalle(): TemplateResult {
@@ -633,6 +692,8 @@ export class KfRepeter extends ElementLeger {
     const locales = this._locales();
     const premiere = Object.values(locales)[0];
     const apercu = this._apercu;
+    // P3-i : l'heure d'apparition sur chaque puce, comme dans « Prochaine ».
+    const heure = heureApparitionEnvoyee(b);
     const exemple =
       b.base === "apres_fin" && apercu?.prochaines.length
         ? (this.situation === "edition" ? apercu.prochaines[0] : apercu.prochaines[1])
@@ -647,7 +708,7 @@ export class KfRepeter extends ElementLeger {
               const m = o.assignes.length === 1 ? etat.membres.get(o.assignes[0] as string) : undefined;
               return html`<li class="puce-date" data-date=${o.date}>
                 ${m ? html`<kf-avatar .membre=${m} .taille=${22}></kf-avatar>` : nothing}
-                <span>${datePuce(o.date)}${quiTexte ? ` · ${quiTexte}` : ""}</span>
+                <span>${datePrevue(o.date, heure)}${quiTexte ? ` · ${quiTexte}` : ""}</span>
               </li>`;
             })}
             ${apercu && !apercu.prochaines.length ? html`<li class="aide">${t.plusAucune}</li>` : nothing}
@@ -661,19 +722,29 @@ export class KfRepeter extends ElementLeger {
     </div>`;
   }
 
-  /** Création « le jour même » plus tard qu'aujourd'hui : aucune carte tout de suite. */
+  /**
+   * Création « le jour même » plus tard qu'aujourd'hui : aucune carte tout de
+   * suite. P3-i : aujourd'hui aussi, si l'heure d'apparition n'est pas passée
+   * (heure locale du panneau, comme pour les retards).
+   */
   private _premiereApparaitra(): TemplateResult | typeof nothing {
+    const t = textes.recurrence;
     const premiere = this._apercu?.prochaines[0];
     if (
       this.situation !== "creation" ||
       this.brouillon.apparition !== "le_jour_meme" ||
       !premiere ||
       !this.aujourdhui ||
-      premiere.date <= this.aujourdhui
+      premiere.date < this.aujourdhui
     ) {
       return nothing;
     }
-    return html`<p class="aide premiere-apparaitra">${textes.recurrence.premiereApparaitra(datePuce(premiere.date))}</p>`;
+    const heure = heureApparitionEnvoyee(this.brouillon);
+    if (premiere.date === this.aujourdhui) {
+      if (!heure || heure <= heureLocale(new Date())) return nothing;
+      return html`<p class="aide premiere-apparaitra">${t.premiereApparaitraAujourdhui(heure)}</p>`;
+    }
+    return html`<p class="aide premiere-apparaitra">${t.premiereApparaitra(datePrevue(premiere.date, heure))}</p>`;
   }
 
   override render() {

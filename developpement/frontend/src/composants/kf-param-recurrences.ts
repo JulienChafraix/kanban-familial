@@ -9,10 +9,11 @@ import {
   brouillonFin,
   carteOuverte,
   champFin,
-  datePuce,
+  datePrevue,
   finChangee,
   FINS,
   FOIS_MAX,
+  heureApparitionDe,
   quiPrevu,
   regleAttend,
   resumeRegle,
@@ -53,6 +54,8 @@ interface Reprise {
  * dont la dernière carte a été archivée. « Reprendre » une règle terminée
  * ouvre un petit éditeur de la fin. La liste vient de l'état et se met à
  * jour par les événements ; les résultats ne sont pas appliqués.
+ * P3-i (Q5) : une règle sans carte ouverte a « Modifier la règle », qui
+ * ouvre la fiche de la règle seule (la racine la pose par-dessus).
  */
 export class KfParamRecurrences extends ElementLeger {
   static override properties = {
@@ -73,6 +76,11 @@ export class KfParamRecurrences extends ElementLeger {
   appel: Appel = () => Promise.resolve();
   /** Ouvre la fiche de la carte ouverte (retour au tableau). */
   ouvrirCarte: (ticketId: string) => void = () => undefined;
+  /**
+   * P3-i (Q5) : ouvre la fiche de la règle seule. Une règle sans carte
+   * ouverte (elle attend sa carte, ou elle est arrêtée) s'ouvre toujours.
+   */
+  ouvrirRegle: (recurrenceId: string) => void = () => undefined;
   /**
    * P3-d : recurrence/apercu (lecture, sans au_nom_de). Rejet : la ligne
    * « Prochaine » montre la date attendue seule.
@@ -132,9 +140,11 @@ export class KfParamRecurrences extends ElementLeger {
     const t = textes.recurrence;
     const lu = this._prochaines.get(regle.id);
     const o = lu?.version === regle.version ? lu.apercu?.prochaines[0] : undefined;
+    // P3-i : « jeu. 10 déc. à 17:30 » avec une heure d'apparition.
+    const heure = heureApparitionDe(regle);
     const texte = o
-      ? t.prochaine(datePuce(o.date), quiPrevu(o, this.ctx.etat))
-      : t.prochaine(datePuce(regle.attendue_le as string), "");
+      ? t.prochaine(datePrevue(o.date, heure), quiPrevu(o, this.ctx.etat))
+      : t.prochaine(datePrevue(regle.attendue_le as string, heure), "");
     return `${texte} ${t.apparaitCeJourLa}`;
   }
 
@@ -419,6 +429,16 @@ export class KfParamRecurrences extends ElementLeger {
             </button>`
           : nothing}
         ${attend ? html`<span class="aide prochaine-regle">${this._prochaine(regle)}</span>` : nothing}
+        ${carte
+          ? nothing
+          : html`<button
+              type="button"
+              class="lien modifier-regle"
+              aria-label=${t.modifierRegleDe(regle.modele.titre)}
+              @click=${() => this.ouvrirRegle(regle.id)}
+            >
+              ${t.modifierRegle}
+            </button>`}
         ${derniere
           ? html`<button
               type="button"

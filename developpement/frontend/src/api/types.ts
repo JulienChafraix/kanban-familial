@@ -316,6 +316,11 @@ export interface Recurrence {
   apparition?: Apparition;
   /** P3-d : date de la prochaine carte, pas encore créée (AAAA-MM-JJ). */
   attendue_le?: string | null;
+  /**
+   * P3-i : heure (HH:MM, heure de la maison) à laquelle la carte attendue
+   * apparaît, en « le jour même » ; null : à minuit. Absent d'un serveur 1.5.0.
+   */
+  heure_apparition?: string | null;
 }
 
 /** P3-a : une carte à venir (recurrence/apercu). */
