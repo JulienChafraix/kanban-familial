@@ -62,7 +62,7 @@ async def test_fichier_1_9_migre(
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     fichier = hass_storage[STORAGE_KEY]
-    assert (fichier["version"], fichier["minor_version"]) == (1, 12)
+    assert (fichier["version"], fichier["minor_version"]) == (1, 13)
     assert fichier["data"]["reglages"]["langue"] == "auto"
     manager: KanbanManager = entree.runtime_data
     assert manager.reglages().langue == "auto"
@@ -93,24 +93,24 @@ async def test_fichier_1_1_migre_jusqu_a_1_10(
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     fichier = hass_storage[STORAGE_KEY]
-    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 12
+    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 13
     assert fichier["data"]["reglages"]["langue"] == "auto"
     assert fichier["data"]["modeles"] == {}
 
 
-async def test_mineure_1_13_acceptee(
+async def test_mineure_1_14_acceptee(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """CA2 : une mineure 1.13 est acceptée telle quelle, langue inconnue comprise.
+    """CA2 : une mineure 1.14 est acceptée telle quelle, langue inconnue comprise.
 
     Retour arrière depuis une version future à trois langues : le code ``de``
     est relu et gardé ; il se lit comme « auto ».
     """
     donnees = storage._migrer_1_10(_donnees_1_9())
     donnees["reglages"]["langue"] = "de"
-    # P3-g puis P3-h : la 1.12 existe ; la mineure future est 1.13.
-    donnees = storage._migrer_1_12(storage._migrer_1_11(donnees))
-    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 13)
+    # P3-g, P3-h puis P3-i : la 1.13 existe ; la mineure future est 1.14.
+    donnees = storage._migrer_1_13(storage._migrer_1_12(storage._migrer_1_11(donnees)))
+    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 14)
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     manager: KanbanManager = entree.runtime_data
@@ -124,7 +124,7 @@ async def test_premier_demarrage_en_1_10(
     """CA2 : le premier démarrage écrit en 1.10, langue « auto »."""
     await _setup(hass)
     fichier = hass_storage[STORAGE_KEY]
-    assert fichier["minor_version"] == 12
+    assert fichier["minor_version"] == 13
     assert fichier["data"]["reglages"]["langue"] == "auto"
 
 

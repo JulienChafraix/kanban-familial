@@ -1302,6 +1302,11 @@ class RegleRecurrence:
     # non nulle seulement pour une règle active. Le numéro de cette carte est
     # derniere_occurrence + 1 ; qui la fait se calcule à sa naissance.
     attendue_le: date | None = None
+    # Lot P3-i : heure murale locale à laquelle naît la carte attendue, le
+    # jour prévu (« le jour même » seulement, au plus tard l'heure
+    # d'échéance). None : à minuit, comme en P3-d. Rien d'autre n'est stocké :
+    # l'instant se recalcule depuis attendue_le et le fuseau de HA.
+    heure_apparition: time | None = None
 
     @classmethod
     def from_dict(cls, d: Mapping[str, Any]) -> Self:
@@ -1339,6 +1344,9 @@ class RegleRecurrence:
                 "apparition",
             ),
             attendue_le=_date_facultative(d.get("attendue_le"), "attendue_le"),
+            heure_apparition=_heure_facultative(
+                d.get("heure_apparition"), "heure_apparition"
+            ),
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -1362,6 +1370,7 @@ class RegleRecurrence:
             "terminee_le": _iso(self.terminee_le),
             "apparition": self.apparition.value,
             "attendue_le": _iso(self.attendue_le),
+            "heure_apparition": _hhmm(self.heure_apparition),
         }
 
     def valider(self) -> None:
@@ -1371,7 +1380,9 @@ class RegleRecurrence:
           dans le modèle (un ticket qui a des assignés et un groupe passe
           pour « pris ») ;
         - ``premier`` : un groupe dans le modèle, aucun membre ;
-        - fin : une date au plus tôt au début, un nombre de 1 à 999.
+        - fin : une date au plus tôt au début, un nombre de 1 à 999 ;
+        - heure d'apparition (lot P3-i) : seulement « le jour prévu, pas
+          avant », et jamais après l'heure d'échéance (l'égalité est permise).
         """
         valider_rrule(self.regle, self.base)
         if self.qui.mode in (ModeQui.TOUR_DE_ROLE, ModeQui.ENSEMBLE):
@@ -1416,6 +1427,23 @@ class RegleRecurrence:
                 f"fin.nombre : nombre de fois de 1 à {RECURRENCE_FOIS_MAX}",
                 "fin.nombre",
             )
+        if self.heure_apparition is not None:
+            if self.apparition != Apparition.LE_JOUR_MEME:
+                raise ErreurValidation(
+                    "heure_apparition : seulement avec « le jour prévu, pas avant »",
+                    "heure_apparition",
+                )
+            if (
+                self.modele.heure is not None
+                and self.modele.heure < self.heure_apparition
+            ):
+                echeance = _hhmm(self.modele.heure)
+                raise ErreurValidation(
+                    f"heure_apparition : la carte naîtrait après son échéance "
+                    f"({echeance}) ; choisissez une heure au plus tard à "
+                    f"{echeance}, ou videz le champ",
+                    "heure_apparition",
+                )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

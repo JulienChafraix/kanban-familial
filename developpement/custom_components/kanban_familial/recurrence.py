@@ -12,13 +12,17 @@ de HA), fourni par l'appelant : une seule horloge.
 
 **Rattrapage.** Il n'y a jamais qu'une carte ouverte par règle : une carte
 générée n'est jamais datée dans le passé, les dates passées sont sautées.
+
+**Heure d'apparition** (lot P3-i). ``instant_apparition`` est le seul calcul
+qui fait entrer un fuseau : l'instant où naît la carte prévue un jour donné,
+à une heure murale donnée, changements d'heure compris.
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence, Set
 from dataclasses import dataclass
-from datetime import date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta, tzinfo
 
 from dateutil.relativedelta import relativedelta
 from dateutil.rrule import DAILY, FR, MO, MONTHLY, SA, SU, TH, TU, WE, WEEKLY, rrule
@@ -187,6 +191,37 @@ def est_passee(jour: date, heure: time | None, maintenant: datetime) -> bool:
     return (
         maintenant.replace(tzinfo=None) >= datetime.combine(jour, heure) + _UNE_MINUTE
     )
+
+
+def _existe(instant: datetime) -> bool:
+    """L'heure murale de ``instant`` existe dans son fuseau.
+
+    Aller-retour en UTC : une heure qui tombe dans le trou du passage à
+    l'heure d'été en revient décalée (comme ``_datetime_exists`` de HA).
+    """
+    retour = instant.astimezone(UTC).astimezone(instant.tzinfo)
+    return retour.replace(tzinfo=None) == instant.replace(tzinfo=None)
+
+
+def instant_apparition(jour: date, heure: time, fuseau: tzinfo) -> datetime:
+    """Instant local (avec fuseau) où naît la carte prévue le ``jour`` à ``heure``.
+
+    - heure qui n'existe pas ce jour-là (passage à l'heure d'été) : la
+      première minute qui existe après elle (02:30 -> 03:00 à Paris le
+      29/03/2026). On avance minute par minute, en heure murale : la façon
+      dont ``zoneinfo`` lit une heure du trou n'entre pas en jeu ;
+    - heure doublée (passage à l'heure d'hiver) : la première des deux
+      (``fold=0``) ; la naissance efface la date attendue, il n'y en a donc
+      qu'une.
+    """
+    mur = datetime.combine(jour, heure)
+    for _ in range(24 * 60):
+        instant = mur.replace(tzinfo=fuseau, fold=0)
+        if _existe(instant):
+            return instant
+        mur += _UNE_MINUTE
+    # Inatteignable : aucun fuseau n'a de trou de 24 heures.
+    return datetime.combine(jour, heure, tzinfo=fuseau)  # pragma: no cover
 
 
 def ajouter_periode(jour: date, regle: str) -> date:

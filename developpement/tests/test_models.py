@@ -648,3 +648,66 @@ def test_annonce_differee_non_booleenne() -> None:
     with pytest.raises(ErreurValidation) as erreur:
         Ticket.from_dict(_ticket(annonce_differee="oui"))
     assert erreur.value.champ == "annonce_differee"
+
+
+# ---------------------------------------------------------------------------
+# Lot P3-i : heure d'apparition (CA2, CA15)
+# ---------------------------------------------------------------------------
+
+
+def test_heure_apparition_lecture_ecriture() -> None:
+    """CA2 : absente, nulle ; lue et écrite au format HH:MM."""
+    regle = RegleRecurrence.from_dict(_regle())
+    assert regle.heure_apparition is None
+    assert regle.as_dict()["heure_apparition"] is None
+    regle = RegleRecurrence.from_dict(_regle(heure_apparition="17:30"))
+    assert regle.heure_apparition == time(17, 30)
+    assert regle.as_dict()["heure_apparition"] == "17:30"
+    assert RegleRecurrence.from_dict(regle.as_dict()) == regle
+    regle.valider()
+
+
+@pytest.mark.parametrize("valeur", ["25:00", "7h30", "7:30", 1730, "17:30:00", ""])
+def test_heure_apparition_format_refuse(valeur: Any) -> None:
+    """CA2, CA15 : un format invalide est refusé, avec le champ."""
+    with pytest.raises(ErreurValidation) as erreur:
+        RegleRecurrence.from_dict(_regle(heure_apparition=valeur))
+    assert erreur.value.champ == "heure_apparition"
+
+
+def _avec_heures(echeance: str | None, apparition: str) -> RegleRecurrence:
+    return RegleRecurrence.from_dict(
+        _regle(
+            modele={
+                "titre": "Fermer les volets",
+                "projet": "maison",
+                "heure": echeance,
+            },
+            heure_apparition=apparition,
+        )
+    )
+
+
+def test_heure_apparition_apres_echeance_refusee() -> None:
+    """CA15 : une échéance à 17:00 avec une apparition à 17:30 est refusée."""
+    with pytest.raises(ErreurValidation) as erreur:
+        _avec_heures("17:00", "17:30").valider()
+    assert erreur.value.champ == "heure_apparition"
+    assert "17:00" in str(erreur.value)
+
+
+@pytest.mark.parametrize("echeance", ["17:30", "18:00", None])
+def test_heure_apparition_egalite_ou_sans_echeance(echeance: str | None) -> None:
+    """CA15 : l'égalité est acceptée, comme une échéance plus tard ou absente."""
+    _avec_heures(echeance, "17:30").valider()
+
+
+def test_heure_apparition_refusee_avec_des_que_faite() -> None:
+    """CA15 : l'heure ne va qu'avec « le jour prévu, pas avant »."""
+    regle = RegleRecurrence.from_dict(
+        _regle(apparition=Apparition.DES_QUE_FAITE, heure_apparition="17:30")
+    )
+    with pytest.raises(ErreurValidation) as erreur:
+        regle.valider()
+    assert erreur.value.champ == "heure_apparition"
+    RegleRecurrence.from_dict(_regle(apparition=Apparition.DES_QUE_FAITE)).valider()

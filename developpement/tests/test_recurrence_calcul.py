@@ -6,7 +6,7 @@ CA15 (fuseau et heure d'été). Le lundi 30/11/2026 sert de référence.
 
 from __future__ import annotations
 
-from datetime import date, datetime, time
+from datetime import UTC, date, datetime, time
 import time as time_module
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -724,3 +724,69 @@ def test_apercu_carte_attendue_apres_la_fin() -> None:
         attendue=date(2026, 12, 3),
     )
     assert prochaines == []
+
+
+# ---------------------------------------------------------------------------
+# Lot P3-i : instant d'apparition (CA12)
+# ---------------------------------------------------------------------------
+
+SANTIAGO = ZoneInfo("America/Santiago")
+
+
+@pytest.mark.parametrize(
+    ("fuseau", "jour", "heure", "utc"),
+    [
+        # Passage à l'heure d'été (02:00 -> 03:00) : la première minute qui existe.
+        (
+            PARIS,
+            date(2026, 3, 29),
+            time(2, 30),
+            datetime(2026, 3, 29, 1, 0, tzinfo=UTC),
+        ),
+        (PARIS, date(2026, 3, 29), time(2, 0), datetime(2026, 3, 29, 1, 0, tzinfo=UTC)),
+        (PARIS, date(2026, 3, 29), time(3, 0), datetime(2026, 3, 29, 1, 0, tzinfo=UTC)),
+        # Retour à l'heure d'hiver (03:00 -> 02:00) : la première des deux.
+        (
+            PARIS,
+            date(2026, 10, 25),
+            time(2, 30),
+            datetime(2026, 10, 25, 0, 30, tzinfo=UTC),
+        ),
+        (
+            PARIS,
+            date(2026, 11, 30),
+            time(17, 30),
+            datetime(2026, 11, 30, 16, 30, tzinfo=UTC),
+        ),
+        # Un trou à minuit (00:00 -> 01:00), comme dans le test de P3-d.
+        (
+            SANTIAGO,
+            date(2026, 9, 6),
+            time(0, 15),
+            datetime(2026, 9, 6, 4, 0, tzinfo=UTC),
+        ),
+        (
+            SANTIAGO,
+            date(2026, 9, 6),
+            time(0, 0),
+            datetime(2026, 9, 6, 4, 0, tzinfo=UTC),
+        ),
+        (
+            NEW_YORK,
+            date(2026, 3, 8),
+            time(2, 30),
+            datetime(2026, 3, 8, 7, 0, tzinfo=UTC),
+        ),
+    ],
+)
+def test_instant_apparition(
+    fuseau: ZoneInfo, jour: date, heure: time, utc: datetime
+) -> None:
+    """CA12 : l'instant de la table 4.3 de l'analyse ; il existe toujours."""
+    instant = moteur.instant_apparition(jour, heure, fuseau)
+    assert instant.astimezone(UTC) == utc
+    assert instant.tzinfo is fuseau
+    assert instant.fold == 0
+    aller_retour = instant.astimezone(UTC).astimezone(fuseau)
+    assert aller_retour.replace(tzinfo=None) == instant.replace(tzinfo=None)
+    assert instant.date() == jour
