@@ -6,6 +6,7 @@ import { ENFANT_1, ENFANT_2, instantane } from "./outils/donnees.ts";
 import { fiche, radio, saisir, tableauGlobal } from "./outils/fiche.ts";
 import { monterPanneau, nettoyer, stabiliser, stabiliserFaux, texte } from "./outils/monter.ts";
 import { vueGlobale } from "../src/etat/vues.ts";
+import { definirLangue } from "../src/i18n/langue.ts";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -321,6 +322,29 @@ describe("heure d'apparition et aperçu (P3-i)", () => {
     expect(texte(f.querySelector(".premiere-apparaitra"))).toBe("La première carte apparaîtra le jeu. 10 déc. à 17:45.");
   });
 
+  it("puces de l'aperçu : avec l'heure d'apparition, comme « Prochaine », en français et en anglais", async () => {
+    const { panneau, connexion, f } = await creationA(new Date(2026, 11, 3, 10, 0));
+    saisir(champHeure(f), "17:30");
+    await attendreApercu(panneau);
+    connexion.resoudre(apercu(["2026-12-03", "2026-12-04"]));
+    await stabiliserFaux(panneau);
+    expect([...f.querySelectorAll(".puce-date > span")].map((li) => texte(li))).toEqual([
+      "jeu. 3 déc. à 17:30 · Enfant 1",
+      "ven. 4 déc. à 17:30 · Enfant 2",
+    ]);
+    definirLangue("en");
+    await stabiliserFaux(panneau);
+    expect(texte(f.querySelector(".puce-date > span"))).toMatch(/^Thu 3 Dec at 17:30 · /);
+    definirLangue("fr");
+    await stabiliserFaux(panneau);
+    // Sans heure d'apparition : la date seule.
+    saisir(champHeure(f), "");
+    await attendreApercu(panneau);
+    connexion.resoudre(apercu(["2026-12-03"]));
+    await stabiliserFaux(panneau);
+    expect(texte(f.querySelector(".puce-date > span"))).toBe("jeu. 3 déc. · Enfant 1");
+  });
+
   it("téléphone : le champ sous les choix, sans décalage", async () => {
     const monte = await tableauGlobal(instantane(), true);
     monte.connexion.reponses["kanban_familial/recurrence/apercu"] = () => apercu([]);
@@ -330,10 +354,21 @@ describe("heure d'apparition et aperçu (P3-i)", () => {
     radio(f, "kf-fiche-lbl-repeter", "jour").click();
     await stabiliser(monte.panneau);
     expect(f.querySelector("dialog")?.classList.contains("plein-ecran")).toBe(true);
-    expect(f.querySelector(".choix-apparitions + .heure-apparition #kf-repeter-heure-apparition")).not.toBeNull();
+    // Juste sous « Le jour prévu, pas avant », avant le second choix (constat de relecture).
+    expect(
+      f.querySelector(
+        '.choix-apparitions > [data-valeur="le_jour_meme"] + .heure-apparition + [data-valeur="des_que_faite"]',
+      ),
+    ).not.toBeNull();
     const { styles } = await import("../src/theme.ts");
     const css = styles.cssText.replace(/\s+/g, " ");
     expect(css).toContain("dialog.plein-ecran .heure-apparition { margin-left: 0; }");
     expect(css).toMatch(/\.ligne-heure-apparition \{ display: flex; flex-wrap: wrap;/);
+    // Deux colonnes : le second choix à droite, le champ sous le premier ; une colonne : l'ordre du document.
+    expect(css).toContain('.choix-apparitions > .choix-base[data-valeur="des_que_faite"] { grid-column: 2; grid-row: 1; }');
+    expect(css).toContain(".choix-apparitions > .heure-apparition { grid-column: 1; }");
+    expect(css).toMatch(/dialog\.plein-ecran \.choix-apparitions > \.heure-apparition \{ grid-column: auto; grid-row: auto; \}/);
+    // « Vider » : une cible de 44 × 44 px au moins.
+    expect(css).toContain(".lien.vider-heure-apparition { min-width: 44px; min-height: 44px;");
   });
 });

@@ -766,7 +766,10 @@ describe("fiche : heure d'apparition (P3-i)", () => {
     membre(f, ENFANT_1).click();
     await stabiliser(panneau);
     const champ = champHeure(f) as HTMLInputElement;
-    expect(champ.closest(".heure-apparition")?.parentElement?.querySelector("#kf-repeter-lbl-apparition")).not.toBeNull();
+    // Juste sous « Le jour prévu, pas avant », avant « Dès que la précédente est faite ».
+    const bloc = champ.closest(".heure-apparition") as HTMLElement;
+    expect(bloc.previousElementSibling?.getAttribute("data-valeur")).toBe("le_jour_meme");
+    expect(bloc.nextElementSibling?.getAttribute("data-valeur")).toBe("des_que_faite");
     expect(champ.value).toBe("");
     expect(texte(f.querySelector('label[for="kf-repeter-heure-apparition"]'))).toBe("À partir de · Vide : dès minuit");
     expect(champ.getAttribute("data-champ")).toBe("repeter-heureApparition");
@@ -803,10 +806,13 @@ describe("fiche : heure d'apparition (P3-i)", () => {
     const vider = viderHeure(f) as HTMLButtonElement;
     expect(texte(vider)).toBe("Vider");
     expect(vider.getAttribute("aria-label")).toBe("Vider l'heure d'apparition");
+    vider.focus();
     vider.click();
     await stabiliser(panneau);
     expect(champHeure(f)?.value).toBe("");
     expect(viderHeure(f)).toBeNull();
+    // « Vider » a disparu : le focus passe au champ, il ne se perd pas.
+    expect(panneau.shadowRoot?.activeElement).toBe(champHeure(f));
     expect(texte(f.querySelector(".resume-en-clair"))).toMatch(/ ; la carte apparaît le jour même$/);
     saisir(champHeure(f), "06:00");
     radio(f, "kf-repeter-lbl-apparition", "des_que_faite").click();

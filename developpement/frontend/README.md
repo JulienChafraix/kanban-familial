@@ -241,11 +241,11 @@ Captures du lot P3-i (analyse, section 9), dans `captures/P3-i/`. Toutes viennen
 | # | Écran | Taille | URL |
 |---|---|---|---|
 | 1 | Fiche de création : « Le jour prévu, pas avant », « À partir de 17:30 », résumé « … le jour même à 17 h 30 » | 1280 × 800 | `?profil=parent&fiche=recurrente-creation&a-partir-de=17:30&defiler=apparition` |
-| 2 | Téléphone : la même section | 390 × 844 | idem, `&narrow=1` |
+| 2 | Téléphone : la même section, « À partir de » juste sous « Le jour prévu, pas avant », avant le second choix | 390 × 844 | idem, `&narrow=1` |
 | 3 | Erreur : échéance 17:00, apparition 17:30, message sous le champ | 1280 × 800 | `?profil=parent&fiche=recurrente-creation&a-partir-de=17:30&avant=17:00`, puis « Enregistrer » |
 | 4 | Fiche de la dernière carte de « Fermer les volets » : « Prochaine : … à 17:30, … (apparaît ce jour-là) » | 1280 × 800 | `?profil=parent&fiche=recurrente-heure&defiler=historique` |
 | 5 | Paramètres › Tâches récurrentes : résumé et « Prochaine » avec l'heure | 1280 × 800 | `?profil=parent&ecran=parametres&ouvrir=recurrences` |
-| 6 | Téléphone : les mêmes Paramètres | 390 × 844 | idem, `&narrow=1` |
+| 6 | Téléphone : les mêmes Paramètres, sans débordement à droite (1.6.0) | 390 × 844 | idem, `&narrow=1` |
 | 7 | Capture 1 en anglais (« From », « Clear », « … at 17:30 ») | 1280 × 800 | capture 1, `&langue=en` |
 
 ## Captures du lot P3-e

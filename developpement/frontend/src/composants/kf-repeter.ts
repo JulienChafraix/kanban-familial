@@ -325,29 +325,30 @@ export class KfRepeter extends ElementLeger {
       >
         ${APPARITIONS.map(
           (apparition: Apparition) => html`<button
-            type="button"
-            role="radio"
-            class="choix-base"
-            data-valeur=${apparition}
-            aria-checked=${b.apparition === apparition ? "true" : "false"}
-            @click=${() => this._maj({ apparition })}
-          >
-            <strong>${t.apparitions[apparition]}</strong>
-            <span class="aide">${t.apparitionsAide[apparition]}</span>
-          </button>`,
+              type="button"
+              role="radio"
+              class="choix-base"
+              data-valeur=${apparition}
+              aria-checked=${b.apparition === apparition ? "true" : "false"}
+              @click=${() => this._maj({ apparition })}
+            >
+              <strong>${t.apparitions[apparition]}</strong>
+              <span class="aide">${t.apparitionsAide[apparition]}</span>
+            </button>
+            ${apparition === "le_jour_meme" && b.apparition === "le_jour_meme" ? this._heureApparition() : nothing}`,
         )}
       </div>
       ${changement
         ? html`<span class="aide aide-apparition" id="kf-repeter-aide-apparition">${changement}</span>`
         : nothing}
-      ${b.apparition === "le_jour_meme" ? this._heureApparition() : nothing}
     </div>`;
   }
 
   /**
-   * P3-i : « À partir de », sous « Le jour prévu, pas avant » (un champ ne
-   * peut pas être dans un bouton radio). Masqué pour « Dès que la précédente
-   * est faite » ; le brouillon garde la valeur tant que la fiche est ouverte.
+   * P3-i : « À partir de », juste sous « Le jour prévu, pas avant » et avant
+   * le second choix, dans toutes les dispositions (un champ ne peut pas être
+   * dans un bouton radio). Masqué pour « Dès que la précédente est faite » ;
+   * le brouillon garde la valeur tant que la fiche est ouverte.
    */
   private _heureApparition(): TemplateResult {
     const t = textes.recurrence;
@@ -373,7 +374,7 @@ export class KfRepeter extends ElementLeger {
               type="button"
               class="lien vider-heure-apparition"
               aria-label=${t.viderHeureAria}
-              @click=${() => this._maj({ heureApparition: "" })}
+              @click=${() => this._viderHeureApparition()}
             >
               ${t.viderHeure}
             </button>`
@@ -381,6 +382,13 @@ export class KfRepeter extends ElementLeger {
       </div>
       ${this._erreur("heureApparition")}
     </div>`;
+  }
+
+  /** « Vider » disparaît avec l'heure : le focus passe au champ, sans se perdre. */
+  private async _viderHeureApparition(): Promise<void> {
+    this._maj({ heureApparition: "" });
+    await this.updateComplete;
+    this.querySelector<HTMLInputElement>("#kf-repeter-heure-apparition")?.focus();
   }
 
   private _intervalle(): TemplateResult {
@@ -676,6 +684,8 @@ export class KfRepeter extends ElementLeger {
     const locales = this._locales();
     const premiere = Object.values(locales)[0];
     const apercu = this._apercu;
+    // P3-i : l'heure d'apparition sur chaque puce, comme dans « Prochaine ».
+    const heure = heureApparitionEnvoyee(b);
     const exemple =
       b.base === "apres_fin" && apercu?.prochaines.length
         ? (this.situation === "edition" ? apercu.prochaines[0] : apercu.prochaines[1])
@@ -690,7 +700,7 @@ export class KfRepeter extends ElementLeger {
               const m = o.assignes.length === 1 ? etat.membres.get(o.assignes[0] as string) : undefined;
               return html`<li class="puce-date" data-date=${o.date}>
                 ${m ? html`<kf-avatar .membre=${m} .taille=${22}></kf-avatar>` : nothing}
-                <span>${datePuce(o.date)}${quiTexte ? ` · ${quiTexte}` : ""}</span>
+                <span>${datePrevue(o.date, heure)}${quiTexte ? ` · ${quiTexte}` : ""}</span>
               </li>`;
             })}
             ${apercu && !apercu.prochaines.length ? html`<li class="aide">${t.plusAucune}</li>` : nothing}
