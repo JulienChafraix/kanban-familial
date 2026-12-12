@@ -32,8 +32,11 @@
  *   ensemble), recurrente-edition (carte n° 15 des poubelles) ; P3-d :
  *   recurrente-attente (carte n° 5, faite, de « Nourrir le poisson », dont la
  *   carte n° 6 attend son jour) ; P3-i : recurrente-heure (dernière carte,
- *   faite, de « Fermer les volets », dont la suivante apparaît à 17:30) ;
+ *   faite, de « Fermer les volets », dont la suivante apparaît à 17:30), et,
+ *   avec recurrente-creation, a-partir-de (heure d'apparition, HH:MM) et
+ *   avant (heure d'échéance, HH:MM, 20:00 par défaut) ;
  *   defiler : repeter (la section « Répéter » de la fiche amenée à l'écran),
+ *   apparition (P3-i : le choix de l'apparition et « À partir de »),
  *   resume (son encadré : résumé et prochaines dates), historique (le bas
  *   de la fiche) ;
  *   statut : colonne préremplie de fiche=nouveau (idee, a_faire…) ;
@@ -280,7 +283,8 @@ quandPret(() => {
         : {
             ...brouillonRecurrenceNouveau(aujourdhui, "semaine"),
             jours: [0, 3],
-            heure: "20:00",
+            heure: parametres.get("avant") ?? "20:00",
+            heureApparition: parametres.get("a-partir-de") ?? "",
             membres: [LEA, INES],
           };
     }, 150);
@@ -353,6 +357,8 @@ quandPret(() => {
     repeter: ["kf-repeter", "start"],
     resume: ["kf-repeter .resume-repeter", "end"],
     historique: ["kf-fiche .historique", "end"],
+    // P3-i : « Quand la carte apparaît-elle ? » et « À partir de ».
+    apparition: ["kf-repeter #kf-repeter-lbl-apparition", "start"],
     // P3-b : couloirs du tableau des enfants ; carte « Tirelires ».
     couloirs: ["kf-vue-enfants .tableau-enfants", "start"],
     tirelires: ["kf-param-etoiles", "start"],

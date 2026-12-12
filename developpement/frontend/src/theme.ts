@@ -1246,6 +1246,7 @@ export const styles = css`
     padding: 0;
   }
   .champ-fiche > label,
+  .heure-apparition > label,
   .etiquette-champ {
     font-weight: 700;
     font-size: 13px;

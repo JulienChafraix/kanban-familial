@@ -323,6 +323,8 @@ async function preparer(): Promise<void> {
         base: "dates_fixes",
         qui: { mode: "tour_de_role", membres: ["lea", "ines"] },
         modele: { titre: "Sortir les poubelles", projet: "quotidien", heure: "20:00", picto: "🗑️" },
+        // P3-i : la capture 06-01 du guide montre « À partir de » rempli.
+        heure_apparition: "18:00",
       });
     });
     await essayer("draps", () =>

@@ -1350,6 +1350,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     padding: 0;
   }
   .champ-fiche > label,
+  .heure-apparition > label,
   .etiquette-champ {
     font-weight: 700;
     font-size: 13px;
