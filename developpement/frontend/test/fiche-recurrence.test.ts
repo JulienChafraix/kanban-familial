@@ -813,6 +813,15 @@ describe("fiche : heure d'apparition (P3-i)", () => {
     expect(viderHeure(f)).toBeNull();
     // « Vider » a disparu : le focus passe au champ, il ne se perd pas.
     expect(panneau.shadowRoot?.activeElement).toBe(champHeure(f));
+    // Relecture P3-i : après un toucher (« Vider » sans le focus, iPhone),
+    // le focus ne va pas au champ (la roue des heures ne s'ouvre pas).
+    saisir(champHeure(f), "18:00");
+    await stabiliser(panneau);
+    (panneau.shadowRoot?.activeElement as HTMLElement | null)?.blur();
+    (viderHeure(f) as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    expect(champHeure(f)?.value).toBe("");
+    expect(panneau.shadowRoot?.activeElement).not.toBe(champHeure(f));
     expect(texte(f.querySelector(".resume-en-clair"))).toMatch(/ ; la carte apparaît le jour même$/);
     saisir(champHeure(f), "06:00");
     radio(f, "kf-repeter-lbl-apparition", "des_que_faite").click();

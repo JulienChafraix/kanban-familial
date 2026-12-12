@@ -307,6 +307,8 @@ export class KfRepeter extends ElementLeger {
    * « Quand la carte apparaît-elle ? » (lot P3-d, 3.9.2), dans le style de
    * « Elle revient ». En édition d'une règle qui attend, passer à « Dès que
    * la précédente est faite » annonce la carte créée tout de suite.
+   * P3-i (relecture) : role="group" et non radiogroup, car le champ « À
+   * partir de » est entre les deux radios ; les boutons gardent role="radio".
    */
   private _apparitions(): TemplateResult {
     const t = textes.recurrence;
@@ -319,7 +321,7 @@ export class KfRepeter extends ElementLeger {
       <span id="kf-repeter-lbl-apparition" class="etiquette-champ">${t.apparition}</span>
       <div
         class="choix-bases choix-apparitions"
-        role="radiogroup"
+        role="group"
         aria-labelledby="kf-repeter-lbl-apparition"
         aria-describedby=${changement ? "kf-repeter-aide-apparition" : nothing}
       >
@@ -384,11 +386,17 @@ export class KfRepeter extends ElementLeger {
     </div>`;
   }
 
-  /** « Vider » disparaît avec l'heure : le focus passe au champ, sans se perdre. */
+  /**
+   * « Vider » disparaît avec l'heure : s'il avait le focus (clavier), le
+   * focus passe au champ, sans se perdre. Après un toucher (le bouton n'a
+   * pas le focus, sur iPhone), rien : la roue des heures ne s'ouvre pas.
+   */
   private async _viderHeureApparition(): Promise<void> {
+    const racine = this.getRootNode() as Document | ShadowRoot;
+    const avaitFocus = racine.activeElement?.classList.contains("vider-heure-apparition") ?? false;
     this._maj({ heureApparition: "" });
     await this.updateComplete;
-    this.querySelector<HTMLInputElement>("#kf-repeter-heure-apparition")?.focus();
+    if (avaitFocus) this.querySelector<HTMLInputElement>("#kf-repeter-heure-apparition")?.focus();
   }
 
   private _intervalle(): TemplateResult {

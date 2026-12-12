@@ -189,9 +189,10 @@ describe("accessibilité et téléphone", () => {
       "kf-repeter-lbl-fin",
     ]) {
       const groupe = f.querySelector(`[aria-labelledby="${id}"]`);
-      expect(groupe?.getAttribute("role"), id).toBe("radiogroup");
+      // P3-i (relecture) : « Quand la carte apparaît-elle ? » est un group (champ entre les radios).
+      expect(groupe?.getAttribute("role"), id).toBe(id === "kf-repeter-lbl-apparition" ? "group" : "radiogroup");
       expect(f.querySelector(`#${id}`), id).not.toBeNull();
-      for (const b of groupe?.querySelectorAll("button") ?? []) {
+      for (const b of groupe?.querySelectorAll("button:not(.vider-heure-apparition)") ?? []) {
         expect(b.getAttribute("role")).toBe("radio");
         expect(["true", "false"]).toContain(b.getAttribute("aria-checked"));
       }
