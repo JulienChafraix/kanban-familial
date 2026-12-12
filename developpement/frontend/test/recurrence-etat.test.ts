@@ -9,12 +9,15 @@ import {
   champsApercu,
   champsCreationRegle,
   choisirFrequence,
+  datePrevue,
   datePuce,
   deplacerMembre,
   depuisRrule,
   differenceRegle,
   enumerer,
   erreursRegleDepuisServeur,
+  heureApparitionDe,
+  heureApparitionEnvoyee,
   heureEnClair,
   modeleDepuisFiche,
   modeleEdite,
@@ -28,6 +31,7 @@ import {
 } from "../src/etat/recurrence.ts";
 import { brouillonDepuisTicket } from "../src/etat/fiche.ts";
 import { depuisInstantane } from "../src/etat/tableau.ts";
+import { definirLangue } from "../src/i18n/langue.ts";
 import { carteRecurrente, ENFANT_1, ENFANT_2, instantane, membres, regle } from "./outils/donnees.ts";
 
 const etat = depuisInstantane(instantane());
@@ -373,5 +377,118 @@ describe("quand la carte apparaît (P3-d)", () => {
     expect(prochaineDeCarte({ ...jm, active: false }, { id: "carte-15", occurrence: 15 }, attente, etat)).toBeNull();
     // Sans « attendue », une carte qui n'est pas la carte ouverte n'a rien.
     expect(prochaineDeCarte(jm, { id: "carte-15", occurrence: 15 }, { ...ouverte, carte_ouverte: null }, etat)).toBeNull();
+  });
+});
+
+// P3-i, CA18 et CA19 : l'heure d'apparition dans le brouillon, les champs
+// envoyés, la validation, le résumé et « Prochaine ».
+
+describe("heure d'apparition (P3-i)", () => {
+  const jm = (champs: Partial<BrouillonRecurrence> = {}) => b({ apparition: "le_jour_meme", ...champs });
+  const regleJm = (champs: Parameters<typeof regle>[0] = {}) =>
+    regle({ apparition: "le_jour_meme", heure_apparition: "17:30", ...champs });
+
+  it("brouillon : vide par défaut, lu de la règle (absent, serveur 1.5.0 : vide)", () => {
+    expect(brouillonRecurrenceNouveau("2026-11-30").heureApparition).toBe("");
+    expect(brouillonDepuisRegle(regleJm()).heureApparition).toBe("17:30");
+    expect(brouillonDepuisRegle(regle({ heure_apparition: null })).heureApparition).toBe("");
+    const { heure_apparition: _h, ...ancienne } = regleJm();
+    expect(brouillonDepuisRegle(ancienne).heureApparition).toBe("");
+  });
+
+  it("heure envoyée : seulement « le jour prévu » et saisie", () => {
+    expect(heureApparitionEnvoyee(jm({ heureApparition: "17:30" }))).toBe("17:30");
+    expect(heureApparitionEnvoyee(jm())).toBeNull();
+    expect(heureApparitionEnvoyee(b({ apparition: "des_que_faite", heureApparition: "17:30" }))).toBeNull();
+    expect(heureApparitionDe(regleJm())).toBe("17:30");
+    expect(heureApparitionDe(regleJm({ apparition: "des_que_faite" }))).toBeNull();
+    expect(heureApparitionDe(regle({ apparition: "le_jour_meme" }))).toBeNull();
+  });
+
+  it("recurrence/creer : la clé seulement si elle est remplie, en « le jour même »", () => {
+    const fiche = { ...brouillonDepuisTicket(carteRecurrente(), etat), natureTouchee: false };
+    const avec = jm({ heureApparition: "17:30", heure: "18:00" });
+    expect(champsCreationRegle(avec, modeleDepuisFiche(fiche, avec)).heure_apparition).toBe("17:30");
+    const sans = jm();
+    expect("heure_apparition" in champsCreationRegle(sans, modeleDepuisFiche(fiche, sans))).toBe(false);
+    const dqf = b({ apparition: "des_que_faite", heureApparition: "17:30" });
+    expect("heure_apparition" in champsCreationRegle(dqf, modeleDepuisFiche(fiche, dqf))).toBe(false);
+  });
+
+  it("recurrence/modifier : changement, vidage, null au passage en « dès que faite » (H1)", () => {
+    const enregistree = regleJm();
+    const meme = brouillonDepuisRegle(enregistree);
+    expect(differenceRegle(enregistree, meme, enregistree.modele)).toEqual({});
+    expect(differenceRegle(enregistree, { ...meme, heureApparition: "18:00" }, enregistree.modele)).toEqual({
+      heure_apparition: "18:00",
+    });
+    expect(differenceRegle(enregistree, { ...meme, heureApparition: "" }, enregistree.modele)).toEqual({
+      heure_apparition: null,
+    });
+    expect(differenceRegle(enregistree, { ...meme, apparition: "des_que_faite" }, enregistree.modele)).toEqual({
+      apparition: "des_que_faite",
+      heure_apparition: null,
+    });
+    // Une règle d'un serveur 1.5.0 (sans la clé) : rien à envoyer tant que le champ est vide.
+    const { heure_apparition: _h, ...ancienne } = regle({ apparition: "le_jour_meme" });
+    expect(differenceRegle(ancienne, brouillonDepuisRegle(ancienne), ancienne.modele)).toEqual({});
+    // L'heure n'est pas un rythme.
+    expect(rythmeChange(enregistree, { ...meme, heureApparition: "06:00" })).toBe(false);
+  });
+
+  it("recurrence/apercu : la clé seulement si elle est envoyée", () => {
+    expect(champsApercu(jm({ heureApparition: "17:30" }), null).heure_apparition).toBe("17:30");
+    expect("heure_apparition" in champsApercu(jm(), null)).toBe(false);
+    expect("heure_apparition" in champsApercu(b({ apparition: "des_que_faite", heureApparition: "17:30" }), "x")).toBe(
+      false,
+    );
+  });
+
+  it("validation locale : échéance plus tôt refusée ; égalité, sans échéance ou « dès que faite » : rien", () => {
+    const message =
+      "La carte apparaîtrait après son heure d'échéance : choisissez une heure plus tôt, ou videz le champ.";
+    expect(validerRecurrence(jm({ heure: "17:00", heureApparition: "17:30" }))).toEqual({ heureApparition: message });
+    expect(validerRecurrence(jm({ heure: "17:30", heureApparition: "17:30" }))).toEqual({});
+    expect(validerRecurrence(jm({ heure: "", heureApparition: "17:30" }))).toEqual({});
+    expect(validerRecurrence(b({ apparition: "des_que_faite", heure: "17:00", heureApparition: "17:30" }))).toEqual({});
+  });
+
+  it("refus du serveur : heure_apparition va sous le champ", () => {
+    const refus = { code: "invalid_format", message: "heure_apparition : …", champs: ["heure_apparition"] };
+    const { repeter, global } = erreursRegleDepuisServeur(refus);
+    expect(Object.keys(repeter)).toEqual(["heureApparition"]);
+    expect(global).toBeNull();
+  });
+
+  it("résumé : « à 17 h 30 » en français, « at 17:30 » en anglais ; sans heure, comme P3-d", () => {
+    const r = jm({ heure: "18:00", heureApparition: "17:30" });
+    expect(resumeEnClair(r, etat)).toBe(
+      "Toutes les semaines le lundi et le jeudi, avant 18 h, à tour de rôle : Enfant 1, Enfant 2 ; la carte apparaît le jour même à 17 h 30",
+    );
+    expect(resumeEnClair(jm(), etat)).toMatch(/ ; la carte apparaît le jour même$/);
+    expect(resumeEnClair(b({ apparition: "des_que_faite", heureApparition: "17:30" }), etat)).toMatch(
+      /dès que la précédente est faite$/,
+    );
+    definirLangue("en");
+    expect(resumeEnClair(r, etat)).toMatch(/; the card appears on the day at 17:30$/);
+  });
+
+  it("date prévue et « Prochaine » avec l'heure", () => {
+    expect(datePrevue("2026-12-10", "17:30")).toBe("jeu. 10 déc. à 17:30");
+    expect(datePrevue("2026-12-10", null)).toBe("jeu. 10 déc.");
+    const o = { occurrence: 16, date: "2026-12-10", heure: "18:00", assignes: [ENFANT_2], groupe: null, estimee: false };
+    expect(prochaineEnClair(o, etat, "le_jour_meme", "17:30")).toBe(
+      "jeu. 10 déc. à 17:30, Enfant 2 (apparaît ce jour-là)",
+    );
+    expect(prochaineEnClair(o, etat, undefined, "17:30")).toBe("jeu. 10 déc. à 17:30, Enfant 2");
+    const attente = { prochaines: [{ ...o, attendue: true }], terminee: false, carte_ouverte: null, nb_faites: 15 };
+    const r = regleJm({ attendue_le: "2026-12-10" });
+    expect(prochaineDeCarte(r, { id: "carte-15", occurrence: 15 }, attente, etat)).toBe(
+      "Prochaine : jeu. 10 déc. à 17:30, Enfant 2 (apparaît ce jour-là)",
+    );
+    definirLangue("en");
+    expect(prochaineDeCarte(r, { id: "carte-15", occurrence: 15 }, attente, etat)).toBe(
+      "Next: Thu 10 Dec at 17:30, Enfant 2 (appears that day)",
+    );
   });
 });

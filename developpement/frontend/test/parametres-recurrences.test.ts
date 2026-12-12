@@ -350,11 +350,13 @@ const apercuArroser = (date = "2026-12-10"): ApercuRecurrence => ({
   nb_faites: 3,
 });
 
-async function parametresAttente(options: { tickets?: Ticket[]; reponse?: (() => unknown) | null } = {}) {
+async function parametresAttente(
+  options: { tickets?: Ticket[]; reponse?: (() => unknown) | null; arroser?: Recurrence } = {},
+) {
   const monte = await monterPanneau({
     instantane: instantane({
       tickets: options.tickets ?? [carteRecurrente(), derniereArroser()],
-      recurrences: [regle(), arroser()],
+      recurrences: [regle(), options.arroser ?? arroser()],
     }),
   });
   // null : les lectures attendent une réponse donnée par le test.
@@ -459,5 +461,31 @@ describe("Paramètres : une règle qui attend sa carte (P3-d)", () => {
 
     const partie = await parametresAttente({ tickets: [carteRecurrente()] });
     expect(partie.ligne("arroser").querySelector(".ouvrir-derniere-carte")).toBeNull();
+  });
+});
+
+// P3-i, CA19 : l'heure d'apparition dans la ligne « Prochaine » et le résumé.
+
+describe("Paramètres : heure d'apparition (P3-i)", () => {
+  it("« Prochaine : jeu. 10 déc. à 17:30, Enfant 2 (apparaît ce jour-là) » ; résumé avec l'heure", async () => {
+    const { ligne } = await parametresAttente({ arroser: arroser({ heure_apparition: "17:30" }) });
+    expect(texte(ligne("arroser").querySelector(".prochaine-regle"))).toBe(
+      "Prochaine : jeu. 10 déc. à 17:30, Enfant 2 (apparaît ce jour-là)",
+    );
+    expect(texte(ligne("arroser").querySelector(".resume-regle"))).toBe(
+      "Toutes les semaines le jeudi, à tour de rôle : Enfant 1, Enfant 2 ; la carte apparaît le jour même à 17 h 30",
+    );
+  });
+
+  it("sans aperçu : la date attendue et l'heure", async () => {
+    const { ligne } = await parametresAttente({
+      arroser: arroser({ heure_apparition: "06:00" }),
+      reponse: () => {
+        throw { code: "unknown_error", message: "Panne" };
+      },
+    });
+    expect(texte(ligne("arroser").querySelector(".prochaine-regle"))).toBe(
+      "Prochaine : jeu. 10 déc. à 06:00 (apparaît ce jour-là)",
+    );
   });
 });

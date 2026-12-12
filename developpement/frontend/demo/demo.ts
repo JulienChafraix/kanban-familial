@@ -31,7 +31,8 @@
  *   rôle), recurrente-apres (2 semaines après avoir été finie, tous
  *   ensemble), recurrente-edition (carte n° 15 des poubelles) ; P3-d :
  *   recurrente-attente (carte n° 5, faite, de « Nourrir le poisson », dont la
- *   carte n° 6 attend son jour) ;
+ *   carte n° 6 attend son jour) ; P3-i : recurrente-heure (dernière carte,
+ *   faite, de « Fermer les volets », dont la suivante apparaît à 17:30) ;
  *   defiler : repeter (la section « Répéter » de la fiche amenée à l'écran),
  *   resume (son encadré : résumé et prochaines dates), historique (le bas
  *   de la fiche) ;
@@ -287,6 +288,8 @@ quandPret(() => {
     interne._ouvrirTicket("poubelles-15");
   } else if (fiche === "recurrente-attente") {
     interne._ouvrirTicket("poisson-5");
+  } else if (fiche === "recurrente-heure") {
+    interne._ouvrirTicket("volets-8");
   } else if (fiche) {
     interne._ouvrirTicket(fiche);
   }

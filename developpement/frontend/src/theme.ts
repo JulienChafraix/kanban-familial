@@ -2015,6 +2015,24 @@ export const styles = css`
     border: 2px solid var(--kf-primaire);
     padding: 7px 11px;
   }
+  /* P3-i : « À partir de », rattaché au premier choix « Le jour prévu ». */
+  .heure-apparition {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 4px 0 0 12px;
+    padding-left: 12px;
+    border-left: 3px solid color-mix(in srgb, var(--kf-primaire) 35%, transparent);
+  }
+  .ligne-heure-apparition {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  dialog.plein-ecran .heure-apparition {
+    margin-left: 0;
+  }
   .ligne-intervalle {
     display: flex;
     flex-wrap: wrap;

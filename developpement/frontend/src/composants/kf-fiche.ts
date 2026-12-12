@@ -25,6 +25,7 @@ import {
   choisirFrequence,
   differenceRegle,
   erreursRegleDepuisServeur,
+  heureApparitionDe,
   modeleDepuisFiche,
   modeleEdite,
   prochaineDeCarte,
@@ -338,7 +339,7 @@ export class KfFiche extends ElementLeger {
     const apercu = this._apercuRegle;
     const prochaine = apercu?.prochaines[0];
     if (!regle?.active || !prochaine || apercu.carte_ouverte !== this._origine?.id) return null;
-    return prochaineEnClair(prochaine, this.ctx.etat);
+    return prochaineEnClair(prochaine, this.ctx.etat, undefined, heureApparitionDe(regle));
   }
 
   /**
@@ -431,7 +432,8 @@ export class KfFiche extends ElementLeger {
     await this.updateComplete;
     const premier = ORDRE_CHAMPS.find((c) => this._erreurs[c]);
     if (!premier) {
-      const partie = (["rythme", "jours", "debut", "heure", "qui", "fin"] as const).find(
+      // Dans l'ordre du formulaire (P3-i : « À partir de » suit les choix d'apparition).
+      const partie = (["rythme", "jours", "heureApparition", "debut", "heure", "qui", "fin"] as const).find(
         (p) => this._erreursRepeter[p],
       );
       if (partie) {

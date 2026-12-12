@@ -47,7 +47,7 @@ import {
 } from "../src/etat/droits.ts";
 import { estPictoValide } from "../src/etat/picto.ts";
 import { depuisInstantane } from "../src/etat/tableau.ts";
-import { dateLocaleISO } from "../src/etat/temps.ts";
+import { dateLocaleISO, heureLocale } from "../src/etat/temps.ts";
 import {
   ajouterJours,
   apercuDe,
@@ -462,6 +462,22 @@ export class FauxServeur implements Connexion {
       throw erreur("invalid_format", "modele.groupe : choisissez le groupe qui pourra la prendre", ["modele.groupe"]);
     }
     if (!r.modele.titre.trim()) throw erreur("invalid_format", "modele.titre : texte obligatoire", ["modele.titre"]);
+    // P3-i : les deux refus du serveur sur l'heure d'apparition.
+    const heure = r.heure_apparition;
+    if (heure && (r.apparition ?? "le_jour_meme") !== "le_jour_meme") {
+      throw erreur(
+        "invalid_format",
+        "heure_apparition : seulement avec « le jour prévu, pas avant »",
+        ["heure_apparition"],
+      );
+    }
+    if (heure && r.modele.heure && r.modele.heure < heure) {
+      throw erreur(
+        "invalid_format",
+        `heure_apparition : la carte naîtrait après son échéance (${r.modele.heure}) ; choisissez une heure au plus tard à ${r.modele.heure}, ou videz le champ`,
+        ["heure_apparition"],
+      );
+    }
   }
 
   private lireRegle(m: Record<string, unknown>, base: Recurrence): Recurrence {
@@ -473,6 +489,8 @@ export class FauxServeur implements Connexion {
       regle: (m.regle as string | undefined) ?? base.regle,
       base: (m.base as Recurrence["base"] | undefined) ?? base.base,
       apparition: (m.apparition as Recurrence["apparition"] | undefined) ?? base.apparition ?? "le_jour_meme",
+      heure_apparition:
+        "heure_apparition" in m ? ((m.heure_apparition as string | null) ?? null) : (base.heure_apparition ?? null),
       debut: (m.debut as string | undefined) ?? base.debut,
       qui: m.qui ? { mode: (m.qui as Recurrence["qui"]).mode, membres: (m.qui as Recurrence["qui"]).membres ?? [] } : base.qui,
       fin: { type: fin.type ?? "jamais", date: fin.date ?? null, nombre: fin.nombre ?? null },
@@ -514,6 +532,7 @@ export class FauxServeur implements Connexion {
           terminee_le: null,
           apparition: "le_jour_meme",
           attendue_le: null,
+          heure_apparition: null,
         };
         const r = this.lireRegle(m, vide);
         this.verifierRegle(r);
@@ -522,8 +541,9 @@ export class FauxServeur implements Connexion {
         if (!iso || finAtteinte(r, 1, iso)) {
           throw erreur("invalid_format", "fin.date : la fin est avant la première carte", ["fin.date"]);
         }
-        if (!rattache && r.apparition === "le_jour_meme" && iso > aujourdhui) {
-          // P3-d : la carte n° 1 apparaîtra le jour prévu.
+        const plusTard = (r.heure_apparition ?? "") > heureLocale(new Date());
+        if (!rattache && r.apparition === "le_jour_meme" && (iso > aujourdhui || (iso === aujourdhui && plusTard))) {
+          // P3-d : la carte n° 1 apparaîtra le jour prévu (P3-i : à son heure).
           const attend = { ...r, attendue_le: iso };
           this.recurrences.set(attend.id, attend);
           this.publierChangements([{ collection: "recurrence", action: "cree", id: attend.id, objet: attend }]);
@@ -575,7 +595,13 @@ export class FauxServeur implements Connexion {
             r = { ...r, debut: iso, derniere_date: iso };
           }
         }
-        if (r.attendue_le && (r.apparition === "des_que_faite" || r.attendue_le <= dateLocaleISO(new Date()))) {
+        const aujourdhui = dateLocaleISO(new Date());
+        const due =
+          r.attendue_le !== null &&
+          r.attendue_le !== undefined &&
+          (r.attendue_le < aujourdhui ||
+            (r.attendue_le === aujourdhui && (r.heure_apparition ?? "") <= heureLocale(new Date())));
+        if (r.attendue_le && (r.apparition === "des_que_faite" || due)) {
           // P3-d : passer à « Dès que la précédente est faite » crée la carte attendue.
           const suite = this.naissance({ ...r, version: actuelle.version }, r.attendue_le);
           this.publierChangements(suite);

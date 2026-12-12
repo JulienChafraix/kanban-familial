@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ApercuRecurrence } from "../src/api/types.ts";
 import { ENFANT_1, ENFANT_2, instantane } from "./outils/donnees.ts";
-import { fiche, radio, tableauGlobal } from "./outils/fiche.ts";
+import { fiche, radio, saisir, tableauGlobal } from "./outils/fiche.ts";
 import { monterPanneau, nettoyer, stabiliser, stabiliserFaux, texte } from "./outils/monter.ts";
 import { vueGlobale } from "../src/etat/vues.ts";
 
@@ -235,5 +235,105 @@ describe("accessibilité et téléphone", () => {
     expect(css).toMatch(/\.jour \{ flex: none; width: 36px; height: 36px;/);
     expect(css).toContain("dialog.plein-ecran .segment-fiche.frequences button");
     expect(css).toMatch(/dialog\.plein-ecran \.choix-bases, dialog\.plein-ecran \.rang-fiche\.deux-egaux \{ grid-template-columns: 1fr; \}/);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// P3-i, CA18 et CA20 : l'heure d'apparition et l'aperçu.
+
+/** Fiche de création, horloge figée (date et minuteries) au jour et à l'heure voulus. */
+async function creationA(instant: Date) {
+  vi.useFakeTimers({ shouldAdvanceTime: false });
+  vi.setSystemTime(instant);
+  const monte = await monterPanneau({ instantane: instantane(), fauxTemps: true });
+  monte.panneau["_vue"] = vueGlobale();
+  monte.panneau._ouvrirCreation("a_faire");
+  await stabiliserFaux(monte.panneau);
+  const f = fiche(monte.racine);
+  radio(f, "kf-fiche-lbl-repeter", "jour").click();
+  await stabiliserFaux(monte.panneau);
+  (f.querySelector('kf-repeter button.puce[data-membre="enfant_1"]') as HTMLButtonElement).click();
+  await stabiliserFaux(monte.panneau);
+  return { ...monte, f };
+}
+
+async function attendreApercu(panneau: HTMLElement): Promise<void> {
+  await stabiliserFaux(panneau);
+  vi.advanceTimersByTime(300);
+  await stabiliserFaux(panneau);
+}
+
+const champHeure = (f: HTMLElement) => f.querySelector("#kf-repeter-heure-apparition") as HTMLInputElement;
+
+describe("heure d'apparition et aperçu (P3-i)", () => {
+  it("l'heure relit l'aperçu (envoyée au serveur) ; aucun appel tant que l'erreur locale existe", async () => {
+    const { panneau, connexion, f } = await creationA(new Date(2026, 11, 3, 10, 0));
+    await attendreApercu(panneau);
+    connexion.resoudre(apercu(["2026-12-03"]));
+    await stabiliserFaux(panneau);
+    saisir(champHeure(f), "17:30");
+    await attendreApercu(panneau);
+    expect(connexion.apercus()).toHaveLength(2);
+    expect(connexion.apercus()[1]).toMatchObject({ heure_apparition: "17:30" });
+    connexion.resoudre(apercu(["2026-12-03"]));
+    await stabiliserFaux(panneau);
+    saisir(f.querySelector("#kf-repeter-heure"), "17:00");
+    await attendreApercu(panneau);
+    expect(connexion.apercus()).toHaveLength(2);
+    expect(f.querySelectorAll(".puce-date")).toHaveLength(0);
+    // Comme les autres contrôles locaux : dans l'encadré, puis sous le champ à l'enregistrement.
+    expect(texte(f.querySelector(".resume-repeter .erreur-champ"))).toMatch(/^La carte apparaîtrait après son heure/);
+  });
+
+  it("erreur de l'aperçu : sous le champ « À partir de »", async () => {
+    const { panneau, connexion, f } = await creationA(new Date(2026, 11, 3, 10, 0));
+    saisir(champHeure(f), "17:30");
+    await attendreApercu(panneau);
+    connexion.rejeter({
+      code: "invalid_format",
+      message: "heure_apparition : la carte naîtrait après son échéance (17:00)",
+      champs: ["heure_apparition"],
+    });
+    await stabiliserFaux(panneau);
+    expect(texte(f.querySelector("#kf-repeter-erreur-heureApparition"))).toBe(
+      "heure_apparition : la carte naîtrait après son échéance (17:00)",
+    );
+  });
+
+  it("« La première carte apparaîtra aujourd'hui à 17:30. » si l'heure n'est pas passée ; plus tard : avec l'heure", async () => {
+    const { panneau, connexion, f } = await creationA(new Date(2026, 11, 3, 10, 0));
+    saisir(champHeure(f), "17:30");
+    await attendreApercu(panneau);
+    connexion.resoudre(apercu(["2026-12-03"]));
+    await stabiliserFaux(panneau);
+    expect(texte(f.querySelector(".premiere-apparaitra"))).toBe("La première carte apparaîtra aujourd'hui à 17:30.");
+    // Une heure passée : la carte naît tout de suite, pas d'information.
+    saisir(champHeure(f), "09:00");
+    await attendreApercu(panneau);
+    connexion.resoudre(apercu(["2026-12-03"]));
+    await stabiliserFaux(panneau);
+    expect(f.querySelector(".premiere-apparaitra")).toBeNull();
+    // Une première date plus tard : la date et l'heure.
+    saisir(champHeure(f), "17:45");
+    await attendreApercu(panneau);
+    connexion.resoudre(apercu(["2026-12-10"]));
+    await stabiliserFaux(panneau);
+    expect(texte(f.querySelector(".premiere-apparaitra"))).toBe("La première carte apparaîtra le jeu. 10 déc. à 17:45.");
+  });
+
+  it("téléphone : le champ sous les choix, sans décalage", async () => {
+    const monte = await tableauGlobal(instantane(), true);
+    monte.connexion.reponses["kanban_familial/recurrence/apercu"] = () => apercu([]);
+    monte.panneau._ouvrirCreation("a_faire");
+    await stabiliser(monte.panneau);
+    const f = fiche(monte.racine);
+    radio(f, "kf-fiche-lbl-repeter", "jour").click();
+    await stabiliser(monte.panneau);
+    expect(f.querySelector("dialog")?.classList.contains("plein-ecran")).toBe(true);
+    expect(f.querySelector(".choix-apparitions + .heure-apparition #kf-repeter-heure-apparition")).not.toBeNull();
+    const { styles } = await import("../src/theme.ts");
+    const css = styles.cssText.replace(/\s+/g, " ");
+    expect(css).toContain("dialog.plein-ecran .heure-apparition { margin-left: 0; }");
+    expect(css).toMatch(/\.ligne-heure-apparition \{ display: flex; flex-wrap: wrap;/);
   });
 });

@@ -9,10 +9,11 @@ import {
   brouillonFin,
   carteOuverte,
   champFin,
-  datePuce,
+  datePrevue,
   finChangee,
   FINS,
   FOIS_MAX,
+  heureApparitionDe,
   quiPrevu,
   regleAttend,
   resumeRegle,
@@ -132,9 +133,11 @@ export class KfParamRecurrences extends ElementLeger {
     const t = textes.recurrence;
     const lu = this._prochaines.get(regle.id);
     const o = lu?.version === regle.version ? lu.apercu?.prochaines[0] : undefined;
+    // P3-i : « jeu. 10 déc. à 17:30 » avec une heure d'apparition.
+    const heure = heureApparitionDe(regle);
     const texte = o
-      ? t.prochaine(datePuce(o.date), quiPrevu(o, this.ctx.etat))
-      : t.prochaine(datePuce(regle.attendue_le as string), "");
+      ? t.prochaine(datePrevue(o.date, heure), quiPrevu(o, this.ctx.etat))
+      : t.prochaine(datePrevue(regle.attendue_le as string, heure), "");
     return `${texte} ${t.apparaitCeJourLa}`;
   }
 
