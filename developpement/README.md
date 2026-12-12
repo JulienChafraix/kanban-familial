@@ -61,12 +61,14 @@ Le zip d'une version (`kanban_familial.zip`) est construit par `outils/paquet.py
 
 ```sh
 python outils/paquet.py construire --sortie dist/kanban_familial.zip
-python outils/paquet.py notes --version 1.5.0
+python outils/paquet.py notes --version 1.6.0
 ```
 
 Les exemples de prénoms (la famille fictive des maquettes) ne sont permis que dans `frontend/demo/`, dans `e2e/`, dans `docs/guide/` (les guides et leurs captures) et dans `docs/media/` (les images des vidéos). `tests/test_donnees_neutres.py` les refuse dans le code de l'intégration, les tests et la documentation du panneau. Les vrais prénoms ne vont nulle part dans le dépôt.
 
 ## Où en est le code
+
+**Version 1.6.0** (lot P3-i, stockage 1.13, API : 48 commandes, protocole 1) : l'heure d'apparition des tâches récurrentes. En « Le jour prévu, pas avant », la carte attendue peut n'apparaître qu'à une heure choisie (« À partir de »). Voir le lot P3-i plus bas et `analyses/P3-i.md`.
 
 **Version 1.5.0** (lot P3-h, stockage 1.12, API : 48 commandes, protocole 1) : les envies proposées par les parents, chacune avec son prix en étoiles, montrées aux enfants avant l'écriture libre. Voir le lot P3-h plus bas et `analyses/P3-h.md`.
 
@@ -252,6 +254,24 @@ Depuis la version 1.1.0 (lot P3-d), la carte d'une règle « le jour même » na
 
 **Non vérifié sans instance de HA** (carte l06) : le mode enfants sur la vraie tablette de 10 pouces (cibles, lisibilité, performance) et dans l'app Companion, la notification « Envie à valider » et « (+1 étoile) » sur un vrai téléphone, le capteur `etoiles_semaine` dans un tableau de bord réel.
 
+**Lot P3-i** (version 1.6.0, stockage 1.13, 48 commandes, protocole 1) : l'heure d'apparition des tâches récurrentes. Voir `analyses/P3-i.md`.
+
+| Fichier | Rôle |
+|---|---|
+| `const.py`, `models.py`, `storage.py` | Store 1.13 : `heure_apparition` des règles (HH:MM ou `null`). Migration 1.12 → 1.13 tolérante (`null` partout). Validation : seulement en `le_jour_meme`, et `modele.heure` pas plus tôt (refus sur le champ `heure_apparition`) |
+| `recurrence.py` | `instant_apparition(jour, heure, fuseau)` : l'instant UTC de la naissance ; une heure qui n'existe pas (passage à l'heure d'été) avance à la première minute qui existe, une heure doublée prend la première |
+| `manager.py` | `_carte_due` : la seule règle « la carte est-elle due ? » (jour passé, ou aujourd'hui sans heure, ou heure atteinte), utilisée au passage en Fait, à la naissance, à la création, à la modification et à la réparation. `prochaine_apparition(maintenant)` : le prochain instant à viser |
+| `travail.py` | Quatre déclencheurs : **minuit**, **8 h**, le **démarrage** et l'**heure d'apparition**, une minuterie unique (`async_track_point_in_utc_time`) vers `prochaine_apparition`, réarmée à chaque publication d'une règle, à un changement de fuseau (`core_config_updated`) et après chaque passage ; elle lance un passage « naissances seules » |
+| `notifications.py` | Inchangé : une carte née à 8 h ou plus tard est annoncée à sa naissance, avant 8 h à 8 h (`annonce_differee`) ; une naissance due à un geste est annoncée tout de suite |
+| `websocket.py` | `heure_apparition` facultatif dans `recurrence/creer`, `recurrence/modifier` (parents seulement) et `recurrence/apercu` |
+| `frontend/` | « À partir de » sous « Le jour prévu, pas avant », avec « Vider » ; résumé « … à 17 h 30 », « Prochaine : … à 17:30 », « La première carte apparaîtra aujourd'hui à 17:30. ». Voir `frontend/README.md` |
+
+**Comportements à confirmer** (questions Q1 à Q4 de l'analyse, replis appliqués) : les parents seulement sont prévenus ; pas d'heure de calme le soir (22:00 est annoncé à 22:00) ; HA arrêté à l'heure, la carte naît au démarrage, une seule ; changer ou vider l'heure d'une carte attendue aujourd'hui la fait naître tout de suite si la nouvelle heure est passée.
+
+**Retour arrière en 1.5.0** : le stockage 1.12 relit un fichier 1.13 et perd les heures à sa prochaine écriture ; une carte attendue aujourd'hui naît au démarrage de la 1.5.0, les suivantes à minuit. Au retour en 1.6.0, les heures sont à ressaisir.
+
+**Non vérifié sans instance de HA** (carte l06) : la naissance à l'heure sur HA OS sur plusieurs jours, l'annonce sur un vrai téléphone, le passage réel à l'heure d'été et d'hiver (vérifié en Python à horloge figée).
+
 **Lot P3-h** (version 1.5.0, stockage 1.12, 48 commandes, protocole 1) : les envies proposées par les parents. Collection `envies_proposees` (titre, picto, prix de 1 à 50, `pour` tous ou certains enfants, « Une seule fois »), préremplie par la migration 1.11 → 1.12 avec les quatre suggestions d'avant, dans la langue de la famille ; `envie.proposee` dans les tickets. Quatre commandes parents `envie_proposee/creer`, `modifier`, `archiver`, `ordonner` ; `envie_proposee_id` dans `envie/proposer` (titre, picto et prix pris côté serveur). Une envie « Une seule fois » sort de la liste dans la même écriture que le débit. Une envie n'est jamais un coup de main : la vérification de P3-g ne la touche pas. Voir `analyses/P3-h.md`.
 
 **Lot P3-g** (version 1.4.0, stockage 1.11, 44 commandes, protocole 1) : les coups de main à vérifier. Pour un enfant choisi, l'étoile d'un coup de main passé dans Fait attend qu'un parent valide. Voir `analyses/P3-g.md`.
@@ -317,7 +337,7 @@ Depuis la version 1.1.0 (lot P3-d), la carte d'une règle « le jour même » na
 |---|---|
 | `const.py`, `models.py`, `storage.py` | Store 1.8 : `apparition` (`le_jour_meme` par défaut, ou `des_que_faite`) et `attendue_le` des règles, `annonce_differee` des tickets. Migration 1.7 → 1.8 : toutes les règles passent en `le_jour_meme`, une carte déjà créée pour plus tard reste en place |
 | `manager.py` | En `le_jour_meme`, le passage en Fait (ou une carte ouverte sautée) calcule la date suivante : aujourd'hui, la carte naît tout de suite ; plus tard, la règle **retient la date attendue** et ne crée rien. `async_faire_naitre_cartes` crée les cartes attendues dont la date est arrivée (qui la fait est calculé ce jour-là), répare une règle sans carte ni date, en une publication ; `async_annoncer_cartes` lève le drapeau d'annonce. Changer de mode, recalculer, arrêter, reprendre suivent la date attendue |
-| `travail.py` | Trois déclencheurs : **minuit** (naissances seules, annonce différée), **8 h** (naissances, archivage, relances, puis annonces) et le **démarrage** (même passage que 8 h ; avant 8 h, l'annonce attend 8 h). Un minuit qui n'existe pas (passage à l'heure d'été à minuit) est rattrapé à 8 h |
+| `travail.py` | Trois déclencheurs (quatre depuis P3-i : l'**heure d'apparition**, voir le lot P3-i) : **minuit** (naissances seules, annonce différée), **8 h** (naissances, archivage, relances, puis annonces) et le **démarrage** (même passage que 8 h ; avant 8 h, l'annonce attend 8 h). Un minuit qui n'existe pas (passage à l'heure d'été à minuit) est rattrapé à 8 h |
 | `notifications.py` | « À votre tour » d'une carte née la nuit part à 8 h, quand le drapeau `annonce_differee` tombe ; une carte née au démarrage après 8 h est annoncée tout de suite |
 | `websocket.py` | `recurrence/creer` et `recurrence/modifier` acceptent `apparition` (parents seulement) ; l'aperçu d'une règle qui attend renvoie d'abord la carte attendue (`attendue: true`) |
 | `frontend/` | « Quand la carte apparaît-elle ? » dans la fiche, « Prochaine … (apparaît ce jour-là) » dans la fiche, l'aperçu et les Paramètres ; en mode enfants, le couloir de l'enfant choisi d'abord. Voir `frontend/README.md` |

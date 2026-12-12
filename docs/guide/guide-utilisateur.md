@@ -391,7 +391,7 @@ On décide depuis la liste « À vérifier », depuis la fiche du ticket ou depu
 
 [![Vidéo (26 s) : les tâches récurrentes](../media/clips/taches-recurrentes-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.5.0/clip-taches-recurrentes-fr.mp4)
 
-Une tâche qui revient (sortir les poubelles, changer les draps) se règle une fois. Quand une carte est faite, le Kanban prépare la suivante. Par défaut, elle n'apparaît que le jour prévu, à minuit : personne ne peut la faire en avance.
+Une tâche qui revient (sortir les poubelles, changer les draps) se règle une fois. Quand une carte est faite, le Kanban prépare la suivante. Par défaut, elle n'apparaît que le jour prévu, à minuit ou à l'heure choisie : personne ne peut la faire en avance.
 
 1. Dans la fiche d'un ticket, section **Répéter**, choisissez **Chaque jour**, **Chaque semaine** ou **Chaque mois**.
 2. Réglez l'intervalle et les jours (par exemple le lundi et le jeudi).
@@ -402,8 +402,10 @@ Une tâche qui revient (sortir les poubelles, changer les draps) se règle une f
 5. Choisissez **Quand la carte apparaît-elle ?** :
    - **Le jour prévu, pas avant** (par défaut) : la carte suivante n'existe pas avant son jour ;
    - **Dès que la précédente est faite** : la carte suivante est créée tout de suite et attend au tableau jusqu'à son jour.
+
+   Sous **Le jour prévu, pas avant**, le champ facultatif **À partir de** donne l'heure à laquelle la carte apparaît ce jour-là. Vide, elle apparaît dès minuit ; **Vider** efface l'heure. L'heure de **À faire avant** (l'échéance) ne peut pas être plus tôt.
 6. Choisissez quand elle **S'arrête** : jamais, à une date, ou après un nombre de fois.
-7. Le résumé et les trois prochaines dates s'affichent. Touchez **Enregistrer**. Si la première date est plus tard, la fiche l'indique : « La première carte apparaîtra le … ».
+7. Le résumé et les trois prochaines dates s'affichent. Touchez **Enregistrer**. Si la première date est plus tard, la fiche l'indique : « La première carte apparaîtra le … » (ou « … aujourd'hui à 17:30 » si l'heure d'apparition n'est pas encore passée).
 
 ![La section « Répéter » de la fiche : le résumé et les prochaines dates](images/06-01-repeter.webp)
 
@@ -411,9 +413,12 @@ Une carte récurrente porte le picto « Tâche qui revient ». Son aperçu indiq
 
 ![L'aperçu d'une carte récurrente : « carte n° 1 · Prochaine »](images/06-02-carte-recurrente.webp)
 
-Avec **Le jour prévu, pas avant**, la carte suivante n'est nulle part avant son jour : ni au tableau, ni sur la tablette, ni dans les listes et le calendrier de Home Assistant. Elle naît à minuit, avec la personne dont c'est le tour ce jour-là. En attendant, la dernière carte faite, l'aperçu et les Paramètres indiquent « Prochaine : jeu. 10 déc., Léa (apparaît ce jour-là) ». Pour modifier la tâche pendant ce temps, ouvrez sa dernière carte (colonne Fait, ou **Ouvrir la dernière carte** dans les Paramètres) ; **Recalculer aussi la prochaine carte** applique la nouvelle règle à sa date, et l'aperçu montre cette nouvelle date dès que la case est cochée. Pour une tâche « après avoir été finie », la date part du jour où la dernière carte a été faite. Si la dernière carte a été remise en cours, c'est toujours la prochaine carte qui change de date, pas celle-ci.
+Avec **Le jour prévu, pas avant**, la carte suivante n'est nulle part avant son jour : ni au tableau, ni sur la tablette, ni dans les listes et le calendrier de Home Assistant. Elle naît à minuit, ou à son heure d'apparition, avec la personne dont c'est le tour ce jour-là. En attendant, la dernière carte faite, l'aperçu et les Paramètres indiquent « Prochaine : jeu. 10 déc., Léa (apparaît ce jour-là) », ou « Prochaine : jeu. 10 déc. à 17:30, Léa (apparaît ce jour-là) » avec une heure. Pour modifier la tâche pendant ce temps, ouvrez sa dernière carte (colonne Fait, ou **Ouvrir la dernière carte** dans les Paramètres) ; **Recalculer aussi la prochaine carte** applique la nouvelle règle à sa date, et l'aperçu montre cette nouvelle date dès que la case est cochée. Pour une tâche « après avoir été finie », la date part du jour où la dernière carte a été faite. Si la dernière carte a été remise en cours, c'est toujours la prochaine carte qui change de date, pas celle-ci.
 
-- Si Home Assistant était arrêté le jour prévu, la carte naît au redémarrage, avec sa date prévue : elle est donc en retard. Il n'y en a qu'une, même après plusieurs jours d'arrêt.
+- Exemple : « Fermer les volets », tous les jours, **À partir de** 17:30 et **À faire avant** 18:00. Avant 17:30, la carte n'existe pas, même si un enfant a fini celle d'hier ; à 17:30, elle apparaît d'elle-même pour celui dont c'est le tour.
+- La personne dont c'est le tour est prévenue quand la carte apparaît, si c'est 8 h ou plus tard ; une carte qui apparaît avant 8 h est annoncée à 8 h (section 8.4).
+- Si Home Assistant était arrêté le jour prévu, la carte naît au redémarrage, avec sa date prévue : elle est donc en retard. Il n'y en a qu'une, même après plusieurs jours d'arrêt. De même, si Home Assistant était arrêté à l'heure d'apparition, la carte apparaît au redémarrage.
+- Changer ou vider l'heure d'une carte attendue aujourd'hui la fait apparaître tout de suite si la nouvelle heure est déjà passée ; une heure plus tard la fait attendre.
 - Passer à **Dès que la précédente est faite** crée tout de suite la carte attendue. Passer à **Le jour prévu, pas avant** laisse en place une carte déjà créée pour plus tard.
 - Supprimer ou archiver la carte ouverte crée la suivante, ou la prévoit pour son jour. Pour ne plus répéter la tâche, choisissez **Arrêter la répétition**.
 - **Arrêter la répétition** garde la carte ouverte. Les suivantes ne sont plus créées.
@@ -568,7 +573,7 @@ Chaque événement porte `ticket_id`, `titre`, `projet`, `statut`, `assignes`, `
 - `refusee` : un parent a dit « Pas encore » ;
 - `abandonnee` : l'attente a disparu sans décision (carte sortie de Fait, archivée, enfant retiré).
 
-La carte d'une tâche récurrente réglée sur « Le jour prévu, pas avant » naît à minuit : son `_created` part donc la nuit. Une automatisation qui l'annonce à voix haute doit ajouter une condition d'heure, ou se déclencher sur le capteur `sensor.kanban_<membre>_a_faire`.
+La carte d'une tâche récurrente réglée sur « Le jour prévu, pas avant » naît à minuit, ou à son heure d'apparition (champ « À partir de ») : son `_created` part à ce moment-là, la nuit s'il n'y a pas d'heure. Une automatisation qui l'annonce à voix haute doit ajouter une condition d'heure, ou se déclencher sur le capteur `sensor.kanban_<membre>_a_faire`.
 
 ### 8.4 Les notifications aux parents
 
@@ -581,7 +586,7 @@ Les parents reçoivent des notifications sur leur téléphone, par l'application
 - un coup de main attend leur vérification (section 5.7) ;
 - une idée attend d'être validée ;
 - un ticket en attente arrive à sa date de relance ;
-- une tâche récurrente leur revient. Une carte née la nuit est annoncée à 8 h, pas à minuit.
+- une tâche récurrente leur revient. La notification part quand la carte apparaît, si c'est 8 h ou plus tard ; une carte née avant 8 h (la nuit, ou avec une heure d'apparition matinale) est annoncée à 8 h.
 
 Les notifications sont dans la langue choisie dans les options (section 3.6). En « Comme Home Assistant », elles suivent la langue du système Home Assistant : en français si elle est en français, en anglais sinon.
 
