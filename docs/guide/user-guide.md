@@ -411,7 +411,7 @@ A task that comes back (taking out the bins, changing the sheets) is set up once
 6. Choose when it **Ends**: never, on a date, or after a number of times.
 7. The summary and the next three dates appear. Select **Save**. If the first date is later, the form says so: “The first card will appear on …” (or “… today at 17:30” if the appearance time has not passed yet).
 
-![The form's “Repeat” section: the summary and the next dates](images/06-01-repeter.webp)
+![The form's “Repeat” section: “On the day, not before”, “From” 18:00 and “Due before” 20:00](images/06-01-repeter.webp)
 
 A recurring card carries the “Recurring task” icon. Its preview shows its number and the date of the next one.
 

@@ -407,7 +407,7 @@ Une tâche qui revient (sortir les poubelles, changer les draps) se règle une f
 6. Choisissez quand elle **S'arrête** : jamais, à une date, ou après un nombre de fois.
 7. Le résumé et les trois prochaines dates s'affichent. Touchez **Enregistrer**. Si la première date est plus tard, la fiche l'indique : « La première carte apparaîtra le … » (ou « … aujourd'hui à 17:30 » si l'heure d'apparition n'est pas encore passée).
 
-![La section « Répéter » de la fiche : le résumé et les prochaines dates](images/06-01-repeter.webp)
+![La section « Répéter » de la fiche : « Le jour prévu, pas avant », « À partir de » 18:00 et « À faire avant » 20:00](images/06-01-repeter.webp)
 
 Une carte récurrente porte le picto « Tâche qui revient ». Son aperçu indique son numéro et la date de la suivante.
 
