@@ -22,7 +22,7 @@ import type {
 } from "../api/types.ts";
 import { textes } from "../textes.ts";
 import type { Brouillon, ErreursFiche } from "./fiche.ts";
-import { CORRESPONDANCE_CHAMPS } from "./fiche.ts";
+import { brouillonNouveau, CORRESPONDANCE_CHAMPS } from "./fiche.ts";
 import type { EtatTableau } from "./tableau.ts";
 import { formatDate, lireDate } from "./temps.ts";
 
@@ -252,6 +252,26 @@ export const CHAMPS_PARTAGES = [
   "etiquettes",
   "priorite",
 ] as const;
+
+/**
+ * P3-i (Q5) : brouillon de la fiche d'une règle ouverte sans carte, depuis
+ * son modèle. Une nature absente du modèle (celle du projet) reste non
+ * choisie : modeleDepuisFiche la renvoie nulle si le parent n'y touche pas.
+ */
+export function brouillonDepuisModele(regle: Recurrence, etat: EtatTableau): Brouillon {
+  const m = regle.modele;
+  const b = brouillonNouveau(etat, "a_faire", m.projet);
+  return {
+    ...b,
+    titre: m.titre,
+    description: m.description,
+    priorite: m.priorite,
+    etiquettes: [...m.etiquettes],
+    picto: m.picto,
+    nature: m.nature ?? b.nature,
+    natureTouchee: m.nature !== null,
+  };
+}
 
 /** Modèle d'une nouvelle règle : les champs de la fiche et l'heure. */
 export function modeleDepuisFiche(b: Brouillon, r: BrouillonRecurrence): ModeleRecurrence {

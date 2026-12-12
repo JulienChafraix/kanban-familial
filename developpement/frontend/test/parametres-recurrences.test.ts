@@ -1,9 +1,9 @@
 // P3-a, CA24 : carte « Tâches récurrentes » des Paramètres.
 import { afterEach, describe, expect, it } from "vitest";
 import type { ApercuRecurrence, Recurrence, Ticket } from "../src/api/types.ts";
-import { carteRecurrente, ENFANT_1, ENFANT_2, instantane, regle } from "./outils/donnees.ts";
-import { saisir } from "./outils/fiche.ts";
-import { monterPanneau, nettoyer, stabiliser, texte } from "./outils/monter.ts";
+import { carteRecurrente, ENFANT_1, ENFANT_2, instantane, MOI_ENFANT, PARENT_A, regle } from "./outils/donnees.ts";
+import { enregistrer, fiche, saisir } from "./outils/fiche.ts";
+import { bouton, monterPanneau, nettoyer, stabiliser, texte } from "./outils/monter.ts";
 
 afterEach(nettoyer);
 
@@ -487,5 +487,180 @@ describe("Paramètres : heure d'apparition (P3-i)", () => {
     expect(texte(ligne("arroser").querySelector(".prochaine-regle"))).toBe(
       "Prochaine : jeu. 10 déc. à 06:00 (apparaît ce jour-là)",
     );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// P3-i, Q5 : une règle sans carte ouverte s'ouvre toujours (« Modifier la règle »).
+
+describe("Paramètres : modifier une règle sans carte (P3-i, Q5)", () => {
+  const lien = (ligne: HTMLElement) => ligne.querySelector("button.modifier-regle") as HTMLButtonElement | null;
+  const modifications = (connexion: { commandes(): Record<string, unknown>[] }) =>
+    connexion.commandes().filter((c) => c.type === "kanban_familial/recurrence/modifier");
+
+  /** « Arroser les plantes » attend sa carte n° 1 : aucune carte au tableau. */
+  async function ouvrirRegle(options: { langue?: string; arroser?: Recurrence } = {}) {
+    const monte = await monterPanneau({
+      langue: options.langue,
+      instantane: instantane({
+        tickets: [carteRecurrente()],
+        recurrences: [regle(), options.arroser ?? arroser({ derniere_occurrence: 0, version: 1 })],
+      }),
+    });
+    monte.connexion.reponses["kanban_familial/recurrence/apercu"] = () => apercuArroser();
+    monte.panneau["_ouvrirParametres"]();
+    await stabiliser(monte.panneau);
+    const section = monte.racine.querySelector("kf-param-recurrences") as HTMLElement;
+    const ligne = (id: string) => section.querySelector(`[data-regle="${id}"]`) as HTMLElement;
+    return { ...monte, section, ligne };
+  }
+
+  async function ficheRegle(options: { langue?: string; arroser?: Recurrence } = {}) {
+    const monte = await ouvrirRegle(options);
+    (lien(monte.ligne("arroser")) as HTMLButtonElement).click();
+    await stabiliser(monte.panneau);
+    return { ...monte, f: fiche(monte.racine) };
+  }
+
+  it("le lien est sur chaque règle sans carte ouverte (qui attend, arrêtée, terminée), pas sur les autres", async () => {
+    const { ligne, section } = await parametres();
+    expect(lien(ligne("poubelles"))).toBeNull();
+    for (const id of ["draps", "piano"]) {
+      expect(texte(lien(ligne(id))), id).toBe("Modifier la règle");
+    }
+    expect(lien(ligne("draps"))?.getAttribute("aria-label")).toBe("Modifier la règle « Changer les draps »");
+    nettoyer();
+
+    const attente = await ouvrirRegle();
+    const l = lien(attente.ligne("arroser")) as HTMLButtonElement;
+    expect(texte(l)).toBe("Modifier la règle");
+    expect(l.getAttribute("aria-label")).toBe("Modifier la règle « Arroser les plantes »");
+    expect(attente.ligne("arroser").querySelector(".ouvrir-carte")).toBeNull();
+    expect(section).toBeDefined();
+  });
+
+  it("la fiche de la règle s'ouvre par-dessus les Paramètres : champs du modèle et « Répéter », sans colonne ni échéance", async () => {
+    const { racine, f, connexion } = await ficheRegle({
+      arroser: arroser({ derniere_occurrence: 0, version: 1, heure_apparition: "17:30" }),
+    });
+    expect(racine.querySelector("kf-parametres")).not.toBeNull();
+    expect(texte(f.querySelector("#kf-fiche-titre"))).toBe("· Règle de la tâche");
+    expect(texte(f.querySelector(".aide-regle"))).toBe("Ces réglages valent pour les prochaines cartes de la tâche.");
+    expect((f.querySelector("input[name=titre]") as HTMLInputElement).value).toBe("Arroser les plantes");
+    expect(f.querySelector('[aria-labelledby="kf-fiche-lbl-colonne"]')).toBeNull();
+    expect(f.querySelector("[data-champ=echeance]")).toBeNull();
+    expect(f.querySelector(".cette-carte")).toBeNull();
+    expect(f.querySelector("kf-repeter")).not.toBeNull();
+    expect((f.querySelector("#kf-repeter-heure-apparition") as HTMLInputElement).value).toBe("17:30");
+    // Ni Supprimer, ni Archiver : ce sont des gestes sur une carte.
+    expect(f.querySelector(".fiche-pied .texte-erreur")).toBeNull();
+    expect(texte(f.querySelector(".historique-recurrente"))).toBe(
+      "Créée par Parent A le 2 nov. · Déjà faite 3 fois · Prochaine : jeu. 10 déc. à 17:30, Enfant 2 (apparaît ce jour-là)",
+    );
+    expect(connexion.apercus()[1]).toEqual({
+      type: "kanban_familial/recurrence/apercu",
+      recurrence_id: "arroser",
+      nombre: 1,
+    });
+  });
+
+  it("« Enregistrer » : recurrence/modifier (modèle et heure d'apparition, version de la règle) ; focus rendu au lien", async () => {
+    const { panneau, racine, f, connexion } = await ficheRegle();
+    saisir(f.querySelector("input[name=titre]"), "Arroser le jardin");
+    saisir(f.querySelector("#kf-repeter-heure-apparition"), "18:00");
+    await stabiliser(panneau);
+    enregistrer(racine);
+    await stabiliser(panneau);
+    expect(modifications(connexion)).toEqual([
+      {
+        type: "kanban_familial/recurrence/modifier",
+        recurrence_id: "arroser",
+        version: 1,
+        heure_apparition: "18:00",
+        modele: { ...arroser().modele, titre: "Arroser le jardin" },
+      },
+    ]);
+    expect(connexion.commandes().some((c) => String(c.type).includes("ticket/"))).toBe(false);
+    connexion.resoudre({ recurrence: arroser({ derniere_occurrence: 0, version: 2 }), ticket: null });
+    await stabiliser(panneau);
+    expect(racine.querySelector("kf-fiche")).toBeNull();
+    expect(racine.querySelector("kf-parametres")).not.toBeNull();
+    expect((racine as ShadowRoot).activeElement?.classList.contains("modifier-regle")).toBe(true);
+  });
+
+  it("rythme changé d'une règle qui attend : la case « Recalculer » est proposée et envoyée ; sans changement, rien n'est envoyé", async () => {
+    const { panneau, racine, f, connexion } = await ficheRegle();
+    expect(f.querySelector("input[name=recalculer]")).toBeNull();
+    enregistrer(racine);
+    await stabiliser(panneau);
+    expect(modifications(connexion)).toEqual([]);
+    expect(racine.querySelector("kf-fiche")).toBeNull();
+
+    (lien(racine.querySelector('[data-regle="arroser"]') as HTMLElement) as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    const g = fiche(racine);
+    (g.querySelector('kf-repeter .jour[data-jour="1"]') as HTMLButtonElement).click();
+    await stabiliser(panneau);
+    const caseRecalcul = g.querySelector("input[name=recalculer]") as HTMLInputElement;
+    expect(caseRecalcul).not.toBeNull();
+    caseRecalcul.checked = true;
+    caseRecalcul.dispatchEvent(new Event("change"));
+    await stabiliser(panneau);
+    enregistrer(racine);
+    await stabiliser(panneau);
+    expect(modifications(connexion)).toEqual([
+      {
+        type: "kanban_familial/recurrence/modifier",
+        recurrence_id: "arroser",
+        version: 1,
+        regle: "FREQ=WEEKLY;BYDAY=TU,TH",
+        recalculer_carte_ouverte: true,
+      },
+    ]);
+  });
+
+  it("règle modifiée ailleurs : bandeau et « Recharger » ; règle supprimée : message, seul « Fermer » reste", async () => {
+    const { panneau, f, connexion } = await ficheRegle();
+    connexion.emettreChangements([
+      { collection: "recurrence", action: "modifie", id: "arroser", objet: arroser({ derniere_occurrence: 0, version: 2, modele: { ...arroser().modele, titre: "Arroser (tablette)" } }) },
+    ]);
+    await stabiliser(panneau);
+    expect(texte(f.querySelector(".conflit-fiche"))).toBe("Cette règle vient d'être modifiée sur un autre écran. Recharger");
+    bouton(f, "Recharger")?.click();
+    await stabiliser(panneau);
+    expect((f.querySelector("input[name=titre]") as HTMLInputElement).value).toBe("Arroser (tablette)");
+    expect(f.querySelector(".conflit-fiche")).toBeNull();
+
+    connexion.emettreChangements([{ collection: "recurrence", action: "supprime", id: "arroser", objet: null }]);
+    await stabiliser(panneau);
+    expect(texte(f.querySelector(".bandeau.erreur"))).toBe("Cette règle n'existe plus.");
+    expect(f.querySelector("button.enregistrer")).toBeNull();
+    expect(texte(f.querySelector("button.annuler"))).toBe("Fermer");
+  });
+
+  it("en anglais : « Edit the rule », titre et aide de la fiche", async () => {
+    const { ligne, f } = await (async () => {
+      const monte = await ouvrirRegle({ langue: "en" });
+      const l = lien(monte.ligne("arroser")) as HTMLButtonElement;
+      expect(texte(l)).toBe("Edit the rule");
+      expect(l.getAttribute("aria-label")).toBe("Edit the rule “Arroser les plantes”");
+      l.click();
+      await stabiliser(monte.panneau);
+      return { ...monte, f: fiche(monte.racine) };
+    })();
+    expect(ligne("arroser")).not.toBeNull();
+    expect(texte(f.querySelector("#kf-fiche-titre"))).toBe("· Task rule");
+    expect(texte(f.querySelector(".aide-regle"))).toBe("These settings apply to the task's next cards.");
+  });
+
+  it("droits perdus pendant la fiche de la règle : elle se ferme sans rien envoyer", async () => {
+    const { panneau, racine, f, connexion } = await ficheRegle();
+    saisir(f.querySelector("input[name=titre]"), "Arroser");
+    connexion.reponses["kanban_familial/tableau"] = () =>
+      instantane({ moi: MOI_ENFANT, tickets: [carteRecurrente()], recurrences: [regle(), arroser()] });
+    connexion.emettreChangements([{ collection: "membre", action: "modifie", id: PARENT_A, objet: null }]);
+    await stabiliser(panneau);
+    expect(racine.querySelector("kf-fiche")).toBeNull();
+    expect(modifications(connexion)).toEqual([]);
   });
 });

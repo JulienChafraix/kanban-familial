@@ -19,10 +19,12 @@ import type { Brouillon, ChampFiche, ErreursFiche } from "../etat/fiche.ts";
 import type { BrouillonRecurrence, ErreursRepeter } from "../etat/recurrence.ts";
 import {
   apparitionDe,
+  brouillonDepuisModele,
   brouillonDepuisRegle,
   brouillonRecurrenceNouveau,
   champsCreationRegle,
   choisirFrequence,
+  datePrevue,
   differenceRegle,
   erreursRegleDepuisServeur,
   heureApparitionDe,
@@ -30,6 +32,7 @@ import {
   modeleEdite,
   prochaineDeCarte,
   prochaineEnClair,
+  quiPrevu,
   regleAttend,
   rythmeChange,
   validerRecurrence,
@@ -77,7 +80,9 @@ import "./kf-selecteur-picto.ts";
  */
 export type DemandeFiche =
   | { mode: "creation"; statut: Statut; projet: string; simplifie: boolean }
-  | { mode: "edition"; ticketId: string };
+  | { mode: "edition"; ticketId: string }
+  /** P3-i (Q5) : la règle seule, ouverte depuis les Paramètres (parents). */
+  | { mode: "regle"; recurrenceId: string };
 
 /** Commandes dont la fiche a besoin (le client du panneau). */
 export interface ApiFiche {
@@ -236,6 +241,9 @@ export class KfFiche extends ElementLeger {
         // Boîte à idées fermée : pas d'idée possible, la fiche crée directement.
         this._choixIdee =
           r.enfants_creent_directement && (d.statut === "a_faire" || !r.boite_a_idees) ? "moi" : "idee";
+      } else if (d.mode === "regle") {
+        const regle = this.ctx.etat.recurrences.get(d.recurrenceId);
+        if (regle) this._ouvrirRegle(regle);
       }
     }
     // Ticket changé ailleurs pendant l'édition : bandeau non bloquant. Une
@@ -245,6 +253,13 @@ export class KfFiche extends ElementLeger {
     // l'envoi (_envoi repasse à faux et relance cette comparaison).
     const o = this._origine;
     if (o && this.ticket && !this._envoi && this.ticket.version > o.version && this._conflit === null) {
+      this._conflit = "ailleurs";
+    }
+    // P3-i (Q5) : fiche de la règle seule, règle changée ailleurs (ou sa
+    // carte née pendant la saisie).
+    const ro = this._regleOrigine;
+    const actuelle = this.demande.mode === "regle" ? this._regleEditee : undefined;
+    if (ro && actuelle && !this._envoi && actuelle.version > ro.version && this._conflit === null) {
       this._conflit = "ailleurs";
     }
   }
@@ -260,7 +275,8 @@ export class KfFiche extends ElementLeger {
 
   /** La règle de la carte éditée (état actuel), si elle existe encore. */
   private get _regleEditee(): Recurrence | undefined {
-    const id = this._origine?.recurrence_id;
+    const d = this.demande;
+    const id = d.mode === "regle" ? d.recurrenceId : this._origine?.recurrence_id;
     return id ? this.ctx.etat.recurrences.get(id) : undefined;
   }
 
@@ -288,6 +304,16 @@ export class KfFiche extends ElementLeger {
     this._regleInitiale = this._regle;
     this._recalculer = false;
     this._erreursRepeter = {};
+  }
+
+  /**
+   * P3-i (Q5) : fiche de la règle seule. Les champs partagés viennent du
+   * modèle ; « Répéter » de la règle.
+   */
+  private _ouvrirRegle(regle: Recurrence): void {
+    this._brouillon = brouillonDepuisModele(regle, this.ctx.etat);
+    this._initial = this._brouillon;
+    this._initialiserRegle();
   }
 
   /** Ligne d'historique et confirmations : les prochaines cartes de la règle. */
@@ -389,6 +415,7 @@ export class KfFiche extends ElementLeger {
   }
 
   private get _disparu(): boolean {
+    if (this.demande.mode === "regle") return !this._regleEditee;
     return this.demande.mode === "edition" && !this.ticket;
   }
 
@@ -483,7 +510,7 @@ export class KfFiche extends ElementLeger {
     const api = this.api;
     if (!api || this._disparu) return;
     const b = this._b;
-    const erreurs = this.simplifie ? validerIdee(b) : validerBrouillon(b, this._origine?.picto ?? null);
+    const erreurs = this.simplifie ? validerIdee(b) : validerBrouillon(b, this._pictoOrigine());
     this._erreurs = erreurs;
     if (Object.keys(erreurs).length) {
       void this._focusErreur();
@@ -509,6 +536,10 @@ export class KfFiche extends ElementLeger {
           this._fermerApresEnvoi();
         }, DUREE_SUCCES_MS);
       }
+      return;
+    }
+    if (this.demande.mode === "regle") {
+      await this._enregistrerRegle(api);
       return;
     }
     if (this._regleOrigine) {
@@ -625,6 +656,51 @@ export class KfFiche extends ElementLeger {
     this._fermerApresEnvoi();
   }
 
+  /**
+   * P3-i (Q5) : fiche de la règle seule : recurrence/modifier, avec la
+   * différence et la version de la règle à l'ouverture. Le recalcul ne
+   * concerne que la carte attendue d'une règle qui attend.
+   */
+  private async _enregistrerRegle(api: ApiFiche): Promise<void> {
+    const regleOrigine = this._regleOrigine as Recurrence;
+    const r = this._regle as BrouillonRecurrence;
+    const erreursRegle = validerRecurrence(r, false);
+    this._erreursRepeter = erreursRegle;
+    if (Object.keys(erreursRegle).length) {
+      void this._focusErreur();
+      return;
+    }
+    const diffRegle = differenceRegle(regleOrigine, r, modeleDepuisFiche(this._b, r));
+    if (!Object.keys(diffRegle).length) {
+      this.surFermer();
+      return;
+    }
+    if (this._recalculer && this._proposerRecalcul()) diffRegle.recalculer_carte_ouverte = true;
+    const ok = await this._executerRegle(() =>
+      api.modifierRecurrence(regleOrigine.id, regleOrigine.version, diffRegle),
+    );
+    if (ok) this._fermerApresEnvoi();
+  }
+
+  /** Picto d'origine (contrôlé seulement s'il change) : la carte, ou le modèle de la règle seule. */
+  private _pictoOrigine(): string | null {
+    if (this.demande.mode === "regle") return this._regleOrigine?.modele.picto ?? null;
+    return this._origine?.picto ?? null;
+  }
+
+  /**
+   * La case « Recalculer » est proposée : le rythme ou « qui » a changé, sur
+   * la carte ouverte ou la dernière carte d'une règle qui attend ; pour la
+   * règle seule, si elle attend sa carte.
+   */
+  private _proposerRecalcul(): boolean {
+    const origine = this._regleOrigine;
+    const regle = this._regle;
+    if (!origine || !regle || !rythmeChange(origine, regle)) return false;
+    if (this.demande.mode === "regle") return regleAttend(origine);
+    return this.ticket?.statut !== "fait" || this._derniereDeRegleQuiAttend(origine);
+  }
+
   /** Règle enregistrée (fiche encore ouverte) : la version d'envoi suit. */
   private _recalerRegle(regle: Recurrence): void {
     this._regleOrigine = regle;
@@ -720,6 +796,16 @@ export class KfFiche extends ElementLeger {
 
   /** Reprend l'état actuel du ticket (et de sa règle), sans rien envoyer. */
   private _recharger(): void {
+    if (this.demande.mode === "regle") {
+      const regle = this._regleEditee;
+      if (!regle) return;
+      this._ouvrirRegle(regle);
+      void this._lireApercuRegle();
+      this._conflit = null;
+      this._erreurs = {};
+      this._global = null;
+      return;
+    }
     const t = this.ticket;
     if (!t) return;
     const saisie = this._b.description;
@@ -1120,7 +1206,6 @@ export class KfFiche extends ElementLeger {
     const regle = this._regle as BrouillonRecurrence;
     const origine = this._regleOrigine;
     const api = this.api;
-    const derniere = this._derniereDeRegleQuiAttend(origine);
     // Une règle qui attend recale sa date attendue, jamais une ancienne carte
     // rouverte (relecture P3-d) : la case parle alors de la prochaine carte.
     const prochaine = Boolean(origine && regleAttend(origine));
@@ -1131,9 +1216,7 @@ export class KfFiche extends ElementLeger {
       .erreurs=${this._erreursRepeter}
       .desactive=${this._repeterDesactive()}
       .recurrenceId=${origine?.id ?? null}
-      .proposerRecalcul=${Boolean(
-        origine && rythmeChange(origine, regle) && (this.ticket?.statut !== "fait" || derniere),
-      )}
+      .proposerRecalcul=${this._proposerRecalcul()}
       .recalculer=${this._recalculer}
       .recalculerProchaine=${prochaine}
       .attendueLe=${origine && regleAttend(origine) ? (origine.attendue_le ?? null) : null}
@@ -1256,11 +1339,12 @@ export class KfFiche extends ElementLeger {
   private _bandeaux() {
     const parts = [];
     if (this._disparu) {
-      parts.push(html`<div class="bandeau erreur" role="alert">${textes.fiche.disparu}</div>`);
+      const texte = this.demande.mode === "regle" ? textes.recurrence.regleDisparue : textes.fiche.disparu;
+      parts.push(html`<div class="bandeau erreur" role="alert">${texte}</div>`);
     } else if (this._conflit) {
       parts.push(html`<div class="bandeau alerte conflit-fiche" role="alert">
         <span
-          >${textes.fiche.modifieAilleurs}
+          >${this.demande.mode === "regle" ? textes.recurrence.regleModifieeAilleurs : textes.fiche.modifieAilleurs}
           ${this._conflit === "refus" ? html`<strong>${textes.fiche.nonEnregistre}</strong>` : nothing}</span
         >
         <button type="button" class="bouton primaire" @click=${() => this._recharger()}>
@@ -1435,7 +1519,7 @@ export class KfFiche extends ElementLeger {
   private _selecteurPicto(): TemplateResult {
     return html`<kf-selecteur-picto
       .valeur=${this._b.picto}
-      .origine=${this._origine?.picto ?? null}
+      .origine=${this._pictoOrigine()}
       .ouvert=${this.ouvrirIcones}
       .erreur=${this._erreurs.picto ?? ""}
       .surChoisir=${(p: string | null) => this._maj({ picto: p })}
@@ -1443,6 +1527,7 @@ export class KfFiche extends ElementLeger {
   }
 
   private _corpsComplet(): TemplateResult {
+    if (this.demande.mode === "regle") return this._corpsRegle();
     if (this._regleOrigine) return this._corpsRecurrente();
     const b = this._b;
     // a) Création d'une tâche récurrente : colonne fixée à « À faire »,
@@ -1478,6 +1563,43 @@ export class KfFiche extends ElementLeger {
         ${this._champEcheance()} ${this._champAssignes(t.cetteFois)}
       </fieldset>
       ${this._repeter()} ${this._historique()}`;
+  }
+
+  /**
+   * P3-i (Q5) : la règle seule (sans carte) : les champs du modèle, puis
+   * « Répéter » et l'historique de la règle. Ni colonne, ni échéance, ni
+   * assignés : ce sont ceux d'une carte.
+   */
+  private _corpsRegle(): TemplateResult {
+    const t = textes.recurrence;
+    return html`<p class="aide aide-regle">${t.aideRegle}</p>
+      ${this._champTitre()} ${this._selecteurPicto()}
+      <div class="rang-fiche">${this._champProjet(false)} ${this._champPriorite()}</div>
+      <div class="champ-fiche bloc-nature">${this._champNature()}</div>
+      ${this._champDescription()} ${this._champEtiquettes()} ${this._repeter()} ${this._historiqueRegle()}`;
+  }
+
+  /** « Créée par Parent A le 27 nov. · Déjà faite 3 fois · Prochaine : … » d'une règle seule. */
+  private _historiqueRegle() {
+    const regle = this._regleEditee ?? this._regleOrigine;
+    if (!regle) return nothing;
+    const t = textes.recurrence;
+    const { etat } = this.ctx;
+    const auteur = regle.cree_par ? (etat.membres.get(regle.cree_par)?.prenom ?? null) : null;
+    const apercu = this._apercuRegle;
+    const parties: string[] = [t.historique(auteur, formaterHorodatageCourt(regle.cree_le))];
+    if (apercu?.nb_faites !== null && apercu?.nb_faites !== undefined) parties.push(t.dejaFaite(apercu.nb_faites));
+    const o = apercu?.prochaines[0];
+    if (!regle.active) {
+      parties.push(regle.terminee_le ? t.termineeLe(formaterHorodatageCourt(regle.terminee_le)) : t.arretee);
+    } else if (regleAttend(regle)) {
+      const heure = heureApparitionDe(regle);
+      const texte = o
+        ? t.prochaine(datePrevue(o.date, heure), quiPrevu(o, etat))
+        : t.prochaine(datePrevue(regle.attendue_le as string, heure), "");
+      parties.push(`${texte} ${t.apparaitCeJourLa}`);
+    }
+    return html`<p class="historique historique-recurrente">${parties.join(" · ")}</p>`;
   }
 
   /**
@@ -1529,6 +1651,7 @@ export class KfFiche extends ElementLeger {
       return direct ? textes.creation.nouveauTicket : textes.creation.jaiUneIdee;
     }
     if (this.demande.mode === "creation") return textes.creation.nouveauTicket;
+    if (this.demande.mode === "regle") return textes.recurrence.titreRegle;
     return this._regleOrigine ? textes.recurrence.ticketRecurrent : textes.fiche.titreFiche;
   }
 

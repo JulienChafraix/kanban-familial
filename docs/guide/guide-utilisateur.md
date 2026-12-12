@@ -424,6 +424,7 @@ Avec **Le jour prévu, pas avant**, la carte suivante n'est nulle part avant son
 - **Arrêter la répétition** garde la carte ouverte. Les suivantes ne sont plus créées.
 - **Reprendre la répétition** recrée une carte s'il n'y en a plus.
 - La carte **Tâches récurrentes** des Paramètres liste toutes les règles, actives, arrêtées ou terminées.
+- Une règle sans carte au tableau (elle attend sa carte, ou elle est arrêtée ou terminée) s'ouvre par **Modifier la règle**, dans cette carte des Paramètres : on y change le titre, le projet, le picto, la nature, la description, les étiquettes et la répétition, sans attendre que la carte apparaisse.
 
 ![La carte « Tâches récurrentes » des Paramètres](images/06-03-taches-recurrentes.webp)
 

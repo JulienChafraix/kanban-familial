@@ -266,7 +266,7 @@ Depuis la version 1.1.0 (lot P3-d), la carte d'une règle « le jour même » na
 | `websocket.py` | `heure_apparition` facultatif dans `recurrence/creer`, `recurrence/modifier` (parents seulement) et `recurrence/apercu` |
 | `frontend/` | « À partir de » sous « Le jour prévu, pas avant », avec « Vider » ; résumé « … à 17 h 30 », « Prochaine : … à 17:30 », « La première carte apparaîtra aujourd'hui à 17:30. ». Voir `frontend/README.md` |
 
-**Comportements à confirmer** (questions Q1 à Q4 de l'analyse, replis appliqués) : les parents seulement sont prévenus ; pas d'heure de calme le soir (22:00 est annoncé à 22:00) ; HA arrêté à l'heure, la carte naît au démarrage, une seule ; changer ou vider l'heure d'une carte attendue aujourd'hui la fait naître tout de suite si la nouvelle heure est passée.
+**Comportements à confirmer** (questions Q1 à Q5 de l'analyse, replis appliqués) : les parents seulement sont prévenus ; pas d'heure de calme le soir (22:00 est annoncé à 22:00) ; HA arrêté à l'heure, la carte naît au démarrage, une seule ; changer ou vider l'heure d'une carte attendue aujourd'hui la fait naître tout de suite si la nouvelle heure est passée ; une règle sans carte au tableau s'ouvre par « Modifier la règle » (Paramètres › Tâches récurrentes), dans la fiche de la règle seule (`DemandeFiche` en mode `regle`, `recurrence/modifier`).
 
 **Retour arrière en 1.5.0** : le stockage 1.12 relit un fichier 1.13 et perd les heures à sa prochaine écriture ; une carte attendue aujourd'hui naît au démarrage de la 1.5.0, les suivantes à minuit. Au retour en 1.6.0, les heures sont à ressaisir.
 

@@ -745,7 +745,7 @@ Le bout en bout vérifie l'installation depuis le zip, la migration d'un stockag
 
 ---
 
-## 11. Les replis Q1 à Q4, tels qu'appliqués, et les hypothèses de l'analyse
+## 11. Les replis Q1 à Q5, tels qu'appliqués, et les hypothèses de l'analyse
 
 **Replis du brief (à confirmer par l'utilisateur, à signaler dans la PR et à ajouter en section 11 de la conception) :**
 
@@ -753,6 +753,7 @@ Le bout en bout vérifie l'installation depuis le zip, la migration d'un stockag
 - **Q2 (P3-i), l'heure de calme le soir.** *Repli :* aucune. Une carte qui apparaît à 22:00 est annoncée à 22:00. Seule la nuit avant 08:00 est protégée (`annonce_differee`). *L'autre choix :* une heure de calme réglable, au-delà de laquelle l'annonce attend le lendemain 08:00.
 - **Q3 (P3-i), HA arrêté à l'heure d'apparition.** *Repli :* au démarrage, si le jour prévu ou l'heure du jour est passé, la carte naît tout de suite, avec sa date prévue, et l'annonce suit la règle des 08:00. Sinon, elle attend son heure. Il n'y a qu'une carte, même après plusieurs jours (`async_faire_naitre_cartes` avec `_carte_due`). *L'autre choix :* au démarrage, attendre l'heure du jour même pour une carte en retard.
 - **Q4 (P3-i), modifier l'heure d'une règle qui attend sa carte aujourd'hui.** *Repli :* une nouvelle heure déjà passée, ou un champ vidé, fait naître la carte tout de suite, dans la même écriture. Une heure plus tard fait attendre la nouvelle heure. Une carte déjà née ne bouge pas. *L'autre choix :* la nouvelle heure ne vaut qu'à partir de la carte suivante.
+- **Q5 (P3-i), ouvrir une règle sans carte au tableau** (demande de l'utilisateur du 12/12/2026, dernier tour de correction). *Choix appliqué :* dans Paramètres › Tâches récurrentes, chaque règle sans carte ouverte (elle attend sa carte, ou elle est arrêtée ou terminée) a un lien « Modifier la règle » (`button.modifier-regle`). Il ouvre la fiche en mode `regle` (`DemandeFiche`), par-dessus les Paramètres : les champs du modèle (titre, picto, projet, priorité, nature, description, étiquettes, depuis `brouillonDepuisModele`), la section Répéter et l'historique de la règle ; ni colonne, ni échéance, ni assignés. « Enregistrer » envoie `recurrence/modifier` avec la différence et la version de la règle ; la case « Recalculer » n'est proposée que pour une règle qui attend (elle recale la date attendue). Parents seulement (`peutEditer`, comme l'édition) ; le lecteur, l'enfant et l'écran n'ont pas les Paramètres, rien ne change pour eux. Aucun changement du serveur. *Repli :* ouvrir la dernière carte de la règle, faite ou archivée, et modifier la règle depuis sa fiche ; il ne couvre pas une règle qui n'a jamais eu de carte (première carte attendue).
 
 **Hypothèses de l'analyse (sans question à l'utilisateur, à signaler dans la PR) :**
 
@@ -766,7 +767,7 @@ Le bout en bout vérifie l'installation depuis le zip, la migration d'un stockag
 
 ## 12. Questions pour l'utilisateur
 
-Aucune ne bloque. Les replis Q1 à Q4 sont appliqués et restent à confirmer. Les hypothèses H1 à H5 suivent les décisions existantes et n'appellent pas de réponse.
+Aucune ne bloque. Les replis Q1 à Q5 sont appliqués et restent à confirmer. Les hypothèses H1 à H5 suivent les décisions existantes et n'appellent pas de réponse.
 
 ---
 

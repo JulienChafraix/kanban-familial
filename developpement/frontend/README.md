@@ -236,7 +236,7 @@ Captures du lot P3-d (analyse, section 9.2), dans `captures/P3-d/`. Celles du bu
 
 ## Captures du lot P3-i
 
-Captures du lot P3-i (analyse, section 9), dans `captures/P3-i/`. Toutes viennent d'un petit script Playwright en local, avec Edge (`chromium.launch({ channel: "msedge" })`, depuis `../e2e/` après `npm ci`), sur la page de démonstration ; les URL sont relatives à `/demo/`. La capture 3 clique sur « Enregistrer » (l'erreur locale passe sous le champ) ; les captures 5 et 6 amènent la ligne « Fermer les volets » au centre ; les captures 8 à 10 (en-tête du téléphone, constat de relecture) viennent de `npx playwright screenshot --channel msedge --viewport-size "<taille>" --wait-for-timeout 2500 <URL> <fichier>` :
+Captures du lot P3-i (analyse, section 9), dans `captures/P3-i/`. Toutes viennent d'un petit script Playwright en local, avec Edge (`chromium.launch({ channel: "msedge" })`, depuis `../e2e/` après `npm ci`), sur la page de démonstration ; les URL sont relatives à `/demo/`. La capture 3 clique sur « Enregistrer » (l'erreur locale passe sous le champ) ; les captures 5 et 6 amènent la ligne « Fermer les volets » au centre ; les captures 11 à 14 (Q5 et débordement du bloc, dernier tour) viennent du Chromium de l'image Docker `mcr.microsoft.com/playwright:v1.65.1-noble`, avec le même script ; les captures 8 à 10 (en-tête du téléphone, constat de relecture) viennent de `npx playwright screenshot --channel msedge --viewport-size "<taille>" --wait-for-timeout 2500 <URL> <fichier>` :
 
 | # | Écran | Taille | URL |
 |---|---|---|---|
@@ -250,6 +250,10 @@ Captures du lot P3-i (analyse, section 9), dans `captures/P3-i/`. Toutes viennen
 | 8 | 1.6.0, téléphone, thème clair : l'en-tête (le titre pour les lecteurs d'écran seulement, « + » à droite, la roue `mdi:cog` à droite de la dernière ligne) | 390 × 844 | `?profil=parent&narrow=1` |
 | 9 | La même, thème sombre | 412 × 844 | idem, `&theme=sombre` |
 | 10 | La même, thème sombre, petit téléphone | 360 × 844 | idem, `&theme=sombre` |
+| 11 | Q5 : Paramètres › Tâches récurrentes, « Modifier la règle » sur chaque règle sans carte ouverte (qui attend, arrêtée, terminée) | 1280 × 900 | `?profil=parent&ecran=parametres&ouvrir=recurrences`, la section seule |
+| 12 | Téléphone : le même bloc avec un titre long (« Fermer les volets du salon… », posé dans l'état pour la capture), « Supprimer » dans la carte | 390 × 844 | idem, appareil mobile |
+| 13 | Téléphone : la fiche de la règle seule, ouverte par « Modifier la règle » | 390 × 844 | idem, clic sur « Modifier la règle » |
+| 14 | La fiche de la règle seule de « Nourrir le poisson » (attend sa carte), par-dessus les Paramètres | 1280 × 900 | capture 11, clic sur « Modifier la règle » |
 
 ## Captures du lot P3-e
 

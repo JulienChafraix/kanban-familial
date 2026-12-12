@@ -406,7 +406,8 @@ export class KanbanFamilialPanel extends KanbanSocle {
   /** La fiche ouverte correspond-elle encore aux droits de l'acteur ? */
   private _fichePermise(fiche: DemandeFiche, etat: EtatTableau): boolean {
     const acteur = this._acteur(etat);
-    if (fiche.mode === "edition") return peutEditer(acteur);
+    // P3-i (Q5) : la fiche d'une règle seule, comme l'édition : parents seulement.
+    if (fiche.mode === "edition" || fiche.mode === "regle") return peutEditer(acteur);
     return peutCreer(acteur) === (fiche.simplifie ? "simplifie" : "complet");
   }
 
@@ -502,6 +503,16 @@ export class KanbanFamilialPanel extends KanbanSocle {
   private _fermerFiche(fiche: DemandeFiche): void {
     if (this._fiche !== fiche) return;
     this._fiche = null;
+    if (fiche.mode === "regle") {
+      // Le focus revient à « Modifier la règle », dans les Paramètres.
+      void this.updateComplete.then(() => {
+        this.renderRoot
+          .querySelector(`[data-regle="${fiche.recurrenceId}"]`)
+          ?.querySelector<HTMLElement>("button.modifier-regle")
+          ?.focus();
+      });
+      return;
+    }
     if (fiche.mode !== "edition") return;
     // Le focus revient à la carte du ticket.
     void this.updateComplete.then(() => {
@@ -531,6 +542,16 @@ export class KanbanFamilialPanel extends KanbanSocle {
   private _ouvrirCarteDepuisParametres(id: string): void {
     this._ecran = "tableau";
     this._ouvrirTicket(id);
+  }
+
+  /**
+   * P3-i (Q5) : « Modifier la règle » depuis les Paramètres : la fiche de la
+   * règle seule s'ouvre par-dessus (une règle qui attend n'a pas de carte).
+   */
+  private _ouvrirRegleDepuisParametres(id: string): void {
+    const etat = this._etat;
+    if (!etat || !etat.recurrences.has(id) || !peutEditer(this._acteur(etat))) return;
+    this._fiche = { mode: "regle", recurrenceId: id };
   }
 
   // ------------------------------------------------------------------
@@ -769,9 +790,10 @@ export class KanbanFamilialPanel extends KanbanSocle {
   // ------------------------------------------------------------------
   // Rendu
 
-  private _dialogues(ctx: Contexte) {
+  /** La fiche ouverte (ticket, création ou, P3-i, règle seule). */
+  private _ficheHtml(ctx: Contexte) {
     const fiche = this._fiche;
-    return html`${fiche
+    return fiche
       ? html`<kf-fiche
           .ctx=${ctx}
           .demande=${fiche}
@@ -785,7 +807,11 @@ export class KanbanFamilialPanel extends KanbanSocle {
             : null}
           .surFermer=${() => this._fermerFiche(fiche)}
         ></kf-fiche>`
-      : nothing}
+      : nothing;
+  }
+
+  private _dialogues(ctx: Contexte) {
+    return html`${this._ficheHtml(ctx)}
     ${this._brouillonModele
       ? html`<kf-fiche-modele
           .ctx=${ctx}
@@ -903,6 +929,7 @@ export class KanbanFamilialPanel extends KanbanSocle {
               .appel=${(nom: string, champs?: Record<string, unknown>) => this._exigerClient().appel(nom, champs)}
               .lireComptes=${() => this._chargerUtilisateurs()}
               .ouvrirCarte=${(id: string) => this._ouvrirCarteDepuisParametres(id)}
+              .ouvrirRegle=${(id: string) => this._ouvrirRegleDepuisParametres(id)}
               .lireApercu=${(champs: Record<string, unknown>) => this._exigerClient().apercuRecurrence(champs)}
               .ouvrir=${this._sectionParametres || this.ouvrirParametres}
               .page=${this._pageParametres}
@@ -931,7 +958,13 @@ export class KanbanFamilialPanel extends KanbanSocle {
                   : nothing}
                 ${this._contenu(ctx, vue)}`}
       </div>
-      ${selecteur || parametres ? nothing : this._dialogues(ctx)}
+      ${selecteur
+        ? nothing
+        : parametres
+          ? this._fiche?.mode === "regle"
+            ? this._ficheHtml(ctx)
+            : nothing
+          : this._dialogues(ctx)}
       ${this._notificationsHtml()}
       <div data-fantome></div>
     </div>`;

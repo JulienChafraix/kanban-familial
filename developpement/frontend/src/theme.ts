@@ -2263,6 +2263,8 @@ export const styles = css`
     display: flex;
     flex-direction: column;
     gap: 2px;
+    /* 1.6.0 : un titre sans espace ne pousse pas la ligne au-delà du bord. */
+    overflow-wrap: anywhere;
   }
   .badge-etat {
     padding: 2px 8px;

@@ -1084,6 +1084,13 @@ export const en = {
     ouvrirCarteDe: (titre: string) => `Open the card “${titre}”`,
     ouvrirDerniereCarte: "Open the last card",
     ouvrirDerniereCarteDe: (titre: string) => `Open the last card “${titre}”`,
+    // P3-i (Q5): a rule always opens, even with no card on the board.
+    modifierRegle: "Edit the rule",
+    modifierRegleDe: (titre: string) => `Edit the rule “${titre}”`,
+    titreRegle: "Task rule",
+    aideRegle: "These settings apply to the task's next cards.",
+    regleDisparue: "This rule no longer exists.",
+    regleModifieeAilleurs: "This rule has just been changed on another screen.",
   },
 
   // ------------------------------------------------------------------

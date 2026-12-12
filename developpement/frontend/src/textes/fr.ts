@@ -1130,6 +1130,13 @@ export const fr = {
     ouvrirCarteDe: (titre: string) => `Ouvrir la carte « ${titre} »`,
     ouvrirDerniereCarte: "Ouvrir la dernière carte",
     ouvrirDerniereCarteDe: (titre: string) => `Ouvrir la dernière carte « ${titre} »`,
+    // P3-i (Q5) : une règle s'ouvre toujours, même sans carte au tableau.
+    modifierRegle: "Modifier la règle",
+    modifierRegleDe: (titre: string) => `Modifier la règle « ${titre} »`,
+    titreRegle: "Règle de la tâche",
+    aideRegle: "Ces réglages valent pour les prochaines cartes de la tâche.",
+    regleDisparue: "Cette règle n'existe plus.",
+    regleModifieeAilleurs: "Cette règle vient d'être modifiée sur un autre écran.",
   },
 
   // ------------------------------------------------------------------

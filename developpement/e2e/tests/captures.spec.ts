@@ -591,26 +591,86 @@ test("03-01 Paramètres", async ({ browser }) => {
 
 // 1.6.0 : au téléphone, les Paramètres débordaient à droite (lignes des
 // envies proposées sans retour à la ligne, « Supprimer » coupé). Contrôle
-// seul, sans capture.
+// seul, sans capture. Les tâches récurrentes aussi, à 360, 390 et 412 px,
+// avec une règle au titre long qui attend sa carte (créée pour le contrôle,
+// puis supprimée : les captures suivantes ne la montrent pas). P3-i (Q5) :
+// cette règle s'ouvre par « Modifier la règle ».
 test("03-01 téléphone, Paramètres sans débordement à droite", async ({ browser }) => {
-  const page = await ouvrir(browser, "claire", { telephone: true });
-  const panneau = await panneauPret(page);
-  await parametres(panneau);
-  await expect(panneau.locator("kf-param-envies .ligne-param-envie").first()).toBeVisible();
-  const mesures = await panneau.locator("kf-parametres").evaluate((el) => {
-    const grille = el.querySelector(".grille-parametres") as HTMLElement;
-    const droites = [...grille.children].map((c) => Math.ceil(c.getBoundingClientRect().right));
-    return {
-      fenetre: window.innerWidth,
-      parametres: el.scrollWidth,
-      grille: grille.scrollWidth,
-      droite: Math.max(...droites),
-    };
-  });
-  expect(mesures.fenetre).toBe(390);
-  expect(mesures.parametres).toBeLessThanOrEqual(mesures.fenetre);
-  expect(mesures.grille).toBeLessThanOrEqual(mesures.fenetre);
-  expect(mesures.droite).toBeLessThanOrEqual(mesures.fenetre);
+  const claire = await clientClaire();
+  const { recurrence } = await claire.envoyer<{ recurrence: { id: string; version: number } }>(
+    "kanban_familial/recurrence/creer",
+    {
+      regle: "FREQ=WEEKLY",
+      base: "dates_fixes",
+      debut: jour(9),
+      qui: { mode: "tour_de_role", membres: ["lea", "ines"] },
+      modele: {
+        titre: "Fermer les volets du salon, de la cuisine et des chambres avant la nuit",
+        projet: "maison",
+        picto: "🪟",
+      },
+    },
+  );
+  try {
+    const page = await ouvrir(browser, "claire", { telephone: true });
+    for (const largeur of [360, 390, 412]) {
+      await page.setViewportSize({ width: largeur, height: 844 });
+      const panneau = await panneauPret(page);
+      await parametres(panneau);
+      await expect(panneau.locator("kf-param-envies .ligne-param-envie").first()).toBeVisible();
+      const ligne = panneau.locator(`kf-param-recurrences [data-regle="${recurrence.id}"]`);
+      await expect(ligne.locator(".prochaine-regle")).toBeVisible();
+      await expect(ligne.locator("button.modifier-regle")).toHaveText("Modifier la règle");
+      const mesures = await panneau.locator("kf-parametres").evaluate((el) => {
+        const grille = el.querySelector(".grille-parametres") as HTMLElement;
+        const droites = [...grille.children].map((c) => Math.ceil(c.getBoundingClientRect().right));
+        // Tâches récurrentes : chaque ligne et ses boutons (« Supprimer »)
+        // restent dans la carte.
+        const section = el.querySelector("kf-param-recurrences section") as HTMLElement;
+        const bord = section.getBoundingClientRect().right - parseFloat(getComputedStyle(section).paddingRight);
+        const lignes = [...section.querySelectorAll<HTMLElement>("[data-regle]")];
+        const boutons = lignes.flatMap((l) => [...l.querySelectorAll("button")]);
+        return {
+          fenetre: window.innerWidth,
+          parametres: el.scrollWidth,
+          grille: grille.scrollWidth,
+          droite: Math.max(...droites),
+          recurrences: section.scrollWidth - section.clientWidth,
+          lignes: Math.max(...lignes.map((l) => l.scrollWidth - l.clientWidth)),
+          boutons: Math.max(...boutons.map((b) => Math.floor(b.getBoundingClientRect().right))) - Math.ceil(bord),
+          supprimer: lignes.every((l) => l.querySelector("button.supprimer")),
+        };
+      });
+      expect(mesures.fenetre, `largeur ${largeur}`).toBe(largeur);
+      expect(mesures.parametres, `largeur ${largeur}`).toBeLessThanOrEqual(mesures.fenetre);
+      expect(mesures.grille, `largeur ${largeur}`).toBeLessThanOrEqual(mesures.fenetre);
+      expect(mesures.droite, `largeur ${largeur}`).toBeLessThanOrEqual(mesures.fenetre);
+      expect(mesures.recurrences, `largeur ${largeur}`).toBeLessThanOrEqual(0);
+      expect(mesures.lignes, `largeur ${largeur}`).toBeLessThanOrEqual(0);
+      expect(mesures.boutons, `largeur ${largeur}`).toBeLessThanOrEqual(0);
+      expect(mesures.supprimer, `largeur ${largeur}`).toBe(true);
+    }
+    // P3-i (Q5) : la règle sans carte s'ouvre, par-dessus les Paramètres.
+    const panneau = page.locator("kanban-familial-panel");
+    await panneau.locator(`kf-param-recurrences [data-regle="${recurrence.id}"] button.modifier-regle`).click();
+    const fiche = panneau.locator("kf-fiche");
+    await expect(fiche.locator("#kf-fiche-titre")).toContainText("Règle de la tâche");
+    await expect(fiche.locator("input[name=titre]")).toHaveValue(
+      "Fermer les volets du salon, de la cuisine et des chambres avant la nuit",
+    );
+    await expect(fiche.locator("kf-repeter")).toBeVisible();
+    await fiche.locator("button.annuler").click();
+    await expect(fiche).toHaveCount(0);
+  } finally {
+    // Rien ne l'a modifiée (la fiche est fermée par « Annuler ») : sa version est celle de la création.
+    await essayer("règle du contrôle", () =>
+      claire.envoyer("kanban_familial/recurrence/supprimer", {
+        recurrence_id: recurrence.id,
+        version: recurrence.version,
+      }),
+    );
+    claire.fermer();
+  }
 });
 
 test("03-02 formulaire d'un membre", async ({ browser }) => {

@@ -428,6 +428,7 @@ With **On the day, not before**, the next card is nowhere before its day: not on
 - **Stop repeating** keeps the open card. No further cards are created.
 - **Resume repeating** creates a card again if there is none left.
 - The **Recurring tasks** settings card lists every rule: active, stopped or finished.
+- A rule with no card on the board (it is waiting for its card, or it is stopped or finished) opens with **Edit the rule**, in this settings card: you can change the title, project, icon, type, description, labels and repeat there, without waiting for the card to appear.
 
 ![The “Recurring tasks” settings card](images/06-03-taches-recurrentes.webp)
 
