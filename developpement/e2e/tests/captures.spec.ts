@@ -654,7 +654,7 @@ test("03-01 téléphone, Paramètres sans débordement à droite", async ({ brow
     const panneau = page.locator("kanban-familial-panel");
     await panneau.locator(`kf-param-recurrences [data-regle="${recurrence.id}"] button.modifier-regle`).click();
     const fiche = panneau.locator("kf-fiche");
-    await expect(fiche.locator("#kf-fiche-titre")).toContainText("Règle de la tâche");
+    await expect(fiche.locator("h2#kf-fiche-titre")).toContainText("Règle de la tâche");
     await expect(fiche.locator("input[name=titre]")).toHaveValue(
       "Fermer les volets du salon, de la cuisine et des chambres avant la nuit",
     );

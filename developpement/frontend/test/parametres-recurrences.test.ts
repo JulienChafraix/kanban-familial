@@ -544,7 +544,7 @@ describe("Paramètres : modifier une règle sans carte (P3-i, Q5)", () => {
       arroser: arroser({ derniere_occurrence: 0, version: 1, heure_apparition: "17:30" }),
     });
     expect(racine.querySelector("kf-parametres")).not.toBeNull();
-    expect(texte(f.querySelector("#kf-fiche-titre"))).toBe("· Règle de la tâche");
+    expect(texte(f.querySelector("h2#kf-fiche-titre"))).toBe("· Règle de la tâche");
     expect(texte(f.querySelector(".aide-regle"))).toBe("Ces réglages valent pour les prochaines cartes de la tâche.");
     expect((f.querySelector("input[name=titre]") as HTMLInputElement).value).toBe("Arroser les plantes");
     expect(f.querySelector('[aria-labelledby="kf-fiche-lbl-colonne"]')).toBeNull();
@@ -649,7 +649,7 @@ describe("Paramètres : modifier une règle sans carte (P3-i, Q5)", () => {
       return { ...monte, f: fiche(monte.racine) };
     })();
     expect(ligne("arroser")).not.toBeNull();
-    expect(texte(f.querySelector("#kf-fiche-titre"))).toBe("· Task rule");
+    expect(texte(f.querySelector("h2#kf-fiche-titre"))).toBe("· Task rule");
     expect(texte(f.querySelector(".aide-regle"))).toBe("These settings apply to the task's next cards.");
   });
 
