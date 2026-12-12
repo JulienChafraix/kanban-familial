@@ -158,4 +158,4 @@ Le Kanban familial est gratuit. S'il rend service à votre famille, vous pouvez 
 
 ## Licence
 
-[MIT](LICENSE). L'intégration embarque la bibliothèque Lit (licence BSD à 3 clauses) et des données Unicode (licence Unicode v3) : voir les avis des tiers dans [`LICENCES-TIERS.txt`](developpement/custom_components/kanban_familial/LICENCES-TIERS.txt) et [`frontend/LICENCES-TIERS.txt`](developpement/custom_components/kanban_familial/frontend/LICENCES-TIERS.txt). Les avatars et l'icône sont des créations originales du projet : voir [`CREDITS.md`](developpement/frontend/CREDITS.md).
+[MIT](LICENSE). L'intégration embarque la bibliothèque Lit (licence BSD à 3 clauses), des données Unicode (licence Unicode v3) et l'icône `mdi:cog` de Material Design Icons (licence Apache 2.0) : voir les avis des tiers dans [`LICENCES-TIERS.txt`](developpement/custom_components/kanban_familial/LICENCES-TIERS.txt) et [`frontend/LICENCES-TIERS.txt`](developpement/custom_components/kanban_familial/frontend/LICENCES-TIERS.txt). Les avatars et l'icône sont des créations originales du projet : voir [`CREDITS.md`](developpement/frontend/CREDITS.md).

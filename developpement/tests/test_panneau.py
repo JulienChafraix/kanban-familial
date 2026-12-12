@@ -226,11 +226,23 @@ def test_bundle_autonome() -> None:
 
 
 def test_licences_tiers() -> None:
-    """CA8 : l'avis BSD-3-Clause de Lit accompagne le bundle."""
+    """CA8 : l'avis BSD-3-Clause de Lit accompagne le bundle.
+
+    1.6.0 : l'avis Apache 2.0 de l'icône mdi:cog aussi, et l'avis de
+    l'intégration la cite comme troisième élément tiers.
+    """
     texte = (BUNDLE.parent / "LICENCES-TIERS.txt").read_text(encoding="utf-8")
     assert "BSD 3-Clause License" in texte
     assert "Copyright (c) 2017 Google LLC" in texte
     assert "lit 3.3.3" in texte
+    assert "Apache License" in texte
+    assert "mdi:cog" in texte
+    integration = (BUNDLE.parent.parent / "LICENCES-TIERS.txt").read_text(
+        encoding="utf-8"
+    )
+    assert "trois éléments tiers" in integration
+    assert "mdi:cog" in integration
+    assert "Apache 2.0" in integration
 
 
 CHARGEUR = BUNDLE.parent / "kanban-familial-carte.js"

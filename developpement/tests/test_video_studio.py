@@ -15,6 +15,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 from typing import Any
 
 import pytest
@@ -285,8 +286,10 @@ def test_emulateur_ci_serveur_adb_et_avd() -> None:
 def test_emulateur_ci_refuse_le_poste(tmp_path: Path) -> None:
     """Hors de GitHub Actions, le script s'arrête avant toute commande."""
     bash = shutil.which("bash")
-    if bash is None:
-        pytest.skip("bash absent")
+    if bash is None or sys.platform == "win32":
+        pytest.skip(
+            "script CI Linux ; le bash du poste Windows (WSL) ne lit pas les chemins Windows"
+        )
     import os
 
     env = {k: v for k, v in os.environ.items() if k != "GITHUB_ACTIONS"}

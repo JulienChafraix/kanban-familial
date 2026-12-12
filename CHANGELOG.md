@@ -14,17 +14,18 @@ Toutes les versions de l'intégration Kanban familial sont notées ici, de la pl
 
 - Tâches récurrentes : une heure d'apparition, facultative, pour « Le jour prévu, pas avant » (champ « À partir de » de la section Répéter). Réglée à 17:30, la carte n'existe nulle part avant 17:30 le jour prévu (ni au tableau, ni sur la tablette, ni dans les listes et capteurs), puis apparaît d'elle-même. Vide, la carte apparaît à minuit, comme avant.
 - « Prochaine : jeu. 10 déc. à 17:30, … (apparaît ce jour-là) » dans la fiche, l'aperçu et les Paramètres ; le résumé de la répétition dit l'heure.
+- Paramètres › Tâches récurrentes : « Modifier la règle » ouvre une règle qui n'a pas de carte au tableau (elle attend sa carte, ou elle est arrêtée ou terminée). Un parent y change le titre, le projet, le picto, la nature, la description, les étiquettes et la répétition (dont l'heure d'apparition) sans attendre que la carte apparaisse.
 
 ### Changements
 
-- L'annonce « À votre tour » part quand la carte apparaît, si c'est 8 h ou plus tard ; une carte qui apparaît avant 8 h est annoncée à 8 h.
+- L'annonce « À votre tour » part aux parents quand la carte apparaît, si c'est 8 h ou plus tard ; une carte qui apparaît avant 8 h est annoncée à 8 h.
 - L'heure d'échéance (« À faire avant ») ne peut pas être plus tôt que l'heure d'apparition.
 - Si Home Assistant était arrêté à l'heure d'apparition, la carte apparaît au redémarrage. Changer ou vider l'heure d'une carte attendue aujourd'hui la fait apparaître tout de suite si la nouvelle heure est passée.
 
-### Corrections
+### Corrigé
 
-- Corrigé : au téléphone, les Paramètres ne débordent plus à droite. Depuis la 1.5.0, la liste des envies proposées élargissait toutes les cartes et coupait « Supprimer » ; ses lignes passent maintenant à la ligne.
-- Corrigé : au téléphone, l'en-tête du panneau. Le titre n'est plus réduit à « K » à côté de la liste des vues (il reste lu par les lecteurs d'écran) ; la roue des Paramètres est celle de Home Assistant (`mdi:cog`) et finit l'en-tête à droite, avec la même marge que le menu à gauche.
+- Au téléphone, les Paramètres ne débordent plus à droite. Depuis la 1.5.0, la liste des envies proposées élargissait toutes les cartes et coupait « Supprimer », jusque dans les tâches récurrentes ; ses lignes passent maintenant à la ligne, comme un titre de tâche récurrente très long.
+- Au téléphone, l'en-tête du panneau ne réduit plus le titre à « K » (il reste lu par les lecteurs d'écran) : la roue des Paramètres est celle de Home Assistant (`mdi:cog`), alignée à droite, avec la même marge que le menu à gauche.
 
 ### À savoir avant de mettre à jour
 

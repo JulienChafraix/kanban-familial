@@ -4,7 +4,7 @@ Licences des données et logiciels tiers inclus dans l'intégration kanban_famil
 L'intégration Kanban familial est distribuée sous la licence MIT (fichier
 LICENSE, à la racine du dépôt et dans le zip de chaque version).
 
-Elle embarque deux éléments tiers :
+Elle embarque trois éléments tiers :
 
 1. Les plages de la propriété Unicode Extended_Pictographic, dans emoji.py.
    Elles sont recopiées du fichier emoji-data.txt de l'Unicode Character
@@ -16,6 +16,10 @@ Elle embarque deux éléments tiers :
    construite dans le bundle du panneau (frontend/kanban-familial-panel.js),
    sous la licence BSD à trois clauses. Son avis est reproduit dans
    frontend/LICENCES-TIERS.txt.
+
+3. L'icône mdi:cog (Material Design Icons, licence Apache 2.0), la roue
+   des Paramètres, recopiée dans le bundle du panneau depuis la 1.6.0.
+   Son avis est reproduit dans frontend/LICENCES-TIERS.txt.
 
 Les avatars kawaii et l'icône de l'intégration (brand/) sont des œuvres
 originales du projet, sous la licence MIT du dépôt (voir
