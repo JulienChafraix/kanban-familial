@@ -2928,9 +2928,11 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
 </svg>`,Ba=_`<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
   <circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.6" fill="none"></circle>
   <path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>
-</svg>`,Va=_`<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-  <path d="M12 8.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7z" stroke="currentColor" stroke-width="1.8" fill="none"></path>
-  <path d="M19.4 13.5l1.6 1.2-2 3.4-1.9-.7a7.6 7.6 0 0 1-2 1.2L14.8 21h-3.6l-.3-2.4a7.6 7.6 0 0 1-2-1.2l-1.9.7-2-3.4 1.6-1.2a7.7 7.7 0 0 1 0-2.4L3 9.9l2-3.4 1.9.7a7.6 7.6 0 0 1 2-1.2L9.2 3h3.6l.3 2.4a7.6 7.6 0 0 1 2 1.2l1.9-.7 2 3.4-1.6 1.2a7.7 7.7 0 0 1 0 2.4z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"></path>
+</svg>`,Va=_`<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+  <path
+    fill="currentColor"
+    d="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.67 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"
+  ></path>
 </svg>`,Ha=_`<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
   <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"></path>
 </svg>`;O(`kf-entete`,class extends j{static properties={ctx:{attribute:!1},vue:{attribute:!1},epinglees:{attribute:!1},courante:{attribute:!1},etatClient:{type:String},etroit:{type:Boolean},menuVues:{type:Boolean},enfant:{attribute:!1},ecran:{type:Boolean},creation:{type:String},parametres:{type:Boolean},modeEnfants:{type:Boolean},interrupteur:{attribute:!1},aValider:{type:Number},aVerifier:{type:Number},retourAuto:{type:Boolean},titre:{attribute:!1},lienPanneau:{type:Boolean},menuHA:{type:Boolean},modeles:{type:Boolean},menuModeles:{type:Boolean},_maintien:{state:!0}};horloge=Dt;_minuterieMaintien=null;_ignorerClic=!1;_minuterieClic=null;surCreer=()=>void 0;surModeles=()=>void 0;surParametres=()=>void 0;surModeEnfants=()=>void 0;surAValider=()=>void 0;surAVerifier=()=>void 0;surRetourAuto=()=>void 0;surOnglet=()=>void 0;surRecherche=()=>void 0;surMenuVues=()=>void 0;surPasMoi=()=>void 0;surLienPanneau=()=>void 0;constructor(){super(),this.ctx=null,this.vue=null,this.epinglees=[],this.courante=null,this.etatClient=`arrete`,this.etroit=!1,this.menuVues=!1,this.enfant=null,this.ecran=!1,this.creation=``,this.modeles=!1,this.menuModeles=!1,this.parametres=!1,this.modeEnfants=!1,this.interrupteur=null,this.aValider=0,this.aVerifier=0,this.retourAuto=!1,this.titre=null,this.lienPanneau=!1,this.menuHA=!0,this._maintien=!1}disconnectedCallback(){super.disconnectedCallback(),this._arreterMaintien(),this._annulerOubliClic(),this._ignorerClic=!1}_debutMaintien(){this.interrupteur===`maintenu`&&this._minuterieMaintien===null&&(this._maintien=!0,this._minuterieMaintien=this.horloge.setTimeout(()=>{this._minuterieMaintien=null,this._maintien=!1,this._ignorerClic=!0,this.surModeEnfants()},Qi))}_arreterMaintien(){this._minuterieMaintien!==null&&this.horloge.clearTimeout(this._minuterieMaintien),this._minuterieMaintien=null,this._maintien=!1}_annulerOubliClic(){this._minuterieClic!==null&&this.horloge.clearTimeout(this._minuterieClic),this._minuterieClic=null}_relachement(){this._arreterMaintien(),this._ignorerClic&&(this._annulerOubliClic(),this._minuterieClic=this.horloge.setTimeout(()=>{this._minuterieClic=null,this._ignorerClic=!1},La))}_interrupteur(){let e=this.interrupteur;if(!e)return b;let t=e===`maintenu`,n=e=>e.key===`Enter`||e.key===` `;return _`<button
@@ -2959,7 +2961,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       @click=${e=>{e.preventDefault(),this.surLienPanneau()}}
       ><span class="icone-lien" aria-hidden="true">${Ha}</span
       ><span class="libelle-court">${T.carteMurale.ouvrirKanban}</span></a
-    >`:b}_titre(e){let t=this.titre??e;return t?_`<h1>${t}</h1>`:b}_boutonsP1d(){let e=this.ctx?.actif??!1;return _`${this._lienPanneau()}${this._interrupteur()}${this.retourAuto?_`<button
+    >`:b}_titre(e,t=!1){let n=this.titre??e;return n?t?_`<h1 class="visuellement-cache">${n}</h1>`:_`<h1>${n}</h1>`:b}_boutonsP1d(){let e=this.ctx?.actif??!1;return _`${this._lienPanneau()}${this._interrupteur()}${this.retourAuto?_`<button
           type="button"
           class="bouton petit retour-auto"
           title=${T.enfants.retourAutoAide}
@@ -3036,17 +3038,18 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         >
           ${e.nom}
         </button>`)}
-    </nav>`}_etroit(){let e=this.ctx?.acteur,t=e?.membreId?this.ctx?.etat.membres.get(e.membreId):void 0;return _`<header class="entete">
+    </nav>`}_etroit(){let e=this.ctx?.acteur,t=e?.membreId?this.ctx?.etat.membres.get(e.membreId):void 0,n=!!this.vue&&!(this.ecran&&!this.enfant);return _`<header class="entete">
       ${this.menuHA?_`<button type="button" class="bouton-icone" aria-label=${T.mobile.menu} @click=${this._menuHA}>
             ${za}
           </button>`:b}
-      ${this._titre(T.titre)}
+      ${this._titre(T.titre,n)}
       ${this._indicateur()}
       ${t&&!this.enfant?_`<kf-avatar .membre=${t} .taille=${36}></kf-avatar>`:b}
-      ${this.vue&&(!this.ecran||this.enfant)?this._listeVues():b}
+      ${n?this._listeVues():b}
       ${this.menuVues?_`<button type="button" class="bouton petit" @click=${()=>this.surMenuVues()}>
             ${T.vues.menu}
           </button>`:b}
+      ${n?_`<span class="espace"></span>`:b}
       ${this._boutonsP1d()} ${this._qui()}
     </header>`}_enfants(){let e=this.vue&&this.ctx?.acteur.profil===`parent`?this.etroit?this._listeVues():this._onglets():b;return _`<header class="entete entete-enfants">
       ${this.etroit&&this.menuHA?_`<button type="button" class="bouton-icone" aria-label=${T.mobile.menu} @click=${this._menuHA}>
@@ -6524,6 +6527,13 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     order: 21;
     flex: none;
     padding: 0 10px;
+  }
+  /* 1.6.0 : la roue des Paramètres finit la dernière ligne, à droite, avec la
+     même marge que le menu à gauche (elle touchait le bord). */
+  .etroit .entete:not(.entete-enfants) .roue {
+    order: 30;
+    flex: none;
+    margin-left: auto;
   }
   .etroit .entete-enfants h1 {
     flex: 1 1 160px;

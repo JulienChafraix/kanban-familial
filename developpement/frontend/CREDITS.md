@@ -37,12 +37,18 @@ L'icône de marque (lot P4, analyse `../analyses/P4.md`, section 3.3.4) montre u
 
 Les deux PNG sont recopiés à l'identique dans la vitrine HACS, `custom_components/kanban_familial/brand/` à la racine du dépôt (vérifié par `tests/test_vitrine_hacs.py`).
 
+## Icône tierce
+
+| Élément | Contenu | Source | Date | Licence |
+|---|---|---|---|---|
+| `ICONE_ROUE` (`src/composants/kf-entete.ts`) | La roue des Paramètres, `mdi:cog`, recopiée telle quelle (le tracé même de Home Assistant) | Material Design Icons, Pictogrammers | 12/12/2026 (1.6.0) | Apache 2.0, déclarée dans `../custom_components/kanban_familial/frontend/LICENCES-TIERS.txt` |
+
 ## Règle pour toute illustration future
 
 Toute nouvelle illustration du panneau (avatar, picto dessiné, image) est :
 - soit une **œuvre originale** du projet, publiée sous la licence MIT du dépôt ;
-- soit une ressource sous une **licence libre compatible** avec un dépôt public sous MIT (CC0, ou CC BY avec l'attribution notée ici).
+- soit une ressource sous une **licence libre compatible** avec un dépôt public sous MIT (CC0, CC BY avec l'attribution notée ici, ou Apache 2.0 avec sa licence jointe dans `LICENCES-TIERS.txt`).
 
-Chaque fichier ajouté reçoit une ligne dans ce tableau : fichier, auteur ou source, date, commit, licence. Une ressource tierce est aussi déclarée dans `../custom_components/kanban_familial/frontend/LICENCES-TIERS.txt`, qui n'en compte aucune à ce jour.
+Chaque fichier ajouté reçoit une ligne dans ce tableau : fichier, auteur ou source, date, commit, licence. Une ressource tierce est aussi déclarée dans `../custom_components/kanban_familial/frontend/LICENCES-TIERS.txt` (à ce jour : l'icône `mdi:cog`, sous Apache 2.0, ci-dessus).
 
 Les SVG restent simples : aucun script, aucun lien ni police externe, aucun texte (contrôlé par `test/avatars.test.ts`).

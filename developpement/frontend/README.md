@@ -236,7 +236,7 @@ Captures du lot P3-d (analyse, section 9.2), dans `captures/P3-d/`. Celles du bu
 
 ## Captures du lot P3-i
 
-Captures du lot P3-i (analyse, section 9), dans `captures/P3-i/`. Toutes viennent d'un petit script Playwright en local, avec Edge (`chromium.launch({ channel: "msedge" })`, depuis `../e2e/` après `npm ci`), sur la page de démonstration ; les URL sont relatives à `/demo/`. La capture 3 clique sur « Enregistrer » (l'erreur locale passe sous le champ) ; les captures 5 et 6 amènent la ligne « Fermer les volets » au centre :
+Captures du lot P3-i (analyse, section 9), dans `captures/P3-i/`. Toutes viennent d'un petit script Playwright en local, avec Edge (`chromium.launch({ channel: "msedge" })`, depuis `../e2e/` après `npm ci`), sur la page de démonstration ; les URL sont relatives à `/demo/`. La capture 3 clique sur « Enregistrer » (l'erreur locale passe sous le champ) ; les captures 5 et 6 amènent la ligne « Fermer les volets » au centre ; les captures 8 à 10 (en-tête du téléphone, constat de relecture) viennent de `npx playwright screenshot --channel msedge --viewport-size "<taille>" --wait-for-timeout 2500 <URL> <fichier>` :
 
 | # | Écran | Taille | URL |
 |---|---|---|---|
@@ -247,6 +247,9 @@ Captures du lot P3-i (analyse, section 9), dans `captures/P3-i/`. Toutes viennen
 | 5 | Paramètres › Tâches récurrentes : résumé et « Prochaine » avec l'heure | 1280 × 800 | `?profil=parent&ecran=parametres&ouvrir=recurrences` |
 | 6 | Téléphone : les mêmes Paramètres, sans débordement à droite (1.6.0) | 390 × 844 | idem, `&narrow=1` |
 | 7 | Capture 1 en anglais (« From », « Clear », « … at 17:30 ») | 1280 × 800 | capture 1, `&langue=en` |
+| 8 | 1.6.0, téléphone, thème clair : l'en-tête (le titre pour les lecteurs d'écran seulement, « + » à droite, la roue `mdi:cog` à droite de la dernière ligne) | 390 × 844 | `?profil=parent&narrow=1` |
+| 9 | La même, thème sombre | 412 × 844 | idem, `&theme=sombre` |
+| 10 | La même, thème sombre, petit téléphone | 360 × 844 | idem, `&theme=sombre` |
 
 ## Captures du lot P3-e
 

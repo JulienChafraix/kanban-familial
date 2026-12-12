@@ -535,6 +535,37 @@ test("01-03 téléphone d'un parent, colonne En cours", async ({ browser }) => {
   await photographier(page, "01-03-telephone-mes-taches");
 });
 
+// 1.6.0 : l'en-tête du téléphone (titre réduit à « K », roue collée au bord
+// droit). Contrôle seul, sans capture, à 360, 390 et 412 px.
+test("01-03 téléphone, en-tête sans débordement", async ({ browser }) => {
+  const page = await ouvrir(browser, "claire", { telephone: true });
+  for (const largeur of [360, 390, 412]) {
+    await page.setViewportSize({ width: largeur, height: 844 });
+    const panneau = await panneauPret(page);
+    await poser(panneau, "_vue", GLOBALE);
+    const entete = panneau.locator("kf-entete header");
+    await expect(entete.locator(".liste-vues")).toBeVisible();
+    const m = await entete.evaluate((h) => {
+      const rect = (s: string) => (h.querySelector(s) as HTMLElement).getBoundingClientRect();
+      const visibles = [...h.children].filter((c) => !c.classList.contains("visuellement-cache"));
+      return {
+        fenetre: window.innerWidth,
+        defile: h.scrollWidth - h.clientWidth,
+        titre: rect("h1").width,
+        // Marge gauche : celle de l'en-tête (le menu ☰ y commence).
+        gauche: h.getBoundingClientRect().left,
+        droite: window.innerWidth - rect("button.roue").right,
+        maxDroite: Math.max(...visibles.map((c) => c.getBoundingClientRect().right)),
+      };
+    });
+    expect(m.fenetre, `largeur ${largeur}`).toBe(largeur);
+    expect(m.defile, `largeur ${largeur}`).toBeLessThanOrEqual(0);
+    expect(m.titre, `largeur ${largeur}`).toBeLessThanOrEqual(1);
+    expect(Math.abs(m.droite - m.gauche), `largeur ${largeur}`).toBeLessThanOrEqual(1);
+    expect(m.maxDroite, `largeur ${largeur}`).toBeLessThanOrEqual(largeur - m.gauche + 0.5);
+  }
+});
+
 // ---------------------------------------------------------------------------
 // 2. L'installation
 

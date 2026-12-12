@@ -46,9 +46,16 @@ const ICONE_RECHERCHE = html`<svg width="16" height="16" viewBox="0 0 16 16" ari
   <path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>
 </svg>`;
 
-const ICONE_ROUE = html`<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-  <path d="M12 8.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7z" stroke="currentColor" stroke-width="1.8" fill="none"></path>
-  <path d="M19.4 13.5l1.6 1.2-2 3.4-1.9-.7a7.6 7.6 0 0 1-2 1.2L14.8 21h-3.6l-.3-2.4a7.6 7.6 0 0 1-2-1.2l-1.9.7-2-3.4 1.6-1.2a7.7 7.7 0 0 1 0-2.4L3 9.9l2-3.4 1.9.7a7.6 7.6 0 0 1 2-1.2L9.2 3h3.6l.3 2.4a7.6 7.6 0 0 1 2 1.2l1.9-.7 2 3.4-1.6 1.2a7.7 7.7 0 0 1 0 2.4z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"></path>
+/**
+ * Roue des Paramètres : l'icône `mdi:cog` de Material Design Icons
+ * (Pictogrammers, licence Apache 2.0, voir LICENCES-TIERS.txt), le tracé
+ * même de Home Assistant. Pleine, à la couleur du texte.
+ */
+const ICONE_ROUE = html`<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+  <path
+    fill="currentColor"
+    d="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.67 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"
+  ></path>
 </svg>`;
 
 const ICONE_OUVRIR = html`<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
@@ -305,10 +312,15 @@ export class KfEntete extends ElementLeger {
     >`;
   }
 
-  /** Titre : celui de la carte murale s'il est donné (vide : aucun). */
-  private _titre(defaut: string) {
+  /**
+   * Titre : celui de la carte murale s'il est donné (vide : aucun). `cache` :
+   * gardé pour les lecteurs d'écran, mais pas affiché (téléphone, quand la
+   * liste des vues prend la place).
+   */
+  private _titre(defaut: string, cache = false) {
     const titre = this.titre ?? defaut;
-    return titre ? html`<h1>${titre}</h1>` : nothing;
+    if (!titre) return nothing;
+    return cache ? html`<h1 class="visuellement-cache">${titre}</h1>` : html`<h1>${titre}</h1>`;
   }
 
   private _boutonsP1d() {
@@ -459,24 +471,32 @@ export class KfEntete extends ElementLeger {
     </nav>`;
   }
 
+  /**
+   * Téléphone. Avec la liste des vues, le titre n'a pas la place (il était
+   * réduit à « K ») : il reste pour les lecteurs d'écran seulement. Un espace
+   * pousse « + » à droite ; la roue finit la dernière ligne, à droite
+   * (theme-enfants.ts, ordre 30), avec la même marge que le menu à gauche.
+   */
   private _etroit() {
     const acteur = this.ctx?.acteur;
     const membre = acteur?.membreId ? this.ctx?.etat.membres.get(acteur.membreId) : undefined;
+    const avecVues = Boolean(this.vue) && !(this.ecran && !this.enfant);
     return html`<header class="entete">
       ${this.menuHA
         ? html`<button type="button" class="bouton-icone" aria-label=${textes.mobile.menu} @click=${this._menuHA}>
             ${ICONE_MENU}
           </button>`
         : nothing}
-      ${this._titre(textes.titre)}
+      ${this._titre(textes.titre, avecVues)}
       ${this._indicateur()}
       ${membre && !this.enfant ? html`<kf-avatar .membre=${membre} .taille=${36}></kf-avatar>` : nothing}
-      ${this.vue && !(this.ecran && !this.enfant) ? this._listeVues() : nothing}
+      ${avecVues ? this._listeVues() : nothing}
       ${this.menuVues
         ? html`<button type="button" class="bouton petit" @click=${() => this.surMenuVues()}>
             ${textes.vues.menu}
           </button>`
         : nothing}
+      ${avecVues ? html`<span class="espace"></span>` : nothing}
       ${this._boutonsP1d()} ${this._qui()}
     </header>`;
   }

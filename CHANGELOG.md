@@ -24,6 +24,7 @@ Toutes les versions de l'intégration Kanban familial sont notées ici, de la pl
 ### Corrections
 
 - Corrigé : au téléphone, les Paramètres ne débordent plus à droite. Depuis la 1.5.0, la liste des envies proposées élargissait toutes les cartes et coupait « Supprimer » ; ses lignes passent maintenant à la ligne.
+- Corrigé : au téléphone, l'en-tête du panneau. Le titre n'est plus réduit à « K » à côté de la liste des vues (il reste lu par les lecteurs d'écran) ; la roue des Paramètres est celle de Home Assistant (`mdi:cog`) et finit l'en-tête à droite, avec la même marge que le menu à gauche.
 
 ### À savoir avant de mettre à jour
 
