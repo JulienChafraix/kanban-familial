@@ -21,6 +21,10 @@ Toutes les versions de l'intégration Kanban familial sont notées ici, de la pl
 - L'heure d'échéance (« À faire avant ») ne peut pas être plus tôt que l'heure d'apparition.
 - Si Home Assistant était arrêté à l'heure d'apparition, la carte apparaît au redémarrage. Changer ou vider l'heure d'une carte attendue aujourd'hui la fait apparaître tout de suite si la nouvelle heure est passée.
 
+### Corrections
+
+- Corrigé : au téléphone, les Paramètres ne débordent plus à droite. Depuis la 1.5.0, la liste des envies proposées élargissait toutes les cartes et coupait « Supprimer » ; ses lignes passent maintenant à la ligne.
+
 ### À savoir avant de mettre à jour
 
 - Stockage en version **1.13** (migration automatique depuis 1.12) : aucune tâche n'a d'heure d'apparition, rien ne change tant qu'un parent n'en règle pas.

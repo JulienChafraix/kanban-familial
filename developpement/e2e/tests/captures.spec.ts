@@ -558,6 +558,30 @@ test("03-01 Paramètres", async ({ browser }) => {
   await photographier(page, "03-01-parametres");
 });
 
+// 1.6.0 : au téléphone, les Paramètres débordaient à droite (lignes des
+// envies proposées sans retour à la ligne, « Supprimer » coupé). Contrôle
+// seul, sans capture.
+test("03-01 téléphone, Paramètres sans débordement à droite", async ({ browser }) => {
+  const page = await ouvrir(browser, "claire", { telephone: true });
+  const panneau = await panneauPret(page);
+  await parametres(panneau);
+  await expect(panneau.locator("kf-param-envies .ligne-param-envie").first()).toBeVisible();
+  const mesures = await panneau.locator("kf-parametres").evaluate((el) => {
+    const grille = el.querySelector(".grille-parametres") as HTMLElement;
+    const droites = [...grille.children].map((c) => Math.ceil(c.getBoundingClientRect().right));
+    return {
+      fenetre: window.innerWidth,
+      parametres: el.scrollWidth,
+      grille: grille.scrollWidth,
+      droite: Math.max(...droites),
+    };
+  });
+  expect(mesures.fenetre).toBe(390);
+  expect(mesures.parametres).toBeLessThanOrEqual(mesures.fenetre);
+  expect(mesures.grille).toBeLessThanOrEqual(mesures.fenetre);
+  expect(mesures.droite).toBeLessThanOrEqual(mesures.fenetre);
+});
+
 test("03-02 formulaire d'un membre", async ({ browser }) => {
   const page = await ouvrir(browser, "claire");
   const panneau = await panneauPret(page);
