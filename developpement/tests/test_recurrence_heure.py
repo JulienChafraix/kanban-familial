@@ -628,6 +628,31 @@ async def test_heure_d_ete_et_d_hiver(
     assert manager.ticket(carte.id).annonce_differee is False
 
 
+async def test_heure_d_hiver_second_passage(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """CA12, suite : Paris, 25/10/2026, apparition 02:30. À 02:10 du second
+    passage (``fold=1``, 01:10 UTC), 02:30 du premier passage (00:30 UTC) est
+    déjà passée : la carte est due et naît tout de suite à la création."""
+    entree = await _charger(hass, freezer, "Europe/Paris", "2026-10-25T01:10:00+00:00")
+    manager: KanbanManager = entree.runtime_data
+    jour = date(2026, 10, 25)
+    local = dt_util.as_local(dt_util.utcnow())
+    assert (local.hour, local.minute, local.fold) == (2, 10, 1)
+    regle = await _volets(
+        manager,
+        debut=jour.isoformat(),
+        heure_apparition="02:30",
+        modele={"titre": "Fermer les volets", "projet": "maison"},
+    )
+    assert KanbanManager._carte_due(jour, regle, local) is True
+    assert KanbanManager._carte_due(jour, regle, local.replace(fold=0)) is False
+    (carte,) = cartes(manager, regle.id)
+    assert carte.echeance.date == jour
+
+
 # ---------------------------------------------------------------------------
 # CA14 : la minuterie
 # ---------------------------------------------------------------------------

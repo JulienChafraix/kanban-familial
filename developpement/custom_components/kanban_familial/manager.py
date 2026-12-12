@@ -2747,9 +2747,11 @@ class KanbanManager:
         if regle.heure_apparition is None:
             return True
         assert local.tzinfo is not None
-        return local >= moteur.instant_apparition(
-            jour, regle.heure_apparition, local.tzinfo
-        )
+        # Comparaison en UTC : entre deux heures du même fuseau, Python ignore
+        # ``fold`` ; le jour du passage à l'heure d'hiver, 02:10 (second
+        # passage) serait vu avant 02:30 (premier passage).
+        instant = moteur.instant_apparition(jour, regle.heure_apparition, local.tzinfo)
+        return local.astimezone(UTC) >= instant.astimezone(UTC)
 
     def prochaine_apparition(self, maintenant: datetime) -> datetime | None:
         """Plus proche instant (UTC), strictement après ``maintenant``, où naît
