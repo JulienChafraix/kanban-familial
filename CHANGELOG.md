@@ -8,6 +8,24 @@ Toutes les versions de l'intégration Kanban familial sont notées ici, de la pl
 
 **Faites une sauvegarde de Home Assistant avant toute mise à jour.** Lisez aussi la rubrique « À savoir avant de mettre à jour » de la version visée. Les guides expliquent comment revenir en arrière : [guide utilisateur](docs/guide/guide-utilisateur.md), [user guide](docs/guide/user-guide.md).
 
+## [1.6.0] - 2026-12-12
+
+### Nouveautés
+
+- Tâches récurrentes : une heure d'apparition, facultative, pour « Le jour prévu, pas avant » (champ « À partir de » de la section Répéter). Réglée à 17:30, la carte n'existe nulle part avant 17:30 le jour prévu (ni au tableau, ni sur la tablette, ni dans les listes et capteurs), puis apparaît d'elle-même. Vide, la carte apparaît à minuit, comme avant.
+- « Prochaine : jeu. 10 déc. à 17:30, … (apparaît ce jour-là) » dans la fiche, l'aperçu et les Paramètres ; le résumé de la répétition dit l'heure.
+
+### Changements
+
+- L'annonce « À votre tour » part quand la carte apparaît, si c'est 8 h ou plus tard ; une carte qui apparaît avant 8 h est annoncée à 8 h.
+- L'heure d'échéance (« À faire avant ») ne peut pas être plus tôt que l'heure d'apparition.
+- Si Home Assistant était arrêté à l'heure d'apparition, la carte apparaît au redémarrage. Changer ou vider l'heure d'une carte attendue aujourd'hui la fait apparaître tout de suite si la nouvelle heure est passée.
+
+### À savoir avant de mettre à jour
+
+- Stockage en version **1.13** (migration automatique depuis 1.12) : aucune tâche n'a d'heure d'apparition, rien ne change tant qu'un parent n'en règle pas.
+- Revenir en 1.5.0 perd les heures d'apparition : une carte attendue le jour même apparaît au démarrage de la 1.5.0, les suivantes à minuit. Au retour en 1.6.0, les heures sont à ressaisir.
+
 ## [1.5.0] - 2026-12-10
 
 ### Nouveautés
