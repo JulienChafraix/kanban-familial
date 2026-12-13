@@ -281,8 +281,11 @@ def test_videos_deposees_seulement_si_refaire_reussit() -> None:
         for e in etapes
         if "upload-artifact" in e.get("uses", "")
     }
+    # Lot P4-c : le nom des vidéos vient de la cible (videos-<l> pour la
+    # présentation, modes-<l>-<lot> pour les modes opératoires).
+    videos = "${{ env.VIDEOS }}"
     assert set(depots) == {
-        "videos",
+        videos,
         "medias",
         "planches",
         "prises",
@@ -291,7 +294,29 @@ def test_videos_deposees_seulement_si_refaire_reussit() -> None:
     for nom, condition in depots.items():
         assert "steps.purge.outcome == 'success'" in condition, nom
         reussite = "steps.refaire.outcome == 'success'" in condition
-        assert reussite == (nom in {"videos", "medias"}), nom
+        assert reussite == (nom in {videos, "medias"}), nom
+
+
+def test_medias_des_modes_de_repli_marques() -> None:
+    """Lot P4-c (relecture) : les médias d'un lot monté avec un repli de
+    notification sont déposés sous ``medias-…-repli``, pour qu'on ne les
+    recopie pas dans docs/modes-operatoires par erreur."""
+    etapes = _charger("videos.yml")["jobs"]["videos"]["steps"]
+    noms = [e.get("name") for e in etapes]
+    replis = next(e for e in etapes if e.get("id") == "replis")
+    medias = next(
+        e
+        for e in etapes
+        if "upload-artifact" in e.get("uses", "")
+        and e["with"]["name"].startswith("medias-")
+    )
+    assert noms.index(replis["name"]) < noms.index(medias["name"])
+    assert "steps.refaire.outcome == 'success'" in replis["if"]
+    assert "startsWith(matrix.cible, 'modes-')" in replis["if"]
+    assert "montage-modes-${CIBLE#modes-}.json" in replis["run"]
+    assert '"replis"' in replis["run"]
+    assert 'echo "suffixe=-repli" >> "$GITHUB_OUTPUT"' in replis["run"]
+    assert medias["with"]["name"].endswith("${{ steps.replis.outputs.suffixe }}")
 
 
 def test_videos_locales_des_dates() -> None:

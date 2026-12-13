@@ -6,6 +6,8 @@
 
 **Vidéos** : [présentation (2 min)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/presentation-fr.mp4), [accroche (30 s)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/accroche-fr.mp4) ; in English: [presentation](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/presentation-en.mp4), [teaser](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/accroche-en.mp4).
 
+**Pas à pas** : [les modes opératoires](docs/modes-operatoires/fr/README.md), une vidéo courte et les étapes en images pour chaque tâche ; in English: [how-to guides](docs/modes-operatoires/en/README.md).
+
 Un tableau Kanban pour toute la famille, dans Home Assistant : les tâches du quotidien, de la maison, des vacances et de l'école, partagées entre les parents et les enfants, sur l'ordinateur, le téléphone et une tablette murale.
 
 ## Ce que fait l'intégration

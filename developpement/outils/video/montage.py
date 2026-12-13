@@ -72,6 +72,8 @@ class Atelier:
         self.montage = montage
         self.textes = sequences.lire_textes(langue)
         self._cache: dict[str, Path] = {}
+        # Lot P4-c : la forme du sous-titre d'étape (« Étape {n} · {texte} »).
+        self.forme_etape = "{texte}"
 
     def _png(self, nom: str, fabrique) -> Path:
         if nom not in self._cache:
@@ -108,6 +110,20 @@ class Atelier:
         return self._png(
             "legende-" + cle.replace(".", "_"),
             lambda: habillage.legende(self.texte(cle), hauteur),
+        )
+
+    def legende_de(self, legende: sequences.Legende) -> Path:
+        """La pastille d'une légende : par sa clé (P4-b) ou son texte (P4-c)."""
+        if not legende.texte:
+            return self.legende(legende.cle)
+        hauteur = int(self.montage["mise_en_page"]["legende_hauteur"])
+        prefixe = ""
+        if legende.etape:
+            # « Étape 3 · » : la forme vient de modes/<l>.toml ([commun] etape).
+            prefixe = self.forme_etape.format(n=legende.etape, texte="").strip()
+        return self._png(
+            "sous-titre-" + legende.cle.replace(".", "_"),
+            lambda: habillage.sous_titre_etape(prefixe, legende.texte, hauteur),
         )
 
     def notification(self, prise: Mapping[str, Any]) -> Path | None:
@@ -154,7 +170,7 @@ def rendre_segment(
         images: dict[str, Any] = {
             "fond": fond,
             "cadre": cadre,
-            "legendes": [atelier.legende(li.cle) for li in segment.legendes],
+            "legendes": [atelier.legende_de(li) for li in segment.legendes],
         }
         if segment.notification is not None:
             images["notification"] = atelier.notification(prises[segment.prise])

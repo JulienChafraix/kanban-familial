@@ -20,6 +20,7 @@ DEPOT = DEVELOPPEMENT.parent
 VIDEO = DEVELOPPEMENT / "outils" / "video"
 sys.path[:0] = [str(VIDEO), str(VIDEO.parent)]
 
+import etapes  # noqa: E402
 import sequences  # noqa: E402
 
 TAG = "v1.6.0"
@@ -29,11 +30,18 @@ GUIDES = {
     "en": DEPOT / "docs" / "guide" / "user-guide.md",
 }
 README = DEPOT / "README.md"
-DOCUMENTS = (README, *GUIDES.values(), DEVELOPPEMENT / "README.md")
+# Lot P4-c : les pages des modes opératoires citent leurs MP4 et leurs VTT.
+MODES_OPERATOIRES = DEPOT / "docs" / "modes-operatoires"
+DOCUMENTS = (
+    README,
+    *GUIDES.values(),
+    DEVELOPPEMENT / "README.md",
+    *sorted(MODES_OPERATOIRES.rglob("*.md")),
+)
 MEDIAS = DEPOT / "docs" / "media"
 
 MOTIF_VIDEO = re.compile(
-    r"https://github\.com/[^)\s]+/releases/download/([^/]+)/([\w.-]+\.mp4)"
+    r"https://github\.com/[^)\s]+/releases/download/([^/]+)/([\w.-]+\.(?:mp4|vtt))"
 )
 # [![texte](image)](lien) : une image qui renvoie à une vidéo.
 MOTIF_IMAGE_LIEN = re.compile(r"\[!\[([^\]]+)\]\(([^)\s]+)\)\]\(([^)\s]+)\)")
@@ -121,12 +129,22 @@ def test_un_seul_tag(montage: dict[str, Any]) -> None:
         for s in sequences.sorties(montage)
         for langue in ("fr", "en")
     }
+    # Lot P4-c : les vidéos et les sous-titres des modes opératoires.
+    modes = etapes.lire_modes()
+    noms |= {
+        nom(mode, langue)
+        for mode in etapes.ids(modes)
+        for langue in ("fr", "en")
+        for nom in (etapes.nom_video, etapes.nom_vtt)
+    }
     trouves = []
     for document in DOCUMENTS:
         trouves += MOTIF_VIDEO.findall(document.read_text(encoding="utf-8"))
     assert trouves
     assert {tag for tag, _ in trouves} == {TAG}
     assert {nom for _, nom in trouves} <= noms
+    assert any(nom.endswith(".vtt") for _, nom in trouves)
+    assert etapes.TAG == TAG
 
 
 def test_medias_presents(montage: dict[str, Any]) -> None:

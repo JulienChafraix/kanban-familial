@@ -28,7 +28,7 @@ Aucun texte à l'écran ici : seulement des clés de ``textes/<langue>.toml``.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 import tomllib
 from typing import Any
@@ -96,6 +96,11 @@ class Legende:
     cle: str
     debut: float
     fin: float
+    # Lot P4-c : le sous-titre d'une étape de mode opératoire, déjà résolu
+    # (``texte``), dessiné avec « Étape N · » (``etape`` > 0). Vides pour les
+    # légendes de P4-b, qui passent par leur clé.
+    texte: str = ""
+    etape: int = 0
 
 
 @dataclass(frozen=True)
@@ -249,6 +254,8 @@ def calculer_segment(
             fondu_sortie=fondu,
         )
     nom_prise = str(definition["prise"])
+    # Lot P4-c : la vitesse plafond d'une étape répétitive (4 au plus).
+    vitesse_max = min(4.0, float(definition.get("vitesse_max", VITESSE_MAX)))
     segment = Segment(
         nom=f"{rang:02d}-{nom_prise}",
         duree=duree,
@@ -269,7 +276,7 @@ def calculer_segment(
             definition.get("apres", 0)
         )
         voulue = (fin - debut) / 1000 / duree
-        vitesse = min(VITESSE_MAX, max(VITESSE_MIN, voulue))
+        vitesse = min(vitesse_max, max(VITESSE_MIN, voulue))
         if abs(vitesse - voulue) > 1e-6:
             alertes.append(f"{nom_prise} : vitesse {voulue:.2f} bornée à {vitesse:.2f}")
     else:
@@ -278,12 +285,18 @@ def calculer_segment(
     segment.heure = debut
     besoin = duree * vitesse
     ecrans = _ordre_ecrans(prise["ecrans"])
+    if "ecrans" in definition:
+        # Lot P4-c : une étape ne montre que les écrans qu'elle nomme.
+        ecrans = [e for e in ecrans if e in definition["ecrans"]]
     disposition = "cote_a_cote" if len(ecrans) == 2 else "seul"
     segment.disposition = disposition
     rects = rectangles(disposition, montage["mise_en_page"])
     coupes = []
     for ecran in ecrans:
-        rect = rects["seul"] if disposition == "seul" else rects[ecran]
+        # Lot P4-c : l'ordinateur à côté du téléphone prend la place de la
+        # tablette (les cadres de P4-b ne changent pas).
+        place = "tablette" if ecran == "ordinateur" else ecran
+        rect = rects["seul"] if disposition == "seul" else rects[place]
         coupe, alerte = couper(
             ecran,
             prise["ecrans"][ecran],
@@ -355,9 +368,7 @@ def _sans_chevauchement(
             alertes.append(
                 f"{nom} : légende « {legende.cle} » courte ({fin - legende.debut:.1f} s)"
             )
-        resultat.append(
-            Legende(legende.cle, legende.debut, round(max(fin, legende.debut + 0.5), 3))
-        )
+        resultat.append(replace(legende, fin=round(max(fin, legende.debut + 0.5), 3)))
     return tuple(resultat)
 
 
@@ -369,7 +380,13 @@ def _legende(
         debut + float(champs.get("duree_legende", champs.get("duree", 4.0))),
         duree - 0.15,
     )
-    return Legende(cle, round(debut, 3), round(max(fin, debut + 0.5), 3))
+    return Legende(
+        cle,
+        round(debut, 3),
+        round(max(fin, debut + 0.5), 3),
+        str(champs.get("texte", "")),
+        int(champs.get("etape", 0)),
+    )
 
 
 def plan(

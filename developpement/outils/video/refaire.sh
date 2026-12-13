@@ -1,7 +1,15 @@
 #!/usr/bin/env bash
 # Refait les vidéos d'une langue, de bout en bout (lot P4-b, analyse 5.4).
 #
-#   developpement/outils/video/refaire.sh fr|en
+#   developpement/outils/video/refaire.sh fr|en [cible]
+#
+# Cible (lot P4-c, analyse 7.6) :
+# - presentation (par défaut) : la présentation, l'accroche et les clips,
+#   exactement comme avant ;
+# - modes-a, modes-b, modes-c : un lot des modes opératoires ;
+# - modes : les trois lots à la suite, sur la même HA (le premier réglage, au
+#   début du lot a, a besoin d'une HA vierge).
+# Les modes opératoires sortent dans SORTIE/modes.
 #
 # Une Home Assistant jetable en conteneur, l'intégration installée depuis le
 # zip du paquet, les 9 prises Playwright, le montage, la vérification et les
@@ -32,7 +40,17 @@ case "$langue" in
   fr) nom_maison="Maison de démonstration" ;;
   en) nom_maison="Demo home" ;;
   *)
-    echo "Usage : $0 fr|en" >&2
+    echo "Usage : $0 fr|en [presentation|modes|modes-a|modes-b|modes-c]" >&2
+    exit 2
+    ;;
+esac
+cible="${2:-presentation}"
+case "$cible" in
+  presentation) lot="" ;;
+  modes) lot="tout" ;;
+  modes-a | modes-b | modes-c) lot="${cible#modes-}" ;;
+  *)
+    echo "Cible inconnue : $cible (presentation, modes, modes-a, modes-b ou modes-c)" >&2
     exit 2
     ;;
 esac
@@ -132,13 +150,21 @@ else
 fi
 echo "::endgroup::"
 
-echo "::group::Les 9 prises ($langue)"
-rm -rf "$VIDEO_PRISES/$langue"
 # Une prise ratée n'arrête pas tout : le montage se fait quand même (le fond
 # seul à la place de la prise absente) pour regarder les planches, puis la
 # commande finit en échec.
 statut_prises=0
-npx playwright test -c playwright.videos.config.ts || statut_prises=$?
+if [ -z "$lot" ]; then
+  echo "::group::Les 9 prises ($langue)"
+  rm -rf "$VIDEO_PRISES/$langue"
+  npx playwright test -c playwright.videos.config.ts || statut_prises=$?
+else
+  echo "::group::Les prises des modes opératoires ($langue, $cible)"
+  # Seulement celles des modes : les prises de P4-b, à côté, restent.
+  rm -rf "$VIDEO_PRISES/$langue"/parents-* "$VIDEO_PRISES/$langue"/enfants-*
+  if [ "$lot" = "tout" ]; then lot_pw="modes"; else lot_pw="$lot"; fi
+  MODES_LOT="$lot_pw" npx playwright test -c playwright.modes.config.ts || statut_prises=$?
+fi
 # Sous « set -u », bash 3.2 (macOS) refuse "${tolerant[@]}" sur un tableau
 # vide : d'où la forme ${tolerant[@]+"${tolerant[@]}"} plus bas.
 tolerant=()
@@ -148,19 +174,42 @@ if [ "$statut_prises" != 0 ]; then
 fi
 echo "::endgroup::"
 
-echo "::group::Montage ($langue)"
-cd "$dev"
-"$python" "$ici/montage.py" tout --langue "$langue" --prises "$VIDEO_PRISES" \
-  --sortie "$SORTIE" --effacer-jpeg ${tolerant[@]+"${tolerant[@]}"}
-echo "::endgroup::"
+if [ -z "$lot" ]; then
+  echo "::group::Montage ($langue)"
+  cd "$dev"
+  "$python" "$ici/montage.py" tout --langue "$langue" --prises "$VIDEO_PRISES" \
+    --sortie "$SORTIE" --effacer-jpeg ${tolerant[@]+"${tolerant[@]}"}
+  echo "::endgroup::"
 
-echo "::group::Vérification et planches ($langue)"
-resume="$SORTIE/planches/resume.md"
-mkdir -p "$SORTIE/planches"
-: > "$resume"
-statut=0
-"$python" "$ici/verifier.py" --langue "$langue" --sortie "$SORTIE" --resume "$resume" || statut=$?
-"$python" "$ici/planches.py" --sortie "$SORTIE"
-echo "::endgroup::"
+  echo "::group::Vérification et planches ($langue)"
+  resume="$SORTIE/planches/resume.md"
+  mkdir -p "$SORTIE/planches"
+  : > "$resume"
+  statut=0
+  "$python" "$ici/verifier.py" --langue "$langue" --sortie "$SORTIE" --resume "$resume" || statut=$?
+  "$python" "$ici/planches.py" --sortie "$SORTIE"
+  echo "::endgroup::"
+else
+  # Les modes opératoires sortent à part : SORTIE/modes (lot P4-c).
+  sortie_modes="$SORTIE/modes"
+  echo "::group::Montage des modes opératoires ($langue, $cible)"
+  cd "$dev"
+  statut=0
+  "$python" "$ici/modes.py" tout --langue "$langue" --lot "$lot" --prises "$VIDEO_PRISES" \
+    --sortie "$sortie_modes" --effacer-jpeg ${tolerant[@]+"${tolerant[@]}"} || statut=$?
+  if [ "$statut" = 0 ] && { [ "$lot" = "tout" ] || [ "$lot" = "c" ]; }; then
+    (cd "$e2e" && node videos/modes/pdf.ts "$sortie_modes") || statut=$?
+  fi
+  echo "::endgroup::"
+
+  echo "::group::Vérification et planches des modes ($langue, $cible)"
+  resume="$sortie_modes/planches/resume.md"
+  mkdir -p "$sortie_modes/planches"
+  : > "$resume"
+  "$python" "$ici/verifier.py" --modes --lot "$lot" --langue "$langue" --sortie "$sortie_modes" \
+    --resume "$resume" || statut=$?
+  "$python" "$ici/planches.py" --modes --sortie "$sortie_modes" || true
+  echo "::endgroup::"
+fi
 if [ "$statut_prises" != 0 ]; then exit "$statut_prises"; fi
 exit "$statut"

@@ -13,6 +13,8 @@ on:
       # Lot P4-b : les prises des vidéos ont leur workflow (videos.yml).
       - "!developpement/e2e/videos/**"
       - "!developpement/e2e/playwright.videos.config.ts"
+      # Lot P4-c : les prises des modes opératoires aussi (videos.yml).
+      - "!developpement/e2e/playwright.modes.config.ts"
       - developpement/outils/paquet.py
       - developpement/outils/purge_secrets.py
       - .github/workflows/e2e.yml

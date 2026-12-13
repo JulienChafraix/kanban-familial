@@ -1,0 +1,690 @@
+# Les modes opératoires (lot P4-c, analyse 4.1, 4.7 et 7.3).
+#
+# Ce fichier ne contient aucun texte affiché : la structure seulement. Les
+# textes (titres, sous-titres, compléments des pages) sont dans fr.toml et
+# en.toml, sous les mêmes identifiants.
+#
+# Un mode = une prise (du même nom, e2e/videos/modes/lot-<x>.spec.ts) ; une
+# étape = un repère de la prise, posé juste avant son geste, et un segment
+# de la vidéo, du repère de l'étape à celui de la suivante (la dernière
+# jusqu'à « fin »). La vitesse est calculée pour que l'étape tienne dans sa
+# « duree » ; une étape longue et répétitive peut monter à « vitesse_max ».
+#
+# Champs d'une étape :
+#   id           le repère (et la clé de l'étape dans fr.toml et en.toml) ;
+#   duree        sa durée à l'écran, en secondes ;
+#   ecrans       les écrans montrés (par défaut, ceux du mode) ;
+#   origine      d'où vient le bouton cité par le sous-titre : P (panneau,
+#                frontend/src/textes/<l>.ts), P:fr ou P:en (le panneau dans
+#                l'autre langue), L (i18n/langue.ts), N (notification,
+#                langues/<l>.py), HA (Home Assistant) ; absent : aucun ;
+#   repli        l'étape a un texte de repli (notification non filmée) ;
+#   vitesse_max  plafond de la vitesse (4 au plus).
+
+[reglages]
+carton = 3
+fin = 3
+pause_legende = 0.15
+duree_min_etape = 4
+vitesse_max = 3
+plafond = 12_000_000
+duree = [30, 90]
+duree_premier_reglage = 120
+capture = { largeur_max = 1000, taille_max = 102_400, marge = 24, largeur_min = 480, hauteur_min = 300 }
+fiche = { largeur_max = 1200, qualite = 85, taille_max = 1_000_000 }
+
+[lots]
+a = ["parents-01-premier-reglage", "parents-02-creer-un-ticket", "parents-03-tache-recurrente", "parents-04-modeles"]
+b = ["parents-05-tablette", "parents-06-valider", "parents-07-envies", "parents-08-notifications", "parents-09-langue"]
+c = ["enfants-01-qui-es-tu", "enfants-02-prendre-une-tache", "enfants-03-proposer-une-idee", "enfants-04-mes-etoiles"]
+
+# ---------------------------------------------------------------------------
+# P1 · Premier réglage (HA vierge ; 107 s)
+
+[modes.parents-01-premier-reglage]
+public = "parents"
+ecrans = ["ordinateur"]
+sections = ["2", "3"]
+affiche = { etape = 7, decalage = 1.0 }
+
+[[modes.parents-01-premier-reglage.etapes]]
+id = "config"
+duree = 7
+origine = "HA"
+
+[[modes.parents-01-premier-reglage.etapes]]
+id = "ajouter"
+duree = 6
+origine = "HA"
+
+[[modes.parents-01-premier-reglage.etapes]]
+id = "chercher"
+duree = 8
+origine = "HA"
+
+[[modes.parents-01-premier-reglage.etapes]]
+id = "valider"
+duree = 8
+origine = "HA"
+
+[[modes.parents-01-premier-reglage.etapes]]
+id = "panneau"
+duree = 6
+origine = "HA"
+
+[[modes.parents-01-premier-reglage.etapes]]
+id = "parametres"
+duree = 5
+origine = "P"
+
+[[modes.parents-01-premier-reglage.etapes]]
+id = "membre"
+duree = 10
+origine = "P"
+
+[[modes.parents-01-premier-reglage.etapes]]
+id = "compte"
+duree = 8
+
+[[modes.parents-01-premier-reglage.etapes]]
+id = "enregistrer"
+duree = 4
+origine = "P"
+
+[[modes.parents-01-premier-reglage.etapes]]
+id = "autres"
+duree = 12
+vitesse_max = 4
+
+[[modes.parents-01-premier-reglage.etapes]]
+id = "groupes"
+duree = 10
+origine = "P"
+
+[[modes.parents-01-premier-reglage.etapes]]
+id = "projet"
+duree = 12
+origine = "P"
+
+[[modes.parents-01-premier-reglage.etapes]]
+id = "pret"
+duree = 5
+origine = "P"
+
+# ---------------------------------------------------------------------------
+# P2 · Créer un ticket (55 s)
+
+[modes.parents-02-creer-un-ticket]
+public = "parents"
+ecrans = ["ordinateur"]
+sections = ["4.2"]
+affiche = { etape = 7, decalage = 0.8 }
+
+[[modes.parents-02-creer-un-ticket.etapes]]
+id = "nouveau"
+duree = 5
+origine = "P"
+
+[[modes.parents-02-creer-un-ticket.etapes]]
+id = "titre"
+duree = 7
+
+[[modes.parents-02-creer-un-ticket.etapes]]
+id = "projet"
+duree = 5
+
+[[modes.parents-02-creer-un-ticket.etapes]]
+id = "assigne"
+duree = 5
+
+[[modes.parents-02-creer-un-ticket.etapes]]
+id = "echeance"
+duree = 7
+
+[[modes.parents-02-creer-un-ticket.etapes]]
+id = "picto"
+duree = 5
+
+[[modes.parents-02-creer-un-ticket.etapes]]
+id = "nature"
+duree = 6
+origine = "P"
+
+[[modes.parents-02-creer-un-ticket.etapes]]
+id = "enregistrer"
+duree = 4
+origine = "P"
+
+[[modes.parents-02-creer-un-ticket.etapes]]
+id = "carte"
+duree = 5
+
+# ---------------------------------------------------------------------------
+# P3 · Une tâche récurrente (73 s)
+
+[modes.parents-03-tache-recurrente]
+public = "parents"
+ecrans = ["ordinateur"]
+sections = ["6"]
+affiche = { etape = 6, decalage = 1.5 }
+
+[[modes.parents-03-tache-recurrente.etapes]]
+id = "ouvrir"
+duree = 5
+
+[[modes.parents-03-tache-recurrente.etapes]]
+id = "frequence"
+duree = 5
+origine = "P"
+
+[[modes.parents-03-tache-recurrente.etapes]]
+id = "jours"
+duree = 5
+
+[[modes.parents-03-tache-recurrente.etapes]]
+id = "rotation"
+duree = 7
+origine = "P"
+
+[[modes.parents-03-tache-recurrente.etapes]]
+id = "apparition"
+duree = 5
+origine = "P"
+
+[[modes.parents-03-tache-recurrente.etapes]]
+id = "heure"
+duree = 7
+
+[[modes.parents-03-tache-recurrente.etapes]]
+id = "apercu"
+duree = 5
+
+[[modes.parents-03-tache-recurrente.etapes]]
+id = "enregistrer"
+duree = 4
+origine = "P"
+
+[[modes.parents-03-tache-recurrente.etapes]]
+id = "parametres"
+duree = 6
+origine = "P"
+
+[[modes.parents-03-tache-recurrente.etapes]]
+id = "modifier"
+duree = 6
+origine = "P"
+
+[[modes.parents-03-tache-recurrente.etapes]]
+id = "regle"
+duree = 7
+
+[[modes.parents-03-tache-recurrente.etapes]]
+id = "enregistrer_regle"
+duree = 5
+origine = "P"
+
+# ---------------------------------------------------------------------------
+# P4 · Les modèles de tâches (53 s)
+
+[modes.parents-04-modeles]
+public = "parents"
+ecrans = ["ordinateur"]
+sections = ["4.8"]
+affiche = { etape = 8, decalage = 1.2 }
+
+[[modes.parents-04-modeles.etapes]]
+id = "ouvrir"
+duree = 5
+
+[[modes.parents-04-modeles.etapes]]
+id = "comme_modele"
+duree = 5
+origine = "P"
+
+[[modes.parents-04-modeles.etapes]]
+id = "pour_qui"
+duree = 7
+origine = "P"
+
+[[modes.parents-04-modeles.etapes]]
+id = "echeance"
+duree = 5
+
+[[modes.parents-04-modeles.etapes]]
+id = "clair"
+duree = 5
+
+[[modes.parents-04-modeles.etapes]]
+id = "enregistrer"
+duree = 4
+origine = "P"
+
+[[modes.parents-04-modeles.etapes]]
+id = "menu"
+duree = 5
+origine = "P"
+
+[[modes.parents-04-modeles.etapes]]
+id = "appliquer"
+duree = 5
+
+[[modes.parents-04-modeles.etapes]]
+id = "message"
+duree = 6
+
+# ---------------------------------------------------------------------------
+# P5 · Préparer la tablette des enfants (ordinateur, puis tablette ; 69 s)
+
+[modes.parents-05-tablette]
+public = "parents"
+ecrans = ["ordinateur", "tablette"]
+sections = ["3.5", "5.1", "7.1"]
+affiche = { etape = 10, decalage = 1.5 }
+
+[[modes.parents-05-tablette.etapes]]
+id = "parametres"
+duree = 5
+ecrans = ["ordinateur"]
+origine = "P"
+
+[[modes.parents-05-tablette.etapes]]
+id = "ecran"
+duree = 7
+ecrans = ["ordinateur"]
+
+[[modes.parents-05-tablette.etapes]]
+id = "confirmer"
+duree = 6
+ecrans = ["ordinateur"]
+origine = "P"
+
+[[modes.parents-05-tablette.etapes]]
+id = "mode_enfants"
+duree = 8
+ecrans = ["ordinateur"]
+origine = "P"
+
+[[modes.parents-05-tablette.etapes]]
+id = "mode_parent"
+duree = 4
+ecrans = ["ordinateur"]
+
+[[modes.parents-05-tablette.etapes]]
+id = "editeur"
+duree = 7
+ecrans = ["ordinateur"]
+
+[[modes.parents-05-tablette.etapes]]
+id = "reglages"
+duree = 8
+ecrans = ["ordinateur"]
+origine = "P"
+
+[[modes.parents-05-tablette.etapes]]
+id = "enregistrer"
+duree = 4
+ecrans = ["ordinateur"]
+origine = "HA"
+
+[[modes.parents-05-tablette.etapes]]
+id = "qui"
+duree = 7
+ecrans = ["tablette"]
+origine = "P"
+
+[[modes.parents-05-tablette.etapes]]
+id = "premier"
+duree = 7
+ecrans = ["tablette"]
+
+# ---------------------------------------------------------------------------
+# P6 · Valider les idées et les coups de main (ordinateur, puis ordinateur et
+# téléphone Android ; 70 s)
+
+[modes.parents-06-valider]
+public = "parents"
+ecrans = ["ordinateur", "telephone"]
+sections = ["5.4", "5.7"]
+affiche = { etape = 10, decalage = 0.6 }
+
+[[modes.parents-06-valider.etapes]]
+id = "a_valider"
+duree = 5
+ecrans = ["ordinateur"]
+origine = "P"
+
+[[modes.parents-06-valider.etapes]]
+id = "nature"
+duree = 6
+ecrans = ["ordinateur"]
+origine = "P"
+
+[[modes.parents-06-valider.etapes]]
+id = "valider_idee"
+duree = 6
+ecrans = ["ordinateur"]
+origine = "P"
+
+[[modes.parents-06-valider.etapes]]
+id = "a_verifier"
+duree = 6
+ecrans = ["ordinateur"]
+origine = "P"
+
+[[modes.parents-06-valider.etapes]]
+id = "pas_encore"
+duree = 5
+ecrans = ["ordinateur"]
+origine = "P"
+
+[[modes.parents-06-valider.etapes]]
+id = "mot"
+duree = 7
+ecrans = ["ordinateur"]
+
+[[modes.parents-06-valider.etapes]]
+id = "renvoyer"
+duree = 6
+ecrans = ["ordinateur"]
+origine = "P"
+
+[[modes.parents-06-valider.etapes]]
+id = "notification"
+duree = 7
+ecrans = ["ordinateur", "telephone"]
+
+[[modes.parents-06-valider.etapes]]
+id = "volet"
+duree = 5
+ecrans = ["ordinateur", "telephone"]
+origine = "N"
+repli = true
+
+[[modes.parents-06-valider.etapes]]
+id = "valider_notif"
+duree = 6
+ecrans = ["ordinateur", "telephone"]
+origine = "N"
+repli = true
+
+[[modes.parents-06-valider.etapes]]
+id = "fait"
+duree = 5
+ecrans = ["ordinateur", "telephone"]
+
+# ---------------------------------------------------------------------------
+# P7 · Proposer des envies et répondre aux demandes (70 s)
+
+[modes.parents-07-envies]
+public = "parents"
+ecrans = ["ordinateur"]
+sections = ["5.6"]
+affiche = { etape = 6, decalage = 1.2 }
+
+[[modes.parents-07-envies.etapes]]
+id = "parametres"
+duree = 5
+origine = "P"
+
+[[modes.parents-07-envies.etapes]]
+id = "envies"
+duree = 6
+
+[[modes.parents-07-envies.etapes]]
+id = "ajouter"
+duree = 5
+origine = "P"
+
+[[modes.parents-07-envies.etapes]]
+id = "titre"
+duree = 7
+
+[[modes.parents-07-envies.etapes]]
+id = "prix"
+duree = 6
+
+[[modes.parents-07-envies.etapes]]
+id = "pour_qui"
+duree = 6
+origine = "P"
+
+[[modes.parents-07-envies.etapes]]
+id = "une_fois"
+duree = 6
+origine = "P"
+
+[[modes.parents-07-envies.etapes]]
+id = "ajouter_envie"
+duree = 5
+origine = "P"
+
+[[modes.parents-07-envies.etapes]]
+id = "demande"
+duree = 6
+
+[[modes.parents-07-envies.etapes]]
+id = "envies_parents"
+duree = 6
+origine = "P"
+
+[[modes.parents-07-envies.etapes]]
+id = "oui"
+duree = 6
+origine = "P"
+
+# ---------------------------------------------------------------------------
+# P8 · Recevoir les notifications sur son téléphone (ordinateur, puis
+# ordinateur et téléphone Android ; 50 s)
+
+[modes.parents-08-notifications]
+public = "parents"
+ecrans = ["ordinateur", "telephone"]
+sections = ["8.4"]
+affiche = { etape = 7, decalage = 1.2 }
+
+[[modes.parents-08-notifications.etapes]]
+id = "parametres"
+duree = 5
+ecrans = ["ordinateur"]
+origine = "P"
+
+[[modes.parents-08-notifications.etapes]]
+id = "telephone"
+duree = 7
+ecrans = ["ordinateur"]
+
+[[modes.parents-08-notifications.etapes]]
+id = "lien"
+duree = 8
+ecrans = ["ordinateur"]
+
+[[modes.parents-08-notifications.etapes]]
+id = "types"
+duree = 6
+ecrans = ["ordinateur"]
+
+[[modes.parents-08-notifications.etapes]]
+id = "perso"
+duree = 6
+ecrans = ["ordinateur"]
+
+[[modes.parents-08-notifications.etapes]]
+id = "tester"
+duree = 5
+ecrans = ["ordinateur", "telephone"]
+origine = "P"
+
+[[modes.parents-08-notifications.etapes]]
+id = "recue"
+duree = 7
+ecrans = ["ordinateur", "telephone"]
+origine = "N"
+repli = true
+
+# ---------------------------------------------------------------------------
+# P9 · Changer la langue (36 s)
+
+[modes.parents-09-langue]
+public = "parents"
+ecrans = ["ordinateur"]
+sections = ["3.6"]
+affiche = { etape = 3, decalage = 1.5 }
+
+[[modes.parents-09-langue.etapes]]
+id = "parametres"
+duree = 5
+origine = "P"
+
+[[modes.parents-09-langue.etapes]]
+id = "langue"
+duree = 5
+
+[[modes.parents-09-langue.etapes]]
+id = "bascule"
+duree = 7
+origine = "L"
+
+[[modes.parents-09-langue.etapes]]
+id = "tableau"
+duree = 6
+
+[[modes.parents-09-langue.etapes]]
+id = "retour"
+duree = 7
+origine = "P:autre"
+
+# ---------------------------------------------------------------------------
+# E1 · Dire qui tu es (tablette, carte murale ; 33 s)
+
+[modes.enfants-01-qui-es-tu]
+public = "enfants"
+ecrans = ["tablette"]
+sections = ["5.2"]
+affiche = { etape = 1, decalage = 1.5 }
+
+[[modes.enfants-01-qui-es-tu.etapes]]
+id = "qui"
+duree = 7
+origine = "P"
+
+[[modes.enfants-01-qui-es-tu.etapes]]
+id = "toi"
+duree = 7
+
+[[modes.enfants-01-qui-es-tu.etapes]]
+id = "pas_moi"
+duree = 7
+origine = "P"
+
+[[modes.enfants-01-qui-es-tu.etapes]]
+id = "encore"
+duree = 6
+
+# ---------------------------------------------------------------------------
+# E2 · Prendre une tâche et la finir (38 s)
+
+[modes.enfants-02-prendre-une-tache]
+public = "enfants"
+ecrans = ["tablette"]
+sections = ["5.3"]
+affiche = { etape = 2, decalage = 0.6 }
+
+[[modes.enfants-02-prendre-une-tache.etapes]]
+id = "qui"
+duree = 5
+
+[[modes.enfants-02-prendre-une-tache.etapes]]
+id = "cest_moi"
+duree = 7
+origine = "P"
+
+[[modes.enfants-02-prendre-une-tache.etapes]]
+id = "commencer"
+duree = 7
+origine = "P"
+
+[[modes.enfants-02-prendre-une-tache.etapes]]
+id = "finir"
+duree = 6
+origine = "P"
+
+[[modes.enfants-02-prendre-une-tache.etapes]]
+id = "bravo"
+duree = 7
+origine = "P"
+
+# ---------------------------------------------------------------------------
+# E3 · Proposer une idée (40 s)
+
+[modes.enfants-03-proposer-une-idee]
+public = "enfants"
+ecrans = ["tablette"]
+sections = ["5.4"]
+affiche = { etape = 3, decalage = 1.0 }
+
+[[modes.enfants-03-proposer-une-idee.etapes]]
+id = "qui"
+duree = 5
+
+[[modes.enfants-03-proposer-une-idee.etapes]]
+id = "idee"
+duree = 5
+origine = "P"
+
+[[modes.enfants-03-proposer-une-idee.etapes]]
+id = "picto"
+duree = 6
+
+[[modes.enfants-03-proposer-une-idee.etapes]]
+id = "raconter"
+duree = 7
+
+[[modes.enfants-03-proposer-une-idee.etapes]]
+id = "envoyer"
+duree = 5
+origine = "P"
+
+[[modes.enfants-03-proposer-une-idee.etapes]]
+id = "partie"
+duree = 6
+
+# ---------------------------------------------------------------------------
+# E4 · Voir ses étoiles et demander une envie (45 s)
+
+[modes.enfants-04-mes-etoiles]
+public = "enfants"
+ecrans = ["tablette"]
+sections = ["5.6"]
+affiche = { etape = 5, decalage = 1.0 }
+
+[[modes.enfants-04-mes-etoiles.etapes]]
+id = "qui"
+duree = 5
+
+[[modes.enfants-04-mes-etoiles.etapes]]
+id = "etoiles"
+duree = 5
+
+[[modes.enfants-04-mes-etoiles.etapes]]
+id = "mes_etoiles"
+duree = 6
+origine = "P"
+
+[[modes.enfants-04-mes-etoiles.etapes]]
+id = "choisir"
+duree = 5
+origine = "P"
+
+[[modes.enfants-04-mes-etoiles.etapes]]
+id = "envie"
+duree = 6
+
+[[modes.enfants-04-mes-etoiles.etapes]]
+id = "demander"
+duree = 5
+origine = "P"
+
+[[modes.enfants-04-mes-etoiles.etapes]]
+id = "demande"
+duree = 7
+origine = "P"

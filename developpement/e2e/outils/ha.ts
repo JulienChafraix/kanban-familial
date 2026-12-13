@@ -59,10 +59,13 @@ export interface Comptes {
   version_ha: string;
 }
 
+// Lot P4-c : les comptes portent leur nom dans la langue de la HA (les
+// modes opératoires en anglais montrent la liste des comptes).
+const ANGLAIS = process.env.HA_LANGUE === "en";
 const NOMS: Record<Exclude<NomCompte, "claire">, { nom: string; identifiant: string }> = {
   marc: { nom: "Marc", identifiant: "marc" },
-  tablette: { nom: "Tablette", identifiant: "tablette" },
-  invite: { nom: "Invité", identifiant: "invite" },
+  tablette: { nom: ANGLAIS ? "Tablet" : "Tablette", identifiant: "tablette" },
+  invite: { nom: ANGLAIS ? "Guest" : "Invité", identifiant: "invite" },
 };
 
 /** Masque des valeurs dans le journal de GitHub Actions (sans effet ailleurs). */

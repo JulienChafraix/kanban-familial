@@ -375,3 +375,90 @@ def test_lectures_android_sous_node() -> None:
         timeout=120,
     )
     assert resultat.returncode == 0, resultat.stdout[-2000:] + resultat.stderr[-2000:]
+
+
+# ---------------------------------------------------------------------------
+# Lot P4-c : la matrice langue × cible (analyse 7.7, CA13)
+
+
+def test_workflow_matrice_langue_cible() -> None:
+    """Le job « plan » tire les cibles de l'entrée ; une PR refait tout."""
+    workflow = _workflow()
+    plan = workflow["jobs"]["plan"]
+    assert not any("uses" in e for e in plan["steps"])
+    script = plan["steps"][0]["run"]
+    assert '["presentation","modes-a","modes-b","modes-c"]' in script
+    assert 'modes) cibles=\'["modes-a","modes-b","modes-c"]\'' in script
+    assert "inputs.cible || 'tout'" in plan["steps"][0]["env"]["DEMANDE"]
+    entree = workflow["on"]["workflow_dispatch"]["inputs"]["cible"]
+    assert entree["options"] == ["tout", "presentation", "modes"]
+    assert entree["default"] == "tout"
+    videos = workflow["jobs"]["videos"]
+    assert videos["needs"] == "plan"
+    assert videos["strategy"]["fail-fast"] is False
+    assert videos["strategy"]["matrix"]["langue"] == ["fr", "en"]
+    assert "needs.plan.outputs.cibles" in videos["strategy"]["matrix"]["cible"]
+    assert videos["timeout-minutes"] == 80
+    commandes = "\n".join(e.get("run", "") for e in _etapes())
+    assert (
+        'docker compose -f "$COMPOSE" run --rm studio "$LANGUE" "$CIBLE"' in commandes
+    )
+    chemins = workflow["on"]["pull_request"]["paths"]
+    for chemin in (
+        "developpement/e2e/playwright.modes.config.ts",
+        "developpement/outils/images_guide.py",
+    ):
+        assert chemin in chemins
+
+
+def test_workflow_emulateur_seulement_pour_les_notifications() -> None:
+    """L'émulateur ne démarre que pour la présentation et le lot b (P6, P8)."""
+    etapes = {e.get("id") or e.get("name"): e for e in _etapes()}
+    condition = etapes["emulateur"]["if"]
+    assert "matrix.cible == 'presentation'" in condition
+    assert "matrix.cible == 'modes-b'" in condition
+    assert "modes-a" not in condition and "modes-c" not in condition
+
+
+def test_workflow_purge_et_artefacts_des_modes() -> None:
+    """Purge des sorties et des rapports des modes ; artefacts nommés par lot."""
+    etapes = {e.get("id") or e.get("name"): e for e in _etapes()}
+    purge = etapes["purge"]["run"]
+    for chemin in (
+        '"$SORTIE/modes/release"',
+        '"$SORTIE/modes/medias"',
+        '"$SORTIE/modes/planches"',
+        "developpement/e2e/test-results-modes",
+        "developpement/e2e/playwright-report-modes",
+    ):
+        assert chemin in purge, chemin
+    noms = etapes["Noms de la cible"]["run"]
+    assert 'echo "SUFFIXE=modes-$LANGUE-${CIBLE#modes-}"' in noms
+    assert 'echo "VIDEOS=videos-$LANGUE"' in noms
+    depots = {
+        e["with"]["name"]: e
+        for e in _etapes()
+        if "upload-artifact" in e.get("uses", "")
+    }
+    assert set(depots) == {
+        "${{ env.VIDEOS }}",
+        "medias-${{ env.SUFFIXE }}${{ steps.replis.outputs.suffixe }}",
+        "planches-${{ env.SUFFIXE }}",
+        "prises-${{ env.SUFFIXE }}",
+        "diagnostic-videos-${{ env.SUFFIXE }}",
+    }
+    assert "steps.refaire.outcome == 'success'" in depots["${{ env.VIDEOS }}"]["if"]
+    assert depots["prises-${{ env.SUFFIXE }}"]["with"]["retention-days"] == 3
+    assert (
+        "test-results-modes"
+        in depots["diagnostic-videos-${{ env.SUFFIXE }}"]["with"]["path"]
+    )
+
+
+def test_e2e_ne_lance_pas_les_modes() -> None:
+    """e2e.yml ignore la configuration des prises des modes."""
+    e2e = _texte(RACINE / ".github" / "workflows" / "e2e.yml")
+    assert '"!developpement/e2e/playwright.modes.config.ts"' in e2e
+    ignores = _texte(RACINE / ".gitignore")
+    assert "developpement/e2e/test-results-modes/" in ignores
+    assert "developpement/e2e/playwright-report-modes/" in ignores

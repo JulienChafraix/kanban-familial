@@ -50,4 +50,27 @@ export interface JeuDemo {
   telephone: string;
   /** Le libellé de la puce « Mes tâches » dans la langue de la vidéo. */
   mesTaches: string;
+  /** Lot P4-c : ce qu'ajoutent les modes opératoires (analyse, section 6). */
+  modes: JeuModes;
+}
+
+/**
+ * Lot P4-c : le jeu des modes opératoires. Il complète celui de P4-b sans le
+ * changer : les vidéos de présentation restent les mêmes.
+ */
+export interface JeuModes {
+  /** Le groupe libre créé par le premier réglage (Léa et Inès). */
+  groupe: string;
+  /** Le projet créé par le premier réglage (coup de main par défaut). */
+  projet: { nom: string; icone: string; recherche: string };
+  /** Le ticket d'Inès qu'elle refait pendant P6 (coup de main, en cours). */
+  chaussures: string;
+  /** Le mot du « Pas encore » de P6. */
+  motPasEncore: string;
+  /** L'envie tapée en direct dans P7 (8 étoiles, Léa, une seule fois). */
+  envie: { titre: string; prix: number };
+  /** L'idée racontée par Inès dans E3. */
+  ideeRacontee: string;
+  /** Les libellés de Home Assistant 2026.11.3 cités par P1 et P5. */
+  ha: { appareils: string; ajouterIntegration: string; terminer: string; enregistrer: string; recherche: string };
 }

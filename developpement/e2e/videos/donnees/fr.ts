@@ -66,4 +66,20 @@ export const JEU_FR: JeuDemo = {
   telephone: "Telephone essai",
   // Libellé de la puce « Mes tâches » (vue par personne), cliquée par son texte.
   mesTaches: "Mes tâches",
+  modes: {
+    groupe: "Les grands",
+    projet: { nom: "Jardin", icone: "mdi:flower", recherche: "flower" },
+    chaussures: "Ranger les chaussures",
+    motPasEncore: "Il manque les verres",
+    envie: { titre: "Soirée crêpes", prix: 8 },
+    ideeRacontee: "Une cabane",
+    // Libellés de HA 2026.11.3 (interface en français), cités par P1 et P5.
+    ha: {
+      appareils: "Appareils et services",
+      ajouterIntegration: "Ajouter une intégration",
+      terminer: "Terminer",
+      enregistrer: "Enregistrer",
+      recherche: "Kanban",
+    },
+  },
 };

@@ -83,25 +83,34 @@ def _encoder(image: Image.Image, qualite: int) -> bytes:
     return tampon.getvalue()
 
 
-def convertir(source: Path, destination: Path) -> Resultat:
-    """Convertit une capture ; lève ErreurImage si elle reste trop lourde."""
+def convertir(
+    source: Path,
+    destination: Path,
+    largeur_max: int = LARGEUR_MAX,
+    taille_max: int = TAILLE_MAX,
+) -> Resultat:
+    """Convertit une capture ; lève ErreurImage si elle reste trop lourde.
+
+    Lot P4-c : ``largeur_max`` et ``taille_max`` pour les captures des modes
+    opératoires (1000 px, 100 Ko) ; les valeurs par défaut ne changent pas.
+    """
     with Image.open(source) as ouverte:
         ouverte.load()
         mode = "RGBA" if "A" in ouverte.getbands() else "RGB"
         image = ouverte.convert(mode)
     image.info.clear()
-    if image.width > LARGEUR_MAX:
-        hauteur = round(image.height * LARGEUR_MAX / image.width)
-        image = image.resize((LARGEUR_MAX, hauteur), Image.Resampling.LANCZOS)
+    if image.width > largeur_max:
+        hauteur = round(image.height * largeur_max / image.width)
+        image = image.resize((largeur_max, hauteur), Image.Resampling.LANCZOS)
     qualite = QUALITE
     while True:
         donnees = _encoder(image, qualite)
-        if len(donnees) <= TAILLE_MAX:
+        if len(donnees) <= taille_max:
             break
         if qualite <= QUALITE_MIN:
             raise ErreurImage(
                 f"{source.name} : {len(donnees) // 1024} Ko en qualité {qualite}, "
-                f"au-delà de {TAILLE_MAX // 1024} Ko"
+                f"au-delà de {taille_max // 1024} Ko"
             )
         qualite -= 5
     interdits = BLOCS_METADONNEES.intersection(blocs_webp(donnees))

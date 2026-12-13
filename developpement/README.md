@@ -24,7 +24,8 @@ Les fichiers HTML s'ouvrent dans un navigateur. Les maquettes utilisent la famil
 | `/` | Le README pour l'utilisateur, la licence, `hacs.json`, le journal des versions, le Kanban de suivi |
 | `custom_components/kanban_familial/` (racine) | La **vitrine HACS**, lue par le Marketplace : le manifeste et l'icône, copiés de l'intégration (voir plus bas). Ce n'est pas l'intégration |
 | `docs/guide/` | Les guides utilisateur en français et en anglais, et leurs images |
-| `docs/media/` | Le GIF de l'accroche (FR et EN) et les images fixes des clips vidéo ; les MP4 sont joints à la release |
+| `docs/media/` | Le GIF de l'accroche (FR et EN), les images fixes des clips vidéo et des modes opératoires (`docs/media/modes/`) ; les MP4 sont joints à la release |
+| `docs/modes-operatoires/` | Les modes opératoires (lot P4-c) : une page par tâche et par langue, générée par `outils/video/modes.py pages`, les captures des étapes (`images/`) et les fiches PDF des enfants (`fiches/`) |
 | `conception/` | La page de conception et le canevas des maquettes |
 | `developpement/` | Le code (ce dossier) |
 | `idees/` | Les pistes qui ne sont pas encore engagées |
@@ -37,8 +38,8 @@ Dans `developpement/` :
 | `custom_components/kanban_familial/` | L'intégration : manifeste, config flow et flux d'options, modèle de données, stockage, gestionnaire, droits, API WebSocket, entités, actions, événements et notifications, panneau (`panneau.py` et le bundle construit dans `frontend/`), icône de marque (`brand/`) |
 | `frontend/` | Les sources du panneau et de la carte (TypeScript, Lit), leurs tests et la page de démonstration : voir `frontend/README.md` |
 | `tests/` | Les tests `pytest` |
-| `e2e/` | Les tests de bout en bout dans une vraie Home Assistant (Playwright), les captures du guide et les prises des vidéos (`e2e/videos/`) |
-| `outils/` | `paquet.py` (le zip d'une version), `images_guide.py` (les images du guide), `video/` (le montage des vidéos) ; `outils/windows/` : les contournements pour lancer les tests sous Windows (jamais utilisés en CI) |
+| `e2e/` | Les tests de bout en bout dans une vraie Home Assistant (Playwright), les captures du guide, les prises des vidéos (`e2e/videos/`) et celles des modes opératoires (`e2e/videos/modes/`, `playwright.modes.config.ts`) |
+| `outils/` | `paquet.py` (le zip d'une version), `images_guide.py` (les images du guide), `video/` (le montage des vidéos ; `video/modes/` : la structure et les textes des modes opératoires) ; `outils/windows/` : les contournements pour lancer les tests sous Windows (jamais utilisés en CI) |
 | `analyses/` | Les analyses des lots |
 
 ### Feuille de route
@@ -64,7 +65,7 @@ python outils/paquet.py construire --sortie dist/kanban_familial.zip
 python outils/paquet.py notes --version 1.6.0
 ```
 
-Les exemples de prénoms (la famille fictive des maquettes) ne sont permis que dans `frontend/demo/`, dans `e2e/`, dans `docs/guide/` (les guides et leurs captures) et dans `docs/media/` (les images des vidéos). `tests/test_donnees_neutres.py` les refuse dans le code de l'intégration, les tests et la documentation du panneau. Les vrais prénoms ne vont nulle part dans le dépôt.
+Les exemples de prénoms (la famille fictive des maquettes) ne sont permis que dans `frontend/demo/`, dans `e2e/`, dans `docs/guide/` (les guides et leurs captures), dans `docs/media/` (les images des vidéos) et dans `docs/modes-operatoires/` (les pages et les images des modes opératoires). `tests/test_donnees_neutres.py` les refuse dans le code de l'intégration, les tests et la documentation du panneau. Les vrais prénoms ne vont nulle part dans le dépôt.
 
 ## Où en est le code
 
@@ -595,6 +596,29 @@ python3 outils/video/montage.py tout --langue fr --prises prises-fr --sortie vid
 ```
 
 Pour une version suivante : relancer le workflow, joindre les MP4 à la nouvelle release, puis changer le tag des liens (`v1.6.0`, depuis la 1.6.0) dans une petite PR ; `tests/test_video_docs.py` vérifie que tous les liens vidéo pointent vers le même tag.
+
+### Les modes opératoires
+
+Treize tâches pas à pas (lot P4-c, carte d30) : neuf pour les parents (ordinateur, avec la tablette pour P5 et le téléphone Android pour les notifications de P6 et P8), quatre pour les enfants (tablette). Chacune a une vidéo de 30 à 90 s (P1 : 107 s) avec un sous-titre continu « Étape N · … », ses sous-titres WebVTT, une capture par étape, une page dans `docs/modes-operatoires/<l>/` et, pour les enfants, une fiche A4 en PDF.
+
+- **La source** : `outils/video/modes/modes.toml` porte la structure (lots, écrans, étapes, durées, sections des guides), sans texte ; `modes/fr.toml` et `en.toml` portent tous les textes (titres, résumés, sous-titres, détails des pages, bouton cité). Les prises sont dans `e2e/videos/modes/lot-a.spec.ts` (P1 à P4), `lot-b.spec.ts` (P5 à P9) et `lot-c.spec.ts` (E1 à E4) : chaque `etape("<id>")` pose le repère de l'étape, dans l'ordre de `modes.toml`, et tient la précédente sa durée.
+- **Refaire** : la même commande que les vidéos, avec une cible. `modes` enchaîne les trois lots sur la même HA (P1 a besoin d'une HA vierge) ; `modes-a`, `modes-b` et `modes-c` en refont un seul. Sans cible, c'est toujours la présentation.
+
+  ```sh
+  docker compose -f developpement/outils/video/compose.yml run --rm --build studio fr modes
+  docker compose -f developpement/outils/video/compose.yml down -v
+  ```
+
+  Puis `en`. Compter 30 à 35 min par langue. Pour P6 et P8, l'émulateur `kanban-video` comme plus haut (`KF_SERIE=emulator-5580`) ; sans lui, ces deux modes se replient sur la carte du texte réel, et leurs médias ne se commitent pas. Les sorties vont dans `e2e/videos-sortie/<l>/modes/` : `release/` (MP4 et VTT), `medias/` (images fixes, captures, fiches), `planches/` (une planche par mode, une image nette par étape dans `net/`, et `resume.md`).
+- **La CI** : `videos.yml` a une matrice langue × cible (`presentation`, `modes-a`, `modes-b`, `modes-c`) ; `gh workflow run videos.yml -f cible=modes` ne refait que les modes. Artefacts : `modes-<l>-<lot>` (MP4 et VTT), `medias-modes-<l>-<lot>`, `planches-modes-<l>-<lot>`, `prises-modes-<l>-<lot>`. Un lot monté avec un texte de repli (notification non reçue) dépose ses médias sous `medias-modes-<l>-<lot>-repli` : on ne les recopie pas.
+- **Regarder** les planches et chaque capture : le bon écran à chaque étape, le bouton cité visible, rien de coupé, interface dans la langue du mode, prénoms d'exemple seulement. `verifier.py --modes` contrôle déjà durées, VTT, boutons notés, poids et formats.
+- **Recopier** `medias-modes-<l>-<lot>/media/modes/*.webp` dans `docs/media/modes/`, et `medias-modes-<l>-<lot>/modes-operatoires/` (`images/`, `fiches/`) dans `docs/modes-operatoires/`. Visé : moins de 8 Mo pour tout cela, les deux langues comprises.
+- **Générer les pages** après tout changement de `modes.toml` ou des textes (sans Docker, sans médias) : `python developpement/outils/video/modes.py pages`. `tests/test_modes_docs.py` refuse une page périmée ; on ne retouche jamais une page à la main.
+- **Joindre** les MP4 et les VTT à la release :
+
+  ```sh
+  gh release upload v1.6.0 modes-fr-*/*.mp4 modes-fr-*/*.vtt modes-en-*/*.mp4 modes-en-*/*.vtt --clobber
+  ```
 
 ## Publier une version
 

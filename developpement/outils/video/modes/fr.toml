@@ -1,0 +1,573 @@
+# Textes des modes opératoires, en français (lot P4-c, analyse 4.3 et 5).
+#
+# Une seule source : le sous-titre incrusté, le VTT, la page écrite et la
+# fiche des enfants prennent ces textes. Les mêmes clés que en.toml.
+#
+# Par mode : titre (carton, page, index ; 40 caractères au plus), resume
+# (index et page ; 120 au plus), avant et apres (page, facultatifs).
+# Par étape : sous_titre (« Étape N · » compris, 2 lignes de 56 caractères
+# au plus), bouton (le texte du bouton touché, tel qu'à l'écran, cité dans
+# le sous-titre entre « »), detail (page seulement), sous_titre_repli (une
+# étape de notification qui n'a pas été filmée).
+#
+# Parents : vouvoiement, ton des guides. Enfants : tutoiement, phrases
+# courtes, mots du mode enfants. Ni émoji ni prénom.
+
+[commun]
+etape = "Étape {n} · {texte}"
+carton_parents = "Mode opératoire · Pour les parents"
+carton_enfants = "Mode opératoire · Pour les enfants"
+fin_titre = "Kanban familial"
+fin_texte = "Les étapes écrites : docs/modes-operatoires"
+fin_adresse = "github.com/JulienChafraix/kanban-familial"
+mention_notification = "Texte réel de la notification"
+genere = "Généré par developpement/outils/video/modes.py pages : ne pas modifier à la main."
+autre_langue = "English version"
+index = "Tous les modes opératoires"
+guide = "Guide"
+fichier_guide = "guide-utilisateur.md"
+video = "Vidéo ({s} s) : {titre}"
+sous_titres = "Sous-titres (WebVTT)"
+fiche = "Fiche à imprimer (PDF, A4)"
+avant = "Avant de commencer"
+etapes = "Les étapes"
+apres = "Et ensuite"
+etape_image = "Étape {n} : {texte}"
+index_titre = "Les modes opératoires"
+index_intro = "Chaque mode opératoire montre une tâche du début à la fin, étape par étape : une courte vidéo sous-titrée, les mêmes étapes en images et, pour les enfants, une fiche à imprimer."
+index_parents = "Pour les parents"
+index_enfants = "Pour les enfants"
+index_duree = "{s} s"
+index_langues = "Les modes opératoires du Kanban familial, en français et en anglais."
+langue_fr = "Français"
+langue_en = "English"
+fiche_pied = "Kanban familial · Mode opératoire"
+
+# ---------------------------------------------------------------------------
+# P1
+
+[modes.parents-01-premier-reglage]
+titre = "Premier réglage"
+resume = "Ajouter l'intégration, ouvrir le Kanban, puis créer les membres, un groupe et un projet."
+avant = "Le Kanban familial est installé depuis le Marketplace et Home Assistant a redémarré : voir le guide, section 2, et le guide de mise en service (developpement/mise-en-service.md). Il faut un compte administrateur de Home Assistant."
+apres = "Déclarez ensuite la tablette des enfants (mode opératoire « Préparer la tablette des enfants ») et, au besoin, renommez les groupes et projets créés à l'installation."
+
+[modes.parents-01-premier-reglage.etapes.config]
+sous_titre = "Paramètres, puis « Appareils et services »"
+bouton = "Appareils et services"
+detail = "Dans la barre latérale de Home Assistant, en bas."
+
+[modes.parents-01-premier-reglage.etapes.ajouter]
+sous_titre = "Touchez « Ajouter une intégration »"
+bouton = "Ajouter une intégration"
+detail = "Le bouton est en bas à droite de la page."
+
+[modes.parents-01-premier-reglage.etapes.chercher]
+sous_titre = "Cherchez « Kanban », choisissez « Kanban familial »"
+bouton = "Kanban familial"
+
+[modes.parents-01-premier-reglage.etapes.valider]
+sous_titre = "Validez, puis touchez « Terminer »"
+bouton = "Terminer"
+detail = "La tablette peut se déclarer ici ou plus tard, dans les Paramètres du Kanban."
+
+[modes.parents-01-premier-reglage.etapes.panneau]
+sous_titre = "Ouvrez « Kanban » dans la barre latérale"
+bouton = "Kanban"
+detail = "Le bandeau « Vous n'êtes lié à aucun membre » disparaît dès que votre membre est créé."
+
+[modes.parents-01-premier-reglage.etapes.parametres]
+sous_titre = "Touchez la roue : « Paramètres »"
+bouton = "Paramètres"
+
+[modes.parents-01-premier-reglage.etapes.membre]
+sous_titre = "« + Ajouter un membre » : prénom, rôle, avatar"
+bouton = "+ Ajouter un membre"
+detail = "Choisissez Parent ou Enfant, une couleur et un avatar."
+
+[modes.parents-01-premier-reglage.etapes.compte]
+sous_titre = "Un parent : son « Compte Home Assistant »"
+detail = "Le compte donne les droits de parent ; la personne sert aux notifications. Un enfant n'a pas de compte."
+
+[modes.parents-01-premier-reglage.etapes.enregistrer]
+sous_titre = "Touchez « Enregistrer »"
+bouton = "Enregistrer"
+
+[modes.parents-01-premier-reglage.etapes.autres]
+sous_titre = "Les autres membres ; les enfants sans compte"
+detail = "Mêmes gestes pour chaque membre de la famille."
+
+[modes.parents-01-premier-reglage.etapes.groupes]
+sous_titre = "Groupes : trois de base, et « + Créer un groupe »"
+bouton = "+ Créer un groupe"
+detail = "Parents, Enfants et Tout le monde existent déjà. Un groupe libre réunit qui vous voulez."
+
+[modes.parents-01-premier-reglage.etapes.projet]
+sous_titre = "« + Nouveau projet » : nom, icône, couleur"
+bouton = "+ Nouveau projet"
+detail = "Quatre projets existent déjà : Quotidien, Maison, Vacances, École."
+
+[modes.parents-01-premier-reglage.etapes.pret]
+sous_titre = "Touchez « Tableau » : tout est prêt"
+bouton = "Tableau"
+
+# ---------------------------------------------------------------------------
+# P2
+
+[modes.parents-02-creer-un-ticket]
+titre = "Créer un ticket"
+resume = "Un ticket complet : titre, projet, pour qui, échéance, picto et coup de main."
+
+[modes.parents-02-creer-un-ticket.etapes.nouveau]
+sous_titre = "Touchez « Nouveau ticket »"
+bouton = "Nouveau ticket"
+detail = "Le bouton est en haut à droite, à côté de la roue."
+
+[modes.parents-02-creer-un-ticket.etapes.titre]
+sous_titre = "Écrivez le « Titre »"
+detail = "Seuls le titre et le projet sont obligatoires."
+
+[modes.parents-02-creer-un-ticket.etapes.projet]
+sous_titre = "Choisissez le « Projet »"
+
+[modes.parents-02-creer-un-ticket.etapes.assigne]
+sous_titre = "« Assigné à » : touchez une personne"
+detail = "Plusieurs personnes, ou un groupe : le premier qui dit « C'est moi » le prend."
+
+[modes.parents-02-creer-un-ticket.etapes.echeance]
+sous_titre = "Une « Échéance », avec une heure si besoin"
+
+[modes.parents-02-creer-un-ticket.etapes.picto]
+sous_titre = "Un « Picto », en grand pour les enfants"
+
+[modes.parents-02-creer-un-ticket.etapes.nature]
+sous_titre = "« Coup de main » : il rapporte une étoile"
+bouton = "Coup de main"
+detail = "Une tâche « Obligatoire » ne rapporte rien."
+
+[modes.parents-02-creer-un-ticket.etapes.enregistrer]
+sous_titre = "Touchez « Enregistrer »"
+bouton = "Enregistrer"
+
+[modes.parents-02-creer-un-ticket.etapes.carte]
+sous_titre = "Le ticket est au tableau, avec son étoile"
+
+# ---------------------------------------------------------------------------
+# P3
+
+[modes.parents-03-tache-recurrente]
+titre = "Une tâche récurrente"
+resume = "Une tâche qui revient : jours, tour de rôle, heure d'apparition, puis « Modifier la règle »."
+
+[modes.parents-03-tache-recurrente.etapes.ouvrir]
+sous_titre = "Ouvrez le ticket à répéter"
+detail = "La fiche s'ouvre ; le bloc « Répéter » est en bas."
+
+[modes.parents-03-tache-recurrente.etapes.frequence]
+sous_titre = "« Répéter » : « Chaque semaine »"
+bouton = "Chaque semaine"
+
+[modes.parents-03-tache-recurrente.etapes.jours]
+sous_titre = "Touchez les jours, ici le samedi"
+
+[modes.parents-03-tache-recurrente.etapes.rotation]
+sous_titre = "« À tour de rôle » : choisissez les enfants"
+bouton = "À tour de rôle"
+detail = "Chaque nouvelle carte passe au suivant, dans l'ordre choisi."
+
+[modes.parents-03-tache-recurrente.etapes.apparition]
+sous_titre = "« Le jour prévu, pas avant »"
+bouton = "Le jour prévu, pas avant"
+detail = "La carte suivante n'existe pas avant son jour : on ne la fait pas en avance."
+
+[modes.parents-03-tache-recurrente.etapes.heure]
+sous_titre = "« À partir de » 17:30 : l'heure où elle apparaît"
+detail = "Vide : la carte apparaît à minuit."
+
+[modes.parents-03-tache-recurrente.etapes.apercu]
+sous_titre = "Le résumé donne les prochaines dates"
+
+[modes.parents-03-tache-recurrente.etapes.enregistrer]
+sous_titre = "Touchez « Enregistrer »"
+bouton = "Enregistrer"
+
+[modes.parents-03-tache-recurrente.etapes.parametres]
+sous_titre = "« Paramètres » : « Tâches récurrentes »"
+bouton = "Paramètres"
+
+[modes.parents-03-tache-recurrente.etapes.modifier]
+sous_titre = "Sans carte au tableau : « Modifier la règle »"
+bouton = "Modifier la règle"
+detail = "Une règle dont la carte est faite attend sa prochaine date : elle se modifie ici."
+
+[modes.parents-03-tache-recurrente.etapes.regle]
+sous_titre = "Changez la règle, ici l'heure"
+
+[modes.parents-03-tache-recurrente.etapes.enregistrer_regle]
+sous_titre = "« Enregistrer » : les prochaines cartes suivent"
+bouton = "Enregistrer"
+
+# ---------------------------------------------------------------------------
+# P4
+
+[modes.parents-04-modeles]
+titre = "Les modèles de tâches"
+resume = "Enregistrer un ticket comme modèle, puis l'ajouter en un toucher, pour chaque enfant."
+
+[modes.parents-04-modeles.etapes.ouvrir]
+sous_titre = "Ouvrez un ticket qui revient souvent"
+
+[modes.parents-04-modeles.etapes.comme_modele]
+sous_titre = "Touchez « Enregistrer comme modèle »"
+bouton = "Enregistrer comme modèle"
+
+[modes.parents-04-modeles.etapes.pour_qui]
+sous_titre = "« Chacun » : un ticket par enfant"
+bouton = "Chacun"
+detail = "« Ensemble » fait un seul ticket ; un groupe le laisse au premier qui le prend."
+
+[modes.parents-04-modeles.etapes.echeance]
+sous_titre = "« Échéance » : « Aujourd'hui »"
+detail = "L'échéance est relative : elle se calcule le jour où on ajoute le modèle."
+
+[modes.parents-04-modeles.etapes.clair]
+sous_titre = "« En clair » dit ce que fera le modèle"
+
+[modes.parents-04-modeles.etapes.enregistrer]
+sous_titre = "Touchez « Enregistrer »"
+bouton = "Enregistrer"
+
+[modes.parents-04-modeles.etapes.menu]
+sous_titre = "Le moment venu : « Modèles »"
+bouton = "Modèles"
+detail = "Le bouton est en haut, sur l'ordinateur et la tablette."
+
+[modes.parents-04-modeles.etapes.appliquer]
+sous_titre = "Un toucher sur le modèle : c'est créé"
+
+[modes.parents-04-modeles.etapes.message]
+sous_titre = "Un ticket chacun ; « Annuler » pendant 8 s"
+detail = "« Annuler » retire les tickets qui viennent d'être créés."
+
+# ---------------------------------------------------------------------------
+# P5
+
+[modes.parents-05-tablette]
+titre = "Préparer la tablette des enfants"
+resume = "Déclarer la tablette, le mode enfants, la carte murale et l'enfant choisi en premier."
+avant = "La tablette a son compte de Home Assistant, non administrateur, et un tableau de bord avec la carte murale. Pour ajouter la carte : modifier le tableau de bord, « Ajouter une carte », chercher « Kanban familial » (guide, section 7.1)."
+apres = "« Un enfant à la fois » reste la disposition conseillée sur la tablette : un seul couloir, celui de l'enfant qui a touché sa tête."
+
+[modes.parents-05-tablette.etapes.parametres]
+sous_titre = "Touchez la roue : « Paramètres »"
+bouton = "Paramètres"
+
+[modes.parents-05-tablette.etapes.ecran]
+sous_titre = "« Écrans partagés » : cochez la tablette"
+detail = "Un écran partagé agit au nom de l'enfant qui touche sa tête, avec les droits d'un enfant."
+
+[modes.parents-05-tablette.etapes.confirmer]
+sous_titre = "« Confirmer » : elle agit pour un enfant"
+bouton = "Confirmer"
+
+[modes.parents-05-tablette.etapes.mode_enfants]
+sous_titre = "« Mode enfants » : le tableau des enfants"
+bouton = "Mode enfants"
+detail = "Sur l'ordinateur d'un parent, l'interrupteur montre ce que voient les enfants."
+
+[modes.parents-05-tablette.etapes.mode_parent]
+sous_titre = "Touchez-le de nouveau pour l'éteindre"
+
+[modes.parents-05-tablette.etapes.editeur]
+sous_titre = "Tableau de bord de la tablette : la carte"
+detail = "Modifiez le tableau de bord, puis touchez la carte du Kanban."
+
+[modes.parents-05-tablette.etapes.reglages]
+sous_titre = "« Mode enfants » automatique, « Tous les enfants »"
+bouton = "Tous les enfants"
+
+[modes.parents-05-tablette.etapes.enregistrer]
+sous_titre = "Touchez « Enregistrer »"
+bouton = "Enregistrer"
+
+[modes.parents-05-tablette.etapes.qui]
+sous_titre = "Sur la tablette : « Qui es-tu ? »"
+bouton = "Qui es-tu ?"
+
+[modes.parents-05-tablette.etapes.premier]
+sous_titre = "L'enfant qui a touché sa tête passe en premier"
+
+# ---------------------------------------------------------------------------
+# P6
+
+[modes.parents-06-valider]
+titre = "Valider idées et coups de main"
+resume = "« À valider » pour les idées des enfants, « À vérifier » pour leurs coups de main, et la notification."
+avant = "Pour recevoir la notification, le téléphone a l'app Companion, connectée avec votre compte (mode opératoire « Recevoir les notifications »). Les coups de main à vérifier se règlent par enfant, dans Paramètres › Étoiles."
+
+[modes.parents-06-valider.etapes.a_valider]
+sous_titre = "Touchez « À valider » en haut"
+bouton = "À valider"
+detail = "Le bouton n'apparaît que quand une idée ou une envie attend."
+
+[modes.parents-06-valider.etapes.nature]
+sous_titre = "Choisissez « Coup de main »"
+bouton = "Coup de main"
+detail = "L'épingle en fait une tâche obligatoire, sans étoile."
+
+[modes.parents-06-valider.etapes.valider_idee]
+sous_titre = "« Valider » : l'idée passe dans À faire"
+bouton = "Valider"
+
+[modes.parents-06-valider.etapes.a_verifier]
+sous_titre = "Touchez « À vérifier » : les coups de main finis"
+bouton = "À vérifier"
+
+[modes.parents-06-valider.etapes.pas_encore]
+sous_titre = "Pas tout à fait fini ? « Pas encore »"
+bouton = "Pas encore"
+
+[modes.parents-06-valider.etapes.mot]
+sous_titre = "Écrivez un mot, si vous voulez"
+detail = "L'enfant le voit sur sa carte."
+
+[modes.parents-06-valider.etapes.renvoyer]
+sous_titre = "« Renvoyer à faire » : sans étoile"
+bouton = "Renvoyer à faire"
+
+[modes.parents-06-valider.etapes.notification]
+sous_titre = "Quand l'enfant a fini, le téléphone est prévenu"
+detail = "Ici, l'enfant finit sa tâche sur la tablette, hors champ."
+
+[modes.parents-06-valider.etapes.volet]
+sous_titre = "Ouvrez la notification « Kanban · À vérifier »"
+bouton = "Kanban · À vérifier"
+sous_titre_repli = "Le téléphone reçoit ce texte"
+
+[modes.parents-06-valider.etapes.valider_notif]
+sous_titre = "Touchez « Valider » : l'étoile arrive"
+bouton = "Valider"
+sous_titre_repli = "Ou validez dans « À vérifier » : l'étoile arrive"
+
+[modes.parents-06-valider.etapes.fait]
+sous_titre = "Le panneau est à jour aussitôt"
+
+# ---------------------------------------------------------------------------
+# P7
+
+[modes.parents-07-envies]
+titre = "Proposer des envies"
+resume = "Une envie avec son prix et les enfants visés ; une demande d'enfant ; « Oui »."
+
+[modes.parents-07-envies.etapes.parametres]
+sous_titre = "Touchez la roue : « Paramètres »"
+bouton = "Paramètres"
+
+[modes.parents-07-envies.etapes.envies]
+sous_titre = "Étoiles : « Envies proposées par les parents »"
+
+[modes.parents-07-envies.etapes.ajouter]
+sous_titre = "Touchez « + Ajouter une envie »"
+bouton = "+ Ajouter une envie"
+
+[modes.parents-07-envies.etapes.titre]
+sous_titre = "Un picto et un titre : ce que voit l'enfant"
+
+[modes.parents-07-envies.etapes.prix]
+sous_titre = "Le prix, de 1 à 50 étoiles"
+
+[modes.parents-07-envies.etapes.pour_qui]
+sous_titre = "« Pour qui » : « Certains », puis l'enfant"
+bouton = "Certains"
+
+[modes.parents-07-envies.etapes.une_fois]
+sous_titre = "« Une seule fois » : accordée, elle s'en va"
+bouton = "Une seule fois"
+
+[modes.parents-07-envies.etapes.ajouter_envie]
+sous_titre = "Touchez « Ajouter l'envie »"
+bouton = "Ajouter l'envie"
+
+[modes.parents-07-envies.etapes.demande]
+sous_titre = "Un enfant la demande : « À valider » s'allume"
+detail = "Ici, l'enfant demande l'envie sur la tablette, hors champ (mode opératoire « Voir ses étoiles et demander une envie »)."
+
+[modes.parents-07-envies.etapes.envies_parents]
+sous_titre = "Touchez « À valider », puis « Envies »"
+bouton = "Envies"
+
+[modes.parents-07-envies.etapes.oui]
+sous_titre = "« Oui » : les étoiles sont dépensées"
+bouton = "Oui"
+detail = "« Pas maintenant » rend les étoiles mises de côté."
+
+# ---------------------------------------------------------------------------
+# P8
+
+[modes.parents-08-notifications]
+titre = "Les notifications sur le téléphone"
+resume = "Le lien entre un parent et son téléphone, les types de notification, puis un test reçu."
+avant = "Installez l'app Companion de Home Assistant sur le téléphone et connectez-la avec votre propre compte. Votre membre doit être lié à ce compte (mode opératoire « Premier réglage »)."
+
+[modes.parents-08-notifications.etapes.parametres]
+sous_titre = "Touchez la roue : « Paramètres »"
+bouton = "Paramètres"
+
+[modes.parents-08-notifications.etapes.telephone]
+sous_titre = "« Membres » : le téléphone du parent est trouvé"
+detail = "Le nombre de téléphones s'affiche sous le prénom."
+
+[modes.parents-08-notifications.etapes.lien]
+sous_titre = "Le lien : son « Compte Home Assistant »"
+detail = "Les téléphones de ce compte et ceux de sa personne reçoivent les notifications."
+
+[modes.parents-08-notifications.etapes.types]
+sous_titre = "« Notifications aux parents » : un type par ligne"
+
+[modes.parents-08-notifications.etapes.perso]
+sous_titre = "Chaque parent coupe ce qu'il ne veut pas"
+
+[modes.parents-08-notifications.etapes.tester]
+sous_titre = "Touchez « Envoyer un test »"
+bouton = "Envoyer un test"
+
+[modes.parents-08-notifications.etapes.recue]
+sous_titre = "Le téléphone reçoit « Kanban · Test »"
+bouton = "Kanban · Test"
+sous_titre_repli = "Le téléphone reçoit ce texte"
+
+# ---------------------------------------------------------------------------
+# P9
+
+[modes.parents-09-langue]
+titre = "Changer la langue"
+resume = "Le panneau, la carte murale et les notifications en français ou en anglais."
+
+[modes.parents-09-langue.etapes.parametres]
+sous_titre = "Touchez la roue : « Paramètres »"
+bouton = "Paramètres"
+
+[modes.parents-09-langue.etapes.langue]
+sous_titre = "Carte « Options » : la « Langue »"
+
+[modes.parents-09-langue.etapes.bascule]
+sous_titre = "Touchez « English » : tout passe en anglais"
+bouton = "English"
+
+[modes.parents-09-langue.etapes.tableau]
+sous_titre = "Le panneau, la carte murale, les notifications"
+detail = "Le réglage vaut pour toute la famille. Les données saisies ne se traduisent pas."
+
+[modes.parents-09-langue.etapes.retour]
+sous_titre = "Revenez à « Same as Home Assistant »"
+bouton = "Same as Home Assistant"
+detail = "« Comme Home Assistant » suit la langue du profil de chacun ; les notifications suivent celle du système."
+
+# ---------------------------------------------------------------------------
+# E1
+
+[modes.enfants-01-qui-es-tu]
+titre = "Dire qui tu es"
+resume = "Sur la tablette, toucher sa tête pour avoir son tableau."
+
+[modes.enfants-01-qui-es-tu.etapes.qui]
+sous_titre = "« Qui es-tu ? » : touche ta tête"
+bouton = "Qui es-tu ?"
+
+[modes.enfants-01-qui-es-tu.etapes.toi]
+sous_titre = "Voilà ton tableau, avec ton prénom"
+
+[modes.enfants-01-qui-es-tu.etapes.pas_moi]
+sous_titre = "Pas toi ? Touche « Ce n'est pas moi »"
+bouton = "Ce n'est pas moi"
+
+[modes.enfants-01-qui-es-tu.etapes.encore]
+sous_titre = "Et touche ta tête à toi"
+detail = "Sans toucher l'écran un moment, la tablette revient à « Qui es-tu ? »."
+
+# ---------------------------------------------------------------------------
+# E2
+
+[modes.enfants-02-prendre-une-tache]
+titre = "Prendre une tâche et la finir"
+resume = "« C'est moi ! », « Je m'y mets », « Fini ! », puis l'étoile."
+
+[modes.enfants-02-prendre-une-tache.etapes.qui]
+sous_titre = "Touche ta tête"
+
+[modes.enfants-02-prendre-une-tache.etapes.cest_moi]
+sous_titre = "Une tâche à prendre ? « C'est moi ! »"
+bouton = "C'est moi !"
+
+[modes.enfants-02-prendre-une-tache.etapes.commencer]
+sous_titre = "Tu commences : « Je m'y mets »"
+bouton = "Je m'y mets"
+
+[modes.enfants-02-prendre-une-tache.etapes.finir]
+sous_titre = "C'est fait ? Touche « Fini ! »"
+bouton = "Fini !"
+
+[modes.enfants-02-prendre-une-tache.etapes.bravo]
+sous_titre = "« Bravo ! +1 étoile » : elle est à toi"
+bouton = "Bravo ! +1 étoile"
+detail = "Une étoile pour chaque coup de main. Parfois, papa ou maman vérifie d'abord."
+
+# ---------------------------------------------------------------------------
+# E3
+
+[modes.enfants-03-proposer-une-idee]
+titre = "Proposer une idée"
+resume = "Une idée pour la famille, en touchant un dessin."
+
+[modes.enfants-03-proposer-une-idee.etapes.qui]
+sous_titre = "Touche ta tête"
+
+[modes.enfants-03-proposer-une-idee.etapes.idee]
+sous_titre = "Touche « J'ai une idée »"
+bouton = "J'ai une idée"
+
+[modes.enfants-03-proposer-une-idee.etapes.picto]
+sous_titre = "Touche un dessin : c'est pour jouer"
+detail = "Huit dessins : jouer, ranger, cuisiner, sortir…"
+
+[modes.enfants-03-proposer-une-idee.etapes.raconter]
+sous_titre = "Tu peux la raconter, un grand peut aider"
+
+[modes.enfants-03-proposer-une-idee.etapes.envoyer]
+sous_titre = "Touche « J'envoie »"
+bouton = "J'envoie"
+
+[modes.enfants-03-proposer-une-idee.etapes.partie]
+sous_titre = "Papa ou maman va la regarder"
+
+# ---------------------------------------------------------------------------
+# E4
+
+[modes.enfants-04-mes-etoiles]
+titre = "Mes étoiles et mes envies"
+resume = "Voir ses étoiles, puis demander une envie à papa ou maman."
+
+[modes.enfants-04-mes-etoiles.etapes.qui]
+sous_titre = "Touche ta tête"
+
+[modes.enfants-04-mes-etoiles.etapes.etoiles]
+sous_titre = "Touche ton étoile, en haut"
+
+[modes.enfants-04-mes-etoiles.etapes.mes_etoiles]
+sous_titre = "« Mes étoiles » : ce que tu as gagné"
+bouton = "Mes étoiles"
+
+[modes.enfants-04-mes-etoiles.etapes.choisir]
+sous_titre = "Touche « Choisir une envie »"
+bouton = "Choisir une envie"
+
+[modes.enfants-04-mes-etoiles.etapes.envie]
+sous_titre = "Touche une envie : elle coûte des étoiles"
+
+[modes.enfants-04-mes-etoiles.etapes.demander]
+sous_titre = "Touche « Je la demande ! »"
+bouton = "Je la demande !"
+
+[modes.enfants-04-mes-etoiles.etapes.demande]
+sous_titre = "« Demandé ! » Papa ou maman va dire oui"
+bouton = "Demandé !"
