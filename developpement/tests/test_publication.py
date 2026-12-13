@@ -472,6 +472,24 @@ def test_medias_des_modes_operatoires() -> None:
     assert erreurs_des_modes(MODES_OPERATOIRES) == []
 
 
+# Relecture : le poids total des modes opératoires commités (pages, captures
+# et fiches, les deux langues) reste sous 8 Mo, la cible du README.
+POIDS_MAX_MODES = 8_000_000
+
+
+def poids_des_modes(dossier: Path) -> int:
+    return sum(p.stat().st_size for p in dossier.rglob("*") if p.is_file())
+
+
+def test_poids_total_des_modes_operatoires(tmp_path: Path) -> None:
+    """Tout docs/modes-operatoires/ pèse moins de 8 Mo ; un dossier trop lourd est refusé."""
+    assert poids_des_modes(MODES_OPERATOIRES) <= POIDS_MAX_MODES
+    (tmp_path / "fiches").mkdir()
+    (tmp_path / "fiches" / "a.pdf").write_bytes(b"0" * 5_000_000)
+    (tmp_path / "b.webp").write_bytes(b"0" * 3_000_001)
+    assert poids_des_modes(tmp_path) > POIDS_MAX_MODES
+
+
 def test_medias_des_modes_operatoires_refuses(tmp_path: Path) -> None:
     """Le contrôle refuse une capture trop large, un PDF tronqué, un fichier égaré."""
     (tmp_path / "images" / "m").mkdir(parents=True)
