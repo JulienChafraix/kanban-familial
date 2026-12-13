@@ -442,7 +442,7 @@ def test_workflow_purge_et_artefacts_des_modes() -> None:
     }
     assert set(depots) == {
         "${{ env.VIDEOS }}",
-        "medias-${{ env.SUFFIXE }}",
+        "medias-${{ env.SUFFIXE }}${{ steps.replis.outputs.suffixe }}",
         "planches-${{ env.SUFFIXE }}",
         "prises-${{ env.SUFFIXE }}",
         "diagnostic-videos-${{ env.SUFFIXE }}",
