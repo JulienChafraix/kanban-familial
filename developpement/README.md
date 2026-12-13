@@ -581,10 +581,10 @@ gh run download <identifiant> -n medias-fr -n medias-en -n planches-fr -n planch
 
 Puis **regarder les planches** (`planches-<l>/*.png`, et une image nette par plan dans `net/`) : texte lisible, rien de coupé, aucune page d'erreur ni de connexion, interface dans la langue de la vidéo, curseur visible, prénoms d'exemple seulement. Copier ensuite `medias-<l>/accroche-<l>.gif` dans `docs/media/` et `medias-<l>/clips/*.webp` dans `docs/media/clips/`. `tests/test_publication.py` et `tests/test_video_docs.py` vérifient les poids, les formats et les liens.
 
-Les MP4 ne vont pas dans le dépôt : ils sont joints à la release, sous des noms plats (`presentation-fr.mp4`, `accroche-en.mp4`, `clip-envies-fr.mp4`…), et les documents pointent vers `https://github.com/JulienChafraix/kanban-familial/releases/download/v1.5.0/<nom>.mp4`. La session de pilotage les envoie :
+Les MP4 ne vont pas dans le dépôt : ils sont joints à la release, sous des noms plats (`presentation-fr.mp4`, `accroche-en.mp4`, `clip-envies-fr.mp4`…), et les documents pointent vers `https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/<nom>.mp4`. La session de pilotage les envoie :
 
 ```sh
-gh release upload v1.5.0 videos-fr/*.mp4 videos-en/*.mp4 --clobber
+gh release upload v1.6.0 videos-fr/*.mp4 videos-en/*.mp4 --clobber
 ```
 
 Refaire le montage seul, sans HA, à partir des prises d'une exécution (artefact `prises-<l>`, 3 jours) :
@@ -594,7 +594,7 @@ gh run download <identifiant> -n prises-fr -D prises-fr
 python3 outils/video/montage.py tout --langue fr --prises prises-fr --sortie videos-fr
 ```
 
-Pour une version suivante : relancer le workflow, joindre les MP4 à la nouvelle release, puis changer le tag des liens (`v1.5.0`) dans une petite PR ; `tests/test_video_docs.py` vérifie que tous les liens vidéo pointent vers le même tag.
+Pour une version suivante : relancer le workflow, joindre les MP4 à la nouvelle release, puis changer le tag des liens (`v1.6.0`, depuis la 1.6.0) dans une petite PR ; `tests/test_video_docs.py` vérifie que tous les liens vidéo pointent vers le même tag.
 
 ## Publier une version
 

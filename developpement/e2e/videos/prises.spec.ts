@@ -551,7 +551,7 @@ test("T6 envies", async ({ browser }) => {
 });
 
 // ---------------------------------------------------------------------------
-// T7 · Une tâche récurrente, à tour de rôle
+// T7 · Une tâche récurrente, à tour de rôle, qui apparaît à 17:30
 
 test("T7 recurrente", async ({ browser }) => {
   const { page, gestes } = await ecran(browser, "claire", "ordinateur");
@@ -583,6 +583,17 @@ test("T7 recurrente", async ({ browser }) => {
   }
   const jourMeme = repeter.locator('.choix-apparitions [role="radio"][data-valeur="le_jour_meme"]');
   if (await jourMeme.isVisible().catch(() => false)) await gestes.toucher(jourMeme, 1000);
+  // L'heure d'apparition (1.6.0) : la carte n'apparaît qu'à 17:30. Le champ
+  // prend le focus sur ses heures, puis la saisie lente remplit les minutes.
+  const heure = repeter.locator("#kf-repeter-heure-apparition");
+  await expect(heure).toBeVisible({ timeout: 20000 });
+  gestes.repere("heure");
+  await gestes.survoler(heure, 300);
+  await heure.focus();
+  await heure.pressSequentially("1730", { delay: 220 });
+  if ((await heure.inputValue()) !== "17:30") await heure.fill("17:30");
+  await expect(heure).toHaveValue("17:30");
+  await gestes.pause(1200);
   gestes.repere("apercu");
   await gestes.survoler(repeter.locator(".resume-repeter"), 3200);
   gestes.repere("enregistre");

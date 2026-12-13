@@ -111,7 +111,7 @@ reperes = ["debut", "envies_parent", "liste", "tuile", "demande", "demande_ok", 
 
 [prises.recurrente]
 ecrans = ["ordinateur"]
-reperes = ["debut", "repeter", "rotation", "apercu", "enregistre", "parametres", "fin"]
+reperes = ["debut", "repeter", "rotation", "heure", "apercu", "enregistre", "parametres", "fin"]
 
 [prises.modeles]
 ecrans = ["ordinateur"]
@@ -214,10 +214,11 @@ depuis = "repeter"
 decalage = -0.6
 jusqua = "apercu"
 apres = 2.4
-duree = 10
+duree = 12
 legendes = [
-  { cle = "legendes.recurrente", a = 0.3, duree = 4.5 },
-  { cle = "legendes.recurrente_tour", a_repere = "rotation", duree = 4.5 },
+  { cle = "legendes.recurrente", a = 0.3, duree = 4 },
+  { cle = "legendes.recurrente_tour", a_repere = "rotation", duree = 3.5 },
+  { cle = "legendes.recurrente_heure", a_repere = "heure", duree = 4 },
 ]
 
 [[presentation]]
@@ -443,11 +444,12 @@ depuis = "debut"
 decalage = 0.4
 jusqua = "fin"
 apres = -0.4
-duree = 24
+duree = 28
 legendes = [
   { cle = "legendes.recurrente", a_repere = "repeter", duree = 4.5 },
   { cle = "legendes.recurrente_tour", a_repere = "rotation", duree = 4.5 },
-  { cle = "legendes.recurrente_jour", a_repere = "apercu", decalage = -0.5, duree = 4.5 },
+  { cle = "legendes.recurrente_heure", a_repere = "heure", duree = 4.5 },
+  { cle = "legendes.recurrente_jour", a_repere = "apercu", decalage = 0.5, duree = 4.5 },
 ]
 
 [clips.langue]

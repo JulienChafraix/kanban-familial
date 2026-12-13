@@ -2,7 +2,7 @@
 
 [English version](user-guide.md)
 
-En vidéo : [la présentation (2 min)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.5.0/presentation-fr.mp4).
+En vidéo : [la présentation (2 min)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/presentation-fr.mp4).
 
 Ce guide est pour toute personne qui installe le Kanban familial dans son Home Assistant et s'en sert en famille. Il suit le chemin d'une installation : ce que fait l'intégration, l'installation, la première configuration, puis la vie de tous les jours.
 
@@ -144,7 +144,7 @@ Un administrateur peut faire la même chose dans Paramètres › Appareils et se
 
 ### 3.6 Les options
 
-[![Vidéo (21 s) : français ou anglais](../media/clips/langue-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.5.0/clip-langue-fr.mp4)
+[![Vidéo (21 s) : français ou anglais](../media/clips/langue-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-langue-fr.mp4)
 
 Dans la carte **Options** des Paramètres :
 
@@ -172,7 +172,7 @@ La langue vaut pour le panneau, la carte murale, son éditeur et les notificatio
 
 ### 4.1 Les vues
 
-[![Vidéo (28 s) : le tableau et les vues](../media/clips/vues-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.5.0/clip-vues-fr.mp4)
+[![Vidéo (28 s) : le tableau et les vues](../media/clips/vues-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-vues-fr.mp4)
 
 En haut du panneau, les onglets changent de vue :
 
@@ -188,7 +188,7 @@ Les filtres (projets, personnes, recherche) affinent la vue. Le menu **Vues** en
 
 ### 4.2 Créer un ticket
 
-[![Vidéo (26 s) : créer un ticket](../media/clips/creer-un-ticket-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.5.0/clip-creer-un-ticket-fr.mp4)
+[![Vidéo (26 s) : créer un ticket](../media/clips/creer-un-ticket-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-creer-un-ticket-fr.mp4)
 
 1. Touchez **Nouveau ticket** en haut, ou le **+** d'une colonne.
 2. Écrivez le titre.
@@ -234,7 +234,7 @@ Sur un téléphone, le panneau s'adapte : un onglet par colonne, et la fiche en 
 
 ### 4.8 Les modèles de tâches
 
-[![Vidéo (22 s) : les modèles de tâches](../media/clips/modeles-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.5.0/clip-modeles-fr.mp4)
+[![Vidéo (22 s) : les modèles de tâches](../media/clips/modeles-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-modeles-fr.mp4)
 
 Certaines tâches reviennent sans date fixe : le linge plié qui attend sur le lit, la table à mettre, le cartable à préparer. Un **modèle de tâche** est un ticket prérempli qu'un parent ajoute en un toucher, quand il le faut. Il ne crée rien tout seul, contrairement à une tâche récurrente (section 6).
 
@@ -277,7 +277,7 @@ Après 2 minutes sans contact, la tablette revient à « Qui es-tu ? ».
 
 ### 5.3 Le tableau des enfants
 
-[![Vidéo (21 s) : la tablette des enfants](../media/clips/tablette-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.5.0/clip-tablette-fr.mp4)
+[![Vidéo (21 s) : la tablette des enfants](../media/clips/tablette-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-tablette-fr.mp4)
 
 L'enfant voit ses tâches en gros, colonne par colonne, et les tâches de ses groupes sous « Qui veut s'en occuper ? ».
 
@@ -315,7 +315,7 @@ Seuls les parents choisissent la nature d'un ticket.
 
 ### 5.6 Les étoiles et les envies
 
-[![Vidéo (25 s) : les envies](../media/clips/envies-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.5.0/clip-envies-fr.mp4)
+[![Vidéo (25 s) : les envies](../media/clips/envies-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-envies-fr.mp4)
 
 - Chaque coup de main fini rapporte une étoile à l'enfant. Une tâche faite à deux en rapporte une à chacun.
 - **Mes étoiles** montre la tirelire de l'enfant et ce qu'elle lui permet.
@@ -349,7 +349,7 @@ Dans les Paramètres, la carte **Tirelires** montre le solde de chaque enfant et
 
 ### 5.7 Les coups de main à vérifier
 
-[![Vidéo (20 s) : les coups de main à vérifier](../media/clips/etoiles-a-verifier-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.5.0/clip-etoiles-a-verifier-fr.mp4)
+[![Vidéo (20 s) : les coups de main à vérifier](../media/clips/etoiles-a-verifier-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-etoiles-a-verifier-fr.mp4)
 
 Pour un enfant choisi, un parent vérifie d'abord le coup de main : l'étoile n'arrive que quand il valide. C'est utile pour un enfant qui passe ses tâches dans Fait un peu vite.
 
@@ -389,7 +389,7 @@ On décide depuis la liste « À vérifier », depuis la fiche du ticket ou depu
 
 ## 6. Les tâches récurrentes
 
-[![Vidéo (26 s) : les tâches récurrentes](../media/clips/taches-recurrentes-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.5.0/clip-taches-recurrentes-fr.mp4)
+[![Vidéo (30 s) : les tâches récurrentes](../media/clips/taches-recurrentes-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-taches-recurrentes-fr.mp4)
 
 Une tâche qui revient (sortir les poubelles, changer les draps) se règle une fois. Quand une carte est faite, le Kanban prépare la suivante. Par défaut, elle n'apparaît que le jour prévu, à minuit ou à l'heure choisie : personne ne peut la faire en avance.
 
