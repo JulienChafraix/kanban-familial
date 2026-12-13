@@ -149,7 +149,9 @@ test("parents-01-premier-reglage", async ({ browser }) => {
   const flux = page.locator("dialog-data-entry-flow");
   await expect(flux).toBeAttached({ timeout: 30000 });
   await etape("valider");
-  const terminer = new RegExp(`^${JEU.modes.ha.terminer}$`, "i");
+  // HA 2026.11 : « Ignorer et terminer » (« Skip and finish ») quand aucune
+  // pièce n'est choisie ; « Terminer » sinon.
+  const terminer = new RegExp(`(^|\\s)${JEU.modes.ha.terminer}$`, "i");
   const limite = Date.now() + 60000;
   let fin: Locator | null = null;
   while (Date.now() < limite) {
