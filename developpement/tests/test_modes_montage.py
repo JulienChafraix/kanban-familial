@@ -145,6 +145,17 @@ def test_p5_sous_titres_poses_avant_le_geste() -> None:
     assert corps.index('etape("editeur")') < corps.index("kanban?edit=1")
 
 
+def test_reparations_ignorees_a_chaque_prise() -> None:
+    """Relecture : le badge « 1 » d'une réparation en attente restait sur
+    « Paramètres » dans les lots b et c ; chaque prise les ignore au départ."""
+    commun = (MODES_E2E / "commun.ts").read_text(encoding="utf-8")
+    debut = commun.index("export async function demarrer(")
+    corps = commun[debut : commun.index("return courante;", debut)]
+    assert "await ignorerReparations();" in corps
+    assert corps.index("await ignorerReparations();") < corps.index("Prise.demarrer(")
+    assert '"repairs/ignore_issue"' in commun
+
+
 def test_sortie_mode(modes: dict[str, Any], textes: dict[str, Any]) -> None:
     """CA5 : carton, un segment par étape, légende unique couvrant l'étape, carton de fin."""
     mode = "parents-02-creer-un-ticket"

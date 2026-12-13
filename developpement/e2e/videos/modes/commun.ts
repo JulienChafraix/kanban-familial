@@ -15,7 +15,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { contexte, type OptionsContexte } from "../../outils/navigateur.ts";
-import type { NomCompte } from "../../outils/ha.ts";
+import { clientClaire, type NomCompte } from "../../outils/ha.ts";
 import { ajouterCurseur } from "../outils/curseur.ts";
 import { Gestes } from "../outils/geste.ts";
 import { LANGUE, Prise, type EnregistreurExterne, type NomEcran } from "../outils/prise.ts";
@@ -124,6 +124,29 @@ export async function carteTablette(page: Page): Promise<Locator> {
   return carte;
 }
 
+/**
+ * Les réparations en attente (une alerte de Home Assistant Alerts, par
+ * exemple) sont ignorées au début de chaque prise : sinon, un badge « 1 »
+ * s'affiche sur « Paramètres », dans la barre latérale (relecture : il
+ * restait dans les lots b et c, et une réparation peut naître en cours de
+ * lot). La barre latérale suit le registre en direct.
+ */
+export async function ignorerReparations(): Promise<void> {
+  const client = await clientClaire();
+  try {
+    const { issues } = await client.envoyer<{ issues: { domain: string; issue_id: string; ignored: boolean }[] }>(
+      "repairs/list_issues",
+    );
+    for (const probleme of issues.filter((i) => !i.ignored)) {
+      await client
+        .envoyer("repairs/ignore_issue", { domain: probleme.domain, issue_id: probleme.issue_id, ignore: true })
+        .catch(() => undefined);
+    }
+  } finally {
+    client.fermer();
+  }
+}
+
 /** Démarre la prise d'un mode (son nom est celui du mode). */
 export async function demarrer(
   mode: string,
@@ -134,6 +157,7 @@ export async function demarrer(
   if (!connues) throw new Error(`mode inconnu de modes.toml : ${mode}`);
   durees = connues;
   attendues = [...connues.keys()];
+  await ignorerReparations();
   for (const [, page] of ecrans) await page.waitForTimeout(800);
   courante = await Prise.demarrer(mode, ecrans, externes);
   return courante;
