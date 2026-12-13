@@ -103,7 +103,7 @@ test("enfants-02-prendre-une-tache", async ({ browser }) => {
   const fini = enCours.locator('button[data-action="finir"]').first();
   await gestes.survoler(fini, 1000);
   await finDEtape(1);
-  await gestes.toucher(fini, 300, { etape: "finir", zone: enCours });
+  await gestes.toucher(fini, 300, { etape: "finir", zone: [vue.locator(".tete-mes-taches"), enCours] });
   const bravo = carte.locator("kf-felicitation .felicitation").first();
   await expect(bravo).toBeVisible({ timeout: 5000 });
   const texteBravo = await texteDe(bravo);
