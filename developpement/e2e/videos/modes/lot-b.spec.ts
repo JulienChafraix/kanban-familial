@@ -144,20 +144,23 @@ test("parents-05-tablette", async ({ browser }) => {
     await gestes.toucher(confirmer, 1500, { etape: "confirmer", zone: ecrans });
     await expect(caseTablette).toHaveAttribute("aria-checked", "true", { timeout: 20000 });
 
+    // Le sous-titre « Mode enfants » est posé dès le toucher sur « Tableau »,
+    // qui en fait partie (relecture : il arrivait après).
+    await etape("mode_enfants");
     await gestes.toucher(panneau.locator(".tete-parametres button.retour"), 800);
     const interrupteur = panneau.locator("kf-entete button.interrupteur-enfants");
     await expect(interrupteur).toBeVisible({ timeout: 20000 });
-    await etape("mode_enfants");
     await gestes.toucher(interrupteur, 3000, { etape: "mode_enfants", zone: panneau.locator("kf-entete") });
     await etape("mode_parent");
     await gestes.toucher(interrupteur, 1500, { etape: "mode_parent", sansBouton: true, zone: panneau.locator("kf-entete") });
 
-    // L'éditeur de la carte, sur le tableau de bord de la tablette.
+    // L'éditeur de la carte, sur le tableau de bord de la tablette : le
+    // sous-titre est posé avant le changement de page (relecture).
+    await etape("editeur");
     await page.goto(`/${TABLEAU_TABLETTE}/kanban?edit=1`);
     const carte = page.locator("kanban-familial-card").first();
     await expect(carte).toBeAttached({ timeout: 30000 });
     await page.waitForTimeout(1500);
-    await etape("editeur");
     await gestes.survoler(carte, 600);
     await carte.click({ force: true });
     const editeur = page.locator("kanban-familial-card-editor");

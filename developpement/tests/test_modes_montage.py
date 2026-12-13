@@ -132,6 +132,18 @@ def test_etapes_appelees(modes: dict[str, Any]) -> None:
             assert appelees[mode] == attendues, mode
 
 
+def test_p5_sous_titres_poses_avant_le_geste() -> None:
+    """Relecture : en P5, « Mode enfants » est posé avant le toucher sur
+    « Tableau », et « l'éditeur » avant le changement de page, pas après."""
+    spec = (MODES_E2E / "lot-b.spec.ts").read_text(encoding="utf-8")
+    debut = spec.index('demarrer("parents-05-tablette"')
+    corps = spec[debut : spec.index("await arreter()", debut)]
+    assert corps.index('etape("mode_enfants")') < corps.index(
+        '.tete-parametres button.retour"'
+    )
+    assert corps.index('etape("editeur")') < corps.index("kanban?edit=1")
+
+
 def test_sortie_mode(modes: dict[str, Any], textes: dict[str, Any]) -> None:
     """CA5 : carton, un segment par étape, légende unique couvrant l'étape, carton de fin."""
     mode = "parents-02-creer-un-ticket"
