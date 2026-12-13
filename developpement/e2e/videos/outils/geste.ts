@@ -26,8 +26,8 @@ import type { NomEcran, Prise } from "./prise.ts";
 export interface OptionsGeste {
   /** L'étape dont ce geste est le bouton : son texte et son image sont notés. */
   etape?: string;
-  /** La région de l'image (par défaut, la cible). */
-  zone?: Locator;
+  /** La région de l'image (par défaut, la cible) ; plusieurs : leur réunion. */
+  zone?: Locator | Locator[];
   /** Ne pas noter l'image (une autre la note dans l'étape). */
   sansCapture?: boolean;
   /** Ne pas noter le texte (geste secondaire de l'étape). */
@@ -156,11 +156,26 @@ export class Gestes {
     await attendre(pause);
   }
 
-  /** Lot P4-c : le cadre d'une zone à l'écran (px CSS), ou null si elle est invisible. */
-  private async cadre(zone: Locator): Promise<{ x: number; y: number; width: number; height: number } | null> {
-    const boite = await zone.boundingBox({ timeout: 5000 }).catch(() => null);
-    if (!boite) console.warn("Capture d'étape : zone invisible, image non notée.");
-    return boite;
+  /**
+   * Lot P4-c : le cadre d'une zone à l'écran (px CSS), ou null si elle est
+   * invisible. Plusieurs zones : le plus petit cadre qui les contient toutes
+   * (par exemple l'avatar et la bulle « Bravo ! », sans toute la largeur).
+   */
+  private async cadre(
+    zone: Locator | Locator[],
+  ): Promise<{ x: number; y: number; width: number; height: number } | null> {
+    const zones = Array.isArray(zone) ? zone : [zone];
+    const boites = await Promise.all(zones.map((z) => z.boundingBox({ timeout: 5000 }).catch(() => null)));
+    if (boites.length === 0 || boites.some((b) => !b)) {
+      console.warn("Capture d'étape : zone invisible, image non notée.");
+      return null;
+    }
+    const sures = boites as { x: number; y: number; width: number; height: number }[];
+    const x = Math.min(...sures.map((b) => b.x));
+    const y = Math.min(...sures.map((b) => b.y));
+    const droite = Math.max(...sures.map((b) => b.x + b.width));
+    const bas = Math.max(...sures.map((b) => b.y + b.height));
+    return { x, y, width: droite - x, height: bas - y };
   }
 
   private noter(etape: string, boite: { x: number; y: number; width: number; height: number }): void {
@@ -182,7 +197,7 @@ export class Gestes {
    * Lot P4-c : note l'image d'une étape, maintenant, cadrée sur `zone`
    * (son cadre à l'écran, en pixels CSS). Le montage la tire de la vidéo.
    */
-  async capture(etape: string, zone: Locator): Promise<void> {
+  async capture(etape: string, zone: Locator | Locator[]): Promise<void> {
     if (!this.prise()) return;
     const boite = await this.cadre(zone);
     if (boite) this.noter(etape, boite);

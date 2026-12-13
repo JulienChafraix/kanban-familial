@@ -573,6 +573,30 @@ def insecables(texte: str) -> str:
     return re.sub(r" ([»!?:;])", INSECABLE + r"\1", texte)
 
 
+# La page A4 d'une fiche, en mm : 297 de haut, une marge de 12 en haut et en
+# bas, le titre (et l'espace sous lui), le pied, l'espace entre deux rangées.
+FICHE_HAUTEUR = 297
+FICHE_MARGE = 12
+FICHE_TITRE = 12
+FICHE_ECART_TITRE = 5
+FICHE_PIED = 6
+FICHE_ECART = 6
+
+
+def hauteur_rangee_fiche(rangees: int) -> float:
+    """La hauteur d'une rangée (mm) : l'espace restant de la page, partagé."""
+    reste = (
+        FICHE_HAUTEUR
+        - 2 * FICHE_MARGE
+        - FICHE_TITRE
+        - FICHE_ECART_TITRE
+        - FICHE_PIED
+        - (rangees - 1) * FICHE_ECART
+    )
+    # Au dixième de mm inférieur, avec 1 mm de sûreté (arrondis de Chromium).
+    return int((reste / rangees - 1) * 10) / 10
+
+
 def fiche_html(
     modes: Mapping[str, Any],
     textes: Mapping[str, Any],
@@ -596,32 +620,49 @@ def fiche_html(
         cases.append(
             f'<section class="etape"><div class="tete"><span class="numero">{rang}</span>'
             f'<p class="phrase">{insecables(escape(phrase))}</p></div>'
-            f'<img src="{escape(image)}" alt="{escape(phrase)}"></section>'
+            f'<div class="image"><img src="{escape(image)}" alt="{escape(phrase)}">'
+            "</div></section>"
         )
-    # Une seule page A4 : la hauteur des images suit le nombre de rangées
-    # (250 mm utiles, moins l'en-tête de chaque case, qui peut tenir sur trois
-    # lignes, et l'espace entre deux). Dès quatre rangées, la phrase rapetisse.
+    # Une seule page A4, remplie : chaque rangée reçoit une part égale de
+    # l'espace qui reste sous le titre et au-dessus du pied (relecture : une
+    # estimation fixe laissait un cinquième de page vide à sept étapes).
+    # Dans sa rangée, l'image prend la place que laisse la phrase.
     rangees = -(-len(etapes) // 2)
-    hauteur_image = min(52, 250 // rangees - 30)
+    hauteur_rangee = hauteur_rangee_fiche(rangees)
     taille_phrase = 20 if rangees <= 3 else 17
     style = """
-@page { size: A4; margin: 12mm; }
+@page { size: A4; margin: MARGEmm; }
 * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 html, body { margin: 0; padding: 0; }
 body { font-family: "Noto Sans", "DejaVu Sans", sans-serif; color: #1b2230; }
-h1 { font-size: 28pt; margin: 0 0 6mm; }
-.grille { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm 8mm; }
-.etape { break-inside: avoid; }
-.tete { display: flex; align-items: center; gap: 4mm; margin-bottom: 2mm; }
+h1 { font-size: 28pt; height: TITREmm; line-height: TITREmm; margin: 0 0 ECART_TITREmm;
+  white-space: nowrap; overflow: hidden; }
+.grille { display: grid; grid-template-columns: 1fr 1fr;
+  grid-template-rows: repeat(RANGEES, RANGEEmm); gap: ECARTmm 8mm; }
+.etape { break-inside: avoid; display: flex; flex-direction: column; min-height: 0; }
+.tete { flex: none; display: flex; align-items: center; gap: 4mm; margin-bottom: 2mm; }
 .numero { flex: none; width: 18mm; height: 18mm; border-radius: 50%; background: #7c3aed;
   color: #fff; font-size: 40pt; font-weight: 700; display: flex; align-items: center;
   justify-content: center; line-height: 1; }
 .phrase { font-size: PHRASEpt; font-weight: 600; margin: 0; line-height: 1.15; }
-img { display: block; width: 100%; max-height: HAUTEURmm; object-fit: contain;
+.image { flex: 1 1 0; min-height: 0; display: flex; justify-content: center;
+  align-items: flex-start; }
+img { display: block; max-width: 100%; max-height: 100%; object-fit: contain;
   border: 0.4mm solid #cbd2dc; border-radius: 3mm; background: #e9edf2; }
-footer { position: fixed; bottom: 0; left: 0; right: 0; text-align: center;
+footer { position: fixed; bottom: 0; left: 0; right: 0; height: PIEDmm; text-align: center;
   font-size: 9pt; color: #4a5568; }
-""".replace("HAUTEUR", str(hauteur_image)).replace("PHRASE", str(taille_phrase))
+"""
+    for nom, valeur in (
+        ("ECART_TITRE", FICHE_ECART_TITRE),
+        ("MARGE", FICHE_MARGE),
+        ("TITRE", FICHE_TITRE),
+        ("RANGEES", rangees),
+        ("RANGEE", hauteur_rangee),
+        ("ECART", FICHE_ECART),
+        ("PIED", FICHE_PIED),
+        ("PHRASE", taille_phrase),
+    ):
+        style = style.replace(nom, f"{valeur:g}")
     return (
         f'<!DOCTYPE html>\n<html lang="{langue}"><head><meta charset="utf-8">'
         f"<title>{escape(str(t['titre']))}</title><style>{style}</style></head>"

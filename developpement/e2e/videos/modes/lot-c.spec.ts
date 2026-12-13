@@ -89,9 +89,11 @@ test("enfants-02-prendre-une-tache", async ({ browser }) => {
   await attendre("chat pris par Léa", () => ticketDe(claire, "chat"), (t) => t.assignes.includes("lea"));
   const prise1 = vue.locator(`[data-ticket="${chat.id}"]`).first();
   await etape("commencer");
+  // L'image part du titre « Mes tâches » : cadrée sur la seule tâche, elle
+  // coupait le titre en haut (relecture).
   await gestes.toucher(prise1.locator('button[data-action="commencer"]').first(), 2000, {
     etape: "commencer",
-    zone: prise1,
+    zone: [vue.locator(".tete-mes-taches"), prise1],
   });
   await attendre("chat commencé", async () => (await ticketDe(claire, "chat")).statut, (s) => s === "en_cours");
   const enCours = vue.locator(`[data-ticket="${chat.id}"]`).first();
@@ -107,7 +109,9 @@ test("enfants-02-prendre-une-tache", async ({ browser }) => {
   const texteBravo = await texteDe(bravo);
   await etape("bravo");
   prise()?.noterBouton("bravo", texteBravo);
-  await gestes.capture("bravo", bravo);
+  // L'avatar et le prénom avec la bulle : cadrée sur la seule bulle, l'image
+  // coupait l'avatar et le prénom à gauche (relecture).
+  await gestes.capture("bravo", [vue.locator(".tete-un-enfant kf-avatar"), bravo]);
   await attendre("chat fait", async () => (await ticketDe(claire, "chat")).statut, (s) => s === "fait");
   await gestes.pause(2500);
   await arreter();
@@ -188,7 +192,13 @@ test("enfants-04-mes-etoiles", async ({ browser }) => {
   const pastille = carte.locator("kf-vue-un-enfant button.pastille-etoiles");
   await expect(pastille).toBeVisible({ timeout: 20000 });
   await etape("etoiles");
-  await gestes.toucher(pastille, 1500, { etape: "etoiles", sansBouton: true, zone: carte.locator("kf-vue-un-enfant .tete-un-enfant") });
+  // L'avatar, le prénom et la pastille : la tête entière fait toute la
+  // largeur, et l'étoile y était minuscule (relecture).
+  await gestes.toucher(pastille, 1500, {
+    etape: "etoiles",
+    sansBouton: true,
+    zone: [carte.locator("kf-vue-un-enfant .tete-un-enfant kf-avatar"), pastille],
+  });
   const mes = carte.locator("kf-mes-etoiles");
   await expect(mes.locator(".grille-etoiles")).toBeVisible({ timeout: 20000 });
   await etape("mes_etoiles");

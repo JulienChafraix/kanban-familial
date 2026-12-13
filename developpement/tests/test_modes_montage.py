@@ -363,15 +363,65 @@ def test_fiche_html(modes: dict[str, Any], textes: dict[str, Any]) -> None:
         assert images[rang - 1] in page
     assert etapes.insecables("« Fini ! »") == "« Fini ! »"
     assert not re.search(r"https?://", page)
-    # Sept étapes (quatre rangées) tiennent sur la page : images plus basses.
-    assert "max-height: 52mm" in page
+    # Relecture : les rangées se partagent tout l'espace restant de la page
+    # (un cinquième de page restait vide à sept étapes), sans la dépasser.
+    for rangees in (1, 2, 3, 4):
+        hauteur = etapes.hauteur_rangee_fiche(rangees)
+        occupe = (
+            2 * etapes.FICHE_MARGE
+            + etapes.FICHE_TITRE
+            + etapes.FICHE_ECART_TITRE
+            + etapes.FICHE_PIED
+            + rangees * hauteur
+            + (rangees - 1) * etapes.FICHE_ECART
+        )
+        assert etapes.FICHE_HAUTEUR - rangees - 0.5 <= occupe
+        assert occupe <= etapes.FICHE_HAUTEUR - rangees + 0.01
+    rangees_page = -(-len(liste) // 2)
+    assert (
+        f"grid-template-rows: repeat({rangees_page}, "
+        f"{etapes.hauteur_rangee_fiche(rangees_page):g}mm)"
+    ) in page
+    assert '<div class="image"><img src=' in page
+    assert "max-height: 100%" in page
     sept = etapes.fiche_html(
         modes, textes, "enfants-04-mes-etoiles", "fr", ["x.jpg"] * 7
     )
-    assert "max-height: 32mm" in sept
+    assert f"repeat(4, {etapes.hauteur_rangee_fiche(4):g}mm)" in sept
+    assert etapes.hauteur_rangee_fiche(4) >= 55
     assert "font-size: 17pt" in sept
+    # Le titre tient sur une ligne (28 pt, 186 mm utiles).
+    for langue in ("fr", "en"):
+        t = etapes.lire_textes_modes(langue)
+        for mode in etapes.ids(modes):
+            if etapes.enfants(modes, mode):
+                assert len(str(t["modes"][mode]["titre"])) <= 34, (langue, mode)
     with pytest.raises(ValueError):
         etapes.fiche_html(modes, textes, mode, "fr", images[:-1])
+
+
+def test_captures_des_enfants_cadrees() -> None:
+    """Relecture : une zone de toute la largeur (la tête de la vue d'un
+    enfant) donnait tout le tableau, l'étoile minuscule ; une bulle seule
+    coupait l'avatar et le prénom. Les zones réunissent ce qu'il faut voir."""
+    spec = (MODES_E2E / "lot-c.spec.ts").read_text(encoding="utf-8")
+    assert 'zone: carte.locator("kf-vue-un-enfant .tete-un-enfant") }' not in spec
+    assert (
+        'zone: [carte.locator("kf-vue-un-enfant .tete-un-enfant kf-avatar"), pastille]'
+        in spec
+    )
+    assert 'capture("bravo", [vue.locator(".tete-un-enfant kf-avatar"), bravo])' in spec
+    assert 'zone: [vue.locator(".tete-mes-taches"), prise1]' in spec
+    geste = (E2E / "videos" / "outils" / "geste.ts").read_text(encoding="utf-8")
+    assert "zone?: Locator | Locator[];" in geste
+    assert "async capture(etape: string, zone: Locator | Locator[])" in geste
+    # Une zone de toute la largeur (1280 px CSS) prend toute la vue.
+    pleine = {"x": 0, "y": 80, "largeur": 1280, "hauteur": 90, "densite": 1.5}
+    pleine["vue"] = {"largeur": 1280, "hauteur": 800}
+    assert etapes.cadre_capture(pleine, (1920, 1200))[2] == 1920
+    # L'avatar et la pastille : un cadre de 480 px CSS, l'étoile lisible.
+    serree = {**pleine, "x": 12, "largeur": 230}
+    assert etapes.cadre_capture(serree, (1920, 1200))[2] == 720
 
 
 def _webp(largeur: int, hauteur: int) -> bytes:
