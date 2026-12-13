@@ -366,8 +366,15 @@ test("parents-07-envies", async ({ browser }) => {
   await gestes.capture("prix", formulaire.locator(".stepper-prix").first().locator("xpath=.."));
   await etape("pour_qui");
   await gestes.toucher(formulaire.locator('[data-pour="certains"]'), 800, { etape: "pour_qui", zone: formulaire });
-  const lea = formulaire.locator('.enfant-envie[data-membre="lea"]');
-  await gestes.toucher(lea, 1000);
+  // Léa seule : les enfants peuvent être cochés d'avance.
+  const enfantsEnvie = formulaire.locator(".enfant-envie[data-membre]");
+  await expect(enfantsEnvie.first()).toBeVisible({ timeout: 20000 });
+  for (let i = 0; i < (await enfantsEnvie.count()); i += 1) {
+    const bouton = enfantsEnvie.nth(i);
+    const voulu = (await bouton.getAttribute("data-membre")) === "lea";
+    if (((await bouton.getAttribute("aria-pressed")) === "true") !== voulu) await gestes.toucher(bouton, 1000);
+  }
+  await expect(formulaire.locator('.enfant-envie[data-membre="lea"]')).toHaveAttribute("aria-pressed", "true");
   await etape("une_fois");
   await gestes.toucher(formulaire.locator("label.case-une-fois"), 1200, { etape: "une_fois", zone: formulaire });
   await etape("ajouter_envie");
