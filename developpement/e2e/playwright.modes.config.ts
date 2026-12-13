@@ -32,7 +32,10 @@ export default defineConfig({
   fullyParallel: false,
   retries: 0,
   forbidOnly: CI,
-  globalTimeout: 75 * 60 * 1000,
+  // En CI, un lot (a, b ou c) a 40 min : il reste au job (80 min) de quoi
+  // monter, vérifier, purger et déposer avant que GitHub ne le tue. La cible
+  // « modes » (les trois lots, sur le poste) garde 75 min.
+  globalTimeout: (CI && LOT !== "modes" ? 40 : 75) * 60 * 1000,
   timeout: 8 * 60 * 1000,
   expect: { timeout: 20000 },
   outputDir: "test-results-modes",

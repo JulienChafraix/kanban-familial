@@ -18,6 +18,7 @@ from typing import Any
 
 from PIL import Image
 import pytest
+import yaml
 
 DEVELOPPEMENT = Path(__file__).parent.parent
 VIDEO = DEVELOPPEMENT / "outils" / "video"
@@ -535,6 +536,26 @@ def test_config_separee() -> None:
     config = (E2E / "playwright.modes.config.ts").read_text(encoding="utf-8")
     assert 'testDir: "videos/modes"' in config
     assert 'outputDir: "test-results-modes"' in config
+
+
+def test_delai_global_des_prises() -> None:
+    """Relecture : en CI, un lot des modes s'arrête bien avant le délai du job
+    (80 min), pour que les étapes « always() » (purge, dépôts) tournent."""
+    config = (E2E / "playwright.modes.config.ts").read_text(encoding="utf-8")
+    trouve = re.search(
+        r'globalTimeout: \(CI && LOT !== "modes" \? (\d+) : (\d+)\) \* 60 \* 1000',
+        config,
+    )
+    assert trouve, "globalTimeout attendu selon CI et le lot"
+    par_lot, complet = int(trouve.group(1)), int(trouve.group(2))
+    assert par_lot <= 45 and complet == 75
+    workflow = yaml.safe_load(
+        (DEVELOPPEMENT.parent / ".github/workflows/videos.yml").read_text(
+            encoding="utf-8"
+        )
+    )
+    job = int(workflow["jobs"]["videos"]["timeout-minutes"])
+    assert job - par_lot >= 30, (job, par_lot)
 
 
 def test_cles_des_cartons_resolues(
