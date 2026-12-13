@@ -546,11 +546,13 @@ def test_glyphes_absents_refuses() -> None:
         pytest.skip("aucune police sur ce poste")
     assert habillage.glyphes_absents("Touchez « Tableau » › ·") == []
     assert habillage.glyphes_absents("a\ue000b") == []  # le témoin lui-même
-    assert habillage.glyphes_absents("x\U0001f600y") == ["\U0001f600"]
-    with pytest.raises(ValueError, match=r"U\+1F600"):
-        habillage.legende("Bravo \U0001f600")
-    with pytest.raises(ValueError, match=r"U\+1F600"):
-        habillage.sous_titre_etape("Étape 1 ·", "Bravo \U0001f600")
+    # U+0378 n'est attribué à aucun caractère : aucune police ne l'a. (Pas un
+    # emoji : DejaVu Sans, la police du runner de la CI, dessine U+1F600.)
+    assert habillage.glyphes_absents("x\u0378y") == ["\u0378"]
+    with pytest.raises(ValueError, match=r"U\+0378"):
+        habillage.legende("Bravo \u0378")
+    with pytest.raises(ValueError, match=r"U\+0378"):
+        habillage.sous_titre_etape("Étape 1 ·", "Bravo \u0378")
 
 
 def test_tous_les_sous_titres_dans_la_police() -> None:
