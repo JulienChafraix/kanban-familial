@@ -22,7 +22,7 @@ sys.path[:0] = [str(VIDEO), str(VIDEO.parent)]
 
 import sequences  # noqa: E402
 
-TAG = "v1.5.0"
+TAG = "v1.6.0"
 RELEASE = f"https://github.com/JulienChafraix/kanban-familial/releases/download/{TAG}/"
 GUIDES = {
     "fr": DEPOT / "docs" / "guide" / "guide-utilisateur.md",

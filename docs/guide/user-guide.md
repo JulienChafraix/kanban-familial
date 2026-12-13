@@ -2,9 +2,9 @@
 
 [Version française](guide-utilisateur.md)
 
-[![Family Kanban in 30 seconds: the kids' tablet, a star arriving, a wish picked and the family board](../media/accroche-en.gif)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.5.0/presentation-en.mp4)
+[![Family Kanban in 30 seconds: the kids' tablet, a star arriving, a wish picked and the family board](../media/accroche-en.gif)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/presentation-en.mp4)
 
-Videos: [presentation (2 min)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.5.0/presentation-en.mp4), [teaser (30 s)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.5.0/accroche-en.mp4).
+Videos: [presentation (2 min)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/presentation-en.mp4), [teaser (30 s)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/accroche-en.mp4).
 
 This guide is for anyone who installs Kanban familial (the family Kanban) in their Home Assistant and uses it with their family. It follows the path of an installation: what the integration does, installing it, the first setup, then everyday life.
 
@@ -148,7 +148,7 @@ An administrator can do the same in Settings › Devices & services › Kanban f
 
 ### 3.6 Options
 
-[![Video (21 s): English or French](../media/clips/langue-en.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.5.0/clip-langue-en.mp4)
+[![Video (21 s): English or French](../media/clips/langue-en.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-langue-en.mp4)
 
 In the **Options** card of the settings:
 
@@ -176,7 +176,7 @@ The language applies to the panel, the wall card, its editor and the notificatio
 
 ### 4.1 Views
 
-[![Video (28 s): the board and its views](../media/clips/vues-en.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.5.0/clip-vues-en.mp4)
+[![Video (28 s): the board and its views](../media/clips/vues-en.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-vues-en.mp4)
 
 At the top of the panel, the tabs switch views:
 
@@ -192,7 +192,7 @@ Filters (projects, people, search) narrow the view. The **Views** menu saves the
 
 ### 4.2 Create a task
 
-[![Video (26 s): create a task](../media/clips/creer-un-ticket-en.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.5.0/clip-creer-un-ticket-en.mp4)
+[![Video (26 s): create a task](../media/clips/creer-un-ticket-en.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-creer-un-ticket-en.mp4)
 
 1. Select **New task** at the top, or the **+** of a column.
 2. Type the title.
@@ -238,7 +238,7 @@ On a phone, the panel adapts: one tab per column, and the task form full screen.
 
 ### 4.8 Task templates
 
-[![Video (22 s): task templates](../media/clips/modeles-en.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.5.0/clip-modeles-en.mp4)
+[![Video (22 s): task templates](../media/clips/modeles-en.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-modeles-en.mp4)
 
 Some chores come back with no fixed date: folded laundry waiting on the bed, setting the table, packing the school bag. A **task template** is a prefilled task that a parent adds with one tap, when needed. It never creates anything on its own, unlike a recurring task (section 6).
 
@@ -281,7 +281,7 @@ After 2 minutes without a touch, the tablet goes back to “Who are you?”.
 
 ### 5.3 The kids' board
 
-[![Video (21 s): the kids' tablet](../media/clips/tablette-en.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.5.0/clip-tablette-en.mp4)
+[![Video (21 s): the kids' tablet](../media/clips/tablette-en.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-tablette-en.mp4)
 
 The child sees their tasks in large print, column by column, and their groups' tasks under “Who wants to do it?”.
 
@@ -319,7 +319,7 @@ Only parents choose a task's type.
 
 ### 5.6 Stars and wishes
 
-[![Video (25 s): wishes](../media/clips/envies-en.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.5.0/clip-envies-en.mp4)
+[![Video (25 s): wishes](../media/clips/envies-en.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-envies-en.mp4)
 
 - Each finished helping hand earns the child a star. A task done by two children earns one for each.
 - **My stars** shows the child's piggy bank and what it can buy.
@@ -353,7 +353,7 @@ In the settings, the **Piggy banks** card shows each child's balance and history
 
 ### 5.7 Helping hands to check
 
-[![Video (20 s): helping hands to check](../media/clips/etoiles-a-verifier-en.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.5.0/clip-etoiles-a-verifier-en.mp4)
+[![Video (20 s): helping hands to check](../media/clips/etoiles-a-verifier-en.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-etoiles-a-verifier-en.mp4)
 
 For a chosen child, a parent checks the helping hand first: the star only arrives when they approve. It helps with a child who moves their tasks to Done a little too fast.
 
@@ -393,7 +393,7 @@ You decide from the “To check” list, from the task's form or from the notifi
 
 ## 6. Recurring tasks
 
-[![Video (26 s): recurring tasks](../media/clips/taches-recurrentes-en.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.5.0/clip-taches-recurrentes-en.mp4)
+[![Video (30 s): recurring tasks](../media/clips/taches-recurrentes-en.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-taches-recurrentes-en.mp4)
 
 A task that comes back (taking out the bins, changing the sheets) is set up once. When a card is done, the Kanban prepares the next one. By default, it only appears on the planned day, at midnight or at the chosen time: nobody can do it ahead of time.
 

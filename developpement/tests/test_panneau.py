@@ -192,6 +192,9 @@ async def test_fichiers_statiques_sans_traversee(
     # Témoin : la même construction d'URL atteint bien le dossier statique.
     temoin = await client.session.get(brute(FICHIER_PANNEAU))
     assert temoin.status == 200
+    # Lire la réponse la libère : sinon la minuterie d'aiohttp survit au test
+    # (« Lingering timer », vu en CI et sous Windows).
+    await temoin.read()
     url = brute(chemin)
     # La séquence visée part bien telle quelle, sous la route statique.
     assert url.raw_path == f"{URL_STATIQUE}/{chemin}"
