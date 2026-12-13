@@ -281,8 +281,11 @@ def test_videos_deposees_seulement_si_refaire_reussit() -> None:
         for e in etapes
         if "upload-artifact" in e.get("uses", "")
     }
+    # Lot P4-c : le nom des vidéos vient de la cible (videos-<l> pour la
+    # présentation, modes-<l>-<lot> pour les modes opératoires).
+    videos = "${{ env.VIDEOS }}"
     assert set(depots) == {
-        "videos",
+        videos,
         "medias",
         "planches",
         "prises",
@@ -291,7 +294,7 @@ def test_videos_deposees_seulement_si_refaire_reussit() -> None:
     for nom, condition in depots.items():
         assert "steps.purge.outcome == 'success'" in condition, nom
         reussite = "steps.refaire.outcome == 'success'" in condition
-        assert reussite == (nom in {"videos", "medias"}), nom
+        assert reussite == (nom in {videos, "medias"}), nom
 
 
 def test_videos_locales_des_dates() -> None:
