@@ -148,6 +148,18 @@ def _medias(modes: dict[str, Any]) -> list[Path]:
     return attendus
 
 
+def _aucun_media() -> bool:
+    return not any(p.is_file() for p in _medias(etapes.lire_modes()))
+
+
+# Relecture : le test ne se saute plus. Tant qu'aucun média n'est commité, il
+# est « xfail » (visible comme tel) ; dès qu'il y en a un, il tourne et
+# refuse un dépôt partiel (analyse 9.1, « Ordre dans la PR »).
+@pytest.mark.xfail(
+    _aucun_media(),
+    reason="médias des modes opératoires pas encore commités",
+    strict=True,
+)
 def test_medias_presents(modes: dict[str, Any]) -> None:
     """CA9, CA11 : 26 images fixes, une capture par étape et par langue, 8 PDF.
 
@@ -158,8 +170,6 @@ def test_medias_presents(modes: dict[str, Any]) -> None:
     assert sum(p.suffix == ".pdf" for p in attendus) == 8
     assert sum(p.parent == MEDIAS for p in attendus) == 26
     manquants = [p.relative_to(DEPOT).as_posix() for p in attendus if not p.is_file()]
-    if manquants and not any(p.is_file() for p in attendus):
-        pytest.skip("médias des modes opératoires pas encore commités")
     assert manquants == []
 
 
