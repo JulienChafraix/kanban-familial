@@ -297,6 +297,28 @@ def test_videos_deposees_seulement_si_refaire_reussit() -> None:
         assert reussite == (nom in {videos, "medias"}), nom
 
 
+def test_medias_des_modes_de_repli_marques() -> None:
+    """Lot P4-c (relecture) : les médias d'un lot monté avec un repli de
+    notification sont déposés sous ``medias-…-repli``, pour qu'on ne les
+    recopie pas dans docs/modes-operatoires par erreur."""
+    etapes = _charger("videos.yml")["jobs"]["videos"]["steps"]
+    noms = [e.get("name") for e in etapes]
+    replis = next(e for e in etapes if e.get("id") == "replis")
+    medias = next(
+        e
+        for e in etapes
+        if "upload-artifact" in e.get("uses", "")
+        and e["with"]["name"].startswith("medias-")
+    )
+    assert noms.index(replis["name"]) < noms.index(medias["name"])
+    assert "steps.refaire.outcome == 'success'" in replis["if"]
+    assert "startsWith(matrix.cible, 'modes-')" in replis["if"]
+    assert "montage-modes-${CIBLE#modes-}.json" in replis["run"]
+    assert '"replis"' in replis["run"]
+    assert 'echo "suffixe=-repli" >> "$GITHUB_OUTPUT"' in replis["run"]
+    assert medias["with"]["name"].endswith("${{ steps.replis.outputs.suffixe }}")
+
+
 def test_videos_locales_des_dates() -> None:
     """Les locales fr_FR et en_GB existent pour les prises (P4-b, relecture I1).
 

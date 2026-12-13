@@ -194,11 +194,24 @@ jobs:
           if-no-files-found: ignore
           compression-level: 0
           path: developpement/e2e/videos-sortie/${{ matrix.langue }}/${{ env.SOUS }}release/
+      # Lot P4-c (relecture) : un lot des modes monté avec un texte de repli
+      # (notification non reçue) ne doit pas finir dans docs/modes-operatoires.
+      # Ses médias restent déposés, pour les regarder, mais sous
+      # medias-<…>-repli, un nom qu'on ne prend pas pour le dépôt.
+      - name: Replis du lot
+        id: replis
+        if: always() && steps.refaire.outcome == 'success' && startsWith(matrix.cible, 'modes-')
+        run: |
+          plan="$SORTIE_CIBLE/montage-modes-${CIBLE#modes-}.json"
+          if [ -f "$plan" ] && python3 -c 'import json, sys; p = json.load(open(sys.argv[1], encoding="utf-8")); sys.exit(0 if any(m.get("replis") for m in p.get("modes", {}).values()) else 1)' "$plan"; then
+            echo "::warning::Lot monté avec un texte de repli : médias déposés sous medias-$SUFFIXE-repli, à ne pas commiter."
+            echo "suffixe=-repli" >> "$GITHUB_OUTPUT"
+          fi
       - name: Artefact des médias du dépôt
         if: always() && steps.purge.outcome == 'success' && steps.refaire.outcome == 'success'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
-          name: medias-${{ env.SUFFIXE }}
+          name: medias-${{ env.SUFFIXE }}${{ steps.replis.outputs.suffixe }}
           retention-days: 14
           if-no-files-found: ignore
           path: developpement/e2e/videos-sortie/${{ matrix.langue }}/${{ env.SOUS }}medias/
