@@ -51,6 +51,24 @@ def nom_plan(lot: str) -> str:
     return f"montage-modes-{lot}.json"
 
 
+# La carte du texte réel (habillage.carte_notification) : 378 px et son
+# ombre, 20 px de chaque côté.
+LARGEUR_CARTE_NOTIFICATION = 378 + 2 * habillage.MARGE_CARTE
+
+
+def place_notification(disposition: str, montage: Mapping[str, Any]) -> tuple[int, int]:
+    """Le coin de la carte du texte réel : sur le téléphone (côte à côte,
+    comme P4-b), ou dans le coin haut droit de l'ordinateur seul, sans
+    déborder de son cadre (relecture : en P8, elle en sortait à droite)."""
+    mise_en_page = montage["mise_en_page"]
+    place = mise_en_page["notification"]
+    if disposition != "seul":
+        return int(place["x"]), int(place["y"])
+    ecran = habillage.rectangles("seul", mise_en_page)["seul"]
+    x = ecran.x + ecran.largeur - LARGEUR_CARTE_NOTIFICATION - 12
+    return x, int(place["y"])
+
+
 def lots_demandes(modes: Mapping[str, Any], lot: str) -> list[str]:
     return sorted(modes["lots"]) if lot == "tout" else [lot]
 
@@ -124,14 +142,14 @@ def assembler(
             modes, textes, mode, prises, montage, langue, replis
         )
         recue = bool(prise.get("notification", {}).get("recue"))
-        place = montage["mise_en_page"]["notification"]
         for segment in segments:
             legende = segment.legendes[0] if segment.legendes else None
             if legende and legende.cle.endswith(".repli") and recue:
                 # Repli de P4-b : la carte du texte réel, sur le téléphone ou
                 # en haut à droite de l'ordinateur.
+                x, y = place_notification(segment.disposition, montage)
                 segment.notification = sequences.Incrustation(
-                    0.3, segment.duree - 0.2, int(place["x"]), int(place["y"])
+                    0.3, segment.duree - 0.2, x, y
                 )
         travail = atelier.dossier / mode
         travail.mkdir(parents=True, exist_ok=True)

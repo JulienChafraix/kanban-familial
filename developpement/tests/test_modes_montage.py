@@ -28,6 +28,7 @@ sys.path[:0] = [str(VIDEO), str(VIDEO.parent)]
 
 import etapes  # noqa: E402
 import habillage  # noqa: E402
+import modes as atelier_modes  # noqa: E402
 import sequences  # noqa: E402
 import verifier  # noqa: E402
 
@@ -433,6 +434,28 @@ def test_captures_des_enfants_cadrees() -> None:
     # L'avatar et la pastille : un cadre de 480 px CSS, l'étoile lisible.
     serree = {**pleine, "x": 12, "largeur": 230}
     assert etapes.cadre_capture(serree, (1920, 1200))[2] == 720
+
+
+def test_carte_de_repli_dans_le_cadre() -> None:
+    """Relecture : en P8 (ordinateur seul), la carte du texte réel débordait
+    à droite du cadre ; côte à côte, elle reste sur le téléphone (P4-b)."""
+    montage = sequences.lire_montage()
+    ecran = habillage.rectangles("seul", montage["mise_en_page"])["seul"]
+    x, y = atelier_modes.place_notification("seul", montage)
+    largeur = atelier_modes.LARGEUR_CARTE_NOTIFICATION
+    assert ecran.x <= x and x + largeur <= ecran.x + ecran.largeur
+    assert ecran.y <= y
+    place = montage["mise_en_page"]["notification"]
+    assert atelier_modes.place_notification("cote_a_cote", montage) == (
+        int(place["x"]),
+        int(place["y"]),
+    )
+    try:
+        habillage.chemin_police(True)
+    except habillage.ErreurPolice:
+        return
+    carte = habillage.carte_notification("Titre", "Message", ["Valider"], "Mention")
+    assert carte.width == largeur
 
 
 def _webp(largeur: int, hauteur: int) -> bytes:
