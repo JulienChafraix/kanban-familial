@@ -460,9 +460,11 @@ test("parents-04-modeles", async ({ browser }) => {
   await etape("enregistrer");
   await gestes.toucher(formModele.locator("button.enregistrer-modele"), 1000, { etape: "enregistrer" });
   await expect(formModele).toBeHidden({ timeout: 20000 });
-  // La fiche du ticket est restée ouverte dessous : on la ferme.
-  if (await fiche.isVisible().catch(() => false)) {
-    await page.keyboard.press("Escape");
+  // La fiche du ticket revient après l'enregistrement du modèle : « Annuler ».
+  await gestes.pause(800);
+  const annulerFiche = fiche.locator("button.bouton.annuler");
+  if (await annulerFiche.isVisible().catch(() => false)) {
+    await gestes.toucher(annulerFiche, 300);
     await expect(fiche).toBeHidden({ timeout: 10000 });
   }
   await etape("menu");

@@ -201,9 +201,30 @@ def assembler(
 # captures
 
 
+def captures_manquantes(
+    entree: Mapping[str, Any], prise: Mapping[str, Any]
+) -> list[str]:
+    """Les étapes d'un mode dont l'image ne peut pas être tirée de la prise."""
+    manquantes = []
+    for etape in entree["etapes"]:
+        capture = etape.get("capture")
+        if not capture:
+            manquantes.append(f"{etape['id']} : aucune capture notée")
+        elif capture["ecran"] not in prise["ecrans"]:
+            manquantes.append(
+                f"{etape['id']} : écran {capture['ecran']} absent de la prise"
+            )
+    return manquantes
+
+
 def captures(
-    langue: str, lot: str, dossier: Path, sortie: Path
+    langue: str, lot: str, dossier: Path, sortie: Path, tolerant: bool = False
 ) -> list[dict[str, Any]]:
+    """Une image par étape, tirée de la prise ; et les JPEG des fiches.
+
+    ``tolerant`` (une prise a échoué) : un mode incomplet est sauté, avec un
+    avertissement, pour que les autres aient leurs images.
+    """
     modes = etapes.lire_modes()
     reglages = modes["reglages"]["capture"]
     fiche = modes["reglages"]["fiche"]
@@ -216,17 +237,18 @@ def captures(
         if mode not in prises or mode not in plan["modes"]:
             continue
         prise = prises[mode]
+        manquantes = captures_manquantes(plan["modes"][mode], prise)
+        if manquantes:
+            message = f"{mode} / {manquantes[0]}"
+            if not tolerant:
+                raise sequences.ErreurMontage(message)
+            print(
+                f"Avertissement : {message} ; images du mode sautées", file=sys.stderr
+            )
+            continue
         for etape in plan["modes"][mode]["etapes"]:
-            capture = etape.get("capture")
-            if not capture:
-                raise sequences.ErreurMontage(
-                    f"{mode} / {etape['id']} : aucune capture notée"
-                )
-            ecran = prise["ecrans"].get(capture["ecran"])
-            if ecran is None:
-                raise sequences.ErreurMontage(
-                    f"{mode} / {etape['id']} : écran {capture['ecran']} absent de la prise"
-                )
+            capture = etape["capture"]
+            ecran = prise["ecrans"][capture["ecran"]]
             dimensions = (int(ecran["largeur"]), int(ecran["hauteur"]))
             x, y, largeur, hauteur = etapes.cadre_capture(
                 capture,
@@ -328,7 +350,7 @@ def affiches(langue: str, lot: str, sortie: Path) -> list[dict[str, Any]]:
     return resultat
 
 
-def fiches(langue: str, lot: str, sortie: Path) -> list[Path]:
+def fiches(langue: str, lot: str, sortie: Path, tolerant: bool = False) -> list[Path]:
     modes = etapes.lire_modes()
     textes = etapes.lire_textes_modes(langue)
     resultat = []
@@ -342,9 +364,11 @@ def fiches(langue: str, lot: str, sortie: Path) -> list[Path]:
         ]
         manquantes = [i for i in images if not (dossier / i).is_file()]
         if manquantes:
-            raise sequences.ErreurMontage(
-                f"{mode} : images de la fiche absentes {manquantes}"
-            )
+            message = f"{mode} : images de la fiche absentes {manquantes}"
+            if not tolerant:
+                raise sequences.ErreurMontage(message)
+            print(f"Avertissement : {message}", file=sys.stderr)
+            continue
         page = dossier / f"{mode}-{langue}.html"
         page.write_text(
             etapes.fiche_html(modes, textes, mode, langue, images), encoding="utf-8"
@@ -430,11 +454,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                 for alerte in plan["avertissements"]:
                     print(f"Avertissement : {alerte}", file=sys.stderr)
             if commande in ("captures", "tout"):
-                captures(arguments.langue, lot, dossier, sortie)
+                captures(arguments.langue, lot, dossier, sortie, arguments.tolerant)
             if commande in ("affiches", "tout"):
                 affiches(arguments.langue, lot, sortie)
             if commande in ("fiches", "tout"):
-                fiches(arguments.langue, lot, sortie)
+                fiches(arguments.langue, lot, sortie, arguments.tolerant)
     except (
         sequences.ErreurMontage,
         prises_mod.ErreurPrise,

@@ -486,3 +486,22 @@ def test_cles_des_cartons_resolues(
                 assert sequences.texte(espace, cle)
     with pytest.raises(sequences.ErreurMontage):
         sequences.texte(espace, "mo.modes.inconnu.titre")
+
+
+def test_captures_manquantes() -> None:
+    """Un mode sans image notée, ou dont l'écran manque, est signalé (sauté si tolérant)."""
+    import modes as modes_cli
+
+    prise = {"ecrans": {"ordinateur": {}}}
+    entree = {
+        "etapes": [
+            {"id": "a", "capture": {"ecran": "ordinateur"}},
+            {"id": "b"},
+            {"id": "c", "capture": {"ecran": "telephone"}},
+        ]
+    }
+    assert modes_cli.captures_manquantes(entree, prise) == [
+        "b : aucune capture notée",
+        "c : écran telephone absent de la prise",
+    ]
+    assert modes_cli.captures_manquantes({"etapes": entree["etapes"][:1]}, prise) == []
