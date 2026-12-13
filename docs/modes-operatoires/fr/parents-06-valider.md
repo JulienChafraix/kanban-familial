@@ -19,9 +19,9 @@ Pour recevoir la notification, le téléphone a l'app Companion, connectée avec
 
    ![Étape 1 : Touchez « À valider » en haut](../images/parents-06-valider/etape-01-fr.webp)
 
-2. **Choisissez « Coup de main ★ ».** L'épingle en fait une tâche obligatoire, sans étoile.
+2. **Choisissez « Coup de main ».** L'épingle en fait une tâche obligatoire, sans étoile.
 
-   ![Étape 2 : Choisissez « Coup de main ★ »](../images/parents-06-valider/etape-02-fr.webp)
+   ![Étape 2 : Choisissez « Coup de main »](../images/parents-06-valider/etape-02-fr.webp)
 
 3. **« Valider » : l'idée passe dans À faire.**
 

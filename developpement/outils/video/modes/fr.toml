@@ -108,8 +108,8 @@ bouton = "+ Nouveau projet"
 detail = "Quatre projets existent déjà : Quotidien, Maison, Vacances, École."
 
 [modes.parents-01-premier-reglage.etapes.pret]
-sous_titre = "Touchez « ← Tableau » : tout est prêt"
-bouton = "← Tableau"
+sous_titre = "Touchez « Tableau » : tout est prêt"
+bouton = "Tableau"
 
 # ---------------------------------------------------------------------------
 # P2
@@ -311,8 +311,8 @@ bouton = "À valider"
 detail = "Le bouton n'apparaît que quand une idée ou une envie attend."
 
 [modes.parents-06-valider.etapes.nature]
-sous_titre = "Choisissez « Coup de main ★ »"
-bouton = "Coup de main ★"
+sous_titre = "Choisissez « Coup de main »"
+bouton = "Coup de main"
 detail = "L'épingle en fait une tâche obligatoire, sans étoile."
 
 [modes.parents-06-valider.etapes.valider_idee]

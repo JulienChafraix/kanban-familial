@@ -63,9 +63,9 @@ Le Kanban familial est installé depuis le Marketplace et Home Assistant a redé
 
    ![Étape 12 : « + Nouveau projet » : nom, icône, couleur](../images/parents-01-premier-reglage/etape-12-fr.webp)
 
-13. **Touchez « ← Tableau » : tout est prêt.**
+13. **Touchez « Tableau » : tout est prêt.**
 
-   ![Étape 13 : Touchez « ← Tableau » : tout est prêt](../images/parents-01-premier-reglage/etape-13-fr.webp)
+   ![Étape 13 : Touchez « Tableau » : tout est prêt](../images/parents-01-premier-reglage/etape-13-fr.webp)
 
 ## Et ensuite
 

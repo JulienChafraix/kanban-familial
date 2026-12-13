@@ -29,7 +29,7 @@ import habillage  # noqa: E402
 
 LANGUES = ("fr", "en")
 _PRENOMS_A_L_ENVERS = ("erialC", "craM", "aéL", "moT", "sènI")
-PONCTUATION = set(".,;:!?'’‘“”«»…–-·()/+&←›★")
+PONCTUATION = set(".,;:!?'’‘“”«»…–-·()/+&›")
 ESPACES = {" ", " ", " "}
 
 
@@ -202,7 +202,11 @@ def test_glossaire_anglais(modes: dict[str, Any], textes: dict[str, Any]) -> Non
 
 
 def test_jeu_de_caracteres(modes: dict[str, Any], textes: dict[str, Any]) -> None:
-    """CA5 : ni émoji ni symbole hors de ← › + ★ · … et de la ponctuation."""
+    """CA5 : ni émoji ni symbole hors de › + · … et de la ponctuation.
+
+    Ni ← ni ★ : Noto Sans, la police du studio, ne les a pas (un carré
+    à l'écran) ; ``habillage.glyphes_absents`` le vérifie à part.
+    """
     for t in textes.values():
         for cle, texte in _affiches(modes, t):
             for c in texte:

@@ -19,9 +19,9 @@ To get the notification, the phone has the Companion app, signed in with your ac
 
    ![Step 1: Tap ‘To approve’ at the top](../images/parents-06-valider/etape-01-en.webp)
 
-2. **Choose ‘Helping hand ★’.** The pin makes it a must-do task, with no star.
+2. **Choose ‘Helping hand’.** The pin makes it a must-do task, with no star.
 
-   ![Step 2: Choose ‘Helping hand ★’](../images/parents-06-valider/etape-02-en.webp)
+   ![Step 2: Choose ‘Helping hand’](../images/parents-06-valider/etape-02-en.webp)
 
 3. **‘Approve’: the idea moves to To do.**
 

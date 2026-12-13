@@ -63,9 +63,9 @@ Kanban familial is installed from the Marketplace and Home Assistant has restart
 
    ![Step 12: ‘+ New project’: name, icon, colour](../images/parents-01-premier-reglage/etape-12-en.webp)
 
-13. **Tap ‘← Board’: you're all set.**
+13. **Tap ‘Board’: you're all set.**
 
-   ![Step 13: Tap ‘← Board’: you're all set](../images/parents-01-premier-reglage/etape-13-en.webp)
+   ![Step 13: Tap ‘Board’: you're all set](../images/parents-01-premier-reglage/etape-13-en.webp)
 
 ## What next
 

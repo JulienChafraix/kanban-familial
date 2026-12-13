@@ -215,6 +215,7 @@ Un mode = une sortie : carton de titre (3 s), les étapes, carton de fin (3 s).
 - Il est dessiné par `habillage.sous_titre_etape(n, texte)`, une variante de `legende` (même bande du bas, même pastille blanche, même police de 42 px), avec « Étape N · » en gras.
 - Le texte est déjà résolu (champ `texte` de `Legende`), sans passer par une clé de `textes/<l>.toml`. Les tests de P4-b (`test_cles_utilisees`) restent donc vrais.
 - Pas d'émoji dans les sous-titres. Les flèches et symboles qui font partie d'un bouton sont permis : « ← Tableau », « Coup de main ★ », « + Ajouter un membre ».
+- **Écart (relecture du 13/12/2026).** Noto Sans, la police du studio, n'a ni « ← » (U+2190) ni « ★ » (U+2605) : ils sortaient en carré à l'écran. Les sous-titres et le bouton cité les omettent donc : « Touchez « Tableau » », « Choisissez « Coup de main » » (la recherche de sous-chaîne de `bouton_note_ok` passe toujours). `test_jeu_de_caracteres` ne les permet plus, et `habillage.verifier_glyphes` refuse au dessin tout caractère qui se dessine comme le glyphe .notdef (même rendu que U+E000) ; `test_tous_les_sous_titres_dans_la_police` l'applique à tous les sous-titres de P4-c et à toutes les légendes de P4-b. Dans la section 5, la colonne du bouton garde son libellé exact dans l'interface.
 
 ### 4.3 Une seule source par langue, et des pages générées
 
@@ -393,7 +394,7 @@ Les textes ci-dessous sont la première version de `fr.toml` et `en.toml`. Le d�
 | 10 | `autres` | Marc (parent, panda, son compte), Léa (enfant, renard), Inès (enfant, lapin), mêmes gestes ; `vitesse_max = 4` | — | Les autres membres ; les enfants sans compte | The others; children have no account | 12 |
 | 11 | `groupes` | `kf-param-groupes` : bouton « + Créer un groupe » ; `#kf-groupe-nom` ← « Les grands » / “Older kids” ; `label.case-membre` Léa, Inès ; « Enregistrer » | « + Créer un groupe » / “+ Create a group” (P) | Groupes : les trois de base, et « + Créer un groupe » | Groups: three ready, and ‘+ Create a group’ | 10 |
 | 12 | `projet` | `kf-param-projets` : « + Nouveau projet » ; `#kf-projet-nom` ← « Jardin » / “Garden” ; « Chercher une icône » ← `mdi:flower` ; `button.pastille-couleur` ; `[role=radio][data-valeur="coup_de_main"]` ; « Enregistrer » | « + Nouveau projet » / “+ New project” (P) | « + Nouveau projet » : nom, icône, couleur | ‘+ New project’: name, icon, colour | 12 |
-| 13 | `pret` | `.tete-parametres button.retour` | « ← Tableau » / “← Board” (P) | Touchez « ← Tableau » : tout est prêt | Tap ‘← Board’: you're all set | 5 |
+| 13 | `pret` | `.tete-parametres button.retour` | « ← Tableau » / “← Board” (P) | Touchez « Tableau » : tout est prêt | Tap ‘Board’: you're all set | 5 |
 
 - **Total** : 101 s d'étapes + 6 s de cartons = **107 s** (≤ 120).
 - **Image fixe** : étape 7.
@@ -487,7 +488,7 @@ Les textes ci-dessous sont la première version de `fr.toml` et `en.toml`. Le d�
 | # | Rep. | Écran, geste, sélecteur | Bouton FR / EN | Sous-titre FR | Sous-titre EN | s |
 |---|---|---|---|---|---|---|
 | 1 | `a_valider` | ordinateur ; `kf-entete .a-valider-entete:not(.a-verifier-entete)` | « À valider » / “To approve” (P) | Touchez « À valider » en haut | Tap ‘To approve’ at the top | 5 |
-| 2 | `nature` | `.ligne-valider-enfant[data-ticket="<cabane>"] .nature-valider [role=radio]` (étoile) | « Coup de main ★ » / “Helping hand ★” (P) | Choisissez « Coup de main ★ » | Choose ‘Helping hand ★’ | 6 |
+| 2 | `nature` | `.ligne-valider-enfant[data-ticket="<cabane>"] .nature-valider [role=radio]` (étoile) | « Coup de main ★ » / “Helping hand ★” (P) | Choisissez « Coup de main » | Choose ‘Helping hand’ | 6 |
 | 3 | `valider_idee` | même ligne : `button.valider` | « Valider » / “Approve” (P) | « Valider » : l'idée passe dans À faire | ‘Approve’: the idea moves to To do | 6 |
 | 4 | `a_verifier` | `kf-entete .a-verifier-entete` | « À vérifier » / “To check” (P) | Touchez « À vérifier » : les coups de main finis | Tap ‘To check’: finished helping hands | 6 |
 | 5 | `pas_encore` | `.ligne-verifier[data-ticket="<table>"] button.pas-encore` | « Pas encore » / “Not yet” (P) | Pas tout à fait fini ? « Pas encore » | Not quite done? ‘Not yet’ | 5 |
@@ -936,7 +937,7 @@ En plus de la liste de 8.3 de P4-b (lisibilité, rien de coupé, aucune page d'e
 | `::test_bouton_dans_le_dictionnaire` | pour l'origine `P` (ou `P:fr`, `P:en`), le texte du bouton figure dans `frontend/src/textes/<l>.ts` ; pour `L`, dans `i18n/langue.ts` ; pour `N`, dans `langues/<l>.py`. Un texte inventé est refusé (cas négatif) | CA6 |
 | `::test_ton` | parents FR : pas de tutoiement (« touche », « ta », « ton », « tu » comme mots) ; enfants FR : pas de « vous » ni de « Touchez » | CA7 |
 | `::test_glossaire_anglais` | pas de « ticket » ni de « chore » ; “helping hand”, “To check”, “Approve”, “Not yet”, “Kids mode” là où les sous-titres les citent ; guillemets ‘ ’ en anglais, « » en français | CA7 |
-| `::test_jeu_de_caracteres` | ni émoji ni symbole, sauf ← › + ★ · … et la ponctuation de P4-b | CA5 |
+| `::test_jeu_de_caracteres` | ni émoji ni symbole, sauf › + · … et la ponctuation de P4-b (ni ← ni ★ : voir l'écart en 4.2) | CA5 |
 | `::test_aucun_prenom` | titres, résumés et sous-titres ne nomment personne (prénoms à l'envers, comme `test_video_textes`). Les `detail` des pages peuvent citer la famille d'exemple | CA18 |
 | `::test_aucun_texte_dans_le_code` | aucun sous-titre de `modes/<l>.toml` dans `outils/video/*.py` ni dans `e2e/videos/**/*.ts` | CA7 |
 | `test_modes_montage.py::test_treize_modes` | 9 modes parents et 4 modes enfants, dans l'ordre de 4.7 ; chaque mode est dans exactement un lot ; P1 est le premier du lot a | CA2, CA12 |

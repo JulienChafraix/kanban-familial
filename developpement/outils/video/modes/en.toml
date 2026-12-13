@@ -102,8 +102,8 @@ bouton = "+ New project"
 detail = "Four projects already exist (under their French names): daily life, home, holidays, school."
 
 [modes.parents-01-premier-reglage.etapes.pret]
-sous_titre = "Tap ‘← Board’: you're all set"
-bouton = "← Board"
+sous_titre = "Tap ‘Board’: you're all set"
+bouton = "Board"
 
 # ---------------------------------------------------------------------------
 # P2
@@ -305,8 +305,8 @@ bouton = "To approve"
 detail = "The button only shows when an idea or a wish is waiting."
 
 [modes.parents-06-valider.etapes.nature]
-sous_titre = "Choose ‘Helping hand ★’"
-bouton = "Helping hand ★"
+sous_titre = "Choose ‘Helping hand’"
+bouton = "Helping hand"
 detail = "The pin makes it a must-do task, with no star."
 
 [modes.parents-06-valider.etapes.valider_idee]

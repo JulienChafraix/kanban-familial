@@ -441,6 +441,56 @@ def test_sous_titre_etape_dessine() -> None:
         habillage.sous_titre_etape("Étape 3 ·", "mot " * 40)
 
 
+def test_glyphes_absents_refuses() -> None:
+    """Un caractère hors police (carré .notdef à l'écran) est refusé au dessin."""
+    try:
+        habillage.chemin_police()
+    except habillage.ErreurPolice:
+        pytest.skip("aucune police sur ce poste")
+    assert habillage.glyphes_absents("Touchez « Tableau » › ·") == []
+    assert habillage.glyphes_absents("a\ue000b") == []  # le témoin lui-même
+    assert habillage.glyphes_absents("x\U0001f600y") == ["\U0001f600"]
+    with pytest.raises(ValueError, match=r"U\+1F600"):
+        habillage.legende("Bravo \U0001f600")
+    with pytest.raises(ValueError, match=r"U\+1F600"):
+        habillage.sous_titre_etape("Étape 1 ·", "Bravo \U0001f600")
+
+
+def test_tous_les_sous_titres_dans_la_police() -> None:
+    """Constat de relecture : chaque sous-titre (P4-c) et chaque légende (P4-b)
+    se dessine sans carré .notdef, dans la police du montage (sautée sans police).
+
+    Le studio utilise Noto Sans, qui n'a ni « ← » ni « ★ » ; le poste local
+    peut en utiliser une autre : le test vaut pour celle qu'il trouve.
+    """
+    try:
+        habillage.chemin_police()
+        habillage.chemin_police(True)
+    except habillage.ErreurPolice:
+        pytest.skip("aucune police sur ce poste")
+    modes = etapes.lire_modes()
+    for langue in sequences.LANGUES:
+        textes = etapes.lire_textes_modes(langue)
+        forme = str(textes["commun"]["etape"])
+        prefixe = forme.format(n=13, texte="").strip()
+        assert habillage.glyphes_absents(prefixe, gras=True) == [], (langue, prefixe)
+        vus = [str(v) for v in textes["commun"].values()]
+        for mode in etapes.ids(modes):
+            for etape in modes["modes"][mode]["etapes"]:
+                champs = textes["modes"][mode]["etapes"][etape["id"]]
+                vus += [str(champs["sous_titre"])]
+                vus += (
+                    [str(champs["sous_titre_repli"])]
+                    if "sous_titre_repli" in champs
+                    else []
+                )
+        p4b = sequences.lire_textes(langue)
+        vus += [str(v) for v in p4b["legendes"].values()]
+        vus += [str(v) for v in p4b["notification"].values()]
+        for texte in vus:
+            assert habillage.glyphes_absents(texte) == [], (langue, texte)
+
+
 def test_refaire_cibles() -> None:
     """CA12 : sans cible, la présentation ; une cible inconnue est refusée ; « modes » enchaîne a, b, c."""
     script = (VIDEO / "refaire.sh").read_text(encoding="utf-8")

@@ -70,6 +70,7 @@ def forcer_police(regular: Path | None, gras: Path | None = None) -> None:
     """``--police`` : une police donnée (et sa graisse, sinon la même)."""
     _police_forcee.clear()
     police.cache_clear()
+    _rendu.cache_clear()
     if regular is not None:
         _police_forcee[False] = regular
         _police_forcee[True] = gras or regular
@@ -91,6 +92,49 @@ def chemin_police(gras: bool = False) -> Path:
 @cache
 def police(taille: int, gras: bool = False) -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(str(chemin_police(gras)), taille)
+
+
+# Un caractère que la police n'a pas se dessine comme le glyphe .notdef (un
+# carré) : Noto Sans, par exemple, n'a ni « ← » ni « ★ ». U+E000 (zone
+# privée) n'existe dans aucune des polices retenues et donne ce glyphe.
+_HORS_POLICE = "\ue000"
+
+
+@cache
+def _rendu(caractere: str, taille: int, gras: bool) -> bytes:
+    image = Image.new("L", (2 * taille, 2 * taille), 0)
+    ImageDraw.Draw(image).text(
+        (taille // 4, taille // 4), caractere, font=police(taille, gras), fill=255
+    )
+    return image.tobytes()
+
+
+def glyphes_absents(
+    texte: str, gras: bool = False, taille: int = TAILLE_LEGENDE
+) -> list[str]:
+    """Les caractères de ``texte`` que la police dessine comme .notdef."""
+    carre = _rendu(_HORS_POLICE, taille, gras)
+    if not any(carre):
+        return []  # .notdef vide : rien à comparer
+    return sorted(
+        {
+            c
+            for c in texte
+            if not c.isspace()
+            and c != _HORS_POLICE
+            and _rendu(c, taille, gras) == carre
+        }
+    )
+
+
+def verifier_glyphes(texte: str, gras: bool = False) -> None:
+    """ValueError si un caractère de ``texte`` manque à la police (un carré)."""
+    absents = glyphes_absents(texte, gras)
+    if absents:
+        noms = ", ".join(f"U+{ord(c):04X}" for c in absents)
+        raise ValueError(
+            f"caractère absent de la police {chemin_police(gras).name} ({noms}) : {texte}"
+        )
 
 
 # Espaces insécables de la typographie française : « » ne se retrouvent
@@ -186,6 +230,7 @@ def legende(texte: str, hauteur: int = 135) -> Image.Image:
     lignes = envelopper(texte)
     if len(lignes) > LIGNES_MAX:
         raise ValueError(f"légende trop longue ({len(lignes)} lignes) : {texte}")
+    verifier_glyphes(texte)
     fonte = police(TAILLE_LEGENDE)
     image = Image.new("RGBA", (LARGEUR, hauteur), (0, 0, 0, 0))
     dessin = ImageDraw.Draw(image)
@@ -226,6 +271,8 @@ def sous_titre_etape(prefixe: str, texte: str, hauteur: int = 135) -> Image.Imag
     lignes = envelopper(complet)
     if len(lignes) > LIGNES_MAX:
         raise ValueError(f"sous-titre trop long ({len(lignes)} lignes) : {complet}")
+    verifier_glyphes(prefixe, gras=True)
+    verifier_glyphes(texte)
     fonte = police(TAILLE_LEGENDE)
     grasse = police(TAILLE_LEGENDE, True)
     image = Image.new("RGBA", (LARGEUR, hauteur), (0, 0, 0, 0))
