@@ -381,6 +381,9 @@ test("parents-07-envies", async ({ browser }) => {
     if (((await bouton.getAttribute("aria-pressed")) === "true") !== voulu) await gestes.toucher(bouton, 1000);
   }
   await expect(formulaire.locator('.enfant-envie[data-membre="lea"]')).toHaveAttribute("aria-pressed", "true");
+  // L'image de l'étape (et l'image fixe du mode) montre l'enfant choisi.
+  await gestes.pause(400);
+  await gestes.capture("pour_qui", formulaire);
   await etape("une_fois");
   await gestes.toucher(formulaire.locator("label.case-une-fois"), 1200, { etape: "une_fois", zone: formulaire });
   await etape("ajouter_envie");
