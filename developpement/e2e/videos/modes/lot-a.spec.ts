@@ -37,6 +37,26 @@ async function entrees(): Promise<{ state: string }[]> {
   });
 }
 
+/**
+ * Les réparations en attente (une alerte de Home Assistant Alerts, par
+ * exemple) sont ignorées : elles s'afficheraient en tête des Paramètres.
+ */
+async function ignorerReparations(): Promise<void> {
+  const client = await clientClaire();
+  try {
+    const { issues } = await client.envoyer<{ issues: { domain: string; issue_id: string; ignored: boolean }[] }>(
+      "repairs/list_issues",
+    );
+    for (const probleme of issues.filter((i) => !i.ignored)) {
+      await client
+        .envoyer("repairs/ignore_issue", { domain: probleme.domain, issue_id: probleme.issue_id, ignore: true })
+        .catch(() => undefined);
+    }
+  } finally {
+    client.fermer();
+  }
+}
+
 /** Le premier bouton visible dont le nom correspond. */
 async function boutonVisible(zone: Locator | Page, nom: RegExp): Promise<Locator | null> {
   const boutons = zone.getByRole("button", { name: nom });
@@ -94,6 +114,7 @@ test("parents-01-premier-reglage", async ({ browser }) => {
     throw new Error("Le premier réglage demande une HA vierge (intégration déjà ajoutée) : down -v, puis recommencer.");
   }
   const comptes = lireComptes().comptes;
+  await ignorerReparations();
   const { page, gestes } = await ecran(browser, "claire", "ordinateur");
   await page.goto("/config/dashboard");
   const barre = page.locator("ha-sidebar");
@@ -104,7 +125,7 @@ test("parents-01-premier-reglage", async ({ browser }) => {
   // 1. Paramètres › Appareils et services.
   await gestes.pause(800);
   await etape("config");
-  const appareils = page.locator('a[href^="/config/integrations"]').filter({ hasText: JEU.modes.ha.appareils }).first();
+  const appareils = page.getByText(JEU.modes.ha.appareils, { exact: true }).first();
   await gestes.toucher(appareils, 1500, { etape: "config" });
 
   // 2. Ajouter une intégration.
