@@ -176,18 +176,9 @@ test("parents-05-tablette", async ({ browser }) => {
     await gestes.toucher(couloirs, 1500, { etape: "reglages", zone: couloirs.locator("xpath=../../..") });
     await etape("enregistrer");
     const dialogue = page.locator("hui-dialog-edit-card");
-    const enregistrer = dialogue.getByRole("button", { name: JEU.modes.ha.enregistrer, exact: true }).first();
-    // Le bouton de HA porte son texte dans un slot : innerText est vide, on
-    // lit celui de l'hôte (ha-button), sinon le nom accessible.
-    const texteEnregistrer = await enregistrer
-      .evaluate((el) => {
-        const racine = el.getRootNode();
-        const hote = racine instanceof ShadowRoot ? (racine.host as HTMLElement) : (el as HTMLElement);
-        return ((el as HTMLElement).innerText || hote.innerText || "").trim();
-      })
-      .catch(() => "");
-    prise()?.noterBouton("enregistrer", texteEnregistrer || JEU.modes.ha.enregistrer);
-    await gestes.toucher(enregistrer, 1500, { etape: "enregistrer", sansBouton: true });
+    await gestes.toucher(dialogue.getByRole("button", { name: JEU.modes.ha.enregistrer, exact: true }).first(), 1500, {
+      etape: "enregistrer",
+    });
     await expect(editeur).toBeHidden({ timeout: 20000 });
 
     // La tablette : « Qui es-tu ? », puis Inès touche sa tête.

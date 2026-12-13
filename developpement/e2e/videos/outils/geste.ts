@@ -34,16 +34,35 @@ export interface OptionsGeste {
   sansBouton?: boolean;
 }
 
-/** Le texte d'un élément tel qu'à l'écran : innerText, sinon aria-label. */
+/**
+ * Le texte d'un élément tel qu'à l'écran : innerText, sinon aria-label.
+ *
+ * Les boutons de Home Assistant (ha-button, ha-fab, éléments de la barre
+ * latérale) portent souvent leur texte dans un slot : le bouton intérieur
+ * n'a alors pas d'innerText. On lit dans ce cas l'hôte du shadow DOM, ou son
+ * attribut label, tant que ce texte reste court (un libellé, pas un écran).
+ */
 export async function texteDe(cible: Locator): Promise<string> {
   const brut = await cible
     .evaluate((el) => {
       const html = el as HTMLElement;
-      const texte = (html.innerText ?? html.textContent ?? "").trim();
-      return texte || html.getAttribute("aria-label") || html.getAttribute("title") || "";
+      const propre = (e: HTMLElement) => (e.innerText ?? e.textContent ?? "").trim();
+      const texte = propre(html) || html.getAttribute("aria-label") || html.getAttribute("title") || "";
+      if (texte) return texte;
+      const racine = html.getRootNode();
+      if (racine instanceof ShadowRoot) {
+        const hote = racine.host as HTMLElement;
+        const deHote = propre(hote) || hote.getAttribute("label") || hote.getAttribute("aria-label") || "";
+        if (deHote.length <= 60) return deHote;
+      }
+      return "";
     })
     .catch(() => "");
-  return brut.replace(/\s+/g, " ").trim();
+  if (brut.trim()) return brut.replace(/\s+/g, " ").trim();
+  // Dernier recours : le nom accessible, tel que l'arbre d'accessibilité le
+  // calcule (contenu des slots compris).
+  const arbre = await cible.ariaSnapshot({ timeout: 2000 }).catch(() => "");
+  return (/^- [\w-]+ "([^"]+)"/m.exec(arbre)?.[1] ?? "").replace(/\s+/g, " ").trim();
 }
 
 /** Pause après chaque geste (CA3 : au moins 1 s). */
