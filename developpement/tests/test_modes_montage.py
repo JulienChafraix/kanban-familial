@@ -1,0 +1,456 @@
+"""Montage des modes opératoires (lot P4-c, analyse 9.1 : CA1 à CA5, CA8, CA9,
+CA11, CA12, CA17).
+
+Sans ffmpeg ni HA : la structure (``modes.toml``), le plan d'un mode, le VTT,
+le cadre des captures, la fiche, les contrôles de ``verifier.py --modes``,
+la commande ``refaire.sh`` et la configuration des prises.
+"""
+
+from __future__ import annotations
+
+import io
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+from typing import Any
+
+from PIL import Image
+import pytest
+
+DEVELOPPEMENT = Path(__file__).parent.parent
+VIDEO = DEVELOPPEMENT / "outils" / "video"
+E2E = DEVELOPPEMENT / "e2e"
+MODES_E2E = E2E / "videos" / "modes"
+sys.path[:0] = [str(VIDEO), str(VIDEO.parent)]
+
+import etapes  # noqa: E402
+import habillage  # noqa: E402
+import sequences  # noqa: E402
+import verifier  # noqa: E402
+
+ORDRE = [
+    "parents-01-premier-reglage",
+    "parents-02-creer-un-ticket",
+    "parents-03-tache-recurrente",
+    "parents-04-modeles",
+    "parents-05-tablette",
+    "parents-06-valider",
+    "parents-07-envies",
+    "parents-08-notifications",
+    "parents-09-langue",
+    "enfants-01-qui-es-tu",
+    "enfants-02-prendre-une-tache",
+    "enfants-03-proposer-une-idee",
+    "enfants-04-mes-etoiles",
+]
+
+
+@pytest.fixture(scope="module")
+def modes() -> dict[str, Any]:
+    return etapes.lire_modes()
+
+
+@pytest.fixture(scope="module")
+def textes() -> dict[str, Any]:
+    return etapes.lire_textes_modes("fr")
+
+
+@pytest.fixture(scope="module")
+def montage() -> dict[str, Any]:
+    return sequences.lire_montage()
+
+
+def test_treize_modes(modes: dict[str, Any]) -> None:
+    """CA2, CA12 : 9 parents puis 4 enfants, dans l'ordre ; un lot chacun ; P1 en tête du lot a."""
+    assert etapes.ids(modes) == ORDRE
+    assert list(modes["modes"]) == ORDRE
+    vus = [m for lot in modes["lots"].values() for m in lot]
+    assert sorted(vus) == sorted(ORDRE) and len(vus) == len(set(vus))
+    assert modes["lots"]["a"][0] == "parents-01-premier-reglage"
+    publics = [modes["modes"][m]["public"] for m in ORDRE]
+    assert publics == ["parents"] * 9 + ["enfants"] * 4
+
+
+def test_durees(modes: dict[str, Any]) -> None:
+    """CA3 : de 30 à 90 s (P1 : 120 au plus) ; 4 s par étape au moins ; vitesse ≤ 4."""
+    reglages = modes["reglages"]
+    for mode in ORDRE:
+        duree = etapes.duree_prevue_mode(modes, mode)
+        maxi = (
+            reglages["duree_premier_reglage"]
+            if mode == ORDRE[0]
+            else reglages["duree"][1]
+        )
+        assert reglages["duree"][0] <= duree <= maxi, (mode, duree)
+        for etape in modes["modes"][mode]["etapes"]:
+            assert etape["duree"] >= reglages["duree_min_etape"], (mode, etape["id"])
+            assert etape.get("vitesse_max", 3) <= 4
+        affiche = modes["modes"][mode]["affiche"]
+        assert 1 <= affiche["etape"] <= len(modes["modes"][mode]["etapes"])
+
+
+def _etapes_appelees(spec: str) -> dict[str, list[str]]:
+    """Les étapes posées par chaque prise d'un lot-x.spec.ts, dans l'ordre.
+
+    Une fonction d'aide qui pose des étapes compte à l'endroit de son appel,
+    sauf un appel « rapide » (dernier argument ``true``), qui n'en pose pas.
+    """
+    aides = {}
+    for nom, corps in re.findall(
+        r"^async function (\w+)\((.*?)^\}$", spec, flags=re.M | re.S
+    ):
+        trouvees = re.findall(r'\betape\("(\w+)"\)', corps)
+        if trouvees:
+            aides[nom] = trouvees
+    motif = re.compile(
+        r'\betape\("(\w+)"\)|\bawait (' + "|".join(aides or ["@"]) + r")\((.*?)\);",
+        re.S,
+    )
+    resultat: dict[str, list[str]] = {}
+    blocs = re.split(r'^test\("([\w-]+)"', spec, flags=re.M)
+    for nom, corps in zip(blocs[1::2], blocs[2::2], strict=True):
+        vues: list[str] = []
+        for m in motif.finditer(corps):
+            if m.group(1):
+                vues.append(m.group(1))
+            elif not re.search(r",\s*true\s*$", m.group(3)):
+                vues += aides[m.group(2)]
+        resultat[nom] = vues
+    return resultat
+
+
+def test_etapes_appelees(modes: dict[str, Any]) -> None:
+    """CA1 : chaque étape est posée par la prise de son lot, dans l'ordre de modes.toml."""
+    for lot, liste in modes["lots"].items():
+        spec = (MODES_E2E / f"lot-{lot}.spec.ts").read_text(encoding="utf-8")
+        appelees = _etapes_appelees(spec)
+        assert list(appelees) == liste, lot
+        for mode in liste:
+            attendues = [e["id"] for e in modes["modes"][mode]["etapes"]]
+            assert appelees[mode] == attendues, mode
+
+
+def test_sortie_mode(modes: dict[str, Any], textes: dict[str, Any]) -> None:
+    """CA5 : carton, un segment par étape, légende unique couvrant l'étape, carton de fin."""
+    mode = "parents-02-creer-un-ticket"
+    sortie = etapes.sortie_mode(modes, textes, mode)
+    definitions = sortie.definitions
+    liste = modes["modes"][mode]["etapes"]
+    assert "carton" in definitions[0] and "carton" in definitions[-1]
+    assert len(definitions) == len(liste) + 2
+    for rang, (definition, etape) in enumerate(
+        zip(definitions[1:-1], liste, strict=True), start=1
+    ):
+        assert definition["depuis"] == etape["id"]
+        suivante = liste[rang]["id"] if rang < len(liste) else "fin"
+        assert definition["jusqua"] == suivante
+        assert definition["fondu"] == 0
+        (legende,) = definition["legendes"]
+        assert legende["a"] == 0 and legende["etape"] == rang
+        assert legende["duree_legende"] == pytest.approx(etape["duree"] - 0.15)
+        assert (
+            legende["texte"]
+            == textes["modes"][mode]["etapes"][etape["id"]]["sous_titre"]
+        )
+    assert sequences.duree_prevue(definitions) == etapes.duree_prevue_mode(modes, mode)
+
+
+def _prise(
+    nom: str, ecrans: dict[str, float], reperes: dict[str, float]
+) -> dict[str, Any]:
+    return {
+        "nom": nom,
+        "ecrans": {
+            e: {
+                "fichier": f"{e}.mp4",
+                "debut": d,
+                "duree": 200.0,
+                "largeur": 1920,
+                "hauteur": 1200,
+            }
+            for e, d in ecrans.items()
+        },
+        "reperes": reperes,
+    }
+
+
+def test_plan_mode(
+    modes: dict[str, Any], textes: dict[str, Any], montage: dict[str, Any]
+) -> None:
+    """Plan réel : une légende par étape, de 0 à la fin moins la pause ; fondus aux bords."""
+    mode = "parents-09-langue"
+    liste = modes["modes"][mode]["etapes"]
+    reperes = {"debut": 0.0}
+    t = 1000.0
+    for etape in liste:
+        reperes[etape["id"]] = t
+        t += 1000 * etape["duree"]
+    reperes["fin"] = t
+    prise = _prise(mode, {"ordinateur": 0.0}, reperes)
+    segments = etapes.plan_mode(modes, textes, mode, {mode: prise}, montage, "fr")
+    resume = etapes.etapes_du_plan(segments)
+    assert [e["rang"] for e in resume] == list(range(1, len(liste) + 1))
+    for e, etape in zip(resume, liste, strict=True):
+        assert e["legendes"] == 1
+        assert e["legende"] == [0.0, pytest.approx(etape["duree"] - 0.15)]
+    etapes_seg = [s for s in segments if not s.carton]
+    assert etapes_seg[0].fondu_entree > 0 and etapes_seg[-1].fondu_sortie > 0
+    assert all(s.fondu_sortie == 0 for s in etapes_seg[:-1])
+    assert all(s.vitesse == pytest.approx(1.0) for s in etapes_seg)
+
+
+def test_segment_ecrans(montage: dict[str, Any]) -> None:
+    """CA4 : un écran nommé passe en plein cadre ; ordinateur et téléphone côte à côte."""
+    prise = _prise(
+        "m",
+        {"ordinateur": 0.0, "tablette": 0.0},
+        {"debut": 0.0, "a": 1000.0, "b": 7000.0, "fin": 13_000.0},
+    )
+    definition = {
+        "prise": "m",
+        "depuis": "a",
+        "jusqua": "b",
+        "duree": 6,
+        "ecrans": ["tablette"],
+    }
+    segment = sequences.calculer_segment(1, definition, {"m": prise}, montage)
+    assert segment.disposition == "seul"
+    assert [c.ecran for c in segment.coupes] == ["tablette"]
+
+    prise = _prise(
+        "n", {"ordinateur": 0.0, "telephone": 500.0}, {"a": 1000.0, "b": 7000.0}
+    )
+    definition = {"prise": "n", "depuis": "a", "jusqua": "b", "duree": 6}
+    segment = sequences.calculer_segment(1, definition, {"n": prise}, montage)
+    assert segment.disposition == "cote_a_cote"
+    ordinateur, telephone = segment.coupes
+    rects = habillage.rectangles("cote_a_cote", montage["mise_en_page"])
+    assert ordinateur.ecran == "ordinateur" and ordinateur.rect == rects["tablette"]
+    assert telephone.rect == rects["telephone"]
+    # Les cadres de P4-b ne changent pas (CA17).
+    assert set(rects) == {"tablette", "telephone"}
+
+
+def test_vitesse_max(montage: dict[str, Any]) -> None:
+    """Une étape répétitive peut aller jusqu'à sa vitesse plafond (4 au plus)."""
+    prise = _prise("m", {"ordinateur": 0.0}, {"a": 0.0, "b": 40_000.0})
+    base = {"prise": "m", "depuis": "a", "jusqua": "b", "duree": 10}
+    assert sequences.calculer_segment(1, base, {"m": prise}, montage).vitesse == 3
+    rapide = {**base, "vitesse_max": 4}
+    assert sequences.calculer_segment(1, rapide, {"m": prise}, montage).vitesse == 4
+    trop = {**base, "vitesse_max": 9}
+    assert sequences.calculer_segment(1, trop, {"m": prise}, montage).vitesse == 4
+
+
+def _resume(textes: dict[str, Any]) -> list[dict[str, Any]]:
+    return [
+        {
+            "rang": 1,
+            "debut": 3.0,
+            "duree": 5.0,
+            "legende": [0.0, 4.85],
+            "texte": "Touchez « A & B »",
+            "repli": False,
+        },
+        {
+            "rang": 2,
+            "debut": 8.0,
+            "duree": 6.0,
+            "legende": [0.0, 5.85],
+            "texte": "x < y",
+            "repli": True,
+        },
+    ]
+
+
+def test_vtt(textes: dict[str, Any]) -> None:
+    """CA8 : en-tête, temps, une réplique par étape, numérotées, échappées."""
+    contenu = etapes.vtt(_resume(textes), textes)
+    assert contenu.startswith("WEBVTT\n\n")
+    assert (
+        "etape-1\n00:00:03.000 --> 00:00:07.850\nÉtape 1 · Touchez « A &amp; B »\n"
+        in contenu
+    )
+    assert "etape-2\n00:00:08.000 --> 00:00:13.850\nÉtape 2 · x &lt; y\n" in contenu
+    repliques = etapes.lire_vtt(contenu)
+    assert [r["id"] for r in repliques] == ["etape-1", "etape-2"]
+    assert repliques[1]["fin"] == pytest.approx(13.85)
+    assert verifier.controler_vtt(contenu, _resume(textes), textes, 20.0) == []
+    assert verifier.controler_vtt(
+        contenu, _resume(textes), textes, 10.0
+    )  # finit après la vidéo
+
+
+@pytest.mark.parametrize(
+    "mauvais",
+    [
+        "WEBVT\n\netape-1\n00:00:01.000 --> 00:00:02.000\nx\n",
+        "WEBVTT\n\netape-1\n00:00:01.000 -> 00:00:02.000\nx\n",
+        "WEBVTT\n\netape-1\n00:00:03.000 --> 00:00:02.000\nx\n",
+        "WEBVTT\n\netape-1\n00:00:05.000 --> 00:00:06.000\nx\n\netape-2\n00:00:01.000 --> 00:00:02.000\ny\n",
+        "WEBVTT\n\netape-1\n00:00:01.000 --> 00:00:02.000\na --> b\n",
+        "WEBVTT\n\netape-1\n00:00:1.000 --> 00:00:02.000\nx\n",
+    ],
+)
+def test_vtt_mal_forme(mauvais: str) -> None:
+    with pytest.raises(ValueError):
+        etapes.lire_vtt(mauvais)
+
+
+def test_vtt_decale(textes: dict[str, Any]) -> None:
+    contenu = etapes.vtt(_resume(textes), textes).replace(
+        "00:00:03.000", "00:00:03.500"
+    )
+    assert verifier.controler_vtt(contenu, _resume(textes), textes, 20.0)
+
+
+def test_cadre_capture() -> None:
+    """CA9 : cadre CSS → pixels (densités 1,5 et 2), marge, bords, taille minimale."""
+    capture = {"x": 100, "y": 100, "largeur": 200, "hauteur": 100,
+               "vue": {"largeur": 1280, "hauteur": 800}, "densite": 1.5}  # fmt: skip
+    # 200 + 2 × 24 = 248 < 480 : élargi autour du centre (200) ; hauteur 300.
+    assert etapes.cadre_capture(capture, (1920, 1200)) == (0, 0, 720, 450)
+    grand = {**capture, "x": 600, "y": 300, "largeur": 600, "hauteur": 400}
+    assert etapes.cadre_capture(grand, (1920, 1200)) == (864, 414, 972, 672)
+    bord = {**capture, "x": 1200, "y": 700, "largeur": 80, "hauteur": 100}
+    x, y, w, h = etapes.cadre_capture(bord, (1920, 1200))
+    assert x + w <= 1920 and y + h <= 1200 and w >= 720 and h >= 450
+    telephone = {"x": 0, "y": 0, "largeur": 390, "hauteur": 300,
+                 "vue": {"largeur": 390, "hauteur": 844}, "densite": 2}  # fmt: skip
+    x, y, w, h = etapes.cadre_capture(telephone, (780, 1688))
+    assert (x, y) == (0, 0) and w == 780 and h == 696
+    assert w % 2 == 0 and h % 2 == 0
+
+
+def test_fiche_html(modes: dict[str, Any], textes: dict[str, Any]) -> None:
+    """CA11 : un numéro, une phrase (le sous-titre exact) et une image par étape ; A4."""
+    mode = "enfants-02-prendre-une-tache"
+    liste = modes["modes"][mode]["etapes"]
+    images = [f"{mode}-fr/etape-{i:02d}.jpg" for i in range(1, len(liste) + 1)]
+    page = etapes.fiche_html(modes, textes, mode, "fr", images)
+    assert "@page { size: A4" in page
+    assert page.count('class="numero"') == len(liste)
+    for rang, etape in enumerate(liste, start=1):
+        phrase = textes["modes"][mode]["etapes"][etape["id"]]["sous_titre"]
+        assert f'<span class="numero">{rang}</span>' in page
+        assert f'<p class="phrase">{etapes.escape(phrase)}</p>' in page
+        assert images[rang - 1] in page
+    assert not re.search(r"https?://", page)
+    with pytest.raises(ValueError):
+        etapes.fiche_html(modes, textes, mode, "fr", images[:-1])
+
+
+def _webp(largeur: int, hauteur: int) -> bytes:
+    tampon = io.BytesIO()
+    Image.new("RGB", (largeur, hauteur), (200, 100, 50)).save(
+        tampon, "WEBP", quality=80
+    )
+    return tampon.getvalue()
+
+
+def _pdf(pages: int = 1, boite: str = "0 0 595.28 841.89") -> bytes:
+    objets = "".join(
+        f"{i + 3} 0 obj\n<< /Type /Page /MediaBox [{boite}] >>\nendobj\n"
+        for i in range(pages)
+    )
+    return (
+        b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"
+        b"2 0 obj\n<< /Type /Pages /Count 1 >>\nendobj\n"
+        + objets.encode()
+        + b"trailer\n<< /Root 1 0 R >>\n%%EOF\n"
+    )
+
+
+def test_verifier_modes(
+    tmp_path: Path, modes: dict[str, Any], textes: dict[str, Any]
+) -> None:
+    """CA3 à CA11 : ce que refuse verifier.py --modes."""
+    # Étapes : une légende chacune, qui couvre l'étape ; bouton noté.
+    bonne = {
+        "rang": 1,
+        "id": "a",
+        "duree": 5.0,
+        "legende": [0.0, 4.85],
+        "legendes": 1,
+        "bouton": "+ Nouveau ticket",
+    }
+    assert verifier.controler_etapes([bonne], {"a": "Nouveau ticket"}, 0.15) == []
+    assert verifier.controler_etapes(
+        [{**bonne, "legendes": 0, "legende": None}], {}, 0.15
+    )
+    assert verifier.controler_etapes([{**bonne, "legende": [0.0, 3.0]}], {}, 0.15)
+    assert verifier.controler_etapes(
+        [{**bonne, "duree": 3.0, "legende": [0.0, 2.85]}], {}, 0.15
+    )
+    assert verifier.controler_etapes(
+        [{**bonne, "bouton": "Annuler"}], {"a": "Nouveau ticket"}, 0.15
+    )
+    assert verifier.controler_etapes(
+        [{**bonne, "bouton": None}], {"a": "Nouveau ticket"}, 0.15
+    )
+    # Normalisation : NBSP, apostrophe courbe, casse, « + » de tête.
+    assert etapes.bouton_note_ok("Ajouter l'envie", "AJOUTER L’ENVIE · 8 étoiles")
+    # Captures : WebP, 1000 px, 100 Ko.
+    bonne_image = tmp_path / "ok.webp"
+    bonne_image.write_bytes(_webp(800, 500))
+    assert verifier.controler_capture(bonne_image, 1000, 102_400) == []
+    large = tmp_path / "large.webp"
+    large.write_bytes(_webp(1200, 500))
+    assert verifier.controler_capture(large, 1000, 102_400)
+    assert verifier.controler_capture(bonne_image, 1000, 10)
+    # PDF : une page A4, en-tête, fin, poids.
+    assert verifier.controler_pdf(_pdf(), 1_000_000) == []
+    assert verifier.controler_pdf(_pdf(pages=2), 1_000_000)
+    assert verifier.controler_pdf(_pdf(boite="0 0 612 792"), 1_000_000)
+    assert verifier.controler_pdf(_pdf()[5:], 1_000_000)
+    assert verifier.controler_pdf(_pdf(), 100)
+    # Tout manque : chaque mode du lot est en écart.
+    lignes, erreurs, _ = verifier.verifier_modes(
+        tmp_path, "fr", "c", sonde=lambda _: {}
+    )
+    assert len(lignes) == 4 and any("absent" in e for e in erreurs)
+
+
+def test_sous_titre_etape_dessine() -> None:
+    """Le sous-titre d'étape tient dans la bande ; trop long, il est refusé."""
+    image = habillage.sous_titre_etape("Étape 3 ·", "Touchez « Nouveau ticket »")
+    assert image.size == (habillage.LARGEUR, 135)
+    assert image.getbbox() is not None
+    with pytest.raises(ValueError):
+        habillage.sous_titre_etape("Étape 3 ·", "mot " * 40)
+
+
+def test_refaire_cibles() -> None:
+    """CA12 : sans cible, la présentation ; une cible inconnue est refusée ; « modes » enchaîne a, b, c."""
+    script = (VIDEO / "refaire.sh").read_text(encoding="utf-8")
+    assert 'cible="${2:-presentation}"' in script
+    assert "modes-a | modes-b | modes-c)" in script
+    assert 'modes) lot="tout" ;;' in script
+    assert (
+        "playwright.videos.config.ts" in script
+        and "playwright.modes.config.ts" in script
+    )
+    config = (E2E / "playwright.modes.config.ts").read_text(encoding="utf-8")
+    assert '["a", "b", "c"]' in config
+    bash = shutil.which("bash")
+    if bash is None:
+        pytest.skip("bash absent")
+    resultat = subprocess.run(
+        [bash, str(VIDEO / "refaire.sh"), "fr", "inconnue"],
+        capture_output=True,
+        text=True,
+    )
+    assert resultat.returncode == 2 and "Cible inconnue" in resultat.stderr
+    entree = (VIDEO / "studio" / "entree.sh").read_text(encoding="utf-8")
+    assert 'refaire.sh "$langue" "${2:-presentation}"' in entree
+
+
+def test_config_separee() -> None:
+    """CA17, R12 : la configuration des vidéos ne ramasse pas les prises des modes."""
+    videos = (E2E / "playwright.videos.config.ts").read_text(encoding="utf-8")
+    assert 'testMatch: "prises.spec.ts"' in videos
+    config = (E2E / "playwright.modes.config.ts").read_text(encoding="utf-8")
+    assert 'testDir: "videos/modes"' in config
+    assert 'outputDir: "test-results-modes"' in config

@@ -119,36 +119,37 @@ export class Gestes {
     const [x, y] = await this.centre(cible);
     const etape = options.etape;
     if (etape && !options.sansBouton) this.prise()?.noterBouton(etape, await texteDe(cible));
+    // Le cadre de l'image est lu avant le geste : la zone peut disparaître
+    // juste après (un écran qui change).
+    const cadre = etape && !options.sansCapture ? await this.cadre(options.zone ?? cible) : null;
     await attendre(AVANT);
     if (this.tactile) {
       await cible.tap();
       // Le rond du toucher est à l'écran : c'est l'image de l'étape.
-      if (etape && !options.sansCapture) {
+      if (etape && cadre) {
         await attendre(90);
-        await this.capture(etape, options.zone ?? cible);
+        this.noter(etape, cadre);
       }
     } else {
       await this.allerA(x, y);
       // La flèche est sur le bouton, juste avant le clic.
-      if (etape && !options.sansCapture) await this.capture(etape, options.zone ?? cible);
+      if (etape && cadre) this.noter(etape, cadre);
       await cible.click();
     }
     await attendre(pause);
   }
 
-  /**
-   * Lot P4-c : note l'image d'une étape, maintenant, cadrée sur `zone`
-   * (son cadre à l'écran, en pixels CSS). Le montage la tire de la vidéo.
-   */
-  async capture(etape: string, zone: Locator): Promise<void> {
-    const prise = this.prise();
-    if (!prise) return;
-    const t = Date.now();
-    const boite = await zone.boundingBox();
+  /** Lot P4-c : le cadre d'une zone à l'écran (px CSS), ou null si elle est invisible. */
+  private async cadre(zone: Locator): Promise<{ x: number; y: number; width: number; height: number } | null> {
+    const boite = await zone.boundingBox({ timeout: 5000 }).catch(() => null);
+    if (!boite) console.warn("Capture d'étape : zone invisible, image non notée.");
+    return boite;
+  }
+
+  private noter(etape: string, boite: { x: number; y: number; width: number; height: number }): void {
     const vue = this.page.viewportSize() ?? { width: 1280, height: 800 };
-    if (!boite) throw new Error(`étape « ${etape} » : zone de l'image invisible`);
-    prise.noterCapture(etape, {
-      t,
+    this.prise()?.noterCapture(etape, {
+      t: Date.now(),
       ecran: this.ecran,
       x: Math.round(boite.x),
       y: Math.round(boite.y),
@@ -158,6 +159,16 @@ export class Gestes {
       // La densité des fenêtres des prises (playwright.videos.config.ts).
       densite: this.ecran === "telephone" ? 2 : 1.5,
     });
+  }
+
+  /**
+   * Lot P4-c : note l'image d'une étape, maintenant, cadrée sur `zone`
+   * (son cadre à l'écran, en pixels CSS). Le montage la tire de la vidéo.
+   */
+  async capture(etape: string, zone: Locator): Promise<void> {
+    if (!this.prise()) return;
+    const boite = await this.cadre(zone);
+    if (boite) this.noter(etape, boite);
   }
 
   /** Saisie lente, caractère par caractère, après un toucher du champ. */

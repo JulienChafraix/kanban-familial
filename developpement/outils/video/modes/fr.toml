@@ -393,7 +393,7 @@ sous_titre = "Un enfant la demande : « À valider » s'allume"
 detail = "Ici, l'enfant demande l'envie sur la tablette, hors champ (mode opératoire « Voir ses étoiles et demander une envie »)."
 
 [modes.parents-07-envies.etapes.envies_parents]
-sous_titre = "« À valider », puis « Envies »"
+sous_titre = "Touchez « À valider », puis « Envies »"
 bouton = "Envies"
 
 [modes.parents-07-envies.etapes.oui]

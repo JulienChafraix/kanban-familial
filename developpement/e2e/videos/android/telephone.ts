@@ -63,11 +63,19 @@ export interface NotificationAndroid {
   message: string;
 }
 
-/** Lit dans `dumpsys notification --noredact` la notification « À vérifier » du Kanban. */
-export function lireNotification(sortie: string, paquet = COMPANION.paquet): NotificationAndroid | null {
+/**
+ * Lit dans `dumpsys notification --noredact` la notification « À vérifier » du
+ * Kanban. Lot P4-c : `tag` choisit une autre notification du Kanban (le test
+ * des parents, « kanban_familial_test ») ; par défaut, rien ne change.
+ */
+export function lireNotification(
+  sortie: string,
+  paquet = COMPANION.paquet,
+  tag: RegExp = /tag=kanban_familial_verification_/,
+): NotificationAndroid | null {
   for (const bloc of sortie.split("NotificationRecord(").slice(1)) {
     const entete = bloc.split("\n", 1)[0] ?? "";
-    if (!entete.includes(`pkg=${paquet}`) || !/tag=kanban_familial_verification_/.test(entete)) continue;
+    if (!entete.includes(`pkg=${paquet}`) || !tag.test(entete)) continue;
     // « String » ou « SpannableString » (l'app Companion) selon l'émetteur.
     const champ = (nom: string) =>
       new RegExp(`android\\.${nom}=\\w*String \\((.*)\\)\\s*$`, "m").exec(bloc)?.[1];
@@ -377,11 +385,11 @@ export class TelephoneAndroid {
   }
 
   /** La notification « À vérifier » du Kanban, une fois affichée (ou null). */
-  async attendreNotification(delai = 15000): Promise<NotificationAndroid | null> {
+  async attendreNotification(delai = 15000, tag?: RegExp): Promise<NotificationAndroid | null> {
     const fin = Date.now() + delai;
     while (Date.now() < fin) {
       const sortie = await this.appareil.shell("dumpsys notification --noredact").catch(() => "");
-      const recue = lireNotification(sortie);
+      const recue = lireNotification(sortie, COMPANION.paquet, tag);
       if (recue) return recue;
       await patienter(300);
     }

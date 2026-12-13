@@ -387,7 +387,7 @@ sous_titre = "A child asks: ‘To approve’ lights up"
 detail = "Here, the child asks for the wish on the tablet, off screen (how-to guide ‘My stars and my wishes’)."
 
 [modes.parents-07-envies.etapes.envies_parents]
-sous_titre = "‘To approve’, then ‘Wishes’"
+sous_titre = "Tap ‘To approve’, then ‘Wishes’"
 bouton = "Wishes"
 
 [modes.parents-07-envies.etapes.oui]

@@ -53,6 +53,8 @@ export default defineConfig({
     trace: { mode: "retain-on-failure", screenshots: false, snapshots: true, sources: true },
     screenshot: "only-on-failure",
     video: "off",
+    // Un geste qui ne trouve pas sa cible échoue vite, au lieu de bloquer la prise.
+    actionTimeout: 30000,
     // Chromium complet (nouveau mode sans interface), comme les captures :
     // dates des champs dans la langue de la vidéo.
     ...(process.env.PW_CANAL ? { channel: process.env.PW_CANAL } : { channel: "chromium" }),
