@@ -67,4 +67,20 @@ export const JEU_EN: JeuDemo = {
   telephone: "Test phone",
   // Libellé de la puce « Mes tâches » (vue par personne), cliquée par son texte.
   mesTaches: "My tasks",
+  modes: {
+    groupe: "Older kids",
+    projet: { nom: "Garden", icone: "mdi:flower", recherche: "flower" },
+    chaussures: "Tidy the shoes",
+    motPasEncore: "The glasses are missing",
+    envie: { titre: "Pancake night", prix: 8 },
+    ideeRacontee: "A den",
+    // Home Assistant 2026.11.3 labels (English interface), quoted by P1 and P5.
+    ha: {
+      appareils: "Devices & services",
+      ajouterIntegration: "Add integration",
+      terminer: "Finish",
+      enregistrer: "Save",
+      recherche: "Kanban",
+    },
+  },
 };

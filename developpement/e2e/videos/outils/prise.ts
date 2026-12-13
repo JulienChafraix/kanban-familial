@@ -52,6 +52,36 @@ export interface EnregistreurExterne {
   arreter(): Promise<string>;
 }
 
+/**
+ * Ce qu'une étape d'un mode opératoire note pendant la prise (lot P4-c,
+ * analyse 4.5) : le texte du bouton touché, et l'image qui l'illustre.
+ * Écrit dans etapes.json, à côté de reperes.json (dont la forme ne change
+ * pas).
+ */
+export interface NoteEtape {
+  /** Heure du repère de l'étape (ms, horloge de Node). */
+  t: number;
+  /** Texte de l'élément touché (innerText normalisé, sinon aria-label). */
+  bouton?: string;
+  /**
+   * L'image de la page écrite : son heure, son écran et le cadre de la
+   * région qui compte, en pixels CSS de la fenêtre (le montage ajoute la
+   * marge et la densité, puis recadre la vidéo normalisée de cet écran).
+   */
+  capture?: {
+    t: number;
+    ecran: NomEcran;
+    x: number;
+    y: number;
+    largeur: number;
+    hauteur: number;
+    /** Taille de la fenêtre (px CSS), pour ramener le cadre dedans. */
+    vue: { largeur: number; hauteur: number };
+    /** Pixels de la vidéo par pixel CSS (1,5 ; 1 pour le téléphone Android). */
+    densite: number;
+  };
+}
+
 interface Image {
   /** Nom du fichier. */
   f: string;
@@ -116,6 +146,9 @@ class Enregistreur {
 export class Prise {
   readonly nom: string;
   private readonly reperes: Record<string, number> = {};
+  /** Lot P4-c : les étapes d'un mode opératoire, dans l'ordre. */
+  private readonly etapes: Record<string, NoteEtape> = {};
+  private etapeCourante = "";
   private readonly enregistreurs: Enregistreur[];
   private readonly externes: EnregistreurExterne[];
   readonly dossier: string;
@@ -148,6 +181,41 @@ export class Prise {
     this.reperes[nom] = Date.now();
   }
 
+  /**
+   * Lot P4-c : le début d'une étape d'un mode opératoire. C'est un repère
+   * (montage de l'étape, d'un repère au suivant) et une entrée d'etapes.json.
+   */
+  etape(id: string): void {
+    if (this.etapes[id]) throw new Error(`étape « ${id} » posée deux fois`);
+    this.repere(id);
+    this.etapes[id] = { t: this.reperes[id] };
+    this.etapeCourante = id;
+  }
+
+  /** L'étape en cours (la dernière posée), ou "" hors d'un mode opératoire. */
+  get etapeEnCours(): string {
+    return this.etapeCourante;
+  }
+
+  /** Heure du début de l'étape en cours (ms), ou 0. */
+  get debutEtape(): number {
+    return this.etapeCourante ? this.etapes[this.etapeCourante].t : 0;
+  }
+
+  /** Note le texte du bouton touché pendant une étape. */
+  noterBouton(id: string, texte: string): void {
+    const note = this.etapes[id];
+    if (!note) throw new Error(`étape « ${id} » inconnue (bouton « ${texte} »)`);
+    note.bouton = texte;
+  }
+
+  /** Note l'image d'une étape (la dernière notée gagne). */
+  noterCapture(id: string, capture: NonNullable<NoteEtape["capture"]>): void {
+    const note = this.etapes[id];
+    if (!note) throw new Error(`étape « ${id} » inconnue (capture)`);
+    note.capture = capture;
+  }
+
   /** Écrit un fichier JSON à côté des écrans (par exemple notification.json). */
   ecrireJson(nom: string, contenu: unknown): void {
     writeFileSync(join(this.dossier, nom), JSON.stringify(contenu, null, 2));
@@ -161,6 +229,7 @@ export class Prise {
     const externes: string[] = [];
     for (const e of this.externes) externes.push(await e.arreter());
     this.ecrireJson("reperes.json", this.reperes);
+    if (Object.keys(this.etapes).length) this.ecrireJson("etapes.json", this.etapes);
     const resume = [...this.enregistreurs.map((e) => `${e.ecran} ${e.images.length} images`), ...externes].join(", ");
     console.log(`Prise ${LANGUE}/${this.nom} : ${resume}.`);
   }

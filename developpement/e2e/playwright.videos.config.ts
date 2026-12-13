@@ -20,6 +20,9 @@ const LANCEMENT = lancementLangue(LANGUE);
 
 export default defineConfig({
   testDir: "videos",
+  // Seulement les prises de P4-b : celles des modes opératoires (lot P4-c,
+  // videos/modes/) ont leur configuration, playwright.modes.config.ts.
+  testMatch: "prises.spec.ts",
   globalSetup: "./outils/ha.ts",
   workers: 1,
   fullyParallel: false,

@@ -11,6 +11,11 @@ Pour chaque MP4 de ``SORTIE/release/`` :
   de chaque segment (d'après ``montage.json``).
 
 Les planches se regardent avant de commiter les médias (liste de 8.3).
+
+Lot P4-c : ``--modes`` (``SORTIE`` = la sortie des modes) fait, pour chaque
+mode de ``montage-modes-*.json``, une planche d'une image par seconde
+(``<mode>.png``) et une image nette au milieu de chaque étape
+(``net/<mode>-etape-<EE>.png``).
 """
 
 from __future__ import annotations
@@ -101,17 +106,47 @@ def image_nette(source: Path, temps: float, destination: Path) -> None:
     )
 
 
+def planches_modes(sortie: Path, dest: Path) -> int:
+    """Une planche par mode (une image par seconde), une image nette par étape."""
+    for chemin_plan in sorted(sortie.glob("montage-modes-*.json")):
+        plan = json.loads(chemin_plan.read_text(encoding="utf-8"))
+        for mode, entree in plan.get("modes", {}).items():
+            source = sortie / entree["fichier"]
+            if not source.is_file():
+                continue
+            with tempfile.TemporaryDirectory() as temporaire:
+                images = extraire(source, 1.0, Path(temporaire))
+                if images:
+                    planche(images, 1.0, Path(entree["fichier"]).name).save(
+                        dest / f"{mode}.png", optimize=True
+                    )
+            for etape in entree["etapes"]:
+                milieu = float(etape["debut"]) + float(etape["duree"]) / 2
+                image_nette(
+                    source,
+                    milieu,
+                    dest / "net" / f"{mode}-etape-{int(etape['rang']):02d}.png",
+                )
+            print(f"{mode} : planche et {len(entree['etapes'])} images nettes")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     analyseur = argparse.ArgumentParser(description="Planches de contrôle des vidéos.")
     analyseur.add_argument("--sortie", type=Path, required=True)
     analyseur.add_argument("--dest", type=Path)
     analyseur.add_argument("--police", type=Path)
+    analyseur.add_argument(
+        "--modes", action="store_true", help="modes opératoires (P4-c)"
+    )
     arguments = analyseur.parse_args(argv)
     if arguments.police:
         habillage.forcer_police(arguments.police)
     sortie: Path = arguments.sortie
     dest: Path = arguments.dest or sortie / "planches"
     (dest / "net").mkdir(parents=True, exist_ok=True)
+    if arguments.modes:
+        return planches_modes(sortie, dest)
     plan = json.loads((sortie / "montage.json").read_text(encoding="utf-8"))
     for nom, entree in plan["sorties"].items():
         source = sortie / entree["fichier"]

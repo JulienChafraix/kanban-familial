@@ -11,10 +11,40 @@
  *   « glisser » est posé au début de l'essai réussi.
  * - survoler(cible) : la souris s'y pose, sans clic.
  * - pause(ms), repere(nom).
+ *
+ * Lot P4-c (modes opératoires) : `toucher(cible, pause, { etape })` note
+ * aussi, pour l'étape, le texte de la cible (le bouton cité par le
+ * sous-titre) et l'image de la page écrite, prise au moment du geste ;
+ * `capture(etape, zone)` note une image à un autre moment (un résultat à
+ * l'écran). Sans options, rien ne change pour les prises de P4-b.
  */
 import type { Locator, Page } from "@playwright/test";
 import { remonterCurseur } from "./curseur.ts";
-import type { Prise } from "./prise.ts";
+import type { NomEcran, Prise } from "./prise.ts";
+
+/** Options d'un geste d'un mode opératoire (lot P4-c). */
+export interface OptionsGeste {
+  /** L'étape dont ce geste est le bouton : son texte et son image sont notés. */
+  etape?: string;
+  /** La région de l'image (par défaut, la cible). */
+  zone?: Locator;
+  /** Ne pas noter l'image (une autre la note dans l'étape). */
+  sansCapture?: boolean;
+  /** Ne pas noter le texte (geste secondaire de l'étape). */
+  sansBouton?: boolean;
+}
+
+/** Le texte d'un élément tel qu'à l'écran : innerText, sinon aria-label. */
+export async function texteDe(cible: Locator): Promise<string> {
+  const brut = await cible
+    .evaluate((el) => {
+      const html = el as HTMLElement;
+      const texte = (html.innerText ?? html.textContent ?? "").trim();
+      return texte || html.getAttribute("aria-label") || html.getAttribute("title") || "";
+    })
+    .catch(() => "");
+  return brut.replace(/\s+/g, " ").trim();
+}
 
 /** Pause après chaque geste (CA3 : au moins 1 s). */
 export const PAUSE = 1200;
@@ -34,12 +64,15 @@ export class Gestes {
   readonly page: Page;
   readonly tactile: boolean;
   private readonly prise: () => Prise | null;
+  /** Lot P4-c : l'écran filmé, pour les images des étapes. */
+  readonly ecran: NomEcran;
   private position: [number, number];
 
-  constructor(page: Page, tactile: boolean, prise: () => Prise | null) {
+  constructor(page: Page, tactile: boolean, prise: () => Prise | null, ecran?: NomEcran) {
     this.page = page;
     this.tactile = tactile;
     this.prise = prise;
+    this.ecran = ecran ?? (tactile ? "tablette" : "ordinateur");
     const taille = page.viewportSize() ?? { width: 1280, height: 800 };
     this.position = [taille.width * 0.62, taille.height * 0.72];
   }
@@ -80,18 +113,51 @@ export class Gestes {
   }
 
   /** Un clic (ordinateur) ou un toucher (tablette, téléphone). */
-  async toucher(cible: Locator, pause = PAUSE): Promise<void> {
+  async toucher(cible: Locator, pause = PAUSE, options: OptionsGeste = {}): Promise<void> {
     await cible.waitFor({ state: "visible", timeout: 30000 });
     await remonterCurseur(this.page);
     const [x, y] = await this.centre(cible);
+    const etape = options.etape;
+    if (etape && !options.sansBouton) this.prise()?.noterBouton(etape, await texteDe(cible));
     await attendre(AVANT);
     if (this.tactile) {
       await cible.tap();
+      // Le rond du toucher est à l'écran : c'est l'image de l'étape.
+      if (etape && !options.sansCapture) {
+        await attendre(90);
+        await this.capture(etape, options.zone ?? cible);
+      }
     } else {
       await this.allerA(x, y);
+      // La flèche est sur le bouton, juste avant le clic.
+      if (etape && !options.sansCapture) await this.capture(etape, options.zone ?? cible);
       await cible.click();
     }
     await attendre(pause);
+  }
+
+  /**
+   * Lot P4-c : note l'image d'une étape, maintenant, cadrée sur `zone`
+   * (son cadre à l'écran, en pixels CSS). Le montage la tire de la vidéo.
+   */
+  async capture(etape: string, zone: Locator): Promise<void> {
+    const prise = this.prise();
+    if (!prise) return;
+    const t = Date.now();
+    const boite = await zone.boundingBox();
+    const vue = this.page.viewportSize() ?? { width: 1280, height: 800 };
+    if (!boite) throw new Error(`étape « ${etape} » : zone de l'image invisible`);
+    prise.noterCapture(etape, {
+      t,
+      ecran: this.ecran,
+      x: Math.round(boite.x),
+      y: Math.round(boite.y),
+      largeur: Math.round(boite.width),
+      hauteur: Math.round(boite.height),
+      vue: { largeur: vue.width, hauteur: vue.height },
+      // La densité des fenêtres des prises (playwright.videos.config.ts).
+      densite: this.ecran === "telephone" ? 2 : 1.5,
+    });
   }
 
   /** Saisie lente, caractère par caractère, après un toucher du champ. */

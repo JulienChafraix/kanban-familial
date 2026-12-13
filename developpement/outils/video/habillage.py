@@ -216,6 +216,53 @@ def legende(texte: str, hauteur: int = 135) -> Image.Image:
     return image
 
 
+def sous_titre_etape(prefixe: str, texte: str, hauteur: int = 135) -> Image.Image:
+    """Lot P4-c : le sous-titre d'une étape, « Étape N · texte ».
+
+    La même pastille que ``legende`` (bande du bas, 42 px, 56 caractères par
+    ligne, deux lignes au plus), avec le préfixe « Étape N · » en gras.
+    """
+    complet = f"{prefixe} {texte}" if prefixe else texte
+    lignes = envelopper(complet)
+    if len(lignes) > LIGNES_MAX:
+        raise ValueError(f"sous-titre trop long ({len(lignes)} lignes) : {complet}")
+    fonte = police(TAILLE_LEGENDE)
+    grasse = police(TAILLE_LEGENDE, True)
+    image = Image.new("RGBA", (LARGEUR, hauteur), (0, 0, 0, 0))
+    dessin = ImageDraw.Draw(image)
+    interligne = int(TAILLE_LEGENDE * 1.25)
+    # Chaque ligne en morceaux (texte, police) : le préfixe en gras.
+    morceaux: list[list[tuple[str, ImageFont.FreeTypeFont]]] = []
+    for rang, ligne in enumerate(lignes):
+        if rang == 0 and prefixe and ligne.startswith(prefixe):
+            morceaux.append([(prefixe, grasse), (ligne[len(prefixe) :], fonte)])
+        else:
+            morceaux.append([(ligne, fonte)])
+    largeurs = [
+        sum(dessin.textlength(m, font=f) for m, f in ligne) for ligne in morceaux
+    ]
+    largeur = int(max(largeurs)) + 2 * 40
+    hauteur_pastille = interligne * len(lignes) + 2 * 16
+    x0 = (LARGEUR - largeur) // 2
+    y0 = (hauteur - hauteur_pastille) // 2
+    ombre = Image.new("L", image.size, 0)
+    ImageDraw.Draw(ombre).rounded_rectangle(
+        (x0, y0 + 4, x0 + largeur, y0 + hauteur_pastille + 4), 26, fill=70
+    )
+    ombre = ombre.filter(ImageFilter.GaussianBlur(6))
+    image.paste(Image.new("RGBA", image.size, (20, 24, 32, 255)), (0, 0), ombre)
+    dessin.rounded_rectangle(
+        (x0, y0, x0 + largeur, y0 + hauteur_pastille), 26, fill=(255, 255, 255, 245)
+    )
+    for rang, ligne in enumerate(morceaux):
+        x = (LARGEUR - largeurs[rang]) / 2
+        y = y0 + 16 + rang * interligne + 2
+        for morceau, police_morceau in ligne:
+            dessin.text((x, y), morceau, font=police_morceau, fill=(*TEXTE, 255))
+            x += dessin.textlength(morceau, font=police_morceau)
+    return image
+
+
 def largeur_legende(texte: str) -> int:
     """Largeur de la pastille d'une légende (pour les tests : ≤ 1800 px)."""
     fonte = police(TAILLE_LEGENDE)

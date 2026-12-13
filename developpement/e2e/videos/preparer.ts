@@ -14,6 +14,14 @@
  * 6. le téléphone d'essai de Claire (videos/outils/telephone.ts).
  *
  * Une seule fois : un ticket témoin dit que le jeu existe déjà.
+ *
+ * Lot P4-c (modes opératoires, analyse 6) : la préparation devient
+ * idempotente par morceaux. L'intégration est ajoutée si elle manque ; chaque
+ * membre est créé s'il n'existe pas (par son prénom), sinon remis aux valeurs
+ * du jeu : le premier réglage (P1) en crée quatre par l'interface, et la
+ * préparation complète. Avec `{ modes: true }`, le groupe libre et le projet
+ * du premier réglage sont créés s'ils manquent. Le reste reste gardé par le
+ * ticket témoin. Sans option, le jeu de P4-b ne change pas.
  */
 import { ClientHA, attendre, clientClaire, lireComptes, rest } from "../outils/ha.ts";
 import { JEU_EN } from "./donnees/en.ts";
@@ -114,41 +122,75 @@ async function creerTicket(client: ClientHA, t: TicketDemo): Promise<TicketHA> {
   return ticket;
 }
 
-export async function preparer(): Promise<void> {
+/** Les membres du jeu, créés ou remis à leurs valeurs (idempotent, lot P4-c). */
+async function membresDuJeu(claire: ClientHA, comptes: ReturnType<typeof lireComptes>): Promise<void> {
+  const membres: Record<string, unknown>[] = [
+    {
+      prenom: "Claire",
+      role: "parent",
+      couleur: "#7c3aed",
+      avatar_kawaii: "hibou",
+      utilisateur_id: comptes.comptes.claire.utilisateur_id,
+      person: "person.claire",
+    },
+    { prenom: "Marc", role: "parent", couleur: "#0f766e", avatar_kawaii: "panda", utilisateur_id: comptes.comptes.marc.utilisateur_id },
+    { prenom: "Léa", role: "enfant", couleur: "#ea580c", avatar_kawaii: "renard" },
+    { prenom: "Inès", role: "enfant", couleur: "#db2777", avatar_kawaii: "lapin" },
+  ];
+  const existants = (await etat(claire)).membres as unknown as (Record<string, unknown> & { id: string; prenom: string })[];
+  for (const m of membres) {
+    const deja = existants.find((e) => e.prenom === m.prenom);
+    let commande = "kanban_familial/membre/creer";
+    let champs: Record<string, unknown> = m;
+    if (deja) {
+      // Seulement ce qui diffère (un parent ne change pas son propre rôle).
+      const ecarts = Object.fromEntries(Object.entries(m).filter(([cle, valeur]) => deja[cle] !== valeur));
+      if (Object.keys(ecarts).length === 0) continue;
+      commande = "kanban_familial/membre/modifier";
+      champs = { membre_id: deja.id, ...ecarts };
+    }
+    try {
+      await claire.envoyer(commande, champs);
+    } catch (erreur) {
+      // person.claire absente (version de HA) : on crée Claire sans elle.
+      if (champs.person) {
+        const { person: _sans, ...reste } = champs;
+        if (Object.keys(reste).some((c) => c !== "membre_id")) await claire.envoyer(commande, reste);
+      } else {
+        throw erreur;
+      }
+    }
+  }
+}
+
+/** Lot P4-c : le groupe libre et le projet du premier réglage, s'ils manquent. */
+async function libresDesModes(claire: ClientHA): Promise<void> {
+  const courant = await etat(claire);
+  if (!(courant.groupes ?? []).some((g) => g.nom === JEU.modes.groupe)) {
+    await claire.envoyer("kanban_familial/groupe/creer", { nom: JEU.modes.groupe, membres: ["lea", "ines"] });
+  }
+  if (!courant.projets.some((p) => p.nom === JEU.modes.projet.nom)) {
+    await claire.envoyer("kanban_familial/projet/creer", {
+      nom: JEU.modes.projet.nom,
+      icone: JEU.modes.projet.icone,
+      couleur: "#16a34a",
+      nature_par_defaut: "coup_de_main",
+    });
+  }
+}
+
+export async function preparer(options: { modes?: boolean } = {}): Promise<void> {
   const comptes = lireComptes();
   await ajouterIntegration(comptes.longue_duree);
   const claire = await clientClaire();
   try {
+    // 2. La famille (idempotent : le premier réglage en a créé une partie).
+    await membresDuJeu(claire, comptes);
+    if (options.modes) await libresDesModes(claire);
     const temoin = JEU.tickets[0].titre;
     if ((await etat(claire)).tickets.some((t) => t.titre === temoin)) return;
 
-    // 2. La famille, puis l'écran partagé.
-    const membres: Record<string, unknown>[] = [
-      {
-        prenom: "Claire",
-        role: "parent",
-        couleur: "#7c3aed",
-        avatar_kawaii: "hibou",
-        utilisateur_id: comptes.comptes.claire.utilisateur_id,
-        person: "person.claire",
-      },
-      { prenom: "Marc", role: "parent", couleur: "#0f766e", avatar_kawaii: "panda", utilisateur_id: comptes.comptes.marc.utilisateur_id },
-      { prenom: "Léa", role: "enfant", couleur: "#ea580c", avatar_kawaii: "renard" },
-      { prenom: "Inès", role: "enfant", couleur: "#db2777", avatar_kawaii: "lapin" },
-    ];
-    for (const m of membres) {
-      try {
-        await claire.envoyer("kanban_familial/membre/creer", m);
-      } catch (erreur) {
-        // person.claire absente (version de HA) : on crée Claire sans elle.
-        if (m.person) {
-          const { person: _sans, ...reste } = m;
-          await claire.envoyer("kanban_familial/membre/creer", reste);
-        } else {
-          throw erreur;
-        }
-      }
-    }
+    // L'écran partagé.
     await claire.envoyer("kanban_familial/ecrans/modifier", { ecrans_partages: [comptes.comptes.tablette.utilisateur_id] });
 
     // 3. Projets et groupes dans la langue de la vidéo.
@@ -259,4 +301,141 @@ export async function preparer(): Promise<void> {
   } finally {
     claire.fermer();
   }
+}
+
+// ---------------------------------------------------------------------------
+// Lot P4-c : la mise en place propre à chaque mode opératoire (analyse,
+// section 6), par l'API, avant le début de sa prise (hors champ). Chacune se
+// refait sans dommage : les modes s'enchaînent sur la même HA.
+
+/** Un ticket par son titre (le dernier créé s'il y en a plusieurs). */
+export async function ticketParTitre(client: ClientHA, titre: string): Promise<TicketHA | undefined> {
+  return (await etat(client)).tickets.filter((t) => t.titre === titre).at(-1);
+}
+
+/** Déplace un ticket (au nom d'un enfant par la tablette, si `tablette`). */
+export async function deplacer(
+  client: ClientHA,
+  ticket: TicketHA,
+  statut: string,
+  enfant?: string,
+): Promise<void> {
+  await client.envoyer("kanban_familial/ticket/deplacer", {
+    ticket_id: ticket.id,
+    version: ticket.version,
+    statut,
+    ...(enfant ? { au_nom_de: enfant, mode_enfants: true } : {}),
+  });
+}
+
+/** Le client de la tablette (écran partagé). */
+export async function clientTablette(): Promise<ClientHA> {
+  return ClientHA.ouvrir(lireComptes().comptes.tablette.jetons.access_token);
+}
+
+/** P3 : la carte de la tâche récurrente est faite, la règle attend sa date. */
+export async function miseEnPlaceRecurrente(claire: ClientHA): Promise<void> {
+  const carte = await ticketParTitre(claire, JEU.recurrente.titre);
+  if (carte && carte.statut !== "fait") await deplacer(claire, carte, "fait");
+}
+
+/** P5 : la tablette n'est plus un écran partagé ; la carte en « un enfant à la fois ». */
+export async function miseEnPlaceTablette(claire: ClientHA): Promise<void> {
+  await claire.envoyer("kanban_familial/ecrans/modifier", { ecrans_partages: [] });
+  await configurerCarteTablette(claire, {});
+}
+
+/** La configuration de la carte murale du tableau de bord de la tablette. */
+export async function configurerCarteTablette(claire: ClientHA, options: Record<string, unknown>): Promise<void> {
+  await claire.envoyer("lovelace/config/save", {
+    url_path: TABLEAU_TABLETTE,
+    config: {
+      title: JEU.tablette.tableau,
+      views: [
+        {
+          title: "Kanban",
+          path: "kanban",
+          type: "panel",
+          cards: [{ type: "custom:kanban-familial-card", titre: JEU.tablette.carte, retour_auto: 30, ...options }],
+        },
+      ],
+    },
+  });
+}
+
+/** Après P5 : la tablette déclarée, la carte remise à « un enfant à la fois ». */
+export async function finTablette(claire: ClientHA): Promise<void> {
+  const comptes = lireComptes();
+  await claire.envoyer("kanban_familial/ecrans/modifier", { ecrans_partages: [comptes.comptes.tablette.utilisateur_id] });
+  await configurerCarteTablette(claire, {});
+}
+
+/**
+ * P6 : l'idée de Léa attend ; « Mettre la table » d'Inès est finie, à
+ * vérifier ; « Ranger les chaussures » (Inès, coup de main, en cours) existe.
+ */
+export async function miseEnPlaceValider(claire: ClientHA): Promise<TicketHA> {
+  const tablette = await clientTablette();
+  try {
+    const idee = await ticketParTitre(claire, JEU.idee.titre);
+    if (!idee || idee.statut !== "idee") {
+      await tablette.envoyer("kanban_familial/ticket/creer", {
+        titre: JEU.idee.titre,
+        projet: JEU.idee.projet,
+        statut: "idee",
+        picto: JEU.idee.picto,
+        au_nom_de: "lea",
+      });
+    }
+    const table = await ticketDe(claire, "table");
+    if (table.statut !== "fait") await deplacer(tablette, table, "fait", "ines");
+    let chaussures = await ticketParTitre(claire, JEU.modes.chaussures);
+    if (!chaussures || chaussures.statut === "fait") {
+      const { ticket } = await claire.envoyer<{ ticket: TicketHA }>("kanban_familial/ticket/creer", {
+        titre: JEU.modes.chaussures,
+        projet: "quotidien",
+        statut: "en_cours",
+        assignes: ["ines"],
+        picto: "👟",
+        nature: "coup_de_main",
+      });
+      chaussures = ticket;
+    }
+    return chaussures;
+  } finally {
+    tablette.fermer();
+  }
+}
+
+/** P6 : Inès finit « Ranger les chaussures » sur la tablette (hors champ). */
+export async function inesFinitChaussures(claire: ClientHA): Promise<void> {
+  const tablette = await clientTablette();
+  try {
+    const chaussures = await ticketParTitre(claire, JEU.modes.chaussures);
+    if (!chaussures) throw new Error("ticket des chaussures introuvable");
+    await deplacer(tablette, chaussures, "fait", "ines");
+  } finally {
+    tablette.fermer();
+  }
+}
+
+/** P7 : Léa demande l'envie tapée en direct, sur la tablette (hors champ). */
+export async function leaDemandeEnvie(claire: ClientHA): Promise<void> {
+  const envie = ((await etat(claire)).envies_proposees ?? []).find((e) => !e.archive && e.titre === JEU.modes.envie.titre);
+  if (!envie) throw new Error("envie tapée en direct introuvable");
+  const tablette = await clientTablette();
+  try {
+    await tablette.envoyer("kanban_familial/envie/proposer", {
+      projet: "quotidien",
+      envie_proposee_id: envie.id,
+      au_nom_de: "lea",
+    });
+  } finally {
+    tablette.fermer();
+  }
+}
+
+/** P8 : aucune notification coupée pour Claire (la prise en coupe une). */
+export async function notificationsDeClaire(claire: ClientHA): Promise<void> {
+  await claire.envoyer("kanban_familial/membre/modifier", { membre_id: "claire", notifications_coupees: [] });
 }
