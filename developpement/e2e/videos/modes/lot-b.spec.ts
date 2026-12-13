@@ -30,6 +30,7 @@ import {
   preparer,
   ticketDe,
   ticketParTitre,
+  type TicketHA,
 } from "../preparer.ts";
 import {
   LANGUE,
@@ -69,6 +70,11 @@ test.beforeAll(async () => {
 
 test.afterAll(() => claire?.fermer());
 test.afterEach(nettoyer);
+
+/** Coup de main dans Fait et plus rien à vérifier (P3-g). */
+function valide(ticket: TicketHA | undefined): boolean {
+  return ticket?.statut === "fait" && !ticket.verification;
+}
 
 /** Le téléphone Android prêt pour une prise, ou null (repli). */
 async function telephonePret(): Promise<TelephoneAndroid | null> {
@@ -170,9 +176,18 @@ test("parents-05-tablette", async ({ browser }) => {
     await gestes.toucher(couloirs, 1500, { etape: "reglages", zone: couloirs.locator("xpath=../../..") });
     await etape("enregistrer");
     const dialogue = page.locator("hui-dialog-edit-card");
-    await gestes.toucher(dialogue.getByRole("button", { name: JEU.modes.ha.enregistrer, exact: true }).first(), 1500, {
-      etape: "enregistrer",
-    });
+    const enregistrer = dialogue.getByRole("button", { name: JEU.modes.ha.enregistrer, exact: true }).first();
+    // Le bouton de HA porte son texte dans un slot : innerText est vide, on
+    // lit celui de l'hôte (ha-button), sinon le nom accessible.
+    const texteEnregistrer = await enregistrer
+      .evaluate((el) => {
+        const racine = el.getRootNode();
+        const hote = racine instanceof ShadowRoot ? (racine.host as HTMLElement) : (el as HTMLElement);
+        return ((el as HTMLElement).innerText || hote.innerText || "").trim();
+      })
+      .catch(() => "");
+    prise()?.noterBouton("enregistrer", texteEnregistrer || JEU.modes.ha.enregistrer);
+    await gestes.toucher(enregistrer, 1500, { etape: "enregistrer", sansBouton: true });
     await expect(editeur).toBeHidden({ timeout: 20000 });
 
     // La tablette : « Qui es-tu ? », puis Inès touche sa tête.
@@ -281,8 +296,8 @@ test("parents-06-valider", async ({ browser }) => {
       if (filmee) {
         filmee = await attendre(
           "chaussures validées depuis la notification",
-          async () => (await ticketParTitre(claire, JEU.modes.chaussures))?.statut,
-          (s) => s === "fait",
+          async () => valide(await ticketParTitre(claire, JEU.modes.chaussures)),
+          (v) => v,
           12000,
         )
           .then(() => true)
@@ -291,8 +306,8 @@ test("parents-06-valider", async ({ browser }) => {
     }
     if (!filmee) {
       // Repli : la validation dans la liste « À vérifier », sur l'ordinateur.
-      const actuel = await ticketParTitre(claire, JEU.modes.chaussures);
-      if (actuel?.statut !== "fait") {
+      // Le ticket est déjà dans Fait : c'est la vérification qui attend.
+      if (!valide(await ticketParTitre(claire, JEU.modes.chaussures))) {
         await gestes.toucher(ligneChaussures.locator("button.valider-verif"), 1200, {
           etape: "valider_notif",
           zone: ligneChaussures,
@@ -307,7 +322,7 @@ test("parents-06-valider", async ({ browser }) => {
           ? { recue: true, ...texte }
           : { recue: false },
     );
-    await attendre("chaussures validées", async () => (await ticketParTitre(claire, JEU.modes.chaussures))?.statut, (s) => s === "fait");
+    await attendre("chaussures validées", async () => valide(await ticketParTitre(claire, JEU.modes.chaussures)), (v) => v);
     await etape("fait");
     if (telephone) await telephone.fermerVolet().catch(() => undefined);
     const liste = panneau.locator("kf-coups-a-verifier").first();

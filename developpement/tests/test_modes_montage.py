@@ -355,7 +355,8 @@ def test_fiche_html(modes: dict[str, Any], textes: dict[str, Any]) -> None:
     sept = etapes.fiche_html(
         modes, textes, "enfants-04-mes-etoiles", "fr", ["x.jpg"] * 7
     )
-    assert "max-height: 36mm" in sept
+    assert "max-height: 32mm" in sept
+    assert "font-size: 17pt" in sept
     with pytest.raises(ValueError):
         etapes.fiche_html(modes, textes, mode, "fr", images[:-1])
 

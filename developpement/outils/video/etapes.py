@@ -599,9 +599,11 @@ def fiche_html(
             f'<img src="{escape(image)}" alt="{escape(phrase)}"></section>'
         )
     # Une seule page A4 : la hauteur des images suit le nombre de rangées
-    # (250 mm utiles, moins l'en-tête de chaque case et l'espace entre deux).
+    # (250 mm utiles, moins l'en-tête de chaque case, qui peut tenir sur trois
+    # lignes, et l'espace entre deux). Dès quatre rangées, la phrase rapetisse.
     rangees = -(-len(etapes) // 2)
-    hauteur_image = min(52, 250 // rangees - 26)
+    hauteur_image = min(52, 250 // rangees - 30)
+    taille_phrase = 20 if rangees <= 3 else 17
     style = """
 @page { size: A4; margin: 12mm; }
 * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -614,12 +616,12 @@ h1 { font-size: 28pt; margin: 0 0 6mm; }
 .numero { flex: none; width: 18mm; height: 18mm; border-radius: 50%; background: #7c3aed;
   color: #fff; font-size: 40pt; font-weight: 700; display: flex; align-items: center;
   justify-content: center; line-height: 1; }
-.phrase { font-size: 20pt; font-weight: 600; margin: 0; line-height: 1.15; }
+.phrase { font-size: PHRASEpt; font-weight: 600; margin: 0; line-height: 1.15; }
 img { display: block; width: 100%; max-height: HAUTEURmm; object-fit: contain;
   border: 0.4mm solid #cbd2dc; border-radius: 3mm; background: #e9edf2; }
 footer { position: fixed; bottom: 0; left: 0; right: 0; text-align: center;
   font-size: 9pt; color: #4a5568; }
-""".replace("HAUTEUR", str(hauteur_image))
+""".replace("HAUTEUR", str(hauteur_image)).replace("PHRASE", str(taille_phrase))
     return (
         f'<!DOCTYPE html>\n<html lang="{langue}"><head><meta charset="utf-8">'
         f"<title>{escape(str(t['titre']))}</title><style>{style}</style></head>"

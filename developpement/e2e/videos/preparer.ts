@@ -42,6 +42,8 @@ export interface TicketHA {
   statut: string;
   version: number;
   assignes: string[];
+  /** P3-g : présente tant qu'un coup de main attend la vérification. */
+  verification?: { etat: string } | null;
 }
 
 export interface EtatHA {
