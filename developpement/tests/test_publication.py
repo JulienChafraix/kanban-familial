@@ -428,3 +428,60 @@ def test_liens_relatifs_et_textes_alternatifs() -> None:
             if not (document.parent / cible.split("#", 1)[0]).exists():
                 erreurs.append(f"{nom} : lien cassé {cible}")
     assert erreurs == []
+
+
+# Modes opératoires (lot P4-c, CA9, CA11, CA18) : les captures des étapes
+# (1000 px et 100 Ko au plus) et les fiches PDF (une page, 1 Mo au plus).
+# Les images fixes de docs/media/modes/ suivent la règle des clips (plus haut).
+
+MODES_OPERATOIRES = DOCS / "modes-operatoires"
+LARGEUR_MAX_CAPTURE = 1000
+TAILLE_MAX_CAPTURE = 102_400
+TAILLE_MAX_FICHE = 1_000_000
+
+
+def erreurs_des_modes(dossier: Path) -> list[str]:
+    erreurs = []
+    for chemin in sorted(p for p in dossier.rglob("*") if p.is_file()):
+        nom = chemin.relative_to(dossier).as_posix()
+        donnees = chemin.read_bytes()
+        if chemin.suffix == ".md":
+            continue
+        if chemin.suffix == ".webp" and chemin.parent.parent.name == "images":
+            if len(donnees) > TAILLE_MAX_CAPTURE:
+                erreurs.append(f"{nom} : {len(donnees) // 1024} Ko")
+            if metadonnees(donnees):
+                erreurs.append(f"{nom} : métadonnées {sorted(metadonnees(donnees))}")
+            with Image.open(chemin) as image:
+                if image.width > LARGEUR_MAX_CAPTURE:
+                    erreurs.append(f"{nom} : {image.width} px de large")
+        elif chemin.suffix == ".pdf" and chemin.parent.name == "fiches":
+            if not donnees.startswith(b"%PDF-"):
+                erreurs.append(f"{nom} : en-tête")
+            if b"%%EOF" not in donnees[-1024:]:
+                erreurs.append(f"{nom} : fin")
+            if len(donnees) > TAILLE_MAX_FICHE:
+                erreurs.append(f"{nom} : {len(donnees) // 1024} Ko")
+        else:
+            erreurs.append(f"{nom} : format ou dossier")
+    return erreurs
+
+
+def test_medias_des_modes_operatoires() -> None:
+    """Captures WebP de 1000 px et 100 Ko au plus, sans métadonnées ; PDF de 1 Mo au plus."""
+    assert erreurs_des_modes(MODES_OPERATOIRES) == []
+
+
+def test_medias_des_modes_operatoires_refuses(tmp_path: Path) -> None:
+    """Le contrôle refuse une capture trop large, un PDF tronqué, un fichier égaré."""
+    (tmp_path / "images" / "m").mkdir(parents=True)
+    (tmp_path / "fiches").mkdir()
+    large = io.BytesIO()
+    Image.new("RGB", (1200, 400), (10, 20, 30)).save(large, "WEBP")
+    (tmp_path / "images" / "m" / "etape-01-fr.webp").write_bytes(large.getvalue())
+    (tmp_path / "fiches" / "m-fr.pdf").write_bytes(b"%PDF-1.4\n")
+    (tmp_path / "images" / "m" / "note.txt").write_text("x", encoding="utf-8")
+    erreurs = erreurs_des_modes(tmp_path)
+    assert any("1200 px" in e for e in erreurs)
+    assert any("fin" in e for e in erreurs)
+    assert any("note.txt" in e for e in erreurs)

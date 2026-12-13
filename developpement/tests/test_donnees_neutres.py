@@ -110,3 +110,16 @@ def test_outillage_video_analyse() -> None:
     fichiers = _fichiers()
     for suffixe in (".py", ".toml", ".sh"):
         assert any(f.suffix == suffixe and DOSSIER_VIDEO in f.parents for f in fichiers)
+
+
+def test_textes_des_modes_operatoires_analyses() -> None:
+    """CA18 (P4-c) : la structure et les textes des modes opératoires sont analysés.
+
+    Les prises (e2e/videos/modes/) ne le sont pas, comme celles de P4-b : elles
+    visent les membres de la famille d'exemple par leur identifiant.
+    """
+    fichiers = _fichiers()
+    modes = DOSSIER_VIDEO / "modes"
+    for nom in ("modes.toml", "fr.toml", "en.toml"):
+        assert modes / nom in fichiers, nom
+    assert DOSSIER_VIDEO / "etapes.py" in fichiers
