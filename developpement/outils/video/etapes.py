@@ -53,6 +53,21 @@ def lire_textes_modes(langue: str, dossier: Path = DOSSIER) -> dict[str, Any]:
     return sequences.lire_toml(dossier / f"{langue}.toml")
 
 
+def a_plat(textes: Mapping[str, Any], prefixe: str = "") -> dict[str, str]:
+    """Les textes d'une langue à plat : « modes.<id>.titre » → texte.
+
+    C'est la forme que lit ``sequences.texte`` sous l'espace « mo » :
+    ``mo.modes.<id>.titre`` (section « mo », clé « modes.<id>.titre »).
+    """
+    resultat: dict[str, str] = {}
+    for cle, valeur in textes.items():
+        if isinstance(valeur, Mapping):
+            resultat.update(a_plat(valeur, f"{prefixe}{cle}."))
+        else:
+            resultat[f"{prefixe}{cle}"] = str(valeur)
+    return resultat
+
+
 def ids(modes: Mapping[str, Any]) -> list[str]:
     """Les modes, dans l'ordre des lots (a, b, c)."""
     return [m for lot in sorted(modes["lots"]) for m in modes["lots"][lot]]
@@ -315,6 +330,10 @@ def lire_vtt(contenu: str) -> list[dict[str, Any]]:
 # Captures
 
 
+RAPPORT_MAX = 2.2
+RAPPORT_MAX_HAUT = 1.4
+
+
 def cadre_capture(
     capture: Mapping[str, Any],
     dimensions: tuple[int, int],
@@ -349,6 +368,10 @@ def cadre_capture(
 
     x0, x1 = elargir(x0, x1, minimum[0], largeur_vue)
     y0, y1 = elargir(y0, y1, minimum[1], hauteur_vue)
+    # Ni bandeau ni colonne : une image lisible dans une page et une fiche
+    # (largeur au plus 2,2 fois la hauteur, hauteur au plus 1,4 fois la largeur).
+    y0, y1 = elargir(y0, y1, (x1 - x0) / RAPPORT_MAX, hauteur_vue)
+    x0, x1 = elargir(x0, x1, (y1 - y0) / RAPPORT_MAX_HAUT, largeur_vue)
     px = [round(v * densite) for v in (x0, y0, x1, y1)]
     px[2] = min(px[2], dimensions[0])
     px[3] = min(px[3], dimensions[1])
@@ -541,6 +564,15 @@ def pages(
 # Fiche
 
 
+INSECABLE = "\u00a0"
+
+
+def insecables(texte: str) -> str:
+    """Espaces insécables du français : « … », et avant ! ? : (aucune coupure là)."""
+    texte = texte.replace("« ", "«" + INSECABLE)
+    return re.sub(r" ([»!?:;])", INSECABLE + r"\1", texte)
+
+
 def fiche_html(
     modes: Mapping[str, Any],
     textes: Mapping[str, Any],
@@ -563,9 +595,13 @@ def fiche_html(
         phrase = sous_titre(textes, mode, etape["id"])
         cases.append(
             f'<section class="etape"><div class="tete"><span class="numero">{rang}</span>'
-            f'<p class="phrase">{escape(phrase)}</p></div>'
+            f'<p class="phrase">{insecables(escape(phrase))}</p></div>'
             f'<img src="{escape(image)}" alt="{escape(phrase)}"></section>'
         )
+    # Une seule page A4 : la hauteur des images suit le nombre de rangées
+    # (250 mm utiles, moins l'en-tête de chaque case et l'espace entre deux).
+    rangees = -(-len(etapes) // 2)
+    hauteur_image = min(52, 250 // rangees - 26)
     style = """
 @page { size: A4; margin: 12mm; }
 * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -579,11 +615,11 @@ h1 { font-size: 28pt; margin: 0 0 6mm; }
   color: #fff; font-size: 40pt; font-weight: 700; display: flex; align-items: center;
   justify-content: center; line-height: 1; }
 .phrase { font-size: 20pt; font-weight: 600; margin: 0; line-height: 1.15; }
-img { display: block; width: 100%; max-height: 52mm; object-fit: contain;
+img { display: block; width: 100%; max-height: HAUTEURmm; object-fit: contain;
   border: 0.4mm solid #cbd2dc; border-radius: 3mm; background: #e9edf2; }
 footer { position: fixed; bottom: 0; left: 0; right: 0; text-align: center;
   font-size: 9pt; color: #4a5568; }
-"""
+""".replace("HAUTEUR", str(hauteur_image))
     return (
         f'<!DOCTYPE html>\n<html lang="{langue}"><head><meta charset="utf-8">'
         f"<title>{escape(str(t['titre']))}</title><style>{style}</style></head>"

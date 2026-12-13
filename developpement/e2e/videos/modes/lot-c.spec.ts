@@ -11,7 +11,7 @@ import { expect, test } from "@playwright/test";
 import { attendre, clientClaire, type ClientHA } from "../../outils/ha.ts";
 import { texteDe } from "../outils/geste.ts";
 import { JEU, etat, fixerEtoiles, preparer, ticketDe } from "../preparer.ts";
-import { arreter, carteTablette, configurer, demarrer, ecran, etape, nettoyer, prise } from "./commun.ts";
+import { arreter, carteTablette, configurer, demarrer, ecran, etape, finDEtape, nettoyer, prise } from "./commun.ts";
 
 test.describe.configure({ mode: "default" });
 
@@ -96,14 +96,19 @@ test("enfants-02-prendre-une-tache", async ({ browser }) => {
   await attendre("chat commencé", async () => (await ticketDe(claire, "chat")).statut, (s) => s === "en_cours");
   const enCours = vue.locator(`[data-ticket="${chat.id}"]`).first();
   await etape("finir");
-  await gestes.toucher(enCours.locator('button[data-action="finir"]').first(), 300, { etape: "finir", zone: enCours });
-  await attendre("chat fait", async () => (await ticketDe(claire, "chat")).statut, (s) => s === "fait");
+  // La bulle « Bravo ! » ne dure que 4 s : le toucher tombe à la fin de
+  // l'étape, pour que la bulle soit à l'écran pendant l'étape suivante.
+  const fini = enCours.locator('button[data-action="finir"]').first();
+  await gestes.survoler(fini, 1000);
+  await finDEtape(1);
+  await gestes.toucher(fini, 300, { etape: "finir", zone: enCours });
   const bravo = carte.locator("kf-felicitation .felicitation").first();
-  await expect(bravo).toBeVisible({ timeout: 20000 });
+  await expect(bravo).toBeVisible({ timeout: 5000 });
+  const texteBravo = await texteDe(bravo);
   await etape("bravo");
-  prise()?.noterBouton("bravo", await texteDe(bravo));
-  await gestes.pause(700);
-  await gestes.capture("bravo", carte.locator("kf-vue-un-enfant"));
+  prise()?.noterBouton("bravo", texteBravo);
+  await gestes.capture("bravo", bravo);
+  await attendre("chat fait", async () => (await ticketDe(claire, "chat")).statut, (s) => s === "fait");
   await gestes.pause(2500);
   await arreter();
 });

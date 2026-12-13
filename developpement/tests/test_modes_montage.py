@@ -322,6 +322,14 @@ def test_cadre_capture() -> None:
     x, y, w, h = etapes.cadre_capture(telephone, (780, 1688))
     assert (x, y) == (0, 0) and w == 780 and h == 696
     assert w % 2 == 0 and h % 2 == 0
+    # Un bandeau (l'en-tête) devient une image lisible : 2,2 fois plus large
+    # que haute au plus.
+    bandeau = {**capture, "x": 14, "y": 10, "largeur": 1252, "hauteur": 70}
+    x, y, w, h = etapes.cadre_capture(bandeau, (1920, 1200))
+    assert y == 0 and w / h <= etapes.RAPPORT_MAX + 0.01
+    colonne = {**capture, "x": 600, "y": 50, "largeur": 60, "hauteur": 700}
+    x, y, w, h = etapes.cadre_capture(colonne, (1920, 1200))
+    assert h / w <= etapes.RAPPORT_MAX_HAUT + 0.01
 
 
 def test_fiche_html(modes: dict[str, Any], textes: dict[str, Any]) -> None:
@@ -335,9 +343,19 @@ def test_fiche_html(modes: dict[str, Any], textes: dict[str, Any]) -> None:
     for rang, etape in enumerate(liste, start=1):
         phrase = textes["modes"][mode]["etapes"][etape["id"]]["sous_titre"]
         assert f'<span class="numero">{rang}</span>' in page
-        assert f'<p class="phrase">{etapes.escape(phrase)}</p>' in page
+        # La phrase exacte, sans coupure avant « ! ? : » ni après « (insécables).
+        affichee = etapes.insecables(etapes.escape(phrase))
+        assert f'<p class="phrase">{affichee}</p>' in page
+        assert affichee.replace(etapes.INSECABLE, " ") == etapes.escape(phrase)
         assert images[rang - 1] in page
+    assert etapes.insecables("« Fini ! »") == "« Fini ! »"
     assert not re.search(r"https?://", page)
+    # Sept étapes (quatre rangées) tiennent sur la page : images plus basses.
+    assert "max-height: 52mm" in page
+    sept = etapes.fiche_html(
+        modes, textes, "enfants-04-mes-etoiles", "fr", ["x.jpg"] * 7
+    )
+    assert "max-height: 36mm" in sept
     with pytest.raises(ValueError):
         etapes.fiche_html(modes, textes, mode, "fr", images[:-1])
 
@@ -454,3 +472,17 @@ def test_config_separee() -> None:
     config = (E2E / "playwright.modes.config.ts").read_text(encoding="utf-8")
     assert 'testDir: "videos/modes"' in config
     assert 'outputDir: "test-results-modes"' in config
+
+
+def test_cles_des_cartons_resolues(
+    modes: dict[str, Any], textes: dict[str, Any]
+) -> None:
+    """Les clés « mo.… » des cartons se lisent comme celles de P4-b."""
+    espace = {etapes.ESPACE: etapes.a_plat(textes)}
+    for mode in ORDRE:
+        sortie = etapes.sortie_mode(modes, textes, mode)
+        for definition in sortie.definitions:
+            for cle in definition.get("carton", []):
+                assert sequences.texte(espace, cle)
+    with pytest.raises(sequences.ErreurMontage):
+        sequences.texte(espace, "mo.modes.inconnu.titre")

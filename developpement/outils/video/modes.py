@@ -61,7 +61,7 @@ class AtelierModes(montage_mod.Atelier):
     def __init__(self, sortie: Path, langue: str, montage: Mapping[str, Any]):
         super().__init__(sortie, langue, montage)
         self.textes_modes = etapes.lire_textes_modes(langue)
-        self.textes = {**self.textes, etapes.ESPACE: self.textes_modes}
+        self.textes = {**self.textes, etapes.ESPACE: etapes.a_plat(self.textes_modes)}
         self.forme_etape = str(self.textes_modes["commun"]["etape"])
 
 

@@ -139,6 +139,19 @@ export async function demarrer(
   return courante;
 }
 
+/**
+ * Attend que l'étape en cours n'ait plus que `avant` secondes à tenir : pour
+ * un geste dont l'effet est bref (la bulle « Bravo ! »), qui doit tomber
+ * dans l'étape suivante.
+ */
+export async function finDEtape(avant: number): Promise<void> {
+  const p = courante;
+  if (!p || !p.etapeEnCours) return;
+  const voulu = 1000 * ((durees.get(p.etapeEnCours) ?? 0) - avant);
+  const reste = voulu - (Date.now() - p.debutEtape);
+  if (reste > 0) await new Promise((r) => setTimeout(r, reste));
+}
+
 /** Tient l'étape en cours au moins sa durée à l'écran. */
 async function tenir(): Promise<void> {
   const p = courante;

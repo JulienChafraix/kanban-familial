@@ -124,12 +124,10 @@ export class Gestes {
     const cadre = etape && !options.sansCapture ? await this.cadre(options.zone ?? cible) : null;
     await attendre(AVANT);
     if (this.tactile) {
+      // L'image de l'étape juste avant le toucher : le toucher change souvent
+      // l'écran (« Qui es-tu ? », une carte qui passe dans Fait).
+      if (etape && cadre) this.noter(etape, cadre);
       await cible.tap();
-      // Le rond du toucher est à l'écran : c'est l'image de l'étape.
-      if (etape && cadre) {
-        await attendre(90);
-        this.noter(etape, cadre);
-      }
     } else {
       await this.allerA(x, y);
       // La flèche est sur le bouton, juste avant le clic.

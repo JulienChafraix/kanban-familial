@@ -4,6 +4,8 @@
 
 En vidéo : [la présentation (2 min)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/presentation-fr.mp4).
 
+Pas à pas : [les modes opératoires](../modes-operatoires/fr/README.md), une courte vidéo et les étapes en images pour chaque tâche.
+
 Ce guide est pour toute personne qui installe le Kanban familial dans son Home Assistant et s'en sert en famille. Il suit le chemin d'une installation : ce que fait l'intégration, l'installation, la première configuration, puis la vie de tous les jours.
 
 **Sommaire**
@@ -42,6 +44,8 @@ Le Kanban familial est un tableau de tâches pour toute la famille, dans Home As
 > - Les prénoms de ce guide (Claire, Marc, Léa, Tom, Inès) sont ceux d'une **famille fictive**.
 
 ## 2. L'installation
+
+Pas à pas : [Premier réglage](../modes-operatoires/fr/parents-01-premier-reglage.md).
 
 ### Ce qu'il faut
 
@@ -87,6 +91,8 @@ On ne peut ajouter l'intégration qu'une fois. Un second ajout affiche « Le Kan
 
 ## 3. La première configuration
 
+Pas à pas : [Premier réglage](../modes-operatoires/fr/parents-01-premier-reglage.md).
+
 Tout se règle dans les **Paramètres** du panneau : ouvrez le Kanban, puis le bouton ⚙ (**Paramètres**), à côté de **+ Nouveau ticket**. Seuls les parents les voient.
 
 ![Les Paramètres du Kanban : les tâches récurrentes, puis les membres](images/03-01-parametres.webp)
@@ -131,6 +137,8 @@ Chaque projet a sa liste dans Home Assistant : `todo.kanban_<projet>` (section 8
 
 ### 3.5 L'écran partagé (la tablette murale)
 
+Pas à pas : [Préparer la tablette des enfants](../modes-operatoires/fr/parents-05-tablette.md).
+
 1. Créez un compte Home Assistant pour la tablette : Paramètres › Personnes › **Ajouter une personne**, avec la connexion autorisée. Ce compte ne doit **pas** être administrateur. Limitez sa connexion au réseau local : c'est plus sûr.
 2. Dans les Paramètres du Kanban, carte **Écrans partagés** : cochez ce compte, puis **Confirmer**.
 
@@ -145,6 +153,8 @@ Un administrateur peut faire la même chose dans Paramètres › Appareils et se
 ### 3.6 Les options
 
 [![Vidéo (21 s) : français ou anglais](../media/clips/langue-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-langue-fr.mp4)
+
+Pas à pas : [Changer la langue](../modes-operatoires/fr/parents-09-langue.md).
 
 Dans la carte **Options** des Paramètres :
 
@@ -189,6 +199,8 @@ Les filtres (projets, personnes, recherche) affinent la vue. Le menu **Vues** en
 ### 4.2 Créer un ticket
 
 [![Vidéo (26 s) : créer un ticket](../media/clips/creer-un-ticket-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-creer-un-ticket-fr.mp4)
+
+Pas à pas : [Créer un ticket](../modes-operatoires/fr/parents-02-creer-un-ticket.md).
 
 1. Touchez **Nouveau ticket** en haut, ou le **+** d'une colonne.
 2. Écrivez le titre.
@@ -236,6 +248,8 @@ Sur un téléphone, le panneau s'adapte : un onglet par colonne, et la fiche en 
 
 [![Vidéo (22 s) : les modèles de tâches](../media/clips/modeles-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-modeles-fr.mp4)
 
+Pas à pas : [Les modèles de tâches](../modes-operatoires/fr/parents-04-modeles.md).
+
 Certaines tâches reviennent sans date fixe : le linge plié qui attend sur le lit, la table à mettre, le cartable à préparer. Un **modèle de tâche** est un ticket prérempli qu'un parent ajoute en un toucher, quand il le faut. Il ne crée rien tout seul, contrairement à une tâche récurrente (section 6).
 
 **Un exemple.** Le modèle « Ranger son linge » donne un ticket pour chacun des enfants, à faire aujourd'hui avant 19 h, en coup de main. Quand le linge est plié, un parent touche **Modèles**, puis « Ranger son linge » : un ticket arrive dans À faire pour chaque enfant.
@@ -256,6 +270,8 @@ Chaque modèle a aussi son bouton dans Home Assistant (section 8.1) : pour un ta
 
 ### 5.1 Le mode enfants
 
+Pas à pas : [Préparer la tablette des enfants](../modes-operatoires/fr/parents-05-tablette.md).
+
 Le mode enfants agrandit tout : gros boutons, pictos, avatars, peu de texte. Il s'allume tout seul :
 
 - sur l'écran partagé (la tablette) ;
@@ -269,6 +285,8 @@ En mode enfants, toucher une carte ouvre son aperçu, même sur le compte d'un p
 
 ### 5.2 La tablette et « Qui es-tu ? »
 
+Pas à pas : [Dire qui tu es](../modes-operatoires/fr/enfants-01-qui-es-tu.md).
+
 Sur l'écran partagé, chaque enfant touche son avatar avant d'agir. Ce qu'il fait ensuite est noté à son nom.
 
 ![« Qui es-tu ? » sur la tablette : un grand avatar par enfant](images/05-01-qui-es-tu.webp)
@@ -278,6 +296,8 @@ Après 2 minutes sans contact, la tablette revient à « Qui es-tu ? ».
 ### 5.3 Le tableau des enfants
 
 [![Vidéo (21 s) : la tablette des enfants](../media/clips/tablette-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-tablette-fr.mp4)
+
+Pas à pas : [Prendre une tâche et la finir](../modes-operatoires/fr/enfants-02-prendre-une-tache.md).
 
 L'enfant voit ses tâches en gros, colonne par colonne, et les tâches de ses groupes sous « Qui veut s'en occuper ? ».
 
@@ -294,6 +314,8 @@ Le couloir de l'enfant choisi (celui qui a touché son avatar, ou l'enfant lié 
 ![La limite atteinte et la félicitation « Bravo ! +1 étoile »](images/05-03-limite-bravo.webp)
 
 ### 5.4 Les idées
+
+Pas à pas : [Valider idées et coups de main](../modes-operatoires/fr/parents-06-valider.md) · [Proposer une idée](../modes-operatoires/fr/enfants-03-proposer-une-idee.md).
 
 1. L'enfant touche **J'ai une idée**.
 2. Il choisit un picto : c'est une idée pour sortir, jouer, cuisiner…
@@ -316,6 +338,8 @@ Seuls les parents choisissent la nature d'un ticket.
 ### 5.6 Les étoiles et les envies
 
 [![Vidéo (25 s) : les envies](../media/clips/envies-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-envies-fr.mp4)
+
+Pas à pas : [Proposer des envies](../modes-operatoires/fr/parents-07-envies.md) · [Mes étoiles et mes envies](../modes-operatoires/fr/enfants-04-mes-etoiles.md).
 
 - Chaque coup de main fini rapporte une étoile à l'enfant. Une tâche faite à deux en rapporte une à chacun.
 - **Mes étoiles** montre la tirelire de l'enfant et ce qu'elle lui permet.
@@ -350,6 +374,8 @@ Dans les Paramètres, la carte **Tirelires** montre le solde de chaque enfant et
 ### 5.7 Les coups de main à vérifier
 
 [![Vidéo (20 s) : les coups de main à vérifier](../media/clips/etoiles-a-verifier-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-etoiles-a-verifier-fr.mp4)
+
+Pas à pas : [Valider idées et coups de main](../modes-operatoires/fr/parents-06-valider.md).
 
 Pour un enfant choisi, un parent vérifie d'abord le coup de main : l'étoile n'arrive que quand il valide. C'est utile pour un enfant qui passe ses tâches dans Fait un peu vite.
 
@@ -390,6 +416,8 @@ On décide depuis la liste « À vérifier », depuis la fiche du ticket ou depu
 ## 6. Les tâches récurrentes
 
 [![Vidéo (30 s) : les tâches récurrentes](../media/clips/taches-recurrentes-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-taches-recurrentes-fr.mp4)
+
+Pas à pas : [Une tâche récurrente](../modes-operatoires/fr/parents-03-tache-recurrente.md).
 
 Une tâche qui revient (sortir les poubelles, changer les draps) se règle une fois. Quand une carte est faite, le Kanban prépare la suivante. Par défaut, elle n'apparaît que le jour prévu, à minuit ou à l'heure choisie : personne ne peut la faire en avance.
 
@@ -433,6 +461,8 @@ Avec **Le jour prévu, pas avant**, la carte suivante n'est nulle part avant son
 La carte `custom:kanban-familial-card` met le Kanban dans un tableau de bord. Elle est faite pour la tablette murale, mais elle sert aussi aux parents.
 
 ### 7.1 L'ajouter
+
+Pas à pas : [Préparer la tablette des enfants](../modes-operatoires/fr/parents-05-tablette.md).
 
 1. Ouvrez un tableau de bord, puis **Modifier le tableau de bord**.
 2. **Ajouter une carte**, puis cherchez « Kanban familial ».
@@ -577,6 +607,8 @@ Chaque événement porte `ticket_id`, `titre`, `projet`, `statut`, `assignes`, `
 La carte d'une tâche récurrente réglée sur « Le jour prévu, pas avant » naît à minuit, ou à son heure d'apparition (champ « À partir de ») : son `_created` part à ce moment-là, la nuit s'il n'y a pas d'heure. Une automatisation qui l'annonce à voix haute doit ajouter une condition d'heure, ou se déclencher sur le capteur `sensor.kanban_<membre>_a_faire`.
 
 ### 8.4 Les notifications aux parents
+
+Pas à pas : [Les notifications sur le téléphone](../modes-operatoires/fr/parents-08-notifications.md).
 
 La vidéo de la section 5.7 montre la notification d'un coup de main à vérifier, puis sa validation.
 

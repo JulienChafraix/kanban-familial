@@ -6,6 +6,8 @@
 
 Videos: [presentation (2 min)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/presentation-en.mp4), [teaser (30 s)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/accroche-en.mp4).
 
+Step by step: [how-to guides](../modes-operatoires/en/README.md), a short video and the steps in pictures for each task.
+
 This guide is for anyone who installs Kanban familial (the family Kanban) in their Home Assistant and uses it with their family. It follows the path of an installation: what the integration does, installing it, the first setup, then everyday life.
 
 **The Kanban panel, wall card and notifications speak English and French** (Settings › Options › Language, section 3.6). This guide quotes the English labels. The screenshots still show the French interface, Home Assistant screens included: English screenshots will follow.
@@ -46,6 +48,8 @@ Kanban familial is a task board for the whole family, inside Home Assistant.
 > - The first names in this guide (Claire, Marc, Léa, Tom, Inès) belong to a **fictional family**.
 
 ## 2. Installation
+
+Step by step: [First set-up](../modes-operatoires/en/parents-01-premier-reglage.md).
 
 ### What you need
 
@@ -91,6 +95,8 @@ The integration can only be added once. A second attempt says it is already conf
 
 ## 3. First setup
 
+Step by step: [First set-up](../modes-operatoires/en/parents-01-premier-reglage.md).
+
 Everything is set in the panel's **Settings**: open the Kanban, then the ⚙ button (**Settings**), next to **+ New task**. Only parents see it.
 
 ![The Kanban settings: recurring tasks, then members](images/03-01-parametres.webp)
@@ -135,6 +141,8 @@ Each project has its own Home Assistant list: `todo.kanban_<project>` (section 8
 
 ### 3.5 The shared screen (the wall tablet)
 
+Step by step: [Set up the children's tablet](../modes-operatoires/en/parents-05-tablette.md).
+
 1. Create a Home Assistant account for the tablet: Settings › People › **Add person**, with login allowed. This account must **not** be an administrator. Restrict its login to the local network: it is safer.
 2. In the Kanban settings, **Shared screens** card: tick this account, then **Confirm**.
 
@@ -149,6 +157,8 @@ An administrator can do the same in Settings › Devices & services › Kanban f
 ### 3.6 Options
 
 [![Video (21 s): English or French](../media/clips/langue-en.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-langue-en.mp4)
+
+Step by step: [Change the language](../modes-operatoires/en/parents-09-langue.md).
 
 In the **Options** card of the settings:
 
@@ -193,6 +203,8 @@ Filters (projects, people, search) narrow the view. The **Views** menu saves the
 ### 4.2 Create a task
 
 [![Video (26 s): create a task](../media/clips/creer-un-ticket-en.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-creer-un-ticket-en.mp4)
+
+Step by step: [Create a task](../modes-operatoires/en/parents-02-creer-un-ticket.md).
 
 1. Select **New task** at the top, or the **+** of a column.
 2. Type the title.
@@ -240,6 +252,8 @@ On a phone, the panel adapts: one tab per column, and the task form full screen.
 
 [![Video (22 s): task templates](../media/clips/modeles-en.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-modeles-en.mp4)
 
+Step by step: [Task templates](../modes-operatoires/en/parents-04-modeles.md).
+
 Some chores come back with no fixed date: folded laundry waiting on the bed, setting the table, packing the school bag. A **task template** is a prefilled task that a parent adds with one tap, when needed. It never creates anything on its own, unlike a recurring task (section 6).
 
 **An example.** The “Put away laundry” template gives one task to each child, due today before 7 pm, as a helping hand. When the laundry is folded, a parent taps **Templates**, then “Put away laundry”: a task lands in To do for each child.
@@ -260,6 +274,8 @@ Each template also has its own button in Home Assistant (section 8.1): for a das
 
 ### 5.1 Kids mode
 
+Step by step: [Set up the children's tablet](../modes-operatoires/en/parents-05-tablette.md).
+
 Kids mode makes everything bigger: large buttons, icons, avatars, little text. It turns on by itself:
 
 - on the shared screen (the tablet);
@@ -273,6 +289,8 @@ In kids mode, tapping a card opens its preview, even on a parent's account: the 
 
 ### 5.2 The tablet and “Who are you?”
 
+Step by step: [Say who you are](../modes-operatoires/en/enfants-01-qui-es-tu.md).
+
 On the shared screen, each child touches their avatar before doing anything. What they do next is recorded under their name.
 
 ![“Who are you?” on the tablet: one large avatar per child](images/05-01-qui-es-tu.webp)
@@ -282,6 +300,8 @@ After 2 minutes without a touch, the tablet goes back to “Who are you?”.
 ### 5.3 The kids' board
 
 [![Video (21 s): the kids' tablet](../media/clips/tablette-en.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-tablette-en.mp4)
+
+Step by step: [Take a task and finish it](../modes-operatoires/en/enfants-02-prendre-une-tache.md).
 
 The child sees their tasks in large print, column by column, and their groups' tasks under “Who wants to do it?”.
 
@@ -298,6 +318,8 @@ At the work-in-progress limit, the buttons say **Finish a task first**. A finish
 ![The limit reached and the “Well done! +1 star” message](images/05-03-limite-bravo.webp)
 
 ### 5.4 Ideas
+
+Step by step: [Approve ideas and helping hands](../modes-operatoires/en/parents-06-valider.md) · [Suggest an idea](../modes-operatoires/en/enfants-03-proposer-une-idee.md).
 
 1. The child selects **I have an idea**.
 2. They choose an icon: an idea for going out, playing, cooking…
@@ -320,6 +342,8 @@ Only parents choose a task's type.
 ### 5.6 Stars and wishes
 
 [![Video (25 s): wishes](../media/clips/envies-en.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-envies-en.mp4)
+
+Step by step: [Offer wishes](../modes-operatoires/en/parents-07-envies.md) · [My stars and my wishes](../modes-operatoires/en/enfants-04-mes-etoiles.md).
 
 - Each finished helping hand earns the child a star. A task done by two children earns one for each.
 - **My stars** shows the child's piggy bank and what it can buy.
@@ -354,6 +378,8 @@ In the settings, the **Piggy banks** card shows each child's balance and history
 ### 5.7 Helping hands to check
 
 [![Video (20 s): helping hands to check](../media/clips/etoiles-a-verifier-en.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-etoiles-a-verifier-en.mp4)
+
+Step by step: [Approve ideas and helping hands](../modes-operatoires/en/parents-06-valider.md).
 
 For a chosen child, a parent checks the helping hand first: the star only arrives when they approve. It helps with a child who moves their tasks to Done a little too fast.
 
@@ -394,6 +420,8 @@ You decide from the “To check” list, from the task's form or from the notifi
 ## 6. Recurring tasks
 
 [![Video (30 s): recurring tasks](../media/clips/taches-recurrentes-en.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-taches-recurrentes-en.mp4)
+
+Step by step: [A recurring task](../modes-operatoires/en/parents-03-tache-recurrente.md).
 
 A task that comes back (taking out the bins, changing the sheets) is set up once. When a card is done, the Kanban prepares the next one. By default, it only appears on the planned day, at midnight or at the chosen time: nobody can do it ahead of time.
 
@@ -437,6 +465,8 @@ With **On the day, not before**, the next card is nowhere before its day: not on
 The `custom:kanban-familial-card` card puts the Kanban on a dashboard. It is made for the wall tablet, but parents can use it too.
 
 ### 7.1 Adding it
+
+Step by step: [Set up the children's tablet](../modes-operatoires/en/parents-05-tablette.md).
 
 1. Open a dashboard, then **Edit dashboard**.
 2. **Add card**, then search for “Kanban familial”.
@@ -581,6 +611,8 @@ Each event carries `ticket_id`, `titre`, `projet`, `statut`, `assignes`, `groupe
 The card of a recurring task set to “On the day, not before” is born at midnight, or at its appearance time (“From” field): its `_created` is fired at that moment, at night if there is no time. An automation that announces it out loud should add a time condition, or trigger on the `sensor.kanban_<member>_a_faire` sensor.
 
 ### 8.4 Parent notifications
+
+Step by step: [Notifications on the phone](../modes-operatoires/en/parents-08-notifications.md).
 
 The video in section 5.7 shows the notification of a helping hand to check, then its approval.
 
