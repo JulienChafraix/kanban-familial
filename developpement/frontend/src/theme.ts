@@ -233,9 +233,10 @@ export const styles = css`
     color: var(--kf-sur-primaire);
     font-weight: 700;
   }
+  /* Vert et rouge fixes sous le texte blanc : ceux d'un thème peuvent être trop clairs. */
   .bouton.succes {
-    background: var(--kf-succes);
-    border-color: var(--kf-succes);
+    background: #21804a;
+    border-color: #21804a;
     color: #ffffff;
     font-weight: 700;
   }
@@ -709,7 +710,7 @@ export const styles = css`
   .ligne-valider .genre {
     font-size: 12px;
     font-weight: 700;
-    color: #7650c4;
+    color: color-mix(in srgb, #7650c4 50%, var(--kf-texte));
   }
 
   /* Vue projet et vue personne */
@@ -857,7 +858,7 @@ export const styles = css`
     background: #b56f00;
   }
   .bouton-rapide.fini {
-    background: var(--kf-succes);
+    background: #21804a;
   }
 
   /* Qui es-tu ? */
@@ -1085,8 +1086,8 @@ export const styles = css`
     letter-spacing: 0.04em;
   }
   .bouton.danger {
-    background: var(--kf-erreur);
-    border-color: var(--kf-erreur);
+    background: #b0304f;
+    border-color: #b0304f;
     color: #ffffff;
     font-weight: 700;
   }
@@ -1683,7 +1684,7 @@ export const styles = css`
   }
   .badge-role.enfant {
     background: color-mix(in srgb, #7650c4 16%, var(--kf-surface));
-    color: #7650c4;
+    color: color-mix(in srgb, #7650c4 50%, var(--kf-texte));
   }
   .nature-ligne {
     display: inline-flex;

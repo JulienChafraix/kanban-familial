@@ -172,10 +172,10 @@ export const stylesEnvies = css`
     font-weight: 800;
   }
   .reserve-envies {
-    color: color-mix(in srgb, #5b34a3 85%, var(--kf-texte));
+    color: color-mix(in srgb, #5b34a3 50%, var(--kf-texte));
   }
   .semaine-envies {
-    color: color-mix(in srgb, #1a6b3c 85%, var(--kf-texte));
+    color: color-mix(in srgb, #1a6b3c 50%, var(--kf-texte));
   }
   .regle-envies {
     margin-top: auto;
@@ -262,7 +262,7 @@ export const stylesEnvies = css`
     font-size: 34px;
     font-weight: 800;
     line-height: 1;
-    color: color-mix(in srgb, #5c4400 80%, var(--kf-texte));
+    color: color-mix(in srgb, #5c4400 50%, var(--kf-texte));
   }
   .tuile-envie.loin .nombre-prix {
     color: var(--kf-texte-2);
@@ -542,7 +542,7 @@ export const stylesEnvies = css`
     margin: 0;
     font-size: 24px;
     font-weight: 800;
-    color: color-mix(in srgb, #4b3a78 80%, var(--kf-texte));
+    color: color-mix(in srgb, #4b3a78 50%, var(--kf-texte));
   }
   .rappel-demande {
     display: flex;

@@ -12,14 +12,15 @@ export const stylesModeles = css`
     --kf-modele-filet: #eef1f5;
     --kf-modele-message: #17212c;
     --kf-modele-action: #93c5fd;
-    --kf-modele-encadre: #f5f8fd;
+    /* Fonds mêlés à celui du thème : le texte du thème y reste lisible, en clair comme en sombre. */
+    --kf-modele-encadre: color-mix(in srgb, #3b82f6 5%, var(--kf-surface));
     --kf-modele-encadre-bord: #c7d7f2;
-    --kf-modele-segments: #e3e8ee;
+    --kf-modele-segments: var(--kf-surface-2);
     /* Encadré « En clair » et modèle ouvert : fond mêlé à celui du thème, lisible aussi en thème sombre. */
     --kf-modele-clair: color-mix(in srgb, #3b82f6 10%, var(--kf-surface));
-    --kf-modele-cree: #f5f9ff;
+    --kf-modele-cree: color-mix(in srgb, #3b82f6 5%, var(--kf-surface));
     --kf-modele-cree-bord: #9ec0ef;
-    --kf-modele-danger: #a8203f;
+    --kf-modele-danger: color-mix(in srgb, #a8203f 50%, var(--kf-texte));
     --kf-modele-danger-bord: #f0c4cf;
     --kf-modele-bouton-bas: 52px;
     --kf-modele-ligne: 56px;
@@ -203,7 +204,7 @@ export const stylesModeles = css`
   }
   .avertissement-modele {
     font-size: 13px;
-    color: var(--kf-alerte);
+    color: color-mix(in srgb, var(--kf-alerte) 50%, var(--kf-texte));
   }
   .choisir-modele {
     flex: none;
@@ -359,7 +360,7 @@ export const stylesModeles = css`
     padding: 1px 8px;
     border-radius: 999px;
     background: #dbe8fb;
-    color: var(--kf-modele-bleu);
+    color: #174a94;
     font-size: 11px;
     font-weight: 700;
   }

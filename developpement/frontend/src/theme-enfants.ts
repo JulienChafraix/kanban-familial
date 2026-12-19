@@ -365,7 +365,7 @@ export const stylesEnfants = css`
   .aide-a-prendre {
     font-size: 15px;
     font-weight: 700;
-    color: var(--kf-texte-2);
+    color: color-mix(in srgb, var(--kf-texte-2) 50%, var(--kf-texte));
   }
   .tout-est-pris {
     font-size: 16px;
@@ -1104,10 +1104,10 @@ export const stylesEnfants = css`
   .corps-valider .genre {
     font-size: 13px;
     font-weight: 700;
-    color: #5b34a3;
+    color: color-mix(in srgb, #5b34a3 50%, var(--kf-texte));
   }
   .corps-valider .genre-envie {
-    color: #7a5600;
+    color: color-mix(in srgb, #7a5600 50%, var(--kf-texte));
   }
   .titre-valider {
     font-size: 16px;
@@ -1158,6 +1158,9 @@ export const stylesEnfants = css`
     border-radius: 12px;
     border: 1px solid #f1dc8c;
     background: color-mix(in srgb, #f7c234 16%, var(--kf-surface));
+  }
+  .prix-envie-param .aide {
+    color: color-mix(in srgb, var(--kf-texte-2) 50%, var(--kf-texte));
   }
   .stepper-prix {
     display: inline-flex;
@@ -1394,7 +1397,7 @@ export const stylesEnfants = css`
     border-radius: 99px;
     border: 2px dashed #a98ae0;
     background: var(--kf-surface);
-    color: #5b34a3;
+    color: color-mix(in srgb, #5b34a3 50%, var(--kf-texte));
     font-size: 15px;
     font-weight: 800;
   }

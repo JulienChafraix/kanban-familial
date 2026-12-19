@@ -62,12 +62,14 @@ Le zip d'une version (`kanban_familial.zip`) est construit par `outils/paquet.py
 
 ```sh
 python outils/paquet.py construire --sortie dist/kanban_familial.zip
-python outils/paquet.py notes --version 1.8.0
+python outils/paquet.py notes --version 1.8.1
 ```
 
 Les exemples de prénoms (la famille fictive des maquettes) ne sont permis que dans `frontend/demo/`, dans `e2e/`, dans `docs/guide/` (les guides et leurs captures), dans `docs/media/` (les images des vidéos) et dans `docs/modes-operatoires/` (les pages et les images des modes opératoires). `tests/test_donnees_neutres.py` les refuse dans le code de l'intégration, les tests et la documentation du panneau. Les vrais prénoms ne vont nulle part dans le dépôt.
 
 ## Où en est le code
+
+**Version 1.8.1** (correctif de lisibilité, sans changement du stockage ni de l'API) : textes lisibles en thème sombre. Voir le `CHANGELOG.md`.
 
 **Version 1.8.0** (lot P3-k, stockage 1.15, API : 48 commandes, protocole 1) : une limite d'envies par jour, pour la famille et par enfant. Voir le lot P3-k plus bas et `analyses/P3-k.md`.
 

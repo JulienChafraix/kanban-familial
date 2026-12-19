@@ -8,6 +8,19 @@ Toutes les versions de l'intégration Kanban familial sont notées ici, de la pl
 
 **Faites une sauvegarde de Home Assistant avant toute mise à jour.** Lisez aussi la rubrique « À savoir avant de mettre à jour » de la version visée. Les guides expliquent comment revenir en arrière : [guide utilisateur](docs/guide/guide-utilisateur.md), [user guide](docs/guide/user-guide.md).
 
+## [1.8.1] - 2026-12-19
+
+### Corrigé
+
+- Modèles de tâches, en thème sombre : « Choisir… », la carte tout juste créée et le bouton « Supprimer » sont lisibles. L'avertissement d'un modèle l'est aussi en thème clair.
+- Fiche d'une tâche, en thème sombre : le bandeau « Coup de main à vérifier » est lisible.
+- Mode enfants et tablette, en thème sombre : les étoiles mises de côté, le prix des envies, les idées et les étoiles en attente ressortent mieux.
+- Les boutons « Valider », « Oui », « Fini » et « Supprimer définitivement » gardent le même vert et le même rouge avec tous les thèmes : leur texte blanc reste lisible.
+
+### À savoir avant de mettre à jour
+
+- Ni le stockage ni l'API ne changent. Rechargez les écrans ouverts après la mise à jour.
+
 ## [1.8.0] - 2026-12-19
 
 ### Nouveautés
