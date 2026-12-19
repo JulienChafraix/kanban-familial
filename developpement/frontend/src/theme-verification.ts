@@ -148,6 +148,7 @@ export const stylesVerification = css`
   kf-coups-a-verifier,
   kf-ligne-a-verifier,
   kf-a-verifier,
+  kf-param-limite-envies,
   kf-param-verification {
     display: block;
     min-width: 0;
@@ -436,6 +437,44 @@ export const stylesVerification = css`
     color: var(--kf-verif-violet);
     font-weight: 700;
   }
+  /* P3-k : envies par jour, une liste pour la famille et une par enfant. */
+  .ligne-limite {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+  }
+  .ligne-limite h3,
+  .param-limite-envies h4 {
+    margin: 0;
+    font-size: 16px;
+  }
+  .param-limite-envies h4 {
+    font-size: 14px;
+  }
+  .limites-enfants {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .enfant-limite {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .panneau .choix-limite {
+    flex: 0 1 290px;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 48px;
+  }
+  .etroit .choix-limite {
+    flex: 1 1 200px;
+  }
+  .en-clair-limite,
   .en-clair-verification {
     display: flex;
     flex-direction: column;
@@ -444,5 +483,9 @@ export const stylesVerification = css`
     border-radius: 12px;
     background: var(--kf-verif-clair);
     font-size: 14px;
+  }
+  /* Fond mêlé à celui du thème : lisible aussi en thème sombre. */
+  .en-clair-limite {
+    background: color-mix(in srgb, #3b82f6 10%, var(--kf-surface));
   }
 `;

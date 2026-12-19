@@ -1,4 +1,5 @@
 import { html, nothing } from "lit";
+import type { PropertyValues } from "lit";
 import { live } from "lit/directives/live.js";
 import { styleMap } from "lit/directives/style-map.js";
 import { manqueErreur, traduireErreur } from "../api/erreurs.ts";
@@ -8,12 +9,13 @@ import { PROJET_ENVIES } from "../donnees/envies.ts";
 import type { TuileIdee } from "../donnees/idees.ts";
 import { motIdee } from "../donnees/idees.ts";
 import { TUILES_IDEES } from "../donnees/idees.ts";
-import { compteVisible, manque, projetDevine, rangeeEtoiles } from "../etat/etoiles.ts";
+import { compteVisible, enviesDuJour, manque, projetDevine, rangeeEtoiles } from "../etat/etoiles.ts";
 import { textes } from "../textes.ts";
 import { couleurSure } from "../theme.ts";
 import type { Contexte } from "./contexte.ts";
 import { ElementLeger } from "./element-leger.ts";
 import { etoile, iconeSablier } from "./icones-enfants.ts";
+import { annonceFini } from "./limite-envies.ts";
 import "./kf-avatar.ts";
 
 /** Longueur maximale du titre (comme ticket/creer et envie/proposer). */
@@ -35,6 +37,10 @@ export interface ChampsIdee {
  *
  * Pas d'étape « C'est qui ? » (l'enfant est déjà choisi) ni de dictée (E6).
  * Un retour au sélecteur ferme l'écran sans rien envoyer.
+ *
+ * P3-k, mode envie : limite du jour atteinte, « C'est tout pour aujourd'hui »
+ * remplace les tuiles (étape 1) ou « J'envoie » (étape 2) ; le texte tapé est
+ * gardé, et l'étape 3 reste, même si c'était la dernière envie du jour.
  */
 export class KfIdeeEnfant extends ElementLeger {
   static override properties = {
@@ -73,6 +79,8 @@ export class KfIdeeEnfant extends ElementLeger {
   /** Envoi d'une envie : envie/proposer. */
   envoyerEnvie: (champs: ChampsIdee) => Promise<unknown> = () => Promise.resolve();
   surFermer: () => void = () => undefined;
+  /** P3-k : avant ce rendu, le focus était sur ce que le bandeau remplace. */
+  private _focusRemplace = false;
 
   constructor() {
     super();
@@ -84,6 +92,20 @@ export class KfIdeeEnfant extends ElementLeger {
     this._envoi = false;
     this._erreur = null;
     this._manque = null;
+  }
+
+  protected override willUpdate(changes: PropertyValues<this>): void {
+    super.willUpdate(changes);
+    const actif = (this.getRootNode() as Document | ShadowRoot).activeElement ?? null;
+    this._focusRemplace = this.contains(actif) && actif?.closest(".tuiles-idee, .envoyer-idee") != null;
+  }
+
+  protected override updated(changes: PropertyValues<this>): void {
+    super.updated(changes);
+    // P3-k : la limite tombe, les tuiles ou « J'envoie » disparaissent : le focus va sur « Fermer ».
+    if (this._focusRemplace && this.querySelector(".bandeau-fini")) {
+      this.querySelector<HTMLElement>(".fermer-idee")?.focus();
+    }
   }
 
   private _recommencer(): void {
@@ -144,6 +166,18 @@ export class KfIdeeEnfant extends ElementLeger {
     return { prix, manque: this._manque ?? manque(compte, prix), rangee: rangeeEtoiles(compte, prix) };
   }
 
+  /**
+   * P3-k : null sans limite (rien de plus à l'écran) ; sinon, la limite du
+   * jour est-elle atteinte ? Pendant l'envoi, elle l'est sans doute par cette
+   * envie-ci : « Ton envie est partie ! » ou le refus va suivre.
+   */
+  private _fini(): boolean | null {
+    if (!this.envie || !this.ctx.etat.reglages.boite_a_idees) return null;
+    const { etat, acteur, maintenant } = this.ctx;
+    const jour = enviesDuJour(compteVisible(acteur, etat, this.membre.id), maintenant);
+    return jour && (jour.fini && !this._envoi);
+  }
+
   private _rangeeManque(n: number, rangee: boolean[]) {
     return html`<span class="manque-envie" role="img" aria-label=${textes.enfants.idee.manque(n)}>
       ${rangee.map((pleine) => etoile(34, pleine))}
@@ -152,15 +186,21 @@ export class KfIdeeEnfant extends ElementLeger {
 
   private _etape1() {
     const i = textes.enfants.idee;
-    return html`<h2 id="kf-titre-etape-idee">${this.envie ? i.pourQuoiEnvie : i.pourQuoi}</h2>
-      <div class="tuiles-idee" role="group" aria-labelledby="kf-titre-etape-idee">
-        ${TUILES_IDEES.map(
-          (t) => html`<button type="button" class="tuile-idee" data-picto=${t.picto} @click=${() => this._choisir(t)}>
-            <span class="picto-tuile" aria-hidden="true">${t.picto}</span>
-            <span class="mot-tuile">${motIdee(t)}</span>
-          </button>`,
-        )}
-      </div>`;
+    const fini = this._fini();
+    // Un seul gabarit : la région reste le même élément quand la limite tombe,
+    // sinon un lecteur d'écran n'annonce pas le bandeau.
+    return html`${fini === null ? nothing : annonceFini(fini)}
+      ${fini
+        ? nothing
+        : html`<h2 id="kf-titre-etape-idee">${this.envie ? i.pourQuoiEnvie : i.pourQuoi}</h2>
+            <div class="tuiles-idee" role="group" aria-labelledby="kf-titre-etape-idee">
+              ${TUILES_IDEES.map(
+                (t) => html`<button type="button" class="tuile-idee" data-picto=${t.picto} @click=${() => this._choisir(t)}>
+                  <span class="picto-tuile" aria-hidden="true">${t.picto}</span>
+                  <span class="mot-tuile">${motIdee(t)}</span>
+                </button>`,
+              )}
+            </div>`}`;
   }
 
   private _etape2() {
@@ -169,6 +209,7 @@ export class KfIdeeEnfant extends ElementLeger {
     const champs = this._champs() as ChampsIdee;
     const prix = this.envie ? this._prix() : null;
     const couleur = couleurSure(this.membre.couleur);
+    const fini = this._fini();
     return html`<h2 id="kf-titre-etape-idee">${i.raconter}</h2>
       <div class="raconter-idee">
         <label class="champ-idee">
@@ -187,8 +228,11 @@ export class KfIdeeEnfant extends ElementLeger {
           <kf-avatar .membre=${this.membre} .taille=${44}></kf-avatar>
         </div>
         <span class="aide-idee">${i.pasOblige}</span>
-        ${this._erreur ? html`<div class="bandeau erreur" role="alert">${this._erreur()}</div>` : nothing}
-        ${prix && prix.manque > 0
+        ${this._erreur && !fini ? html`<div class="bandeau erreur" role="alert">${this._erreur()}</div>` : nothing}
+        ${fini === null ? nothing : annonceFini(fini)}
+        ${fini
+          ? nothing
+          : prix && prix.manque > 0
           ? this._rangeeManque(prix.manque, prix.rangee)
           : html`<button type="button" class="envoyer-idee" ?disabled=${this._envoi || !this.ctx.actif} @click=${() => void this._envoyer()}>
               ${this._envoi ? i.envoi : i.envoyer}

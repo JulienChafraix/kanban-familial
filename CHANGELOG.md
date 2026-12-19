@@ -8,6 +8,25 @@ Toutes les versions de l'intégration Kanban familial sont notées ici, de la pl
 
 **Faites une sauvegarde de Home Assistant avant toute mise à jour.** Lisez aussi la rubrique « À savoir avant de mettre à jour » de la version visée. Les guides expliquent comment revenir en arrière : [guide utilisateur](docs/guide/guide-utilisateur.md), [user guide](docs/guide/user-guide.md).
 
+## [1.8.0] - 2026-12-19
+
+### Nouveautés
+
+- Une limite d'envies par jour, dans Paramètres › Options › Étoiles : « Envies par jour et par enfant », de « Pas de limite » (par défaut) à 10. Chaque enfant suit la famille ou a sa propre limite, et « En clair » résume ce qui vaut pour chacun.
+- Sur la tablette, un cœur par envie permise : plein s'il en reste une, vide si elle est déjà demandée. Quand il n'en reste plus, une lune et « C'est tout pour aujourd'hui, reviens demain ! », bien distinct de « pas assez d'étoiles ». Sans limite, les écrans de l'enfant ne changent pas.
+- API : code d'erreur `limite_envies`, et `envies_jour` (demandes du jour, limite, fin du jour) dans le compte d'étoiles de chaque enfant.
+
+### Changements
+
+- Avec une limite seulement : toutes les envies du jour comptent, choisies ou écrites. « Pas maintenant » libère la place, une envie accordée compte jusqu'à minuit. Les idées restent gratuites et sans limite.
+- Un écran ouvert se met à jour tout seul quand le profil de son compte change, par exemple quand un membre devient parent.
+
+### À savoir avant de mettre à jour
+
+- Stockage en version **1.15** (migration automatique depuis 1.14) : « Pas de limite » pour la famille, « Comme la famille » pour chaque enfant. Rien ne change tant qu'un parent ne choisit pas une limite.
+- Revenir en 1.7.0 perd les limites : elles seront à saisir de nouveau au retour en 1.8.0. Les étoiles et les envies demandées ne bougent pas.
+- Rechargez les écrans ouverts après la mise à jour. Un panneau resté en 1.7.0 ne montre pas la limite, mais le serveur l'applique quand même.
+
 ## [1.7.0] - 2026-12-19
 
 ### Nouveautés

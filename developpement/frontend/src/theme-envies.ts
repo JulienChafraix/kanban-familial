@@ -330,6 +330,113 @@ export const stylesEnvies = css`
     background: #fff3c4;
     color: #5c4400;
   }
+  /* P3-k : envies par jour. Jetons et bandeau mêlés au texte du thème, pour
+     garder 3:1 (jetons) et 4,5:1 (texte) en clair comme en sombre. */
+  .rangee-limite {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 18px;
+    min-height: 52px;
+  }
+  .jetons-envies {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .jeton-envie {
+    flex: none;
+  }
+  .jeton-envie circle {
+    stroke: color-mix(in srgb, var(--kf-envie-violet) 70%, var(--kf-texte));
+    fill: var(--kf-surface);
+  }
+  .jeton-envie path {
+    stroke: color-mix(in srgb, var(--kf-envie-violet) 70%, var(--kf-texte));
+    fill: none;
+  }
+  .jeton-envie.plein circle {
+    fill: color-mix(in srgb, var(--kf-envie-violet) 70%, var(--kf-texte));
+  }
+  .jeton-envie.plein path {
+    stroke: var(--kf-surface);
+    fill: var(--kf-surface);
+  }
+  .annonce-fini {
+    display: flex;
+    min-width: 0;
+  }
+  .rangee-limite .annonce-fini {
+    flex: 1 1 320px;
+  }
+  .bandeau-fini {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    box-sizing: border-box;
+    padding: 4px 18px 4px 6px;
+    border-radius: 26px;
+    border: 2px solid color-mix(in srgb, var(--kf-envie-violet) 45%, var(--kf-surface));
+    background: color-mix(in srgb, var(--kf-envie-violet) 12%, var(--kf-surface));
+    color: color-mix(in srgb, var(--kf-envie-violet-fonce) 45%, var(--kf-texte));
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.2;
+    text-align: left;
+  }
+  .rond-lune {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--kf-envie-violet-fonce);
+    color: #ffe08a;
+  }
+  .rond-lune svg {
+    width: 26px;
+    height: 26px;
+  }
+  .panneau .tuile-envie.repos {
+    border-color: var(--kf-bordure);
+    box-shadow: none;
+    background: color-mix(in srgb, var(--kf-envie-violet) 5%, var(--kf-surface));
+    cursor: default;
+  }
+  .tuile-envie.repos .picto-envie,
+  .tuile-envie.repos .etoile-envie {
+    opacity: 0.55;
+  }
+  .tuile-envie.repos .titre-tuile,
+  .tuile-envie.repos .nombre-prix {
+    color: var(--kf-texte-2);
+  }
+  .panneau .autre-envie-bas.repos {
+    border: 2px solid var(--kf-bordure);
+    color: var(--kf-texte-2);
+    cursor: default;
+  }
+  .panneau .bouton-envie.fini {
+    background: var(--kf-envie-violet-fonce);
+    color: #ffffff;
+    box-shadow: 0 5px 0 #2c1856;
+  }
+  .lune-envie {
+    display: inline-flex;
+    color: #ffe08a;
+  }
+  .confirmer-envie .annonce-fini {
+    align-self: stretch;
+  }
+  /* Avec une limite, la rangée des jetons prend sa place sur celle des tuiles
+     (tablette de 800 px de haut). */
+  .region-envies.limitee .grille-envies {
+    grid-auto-rows: minmax(218px, auto);
+    max-height: 472px;
+  }
   .fermee-envies,
   .aucune-envie {
     font-size: 18px;
@@ -505,6 +612,10 @@ export const stylesEnvies = css`
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-auto-rows: auto;
     gap: 10px;
+    max-height: none;
+  }
+  .etroit .region-envies.limitee .grille-envies {
+    grid-auto-rows: auto;
     max-height: none;
   }
   .etroit .tuile-envie {

@@ -102,7 +102,7 @@ async def test_fichier_1_5_migre(
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     fichier = hass_storage[STORAGE_KEY]
-    assert (fichier["version"], fichier["minor_version"]) == (1, 14)
+    assert (fichier["version"], fichier["minor_version"]) == (1, 15)
     assert fichier["data"]["recurrences"]["r1"]["version"] == 1
     assert fichier["data"]["recurrences"]["r1"]["derniere_date"] is None
     manager: KanbanManager = entree.runtime_data
@@ -121,16 +121,16 @@ async def test_fichier_1_1_migre_jusqu_a_1_6(
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     fichier = hass_storage[STORAGE_KEY]
-    assert fichier["minor_version"] == 14
+    assert fichier["minor_version"] == 15
     for regle in fichier["data"]["recurrences"].values():
         assert regle["version"] == 1
         assert regle["terminee_le"] is None
 
 
-async def test_mineure_1_15_acceptee(
+async def test_mineure_1_16_acceptee(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """CA1 : une mineure 1.15 est acceptée telle quelle (ancres gardées)."""
+    """CA1 : une mineure 1.16 est acceptée telle quelle (ancres gardées)."""
     donnees = storage._migrer_1_6(_donnees_1_5())
     donnees = storage._migrer_1_10(
         storage._migrer_1_9(storage._migrer_1_8(storage._migrer_1_7(donnees)))
@@ -138,10 +138,10 @@ async def test_mineure_1_15_acceptee(
     donnees["recurrences"]["r1"].update(
         {"version": 3, "derniere_date": "2026-11-30", "dernier_membre": "enfant_1"}
     )
-    # P3-g, P3-h, P3-i puis P3-j : la 1.14 existe ; la mineure future est 1.15.
+    # De P3-g à P3-k : la 1.15 existe ; la mineure future est 1.16.
     donnees = storage._migrer_1_12(storage._migrer_1_11(donnees))
-    donnees = storage._migrer_1_14(storage._migrer_1_13(donnees))
-    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 15)
+    donnees = storage._migrer_1_15(storage._migrer_1_14(storage._migrer_1_13(donnees)))
+    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 16)
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     manager: KanbanManager = entree.runtime_data
@@ -155,7 +155,7 @@ async def test_premier_demarrage_en_1_7(
     """CA1 : le premier démarrage écrit en 1.7 (depuis P3-b)."""
     await _setup(hass)
     fichier = hass_storage[STORAGE_KEY]
-    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 14
+    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 15
     assert fichier["data"]["recurrences"] == {}
 
 

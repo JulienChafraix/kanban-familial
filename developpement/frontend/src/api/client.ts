@@ -79,6 +79,8 @@ export class ClientKanban {
   private _generation = 0;
   private _essais = 0;
   private _minuterie: unknown = null;
+  /** Dernier « moi » reçu : un changement de profil demande un instantané neuf. */
+  private _moi: Moi | null = null;
   /** Enfant choisi sur l'écran partagé : ajouté à toutes les écritures. */
   auNomDe: string | null = null;
 
@@ -125,11 +127,25 @@ export class ClientKanban {
     this.observateur.surEtat(etat);
   }
 
-  private async _abonner(): Promise<void> {
+  /**
+   * P3-k (R5) : le profil du compte a changé (un enfant devenu parent, un
+   * écran devenu partagé…). Ce que le serveur avait filtré pour l'ancien
+   * profil (limites propres des enfants, modèles, envies, étoiles) manque
+   * toujours, et ce qu'il n'enverrait plus est encore là : on se réabonne
+   * pour un instantané neuf, sans passer par l'état « connexion » (l'écran
+   * reste utilisable).
+   */
+  private _reabonner(): void {
+    const ancien = this._desabonner;
+    void this._abonner(true);
+    ancien?.().catch(() => undefined);
+  }
+
+  private async _abonner(discret = false): Promise<void> {
     this._annulerMinuterie();
     const generation = ++this._generation;
     this._desabonner = null;
-    if (this._etat !== "deconnecte" && this._etat !== "indisponible") {
+    if (!discret && this._etat !== "deconnecte" && this._etat !== "indisponible") {
       this._changerEtat("connexion");
     }
     try {
@@ -164,6 +180,7 @@ export class ClientKanban {
       case "instantane": {
         const { type: _type, ...instantane } = evt;
         this._essais = 0;
+        this._moi = instantane.moi;
         this.observateur.surInstantane(instantane);
         this._changerEtat("abonne");
         break;
@@ -188,13 +205,22 @@ export class ClientKanban {
     }
   }
 
-  /** Une liaison a pu changer : on ne garde que moi de la lecture. */
+  /**
+   * Une liaison a pu changer : on ne garde que moi de la lecture, et on se
+   * réabonne si le profil n'est plus le même (voir ``_reabonner``).
+   */
   private async _relireMoi(): Promise<void> {
+    const generation = this._generation;
     try {
       const r = await this.connexion.sendMessagePromise<Instantane>({
         type: `${PREFIXE}/tableau`,
       });
-      if (r?.moi && this._etat !== "arrete") this.observateur.surMoi(r.moi);
+      if (!r?.moi || this._etat === "arrete") return;
+      const avant = this._moi;
+      this._moi = r.moi;
+      this.observateur.surMoi(r.moi);
+      const change = avant !== null && (avant.profil !== r.moi.profil || avant.membre_id !== r.moi.membre_id);
+      if (change && generation === this._generation) this._reabonner();
     } catch {
       // Le prochain instantané corrigera.
     }

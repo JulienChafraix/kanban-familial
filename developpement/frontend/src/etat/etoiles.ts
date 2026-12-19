@@ -45,6 +45,35 @@ export function rangeeEtoiles(compte: CompteEtoiles | null | undefined, prix: nu
   return Array.from({ length: Math.max(0, prix) }, (_, i) => i < n);
 }
 
+/** P3-k : les envies d'aujourd'hui, pour un enfant qui a une limite. */
+export interface EnviesDuJour {
+  limite: number;
+  faites: number;
+  /** Envies qu'il peut encore demander aujourd'hui (jamais négatif). */
+  reste: number;
+  /** Plus rien à demander avant demain. */
+  fini: boolean;
+}
+
+/**
+ * P3-k : envies d'aujourd'hui et limite ; null sans limite (l'écran est alors
+ * celui d'avant). Passé minuit (fin), le compte vaut 0 sans attendre de
+ * nouvel événement. Source unique des écrans de l'enfant ; le serveur reste
+ * juge.
+ */
+export function enviesDuJour(
+  compte: CompteEtoiles | null | undefined,
+  maintenant: Date,
+): EnviesDuJour | null {
+  const jour = compte?.envies_jour;
+  if (!jour || typeof jour.limite !== "number") return null;
+  const fin = new Date(jour.fin).getTime();
+  const passe = !Number.isNaN(fin) && maintenant.getTime() >= fin;
+  const faites = passe ? 0 : Math.max(0, jour.faites);
+  const reste = Math.max(0, jour.limite - faites);
+  return { limite: jour.limite, faites, reste, fini: reste === 0 };
+}
+
 /** Nombre de gains reçus pour ce ticket et cet enfant depuis le chargement. */
 export function nombreGains(etat: EtatTableau, ticketId: string, membreId: string): number {
   return etat.gains.get(cleGain(ticketId, membreId)) ?? 0;

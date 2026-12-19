@@ -32,6 +32,8 @@ from .const import (
     ENVIE_PROPOSEE_ENFANTS_MAX,
     ENVIE_PROPOSEE_TITRE_MAX,
     LANGUE_AUTO,
+    LIMITE_AUCUNE,
+    LIMITE_FAMILLE,
     MODELE_JOURS_MAX,
     MODELE_MEMBRES_MAX,
     MODELE_NOM_MAX,
@@ -399,6 +401,23 @@ def _entier(valeur: Any, champ: str, minimum: int | None = None) -> int:
     return valeur
 
 
+def _limite_envies(valeur: Any, champ: str, *textes: str) -> int | str:
+    """Limite d'envies par jour (lot P3-k) : un texte permis, ou un entier >= 1.
+
+    Comme pour les autres réglages bornés, le modèle n'impose pas le maximum :
+    une valeur déjà stockée au-delà reste lisible (le gestionnaire la borne à
+    l'écriture).
+    """
+    if isinstance(valeur, str):
+        if valeur in textes:
+            return valeur
+        permis = ", ".join(textes)
+        raise ErreurValidation(
+            f"{champ} : {permis} ou un entier attendu, reçu {valeur!r}", champ
+        )
+    return _entier(valeur, champ, 1)
+
+
 def _entier_signe(valeur: Any, champ: str) -> int:
     """Entier natif signé, de ``-_ENTIER_MAX`` à ``_ENTIER_MAX`` (lot P3-b)."""
     if isinstance(valeur, bool) or not isinstance(valeur, int):
@@ -570,6 +589,10 @@ class Membre:
     # d'un parent avant que l'étoile arrive. Faux par défaut ; jamais vrai
     # pour un parent (`valider`).
     coups_de_main_a_verifier: bool = False
+    # Lot P3-k : envies par jour de cet enfant. « famille » : le réglage de la
+    # famille ; « aucune » : pas de limite ; sinon un nombre. Toujours
+    # « famille » pour un parent (`valider`).
+    limite_envies_jour: int | str = LIMITE_FAMILLE
 
     def __post_init__(self) -> None:
         """Fige les listes en tuples."""
@@ -605,6 +628,12 @@ class Membre:
             coups_de_main_a_verifier=_booleen(
                 d.get("coups_de_main_a_verifier", False), "coups_de_main_a_verifier"
             ),
+            limite_envies_jour=_limite_envies(
+                d.get("limite_envies_jour", LIMITE_FAMILLE),
+                "limite_envies_jour",
+                LIMITE_FAMILLE,
+                LIMITE_AUCUNE,
+            ),
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -621,14 +650,21 @@ class Membre:
             "notifications_coupees": list(self.notifications_coupees),
             "avatar_kawaii": self.avatar_kawaii,
             "coups_de_main_a_verifier": self.coups_de_main_a_verifier,
+            "limite_envies_jour": self.limite_envies_jour,
         }
 
     def valider(self) -> None:
-        """Lot P3-g : seul un enfant a ses coups de main vérifiés."""
+        """Seul un enfant a ses coups de main vérifiés (P3-g) et sa limite
+        d'envies (P3-k)."""
         if self.coups_de_main_a_verifier and self.role != Role.ENFANT:
             raise ErreurValidation(
                 "Seul un enfant peut avoir ses coups de main vérifiés.",
                 "coups_de_main_a_verifier",
+            )
+        if self.limite_envies_jour != LIMITE_FAMILLE and self.role != Role.ENFANT:
+            raise ErreurValidation(
+                "Seul un enfant peut avoir sa propre limite d'envies.",
+                "limite_envies_jour",
             )
 
 
@@ -1756,6 +1792,8 @@ class Reglages:
     langue: str = REGLAGES_PAR_DEFAUT["langue"]
     # Lot P3-g : notification « Un coup de main attend ma vérification ».
     notifier_verification: bool = REGLAGES_PAR_DEFAUT["notifier_verification"]
+    # Lot P3-k : envies par jour et par enfant (« aucune », ou un nombre).
+    limite_envies_jour: int | str = REGLAGES_PAR_DEFAUT["limite_envies_jour"]
 
     @classmethod
     def from_dict(cls, d: Mapping[str, Any] | None) -> Self:
@@ -1788,6 +1826,9 @@ class Reglages:
             notifier_verification=_booleen(
                 d["notifier_verification"], "notifier_verification"
             ),
+            limite_envies_jour=_limite_envies(
+                d["limite_envies_jour"], "limite_envies_jour", LIMITE_AUCUNE
+            ),
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -1807,6 +1848,7 @@ class Reglages:
             "prix_envie": self.prix_envie,
             "langue": self.langue,
             "notifier_verification": self.notifier_verification,
+            "limite_envies_jour": self.limite_envies_jour,
         }
 
     def notifier(self, type_: TypeNotification | str) -> bool:

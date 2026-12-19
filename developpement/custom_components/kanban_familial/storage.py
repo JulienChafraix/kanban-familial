@@ -438,6 +438,31 @@ def _migrer_1_14(donnees: dict[str, Any]) -> dict[str, Any]:
     return donnees
 
 
+def _migrer_1_15(donnees: dict[str, Any]) -> dict[str, Any]:
+    """1.14 -> 1.15 (idempotente) : limite d'envies par jour (lot P3-k).
+
+    - Réglages : ``limite_envies_jour`` (``aucune``) : pas de limite, comme
+      avant, tant qu'un parent n'a pas choisi ;
+    - Membres : ``limite_envies_jour`` (``famille``).
+
+    Retour arrière en 1.14 (intégration 1.7.0) : le fichier se charge, les
+    clés sont ignorées puis perdues à la prochaine écriture. Au retour en
+    1.15, cette étape remet les valeurs par défaut : les limites sont à
+    ressaisir.
+    """
+    if not isinstance(donnees, dict):
+        return donnees
+    reglages = donnees.get("reglages")
+    if isinstance(reglages, dict):
+        reglages.setdefault("limite_envies_jour", const.LIMITE_AUCUNE)
+    membres = donnees.get("membres")
+    if isinstance(membres, dict):
+        for membre in membres.values():
+            if isinstance(membre, dict):
+                membre.setdefault("limite_envies_jour", const.LIMITE_FAMILLE)
+    return donnees
+
+
 # Version cible (majeure, mineure) -> étape qui y mène depuis la version
 # précédente.
 MIGRATIONS: dict[tuple[int, int], EtapeMigration] = {
@@ -454,6 +479,7 @@ MIGRATIONS: dict[tuple[int, int], EtapeMigration] = {
     (1, 12): _migrer_1_12,
     (1, 13): _migrer_1_13,
     (1, 14): _migrer_1_14,
+    (1, 15): _migrer_1_15,
 }
 
 # Étapes qui reçoivent ``langue_systeme`` (lot P3-h) ; les autres gardent leur

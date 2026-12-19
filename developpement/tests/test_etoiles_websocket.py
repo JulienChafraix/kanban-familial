@@ -62,6 +62,8 @@ async def test_envie_proposer(tableau: Kanban) -> None:
         "reserve",
         "semaine",
         "semaine_fin",
+        # Lot P3-k.
+        "envies_jour",
     }
 
 

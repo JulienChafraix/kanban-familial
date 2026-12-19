@@ -76,11 +76,26 @@ a{color:#1f62c4}a:hover{color:#174a94}
       </section>
 
       <section aria-label="Les envies proposées par papa et maman" style="min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 14px">
+        <sc-if value="{{limited}}" hint-placeholder-val="{{true}}">
+          <div style="flex: none; display: flex; align-items: center; gap: 16px; min-height: 46px">
+            <span role="img" aria-label="{{tokensLabel}}" style="display: inline-flex; gap: 6px">
+              <sc-for list="{{tokens}}" as="t" hint-placeholder-count="2">
+                <svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4" stroke="#4a2a86" stroke-width="2" fill="{{t.bg}}"></circle><path d="M12 17.2l-4.6-4.5a2.9 2.9 0 0 1 4.1-4.1l.5.5.5-.5a2.9 2.9 0 0 1 4.1 4.1z" stroke="{{t.fg}}" stroke-width="1.5" stroke-linejoin="round" fill="{{t.heart}}"></path></svg>
+              </sc-for>
+            </span>
+            <sc-if value="{{full}}" hint-placeholder-val="{{false}}">
+              <span role="status" style="flex: 1; display: inline-flex; align-items: center; gap: 12px; padding: 4px 18px 4px 5px; border-radius: 99px; border: 2px solid #b79ce6; background: #ede4fb; color: #33205c; font-size: 20px; font-weight: 800">
+                <span aria-hidden="true" style="width: 38px; height: 38px; flex: none; border-radius: 50%; background: #4a2a86; display: grid; place-items: center"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M20 14.6A8.4 8.4 0 0 1 9.4 4a8.4 8.4 0 1 0 10.6 10.6z" fill="#f7c234" stroke="#f7c234" stroke-width="1.8" stroke-linejoin="round"></path></svg></span>
+                C’est tout pour aujourd’hui, reviens demain !
+              </span>
+            </sc-if>
+          </div>
+        </sc-if>
         <div style="flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 16px">
           <sc-for list="{{envies}}" as="e" hint-placeholder-count="6">
-            <button type="button" onClick="{{e.open}}" aria-disabled="{{e.disabled}}" aria-label="{{e.label}}" style="min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; border-radius: 26px; border: 3px solid {{e.border}}; background: {{e.bg}}; box-shadow: 0 5px 0 {{e.shadow}}; font: inherit; color: #1b2433; text-align: left; cursor: {{e.cursor}}">
+            <button type="button" onClick="{{e.open}}" aria-disabled="{{e.disabled}}" aria-label="{{e.label}}" style="min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: {{e.gap}}; padding: {{e.pad}}; border-radius: 26px; border: 3px solid {{e.border}}; background: {{e.bg}}; box-shadow: 0 5px 0 {{e.shadow}}; font: inherit; color: #1b2433; text-align: left; cursor: {{e.cursor}}">
               <span style="display: flex; align-items: flex-start; gap: 12px; width: 100%">
-                <span aria-hidden="true" style="width: 84px; height: 84px; flex: none; border-radius: 24px; background: {{e.tint}}; display: grid; place-items: center; font-size: 50px; line-height: 1; opacity: {{e.dim}}; filter: {{e.filter}}">{{e.pt}}</span>
+                <span aria-hidden="true" style="width: {{e.pic}}; height: {{e.pic}}; flex: none; border-radius: 24px; background: {{e.tint}}; display: grid; place-items: center; font-size: {{e.picFont}}; line-height: 1; opacity: {{e.dim}}; filter: {{e.filter}}">{{e.pt}}</span>
                 <span style="margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 8px">
                   <span aria-hidden="true" style="display: inline-flex; align-items: center; gap: 4px; font-family: Fredoka, Nunito, sans-serif; font-size: 34px; font-weight: 700; line-height: 1; color: {{e.priceFg}}">
                     {{e.cost}}
@@ -109,13 +124,15 @@ a{color:#1f62c4}a:hover{color:#174a94}
             </button>
           </sc-for>
         </div>
-        <button type="button" onClick="{{toWrite}}" style="flex: none; display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 64px; border-radius: 22px; border: 3px dashed #d9b84a; background: #ffffff; color: #5c4400; font: inherit; font-size: 20px; font-weight: 800; cursor: pointer">
+        <button type="button" onClick="{{toWrite}}" aria-disabled="{{fullText}}" aria-label="{{writeLabel}}" style="flex: none; display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 64px; border-radius: 22px; border: 3px {{writeBorder}}; background: #ffffff; color: {{writeFg}}; font: inherit; font-size: 20px; font-weight: 800; cursor: {{writeCursor}}">
           <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>
           J’ai une autre envie
-          <span style="display: inline-flex; align-items: center; gap: 4px; padding: 2px 12px; border-radius: 99px; background: #fff3c4; font-family: Fredoka, Nunito, sans-serif; font-size: 20px; font-weight: 700">
-            {{writePrice}}
-            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" stroke="#b07a00" stroke-width="1.6" stroke-linejoin="round" fill="#f7c234"></path></svg>
-          </span>
+          <sc-if value="{{notFull}}" hint-placeholder-val="{{true}}">
+            <span style="display: inline-flex; align-items: center; gap: 4px; padding: 2px 12px; border-radius: 99px; background: #fff3c4; font-family: Fredoka, Nunito, sans-serif; font-size: 20px; font-weight: 700">
+              {{writePrice}}
+              <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" stroke="#b07a00" stroke-width="1.6" stroke-linejoin="round" fill="#f7c234"></path></svg>
+            </span>
+          </sc-if>
         </button>
       </section>
     </div>
@@ -141,6 +158,8 @@ a{color:#1f62c4}a:hover{color:#174a94}
     <span style="flex: none; padding: 2px 8px; border-radius: 6px; background: #e3e8ee; color: #3d4955; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase">Hors maquette</span>
     <span style="flex: 1; min-width: 0; font-size: 14px; color: #3d4955">{{simHint}}</span>
     <span style="flex: none; font-size: 14px; font-weight: 600; color: #3d4955">Simuler :</span>
+    <button type="button" aria-pressed="{{noLimitPressed}}" onClick="{{toggleNoLimit}}" style="flex: none; min-height: 36px; padding: 0 14px; border-radius: 9px; border: 1px solid {{noLimitBd}}; background: {{noLimitBg}}; color: {{noLimitFg}}; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Sans limite</button>
+    <button type="button" aria-pressed="{{fullPressed}}" onClick="{{toggleFull}}" style="flex: none; min-height: 36px; padding: 0 14px; border-radius: 9px; border: 1px solid {{fullBd}}; background: {{fullBg}}; color: {{fullFg}}; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Limite atteinte</button>
     <button type="button" aria-pressed="{{emptyPressed}}" onClick="{{toggleEmpty}}" style="flex: none; min-height: 36px; padding: 0 14px; border-radius: 9px; border: 1px solid {{emptyBd}}; background: {{emptyBg}}; color: {{emptyFg}}; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Liste vide</button>
     <button type="button" onClick="{{reset}}" style="flex: none; min-height: 36px; padding: 0 10px; border: 0; background: transparent; color: #1f62c4; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Recommencer</button>
   </aside>
@@ -206,12 +225,13 @@ a{color:#1f62c4}a:hover{color:#174a94}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { asked: {}, conf: '', done: false, empty: false, view: 'list' };
+    this.state = { asked: {}, conf: '', done: false, empty: false, view: 'list', noLimit: false, full: false };
   }
   renderVals() {
     const s = this.state;
     const EARNED = 4;   // étoiles d’Inès
     const WRITE = 5;    // prix d’une envie écrite par un enfant
+    const LIMIT = 2;    // envies par jour pour Inès (Paramètres › Options › Étoiles)
     const STAR = { gold: ['#f7c234', '#b07a00', ''], aside: ['#f3e2a8', '#b07a00', ''], miss: ['#ffffff', '#7d8896', '2.4 1.8'] };
     const star = (k) => ({ fill: STAR[k][0], stroke: STAR[k][1], dash: STAR[k][2] });
     // la liste tenue par les parents, dans leur ordre (Paramètres › Options › Étoiles)
@@ -242,6 +262,11 @@ class Component extends DCLogic {
     const reserved = Object.keys(asked).reduce((n, id) => n + asked[id], 0);
     const left = EARNED - reserved;
     const writing = s.empty || s.view === 'ecrire';
+    const limited = !s.noLimit;
+    const used = s.full ? LIMIT : Math.min(LIMIT, Object.keys(asked).length);
+    const rest = LIMIT - used;
+    const full = limited && rest === 0;
+    const on = (b) => ({ pressed: b ? 'true' : 'false', bg: b ? '#1f62c4' : '#ffffff', fg: b ? '#ffffff' : '#3d4955', bd: b ? '#1f62c4' : '#c3cbd5' });
     const plural = (n, w) => n + ' ' + w + (n > 1 ? 's' : '');
 
     // la confirmation : une envie de la liste, ou une envie écrite (un picto)
@@ -280,24 +305,35 @@ class Component extends DCLogic {
       reservedText: reserved + ' mise' + (reserved > 1 ? 's' : '') + ' de côté',
       envies: mine.map((e) => {
         const isAsked = !!asked[e.id];
-        const enough = !isAsked && left >= e.cost;
-        const tooFar = !isAsked && !enough;
+        const resting = !isAsked && full;   // fini pour aujourd’hui : pâle, sans pointillé
+        const enough = !isAsked && !full && left >= e.cost;
+        const tooFar = !isAsked && !full && !enough;
         return {
           pt: e.pt, title: e.title, tint: e.tint, cost: String(e.cost), missing: String(e.cost - left),
           asked: isAsked, tooFar: tooFar,
-          label: e.title + ', ' + plural(e.cost, 'étoile') + (isAsked ? ', demandée' : (tooFar ? ', il en manque ' + (e.cost - left) : '')),
+          label: e.title + ', ' + plural(e.cost, 'étoile') + (isAsked ? ', demandée' : resting ? ', c’est tout pour aujourd’hui' : (tooFar ? ', il en manque ' + (e.cost - left) : '')),
           disabled: enough ? 'false' : 'true', cursor: enough ? 'pointer' : 'default',
-          bg: enough ? '#ffffff' : (isAsked ? '#ffffff' : '#f6f7f9'),
+          gap: limited ? '6px' : '10px', pad: limited ? '12px 18px' : '16px 18px', pic: limited ? '72px' : '84px', picFont: limited ? '42px' : '50px',
+          bg: enough ? '#ffffff' : (isAsked ? '#ffffff' : (resting ? '#f8f5fd' : '#f6f7f9')),
           border: isAsked ? '#a98ae0' : (enough ? '#f1d36b' : '#e3e8ee'),
           shadow: isAsked ? '#d9cdf3' : (enough ? '#f1dc8c' : '#e3e8ee'),
-          dim: tooFar ? '0.6' : '1', filter: tooFar ? 'grayscale(0.7)' : 'none',
-          titleFg: tooFar ? '#4b5866' : '#1b2433',
-          priceFg: tooFar ? '#6b7785' : '#5c4400', priceFill: tooFar ? '#e4e8ed' : '#f7c234', priceStroke: tooFar ? '#8a96a3' : '#b07a00',
-          stars: Array.from({ length: e.cost }, (_, i) => star(isAsked ? 'aside' : (i < left ? 'gold' : 'miss'))),
+          dim: tooFar ? '0.6' : (resting ? '0.5' : '1'), filter: tooFar ? 'grayscale(0.7)' : 'none',
+          titleFg: tooFar || resting ? '#4b5866' : '#1b2433',
+          priceFg: tooFar || resting ? '#5b6675' : '#5c4400', priceFill: tooFar ? '#e4e8ed' : (resting ? '#fbe3a1' : '#f7c234'), priceStroke: tooFar ? '#8a96a3' : (resting ? '#cfa64a' : '#b07a00'),
+          stars: Array.from({ length: e.cost }, (_, i) => star(isAsked || resting ? 'aside' : (i < left ? 'gold' : 'miss'))),
           open: () => { if (enough) this.setState({ conf: e.id, done: false }); }
         };
       }),
-      toWrite: () => this.setState({ view: 'ecrire' }),
+      limited: limited, full: full, notFull: !full, fullText: full ? 'true' : 'false',
+      tokens: Array.from({ length: LIMIT }, (_, i) => i < rest ? { bg: '#4a2a86', fg: '#ffffff', heart: '#ffffff' } : { bg: '#ffffff', fg: '#4a2a86', heart: '#ffffff' }),
+      tokensLabel: rest ? 'Encore ' + plural(rest, 'envie') + ' aujourd’hui, sur ' + LIMIT : 'Plus d’envie aujourd’hui',
+      writeLabel: 'J’ai une autre envie, ' + (full ? 'c’est tout pour aujourd’hui' : plural(WRITE, 'étoile')),
+      writeBorder: full ? 'solid #e3e8ee' : 'dashed #d9b84a', writeFg: full ? '#4b5866' : '#5c4400', writeCursor: full ? 'default' : 'pointer',
+      noLimitPressed: on(s.noLimit).pressed, noLimitBg: on(s.noLimit).bg, noLimitFg: on(s.noLimit).fg, noLimitBd: on(s.noLimit).bd,
+      fullPressed: on(s.full).pressed, fullBg: on(s.full).bg, fullFg: on(s.full).fg, fullBd: on(s.full).bd,
+      toggleNoLimit: () => this.setState({ noLimit: !this.state.noLimit, full: false, empty: false, view: 'list', conf: '', done: false }),
+      toggleFull: () => this.setState({ full: !this.state.full, noLimit: false, empty: false, view: 'list', conf: '', done: false }),
+      toWrite: () => { if (!full) this.setState({ view: 'ecrire' }); },
       kinds: KINDS.map((k) => Object.assign({}, k, { pick: () => this.setState({ conf: 'k:' + k.id, done: false }) })),
       confOpen: !!conf, conf: conf || {},
       closeConf: () => this.setState({ conf: '', done: false, view: this.state.done && this.state.conf.indexOf('k:') === 0 && !this.state.empty ? 'list' : this.state.view }),
@@ -311,10 +347,14 @@ class Component extends DCLogic {
         ? 'Liste vide pour Inès : elle arrive tout de suite sur l’écriture de son envie, comme aujourd’hui.'
         : (writing
           ? 'L’écriture d’aujourd’hui (picto, puis la voix), au prix d’une envie écrite : 5 étoiles. Inès en a 4, il en manque une.'
-          : 'Inès a 4 étoiles. Elle ne voit que les envies pour elle : « Une soirée pyjama chez une copine » est pour Léa seulement.'),
+          : (full
+            ? 'Inès a fait ses ' + LIMIT + ' envies du jour : tout se repose jusqu’à demain, même ce qu’elle pourrait payer. « Pas maintenant » rend un cœur.'
+            : (limited
+              ? 'Inès a 4 étoiles et ' + LIMIT + ' envies par jour : un cœur plein par envie qui reste. La soirée pyjama est pour Léa seulement.'
+              : 'Sans limite (par défaut), ni cœurs ni bandeau : l’écran d’avant. La soirée pyjama est pour Léa seulement.'))),
       emptyPressed: s.empty ? 'true' : 'false', emptyBg: s.empty ? '#1f62c4' : '#ffffff', emptyFg: s.empty ? '#ffffff' : '#3d4955', emptyBd: s.empty ? '#1f62c4' : '#c3cbd5',
-      toggleEmpty: () => this.setState({ empty: !this.state.empty, view: 'list', conf: '', done: false }),
-      reset: () => this.setState({ asked: {}, conf: '', done: false, empty: false, view: 'list' })
+      toggleEmpty: () => this.setState({ empty: !this.state.empty, noLimit: false, full: false, view: 'list', conf: '', done: false }),
+      reset: () => this.setState({ asked: {}, conf: '', done: false, empty: false, view: 'list', noLimit: false, full: false })
     };
   }
 }

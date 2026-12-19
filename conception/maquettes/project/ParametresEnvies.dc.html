@@ -14,7 +14,7 @@ body{margin:0}
 a{color:#1f62c4}a:hover{color:#174a94}
 </style>
 </helmet>
-<div style="width: 760px; min-height: 1300px; box-sizing: border-box; padding: 28px 32px; background: #f3f5f8; color: #17212c; font-family: Figtree, 'Segoe UI', system-ui, sans-serif; display: flex; flex-direction: column; gap: 16px">
+<div style="width: 760px; min-height: 1700px; box-sizing: border-box; padding: 28px 32px; background: #f3f5f8; color: #17212c; font-family: Figtree, 'Segoe UI', system-ui, sans-serif; display: flex; flex-direction: column; gap: 16px">
   <div style="display: flex; flex-direction: column; gap: 4px">
     <span style="font-size: 13px; font-weight: 600; color: #566373"><a href="Parametres.dc.html">Paramètres</a> › Options › Étoiles</span>
     <h1 style="margin: 0; font-family: 'Bricolage Grotesque', Figtree, sans-serif; font-size: 28px; letter-spacing: -0.02em">Étoiles et envies proposées</h1>
@@ -158,17 +158,42 @@ a{color:#1f62c4}a:hover{color:#174a94}
           </section>
         </sc-if>
       </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid #f1dc8c">
+        <div style="display: grid; grid-template-columns: minmax(0, 1fr) 260px; align-items: center; gap: 8px 14px">
+          <span style="display: flex; align-items: center; gap: 8px"><label for="lim-famille" style="font-size: 14px; font-weight: 700; color: #4f3d0a">Envies par jour et par enfant</label><span style="padding: 1px 7px; border-radius: 6px; background: #e1ebfa; color: #1c4d9b; font-size: 11px; font-weight: 700">nouveau</span></span>
+          <select id="lim-famille" value="{{familyLimit}}" onChange="{{setFamily}}" style="height: 44px; box-sizing: border-box; padding: 0 10px; border-radius: 10px; border: 1px solid #e6cf7d; background: #ffffff; font: inherit; font-size: 15px; font-weight: 600; color: #17212c">
+            <sc-for list="{{familyOptions}}" as="o" hint-placeholder-count="11"><option value="{{o.v}}">{{o.label}}</option></sc-for>
+          </select>
+        </div>
+        <span style="font-size: 13px; line-height: 1.45; color: #6b5a2a">Compte chaque envie demandée aujourd’hui, choisie ou écrite. Une envie refusée ne compte plus. Les idées restent gratuites et sans limite.</span>
+        <span style="font-size: 13px; font-weight: 700; color: #4f3d0a">Pour chaque enfant</span>
+        <sc-for list="{{limits}}" as="l" hint-placeholder-count="2">
+          <div style="display: grid; grid-template-columns: minmax(0, 1fr) 260px; align-items: center; gap: 14px">
+            <span style="display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600"><span style="width: 36px; height: 36px; box-sizing: border-box; border-radius: 50%; background: {{l.tint}}; border: 2px solid {{l.color}}; overflow: hidden"><img src="{{l.av}}" alt="" style="width: 100%; height: 100%; display: block"></span>{{l.name}}</span>
+            <select aria-label="{{l.label}}" value="{{l.value}}" onChange="{{l.set}}" style="height: 44px; box-sizing: border-box; padding: 0 10px; border-radius: 10px; border: 1px solid #e6cf7d; background: #ffffff; font: inherit; font-size: 15px; font-weight: 600; color: #17212c">
+              <sc-for list="{{l.options}}" as="o" hint-placeholder-count="12"><option value="{{o.v}}">{{o.label}}</option></sc-for>
+            </select>
+          </div>
+        </sc-for>
+        <div style="display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 10px; background: #e9f0fc; font-size: 14px; color: #17212c">
+          <b>En clair</b>
+          <sc-for list="{{limits}}" as="l" hint-placeholder-count="2"><span>{{l.clear}}</span></sc-for>
+        </div>
+        <span style="font-size: 13px; line-height: 1.45; color: #6b5a2a">Pour bloquer toutes les envies, fermez la boîte à idées ou mettez les étoiles en pause.</span>
+      </div>
     </div>
   </section>
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":760,"height":1300}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":760,"height":1700}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
     this.state = {
       write: 5,
+      limit: '2', kidLimits: { L: 'famille', I: '1' },
       list: [
         { id: 'histoire', pt: '📖', title: 'Une histoire en plus ce soir', cost: 3, all: true, who: { L: true, I: true }, once: false },
         { id: 'dessert', pt: '🍨', title: 'Choisir le dessert', cost: 5, all: true, who: { L: true, I: true }, once: false },
@@ -221,6 +246,11 @@ class Component extends DCLogic {
     const blank = { pt: '🎨', title: '', cost: 5, all: true, who: { L: true, I: true }, once: false };
     const canSave = draftKids.length > 0;
     // « Inès voit 6 envies (de 2 à 12 étoiles), Léa 7 (…). »
+    // la limite par jour : celle de l’enfant, sinon celle de la famille
+    const perDay = (v) => v === 'aucune' ? 'Pas de limite' : v + ' par jour';
+    const VALUES = ['aucune'].concat(Array.from({ length: 10 }, (_, i) => String(i + 1)));
+    const options = (withFamily) => (withFamily ? [{ v: 'famille', label: 'Comme la famille (' + perDay(s.limit).replace('Pas', 'pas') + ')' }] : [])
+      .concat(VALUES.map((v) => ({ v: v, label: perDay(v) })));
     const summary = ids.map((k, n) => {
       const mine = s.list.filter((e) => targets(e).indexOf(k) >= 0).map((e) => e.cost).sort((a, b) => a - b);
       const who = K[k].name + (n ? ' ' : ' voit ');
@@ -232,6 +262,18 @@ class Component extends DCLogic {
       writeText: stars(s.write),
       writeDown: () => this.setState({ write: Math.max(1, this.state.write - 1) }),
       writeUp: () => this.setState({ write: Math.min(20, this.state.write + 1) }),
+      familyLimit: s.limit, familyOptions: options(false),
+      setFamily: (e) => this.setState({ limit: e.target.value }),
+      limits: ids.map((k) => {
+        const own = s.kidLimits[k];
+        const v = own === 'famille' ? s.limit : own;
+        return {
+          name: K[k].name, av: K[k].av, tint: K[k].tint, color: K[k].color, label: 'Envies par jour pour ' + K[k].name,
+          value: own, options: options(true),
+          set: (e) => this.setState({ kidLimits: Object.assign({}, this.state.kidLimits, { [k]: e.target.value }) }),
+          clear: K[k].name + ' : ' + (v === 'aucune' ? 'pas de limite' : v + (v === '1' ? ' envie' : ' envies') + ' par jour')
+        };
+      }),
       countText: s.list.length ? s.list.length + (s.list.length > 1 ? ' envies' : ' envie') : 'liste vide',
       rows: s.list.map((e) => ({
         pt: e.pt, title: e.title, tint: TINT[e.pt] || '#eef1f5', cost: String(e.cost), once: e.once,

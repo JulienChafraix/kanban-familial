@@ -62,12 +62,14 @@ Le zip d'une version (`kanban_familial.zip`) est construit par `outils/paquet.py
 
 ```sh
 python outils/paquet.py construire --sortie dist/kanban_familial.zip
-python outils/paquet.py notes --version 1.7.0
+python outils/paquet.py notes --version 1.8.0
 ```
 
 Les exemples de prénoms (la famille fictive des maquettes) ne sont permis que dans `frontend/demo/`, dans `e2e/`, dans `docs/guide/` (les guides et leurs captures), dans `docs/media/` (les images des vidéos) et dans `docs/modes-operatoires/` (les pages et les images des modes opératoires). `tests/test_donnees_neutres.py` les refuse dans le code de l'intégration, les tests et la documentation du panneau. Les vrais prénoms ne vont nulle part dans le dépôt.
 
 ## Où en est le code
+
+**Version 1.8.0** (lot P3-k, stockage 1.15, API : 48 commandes, protocole 1) : une limite d'envies par jour, pour la famille et par enfant. Voir le lot P3-k plus bas et `analyses/P3-k.md`.
 
 **Version 1.7.0** (lot P3-j, stockage 1.14, API : 48 commandes, protocole 1) : une carte récurrente pas faite à temps reste en retard (par défaut), ou disparaît le lendemain. Voir le lot P3-j plus bas et `analyses/P3-j.md`.
 
@@ -256,6 +258,22 @@ Depuis la version 1.1.0 (lot P3-d), la carte d'une règle « le jour même » na
 **Retour arrière en 0.7.0** : le stockage 1.6 relit un fichier 1.7 et perd à sa prochaine écriture le journal des étoiles, l'état des envies et les avatars kawaii. Au retour en 0.8.0, les tirelires repartent de 0 et les envies redeviennent des idées ordinaires (risque R1 de l'analyse). Faire une sauvegarde de HA avant une mise à jour.
 
 **Non vérifié sans instance de HA** (carte l06) : le mode enfants sur la vraie tablette de 10 pouces (cibles, lisibilité, performance) et dans l'app Companion, la notification « Envie à valider » et « (+1 étoile) » sur un vrai téléphone, le capteur `etoiles_semaine` dans un tableau de bord réel.
+
+**Lot P3-k** (version 1.8.0, stockage 1.15, 48 commandes, protocole 1) : limiter le nombre d'envies par jour. Voir `analyses/P3-k.md`.
+
+| Fichier | Rôle |
+|---|---|
+| `const.py`, `models.py`, `storage.py` | Store 1.15 : `limite_envies_jour` des réglages (`aucune`, par défaut, ou 1 à 10) et des membres (`famille`, par défaut, `aucune`, ou 1 à 10). Migration 1.14 → 1.15 : les défauts partout, rien ne change |
+| `etoiles.py` | Logique pure : compte du jour tiré du journal (réservations du jour, heure de HA, moins les places libérées), limite effective, fin du jour. Rien de nouveau n'est stocké |
+| `manager.py` | Contrôle de la limite dans `async_proposer_envie`, dans la même écriture que la demande, après les contrôles existants et avant les étoiles ; un compte est republié quand il change sans mouvement (réglage, rôle, ticket désarchivé) |
+| `droits.py`, `websocket.py` | Erreur `limite_envies` ; `envies_jour` (`faites`, `limite`, `fin`) dans chaque compte d'étoiles ; `limite_envies_jour` retiré des membres envoyés aux non-parents, instantané et événements |
+| `frontend/` | Jetons et état « fini » dans « Choisis une envie », la tirelire, « Mes étoiles » et l'écriture libre ; « Envies par jour et par enfant » dans les Options. Le panneau se réabonne quand le profil de son compte change. Voir `frontend/README.md` |
+
+**Comportements à confirmer** (questions Q1 à Q5 de l'analyse, replis appliqués) : « Pas maintenant » libère la place ; le jour de la demande compte, pas celui du « Oui » ; abaisser la limite ne retire rien ; le compte repart à zéro à minuit, sans report ; pas de limite à zéro.
+
+**Retour arrière en 1.7.0** : le stockage 1.14 relit un fichier 1.15 et perd `limite_envies_jour` (famille et enfants) à sa prochaine écriture. Les étoiles et les demandes ne bougent pas. Au retour en 1.8.0, les limites sont à saisir de nouveau.
+
+**Non vérifié sans instance de HA** (carte l06) : le passage de minuit sur la vraie tablette, écran resté allumé (vérifié en Python à horloge figée et en Vitest).
 
 **Lot P3-j** (version 1.7.0, stockage 1.14, 48 commandes, protocole 1) : les cartes récurrentes pas faites à temps. Voir `analyses/P3-j.md`.
 

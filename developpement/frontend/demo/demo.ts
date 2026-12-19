@@ -68,6 +68,9 @@
  *   envies (section des envies proposées), envies:ajouter (formulaire
  *   ouvert), envies:<id> (formulaire de cette envie) ; envies=vide (liste
  *   vide au départ : écriture directe) ;
+ * - P3-k : envies-jour (1 à 10 : envies par jour pour la famille),
+ *   envies-jour-enfant=<id>:<n> (pour un enfant), envies-faites (envies déjà
+ *   demandées aujourd'hui par l'enfant affiché) ;
  * - limite : atteinte (le ticket en pause de Léa passe en cours : 3/3,
  *   « En pause » repliée) ;
  * - felicitation : 1 (bulle « Bravo ! +1 étoile » dans le couloir de
@@ -116,6 +119,14 @@ serveur.reglerLangue(langue.reglage);
 if (parametres.get("limite") === "atteinte") serveur.limiteAtteinte("mediatheque");
 if (parametres.get("prix")) serveur.prixEnvie(Number(parametres.get("prix")));
 if (parametres.get("envies") === "vide") serveur.viderEnvies();
+// P3-k : envies par jour.
+const [enfantLimite, nombreLimite] = (parametres.get("envies-jour-enfant") ?? "").split(":");
+serveur.limiterEnvies(
+  Number(parametres.get("envies-jour")) || null,
+  enfantLimite ? { id: enfantLimite, limite: Number(nombreLimite) } : null,
+  Number(parametres.get("envies-faites") ?? 0),
+  parametres.get("enfant") ?? moiDemo(profil).membre_id ?? LEA,
+);
 const panneau = document.createElement("kanban-familial-panel") as KanbanFamilialPanel;
 panneau.versionModule = "demo";
 panneau.panel = { config: { version: "demo" } };
@@ -379,6 +390,8 @@ quandPret(() => {
     tirelires: ["kf-param-etoiles", "start"],
     // P3-h : section des envies proposées.
     envies: ["kf-param-envies", "start"],
+    // P3-k : envies par jour et par enfant.
+    "envies-jour": ["kf-param-limite-envies", "start"],
     avatars: ["kf-choix-avatar", "center"],
     // P3-e : la première carte créée par un modèle (avec appliquer=<id>).
     crees: [".depuis-modele", "center"],

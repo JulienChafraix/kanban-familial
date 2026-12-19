@@ -167,6 +167,7 @@ Dans la carte **Options** des Paramètres :
 | Étoiles en mode enfants | oui | Un coup de main fini rapporte une étoile |
 | Prix d'une envie écrite par un enfant | 5 étoiles | Ce que coûte une envie que l'enfant écrit lui-même (section 5.6) |
 | Envies proposées par les parents | les quatre envies d'avant | La liste que les enfants voient d'abord, chaque envie avec son prix (section 5.6) |
+| Envies par jour et par enfant | pas de limite | Combien d'envies un enfant peut demander par jour, pour la famille ou pour chaque enfant (section 5.6) |
 | Tickets faits visibles pendant | 14 jours | Puis ils passent dans l'historique (archivés) |
 
 Les notifications aux parents ont leur propre carte (section 8.4).
@@ -364,6 +365,15 @@ Une envie demandée garde son titre et son prix, même si un parent les change e
 - sous la liste, un résumé dit ce que voit chaque enfant.
 
 À la mise à jour, la liste reprend les quatre envies d'avant, au même prix. Vidée, elle laisse les enfants écrire directement leur envie.
+
+**Limiter les envies par jour.** Juste après la liste, **Envies par jour et par enfant** fixe combien d'envies un enfant peut demander dans la journée : **Pas de limite** (par défaut), ou de 1 à 10. **Pour chaque enfant**, gardez **Comme la famille** ou choisissez une autre limite ; celle de l'enfant l'emporte. **En clair** résume ce qui vaut pour chacun.
+
+- Toutes les envies comptent, choisies dans la liste ou écrites. Les idées restent gratuites et sans limite.
+- **Pas maintenant** libère la place : l'enfant peut demander autre chose. Une envie accordée, elle, compte jusqu'au soir.
+- Le compte repart à zéro à minuit. Les envies non demandées ne s'ajoutent pas à celles du lendemain.
+- Abaisser la limite ne retire pas les envies déjà demandées.
+
+Sur la tablette, l'enfant voit un cœur par envie permise : plein s'il lui en reste une, vide si elle est déjà demandée. Quand il n'en reste plus, une lune et « C'est tout pour aujourd'hui, reviens demain ! » s'affichent, et les envies attendent. Sans limite, ses écrans ne changent pas.
 
 Sur le téléphone, le bouton **Envies** du bloc « À valider » de « Mes tâches » (ou de l'écran « Idées à valider ») ouvre l'écran **Envies** : les envies demandées, à **Oui** ou **Pas maintenant**, puis la liste triée par prix comme sur la tablette. **Gérer** mène aux Paramètres ; **Ajouter une envie** ouvre un formulaire court, avec **Annuler** dans le message qui suit.
 
@@ -741,6 +751,7 @@ Il en va de même pour le bouton d'un modèle **exposé à Assist** : sur un sat
 | Gérer membres, groupes, projets et réglages | oui | non | non | non | non | non | non |
 | Proposer une envie | non | oui | oui | non | non | non | non |
 | Gérer les envies proposées | oui | non | non | non | non | non | non |
+| Choisir la limite d'envies par jour | oui | non | non | non | non | non | non |
 | Corriger les étoiles | oui | non | non | non | non | non | non |
 | Modèles de tâches (ajouter, gérer) | oui | non | non | non | oui (action, bouton) | oui (bouton exposé) | non |
 | Valider un coup de main, ou dire « Pas encore » | oui (panneau, fiche, notification) | non | non | non | oui (action) | non | non |
@@ -768,6 +779,9 @@ Les émojis viennent de la police de l'appareil. Une vieille tablette les dessin
 
 **« Finis d'abord une tâche » s'affiche.**
 L'enfant a atteint la limite d'en-cours (3 par défaut). Il finit une tâche, ou un parent change la limite dans les options.
+
+**« C'est tout pour aujourd'hui, reviens demain ! » s'affiche.**
+L'enfant a demandé toutes ses envies du jour. Il pourra en demander d'autres demain, ou un parent répond **Pas maintenant** à une demande, ou change la limite dans les options (section 5.6).
 
 **« J'ai une idée » a disparu.**
 La boîte à idées est fermée. Rouvrez-la dans les options.

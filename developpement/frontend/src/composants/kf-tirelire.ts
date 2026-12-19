@@ -6,6 +6,7 @@ import { prixLePlusBas } from "../etat/envies.ts";
 import {
   compteVisible,
   disponibleAffiche,
+  enviesDuJour,
   manque,
   rangeeEtoiles,
   reserveAffiche,
@@ -16,7 +17,7 @@ import { textes } from "../textes.ts";
 import { pastilleAttente } from "./attente-verification.ts";
 import type { Contexte } from "./contexte.ts";
 import { ElementLeger } from "./element-leger.ts";
-import { cochon, etoile, iconeCadeau } from "./icones-enfants.ts";
+import { cochon, etoile, iconeCadeau, iconeLune } from "./icones-enfants.ts";
 
 /**
  * Tirelire d'un enfant (P3-b, analyse 3.9.5) : le disponible en grand,
@@ -27,6 +28,8 @@ import { cochon, etoile, iconeCadeau } from "./icones-enfants.ts";
  * choisi). P3-h : le bouton ouvre « Choisis une envie » (ou l'écriture si la
  * liste de l'enfant est vide) ; sa rangée montre le prix le plus bas
  * accessible (ses envies proposées et le prix d'une envie écrite, Q9).
+ * P3-k : limite d'envies du jour atteinte, une lune remplace la rangée ; le
+ * bouton reste touchable et ouvre l'écran qui l'explique.
  */
 export class KfTirelire extends ElementLeger {
   static override properties = {
@@ -53,6 +56,7 @@ export class KfTirelire extends ElementLeger {
     const reserve = reserveAffiche(compte);
     const il = manque(compte, prix);
     const envie = peutProposerEnvie(acteur, etat.reglages);
+    const fini = enviesDuJour(compte, maintenant)?.fini === true;
     return html`<section class="tirelire" aria-label=${e.tirelireRegion} data-membre=${m.id}>
       <span class="cadre-cochon">${cochon(54)}</span>
       <span class="tirelire-chiffres">
@@ -70,12 +74,14 @@ export class KfTirelire extends ElementLeger {
         ? html`<span class="tirelire-envie">
             <button
               type="button"
-              class="bouton-envie ${il ? "manque" : ""}"
-              aria-label=${e.proposerLabel(prix, il)}
+              class="bouton-envie ${fini ? "fini" : il ? "manque" : ""}"
+              aria-label=${fini ? textes.enfants.limite.proposer : e.proposerLabel(prix, il)}
               @click=${() => this.ctx.action({ type: "envies", membreId: m.id })}
             >
               <span class="libelle-envie">${iconeCadeau()}${e.proposer}</span>
-              <span class="rangee-etoiles" aria-hidden="true">${rangeeEtoiles(compte, prix).map((p) => etoile(22, p))}</span>
+              ${fini
+                ? html`<span class="lune-envie">${iconeLune(30)}</span>`
+                : html`<span class="rangee-etoiles" aria-hidden="true">${rangeeEtoiles(compte, prix).map((p) => etoile(22, p))}</span>`}
             </button>
             <span class="gratuit">${e.gratuit}</span>
           </span>`

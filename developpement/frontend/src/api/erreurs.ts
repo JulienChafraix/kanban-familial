@@ -116,6 +116,8 @@ export function texteServeur(erreur: unknown): string | undefined {
       const manque = manqueErreur(erreur);
       return manque === null ? s.autre : s.etoiles_insuffisantes(manque);
     }
+    case "limite_envies":
+      return s.limite_envies;
     default:
       return message === undefined ? undefined : s.autre;
   }
@@ -133,6 +135,7 @@ export function traduireErreur(erreur: unknown, deplacement = true): MessageErre
     case "invalid_format":
       return { titre: t.refusee, texte: message ?? t.inattendue };
     case "limite_en_cours":
+    case "limite_envies":
       return { titre: t.limite, texte: message ?? t.inattendue };
     case "version_conflict":
       return { titre: t.conflitVersion, texte: t.conflitVersionTexte };
