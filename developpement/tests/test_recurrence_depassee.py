@@ -419,7 +419,7 @@ async def test_des_que_faite_suivante_tout_de_suite(
     assert len(cartes(manager, regle)) == 2
 
 
-async def test_membre_actif_absent_et_projet_archive(
+async def test_regle_illisible_garde_sa_carte(
     hass: HomeAssistant,
     manager: KanbanManager,
     freezer: FrozenDateTimeFactory,
