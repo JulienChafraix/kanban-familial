@@ -1897,6 +1897,7 @@ export const styles = css`
   .nombre-option {
     width: 84px;
   }
+  /* Pistes fixes : le curseur est blanc avec tous les thèmes. */
   .interrupteur {
     position: relative;
     flex: none;
@@ -1904,7 +1905,7 @@ export const styles = css`
     height: 32px;
     border-radius: 99px;
     border: 0;
-    background: #b8c1cc;
+    background: #6b7785;
     padding: 0;
   }
   .interrupteur span {
@@ -1918,7 +1919,7 @@ export const styles = css`
     transition: left 0.15s;
   }
   .interrupteur[aria-checked="true"] {
-    background: var(--kf-succes);
+    background: #21804a;
   }
   .interrupteur[aria-checked="true"] span {
     left: 24px;

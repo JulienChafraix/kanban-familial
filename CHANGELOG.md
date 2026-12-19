@@ -15,6 +15,8 @@ Toutes les versions de l'intégration Kanban familial sont notées ici, de la pl
 - Modèles de tâches, en thème sombre : « Choisir… », la carte tout juste créée et le bouton « Supprimer » sont lisibles. L'avertissement d'un modèle l'est aussi en thème clair.
 - Fiche d'une tâche, en thème sombre : le bandeau « Coup de main à vérifier » est lisible.
 - Mode enfants et tablette, en thème sombre : les étoiles mises de côté, le prix des envies, les idées et les étoiles en attente ressortent mieux.
+- Mode enfants, en thème sombre : la croix du message « Termine d'abord une tâche » et l'icône d'une envie choisie dans la bibliothèque d'icônes sont visibles.
+- Les interrupteurs ont la même piste grise ou verte avec tous les thèmes : leur curseur blanc reste visible.
 - Les boutons « Valider », « Oui », « Fini » et « Supprimer définitivement » gardent le même vert et le même rouge avec tous les thèmes : leur texte blanc reste lisible.
 
 ### À savoir avant de mettre à jour

@@ -125,7 +125,7 @@ export const stylesEnfants = css`
     align-items: center;
     padding: 0 3px;
     border-radius: 99px;
-    background: var(--kf-texte-2);
+    background: #6b7785;
   }
   .interrupteur-enfants .glissiere span {
     width: 18px;
@@ -786,6 +786,11 @@ export const stylesEnfants = css`
     font-size: 17px;
     font-weight: 800;
   }
+  .notification.douce .bouton-icone {
+    border-color: #b07a00;
+    background: transparent;
+    color: #5c4400;
+  }
   .jauge-douce {
     display: inline-flex;
     gap: 3px;
@@ -855,8 +860,8 @@ export const stylesEnfants = css`
     border: 2px solid var(--kf-bordure);
   }
   .point-etape.fait {
-    background: #6d3fc0;
-    border-color: #6d3fc0;
+    background: color-mix(in srgb, #6d3fc0 70%, var(--kf-texte));
+    border-color: color-mix(in srgb, #6d3fc0 70%, var(--kf-texte));
   }
   .tuiles-idee {
     display: grid;
@@ -988,6 +993,9 @@ export const stylesEnfants = css`
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
+  }
+  .case-etoile.libre .etoile-svg path {
+    stroke: color-mix(in srgb, #b3aa92 70%, var(--kf-texte));
   }
   .case-etoile.reservee svg {
     opacity: 0.45;

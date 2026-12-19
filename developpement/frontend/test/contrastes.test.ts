@@ -42,7 +42,7 @@ const REGLES = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, cibles, corps]
 }));
 
 /** Dernière valeur déclarée pour ce sélecteur exact. */
-function declare(selecteur: string, propriete: "color" | "background"): string {
+function declare(selecteur: string, propriete: "color" | "background" | "stroke"): string {
   const motif = new RegExp(`(?:^|;)\\s*${propriete}:\\s*([^;]+);`);
   const valeurs = REGLES.filter((r) => r.cibles.includes(selecteur)).flatMap((r) => motif.exec(r.corps)?.[1] ?? []);
   if (!valeurs.length) throw new Error(`Pas de ${propriete} pour ${selecteur}`);
@@ -135,6 +135,18 @@ const COUPLES: [string, () => string, () => string, number?][] = [
   ["étoiles de la semaine", () => texteDe(".semaine-envies"), () => SURFACE],
   ["prix d'une envie", () => texteDe(".nombre-prix"), () => SURFACE, 3],
   ["« un parent dira oui »", () => texteDe(".dire-oui"), () => SURFACE, 3],
+  ["icône d'une envie sur sa pastille", () => texteDe(".picto-envie"), () => "color-mix(in srgb, #e9e7fd 85%, var(--kf-surface))"],
+  ["« Fermer » du message doux", () => texteDe(".notification.douce .bouton-icone"), () => fondDe(".notification.douce")],
+  // 1.8.1 : éléments d'interface.
+  ["interrupteur éteint, curseur", () => fondDe(".interrupteur span"), () => fondDe(".interrupteur"), 3],
+  ["interrupteur éteint, piste", () => fondDe(".interrupteur"), () => SURFACE, 3],
+  ["interrupteur allumé, curseur", () => fondDe(".interrupteur span"), () => fondDe('.interrupteur[aria-checked="true"]'), 3],
+  ["interrupteur allumé, piste", () => fondDe('.interrupteur[aria-checked="true"]'), () => SURFACE, 3],
+  ["mode enfants éteint, curseur", () => fondDe(".interrupteur-enfants .glissiere span"), () => fondDe(".interrupteur-enfants .glissiere"), 3],
+  ["mode enfants éteint, piste", () => fondDe(".interrupteur-enfants .glissiere"), () => SURFACE, 3],
+  ["étape faite de « J'ai une idée »", () => fondDe(".point-etape.fait"), () => SURFACE, 3],
+  ["étoile qui manque, « Choisis une envie »", () => declare(".etoile-envie.manquante path", "stroke"), () => fondDe(".grille-tirelire"), 3],
+  ["étoile qui manque, « Mes étoiles »", () => declare(".case-etoile.libre .etoile-svg path", "stroke"), () => "var(--kf-jaune)", 3],
 ];
 
 describe("Textes lisibles dans tous les thèmes", () => {

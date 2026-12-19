@@ -2001,6 +2001,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
   .nombre-option {
     width: 84px;
   }
+  /* Pistes fixes : le curseur est blanc avec tous les thèmes. */
   .interrupteur {
     position: relative;
     flex: none;
@@ -2008,7 +2009,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     height: 32px;
     border-radius: 99px;
     border: 0;
-    background: #b8c1cc;
+    background: #6b7785;
     padding: 0;
   }
   .interrupteur span {
@@ -2022,7 +2023,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     transition: left 0.15s;
   }
   .interrupteur[aria-checked="true"] {
-    background: var(--kf-succes);
+    background: #21804a;
   }
   .interrupteur[aria-checked="true"] span {
     left: 24px;
@@ -6662,7 +6663,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     align-items: center;
     padding: 0 3px;
     border-radius: 99px;
-    background: var(--kf-texte-2);
+    background: #6b7785;
   }
   .interrupteur-enfants .glissiere span {
     width: 18px;
@@ -7323,6 +7324,11 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     font-size: 17px;
     font-weight: 800;
   }
+  .notification.douce .bouton-icone {
+    border-color: #b07a00;
+    background: transparent;
+    color: #5c4400;
+  }
   .jauge-douce {
     display: inline-flex;
     gap: 3px;
@@ -7392,8 +7398,8 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     border: 2px solid var(--kf-bordure);
   }
   .point-etape.fait {
-    background: #6d3fc0;
-    border-color: #6d3fc0;
+    background: color-mix(in srgb, #6d3fc0 70%, var(--kf-texte));
+    border-color: color-mix(in srgb, #6d3fc0 70%, var(--kf-texte));
   }
   .tuiles-idee {
     display: grid;
@@ -7525,6 +7531,9 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
+  }
+  .case-etoile.libre .etoile-svg path {
+    stroke: color-mix(in srgb, #b3aa92 70%, var(--kf-texte));
   }
   .case-etoile.reservee svg {
     opacity: 0.45;
@@ -8012,7 +8021,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
   }
   .etoile-envie.manquante path {
     fill: var(--kf-surface);
-    stroke: var(--kf-envie-gris);
+    stroke: color-mix(in srgb, var(--kf-envie-gris) 70%, var(--kf-texte));
   }
 
   .picto-envie {
@@ -8021,6 +8030,8 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     place-items: center;
     border-radius: 28%;
     line-height: 1;
+    /* Icône mdi : la pastille est pâle avec tous les thèmes. */
+    color: #17212c;
   }
   .picto-envie.terne {
     opacity: 0.6;

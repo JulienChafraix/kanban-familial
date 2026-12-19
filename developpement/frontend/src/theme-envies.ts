@@ -43,7 +43,7 @@ export const stylesEnvies = css`
   }
   .etoile-envie.manquante path {
     fill: var(--kf-surface);
-    stroke: var(--kf-envie-gris);
+    stroke: color-mix(in srgb, var(--kf-envie-gris) 70%, var(--kf-texte));
   }
 
   .picto-envie {
@@ -52,6 +52,8 @@ export const stylesEnvies = css`
     place-items: center;
     border-radius: 28%;
     line-height: 1;
+    /* Icône mdi : la pastille est pâle avec tous les thèmes. */
+    color: #17212c;
   }
   .picto-envie.terne {
     opacity: 0.6;
