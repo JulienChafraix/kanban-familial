@@ -18,7 +18,8 @@ export const stylesVerification = css`
     --kf-verif-refaire-fond: #fff0e0;
     --kf-verif-mot-fond: #fff4e8;
     --kf-verif-mot-bord: #f6c99a;
-    --kf-verif-clair: #eef4fd;
+    /* Encadré « En clair » : fond mêlé à celui du thème, lisible aussi en thème sombre. */
+    --kf-verif-clair: color-mix(in srgb, #3b82f6 10%, var(--kf-surface));
     --kf-verif-felicitation: #6d3fc0;
   }
 
@@ -483,9 +484,5 @@ export const stylesVerification = css`
     border-radius: 12px;
     background: var(--kf-verif-clair);
     font-size: 14px;
-  }
-  /* Fond mêlé à celui du thème : lisible aussi en thème sombre. */
-  .en-clair-limite {
-    background: color-mix(in srgb, #3b82f6 10%, var(--kf-surface));
   }
 `;
