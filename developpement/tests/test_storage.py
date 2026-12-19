@@ -15,7 +15,7 @@ from custom_components.kanban_familial.const import REGLAGES_PAR_DEFAUT, STORAGE
 from custom_components.kanban_familial.exceptions import VersionStockageIncompatible
 from custom_components.kanban_familial.manager import KanbanManager
 
-from .common import MockConfigEntry, fichier_stockage
+from .common import HORLOGE_FIXE, MockConfigEntry, fichier_stockage
 from .conftest import recharger
 
 COLLECTIONS = ("membres", "groupes", "projets", "tickets", "recurrences")
@@ -203,6 +203,7 @@ async def _remplir(manager: KanbanManager) -> None:
     )
 
 
+@HORLOGE_FIXE
 @pytest.mark.parametrize("collection", [*COLLECTIONS, "reglages"])
 async def test_aller_retour_complet(
     hass: HomeAssistant, entree_chargee: MockConfigEntry, collection: str
@@ -219,6 +220,7 @@ async def test_aller_retour_complet(
         assert list(apres) == list(avant)
 
 
+@HORLOGE_FIXE
 async def test_aller_retour_types_natifs(
     hass: HomeAssistant, entree_chargee: MockConfigEntry
 ) -> None:
@@ -238,6 +240,7 @@ async def test_aller_retour_types_natifs(
     assert nouveau.groupe("equipe_vaisselle").nom == "Équipe vaisselle"
 
 
+@HORLOGE_FIXE
 async def test_chaque_mutation_est_ecrite(
     hass: HomeAssistant,
     hass_storage: dict[str, Any],

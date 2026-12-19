@@ -16,7 +16,7 @@ from custom_components.kanban_familial.const import STORAGE_KEY, EtatEnvie
 from custom_components.kanban_familial.exceptions import ErreurValidation
 from custom_components.kanban_familial.manager import KanbanManager
 
-from .common import MockConfigEntry, fichier_stockage
+from .common import HORLOGE_FIXE, MockConfigEntry, fichier_stockage
 from .test_storage_p1d import _donnees_1_2
 from .test_storage_p3a import _donnees_1_5
 
@@ -174,6 +174,7 @@ async def test_fichier_1_1_migre_jusqu_a_1_7(
         assert ticket["envie"] is None
 
 
+@HORLOGE_FIXE
 async def test_mineure_1_14_acceptee(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
