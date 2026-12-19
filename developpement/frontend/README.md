@@ -56,9 +56,9 @@ Paramètres d'URL :
 | `ouvrir` | `attente` (dialogue du motif), `apercu`, `refus` (déplacement refusé au bout de 0,5 s), `menu` (menu Vues). P1-d : `erreur-fiche` (l'enregistrement de la fiche est refusé au champ motif), `conflit-fiche` (le ticket ouvert est modifié sur un autre écran), `confirmer-supprimer`, `confirmer-ecarter`, `icones` (recherche d'icônes ouverte), `membre:<id>`, `projet:<id>`, `refus-membre` (suppression d'un membre refusée), `confirmer-ecran`. P2-a : `archiver-membre:<id>` et `archiver-groupe:<id>` (confirmation « Archiver »), `refus-archivage:<id>` (archivage refusé, tickets ouverts listés), `archives` (carte « Archivés » dépliée). P2-b : `notifications` (avec `ecran=parametres` : carte « Notifications aux parents » amenée à l'écran). P3-a : `recurrences` (avec `ecran=parametres` : carte « Tâches récurrentes »), `apercu-recurrente` (aperçu de la carte n° 15 des poubelles), `reprise:<id>` (avec `ecran=parametres` : éditeur de la fin d'une règle terminée ouvert, par exemple `reprise:piano`) |
 | `route` | P2-b : `/ticket/<id>`, comme le lien d'une notification (`route.path` que HA passe au panneau) ; l'aperçu s'ouvre, puis l'URL perd ce paramètre |
 | `fiche` | P1-d : `nouveau`, ou l'identifiant d'un ticket de `demo/donnees-demo.ts` (`lavabo` : en attente, comme la maquette). P3-a : `recurrente-creation` (chaque semaine, lundi et jeudi, à tour de rôle), `recurrente-apres` (2 semaines après avoir été finie, tous ensemble), `recurrente-edition` (carte n° 15 des poubelles). P3-d : `recurrente-attente` (carte n° 5, faite, de « Nourrir le poisson », dont la carte n° 6 attend son jour). P3-i : `recurrente-heure` (dernière carte, faite, de « Fermer les volets », dont la suivante apparaît à 17:30). P3-j : `recurrente-depassee` (carte en retard de « Vider le compost »), et `si-depassee=retirer`, avec toute fiche récurrente, choisit « Elle disparaît le lendemain » |
-| `defiler` | P3-a : `repeter` (section « Répéter » de la fiche), `resume` (son encadré), `historique` (bas de la fiche), amenés à l'écran. P3-j : `depassee` (« Si elle n'est pas faite à temps ? » et la suite) P3-k : `envies-jour` (« Envies par jour et par enfant ») |
+| `defiler` | P3-a : `repeter` (section « Répéter » de la fiche), `resume` (son encadré), `historique` (bas de la fiche), amenés à l'écran. P3-j : `depassee` (« Si elle n'est pas faite à temps ? » et la suite). P3-k : `envies-jour` (« Envies par jour et par enfant ») |
 | `envies-jour` | P3-k : limite de la famille, `aucune` (par défaut) ou 1 à 10 |
-| `envies-jour-enfant` | P3-k : limite propre d'un enfant, `<id>:<valeur>` (`ines:1`, `lea:aucune`) |
+| `envies-jour-enfant` | P3-k : limite propre d'un enfant, `<id>:<valeur>` (`<enfant>:1`, `<enfant>:aucune`) |
 | `envies-faites` | P3-k : nombre d'envies que l'enfant choisi a déjà demandées aujourd'hui |
 | `statut` | P1-d : colonne préremplie de `fiche=nouveau` (`idee`, `a_faire`…) |
 | `ecran` | P1-d : `parametres` |
@@ -239,7 +239,7 @@ Captures du lot P3-d (analyse, section 9.2), dans `captures/P3-d/`. Celles du bu
 
 ## Captures du lot P3-k
 
-Captures du lot P3-k (analyse, section 7.3), dans `captures/P3-k/`, prises comme celles du lot P3-j : un petit script Playwright en local, avec Edge, sur la page de démonstration. Chaque écran existe en tablette (1280 × 800, `-tablette`) et au téléphone (390 × 844, `-telephone`), en français (`-fr`) et en anglais (`-en`, `&langue=en`). Les URL sont relatives à `/demo/` ; les écrans de l'enfant commencent par `?profil=ecran&enfant=lea&mode=allume` (tablette) ou `?profil=enfant&mode=allume` (téléphone).
+Captures du lot P3-k (analyse, section 7.3), dans `captures/P3-k/`, prises comme celles du lot P3-j : un petit script Playwright en local, avec Edge, sur la page de démonstration. Chaque écran existe en tablette (1280 × 800, `-tablette`) et au téléphone (390 × 844, `-telephone`), en français (`-fr`) et en anglais (`-en`, `&langue=en`). Les URL sont relatives à `/demo/` ; les écrans de l'enfant commencent par `?profil=ecran&enfant=<enfant>&mode=allume` (tablette) ou `?profil=enfant&mode=allume` (téléphone).
 
 | Fichier | Écran | URL |
 |---|---|---|
@@ -247,7 +247,7 @@ Captures du lot P3-k (analyse, section 7.3), dans `captures/P3-k/`, prises comme
 | `fini` | Limite atteinte : jetons vides, lune et « C'est tout pour aujourd'hui, reviens demain ! » | `&ouvrir=envies&envies-jour=2&envies-faites=2` |
 | `fini-etoiles-manquantes` | Le même écran avec 2 étoiles seulement : ni pointillé, ni « encore N » | idem, après une correction de −7 étoiles |
 | `ecriture-libre` | « Une autre envie », limite atteinte | `&ouvrir=envie&envies-jour=1&envies-faites=1` |
-| `reglages` | Paramètres › Options : la famille, chaque enfant, « En clair » | `?profil=parent&ecran=parametres&ouvrir=options&envies-jour=2&envies-jour-enfant=ines:1&defiler=envies-jour` |
+| `reglages` | Paramètres › Options : la famille, chaque enfant, « En clair » | `?profil=parent&ecran=parametres&ouvrir=options&envies-jour=2&envies-jour-enfant=<enfant>:1&defiler=envies-jour` |
 
 `fini-tablette-fr-sombre` et `reglages-tablette-fr-sombre` montrent les mêmes écrans avec `&theme=sombre`.
 
