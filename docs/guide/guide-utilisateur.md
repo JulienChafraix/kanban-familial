@@ -2,7 +2,7 @@
 
 [English version](user-guide.md)
 
-En vidéo : [la présentation (2 min)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/presentation-fr.mp4).
+En vidéo : [la présentation (2 min)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.7.0/presentation-fr.mp4).
 
 Pas à pas : [les modes opératoires](../modes-operatoires/fr/README.md), une courte vidéo et les étapes en images pour chaque tâche.
 
@@ -415,7 +415,7 @@ On décide depuis la liste « À vérifier », depuis la fiche du ticket ou depu
 
 ## 6. Les tâches récurrentes
 
-[![Vidéo (30 s) : les tâches récurrentes](../media/clips/taches-recurrentes-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-taches-recurrentes-fr.mp4)
+[![Vidéo (36 s) : les tâches récurrentes](../media/clips/taches-recurrentes-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.7.0/clip-taches-recurrentes-fr.mp4)
 
 Pas à pas : [Une tâche récurrente](../modes-operatoires/fr/parents-03-tache-recurrente.md).
 
@@ -438,7 +438,7 @@ Une tâche qui revient (sortir les poubelles, changer les draps) se règle une f
 7. Choisissez quand elle **S'arrête** : jamais, à une date, ou après un nombre de fois.
 8. Le résumé et les trois prochaines dates s'affichent. Touchez **Enregistrer**. Si la première date est plus tard, la fiche l'indique : « La première carte apparaîtra le … » (ou « … aujourd'hui à 17:30 » si l'heure d'apparition n'est pas encore passée).
 
-![La section « Répéter » de la fiche : « Le jour prévu, pas avant », « À partir de » 18:00 et « À faire avant » 20:00](images/06-01-repeter.webp)
+![La section « Répéter » de la fiche : « Le jour prévu, pas avant », « À partir de » 18:00, « Si elle n'est pas faite à temps ? » et « À faire avant » 20:00](images/06-01-repeter.webp)
 
 Une carte récurrente porte le picto « Tâche qui revient ». Son aperçu indique son numéro et la date de la suivante.
 

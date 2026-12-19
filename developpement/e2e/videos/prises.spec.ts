@@ -551,7 +551,8 @@ test("T6 envies", async ({ browser }) => {
 });
 
 // ---------------------------------------------------------------------------
-// T7 · Une tâche récurrente, à tour de rôle, qui apparaît à 17:30
+// T7 · Une tâche récurrente, à tour de rôle, qui apparaît à 17:30 et
+// disparaît le lendemain si elle n'est pas faite
 
 test("T7 recurrente", async ({ browser }) => {
   const { page, gestes } = await ecran(browser, "claire", "ordinateur");
@@ -566,13 +567,18 @@ test("T7 recurrente", async ({ browser }) => {
   await expect(repeter).toBeVisible({ timeout: 20000 });
   gestes.repere("repeter");
   await gestes.toucher(repeter.locator('.frequences [role="radio"][data-valeur="semaine"]'), 1000);
-  // Le samedi seul.
+  // Le samedi seul. Un samedi, il est déjà choisi (jour du jour par défaut) :
+  // la souris s'y pose, pour laisser le temps de lire la première légende.
   const jours = repeter.locator("button.jour");
+  let touches = 0;
   for (let i = 0; i < 7; i += 1) {
     const jour = jours.nth(i);
     const presse = (await jour.getAttribute("aria-pressed")) === "true";
-    if (presse !== (i === 5)) await gestes.toucher(jour, 1000);
+    if (presse === (i === 5)) continue;
+    await gestes.toucher(jour, 1000);
+    touches += 1;
   }
+  if (!touches) await gestes.survoler(jours.nth(5), 3000);
   gestes.repere("rotation");
   await gestes.toucher(repeter.locator('.modes-qui [role="radio"][data-valeur="tour_de_role"]'), 1000);
   for (const id of ["claire", "marc", "lea", "ines"]) {
@@ -593,7 +599,13 @@ test("T7 recurrente", async ({ browser }) => {
   await heure.pressSequentially("1730", { delay: 220 });
   if ((await heure.inputValue()) !== "17:30") await heure.fill("17:30");
   await expect(heure).toHaveValue("17:30");
-  await gestes.pause(1200);
+  await gestes.pause(2000);
+  // Pas faite à temps (1.7.0) : la carte disparaît le lendemain. La pause
+  // laisse le temps de lire la légende.
+  const disparait = repeter.locator('.choix-depassee [role="radio"][data-valeur="retirer"]');
+  gestes.repere("depassee");
+  await gestes.toucher(disparait, 2600);
+  await expect(disparait).toHaveAttribute("aria-checked", "true");
   gestes.repere("apercu");
   await gestes.survoler(repeter.locator(".resume-repeter"), 3200);
   gestes.repere("enregistre");

@@ -19,7 +19,7 @@ Toutes les versions de l'intégration Kanban familial sont notées ici, de la pl
 ### Changements
 
 - Avec « Elle disparaît le lendemain » seulement : choisir l'option retire tout de suite la carte déjà en retard (la fiche l'annonce), et une carte retirée passe le tour au suivant, sans étoile. Une carte dans Fait n'est jamais retirée.
-- Une carte en retard rouverte dans la journée (« Pas encore », retour de Fait, carte désarchivée) reste jusqu'à minuit.
+- Une carte en retard rouverte dans la journée (« Pas encore », retour de Fait, carte désarchivée), ou dont l'échéance est avancée à une date passée, reste jusqu'à minuit.
 - Si Home Assistant était arrêté à minuit, les cartes dépassées sont retirées au redémarrage, et une seule carte les remplace.
 
 ### À savoir avant de mettre à jour

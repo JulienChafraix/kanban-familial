@@ -178,6 +178,11 @@ detail = "The next card does not exist before its day: nobody does it early."
 sous_titre = "‘From’ 17:30: when the card appears"
 detail = "Empty: the card appears at midnight."
 
+[modes.parents-03-tache-recurrente.etapes.depassee]
+sous_titre = "Not done in time: ‘It disappears the next day’"
+bouton = "It disappears the next day"
+detail = "The card is archived as not done, and the next one comes on its day. With ‘It stays, late’, the next one waits until it is done."
+
 [modes.parents-03-tache-recurrente.etapes.apercu]
 sous_titre = "The summary shows the next dates"
 

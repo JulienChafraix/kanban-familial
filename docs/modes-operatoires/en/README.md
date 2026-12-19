@@ -9,7 +9,7 @@ Each how-to guide shows one task from start to finish, step by step: a short sub
 
 - [First set-up](parents-01-premier-reglage.md) (107 s): Add the integration, open the Kanban, then create the members, a group and a project.
 - [Create a task](parents-02-creer-un-ticket.md) (55 s): A complete task: title, project, who, due date, icon and helping hand.
-- [A recurring task](parents-03-tache-recurrente.md) (73 s): A task that comes back: days, taking turns, time it appears, then ‘Edit the rule’.
+- [A recurring task](parents-03-tache-recurrente.md) (79 s): A task that comes back: days, taking turns, time it appears, then ‘Edit the rule’.
 - [Task templates](parents-04-modeles.md) (53 s): Save a task as a template, then add it with one tap, for each child.
 - [Set up the children's tablet](parents-05-tablette.md) (69 s): Declare the tablet, Kids mode, the wall card and the chosen child shown first.
 - [Approve ideas and helping hands](parents-06-valider.md) (70 s): ‘To approve’ for the children's ideas, ‘To check’ for their helping hands, and the notification.

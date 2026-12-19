@@ -184,6 +184,11 @@ detail = "La carte suivante n'existe pas avant son jour : on ne la fait pas en a
 sous_titre = "« À partir de » 17:30 : l'heure où elle apparaît"
 detail = "Vide : la carte apparaît à minuit."
 
+[modes.parents-03-tache-recurrente.etapes.depassee]
+sous_titre = "Pas faite à temps : « Elle disparaît le lendemain »"
+bouton = "Elle disparaît le lendemain"
+detail = "La carte est archivée, pas faite, et la suivante arrive à son jour. Avec « Elle reste, en retard », la suivante attend qu'elle soit faite."
+
 [modes.parents-03-tache-recurrente.etapes.apercu]
 sous_titre = "Le résumé donne les prochaines dates"
 

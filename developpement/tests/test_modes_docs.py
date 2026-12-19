@@ -103,8 +103,8 @@ def test_liens_des_pages(modes: dict[str, Any]) -> None:
         for mode in etapes.ids(modes):
             chemin = DOCS / langue / f"{mode}.md"
             liens = LIEN.findall(_lire(chemin))
-            assert etapes.URL_RELEASE + etapes.nom_video(mode, langue) in liens
-            assert etapes.URL_RELEASE + etapes.nom_vtt(mode, langue) in liens
+            assert etapes.url_video(etapes.nom_video(mode, langue)) in liens
+            assert etapes.url_video(etapes.nom_vtt(mode, langue)) in liens
             assert f"../{autre}/{mode}.md" in liens
             assert "README.md" in liens
             guide = GUIDES[langue].name
@@ -116,8 +116,7 @@ def test_liens_des_pages(modes: dict[str, Any]) -> None:
             assert (fiche in liens) == enfant, (langue, mode)
             for lien in liens:
                 if lien.startswith("https://"):
-                    assert lien.startswith(etapes.URL_RELEASE), lien
-                    assert etapes.TAG in lien
+                    assert lien == etapes.url_video(lien.rsplit("/", 1)[1]), lien
                 elif not lien.startswith(("../../media/", "../images/", "../fiches/")):
                     assert _cible(chemin, lien).is_file(), (chemin.name, lien)
 
