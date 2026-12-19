@@ -312,6 +312,23 @@ def _vider(recues: list[Publication]) -> list[tuple[str, str | None]]:
     return [(c.collection.value, c.id) for c in publication.changements]
 
 
+async def test_membre_disparu(manager: KanbanManager) -> None:
+    """Fichier modifié à la main : l'envie d'un membre qui n'existe plus
+    s'archive et se publie ; son compte est sans limite."""
+    await manager.async_modifier_reglages(limite_envies_jour=1)
+    ticket = await _demander(manager)
+    del manager._membres["enfant_1"]
+    recues: list[Publication] = []
+    arreter = manager.ecouter(recues.append)
+    await manager.async_archiver_ticket(ticket.id)
+    arreter()
+    assert len(recues) == 1
+    assert manager.ticket(ticket.id).archive_le is not None
+    assert reserve(manager, "enfant_1") == 0
+    jour = manager.compte_etoiles("enfant_1").envies_jour
+    assert (jour.faites, jour.limite) == (0, "aucune")
+
+
 async def test_comptes_publies_sans_mouvement(manager: KanbanManager) -> None:
     """CA20 : chaque écriture qui change le compte le publie, une seule fois."""
     recues: list[Publication] = []

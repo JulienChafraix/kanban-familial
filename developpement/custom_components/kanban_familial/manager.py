@@ -1363,7 +1363,12 @@ class KanbanManager:
         )
 
     def _envies_jour(self, membre_id: str, local: datetime) -> EnviesJour:
-        """Envies demandées aujourd'hui et limite effective (lot P3-k)."""
+        """Envies demandées aujourd'hui et limite effective (lot P3-k).
+
+        Défensif : un membre disparu (fichier modifié à la main) est sans
+        limite ; lever ici laisserait une écriture à moitié faite.
+        """
+        membre = self._membres.get(membre_id)
         return EnviesJour(
             faites=calcul_etoiles.envies_du_jour(
                 self._mouvements,
@@ -1372,8 +1377,10 @@ class KanbanManager:
                 local,
                 ordonne=self._ordre_journal.ordonne,
             ),
-            limite=calcul_etoiles.limite_effective(
-                self.membre(membre_id), self._reglages
+            limite=(
+                LIMITE_AUCUNE
+                if membre is None
+                else calcul_etoiles.limite_effective(membre, self._reglages)
             ),
             fin=calcul_etoiles.fin_jour(local),
         )
