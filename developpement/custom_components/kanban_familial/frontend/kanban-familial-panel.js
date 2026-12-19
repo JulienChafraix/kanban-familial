@@ -337,9 +337,10 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     color: var(--kf-sur-primaire);
     font-weight: 700;
   }
+  /* Vert et rouge fixes sous le texte blanc : ceux d'un thème peuvent être trop clairs. */
   .bouton.succes {
-    background: var(--kf-succes);
-    border-color: var(--kf-succes);
+    background: #21804a;
+    border-color: #21804a;
     color: #ffffff;
     font-weight: 700;
   }
@@ -813,7 +814,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
   .ligne-valider .genre {
     font-size: 12px;
     font-weight: 700;
-    color: #7650c4;
+    color: color-mix(in srgb, #7650c4 50%, var(--kf-texte));
   }
 
   /* Vue projet et vue personne */
@@ -961,7 +962,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     background: #b56f00;
   }
   .bouton-rapide.fini {
-    background: var(--kf-succes);
+    background: #21804a;
   }
 
   /* Qui es-tu ? */
@@ -1189,8 +1190,8 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     letter-spacing: 0.04em;
   }
   .bouton.danger {
-    background: var(--kf-erreur);
-    border-color: var(--kf-erreur);
+    background: #b0304f;
+    border-color: #b0304f;
     color: #ffffff;
     font-weight: 700;
   }
@@ -1787,7 +1788,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
   }
   .badge-role.enfant {
     background: color-mix(in srgb, #7650c4 16%, var(--kf-surface));
-    color: #7650c4;
+    color: color-mix(in srgb, #7650c4 50%, var(--kf-texte));
   }
   .nature-ligne {
     display: inline-flex;
@@ -2000,6 +2001,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
   .nombre-option {
     width: 84px;
   }
+  /* Pistes fixes : le curseur est blanc avec tous les thèmes. */
   .interrupteur {
     position: relative;
     flex: none;
@@ -2007,7 +2009,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     height: 32px;
     border-radius: 99px;
     border: 0;
-    background: #b8c1cc;
+    background: #6b7785;
     padding: 0;
   }
   .interrupteur span {
@@ -2021,7 +2023,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     transition: left 0.15s;
   }
   .interrupteur[aria-checked="true"] {
-    background: var(--kf-succes);
+    background: #21804a;
   }
   .interrupteur[aria-checked="true"] span {
     left: 24px;
@@ -6661,7 +6663,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     align-items: center;
     padding: 0 3px;
     border-radius: 99px;
-    background: var(--kf-texte-2);
+    background: #6b7785;
   }
   .interrupteur-enfants .glissiere span {
     width: 18px;
@@ -6901,7 +6903,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
   .aide-a-prendre {
     font-size: 15px;
     font-weight: 700;
-    color: var(--kf-texte-2);
+    color: color-mix(in srgb, var(--kf-texte-2) 50%, var(--kf-texte));
   }
   .tout-est-pris {
     font-size: 16px;
@@ -7322,6 +7324,11 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     font-size: 17px;
     font-weight: 800;
   }
+  .notification.douce .bouton-icone {
+    border-color: #b07a00;
+    background: transparent;
+    color: #5c4400;
+  }
   .jauge-douce {
     display: inline-flex;
     gap: 3px;
@@ -7391,8 +7398,8 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     border: 2px solid var(--kf-bordure);
   }
   .point-etape.fait {
-    background: #6d3fc0;
-    border-color: #6d3fc0;
+    background: color-mix(in srgb, #6d3fc0 70%, var(--kf-texte));
+    border-color: color-mix(in srgb, #6d3fc0 70%, var(--kf-texte));
   }
   .tuiles-idee {
     display: grid;
@@ -7525,6 +7532,9 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     flex-wrap: wrap;
     gap: 4px;
   }
+  .case-etoile.libre .etoile-svg path {
+    stroke: color-mix(in srgb, #b3aa92 70%, var(--kf-texte));
+  }
   .case-etoile.reservee svg {
     opacity: 0.45;
   }
@@ -7640,10 +7650,10 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
   .corps-valider .genre {
     font-size: 13px;
     font-weight: 700;
-    color: #5b34a3;
+    color: color-mix(in srgb, #5b34a3 50%, var(--kf-texte));
   }
   .corps-valider .genre-envie {
-    color: #7a5600;
+    color: color-mix(in srgb, #7a5600 50%, var(--kf-texte));
   }
   .titre-valider {
     font-size: 16px;
@@ -7694,6 +7704,9 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     border-radius: 12px;
     border: 1px solid #f1dc8c;
     background: color-mix(in srgb, #f7c234 16%, var(--kf-surface));
+  }
+  .prix-envie-param .aide {
+    color: color-mix(in srgb, var(--kf-texte-2) 50%, var(--kf-texte));
   }
   .stepper-prix {
     display: inline-flex;
@@ -7930,7 +7943,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     border-radius: 99px;
     border: 2px dashed #a98ae0;
     background: var(--kf-surface);
-    color: #5b34a3;
+    color: color-mix(in srgb, #5b34a3 50%, var(--kf-texte));
     font-size: 15px;
     font-weight: 800;
   }
@@ -8008,7 +8021,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
   }
   .etoile-envie.manquante path {
     fill: var(--kf-surface);
-    stroke: var(--kf-envie-gris);
+    stroke: color-mix(in srgb, var(--kf-envie-gris) 70%, var(--kf-texte));
   }
 
   .picto-envie {
@@ -8017,6 +8030,8 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     place-items: center;
     border-radius: 28%;
     line-height: 1;
+    /* Icône mdi : la pastille est pâle avec tous les thèmes. */
+    color: #17212c;
   }
   .picto-envie.terne {
     opacity: 0.6;
@@ -8137,10 +8152,10 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     font-weight: 800;
   }
   .reserve-envies {
-    color: color-mix(in srgb, #5b34a3 85%, var(--kf-texte));
+    color: color-mix(in srgb, #5b34a3 50%, var(--kf-texte));
   }
   .semaine-envies {
-    color: color-mix(in srgb, #1a6b3c 85%, var(--kf-texte));
+    color: color-mix(in srgb, #1a6b3c 50%, var(--kf-texte));
   }
   .regle-envies {
     margin-top: auto;
@@ -8227,7 +8242,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     font-size: 34px;
     font-weight: 800;
     line-height: 1;
-    color: color-mix(in srgb, #5c4400 80%, var(--kf-texte));
+    color: color-mix(in srgb, #5c4400 50%, var(--kf-texte));
   }
   .tuile-envie.loin .nombre-prix {
     color: var(--kf-texte-2);
@@ -8507,7 +8522,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     margin: 0;
     font-size: 24px;
     font-weight: 800;
-    color: color-mix(in srgb, #4b3a78 80%, var(--kf-texte));
+    color: color-mix(in srgb, #4b3a78 50%, var(--kf-texte));
   }
   .rappel-demande {
     display: flex;
@@ -9007,14 +9022,15 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     --kf-modele-filet: #eef1f5;
     --kf-modele-message: #17212c;
     --kf-modele-action: #93c5fd;
-    --kf-modele-encadre: #f5f8fd;
+    /* Fonds mêlés à celui du thème : le texte du thème y reste lisible, en clair comme en sombre. */
+    --kf-modele-encadre: color-mix(in srgb, #3b82f6 5%, var(--kf-surface));
     --kf-modele-encadre-bord: #c7d7f2;
-    --kf-modele-segments: #e3e8ee;
+    --kf-modele-segments: var(--kf-surface-2);
     /* Encadré « En clair » et modèle ouvert : fond mêlé à celui du thème, lisible aussi en thème sombre. */
     --kf-modele-clair: color-mix(in srgb, #3b82f6 10%, var(--kf-surface));
-    --kf-modele-cree: #f5f9ff;
+    --kf-modele-cree: color-mix(in srgb, #3b82f6 5%, var(--kf-surface));
     --kf-modele-cree-bord: #9ec0ef;
-    --kf-modele-danger: #a8203f;
+    --kf-modele-danger: color-mix(in srgb, #a8203f 50%, var(--kf-texte));
     --kf-modele-danger-bord: #f0c4cf;
     --kf-modele-bouton-bas: 52px;
     --kf-modele-ligne: 56px;
@@ -9198,7 +9214,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
   }
   .avertissement-modele {
     font-size: 13px;
-    color: var(--kf-alerte);
+    color: color-mix(in srgb, var(--kf-alerte) 50%, var(--kf-texte));
   }
   .choisir-modele {
     flex: none;
@@ -9354,7 +9370,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     padding: 1px 8px;
     border-radius: 999px;
     background: #dbe8fb;
-    color: var(--kf-modele-bleu);
+    color: #174a94;
     font-size: 11px;
     font-weight: 700;
   }
@@ -9687,7 +9703,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     border-radius: 99px;
     border: 2px dashed var(--kf-verif-violet-bord);
     background: var(--kf-surface);
-    color: var(--kf-verif-violet);
+    color: color-mix(in srgb, var(--kf-verif-violet) 50%, var(--kf-texte));
     font-size: 18px;
     font-weight: 800;
     line-height: 1;
@@ -9872,7 +9888,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     justify-content: space-between;
     gap: 8px 12px;
     border: 2px dashed var(--kf-verif-violet-bord);
-    background: var(--kf-verif-attente-fond);
+    background: color-mix(in srgb, #6d3fc0 7%, var(--kf-surface));
     color: var(--kf-texte);
   }
   .texte-bandeau-verifier {

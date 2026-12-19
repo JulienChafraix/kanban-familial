@@ -133,7 +133,7 @@ export const stylesVerification = css`
     border-radius: 99px;
     border: 2px dashed var(--kf-verif-violet-bord);
     background: var(--kf-surface);
-    color: var(--kf-verif-violet);
+    color: color-mix(in srgb, var(--kf-verif-violet) 50%, var(--kf-texte));
     font-size: 18px;
     font-weight: 800;
     line-height: 1;
@@ -318,7 +318,7 @@ export const stylesVerification = css`
     justify-content: space-between;
     gap: 8px 12px;
     border: 2px dashed var(--kf-verif-violet-bord);
-    background: var(--kf-verif-attente-fond);
+    background: color-mix(in srgb, #6d3fc0 7%, var(--kf-surface));
     color: var(--kf-texte);
   }
   .texte-bandeau-verifier {

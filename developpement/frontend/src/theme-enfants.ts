@@ -125,7 +125,7 @@ export const stylesEnfants = css`
     align-items: center;
     padding: 0 3px;
     border-radius: 99px;
-    background: var(--kf-texte-2);
+    background: #6b7785;
   }
   .interrupteur-enfants .glissiere span {
     width: 18px;
@@ -365,7 +365,7 @@ export const stylesEnfants = css`
   .aide-a-prendre {
     font-size: 15px;
     font-weight: 700;
-    color: var(--kf-texte-2);
+    color: color-mix(in srgb, var(--kf-texte-2) 50%, var(--kf-texte));
   }
   .tout-est-pris {
     font-size: 16px;
@@ -786,6 +786,11 @@ export const stylesEnfants = css`
     font-size: 17px;
     font-weight: 800;
   }
+  .notification.douce .bouton-icone {
+    border-color: #b07a00;
+    background: transparent;
+    color: #5c4400;
+  }
   .jauge-douce {
     display: inline-flex;
     gap: 3px;
@@ -855,8 +860,8 @@ export const stylesEnfants = css`
     border: 2px solid var(--kf-bordure);
   }
   .point-etape.fait {
-    background: #6d3fc0;
-    border-color: #6d3fc0;
+    background: color-mix(in srgb, #6d3fc0 70%, var(--kf-texte));
+    border-color: color-mix(in srgb, #6d3fc0 70%, var(--kf-texte));
   }
   .tuiles-idee {
     display: grid;
@@ -989,6 +994,9 @@ export const stylesEnfants = css`
     flex-wrap: wrap;
     gap: 4px;
   }
+  .case-etoile.libre .etoile-svg path {
+    stroke: color-mix(in srgb, #b3aa92 70%, var(--kf-texte));
+  }
   .case-etoile.reservee svg {
     opacity: 0.45;
   }
@@ -1104,10 +1112,10 @@ export const stylesEnfants = css`
   .corps-valider .genre {
     font-size: 13px;
     font-weight: 700;
-    color: #5b34a3;
+    color: color-mix(in srgb, #5b34a3 50%, var(--kf-texte));
   }
   .corps-valider .genre-envie {
-    color: #7a5600;
+    color: color-mix(in srgb, #7a5600 50%, var(--kf-texte));
   }
   .titre-valider {
     font-size: 16px;
@@ -1158,6 +1166,9 @@ export const stylesEnfants = css`
     border-radius: 12px;
     border: 1px solid #f1dc8c;
     background: color-mix(in srgb, #f7c234 16%, var(--kf-surface));
+  }
+  .prix-envie-param .aide {
+    color: color-mix(in srgb, var(--kf-texte-2) 50%, var(--kf-texte));
   }
   .stepper-prix {
     display: inline-flex;
@@ -1394,7 +1405,7 @@ export const stylesEnfants = css`
     border-radius: 99px;
     border: 2px dashed #a98ae0;
     background: var(--kf-surface);
-    color: #5b34a3;
+    color: color-mix(in srgb, #5b34a3 50%, var(--kf-texte));
     font-size: 15px;
     font-weight: 800;
   }
