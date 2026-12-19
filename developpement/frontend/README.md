@@ -55,8 +55,8 @@ Paramètres d'URL :
 | `onglet` | colonne affichée sur téléphone : `a_faire`, `en_cours`, `en_attente`, `fait`, `idee` |
 | `ouvrir` | `attente` (dialogue du motif), `apercu`, `refus` (déplacement refusé au bout de 0,5 s), `menu` (menu Vues). P1-d : `erreur-fiche` (l'enregistrement de la fiche est refusé au champ motif), `conflit-fiche` (le ticket ouvert est modifié sur un autre écran), `confirmer-supprimer`, `confirmer-ecarter`, `icones` (recherche d'icônes ouverte), `membre:<id>`, `projet:<id>`, `refus-membre` (suppression d'un membre refusée), `confirmer-ecran`. P2-a : `archiver-membre:<id>` et `archiver-groupe:<id>` (confirmation « Archiver »), `refus-archivage:<id>` (archivage refusé, tickets ouverts listés), `archives` (carte « Archivés » dépliée). P2-b : `notifications` (avec `ecran=parametres` : carte « Notifications aux parents » amenée à l'écran). P3-a : `recurrences` (avec `ecran=parametres` : carte « Tâches récurrentes »), `apercu-recurrente` (aperçu de la carte n° 15 des poubelles), `reprise:<id>` (avec `ecran=parametres` : éditeur de la fin d'une règle terminée ouvert, par exemple `reprise:piano`) |
 | `route` | P2-b : `/ticket/<id>`, comme le lien d'une notification (`route.path` que HA passe au panneau) ; l'aperçu s'ouvre, puis l'URL perd ce paramètre |
-| `fiche` | P1-d : `nouveau`, ou l'identifiant d'un ticket de `demo/donnees-demo.ts` (`lavabo` : en attente, comme la maquette). P3-a : `recurrente-creation` (chaque semaine, lundi et jeudi, à tour de rôle), `recurrente-apres` (2 semaines après avoir été finie, tous ensemble), `recurrente-edition` (carte n° 15 des poubelles). P3-d : `recurrente-attente` (carte n° 5, faite, de « Nourrir le poisson », dont la carte n° 6 attend son jour). P3-i : `recurrente-heure` (dernière carte, faite, de « Fermer les volets », dont la suivante apparaît à 17:30) |
-| `defiler` | P3-a : `repeter` (section « Répéter » de la fiche), `resume` (son encadré), `historique` (bas de la fiche), amenés à l'écran |
+| `fiche` | P1-d : `nouveau`, ou l'identifiant d'un ticket de `demo/donnees-demo.ts` (`lavabo` : en attente, comme la maquette). P3-a : `recurrente-creation` (chaque semaine, lundi et jeudi, à tour de rôle), `recurrente-apres` (2 semaines après avoir été finie, tous ensemble), `recurrente-edition` (carte n° 15 des poubelles). P3-d : `recurrente-attente` (carte n° 5, faite, de « Nourrir le poisson », dont la carte n° 6 attend son jour). P3-i : `recurrente-heure` (dernière carte, faite, de « Fermer les volets », dont la suivante apparaît à 17:30). P3-j : `recurrente-depassee` (carte en retard de « Vider le compost »), et `si-depassee=retirer`, avec toute fiche récurrente, choisit « Elle disparaît le lendemain » |
+| `defiler` | P3-a : `repeter` (section « Répéter » de la fiche), `resume` (son encadré), `historique` (bas de la fiche), amenés à l'écran. P3-j : `depassee` (« Si elle n'est pas faite à temps ? » et la suite) |
 | `statut` | P1-d : colonne préremplie de `fiche=nouveau` (`idee`, `a_faire`…) |
 | `ecran` | P1-d : `parametres` |
 | `narrow` | `1` ou `0` pour forcer la disposition ; sinon téléphone si la largeur est d'au plus 870 px, comme HA |
@@ -233,6 +233,22 @@ Captures du lot P3-d (analyse, section 9.2), dans `captures/P3-d/`. Celles du bu
 | 4 | Paramètres › Tâches récurrentes : une règle qui attend (« Prochaine », « Ouvrir la dernière carte »), les autres avec leur carte | 1280 × 800 | `?profil=parent&ecran=parametres&ouvrir=recurrences` |
 | 5 | Téléphone : les mêmes Paramètres | 390 × 844 | `?profil=parent&ecran=parametres&ouvrir=recurrences&narrow=1` |
 | 6 | Tablette, mode enfants : le couloir de l'enfant choisi en premier (CA28) | 1280 × 800 | `?profil=ecran&enfant=<enfant>&mode=allume` |
+
+## Captures du lot P3-j
+
+Captures du lot P3-j (analyse, section 9), dans `captures/P3-j/`, prises comme celles du lot P3-i : un petit script Playwright en local, avec Edge, sur la page de démonstration. Les URL sont relatives à `/demo/`.
+
+| # | Écran | Taille | URL |
+|---|---|---|---|
+| 1 | Fiche de création : « Elle disparaît le lendemain » et le résumé | 1280 × 800 | `?profil=parent&fiche=recurrente-creation&a-partir-de=17:30&si-depassee=retirer&defiler=depassee` |
+| 2 | Téléphone : la même section | 390 × 844 | idem, `&narrow=1` |
+| 3 | Téléphone : le résumé | 390 × 844 | idem, `&defiler=resume` |
+| 4 | Capture 1 en anglais | 1280 × 800 | capture 1, `&langue=en` |
+| 5 | Capture 2 en anglais | 390 × 844 | capture 2, `&langue=en` |
+| 6 | « Modifier la règle » : l'option de « Fermer les volets » | 1280 × 800 | `?profil=parent&ecran=parametres&ouvrir=recurrences`, clic sur « Modifier la règle » de la tâche |
+| 7 | Carte en retard : « La carte en retard (…) disparaîtra tout de suite. » | 1280 × 800 | `?profil=parent&fiche=recurrente-depassee&si-depassee=retirer&defiler=depassee` |
+| 8 | Téléphone : la même annonce | 390 × 844 | idem, `&narrow=1` |
+| 9 | Historique de « Fermer les volets » : « Pas faite 2 fois » | 1280 × 800 | `?profil=parent&fiche=recurrente-heure&defiler=historique` |
 
 ## Captures du lot P3-i
 
