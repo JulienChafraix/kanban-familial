@@ -999,6 +999,19 @@ export const fr = {
     /** « ; la carte apparaît le jour même à 17 h 30 ». */
     resumeApparitionA: (heure: string) => ` ; la carte apparaît le jour même à ${heure}`,
     premiereApparaitraAujourdhui: (heure: string) => `La première carte apparaîtra aujourd'hui à ${heure}.`,
+    // Carte pas faite à temps (lot P3-j).
+    siDepassee: "Si elle n'est pas faite à temps ?",
+    siDepasseeChoix: {
+      garder: "Elle reste, en retard",
+      retirer: "Elle disparaît le lendemain",
+    },
+    siDepasseeAide: {
+      garder: "La suivante attend qu'elle soit faite.",
+      retirer: "Elle est archivée, pas faite. La suivante arrive à son jour.",
+    },
+    resumeRetirer: " ; pas faite, elle disparaît le lendemain",
+    disparaitraTout: (date: string) => `La carte en retard (${date}) disparaîtra tout de suite.`,
+    ligneRetirer: "Si elle n'est pas faite à temps, elle disparaît le lendemain et la suivante prend sa place.",
     intervalle: "Intervalle",
     tousLes: (frequence: "jour" | "semaine" | "mois") => (frequence === "semaine" ? "Toutes les" : "Tous les"),
     unite: (frequence: "jour" | "semaine" | "mois", n: number) =>
@@ -1086,6 +1099,8 @@ export const fr = {
     historique: (auteur: string | null, cree: string) =>
       auteur ? `Créée par ${auteur} le ${cree}` : `Créée le ${cree}`,
     dejaFaite: (n: number) => (n === 0 ? "Pas encore faite" : n === 1 ? "Déjà faite 1 fois" : `Déjà faite ${n} fois`),
+    /** P3-j : cartes retirées sans être faites (jamais montré à zéro). */
+    pasFaite: (n: number) => `Pas faite ${n} fois`,
     carteNumero: (n: number) => `Carte n° ${n}`,
     carteNumeroCourt: (n: number) => `carte n° ${n}`,
     prochaine: (date: string, qui: string) => (qui ? `Prochaine : ${date}, ${qui}` : `Prochaine : ${date}`),

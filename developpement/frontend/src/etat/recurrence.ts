@@ -17,6 +17,7 @@ import type {
   ModeQui,
   OccurrencePrevue,
   Recurrence,
+  SiDepassee,
   Ticket,
   TypeFin,
 } from "../api/types.ts";
@@ -32,6 +33,8 @@ export const BASES: readonly BaseRecurrence[] = ["dates_fixes", "apres_fin"];
 export const MODES: readonly ModeQui[] = ["tour_de_role", "ensemble", "premier"];
 /** Quand naît la carte suivante (lot P3-d) : le jour prévu, par défaut. */
 export const APPARITIONS: readonly Apparition[] = ["le_jour_meme", "des_que_faite"];
+/** Que devient une carte pas faite à temps (lot P3-j) : elle reste, par défaut. */
+export const SI_DEPASSEE: readonly SiDepassee[] = ["garder", "retirer"];
 export const FINS: readonly TypeFin[] = ["jamais", "le", "apres"];
 
 export const INTERVALLE_MAX = 99;
@@ -68,6 +71,8 @@ export interface BrouillonRecurrence {
    * en « dès que faite » tant que la fiche est ouverte, mais pas envoyée.
    */
   heureApparition: string;
+  /** Que devient une carte pas faite à temps (lot P3-j). */
+  siDepassee: SiDepassee;
   mode: ModeQui;
   /** Ordre de la rotation (tour de rôle), membres (ensemble). */
   membres: string[];
@@ -79,7 +84,15 @@ export interface BrouillonRecurrence {
 }
 
 /** Parties du formulaire « Répéter » auxquelles une erreur s'attache. */
-export type ChampRepeter = "rythme" | "jours" | "debut" | "heure" | "heureApparition" | "qui" | "fin";
+export type ChampRepeter =
+  | "rythme"
+  | "jours"
+  | "debut"
+  | "heure"
+  | "heureApparition"
+  | "siDepassee"
+  | "qui"
+  | "fin";
 export type ErreursRepeter = Partial<Record<ChampRepeter, string>>;
 
 /** Lundi = 0 … dimanche = 6, pour une date AAAA-MM-JJ. */
@@ -103,6 +116,7 @@ export function brouillonRecurrenceNouveau(
     debut: aujourdhui,
     heure: "",
     heureApparition: "",
+    siDepassee: "garder",
     mode: "tour_de_role",
     membres: [],
     groupe: null,
@@ -178,6 +192,7 @@ export function brouillonDepuisRegle(r: Recurrence): BrouillonRecurrence {
     debut: r.debut,
     heure: r.modele.heure ?? "",
     heureApparition: r.heure_apparition ?? "",
+    siDepassee: siDepasseeDe(r),
     mode: r.qui.mode,
     membres: [...r.qui.membres],
     groupe: r.modele.groupe,
@@ -338,6 +353,7 @@ export function champsCreationRegle(
   if (r.fin !== "jamais") champs.fin = fin(r);
   const heureApparition = heureApparitionEnvoyee(r);
   if (heureApparition) champs.heure_apparition = heureApparition;
+  if (r.siDepassee !== "garder") champs.si_depassee = r.siDepassee;
   return champs;
 }
 
@@ -357,6 +373,7 @@ export function differenceRegle(
   if (r.apparition !== (regle.apparition ?? "le_jour_meme")) d.apparition = r.apparition;
   const heureApparition = heureApparitionEnvoyee(r);
   if (heureApparition !== (regle.heure_apparition ?? null)) d.heure_apparition = heureApparition;
+  if (r.siDepassee !== siDepasseeDe(regle)) d.si_depassee = r.siDepassee;
   if (r.base !== regle.base || rrule !== normaliserRrule(regle.regle, regle.base)) d.regle = rrule;
   const nouveauQui = qui(r);
   if (JSON.stringify(nouveauQui) !== JSON.stringify({ mode: regle.qui.mode, membres: regle.qui.mode === "premier" ? [] : regle.qui.membres })) {
@@ -451,6 +468,7 @@ const CORRESPONDANCE_REGLE: Readonly<Record<string, ChampRepeter>> = {
   "modele.heure": "heure",
   heure: "heure",
   heure_apparition: "heureApparition",
+  si_depassee: "siDepassee",
 };
 
 const CODES_GLOBAUX = new Set(["unauthorized", "conflict", "limite_en_cours", "not_found"]);
@@ -559,7 +577,8 @@ export function resumeEnClair(r: BrouillonRecurrence, etat: EtatTableau): string
   const apparition = heureApparition
     ? t.resumeApparitionA(heureEnClair(heureApparition))
     : t.resumeApparition[r.apparition];
-  return `${rythme}${heure}${quiTexte}${finTexte}${apparition}`;
+  const depassee = r.siDepassee === "retirer" ? t.resumeRetirer : "";
+  return `${rythme}${heure}${quiTexte}${finTexte}${apparition}${depassee}`;
 }
 
 /** Brouillon d'une règle enregistrée, pour son résumé (Paramètres). */
@@ -593,6 +612,24 @@ export function prochaineEnClair(
 /** Mode d'apparition d'une règle (absent, serveur 1.0.0 : le jour même). */
 export function apparitionDe(regle: Recurrence): Apparition {
   return regle.apparition ?? "le_jour_meme";
+}
+
+/** P3-j : « Si elle n'est pas faite à temps ? » (absent, serveur 1.6.0 : elle reste). */
+export function siDepasseeDe(regle: Recurrence): SiDepassee {
+  return regle.si_depassee ?? "garder";
+}
+
+/**
+ * P3-j (Q5) : date de la carte en retard que le passage à « Elle disparaît le
+ * lendemain » retirerait tout de suite, ou null : règle arrêtée, option déjà
+ * choisie, pas de carte ouverte en retard, ou carte rouverte aujourd'hui (elle
+ * reste jusqu'à minuit).
+ */
+export function carteARetirer(regle: Recurrence, etat: EtatTableau, aujourdhui: string): Ticket | null {
+  if (!regle.active || siDepasseeDe(regle) === "retirer" || !aujourdhui) return null;
+  const carte = carteOuverte(regle, etat);
+  if (!carte?.echeance || carte.echeance.date >= aujourdhui) return null;
+  return carte.sursis_le && carte.sursis_le >= aujourdhui ? null : carte;
 }
 
 /** P3-i : l'heure d'apparition d'une règle « le jour même » (absente : null). */

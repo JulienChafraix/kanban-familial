@@ -22,6 +22,7 @@ import {
   brouillonDepuisModele,
   brouillonDepuisRegle,
   brouillonRecurrenceNouveau,
+  carteARetirer,
   champsCreationRegle,
   choisirFrequence,
   datePrevue,
@@ -649,7 +650,18 @@ export class KfFiche extends ElementLeger {
     };
     if (diff.statut === "fait") {
       delete diffRegle.recalculer_carte_ouverte;
+      // P3-j : la règle part d'abord ; avec « Elle disparaît le lendemain »,
+      // elle retirerait la carte en retard avant qu'elle soit faite. L'option
+      // suit donc la carte, avec la version que « Fait » a donnée à la règle.
+      const retirer = diffRegle.si_depassee === "retirer" && carteARetirer(regleOrigine, this.ctx.etat, this.aujourdhui);
+      if (retirer) delete diffRegle.si_depassee;
       if (!(await envoyerRegle()) || !(await envoyerCarte())) return;
+      if (retirer) {
+        const recue = this.ctx.etat.recurrences.get(regleOrigine.id);
+        if (recue) this._recalerRegle(recue);
+        const { id, version } = this._regleOrigine as Recurrence;
+        if (!(await this._executerRegle(() => api.modifierRecurrence(id, version, { si_depassee: "retirer" })))) return;
+      }
     } else if (!(await envoyerCarte()) || !(await envoyerRegle())) {
       return;
     }
@@ -1209,6 +1221,7 @@ export class KfFiche extends ElementLeger {
     // Une règle qui attend recale sa date attendue, jamais une ancienne carte
     // rouverte (relecture P3-d) : la case parle alors de la prochaine carte.
     const prochaine = Boolean(origine && regleAttend(origine));
+    const aRetirer = origine ? this._carteARetirer(origine) : null;
     return html`<kf-repeter
       .ctx=${this.ctx}
       .brouillon=${regle}
@@ -1220,12 +1233,36 @@ export class KfFiche extends ElementLeger {
       .recalculer=${this._recalculer}
       .recalculerProchaine=${prochaine}
       .attendueLe=${origine && regleAttend(origine) ? (origine.attendue_le ?? null) : null}
+      .retardLe=${aRetirer?.echeance?.date ?? null}
       .aujourdhui=${this.aujourdhui}
       .apercu=${(champs: Record<string, unknown>) =>
         api ? api.apercuRecurrence(champs) : Promise.reject(new Error("api absente"))}
       .surChanger=${(r: BrouillonRecurrence) => this._changerRegle(r)}
       .surRecalculer=${(v: boolean) => (this._recalculer = v)}
     ></kf-repeter>`;
+  }
+
+  /**
+   * P3-j (Q5) : la carte en retard que l'enregistrement retirerait avec « Elle
+   * disparaît le lendemain ». Null si la fiche la finit ou repousse son
+   * échéance : elle n'est alors pas retirée.
+   */
+  private _carteARetirer(regle: Recurrence): Ticket | null {
+    const carte = carteARetirer(regle, this.ctx.etat, this.aujourdhui);
+    if (!carte || this.demande.mode === "regle" || carte.id !== this._origine?.id) return carte;
+    const b = this._b;
+    const reste = b.statut === "fait" || !b.echeanceDate || b.echeanceDate >= this.aujourdhui;
+    return reste ? null : carte;
+  }
+
+  /** P3-j : « Déjà faite 14 fois », puis « Pas faite 2 fois » s'il y en a. */
+  private _decomptes(): string[] {
+    const t = textes.recurrence;
+    const apercu = this._apercuRegle;
+    const parties: string[] = [];
+    if (apercu?.nb_faites !== null && apercu?.nb_faites !== undefined) parties.push(t.dejaFaite(apercu.nb_faites));
+    if (apercu?.nb_retirees) parties.push(t.pasFaite(apercu.nb_retirees));
+    return parties;
   }
 
   /**
@@ -1238,8 +1275,7 @@ export class KfFiche extends ElementLeger {
     const carte = this._origine as Ticket;
     const auteur = regle.cree_par ? (etat.membres.get(regle.cree_par)?.prenom ?? null) : null;
     const apercu = this._apercuRegle;
-    const parties: string[] = [t.historique(auteur, formaterHorodatageCourt(regle.cree_le))];
-    if (apercu?.nb_faites !== null && apercu?.nb_faites !== undefined) parties.push(t.dejaFaite(apercu.nb_faites));
+    const parties = [t.historique(auteur, formaterHorodatageCourt(regle.cree_le)), ...this._decomptes()];
     if (carte.occurrence) parties.push(t.carteNumero(carte.occurrence));
     const actuelle = this._regleEditee ?? regle;
     // « Prochaine » et « Dernière fois » parlent de la carte ouverte : pas
@@ -1587,8 +1623,7 @@ export class KfFiche extends ElementLeger {
     const { etat } = this.ctx;
     const auteur = regle.cree_par ? (etat.membres.get(regle.cree_par)?.prenom ?? null) : null;
     const apercu = this._apercuRegle;
-    const parties: string[] = [t.historique(auteur, formaterHorodatageCourt(regle.cree_le))];
-    if (apercu?.nb_faites !== null && apercu?.nb_faites !== undefined) parties.push(t.dejaFaite(apercu.nb_faites));
+    const parties = [t.historique(auteur, formaterHorodatageCourt(regle.cree_le)), ...this._decomptes()];
     const o = apercu?.prochaines[0];
     if (!regle.active) {
       parties.push(regle.terminee_le ? t.termineeLe(formaterHorodatageCourt(regle.terminee_le)) : t.arretee);

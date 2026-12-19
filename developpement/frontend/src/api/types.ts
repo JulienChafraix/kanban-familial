@@ -84,6 +84,16 @@ export interface Ticket {
    * envoyée) ; null ou absent : rien n'attend et aucun refus en cours.
    */
   verification?: Verification | null;
+  /**
+   * P3-j : carte récurrente archivée sans être faite, car son jour était passé
+   * (géré par l'intégration, jamais envoyé). Absent d'un serveur 1.6.0.
+   */
+  retiree?: boolean;
+  /**
+   * P3-j : jour (AAAA-MM-JJ) où une carte déjà en retard a été rouverte ; elle
+   * reste ce jour-là (géré par l'intégration, jamais envoyé).
+   */
+  sursis_le?: string | null;
 }
 
 /**
@@ -292,6 +302,9 @@ export interface ModeleRecurrence {
   nature: Nature | null;
 }
 
+/** P3-j : une carte pas faite à temps reste en retard, ou disparaît le lendemain. */
+export type SiDepassee = "garder" | "retirer";
+
 /** P3-a : règle d'une tâche récurrente (RRULE RFC 5545 et réglages). */
 export interface Recurrence {
   id: string;
@@ -321,6 +334,8 @@ export interface Recurrence {
    * apparaît, en « le jour même » ; null : à minuit. Absent d'un serveur 1.5.0.
    */
   heure_apparition?: string | null;
+  /** P3-j : absent d'un serveur 1.6.0 (vaut alors « garder »). */
+  si_depassee?: SiDepassee;
 }
 
 /** P3-a : une carte à venir (recurrence/apercu). */
@@ -344,6 +359,8 @@ export interface ApercuRecurrence {
   carte_ouverte: string | null;
   /** Cartes passées en Fait, archivées comprises ; null pour un brouillon. */
   nb_faites: number | null;
+  /** P3-j : cartes retirées sans être faites ; absent d'un serveur 1.6.0. */
+  nb_retirees?: number | null;
 }
 
 /** P3-a : réponse des commandes recurrence/creer, modifier et activer. */

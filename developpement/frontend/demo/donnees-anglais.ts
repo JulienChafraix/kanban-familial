@@ -73,6 +73,7 @@ export const TRADUCTIONS_DEMO: Readonly<Record<string, string>> = {
   "Changer les draps": "Change the sheets",
   "Nourrir le poisson": "Feed the fish",
   "Fermer les volets": "Close the shutters",
+  "Vider le compost": "Empty the compost",
   "Réviser le piano": "Practise the piano",
   "Sortir les poubelles": "Take the bins out",
   // Descriptions, motifs, étiquettes.

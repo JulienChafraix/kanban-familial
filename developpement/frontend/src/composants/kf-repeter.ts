@@ -1,7 +1,7 @@
 import { html, nothing } from "lit";
 import type { PropertyValues, TemplateResult } from "lit";
 import { live } from "lit/directives/live.js";
-import type { ApercuRecurrence, Apparition, BaseRecurrence, ModeQui, TypeFin } from "../api/types.ts";
+import type { ApercuRecurrence, Apparition, BaseRecurrence, ModeQui, SiDepassee, TypeFin } from "../api/types.ts";
 import { definir } from "../definir.ts";
 import type {
   BrouillonRecurrence,
@@ -28,6 +28,7 @@ import {
   MODES,
   quiPrevu,
   resumeEnClair,
+  SI_DEPASSEE,
   validerRecurrence,
 } from "../etat/recurrence.ts";
 import { heureLocale } from "../etat/temps.ts";
@@ -61,6 +62,7 @@ export class KfRepeter extends ElementLeger {
     recalculer: { type: Boolean },
     recalculerProchaine: { type: Boolean },
     attendueLe: { type: String },
+    retardLe: { type: String },
     aujourdhui: { type: String },
     _apercu: { state: true },
     _calcul: { state: true },
@@ -86,6 +88,11 @@ export class KfRepeter extends ElementLeger {
   declare recalculerProchaine: boolean;
   /** P3-d : date attendue de la règle éditée (« le jour même »), ou null. */
   declare attendueLe: string | null;
+  /**
+   * P3-j (Q5) : date de la carte en retard qui serait retirée tout de suite en
+   * choisissant « Elle disparaît le lendemain », ou null.
+   */
+  declare retardLe: string | null;
   /** AAAA-MM-JJ : pour « La première carte apparaîtra le … ». */
   declare aujourdhui: string;
   declare _apercu: ApercuRecurrence | null;
@@ -117,6 +124,7 @@ export class KfRepeter extends ElementLeger {
     this.recalculer = false;
     this.recalculerProchaine = false;
     this.attendueLe = null;
+    this.retardLe = null;
     this.aujourdhui = "";
     this._apercu = null;
     this._calcul = false;
@@ -343,6 +351,53 @@ export class KfRepeter extends ElementLeger {
       ${changement
         ? html`<span class="aide aide-apparition" id="kf-repeter-aide-apparition">${changement}</span>`
         : nothing}
+    </div>`;
+  }
+
+  /**
+   * P3-j : « Si elle n'est pas faite à temps ? », dans le style de « Elle
+   * revient ». En édition, choisir « Elle disparaît le lendemain » annonce la
+   * carte en retard retirée à l'enregistrement (Q5), sauf si elle est
+   * recalculée : elle change alors de date.
+   */
+  private _siDepassee(): TemplateResult {
+    const t = textes.recurrence;
+    const b = this.brouillon;
+    const a = this._invalide("siDepassee");
+    const recalcul = this.proposerRecalcul && this.recalculer;
+    const changement =
+      this.situation === "edition" && this.retardLe && b.siDepassee === "retirer" && !recalcul
+        ? t.disparaitraTout(datePuce(this.retardLe))
+        : null;
+    const decrit = [a.decrit, changement ? "kf-repeter-aide-depassee" : undefined].filter(Boolean).join(" ");
+    return html`<div class="champ-fiche">
+      <span id="kf-repeter-lbl-depassee" class="etiquette-champ">${t.siDepassee}</span>
+      <div
+        class="choix-bases choix-depassee"
+        role="radiogroup"
+        aria-labelledby="kf-repeter-lbl-depassee"
+        aria-invalid=${a.invalide}
+        aria-describedby=${decrit || nothing}
+      >
+        ${SI_DEPASSEE.map(
+          (siDepassee: SiDepassee, i) => html`<button
+            type="button"
+            role="radio"
+            class="choix-base"
+            data-valeur=${siDepassee}
+            data-champ=${i === 0 ? "repeter-siDepassee" : nothing}
+            aria-checked=${b.siDepassee === siDepassee ? "true" : "false"}
+            @click=${() => this._maj({ siDepassee })}
+          >
+            <strong>${t.siDepasseeChoix[siDepassee]}</strong>
+            <span class="aide">${t.siDepasseeAide[siDepassee]}</span>
+          </button>`,
+        )}
+      </div>
+      ${changement
+        ? html`<span class="aide aide-depassee" id="kf-repeter-aide-depassee" role="status">${changement}</span>`
+        : nothing}
+      ${this._erreur("siDepassee")}
     </div>`;
   }
 
@@ -715,7 +770,7 @@ export class KfRepeter extends ElementLeger {
           </ul>`}
       ${premiere ? nothing : this._premiereApparaitra()}
       ${b.base === "dates_fixes"
-        ? html`<p class="aide ligne-regle">${t.ligneDatesFixes}</p>`
+        ? html`<p class="aide ligne-regle">${b.siDepassee === "retirer" ? t.ligneRetirer : t.ligneDatesFixes}</p>`
         : exemple
           ? html`<p class="aide ligne-regle exemple-apres-fin">${t.exempleApresFin(datePuce(exemple.date))}</p>`
           : nothing}
@@ -759,7 +814,8 @@ export class KfRepeter extends ElementLeger {
             ${this._bases()} ${this._intervalle()}
             ${b.frequence === "semaine" && b.base === "dates_fixes" ? this._jours() : nothing}
             ${b.frequence === "mois" && b.base === "dates_fixes" ? this._jourDuMois() : nothing}
-            ${this._apparitions()} ${this._debutEtHeure()} ${this._qui()} ${this._fin()} ${this._resume()}
+            ${this._apparitions()} ${this._siDepassee()} ${this._debutEtHeure()} ${this._qui()} ${this._fin()}
+            ${this._resume()}
             ${this.situation === "edition" && this.proposerRecalcul
               ? html`<label class="case-recalcul">
                   <input
