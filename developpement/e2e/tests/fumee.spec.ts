@@ -118,6 +118,65 @@ test("P3-d : une tâche « le jour même » qui commence plus tard n'a pas encor
   }
 });
 
+test("P3-j : une carte d'hier rattachée à une règle a un sursis jusqu'à minuit", async () => {
+  const titre = "Fumée P3-j : fermer les volets";
+  // Deux jours de marge : le fuseau de HA peut différer de celui du poste.
+  const passe = dansJours(-2);
+  type Carte = { id: string; version: number; archive_le: string | null; retiree: boolean; sursis_le: string | null };
+  type Regle = { id: string; version: number; si_depassee: string };
+  const claire = await clientClaire();
+  try {
+    const cree = await claire.envoyer<{ ticket: Carte }>("kanban_familial/ticket/creer", {
+      titre,
+      projet: "quotidien",
+      statut: "a_faire",
+      assignes: ["lea"],
+      echeance: { date: passe, heure: null },
+    });
+    const { recurrence, ticket } = await claire.envoyer<{ recurrence: Regle; ticket: Carte }>(
+      "kanban_familial/recurrence/creer",
+      {
+        ticket_id: cree.ticket.id,
+        version: cree.ticket.version,
+        regle: "FREQ=DAILY",
+        base: "dates_fixes",
+        debut: passe,
+        qui: { mode: "tour_de_role", membres: ["lea"] },
+        modele: { titre, projet: "quotidien" },
+      },
+    );
+    // Stockage 1.14 : « Elle reste, en retard » par défaut ; la carte rattachée a son sursis.
+    expect(recurrence.si_depassee).toBe("garder");
+    expect(ticket.retiree).toBe(false);
+    expect(ticket.sursis_le).not.toBeNull();
+    const modifiee = await claire.envoyer<{ recurrence: Regle }>("kanban_familial/recurrence/modifier", {
+      recurrence_id: recurrence.id,
+      version: recurrence.version,
+      si_depassee: "retirer",
+    });
+    expect(modifiee.recurrence.si_depassee).toBe("retirer");
+    // Le sursis du jour : la carte n'est pas retirée, aucune autre ne naît.
+    const cartes = async () => {
+      const { tickets } = await claire.envoyer<{ tickets: (Carte & { titre: string })[] }>("kanban_familial/tableau");
+      return tickets.filter((t) => t.titre === titre && !t.archive_le);
+    };
+    expect((await cartes()).map((t) => t.id)).toEqual([ticket.id]);
+    const apercu = await claire.envoyer<{ nb_retirees: number }>("kanban_familial/recurrence/apercu", {
+      recurrence_id: recurrence.id,
+    });
+    expect(apercu.nb_retirees).toBe(0);
+    await claire.envoyer("kanban_familial/recurrence/supprimer", {
+      recurrence_id: recurrence.id,
+      version: modifiee.recurrence.version,
+    });
+    for (const t of await cartes()) {
+      await claire.envoyer("kanban_familial/ticket/supprimer", { ticket_id: t.id, version: t.version });
+    }
+  } finally {
+    claire.fermer();
+  }
+});
+
 /** Date (AAAA-MM-JJ) et heure (HH:MM) murales d'un instant, dans un fuseau. */
 function mural(instant: Date, fuseau: string): { date: string; heure: string } {
   const parties = Object.fromEntries(
