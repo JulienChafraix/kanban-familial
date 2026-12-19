@@ -8,6 +8,25 @@ Toutes les versions de l'intégration Kanban familial sont notées ici, de la pl
 
 **Faites une sauvegarde de Home Assistant avant toute mise à jour.** Lisez aussi la rubrique « À savoir avant de mettre à jour » de la version visée. Les guides expliquent comment revenir en arrière : [guide utilisateur](docs/guide/guide-utilisateur.md), [user guide](docs/guide/user-guide.md).
 
+## [1.7.0] - 2026-12-19
+
+### Nouveautés
+
+- Tâches récurrentes : « Si elle n'est pas faite à temps ? », dans la section Répéter. « Elle reste, en retard » est le choix par défaut, comme avant. « Elle disparaît le lendemain » archive à minuit la carte pas faite, et la suivante arrive à son jour : pour « Fermer les volets », la carte d'hier ne bloque plus celle d'aujourd'hui.
+- « Pas faite 2 fois », à côté de « Déjà faite 14 fois », dans l'historique d'une tâche récurrente ; le résumé de la répétition dit si la carte disparaît.
+- L'événement `kanban_familial_ticket_archived` porte `retiree` : vrai si la carte a été retirée sans être faite.
+
+### Changements
+
+- Avec « Elle disparaît le lendemain » seulement : choisir l'option retire tout de suite la carte déjà en retard (la fiche l'annonce), et une carte retirée passe le tour au suivant, sans étoile. Une carte dans Fait n'est jamais retirée.
+- Une carte en retard rouverte dans la journée (« Pas encore », retour de Fait, carte désarchivée) reste jusqu'à minuit.
+- Si Home Assistant était arrêté à minuit, les cartes dépassées sont retirées au redémarrage, et une seule carte les remplace.
+
+### À savoir avant de mettre à jour
+
+- Stockage en version **1.14** (migration automatique depuis 1.13) : toutes les tâches récurrentes restent sur « Elle reste, en retard », rien ne change tant qu'un parent ne choisit pas l'autre option.
+- Revenir en 1.6.0 perd ce choix et le décompte « Pas faite » : les cartes pas faites restent de nouveau en retard, et celles déjà retirées restent archivées. Au retour en 1.7.0, l'option est à choisir de nouveau.
+
 ## [1.6.0] - 2026-12-12
 
 ### Nouveautés
