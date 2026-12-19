@@ -620,7 +620,7 @@ Each event carries `ticket_id`, `titre`, `projet`, `statut`, `assignes`, `groupe
 
 The card of a recurring task set to “On the day, not before” is born at midnight, or at its appearance time (“From” field): its `_created` is fired at that moment, at night if there is no time. An automation that announces it out loud should add a time condition, or trigger on the `sensor.kanban_<member>_a_faire` sensor.
 
-With “It disappears the next day”, the removal also happens at midnight: `_archived` is fired at night, and the `_a_faire` and `_en_retard` sensors change at that moment. A morning automation therefore no longer sees the previous day's card.
+With “It disappears the next day”, the removal also happens at midnight: `_archived` is fired at night, and the `_a_faire` and `_en_retard` sensors change at that moment. A morning automation therefore no longer sees the previous day's card. Just before the removal, `_en_retard` can briefly go to 1: an automation on this sensor should wait a few minutes (`for:`) before reacting.
 
 ### 8.4 Parent notifications
 

@@ -616,7 +616,7 @@ Chaque événement porte `ticket_id`, `titre`, `projet`, `statut`, `assignes`, `
 
 La carte d'une tâche récurrente réglée sur « Le jour prévu, pas avant » naît à minuit, ou à son heure d'apparition (champ « À partir de ») : son `_created` part à ce moment-là, la nuit s'il n'y a pas d'heure. Une automatisation qui l'annonce à voix haute doit ajouter une condition d'heure, ou se déclencher sur le capteur `sensor.kanban_<membre>_a_faire`.
 
-Avec « Elle disparaît le lendemain », le retrait se fait aussi à minuit : `_archived` part la nuit, et les capteurs `_a_faire` et `_en_retard` changent à ce moment-là. Une automatisation du matin ne voit donc plus la carte de la veille.
+Avec « Elle disparaît le lendemain », le retrait se fait aussi à minuit : `_archived` part la nuit, et les capteurs `_a_faire` et `_en_retard` changent à ce moment-là. Une automatisation du matin ne voit donc plus la carte de la veille. Juste avant le retrait, `_en_retard` peut passer un instant à 1 : une automatisation sur ce capteur devrait attendre quelques minutes (`for:`) avant de réagir.
 
 ### 8.4 Les notifications aux parents
 
