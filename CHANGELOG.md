@@ -21,6 +21,10 @@ Toutes les versions de l'intégration Kanban familial sont notées ici, de la pl
 - Avec une limite seulement : toutes les envies du jour comptent, choisies ou écrites. « Pas maintenant » libère la place, une envie accordée compte jusqu'à minuit. Les idées restent gratuites et sans limite.
 - Un écran ouvert se met à jour tout seul quand le profil de son compte change, par exemple quand un membre devient parent.
 
+### Corrigé
+
+- Paramètres, en thème sombre : l'encadré « En clair » des coups de main à vérifier et celui des modèles de tâches, ainsi que le modèle ouvert dans la liste, sont maintenant lisibles (texte clair sur fond clair auparavant).
+
 ### À savoir avant de mettre à jour
 
 - Stockage en version **1.15** (migration automatique depuis 1.14) : « Pas de limite » pour la famille, « Comme la famille » pour chaque enfant. Rien ne change tant qu'un parent ne choisit pas une limite.

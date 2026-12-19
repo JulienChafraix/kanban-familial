@@ -15,7 +15,8 @@ export const stylesModeles = css`
     --kf-modele-encadre: #f5f8fd;
     --kf-modele-encadre-bord: #c7d7f2;
     --kf-modele-segments: #e3e8ee;
-    --kf-modele-clair: #eef4fd;
+    /* Encadré « En clair » et modèle ouvert : fond mêlé à celui du thème, lisible aussi en thème sombre. */
+    --kf-modele-clair: color-mix(in srgb, #3b82f6 10%, var(--kf-surface));
     --kf-modele-cree: #f5f9ff;
     --kf-modele-cree-bord: #9ec0ef;
     --kf-modele-danger: #a8203f;
@@ -423,7 +424,7 @@ export const stylesModeles = css`
   }
   .ligne-param-modele.courante .choisir-param-modele {
     box-shadow: inset 0 0 0 2px var(--kf-modele-bleu);
-    background: var(--kf-modele-encadre);
+    background: var(--kf-modele-clair);
   }
   .ligne-param-modele.glissee {
     opacity: 0.6;
