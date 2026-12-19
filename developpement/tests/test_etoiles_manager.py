@@ -31,6 +31,7 @@ from custom_components.kanban_familial.manager import (
 from custom_components.kanban_familial.models import MouvementEtoiles
 
 from .common import (
+    HORLOGE_FIXE,
     LUNDI_10H,
     MockConfigEntry,
     appeler_action,
@@ -462,6 +463,7 @@ async def test_recurrence_carte_sautee_et_remise(recurrence: KanbanManager) -> N
     assert len(cartes(manager, regle.id)) == 3
 
 
+@HORLOGE_FIXE
 async def test_recurrence_premier_qui_la_prend(kanban: Kanban) -> None:
     """3.1.4 : « le premier » récompense l'enfant qui a pris la carte."""
     manager = kanban.manager

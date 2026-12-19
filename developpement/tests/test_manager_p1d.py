@@ -21,6 +21,8 @@ from custom_components.kanban_familial.exceptions import (
 )
 from custom_components.kanban_familial.manager import KanbanManager
 
+from .common import HORLOGE_FIXE
+
 # ---------------------------------------------------------------------------
 # CA5 : nature à la création
 # ---------------------------------------------------------------------------
@@ -174,6 +176,7 @@ async def test_membre_avec_ticket_refuse(
     assert recues == []
 
 
+@HORLOGE_FIXE
 @pytest.mark.parametrize("reference", ["rotation", "auteur"])
 async def test_membre_dans_une_regle_refuse(
     manager: KanbanManager, famille: dict[str, Any], reference: str

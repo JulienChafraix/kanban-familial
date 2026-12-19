@@ -13,6 +13,7 @@ from pytest_homeassistant.common import async_fire_time_changed
 from custom_components.kanban_familial.const import CLES_CAPTEURS
 from custom_components.kanban_familial.sensor import CompteurKanban
 
+from .common import cartes, creer_regle
 from .conftest import Kanban
 
 MEMBRES = ("parent_a", "parent_b", "enfant_1", "enfant_2")
@@ -181,3 +182,35 @@ async def test_changement_de_fuseau(
     await hass.config.async_update(time_zone=fuseau)
     await hass.async_block_till_done()
     assert _etat(hass, "sensor.kanban_enfant_1_en_retard")[0] == attendu
+
+
+# ---------------------------------------------------------------------------
+# P3-j : retrait d'une carte récurrente dépassée
+# ---------------------------------------------------------------------------
+
+
+async def test_carte_retiree_des_capteurs(
+    kanban_poubelles: Kanban, freezer: FrozenDateTimeFactory
+) -> None:
+    """CA7 (P3-j) : la carte retirée n'est plus à faire ni en retard, et ne compte
+    pas comme faite ; la suivante est à faire."""
+    k = kanban_poubelles
+    regle = await creer_regle(
+        k.manager,
+        regle="FREQ=DAILY",
+        apparition="le_jour_meme",
+        si_depassee="retirer",
+        qui={"mode": "tour_de_role", "membres": ["parent_a"]},
+        modele={"titre": "Fermer les volets", "projet": "maison"},
+    )
+    await k.hass.async_block_till_done()
+    titres = _etat(k.hass, "sensor.kanban_parent_a_a_faire")[1]["titres"]
+    assert titres == ["Fermer les volets"]
+    faites = _etat(k.hass, "sensor.kanban_parent_a_fait_semaine")[0]
+    freezer.move_to("2026-12-01T00:00:00+01:00")
+    await k.manager.async_faire_naitre_cartes(differer_annonce=True)
+    await k.hass.async_block_till_done()
+    assert cartes(k.manager, regle.id)[0].retiree is True
+    assert _etat(k.hass, "sensor.kanban_parent_a_a_faire")[1]["titres"] == titres
+    assert _etat(k.hass, "sensor.kanban_parent_a_en_retard")[0] == "0"
+    assert _etat(k.hass, "sensor.kanban_parent_a_fait_semaine")[0] == faites

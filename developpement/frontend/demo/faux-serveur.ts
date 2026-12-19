@@ -432,6 +432,18 @@ export class FauxServeur implements Connexion {
     ];
   }
 
+  /**
+   * P3-j : la carte ouverte en retard d'une règle « Elle disparaît le
+   * lendemain » est archivée, pas faite, et la suivante préparée ; null : rien
+   * à retirer. Simplifié : au changement d'option et à la reprise seulement.
+   */
+  private retirerDepassee(r: Recurrence, ouverte: Ticket | undefined): Changement[] | null {
+    const iso = ouverte?.echeance?.date;
+    if (!ouverte || !iso || !r.active || r.si_depassee !== "retirer" || iso >= dateLocaleISO(new Date())) return null;
+    const retiree = this.ecrire(ouverte, { archive_le: new Date().toISOString(), retiree: true });
+    return [{ collection: "ticket", action: "archive", id: retiree.id, objet: retiree }, ...this.suivante(r, iso)];
+  }
+
   /** Dernière carte d'une règle active : la suivante (Fait, ou carte sautée). */
   private genererSiDerniere(t: Ticket, base: string): Changement[] {
     const r = t.recurrence_id ? this.recurrences.get(t.recurrence_id) : undefined;
@@ -491,6 +503,7 @@ export class FauxServeur implements Connexion {
       apparition: (m.apparition as Recurrence["apparition"] | undefined) ?? base.apparition ?? "le_jour_meme",
       heure_apparition:
         "heure_apparition" in m ? ((m.heure_apparition as string | null) ?? null) : (base.heure_apparition ?? null),
+      si_depassee: (m.si_depassee as Recurrence["si_depassee"] | undefined) ?? base.si_depassee ?? "garder",
       debut: (m.debut as string | undefined) ?? base.debut,
       qui: m.qui ? { mode: (m.qui as Recurrence["qui"]).mode, membres: (m.qui as Recurrence["qui"]).membres ?? [] } : base.qui,
       fin: { type: fin.type ?? "jamais", date: fin.date ?? null, nombre: fin.nombre ?? null },
@@ -533,6 +546,7 @@ export class FauxServeur implements Connexion {
           apparition: "le_jour_meme",
           attendue_le: null,
           heure_apparition: null,
+          si_depassee: "garder",
         };
         const r = this.lireRegle(m, vide);
         this.verifierRegle(r);
@@ -595,6 +609,12 @@ export class FauxServeur implements Connexion {
             r = { ...r, debut: iso, derniere_date: iso };
           }
         }
+        const retrait = carte ? null : this.retirerDepassee({ ...r, version: actuelle.version }, ouverte);
+        if (retrait) {
+          this.publierChangements(retrait);
+          const cree = retrait.find((c) => c.action === "cree")?.objet as Ticket | undefined;
+          return { recurrence: this.recurrences.get(r.id), ticket: cree ?? null };
+        }
         const aujourdhui = dateLocaleISO(new Date());
         const due =
           r.attendue_le !== null &&
@@ -626,16 +646,16 @@ export class FauxServeur implements Connexion {
           // P3-d : arrêter annule la date attendue ; reprendre la recalcule.
           attendue_le: null,
         };
-        const ouverte = [...this.tickets.values()].some(
+        const ouverte = [...this.tickets.values()].find(
           (t) => t.recurrence_id === r.id && t.occurrence === r.derniere_occurrence && !t.archive_le && t.statut !== "fait",
         );
         if (active && actuelle.terminee_le && !ouverte && finAtteinte(r, r.derniere_occurrence + 1, "9999-12-31")) {
           throw erreur("conflict", "La fin de cette répétition est atteinte : changez la fin d'abord.");
         }
-        if (active && !ouverte) {
-          const suite = this.suivante(r, dateLocaleISO(new Date()));
+        const suite = this.retirerDepassee(r, ouverte) ?? (active && !ouverte ? this.suivante(r, dateLocaleISO(new Date())) : null);
+        if (suite) {
           this.publierChangements(suite);
-          const cree = suite.find((c) => c.collection === "ticket")?.objet as Ticket | undefined;
+          const cree = suite.find((c) => c.action === "cree")?.objet as Ticket | undefined;
           return { recurrence: this.recurrences.get(r.id), ticket: cree ?? null };
         }
         r = { ...r, version: r.version + 1 };

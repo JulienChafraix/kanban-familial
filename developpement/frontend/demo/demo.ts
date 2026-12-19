@@ -34,9 +34,13 @@
  *   carte n° 6 attend son jour) ; P3-i : recurrente-heure (dernière carte,
  *   faite, de « Fermer les volets », dont la suivante apparaît à 17:30), et,
  *   avec recurrente-creation, a-partir-de (heure d'apparition, HH:MM) et
- *   avant (heure d'échéance, HH:MM, 20:00 par défaut) ;
+ *   avant (heure d'échéance, HH:MM, 20:00 par défaut) ; P3-j :
+ *   recurrente-depassee (carte en retard de « Vider le compost »), et
+ *   si-depassee=retirer (choisit « Elle disparaît le lendemain », en création
+ *   comme sur une carte) ;
  *   defiler : repeter (la section « Répéter » de la fiche amenée à l'écran),
  *   apparition (P3-i : le choix de l'apparition et « À partir de »),
+ *   depassee (P3-j : « Si elle n'est pas faite à temps ? » et la suite),
  *   resume (son encadré : résumé et prochaines dates), historique (le bas
  *   de la fiche) ;
  *   statut : colonne préremplie de fiche=nouveau (idee, a_faire…) ;
@@ -294,10 +298,19 @@ quandPret(() => {
     interne._ouvrirTicket("poisson-5");
   } else if (fiche === "recurrente-heure") {
     interne._ouvrirTicket("volets-8");
+  } else if (fiche === "recurrente-depassee") {
+    interne._ouvrirTicket("compost-4");
   } else if (fiche) {
     interne._ouvrirTicket(fiche);
   }
   if (parametres.get("ecran") === "parametres") interne._ouvrirParametres(ouvrir === "modeles" ? "modeles" : "");
+
+  // P3-j : « Elle disparaît le lendemain », comme au doigt.
+  if (fiche && parametres.get("si-depassee") === "retirer") {
+    setTimeout(() => {
+      interne.renderRoot.querySelector<HTMLButtonElement>('kf-repeter .choix-base[data-valeur="retirer"]')?.click();
+    }, 500);
+  }
 
   // P3-e : modèles de tâches.
   if (parametres.get("menu") === "modeles" || parametres.get("choisir")) interne._menuModeles = true;
@@ -359,6 +372,8 @@ quandPret(() => {
     historique: ["kf-fiche .historique", "end"],
     // P3-i : « Quand la carte apparaît-elle ? » et « À partir de ».
     apparition: ["kf-repeter #kf-repeter-lbl-apparition", "start"],
+    // P3-j : « Si elle n'est pas faite à temps ? ».
+    depassee: ["kf-repeter #kf-repeter-lbl-depassee", "start"],
     // P3-b : couloirs du tableau des enfants ; carte « Tirelires ».
     couloirs: ["kf-vue-enfants .tableau-enfants", "start"],
     tirelires: ["kf-param-etoiles", "start"],

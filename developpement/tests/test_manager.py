@@ -17,6 +17,8 @@ from custom_components.kanban_familial.exceptions import (
 from custom_components.kanban_familial.manager import KanbanManager
 from custom_components.kanban_familial.models import Membre
 
+from .common import HORLOGE_FIXE
+
 INSTANT = datetime(2026, 11, 28, 9, 0, tzinfo=UTC)
 
 
@@ -228,6 +230,7 @@ async def test_projets(manager: KanbanManager) -> None:
         manager.projet("vacances")
 
 
+@HORLOGE_FIXE
 async def test_projet_reference_par_une_regle(manager: KanbanManager) -> None:
     """CA12 : un projet utilisé par une règle ne peut pas être supprimé."""
     await manager.async_creer_recurrence(
@@ -502,6 +505,7 @@ async def test_creer_regle_genere_la_premiere_carte(
     assert ticket.occurrence == 1
 
 
+@HORLOGE_FIXE
 async def test_regle_stockee_sous_forme_canonique(
     manager: KanbanManager, hass_storage: dict[str, Any]
 ) -> None:
@@ -642,6 +646,7 @@ async def test_modifier_regle(
     assert manager.recurrence(regle.id) == modifiee
 
 
+@HORLOGE_FIXE
 async def test_occurrence_sans_regle_refusee(manager: KanbanManager) -> None:
     """CA15 : un numéro d'occurrence demande une règle, et vaut au moins 1."""
     with pytest.raises(ErreurValidation):
@@ -697,6 +702,7 @@ async def test_supprimer_membre_sans_historique(
     assert _ids(manager.membres_du_groupe("enfants")) == ["enfant_2"]
 
 
+@HORLOGE_FIXE
 @pytest.mark.parametrize("auteur_de", ["ticket", "recurrence"])
 async def test_id_de_membre_supprime_non_reattribue(
     manager: KanbanManager, famille: dict[str, Any], auteur_de: str
@@ -729,6 +735,7 @@ async def test_id_de_membre_supprime_non_reattribue(
     )
 
 
+@HORLOGE_FIXE
 async def test_objets_renvoyes_non_modifiables(
     manager: KanbanManager, hass_storage: dict[str, Any], famille: dict[str, Any]
 ) -> None:
@@ -763,6 +770,7 @@ async def test_objets_renvoyes_non_modifiables(
     await manager.async_modifier_ticket(ticket.id, titre="Vaisselle du soir")
 
 
+@HORLOGE_FIXE
 @pytest.mark.parametrize("reference", ["ticket", "archive", "regle"])
 async def test_supprimer_groupe_libre_refuse_si_utilise(
     manager: KanbanManager, famille: dict[str, Any], reference: str
@@ -799,6 +807,7 @@ async def test_supprimer_groupe_libre_inutilise(
         manager.groupe(groupe.id)
 
 
+@HORLOGE_FIXE
 async def test_supprimer_regle_detache_les_tickets(manager: KanbanManager) -> None:
     """CA16 : supprimer une règle remet recurrence_id et occurrence à None."""
     regle = await manager.async_creer_recurrence(

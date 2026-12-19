@@ -964,6 +964,18 @@ export const en = {
     viderHeureAria: "Clear the appearance time",
     resumeApparitionA: (heure: string) => `; the card appears on the day at ${heure}`,
     premiereApparaitraAujourdhui: (heure: string) => `The first card will appear today at ${heure}.`,
+    siDepassee: "If it isn't done in time?",
+    siDepasseeChoix: {
+      garder: "It stays, late",
+      retirer: "It disappears the next day",
+    },
+    siDepasseeAide: {
+      garder: "The next one waits until it's done.",
+      retirer: "It is archived as not done. The next one comes on its day.",
+    },
+    resumeRetirer: "; if not done, it disappears the next day",
+    disparaitraTout: (date: string) => `The late card (${date}) will disappear right away.`,
+    ligneRetirer: "If it isn't done in time, it disappears the next day and the next one takes its place.",
     intervalle: "Interval",
     tousLes: (_frequence: "jour" | "semaine" | "mois") => "Every",
     unite,
@@ -1042,6 +1054,7 @@ export const en = {
     historique: (auteur: string | null, cree: string) =>
       auteur ? `Created by ${auteur} on ${cree}` : `Created on ${cree}`,
     dejaFaite: (n: number) => (n === 0 ? "Not done yet" : n === 1 ? "Done once already" : `Done ${n} times already`),
+    pasFaite: (n: number) => (n === 1 ? "Not done once" : `Not done ${n} times`),
     carteNumero: (n: number) => `Card no. ${n}`,
     carteNumeroCourt: (n: number) => `card no. ${n}`,
     prochaine: (date: string, qui: string) => (qui ? `Next: ${date}, ${qui}` : `Next: ${date}`),

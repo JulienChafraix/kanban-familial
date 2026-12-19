@@ -47,6 +47,11 @@ picto et prix pris côté serveur) ; les envies portent ``proposee``
 P3-i ajoute ``heure_apparition`` (``HH:MM`` ou null, « le jour même »
 seulement) à ``recurrence/creer``, ``modifier`` et ``apercu`` ; les règles le
 portent (protocole 1 inchangé, toujours 48 commandes : tout est additif).
+P3-j ajoute ``si_depassee`` (« garder » par défaut, ou « retirer ») à
+``recurrence/creer``, ``modifier`` et ``apercu`` ; les règles le portent, les
+tickets portent ``retiree`` et ``sursis_le`` (gérés par l'intégration) et
+l'aperçu ``nb_retirees`` (protocole 1 inchangé, toujours 48 commandes : tout
+est additif).
 Le désabonnement passe par la commande standard ``unsubscribe_events``.
 
 Le module s'appelle ``websocket.py`` (et non ``websocket_api.py``) pour éviter
@@ -116,6 +121,7 @@ from .const import (
     PourModele,
     Priorite,
     Role,
+    SiDepassee,
     Statut,
     TypeEcheanceModele,
     TypeFin,
@@ -1024,6 +1030,8 @@ _REGLE = vol.All(str, vol.Length(min=1, max=200))
 _BASE = vol.In([b.value for b in BaseRecurrence])
 # Lot P3-d : quand naît la carte suivante (null refusé).
 _APPARITION = vol.In([a.value for a in Apparition])
+# Lot P3-j : que devient une carte dont le jour est passé (null refusé).
+_SI_DEPASSEE = vol.In([s.value for s in SiDepassee])
 # Formats contrôlés par models.py (AAAA-MM-JJ, HH:MM).
 _DATE = vol.All(str, vol.Length(max=10))
 _HEURE = vol.Any(None, vol.All(str, vol.Length(max=5)))
@@ -1066,6 +1074,7 @@ _CHAMPS_REGLE = (
     "modele",
     "apparition",
     "heure_apparition",
+    "si_depassee",
 )
 _CHAMPS_BROUILLON = (
     "regle",
@@ -1076,6 +1085,7 @@ _CHAMPS_BROUILLON = (
     "heure",
     "groupe",
     "heure_apparition",
+    "si_depassee",
 )
 
 
@@ -1107,6 +1117,7 @@ def _reponse_regle(regle: RegleRecurrence, ticket: Ticket | None) -> dict[str, A
         vol.Optional("apparition", default=Apparition.LE_JOUR_MEME.value): _APPARITION,
         # Lot P3-i : heure d'apparition (« le jour même » seulement).
         vol.Optional("heure_apparition"): _HEURE,
+        vol.Optional("si_depassee", default=SiDepassee.GARDER.value): _SI_DEPASSEE,
         # Rattacher un ticket existant : il devient la carte n° 1.
         vol.Inclusive("ticket_id", "rattachement"): _ID,
         vol.Inclusive("version", "rattachement"): _entier_pos,
@@ -1134,6 +1145,7 @@ async def _recurrence_creer(requete: _Requete) -> None:
         fin=donnees.get("fin"),
         apparition=donnees["apparition"],
         heure_apparition=donnees.get("heure_apparition"),
+        si_depassee=donnees["si_depassee"],
         cree_par=acteur.membre_id,
         ticket_id=ticket_id,
         version_attendue=donnees.get("version"),
@@ -1155,6 +1167,8 @@ async def _recurrence_creer(requete: _Requete) -> None:
         vol.Optional("apparition"): _APPARITION,
         # Lot P3-i : null vide le champ ; absent, il ne change pas.
         vol.Optional("heure_apparition"): _HEURE,
+        # Lot P3-j : absent, l'option ne change pas.
+        vol.Optional("si_depassee"): _SI_DEPASSEE,
         vol.Optional("recalculer_carte_ouverte", default=False): bool,
     },
     au_moins_un=frozenset(_CHAMPS_REGLE),
@@ -1230,6 +1244,7 @@ async def _recurrence_supprimer(requete: _Requete) -> None:
         vol.Optional("heure"): _HEURE,
         vol.Optional("groupe"): _GROUPE,
         vol.Optional("heure_apparition"): _HEURE,
+        vol.Optional("si_depassee"): _SI_DEPASSEE,
         vol.Optional("nombre", default=APERCU_DEFAUT): borne(1, APERCU_MAX),
         vol.Optional("recalculer", default=False): bool,
     },

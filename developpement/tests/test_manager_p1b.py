@@ -31,7 +31,7 @@ from custom_components.kanban_familial.exceptions import (
 from custom_components.kanban_familial.manager import KanbanManager
 from custom_components.kanban_familial.models import Membre
 
-from .common import NB_ECOUTEURS_INTERNES, en_attente_de
+from .common import HORLOGE_FIXE, NB_ECOUTEURS_INTERNES, en_attente_de
 
 
 async def _faire_naitre(m: KanbanManager, o: dict[str, Any]) -> Any:
@@ -59,6 +59,7 @@ ORIGINE = Origine(utilisateur_id="u-test", membre_id="parent_a")
 # ---------------------------------------------------------------------------
 
 
+@HORLOGE_FIXE
 async def test_version_augmente_a_chaque_changement(
     manager: KanbanManager, famille: dict[str, Membre], hass_storage: dict[str, Any]
 ) -> None:
@@ -403,6 +404,7 @@ def test_toutes_les_ecritures_sont_couvertes() -> None:
     assert ecritures == set(ECRITURES)
 
 
+@HORLOGE_FIXE
 @pytest.mark.parametrize("nom", sorted(ECRITURES))
 async def test_chaque_ecriture_publie(manager: KanbanManager, nom: str) -> None:
     """CA19 : chaque écriture publie une Publication, avec l'origine passée."""

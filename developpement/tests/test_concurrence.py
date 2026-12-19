@@ -13,6 +13,7 @@ import pytest
 
 from custom_components.kanban_familial.exceptions import ConflitVersion
 
+from .common import HORLOGE_FIXE
 from .conftest import Kanban, recharger
 
 E1 = {"au_nom_de": "enfant_1"}
@@ -133,6 +134,7 @@ async def test_version_obligatoire(kanban: Kanban) -> None:
         assert "version (champ obligatoire manquant)" in erreur["message"]
 
 
+@HORLOGE_FIXE
 async def test_version_perimee_apres_nettoyage(kanban: Kanban) -> None:
     """CA18 : un nettoyage de références change la version du ticket.
 

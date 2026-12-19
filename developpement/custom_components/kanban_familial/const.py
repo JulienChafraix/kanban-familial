@@ -36,7 +36,9 @@ STORAGE_VERSION = 1
 # coups_de_main_a_verifier des membres, réglage notifier_verification).
 # 1.12 (lot P3-h) : collection envies_proposees, proposee des envies.
 # 1.13 (lot P3-i) : heure_apparition des règles de récurrence.
-STORAGE_MINOR_VERSION = 13
+# 1.14 (lot P3-j) : si_depassee des règles de récurrence, retiree et sursis_le
+# des tickets.
+STORAGE_MINOR_VERSION = 14
 
 # Options de l'entrée (flux d'options, réservé aux administrateurs HA) :
 # identifiants des comptes HA des écrans partagés (tablette murale).
@@ -133,6 +135,13 @@ class Apparition(StrEnum):
 
     LE_JOUR_MEME = "le_jour_meme"
     DES_QUE_FAITE = "des_que_faite"
+
+
+class SiDepassee(StrEnum):
+    """Que devient une carte récurrente dont le jour est passé (lot P3-j)."""
+
+    GARDER = "garder"
+    RETIRER = "retirer"
 
 
 class TypeFin(StrEnum):

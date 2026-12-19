@@ -550,6 +550,8 @@ async def test_apercu_regle_enregistree(kanban_poubelles: Kanban) -> None:
         "terminee": False,
         "carte_ouverte": kanban_poubelles.tickets["carte_1"],
         "nb_faites": 0,
+        # P3-j : cartes retirées sans avoir été faites.
+        "nb_retirees": 0,
     }
     apercu = await client.ok(
         "recurrence/apercu", recurrence_id=_regle(kanban_poubelles), nombre=5

@@ -22,6 +22,7 @@ from custom_components.kanban_familial.exceptions import (
 )
 from custom_components.kanban_familial.manager import KanbanManager
 
+from .common import HORLOGE_FIXE
 from .conftest import Kanban
 
 E1 = {"au_nom_de": "enfant_1"}
@@ -66,6 +67,7 @@ async def test_refus_avec_un_ticket_ouvert(manager: KanbanManager, statut: str) 
     assert not manager.membre("enfant_1").archive
 
 
+@HORLOGE_FIXE
 async def test_faits_archives_et_regles_inactives_ne_bloquent_pas(
     manager: KanbanManager,
 ) -> None:
@@ -204,6 +206,7 @@ async def test_archiver_un_groupe(manager: KanbanManager) -> None:
     assert not reactive.archive
 
 
+@HORLOGE_FIXE
 async def test_groupe_regle_active(manager: KanbanManager) -> None:
     """CA23 : une règle active dont le modèle vise le groupe bloque."""
     groupe = await manager.async_creer_groupe("Les grands")
@@ -217,6 +220,7 @@ async def test_groupe_regle_active(manager: KanbanManager) -> None:
         await manager.async_archiver_groupe(groupe.id)
 
 
+@HORLOGE_FIXE
 async def test_regle_active_vers_un_archive(manager: KanbanManager) -> None:
     """Revue P2-a : une règle créée ou réactivée ne vise pas un archivé.
 

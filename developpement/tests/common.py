@@ -10,6 +10,7 @@ from homeassistant.auth.models import User
 from homeassistant.components.todo.const import DATA_COMPONENT as TODO_COMPONENT
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.util.async_ import create_eager_task
+import pytest
 from pytest_homeassistant.common import CLIENT_ID, MockConfigEntry, MockUser
 from pytest_homeassistant.typing import MockHAClientWebSocket
 
@@ -230,6 +231,11 @@ async def appeler_action(
 
 # Lundi 30 novembre 2026, 10 h, heure de Paris : l'horloge des tests P3-a.
 LUNDI_10H = "2026-11-30T10:00:00+01:00"
+# Horloge des tests aux dates en dur hors P3-a (début d'une règle au 1er
+# décembre, ticket fini le 29 novembre) : sans elle, ils échoueraient un jour
+# (un début à plus d'un an est refusé, un ticket fini est archivé après
+# 14 jours). Elle avance.
+HORLOGE_FIXE = pytest.mark.freeze_time("2026-12-01T10:00:00+01:00", tick=True)
 
 # « Sortir les poubelles », lundi et jeudi à 20 h, à tour de rôle entre
 # Enfant 1 et Enfant 2 (jeu neutre). Lot P3-d : les tests de P3-a décrivent le

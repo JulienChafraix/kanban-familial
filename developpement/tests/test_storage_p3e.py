@@ -90,7 +90,7 @@ async def test_fichier_1_8_migre(
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     fichier = hass_storage[STORAGE_KEY]
-    assert (fichier["version"], fichier["minor_version"]) == (1, 13)
+    assert (fichier["version"], fichier["minor_version"]) == (1, 14)
     assert fichier["data"]["modeles"] == {}
     assert {t["modele_id"] for t in fichier["data"]["tickets"].values()} == {None}
 
@@ -107,21 +107,22 @@ async def test_fichier_1_1_migre_jusqu_a_1_9(
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     fichier = hass_storage[STORAGE_KEY]
-    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 13
+    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 14
     assert fichier["data"]["modeles"] == {}
     for ticket in fichier["data"]["tickets"].values():
         assert ticket["modele_id"] is None
 
 
-async def test_mineure_1_14_acceptee(
+async def test_mineure_1_15_acceptee(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """CA1 : une mineure 1.14 est acceptée telle quelle (modèles gardés)."""
+    """CA1 : une mineure 1.15 est acceptée telle quelle (modèles gardés)."""
     donnees = storage._migrer_1_10(storage._migrer_1_9(_donnees_1_8()))
     donnees["modeles"] = {"m1": _modele()}
-    # P3-g, P3-h puis P3-i : la 1.13 existe ; la mineure future est 1.14.
-    donnees = storage._migrer_1_13(storage._migrer_1_12(storage._migrer_1_11(donnees)))
-    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 14)
+    # P3-g, P3-h, P3-i puis P3-j : la 1.14 existe ; la mineure future est 1.15.
+    donnees = storage._migrer_1_12(storage._migrer_1_11(donnees))
+    donnees = storage._migrer_1_14(storage._migrer_1_13(donnees))
+    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 15)
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     manager: KanbanManager = entree.runtime_data
@@ -135,7 +136,7 @@ async def test_premier_demarrage_en_1_9(
     """CA1 : le premier démarrage écrit en 1.10 (P3-f), avec une collection vide."""
     await _setup(hass)
     fichier = hass_storage[STORAGE_KEY]
-    assert fichier["minor_version"] == 13
+    assert fichier["minor_version"] == 14
     assert fichier["data"]["modeles"] == {}
 
 

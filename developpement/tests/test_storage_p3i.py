@@ -70,10 +70,9 @@ def test_etape_1_13_idempotente_et_tolerante() -> None:
 
 
 def test_etape_enregistree() -> None:
-    """CA1 : l'étape mène à 1.13, sans langue ; la mineure courante est 13."""
+    """CA1 : l'étape mène à 1.13, sans langue."""
     assert storage.MIGRATIONS[(1, 13)] is storage._migrer_1_13
     assert (1, 13) not in storage.ETAPES_AVEC_LANGUE
-    assert const.STORAGE_MINOR_VERSION == 13
 
 
 # ---------------------------------------------------------------------------
@@ -84,21 +83,21 @@ def test_etape_enregistree() -> None:
 async def test_fichier_1_12_migre(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """CA1 : un fichier 1.12 passe en 1.13 ; la règle n'a pas d'heure."""
+    """CA1 : un fichier 1.12 est migré ; la règle n'a pas d'heure."""
     hass_storage[STORAGE_KEY] = fichier_stockage(_donnees_1_12(), 1, 12)
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     fichier = hass_storage[STORAGE_KEY]
-    assert (fichier["version"], fichier["minor_version"]) == (1, 13)
+    assert (fichier["version"], fichier["minor_version"]) == (1, 14)
     assert fichier["data"]["recurrences"]["r1"]["heure_apparition"] is None
     manager: KanbanManager = entree.runtime_data
     assert manager.recurrence("r1").heure_apparition is None
 
 
-async def test_fichier_1_1_migre_jusqu_a_1_13(
+async def test_fichier_1_1_migre_jusqu_a_la_courante(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """CA1 : un fichier 1.1 passe par toutes les étapes jusqu'à 1.13."""
+    """CA1 : un fichier 1.1 passe par toutes les étapes jusqu'à la version courante."""
     donnees = _donnees_1_2()
     for ticket in donnees["tickets"].values():
         for cle in ("version", "archive_le", "pris_par"):
@@ -107,18 +106,18 @@ async def test_fichier_1_1_migre_jusqu_a_1_13(
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     fichier = hass_storage[STORAGE_KEY]
-    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 13
+    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 14
     for regle in fichier["data"]["recurrences"].values():
         assert regle["heure_apparition"] is None
 
 
-async def test_mineure_1_14_acceptee(
+async def test_mineure_1_15_acceptee(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """CA1 : une mineure 1.14 est acceptée telle quelle (heure gardée)."""
-    donnees = storage._migrer_1_13(_donnees_1_12())
+    """CA1 : une mineure 1.15 est acceptée telle quelle (heure gardée)."""
+    donnees = storage._migrer_1_14(storage._migrer_1_13(_donnees_1_12()))
     donnees["recurrences"]["r1"]["heure_apparition"] = "17:30"
-    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 14)
+    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 15)
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     manager: KanbanManager = entree.runtime_data
@@ -126,12 +125,12 @@ async def test_mineure_1_14_acceptee(
     assert manager._serialiser() == donnees
 
 
-async def test_premier_demarrage_en_1_13(
+async def test_premier_demarrage(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """CA1 : le premier démarrage écrit en 1.13."""
+    """CA1 : le premier démarrage écrit la version courante."""
     await _setup(hass)
-    assert hass_storage[STORAGE_KEY]["minor_version"] == 13
+    assert hass_storage[STORAGE_KEY]["minor_version"] == 14
 
 
 async def test_regle_1_12_qui_attend_nait_a_minuit(

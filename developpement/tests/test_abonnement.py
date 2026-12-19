@@ -11,7 +11,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 import pytest
 
-from .common import NB_ECOUTEURS_INTERNES
+from .common import HORLOGE_FIXE, NB_ECOUTEURS_INTERNES
 from .conftest import Kanban
 
 E1 = {"au_nom_de": "enfant_1"}
@@ -102,6 +102,7 @@ async def test_lot_d_une_suppression(kanban: Kanban) -> None:
     assert await parent.evenements_en_attente(abonnement) == []
 
 
+@HORLOGE_FIXE
 async def test_reglages_et_recurrences(kanban: Kanban) -> None:
     """Réglages publiés avec un id nul ; règles de récurrence transmises (P3-a)."""
     parent = await kanban.client("parent_admin")

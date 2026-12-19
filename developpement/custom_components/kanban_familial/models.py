@@ -54,6 +54,7 @@ from .const import (
     Priorite,
     RegleAuto,
     Role,
+    SiDepassee,
     Statut,
     TypeEcheanceModele,
     TypeFin,
@@ -991,6 +992,14 @@ class Ticket:
     # mot (``Verification``). Calculé par le gestionnaire, jamais écrit par
     # un client ; None quand rien n'attend.
     verification: Verification | None = None
+    # Lot P3-j : archivé par le retrait automatique d'une tâche récurrente
+    # dont le jour est passé (« pas faite »). Posé par le gestionnaire, effacé
+    # au désarchivage ; jamais par un client.
+    retiree: bool = False
+    # Lot P3-j : jour local où un geste a rouvert cette carte alors que son
+    # jour était déjà passé ; elle ne peut être retirée que le lendemain.
+    # Calculé par le gestionnaire, jamais écrit par un client.
+    sursis_le: date | None = None
 
     def __post_init__(self) -> None:
         """Fige les listes en tuples."""
@@ -1038,6 +1047,8 @@ class Ticket:
             ),
             modele_id=_identifiant_facultatif(d.get("modele_id"), "modele_id"),
             verification=Verification.lire(d.get("verification")),
+            retiree=_booleen(d.get("retiree", False), "retiree"),
+            sursis_le=_date_facultative(d.get("sursis_le"), "sursis_le"),
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -1073,6 +1084,8 @@ class Ticket:
             "verification": None
             if self.verification is None
             else self.verification.as_dict(),
+            "retiree": self.retiree,
+            "sursis_le": _iso(self.sursis_le),
         }
 
     def valider(self) -> None:
@@ -1307,6 +1320,10 @@ class RegleRecurrence:
     # d'échéance). None : à minuit, comme en P3-d. Rien d'autre n'est stocké :
     # l'instant se recalcule depuis attendue_le et le fuseau de HA.
     heure_apparition: time | None = None
+    # Lot P3-j : une carte ouverte dont le jour est passé reste, en retard
+    # (garder), ou est archivée à minuit et laisse la place à la suivante
+    # (retirer).
+    si_depassee: SiDepassee = SiDepassee.GARDER
 
     @classmethod
     def from_dict(cls, d: Mapping[str, Any]) -> Self:
@@ -1347,6 +1364,9 @@ class RegleRecurrence:
             heure_apparition=_heure_facultative(
                 d.get("heure_apparition"), "heure_apparition"
             ),
+            si_depassee=_enum(
+                SiDepassee, d.get("si_depassee", SiDepassee.GARDER), "si_depassee"
+            ),
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -1371,6 +1391,7 @@ class RegleRecurrence:
             "apparition": self.apparition.value,
             "attendue_le": _iso(self.attendue_le),
             "heure_apparition": _hhmm(self.heure_apparition),
+            "si_depassee": self.si_depassee.value,
         }
 
     def valider(self) -> None:

@@ -110,7 +110,7 @@ async def test_fichier_1_10_migre(
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     fichier = hass_storage[STORAGE_KEY]
-    assert (fichier["version"], fichier["minor_version"]) == (1, 13)
+    assert (fichier["version"], fichier["minor_version"]) == (1, 14)
     assert fichier["data"]["reglages"]["notifier_verification"] is True
     manager: KanbanManager = entree.runtime_data
     assert manager.tickets_a_verifier() == []
@@ -135,6 +135,8 @@ async def test_fichier_1_11_relu_a_l_identique(
     assert entree.state is ConfigEntryState.LOADED
     manager: KanbanManager = entree.runtime_data
     relu = manager._serialiser()
+    # P3-j : l'étape 1.14 ajoute ses clés aux tickets.
+    donnees = storage._migrer_1_14(donnees)
     # La règle répare sa date attendue (P3-d : sa dernière carte est faite).
     for cle in ("tickets", "membres", "reglages"):
         assert relu[cle] == donnees[cle], cle
@@ -229,5 +231,5 @@ async def test_premier_demarrage_en_1_11(
     P3-h)."""
     await _setup(hass)
     fichier = hass_storage[STORAGE_KEY]
-    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 13
+    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 14
     assert fichier["data"]["reglages"]["notifier_verification"] is True

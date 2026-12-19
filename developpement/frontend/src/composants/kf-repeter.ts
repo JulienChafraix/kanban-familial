@@ -1,7 +1,7 @@
 import { html, nothing } from "lit";
 import type { PropertyValues, TemplateResult } from "lit";
 import { live } from "lit/directives/live.js";
-import type { ApercuRecurrence, Apparition, BaseRecurrence, ModeQui, TypeFin } from "../api/types.ts";
+import type { ApercuRecurrence, Apparition, BaseRecurrence, ModeQui, SiDepassee, TypeFin } from "../api/types.ts";
 import { definir } from "../definir.ts";
 import type {
   BrouillonRecurrence,
@@ -28,6 +28,7 @@ import {
   MODES,
   quiPrevu,
   resumeEnClair,
+  SI_DEPASSEE,
   validerRecurrence,
 } from "../etat/recurrence.ts";
 import { heureLocale } from "../etat/temps.ts";
@@ -60,7 +61,10 @@ export class KfRepeter extends ElementLeger {
     proposerRecalcul: { type: Boolean },
     recalculer: { type: Boolean },
     recalculerProchaine: { type: Boolean },
+    recalculDate: { type: Boolean },
     attendueLe: { type: String },
+    retardLe: { type: String },
+    apercuRetrait: { type: Boolean },
     aujourdhui: { type: String },
     _apercu: { state: true },
     _calcul: { state: true },
@@ -84,8 +88,21 @@ export class KfRepeter extends ElementLeger {
    * attend ; la case parle alors de « la prochaine carte ».
    */
   declare recalculerProchaine: boolean;
+  /**
+   * P3-j : « Recalculer » donnerait une nouvelle date à la carte ouverte (la
+   * RRULE ou la base a changé, et la règle n'attend pas) ; elle ne serait
+   * alors pas retirée. Avec « qui » seul, sa date ne change pas.
+   */
+  declare recalculDate: boolean;
   /** P3-d : date attendue de la règle éditée (« le jour même »), ou null. */
   declare attendueLe: string | null;
+  /**
+   * P3-j (Q5) : date de la carte en retard qui serait retirée tout de suite en
+   * choisissant « Elle disparaît le lendemain », ou null.
+   */
+  declare retardLe: string | null;
+  /** P3-j : le serveur connaît l'option (1.7.0) ; un plus ancien la refuserait. */
+  declare apercuRetrait: boolean;
   /** AAAA-MM-JJ : pour « La première carte apparaîtra le … ». */
   declare aujourdhui: string;
   declare _apercu: ApercuRecurrence | null;
@@ -116,7 +133,10 @@ export class KfRepeter extends ElementLeger {
     this.proposerRecalcul = false;
     this.recalculer = false;
     this.recalculerProchaine = false;
+    this.recalculDate = false;
     this.attendueLe = null;
+    this.retardLe = null;
+    this.apercuRetrait = false;
     this.aujourdhui = "";
     this._apercu = null;
     this._calcul = false;
@@ -133,7 +153,32 @@ export class KfRepeter extends ElementLeger {
 
   protected override updated(changes: PropertyValues<this>): void {
     // P3-d (relecture) : la case « Recalculer » change aussi l'aperçu.
-    if (changes.has("brouillon") || changes.has("recalculer") || changes.has("proposerRecalcul")) this._planifier();
+    // P3-j : la carte en retard aussi (échéance repoussée dans la même fiche).
+    if (
+      changes.has("brouillon") ||
+      changes.has("recalculer") ||
+      changes.has("proposerRecalcul") ||
+      changes.has("retardLe")
+    ) {
+      this._planifier();
+    }
+  }
+
+  /**
+   * P3-j : date de la carte en retard que l'enregistrement retirera, ou null.
+   * Recalculée avec une nouvelle date, elle reste.
+   */
+  private _retirerLe(): string | null {
+    const recalee = this.proposerRecalcul && this.recalculer && this.recalculDate;
+    return this.situation === "edition" && this.brouillon.siDepassee === "retirer" && !recalee ? this.retardLe : null;
+  }
+
+  /**
+   * P3-j : l'aperçu part de l'échéance de la carte retirée. L'option ne change
+   * que les dates « après avoir été finie ».
+   */
+  private _apercuDepuisRetrait(): boolean {
+    return this.apercuRetrait && this.brouillon.base === "apres_fin" && this._retirerLe() !== null;
   }
 
   private _annuler(): void {
@@ -162,7 +207,7 @@ export class KfRepeter extends ElementLeger {
       return;
     }
     const recalculer = this.situation === "edition" && this.proposerRecalcul && this.recalculer;
-    const champs = champsApercu(b, this.recurrenceId, 3, recalculer);
+    const champs = champsApercu(b, this.recurrenceId, 3, recalculer, this._apercuDepuisRetrait());
     const cle = JSON.stringify(champs);
     if (cle === this._cle) return;
     this._minuterie = setTimeout(() => {
@@ -343,6 +388,50 @@ export class KfRepeter extends ElementLeger {
       ${changement
         ? html`<span class="aide aide-apparition" id="kf-repeter-aide-apparition">${changement}</span>`
         : nothing}
+    </div>`;
+  }
+
+  /**
+   * P3-j : « Si elle n'est pas faite à temps ? », dans le style de « Elle
+   * revient ». En édition, choisir « Elle disparaît le lendemain » annonce la
+   * carte en retard retirée à l'enregistrement (Q5), sauf si le recalcul lui
+   * donne une nouvelle date.
+   */
+  private _siDepassee(): TemplateResult {
+    const t = textes.recurrence;
+    const b = this.brouillon;
+    const a = this._invalide("siDepassee");
+    const retirerLe = this._retirerLe();
+    const changement = retirerLe ? t.disparaitraTout(datePuce(retirerLe)) : null;
+    const decrit = [a.decrit, changement ? "kf-repeter-aide-depassee" : undefined].filter(Boolean).join(" ");
+    return html`<div class="champ-fiche">
+      <span id="kf-repeter-lbl-depassee" class="etiquette-champ">${t.siDepassee}</span>
+      <div
+        class="choix-bases choix-depassee"
+        role="radiogroup"
+        aria-labelledby="kf-repeter-lbl-depassee"
+        aria-invalid=${a.invalide}
+        aria-describedby=${decrit || nothing}
+      >
+        ${SI_DEPASSEE.map(
+          (siDepassee: SiDepassee, i) => html`<button
+            type="button"
+            role="radio"
+            class="choix-base"
+            data-valeur=${siDepassee}
+            data-champ=${i === 0 ? "repeter-siDepassee" : nothing}
+            aria-checked=${b.siDepassee === siDepassee ? "true" : "false"}
+            @click=${() => this._maj({ siDepassee })}
+          >
+            <strong>${t.siDepasseeChoix[siDepassee]}</strong>
+            <span class="aide">${t.siDepasseeAide[siDepassee]}</span>
+          </button>`,
+        )}
+      </div>
+      ${changement
+        ? html`<span class="aide aide-depassee" id="kf-repeter-aide-depassee" role="status">${changement}</span>`
+        : nothing}
+      ${this._erreur("siDepassee")}
     </div>`;
   }
 
@@ -694,8 +783,10 @@ export class KfRepeter extends ElementLeger {
     const apercu = this._apercu;
     // P3-i : l'heure d'apparition sur chaque puce, comme dans « Prochaine ».
     const heure = heureApparitionEnvoyee(b);
+    // P3-j : la carte retirée ne sera pas « finie aujourd'hui » : pas d'exemple.
+    const retrait = this._apercuDepuisRetrait();
     const exemple =
-      b.base === "apres_fin" && apercu?.prochaines.length
+      b.base === "apres_fin" && !retrait && apercu?.prochaines.length
         ? (this.situation === "edition" ? apercu.prochaines[0] : apercu.prochaines[1])
         : undefined;
     return html`<div class="resume-repeter" aria-live="polite" aria-label=${t.resume}>
@@ -714,8 +805,8 @@ export class KfRepeter extends ElementLeger {
             ${apercu && !apercu.prochaines.length ? html`<li class="aide">${t.plusAucune}</li>` : nothing}
           </ul>`}
       ${premiere ? nothing : this._premiereApparaitra()}
-      ${b.base === "dates_fixes"
-        ? html`<p class="aide ligne-regle">${t.ligneDatesFixes}</p>`
+      ${b.base === "dates_fixes" || retrait
+        ? html`<p class="aide ligne-regle">${b.siDepassee === "retirer" ? t.ligneRetirer : t.ligneDatesFixes}</p>`
         : exemple
           ? html`<p class="aide ligne-regle exemple-apres-fin">${t.exempleApresFin(datePuce(exemple.date))}</p>`
           : nothing}
@@ -759,7 +850,8 @@ export class KfRepeter extends ElementLeger {
             ${this._bases()} ${this._intervalle()}
             ${b.frequence === "semaine" && b.base === "dates_fixes" ? this._jours() : nothing}
             ${b.frequence === "mois" && b.base === "dates_fixes" ? this._jourDuMois() : nothing}
-            ${this._apparitions()} ${this._debutEtHeure()} ${this._qui()} ${this._fin()} ${this._resume()}
+            ${this._apparitions()} ${this._siDepassee()} ${this._debutEtHeure()} ${this._qui()} ${this._fin()}
+            ${this._resume()}
             ${this.situation === "edition" && this.proposerRecalcul
               ? html`<label class="case-recalcul">
                   <input

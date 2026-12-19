@@ -12,6 +12,12 @@
  *
  * P3-i : « Fermer les volets » apparaît chaque jour à 17:30
  * (``heure_apparition``) ; le moteur simplifié ignore l'heure pour les dates.
+ *
+ * P3-j : elle est réglée sur « Elle disparaît le lendemain »
+ * (``si_depassee``) ; deux de ses cartes ont déjà été retirées, pas faites.
+ * « Vider le compost » (option « Elle reste ») a une carte en retard de la
+ * veille, pour montrer l'aide de « Modifier la règle ». Le moteur simplifié ne
+ * retire une carte qu'au changement d'option ou à la reprise, jamais à minuit.
  */
 import type {
   ApercuRecurrence,
@@ -148,6 +154,8 @@ export function prochaines(
     nombre: number;
     /** P3-d : la date attendue, au rang 0. */
     attendue?: string | null;
+    /** P3-j : échéance de la carte en retard qui va être retirée. */
+    baseApresFin?: string | null;
   },
   maintenant = new Date(),
 ): OccurrencePrevue[] {
@@ -158,7 +166,7 @@ export function prochaines(
   for (let rang = 0; rang < options.nombre; rang += 1) {
     const premiere = rang === 0 && options.premiere;
     const attendue = rang === 0 && options.attendue ? options.attendue : null;
-    const base = rang === 0 ? dateLocaleISO(maintenant) : precedente;
+    const base = rang === 0 ? (options.baseApresFin ?? dateLocaleISO(maintenant)) : precedente;
     const iso =
       attendue ?? (premiere ? premiereDate(r, maintenant) : dateSuivante(r, precedente, base, maintenant));
     if (!iso || finAtteinte(r, numero, iso)) break;
@@ -189,6 +197,8 @@ export function apercuDe(
   const derniere = liste.find((t) => t.occurrence === r.derniere_occurrence);
   const ouverte = derniere && !derniere.archive_le && derniere.statut !== "fait" ? derniere : undefined;
   const premiere = r.derniere_occurrence === 0 && !r.attendue_le;
+  const echeance = ouverte?.echeance?.date;
+  const retiree = r.si_depassee === "retirer" && echeance && echeance < dateLocaleISO(new Date()) ? echeance : null;
   const suivantes = r.active
     ? prochaines(r, {
         premiere,
@@ -196,6 +206,7 @@ export function apercuDe(
         dernier: r.dernier_membre,
         nombre,
         attendue: r.attendue_le ?? null,
+        baseApresFin: retiree,
       })
     : [];
   return {
@@ -203,6 +214,7 @@ export function apercuDe(
     terminee: !suivantes.length,
     carte_ouverte: brouillon && r.derniere_occurrence === 0 ? null : (ouverte?.id ?? null),
     nb_faites: brouillon && r.derniere_occurrence === 0 ? null : liste.filter((t) => t.fait_le).length,
+    nb_retirees: brouillon && r.derniere_occurrence === 0 ? null : liste.filter((t) => t.retiree).length,
   };
 }
 
@@ -222,6 +234,7 @@ function regle(champs: Partial<Recurrence> & Pick<Recurrence, "id" | "regle" | "
     apparition: "le_jour_meme",
     attendue_le: null,
     heure_apparition: null,
+    si_depassee: "garder",
     qui: { mode: "tour_de_role", membres: [LEA, INES] },
     fin: { type: "jamais", date: null, nombre: null },
     derniere_occurrence: 0,
@@ -351,11 +364,24 @@ export function recurrencesDemo(maintenant = new Date()): { regles: Recurrence[]
     qui: { mode: "tour_de_role", membres: [LEA, INES] },
     modele: modele("Fermer les volets", "maison", { heure: "18:00", picto: "🪟" }),
     heure_apparition: "17:30",
+    si_depassee: "retirer",
     derniere_occurrence: 8,
     derniere_date: date8,
     dernier_membre: LEA,
     attendue_le: ajouterJours(date8, 1),
     version: 9,
+  });
+  // P3-j : la carte d'hier n'est pas faite, et la suivante l'attend.
+  const hier = ajouterJours(aujourdhui, -1);
+  const compost = regle({
+    id: "compost",
+    regle: "FREQ=DAILY",
+    qui: { mode: "tour_de_role", membres: [LEA, INES] },
+    modele: modele("Vider le compost", "maison", { picto: "🌱" }),
+    derniere_occurrence: 4,
+    derniere_date: hier,
+    dernier_membre: INES,
+    version: 4,
   });
   const faite = new Date(maintenant.getTime() - (avantHeure ? JOUR : 0));
   faite.setHours(17, 50, 0, 0);
@@ -367,7 +393,16 @@ export function recurrencesDemo(maintenant = new Date()): { regles: Recurrence[]
       fait_le: faite.toISOString(),
       maj_le: faite.toISOString(),
     }),
+    // P3-j : deux cartes retirées le lendemain de leur jour, sans être faites.
+    ...[6, 7].map((n) =>
+      carte(volets, n, ajouterJours(date8, n - 8), {
+        assignes: [n % 2 ? INES : LEA],
+        archive_le: horodatage(n - 8),
+        retiree: true,
+      }),
+    ),
     carte(draps, 3, draps.derniere_date as string, { assignes: [LEA, INES] }),
+    carte(compost, 4, hier, { assignes: [INES] }),
     carte(poisson, 5, date5, { assignes: [INES], statut: "fait", fait_le: horodatage(-1), maj_le: horodatage(-1) }),
   ];
   // Les 14 fois où les poubelles ont déjà été sorties (archivées).
@@ -381,5 +416,5 @@ export function recurrencesDemo(maintenant = new Date()): { regles: Recurrence[]
       }),
     );
   }
-  return { regles: [poubelles, draps, plantes, piano, poisson, volets], tickets };
+  return { regles: [poubelles, draps, plantes, piano, poisson, volets, compost], tickets };
 }

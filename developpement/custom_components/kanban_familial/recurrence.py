@@ -13,6 +13,9 @@ de HA), fourni par l'appelant : une seule horloge.
 **Rattrapage.** Il n'y a jamais qu'une carte ouverte par règle : une carte
 générée n'est jamais datée dans le passé, les dates passées sont sautées.
 
+Le lot P3-j ajoute ``est_a_retirer`` : la carte d'une règle « retirer » part
+à la fin du jour de son échéance.
+
 **Heure d'apparition** (lot P3-i). ``instant_apparition`` est le seul calcul
 qui fait entrer un fuseau : l'instant où naît la carte prévue un jour donné,
 à une heure murale donnée, changements d'heure compris.
@@ -33,9 +36,10 @@ from .const import (
     RECURRENCE_SAISIE_PASSE_ANS,
     BaseRecurrence,
     ModeQui,
+    Statut,
     TypeFin,
 )
-from .models import RegleRecurrence
+from .models import RegleRecurrence, Ticket
 
 _FREQUENCES = {"DAILY": DAILY, "WEEKLY": WEEKLY, "MONTHLY": MONTHLY}
 _JOURS = {"MO": MO, "TU": TU, "WE": WE, "TH": TH, "FR": FR, "SA": SA, "SU": SU}
@@ -191,6 +195,55 @@ def est_passee(jour: date, heure: time | None, maintenant: datetime) -> bool:
     return (
         maintenant.replace(tzinfo=None) >= datetime.combine(jour, heure) + _UNE_MINUTE
     )
+
+
+def est_depassee(ticket: Ticket, aujourd_hui: date) -> bool:
+    """Carte ouverte dont le jour d'échéance est entièrement passé (lot P3-j).
+
+    C'est l'échéance **actuelle** du ticket qui compte, et son jour seulement :
+    l'heure n'entre pas en jeu (repli Q1), contrairement à ``est_passee``. Une
+    carte sans échéance n'est jamais dépassée.
+    """
+    return (
+        ticket.archive_le is None
+        and ticket.statut != Statut.FAIT
+        and ticket.echeance is not None
+        and ticket.echeance.date < aujourd_hui
+    )
+
+
+def est_a_retirer(ticket: Ticket, aujourd_hui: date) -> bool:
+    """Carte dépassée, sans sursis du jour (lot P3-j).
+
+    ``aujourd_hui`` est la date locale de HA. L'option de la règle est
+    contrôlée par le gestionnaire.
+    """
+    return est_depassee(ticket, aujourd_hui) and (
+        ticket.sursis_le is None or ticket.sursis_le < aujourd_hui
+    )
+
+
+def sursis(avant: Ticket | None, apres: Ticket, aujourd_hui: date) -> date | None:
+    """``sursis_le`` d'un ticket après une écriture (lot P3-j, repli Q2).
+
+    - carte hors d'une règle, ou pas dépassée : aucun ;
+    - déjà une carte dépassée avant l'écriture : inchangé (changer le titre
+      d'une carte en retard ne la garde pas un jour de plus) ;
+    - elle le devient par ce geste (« Pas encore », sortie de Fait,
+      désarchivage, échéance avancée, rattachement) : aujourd'hui, donc elle
+      n'est retirée qu'au minuit suivant.
+
+    Calculé quelle que soit l'option de la règle.
+    """
+    if apres.recurrence_id is None or not est_depassee(apres, aujourd_hui):
+        return None
+    if (
+        avant is not None
+        and avant.recurrence_id is not None
+        and est_depassee(avant, aujourd_hui)
+    ):
+        return avant.sursis_le
+    return aujourd_hui
 
 
 def _existe(instant: datetime) -> bool:
@@ -419,6 +472,7 @@ def apercu(
     inclure_premiere: bool,
     nombre: int,
     attendue: date | None = None,
+    base_apres_fin: date | None = None,
 ) -> list[Occurrence]:
     """Les ``nombre`` prochaines cartes, ou moins si la fin arrive avant.
 
@@ -434,6 +488,9 @@ def apercu(
     jour même ». Elle est la première (``attendue``, non estimée), à la place
     de ``premiere_date`` ou de ``date_suivante`` ; les suivantes partent
     d'elle.
+
+    ``base_apres_fin`` (lot P3-j) : l'échéance de la carte ouverte qui va être
+    retirée ; la période de la première date en part, et non d'aujourd'hui.
     """
     resultat: list[Occurrence] = []
     aujourd_hui = maintenant.date()
@@ -449,7 +506,7 @@ def apercu(
             jour = premiere_date(regle, maintenant)
             estimee = False
         else:
-            base = aujourd_hui if rang == 0 else precedente
+            base = (base_apres_fin or aujourd_hui) if rang == 0 else precedente
             jour = date_suivante(
                 regle, ancre=precedente, base_apres_fin=base, maintenant=maintenant
             )
