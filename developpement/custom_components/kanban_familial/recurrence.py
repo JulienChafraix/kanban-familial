@@ -472,6 +472,7 @@ def apercu(
     inclure_premiere: bool,
     nombre: int,
     attendue: date | None = None,
+    base_apres_fin: date | None = None,
 ) -> list[Occurrence]:
     """Les ``nombre`` prochaines cartes, ou moins si la fin arrive avant.
 
@@ -487,6 +488,9 @@ def apercu(
     jour même ». Elle est la première (``attendue``, non estimée), à la place
     de ``premiere_date`` ou de ``date_suivante`` ; les suivantes partent
     d'elle.
+
+    ``base_apres_fin`` (lot P3-j) : l'échéance de la carte ouverte qui va être
+    retirée ; la période de la première date en part, et non d'aujourd'hui.
     """
     resultat: list[Occurrence] = []
     aujourd_hui = maintenant.date()
@@ -502,7 +506,7 @@ def apercu(
             jour = premiere_date(regle, maintenant)
             estimee = False
         else:
-            base = aujourd_hui if rang == 0 else precedente
+            base = (base_apres_fin or aujourd_hui) if rang == 0 else precedente
             jour = date_suivante(
                 regle, ancre=precedente, base_apres_fin=base, maintenant=maintenant
             )

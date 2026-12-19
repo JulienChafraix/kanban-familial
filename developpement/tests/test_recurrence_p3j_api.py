@@ -122,8 +122,8 @@ async def test_modifier_retire_sans_suivante_du_jour(
 
 
 async def test_apercu(kanban_poubelles: Kanban) -> None:
-    """CA24 : l'aperçu accepte l'option, sans effet sur les dates ; pour une règle
-    pas encore créée, ``nb_retirees`` est null."""
+    """CA24 : l'aperçu accepte l'option, sans effet sur les dates si aucune carte
+    n'est à retirer ; pour une règle pas encore créée, ``nb_retirees`` est null."""
     regle = await _volets(kanban_poubelles)
     parent = await kanban_poubelles.client("parent_admin")
     edition = {
