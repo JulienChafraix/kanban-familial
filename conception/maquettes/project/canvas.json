@@ -207,7 +207,7 @@
       "x": 1360,
       "y": 7860,
       "w": 760,
-      "h": 1300,
+      "h": 1700,
       "title": "Paramètres : envies proposées",
       "is_interactive": true
     },
@@ -343,7 +343,7 @@
       "x": 2670,
       "y": 7860,
       "w": 380,
-      "text": "Envies proposées par les parents, proposé le 09/12/2026 (lot P3-h) : dans Paramètres › Options › Étoiles, les parents tiennent une liste d'envies. Chacune a un titre, un picto, un prix de 1 à 50 étoiles, une cible (tous les enfants ou certains) et une case « Une seule fois » (elle sort de la liste une fois accordée). Cette liste remplace les quatre suggestions fixes, qu'on y retrouve à la mise à jour, au prix d'avant. L'enfant voit d'abord les envies qui le visent, de la moins chère à la plus chère : celles à sa portée sont vives, les autres montrent en pointillés les étoiles qui manquent. « J'ai une autre envie » ouvre l'écriture d'aujourd'hui, au « Prix d'une envie écrite par un enfant » (5 par défaut). Liste vide : l'enfant va directement à l'écriture. Le circuit ne change pas : étoiles mises de côté, un parent dit oui (prises) ou non (rendues). Une envie demandée garde son titre et son prix.",
+      "text": "Envies proposées par les parents, proposé le 09/12/2026 (lot P3-h) : dans Paramètres › Options › Étoiles, les parents tiennent une liste d'envies. Chacune a un titre, un picto, un prix de 1 à 50 étoiles, une cible (tous les enfants ou certains) et une case « Une seule fois » (elle sort de la liste une fois accordée). Cette liste remplace les quatre suggestions fixes, qu'on y retrouve à la mise à jour, au prix d'avant. L'enfant voit d'abord les envies qui le visent, de la moins chère à la plus chère : celles à sa portée sont vives, les autres montrent en pointillés les étoiles qui manquent. « J'ai une autre envie » ouvre l'écriture d'aujourd'hui, au « Prix d'une envie écrite par un enfant » (5 par défaut). Liste vide : l'enfant va directement à l'écriture. Le circuit ne change pas : étoiles mises de côté, un parent dit oui (prises) ou non (rendues). Une envie demandée garde son titre et son prix. Limite par jour, ajoutée le 19/12/2026 (lot P3-k) : « Envies par jour et par enfant », de « Pas de limite » (par défaut) à 10, pour la famille et par enfant. L'enfant voit un cœur par envie permise ; limite atteinte, une lune et « C'est tout pour aujourd'hui, reviens demain ! », sans pointillés, pour ne pas confondre avec les étoiles qui manquent. « Pas maintenant » rend la place.",
       "fill": "green"
     }
   },
