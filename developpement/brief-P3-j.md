@@ -87,3 +87,14 @@ Si le code rend un repli mauvais ou impossible, l'analyste en choisit un autre e
 ## Questions bloquantes
 
 Aucune. Q1 à Q6 ont un repli.
+
+## Complément du mandat (19/12/2026)
+
+L'utilisateur a complété le mandat le 19/12/2026, mot pour mot :
+
+> Quand c'est prêt, fusionne la PR, génère la/les vidéos et la/les documentations qui ont changé et publie la 1.7.0
+
+**Pour ce lot seulement**, cela remplace :
+
+- « Ni fusion, ni tag, ni release » (Mandat) : l'orchestrateur fusionne la PR quand elle est prête, pousse le tag `v1.7.0` et publie la release ;
+- « Ne pas refaire les vidéos » (Documentation) : les vidéos que le formulaire change sont refaites, en français et en anglais, soit `presentation`, `clip-taches-recurrentes` et le mode opératoire `parents-03-tache-recurrente` (MP4, VTT, captures et page). Elles sont jointes à la release v1.7.0 ; les autres restent sur v1.6.0.
