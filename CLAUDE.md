@@ -92,6 +92,7 @@ Chaque lot est développé par une session orchestratrice, qui enchaîne quatre 
 | P3-h | Envies proposées par les parents, chacune avec son prix en étoiles, montrées aux enfants avant l'écriture libre (demandé le 09/12/2026, version 1.5.0, après P3-g, fusion et release sur mandat) | d27 |
 | P4-b | Vidéos de présentation : une présentation (~2 min), une accroche (~30 s) et un clip de 20 à 40 s par fonction pour les guides, mêmes prises Playwright, textes à l'écran, FR et EN, GIF en tête du README (demandé le 09/12/2026, après la 1.5.0, fusionné le 11/12/2026, PR #21) | d28 |
 | P3-i | Heure d'apparition des tâches récurrentes, plus « Modifier la règle » sans carte au tableau (demandé le 12/12/2026, version 1.6.0, fusion et release par l'orchestrateur sur mandat) | d29 |
+| P3-j | Tâches récurrentes : une carte pas faite à temps reste en retard (par défaut) ou disparaît le lendemain, au choix pour chaque tâche (version 1.7.0, stockage 1.14, après P3-i et P4-c) | d31 |
 | P4-c | Modes opératoires : pour les parents (9) et les enfants (4), une vidéo FR/EN avec un sous-titre par étape et un VTT, une page écrite illustrée, et une fiche PDF pour les enfants (demandé le 13/12/2026, sans nouvelle version, fusionné le 13/12/2026, PR #24, médias joints à la v1.6.0) | d30 |
 
 Pour lancer un lot : une session dans ce dossier, avec un worktree depuis `main`, et le message « Lis `developpement/brief-commun.md` puis `developpement/brief-<lot>.md` et exécute-les ». Quand une décision change, mets à jour `brief-commun.md` en même temps que la conception.

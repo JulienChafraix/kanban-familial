@@ -62,12 +62,14 @@ Le zip d'une version (`kanban_familial.zip`) est construit par `outils/paquet.py
 
 ```sh
 python outils/paquet.py construire --sortie dist/kanban_familial.zip
-python outils/paquet.py notes --version 1.6.0
+python outils/paquet.py notes --version 1.7.0
 ```
 
 Les exemples de prénoms (la famille fictive des maquettes) ne sont permis que dans `frontend/demo/`, dans `e2e/`, dans `docs/guide/` (les guides et leurs captures), dans `docs/media/` (les images des vidéos) et dans `docs/modes-operatoires/` (les pages et les images des modes opératoires). `tests/test_donnees_neutres.py` les refuse dans le code de l'intégration, les tests et la documentation du panneau. Les vrais prénoms ne vont nulle part dans le dépôt.
 
 ## Où en est le code
+
+**Version 1.7.0** (lot P3-j, stockage 1.14, API : 48 commandes, protocole 1) : une carte récurrente pas faite à temps reste en retard (par défaut), ou disparaît le lendemain. Voir le lot P3-j plus bas et `analyses/P3-j.md`.
 
 **Version 1.6.0** (lot P3-i, stockage 1.13, API : 48 commandes, protocole 1) : l'heure d'apparition des tâches récurrentes. En « Le jour prévu, pas avant », la carte attendue peut n'apparaître qu'à une heure choisie (« À partir de »). Voir le lot P3-i plus bas et `analyses/P3-i.md`.
 
@@ -254,6 +256,24 @@ Depuis la version 1.1.0 (lot P3-d), la carte d'une règle « le jour même » na
 **Retour arrière en 0.7.0** : le stockage 1.6 relit un fichier 1.7 et perd à sa prochaine écriture le journal des étoiles, l'état des envies et les avatars kawaii. Au retour en 0.8.0, les tirelires repartent de 0 et les envies redeviennent des idées ordinaires (risque R1 de l'analyse). Faire une sauvegarde de HA avant une mise à jour.
 
 **Non vérifié sans instance de HA** (carte l06) : le mode enfants sur la vraie tablette de 10 pouces (cibles, lisibilité, performance) et dans l'app Companion, la notification « Envie à valider » et « (+1 étoile) » sur un vrai téléphone, le capteur `etoiles_semaine` dans un tableau de bord réel.
+
+**Lot P3-j** (version 1.7.0, stockage 1.14, 48 commandes, protocole 1) : les cartes récurrentes pas faites à temps. Voir `analyses/P3-j.md`.
+
+| Fichier | Rôle |
+|---|---|
+| `const.py`, `models.py`, `storage.py` | Store 1.14 : `si_depassee` des règles (`garder`, par défaut, ou `retirer`), `retiree` et `sursis_le` des tickets. Migration 1.13 → 1.14 tolérante (`garder`, `false`, `null` partout) |
+| `recurrence.py` | Logique pure : `est_depassee` (carte ouverte, jour d'échéance passé ; l'heure ne compte pas), `est_a_retirer` (sans sursis du jour) et `sursis`, posé par tout geste qui rouvre ou redate une carte déjà dépassée |
+| `manager.py` | `_retirer_depassees` archive la carte (`retiree`) et prépare la suivante, dans une seule écriture et une seule publication ; jamais une carte dans Fait, jamais deux cartes ouvertes. Appelée par les passages de `travail.py`, la modification et la reprise d'une règle. Après un retrait, « Après avoir été finie » compte depuis l'échéance de la carte retirée |
+| `travail.py` | Mêmes quatre déclencheurs : le retrait précède les naissances, dans le même passage |
+| `evenements.py` | `_archived` porte `retiree` |
+| `websocket.py` | `si_depassee` facultatif dans `recurrence/creer`, `modifier` et `apercu` ; `nb_retirees` dans l'aperçu ; `retiree` et `sursis_le` ne sont jamais lus d'un client |
+| `frontend/` | « Si elle n'est pas faite à temps ? » dans Répéter, l'annonce de la carte en retard retirée tout de suite, « Pas faite N fois » dans l'historique. Voir `frontend/README.md` |
+
+**Comportements à confirmer** (questions Q1 à Q6 de l'analyse, replis appliqués) : une heure d'échéance ne change rien, le retrait est à minuit ; toute carte ouverte est retirée, jamais une carte dans Fait, et une carte rouverte reste jusqu'au minuit suivant ; le tour passe et le numéro est consommé ; après un arrêt de HA, une seule carte, pour aujourd'hui ou la prochaine date ; choisir l'option retire la carte déjà en retard ; l'option est permise avec « Après avoir été finie ».
+
+**Retour arrière en 1.6.0** : le stockage 1.13 relit un fichier 1.14 et perd `si_depassee`, `retiree` et `sursis_le` à sa prochaine écriture. Les cartes pas faites restent de nouveau en retard ; celles déjà retirées restent archivées. Au retour en 1.7.0, l'option est à choisir de nouveau.
+
+**Non vérifié sans instance de HA** (carte l06) : le retrait réel à minuit sur HA OS, sur plusieurs jours (vérifié en Python à horloge figée).
 
 **Lot P3-i** (version 1.6.0, stockage 1.13, 48 commandes, protocole 1) : l'heure d'apparition des tâches récurrentes. Voir `analyses/P3-i.md`.
 

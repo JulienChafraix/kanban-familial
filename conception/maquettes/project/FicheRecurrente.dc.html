@@ -119,6 +119,30 @@ a{color:#1f62c4}a:hover{color:#174a94}
             </div>
 
             <div style="display: flex; flex-direction: column; gap: 8px">
+              <span id="fr-lbl-apparition" style="font-size: 13px; font-weight: 700; color: #3d4955">Quand la carte apparaît-elle ?</span>
+              <div role="radiogroup" aria-labelledby="fr-lbl-apparition" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+                <sc-for list="{{apparitions}}" as="a" hint-placeholder-count="2">
+                  <button type="button" role="radio" aria-checked="{{a.checked}}" onClick="{{a.pick}}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px 12px; border-radius: 10px; border: 1.5px solid {{a.bd}}; background: #ffffff; font: inherit; text-align: left; cursor: pointer">
+                    <span style="font-size: 14px; font-weight: 700; color: #17212c">{{a.label}}</span>
+                    <span style="font-size: 13px; color: #566373">{{a.hint}}</span>
+                  </button>
+                </sc-for>
+              </div>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 8px">
+              <span id="fr-lbl-depassee" style="font-size: 13px; font-weight: 700; color: #3d4955">Si elle n’est pas faite à temps ?</span>
+              <div role="radiogroup" aria-labelledby="fr-lbl-depassee" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+                <sc-for list="{{depassees}}" as="r" hint-placeholder-count="2">
+                  <button type="button" role="radio" aria-checked="{{r.checked}}" onClick="{{r.pick}}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px 12px; border-radius: 10px; border: 1.5px solid {{r.bd}}; background: #ffffff; font: inherit; text-align: left; cursor: pointer">
+                    <span style="font-size: 14px; font-weight: 700; color: #17212c">{{r.label}}</span>
+                    <span style="font-size: 13px; color: #566373">{{r.hint}}</span>
+                  </button>
+                </sc-for>
+              </div>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 8px">
               <span id="fr-lbl-tour" style="font-size: 13px; font-weight: 700; color: #3d4955">Qui la fait à chaque fois</span>
               <div role="radiogroup" aria-labelledby="fr-lbl-tour" style="display: flex; flex-wrap: wrap; gap: 6px">
                 <sc-for list="{{whos}}" as="w" hint-placeholder-count="3">
@@ -160,7 +184,7 @@ a{color:#1f62c4}a:hover{color:#174a94}
         </sc-if>
       </section>
 
-      <p style="margin: 0; font-size: 13px; color: #566373">Créé par Claire le 27 nov. · Déjà faite 14 fois · La carte est recréée dans « À faire » à chaque fois.</p>
+      <p style="margin: 0; font-size: 13px; color: #566373">Créé par Claire le 27 nov. · Déjà faite 14 fois · Pas faite 2 fois · La carte est recréée dans « À faire » à chaque fois.</p>
     </div>
 
     <div style="display: flex; align-items: center; gap: 8px; padding: 16px 24px 22px; margin-top: 4px; border-top: 1px solid #e3e8ee">
@@ -172,11 +196,11 @@ a{color:#1f62c4}a:hover{color:#174a94}
   </form>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":760,"height":1340}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":760,"height":1560}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { freq: 'semaine', interval: 1, days: { 0: true, 3: true }, base: 'prevu', who: 'tour', nature: 'coup_de_main' };
+    this.state = { freq: 'semaine', interval: 1, days: { 0: true, 3: true }, base: 'prevu', apparition: 'jour', depassee: 'garder', who: 'tour', nature: 'coup_de_main' };
   }
   renderVals() {
     const s = this.state;
@@ -201,6 +225,16 @@ class Component extends DCLogic {
       { id: 'prevu', label: 'À dates fixes', hint: 'Les poubelles, le lundi et le jeudi' },
       { id: 'fini', label: 'Après avoir été finie', hint: 'Changer les draps, 2 semaines après' }
     ].map((b) => Object.assign(b, { checked: b.id === s.base ? 'true' : 'false', bd: b.id === s.base ? '#1f62c4' : '#d7dde5', pick: () => this.setState({ base: b.id }) }));
+
+    const choix = (cle, liste) => liste.map((c) => Object.assign(c, { checked: c.id === s[cle] ? 'true' : 'false', bd: c.id === s[cle] ? '#1f62c4' : '#d7dde5', pick: () => this.setState({ [cle]: c.id }) }));
+    const apparitions = choix('apparition', [
+      { id: 'jour', label: 'Le jour prévu, pas avant', hint: 'Personne ne peut la faire en avance.' },
+      { id: 'tout_de_suite', label: 'Dès que la précédente est faite', hint: 'Elle attend au tableau jusqu’à son jour.' }
+    ]);
+    const depassees = choix('depassee', [
+      { id: 'garder', label: 'Elle reste, en retard', hint: 'La suivante attend qu’elle soit faite.' },
+      { id: 'retirer', label: 'Elle disparaît le lendemain', hint: 'Elle est archivée, pas faite. La suivante arrive à son jour.' }
+    ]);
 
     const DAYS = [['L', 'lundi'], ['M', 'mardi'], ['M', 'mercredi'], ['J', 'jeudi'], ['V', 'vendredi'], ['S', 'samedi'], ['D', 'dimanche']];
     const days = DAYS.map((d, i) => {
@@ -258,7 +292,9 @@ class Component extends DCLogic {
         summary = 'Les prochaines fois';
         occ = dates.map((d, k) => { const w = whoAt(k); return Object.assign({}, w, { date: fmt(d), who: w.name }); });
       }
-      rule = 'Si elle n’est pas faite à temps, la carte reste en retard et ne se dédouble pas.';
+      rule = s.depassee === 'retirer'
+        ? 'Si elle n’est pas faite à temps, elle disparaît le lendemain et la suivante prend sa place.'
+        : 'Si elle n’est pas faite à temps, la carte reste en retard et ne se dédouble pas.';
     } else if (repeats) {
       const back = new Date(new Date(2026, 10, 30).getTime() + (s.freq === 'jour' ? n : s.freq === 'semaine' ? 7 * n : 30 * n) * DAY);
       summary = 'Revient ' + n + ' ' + UNIT[s.freq] + ' après avoir été finie.';
@@ -278,7 +314,7 @@ class Component extends DCLogic {
     }));
     return {
       natures: natures(s.nature, (id) => this.setState({ nature: id })),
-      people: people, freqs: freqs, bases: bases, days: days, whos: whos,
+      people: people, freqs: freqs, bases: bases, apparitions: apparitions, depassees: depassees, days: days, whos: whos,
       repeats: repeats,
       showDays: s.freq === 'semaine' && fixed,
       showMonthDay: s.freq === 'mois' && fixed,

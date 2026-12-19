@@ -412,7 +412,7 @@ You decide from the “To check” list, from the task's form or from the notifi
 - Moving the card out of Done, archiving it, removing the child or making them a parent drops the wait, without a star.
 - A waiting card is never archived automatically: it stays in Done until someone decides.
 - Stars on pause: you can no longer approve (what waits keeps waiting), but “Not yet” still works.
-- Recurring task set to “On the day, not before”: “Not yet” on the last card stops waiting for the next one; the series starts again when this card is done.
+- Recurring task set to “On the day, not before”: “Not yet” on the last card stops waiting for the next one; the series starts again when this card is done. If the task is set to “It disappears the next day”, the card sent back stays at least until midnight.
 - In kids mode, the “To check” button is hidden, and tapping a card opens its preview, never the form. The wall card has no approval button.
 - On a parent's phone, a single tap on the switch leaves kids mode: holding it for 2 seconds only applies on the tablet. A child could therefore leave kids mode and approve by themselves. The check relies on the parent who lends their phone keeping an eye on it.
 - In kids mode, a parent keeps deliberate ways out: **+ New task**, the **Settings** and, on the wall card, **Open the Kanban**. A task this account creates directly in Done gives the star straight away.
@@ -436,8 +436,11 @@ A task that comes back (taking out the bins, changing the sheets) is set up once
    - **As soon as the previous one is done**: the next card is created at once and waits on the board until its day.
 
    Under **On the day, not before**, the optional **From** field sets the time at which the card appears that day. Empty, it appears from midnight; **Clear** removes the time. The **Due before** time (the due time) cannot be earlier.
-6. Choose when it **Ends**: never, on a date, or after a number of times.
-7. The summary and the next three dates appear. Select **Save**. If the first date is later, the form says so: “The first card will appear on …” (or “… today at 17:30” if the appearance time has not passed yet).
+6. Choose what happens **If it isn't done in time?**:
+   - **It stays, late** (the default): the next one waits until it's done;
+   - **It disappears the next day**: it is archived as not done, and the next one comes on its day.
+7. Choose when it **Ends**: never, on a date, or after a number of times.
+8. The summary and the next three dates appear. Select **Save**. If the first date is later, the form says so: “The first card will appear on …” (or “… today at 17:30” if the appearance time has not passed yet).
 
 ![The form's “Repeat” section: “On the day, not before”, “From” 18:00 and “Due before” 20:00](images/06-01-repeter.webp)
 
@@ -448,8 +451,15 @@ A recurring card carries the “Recurring task” icon. Its preview shows its nu
 With **On the day, not before**, the next card is nowhere before its day: not on the board, not on the tablet, not in Home Assistant's lists and calendar. It is born at midnight, or at its appearance time, for whoever's turn it is that day. Meanwhile, the last card done, the preview and the settings show “Next: Thu 10 Dec, Léa (appears that day)”, or “Next: Thu 10 Dec at 17:30, Léa (appears that day)” with a time. To change the task in the meantime, open its last card (Done column, or **Open the last card** in the settings); **Also recalculate the next card** applies the new rule to its date, and the preview shows that new date as soon as the box is ticked. For a task repeated “after it's done”, the date counts from the day the last card was done. If the last card was moved back to in progress, it is still the next card whose date changes, not that one.
 
 - Example: “Close the shutters”, every day, **From** 17:30 and **Due before** 18:00. Before 17:30, the card does not exist, even if a child finished yesterday's; at 17:30, it appears by itself for whoever's turn it is.
+- **A late card that stays blocks the next one.** With **It stays, late**, there is only ever one card at a time: if nobody closed the shutters yesterday, yesterday's card stays, and today's only appears once the first one is done. That is what you want for a task to catch up on, such as changing the sheets.
+- For the shutters, choose **It disappears the next day** instead: at midnight, yesterday's card is archived as not done, and today's appears at 17:30 for the next person. Nobody gets a star for the removed card, and the turn moves on. Its **Due before** time makes no difference: the card stays until midnight.
+- A card in **Done** is never removed. A late card reopened during the day (“Not yet”, moved out of Done, unarchived) stays until midnight, so there is time to do it again. A card whose due date is cleared stays too.
+- Choosing **It disappears the next day** while a card is already late removes it when you save; the form says so: “The late card (…) will disappear right away.”
+- With **After it's done**, the period after a removed card counts from its due date, since it was not done.
+- The form's history counts the removed cards: “Done 14 times already · Not done 2 times”.
+- If Home Assistant was stopped at midnight, the overdue card is removed at restart. A single card replaces it, for today or for the next date, even after several days off.
 - If it is a parent's turn, they get a notification when the card appears (8 am or later; before 8 am, at 8 am); children do not get notifications (section 8.4).
-- If Home Assistant was stopped on the planned day, the card is born at restart, with its planned date: it is therefore late. There is only one, even after several days off. Likewise, if Home Assistant was stopped at the appearance time, the card appears at restart.
+- If Home Assistant was stopped on the planned day, the card is born at restart, with its planned date: it is therefore late (with **It disappears the next day**, it takes today's date or the next one). There is only one, even after several days off. Likewise, if Home Assistant was stopped at the appearance time, the card appears at restart.
 - Changing or clearing the time of a card expected today makes it appear at once if the new time has already passed; a later time makes it wait.
 - Switching to **As soon as the previous one is done** creates the expected card at once. Switching to **On the day, not before** leaves in place a card already created for later.
 - Deleting or archiving the open card creates the next one, or schedules it for its day. To stop repeating the task, choose **Stop repeating**.
@@ -600,7 +610,7 @@ With `response_variable`, `appliquer_modele` returns the created tasks (`ticket_
 | `kanban_familial_ticket_reminder` | A waiting task reaches its follow-up date |
 | `kanban_familial_ticket_review` | A helping hand starts waiting for a parent's check, or that wait ends (section 5.7) |
 
-Each event carries `ticket_id`, `titre`, `projet`, `statut`, `assignes`, `groupe` and `acteur` (*who did it*). `_moved` adds `ancien_statut` (*previous status*); `_assigned` adds `anciens_assignes`, `ancien_groupe` and `pris_par` (*taken by*); `_reminder` adds `motif` and `relance_le`; `_created` adds `cree_par`, `cree_par_systeme`, `recurrence_id`, `occurrence` and `modele_id` (the template the task came from, null otherwise).
+Each event carries `ticket_id`, `titre`, `projet`, `statut`, `assignes`, `groupe` and `acteur` (*who did it*). `_moved` adds `ancien_statut` (*previous status*); `_assigned` adds `anciens_assignes`, `ancien_groupe` and `pris_par` (*taken by*); `_reminder` adds `motif` and `relance_le`; `_created` adds `cree_par`, `cree_par_systeme`, `recurrence_id`, `occurrence` and `modele_id` (the template the task came from, null otherwise); `_archived` adds `retiree` (*removed*: true if a recurring task's card was removed without being done, section 6).
 
 `_review` adds `etape` (*step*), `enfants` (the children who wait), `gagnants` (those who get the star on approval) and `mot` (the note sent with “Not yet”). `etape` is:
 - `a_verifier`: the child moved the helping hand to Done;
@@ -609,6 +619,8 @@ Each event carries `ticket_id`, `titre`, `projet`, `statut`, `assignes`, `groupe
 - `abandonnee`: the wait ended without a decision (card moved out of Done, archived, child removed).
 
 The card of a recurring task set to “On the day, not before” is born at midnight, or at its appearance time (“From” field): its `_created` is fired at that moment, at night if there is no time. An automation that announces it out loud should add a time condition, or trigger on the `sensor.kanban_<member>_a_faire` sensor.
+
+With “It disappears the next day”, the removal also happens at midnight: `_archived` is fired at night, and the `_a_faire` and `_en_retard` sensors change at that moment. A morning automation therefore no longer sees the previous day's card.
 
 ### 8.4 Parent notifications
 
@@ -779,6 +791,6 @@ Yes. The panel, the wall card and the notifications exist in English and French:
 - **Version**: Settings › Devices & services › Kanban familial. The [changelog](../../CHANGELOG.md) (in French) lists what changes.
 - **Updates**: a new version shows up in Settings › Updates. The Marketplace checks the repository every 48 hours. Read the [changelog](../../CHANGELOG.md) (in French), make a backup, install, then restart Home Assistant.
 - **The Marketplace no longer reaches GitHub**: connect again. Settings › Devices & services › Marketplace, ⋮ menu, **Reconfigure**.
-- **Backup and rollback**: the data lives in `config/.storage/kanban_familial`, included in every Home Assistant backup. Make a backup before each update. To go back to an earlier version, restore that backup (Settings › System › Backups). The Marketplace can also install an earlier version (repository page, ⋮ menu at the top right, **Install another version**, then restart), but Home Assistant advises against it to go back after an update. Before going back, read “À savoir avant de mettre à jour” in the changelog: an older version does not always read a newer version's data without loss. The [README](../../README.md#sauvegarde-retour-arrière-et-plan-b) (in French) gives the details.
+- **Backup and rollback**: the data lives in `config/.storage/kanban_familial`, included in every Home Assistant backup. Make a backup before each update. To go back to an earlier version, restore that backup (Settings › System › Backups). The Marketplace can also install an earlier version (repository page, ⋮ menu at the top right, **Install another version**, then restart), but Home Assistant advises against it to go back after an update. Before going back, read “À savoir avant de mettre à jour” in the changelog: an older version does not always read a newer version's data without loss. Going back to 1.6.0 loses the “It disappears the next day” choice (section 6): cards that are not done stay late again. The [README](../../README.md#sauvegarde-retour-arrière-et-plan-b) (in French) gives the details.
 - **Uninstalling**: remove the Kanban cards from your dashboards. Then, in Settings › Marketplace, open the Kanban familial repository page, ⋮ menu, **Uninstall**. While the integration is still set up, choose **Delete and uninstall**: the Marketplace deletes the integration, its devices and its entities, then uninstalls it. Installed by hand: delete the integration (Settings › Devices & services › Kanban familial › ⋮ › **Delete**) and the folder `config/custom_components/kanban_familial/`. Then restart. The data stays in `config/.storage/kanban_familial`; a new installation finds it again. Shared screens, however, are stored in the integration's options and disappear with it: declare the tablet again (section 3.5). To erase it, delete that file. See the [README](../../README.md#désinstallation) (in French).
 - **Reporting a problem**: open an [issue](https://github.com/JulienChafraix/kanban-familial/issues), without real first names or pictures of your home.

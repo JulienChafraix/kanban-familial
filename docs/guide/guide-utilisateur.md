@@ -408,7 +408,7 @@ On décide depuis la liste « À vérifier », depuis la fiche du ticket ou depu
 - Sortir la carte de Fait, l'archiver, retirer l'enfant ou le passer parent abandonne l'attente, sans étoile.
 - Une carte qui attend n'est jamais archivée automatiquement : elle reste dans Fait jusqu'à la décision.
 - Étoiles en pause : on ne peut plus valider (ce qui attend reste en attente), mais « Pas encore » reste possible.
-- Tâche récurrente « Le jour prévu, pas avant » : « Pas encore » sur la dernière carte arrête d'attendre la suivante ; la série repart quand cette carte est faite.
+- Tâche récurrente « Le jour prévu, pas avant » : « Pas encore » sur la dernière carte arrête d'attendre la suivante ; la série repart quand cette carte est faite. Si la tâche est réglée sur « Elle disparaît le lendemain », la carte renvoyée reste au moins jusqu'à minuit.
 - En mode enfants, le bouton « À vérifier » est caché, et toucher une carte ouvre son aperçu, jamais la fiche. La carte murale n'a aucun bouton de validation.
 - Sur le téléphone d'un parent, un seul toucher sur l'interrupteur fait sortir du mode enfants : le maintien de 2 secondes n'existe que sur la tablette. Un enfant pourrait donc sortir du mode et valider lui-même. La vérification compte sur la vigilance du parent qui prête son téléphone.
 - En mode enfants, un parent garde des sorties délibérées : **+ Nouveau ticket**, les **Paramètres** et, sur la carte murale, **Ouvrir le Kanban**. Un ticket que ce compte crée directement dans Fait donne l'étoile tout de suite.
@@ -432,8 +432,11 @@ Une tâche qui revient (sortir les poubelles, changer les draps) se règle une f
    - **Dès que la précédente est faite** : la carte suivante est créée tout de suite et attend au tableau jusqu'à son jour.
 
    Sous **Le jour prévu, pas avant**, le champ facultatif **À partir de** donne l'heure à laquelle la carte apparaît ce jour-là. Vide, elle apparaît dès minuit ; **Vider** efface l'heure. L'heure de **À faire avant** (l'échéance) ne peut pas être plus tôt.
-6. Choisissez quand elle **S'arrête** : jamais, à une date, ou après un nombre de fois.
-7. Le résumé et les trois prochaines dates s'affichent. Touchez **Enregistrer**. Si la première date est plus tard, la fiche l'indique : « La première carte apparaîtra le … » (ou « … aujourd'hui à 17:30 » si l'heure d'apparition n'est pas encore passée).
+6. Choisissez ce qui se passe **Si elle n'est pas faite à temps ?** :
+   - **Elle reste, en retard** (par défaut) : la suivante attend qu'elle soit faite ;
+   - **Elle disparaît le lendemain** : elle est archivée, pas faite, et la suivante arrive à son jour.
+7. Choisissez quand elle **S'arrête** : jamais, à une date, ou après un nombre de fois.
+8. Le résumé et les trois prochaines dates s'affichent. Touchez **Enregistrer**. Si la première date est plus tard, la fiche l'indique : « La première carte apparaîtra le … » (ou « … aujourd'hui à 17:30 » si l'heure d'apparition n'est pas encore passée).
 
 ![La section « Répéter » de la fiche : « Le jour prévu, pas avant », « À partir de » 18:00 et « À faire avant » 20:00](images/06-01-repeter.webp)
 
@@ -444,8 +447,15 @@ Une carte récurrente porte le picto « Tâche qui revient ». Son aperçu indiq
 Avec **Le jour prévu, pas avant**, la carte suivante n'est nulle part avant son jour : ni au tableau, ni sur la tablette, ni dans les listes et le calendrier de Home Assistant. Elle naît à minuit, ou à son heure d'apparition, avec la personne dont c'est le tour ce jour-là. En attendant, la dernière carte faite, l'aperçu et les Paramètres indiquent « Prochaine : jeu. 10 déc., Léa (apparaît ce jour-là) », ou « Prochaine : jeu. 10 déc. à 17:30, Léa (apparaît ce jour-là) » avec une heure. Pour modifier la tâche pendant ce temps, ouvrez sa dernière carte (colonne Fait, ou **Ouvrir la dernière carte** dans les Paramètres) ; **Recalculer aussi la prochaine carte** applique la nouvelle règle à sa date, et l'aperçu montre cette nouvelle date dès que la case est cochée. Pour une tâche « après avoir été finie », la date part du jour où la dernière carte a été faite. Si la dernière carte a été remise en cours, c'est toujours la prochaine carte qui change de date, pas celle-ci.
 
 - Exemple : « Fermer les volets », tous les jours, **À partir de** 17:30 et **À faire avant** 18:00. Avant 17:30, la carte n'existe pas, même si un enfant a fini celle d'hier ; à 17:30, elle apparaît d'elle-même pour celui dont c'est le tour.
+- **Une carte en retard que l'on garde bloque la suivante.** Avec **Elle reste, en retard**, il n'y a jamais qu'une carte à la fois : si personne n'a fermé les volets hier, la carte d'hier reste, et celle d'aujourd'hui n'apparaît qu'une fois la première faite. C'est ce qu'il faut pour une tâche à rattraper, comme changer les draps.
+- Pour les volets, choisissez plutôt **Elle disparaît le lendemain** : à minuit, la carte d'hier est archivée, pas faite, et celle d'aujourd'hui apparaît à 17:30 pour le suivant. Personne ne gagne d'étoile pour la carte retirée, et le tour passe. Son heure **À faire avant** n'y change rien : la carte reste jusqu'à minuit.
+- Une carte dans **Fait** n'est jamais retirée. Une carte en retard rouverte dans la journée (« Pas encore », sortie de Fait, désarchivée) reste jusqu'à minuit, le temps de la refaire. Une carte dont on efface l'échéance reste aussi.
+- Choisir **Elle disparaît le lendemain** alors qu'une carte est déjà en retard la retire à l'enregistrement ; la fiche l'annonce : « La carte en retard (…) disparaîtra tout de suite. »
+- Avec **Après avoir été finie**, la période d'une carte retirée compte à partir de son échéance, puisqu'elle n'a pas été faite.
+- L'historique de la fiche compte les cartes retirées : « Déjà faite 14 fois · Pas faite 2 fois ».
+- Si Home Assistant était arrêté à minuit, la carte dépassée est retirée au redémarrage. Une seule carte la remplace, pour aujourd'hui ou pour la prochaine date, même après plusieurs jours d'arrêt.
 - Si c'est le tour d'un parent, il est prévenu quand la carte apparaît (8 h ou plus tard ; avant 8 h, à 8 h) ; les enfants ne reçoivent pas de notification (section 8.4).
-- Si Home Assistant était arrêté le jour prévu, la carte naît au redémarrage, avec sa date prévue : elle est donc en retard. Il n'y en a qu'une, même après plusieurs jours d'arrêt. De même, si Home Assistant était arrêté à l'heure d'apparition, la carte apparaît au redémarrage.
+- Si Home Assistant était arrêté le jour prévu, la carte naît au redémarrage, avec sa date prévue : elle est donc en retard (avec **Elle disparaît le lendemain**, elle prend la date du jour ou la prochaine). Il n'y en a qu'une, même après plusieurs jours d'arrêt. De même, si Home Assistant était arrêté à l'heure d'apparition, la carte apparaît au redémarrage.
 - Changer ou vider l'heure d'une carte attendue aujourd'hui la fait apparaître tout de suite si la nouvelle heure est déjà passée ; une heure plus tard la fait attendre.
 - Passer à **Dès que la précédente est faite** crée tout de suite la carte attendue. Passer à **Le jour prévu, pas avant** laisse en place une carte déjà créée pour plus tard.
 - Supprimer ou archiver la carte ouverte crée la suivante, ou la prévoit pour son jour. Pour ne plus répéter la tâche, choisissez **Arrêter la répétition**.
@@ -596,7 +606,7 @@ Projets, membres et groupes se désignent par leur identifiant ou par leur nom (
 | `kanban_familial_ticket_reminder` | Un ticket en attente arrive à sa date de relance |
 | `kanban_familial_ticket_review` | Un coup de main attend la vérification d'un parent, ou cette attente se termine (section 5.7) |
 
-Chaque événement porte `ticket_id`, `titre`, `projet`, `statut`, `assignes`, `groupe` et `acteur` (qui a fait le geste). `_moved` ajoute `ancien_statut` ; `_assigned` ajoute `anciens_assignes`, `ancien_groupe` et `pris_par` ; `_reminder` ajoute `motif` et `relance_le` ; `_created` ajoute `cree_par`, `cree_par_systeme`, `recurrence_id`, `occurrence` et `modele_id` (le modèle dont le ticket est né, nul sinon).
+Chaque événement porte `ticket_id`, `titre`, `projet`, `statut`, `assignes`, `groupe` et `acteur` (qui a fait le geste). `_moved` ajoute `ancien_statut` ; `_assigned` ajoute `anciens_assignes`, `ancien_groupe` et `pris_par` ; `_reminder` ajoute `motif` et `relance_le` ; `_created` ajoute `cree_par`, `cree_par_systeme`, `recurrence_id`, `occurrence` et `modele_id` (le modèle dont le ticket est né, nul sinon) ; `_archived` ajoute `retiree` (vrai si la carte d'une tâche récurrente a été retirée sans être faite, section 6).
 
 `_review` ajoute `etape`, `enfants` (les enfants qui attendent), `gagnants` (ceux qui reçoivent l'étoile à la validation) et `mot` (le mot du refus). `etape` vaut :
 - `a_verifier` : l'enfant a passé le coup de main dans Fait ;
@@ -605,6 +615,8 @@ Chaque événement porte `ticket_id`, `titre`, `projet`, `statut`, `assignes`, `
 - `abandonnee` : l'attente a disparu sans décision (carte sortie de Fait, archivée, enfant retiré).
 
 La carte d'une tâche récurrente réglée sur « Le jour prévu, pas avant » naît à minuit, ou à son heure d'apparition (champ « À partir de ») : son `_created` part à ce moment-là, la nuit s'il n'y a pas d'heure. Une automatisation qui l'annonce à voix haute doit ajouter une condition d'heure, ou se déclencher sur le capteur `sensor.kanban_<membre>_a_faire`.
+
+Avec « Elle disparaît le lendemain », le retrait se fait aussi à minuit : `_archived` part la nuit, et les capteurs `_a_faire` et `_en_retard` changent à ce moment-là. Une automatisation du matin ne voit donc plus la carte de la veille.
 
 ### 8.4 Les notifications aux parents
 
@@ -775,6 +787,6 @@ Oui. Le panneau, la carte murale et les notifications existent en français et e
 - **La version** : Paramètres › Appareils et services › Kanban familial. Le [journal des versions](../../CHANGELOG.md) dit ce qui change.
 - **Les mises à jour** : une nouvelle version apparaît dans Paramètres › Mises à jour. Le Marketplace vérifie le dépôt toutes les 48 heures. Lisez le [journal des versions](../../CHANGELOG.md), faites une sauvegarde, installez, puis redémarrez Home Assistant.
 - **Le Marketplace ne voit plus GitHub** : refaites la connexion. Paramètres › Appareils et services › Marketplace, menu ⋮, **Reconfigure** (« Reconfigurer »).
-- **Sauvegarde et retour arrière** : les données sont dans `config/.storage/kanban_familial`, compris dans toute sauvegarde de Home Assistant. Faites une sauvegarde avant chaque mise à jour. Pour revenir à une version précédente, restaurez-la plutôt que d'installer une ancienne version : voir le [README](../../README.md#sauvegarde-retour-arrière-et-plan-b).
+- **Sauvegarde et retour arrière** : les données sont dans `config/.storage/kanban_familial`, compris dans toute sauvegarde de Home Assistant. Faites une sauvegarde avant chaque mise à jour. Revenir en 1.6.0 perd le choix « Elle disparaît le lendemain » (section 6) : les cartes pas faites restent de nouveau en retard. Pour revenir à une version précédente, restaurez-la plutôt que d'installer une ancienne version : voir le [README](../../README.md#sauvegarde-retour-arrière-et-plan-b).
 - **La désinstallation** : voir le [README](../../README.md#désinstallation). Les données restent après la suppression ; une réinstallation les retrouve. Les écrans partagés, eux, sont rangés dans les options de l'intégration et disparaissent avec elle : déclarez de nouveau la tablette (section 3.5).
 - **Signaler un problème** : ouvrez une [issue](https://github.com/JulienChafraix/kanban-familial/issues), sans prénom réel ni capture de votre maison.
