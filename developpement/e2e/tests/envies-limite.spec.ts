@@ -43,7 +43,7 @@ interface Compte {
   envies_jour: { faites: number; limite: number | "aucune"; fin: string };
 }
 interface Tableau {
-  membres: { id: string; version: number; limite_envies_jour?: string | number }[];
+  membres: { id: string; limite_envies_jour?: string | number }[];
   tickets: Ticket[];
   envies_proposees?: Envie[];
   etoiles?: Record<string, Compte>;
@@ -66,7 +66,6 @@ test("P3-k : une envie par jour, refusée au-delà, rendue par « Pas maintenant
     if (membre.limite_envies_jour === limite) return;
     await claire.envoyer("kanban_familial/membre/modifier", {
       membre_id: "lea",
-      version: membre.version,
       limite_envies_jour: limite,
     });
   };
@@ -150,6 +149,8 @@ test("P3-k : une envie par jour, refusée au-delà, rendue par « Pas maintenant
           `kf-idees-a-valider .ligne-valider-enfant[data-ticket="${demande?.id}"]`,
         );
         await ligne.getByRole("button", { name: "Pas maintenant", exact: true }).click();
+        // « Pas maintenant » se confirme dans la ligne.
+        await ligne.getByRole("button", { name: "Oui, écarter", exact: true }).click();
         await expect(ligne).toHaveCount(0, { timeout: 30000 });
       } finally {
         await ctxNon.close();
