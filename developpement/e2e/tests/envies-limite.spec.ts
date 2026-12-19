@@ -9,7 +9,8 @@
  *
  * Tourne avec la fumée, après le parcours. La limite est « le compte du jour,
  * plus une », pour ne pas dépendre des demandes des autres scénarios. En fin
- * de test, même en échec : réglage, envies, tickets et solde remis.
+ * de test, même en échec : réglage, envies, tickets et solde remis ; une
+ * erreur du ménage ne cache jamais celle du test.
  */
 import { expect, test } from "@playwright/test";
 import { attendre, clientClaire, ClientHA, lireComptes } from "../outils/ha.ts";
@@ -77,6 +78,7 @@ test("P3-k : une envie par jour, refusée au-delà, rendue par « Pas maintenant
   const soldeAvant = (await lea()).disponible;
   const reglageAvant = (await lire()).membres.find((m) => m.id === "lea")?.limite_envies_jour ?? "famille";
   let tablette: ClientHA | null = null;
+  let reussi = false;
   try {
     await claire.envoyer("kanban_familial/etoiles/corriger", { membre_id: "lea", montant: CREDIT, motif: PREFIXE });
     for (const titre of TITRES) {
@@ -99,8 +101,12 @@ test("P3-k : une envie par jour, refusée au-delà, rendue par « Pas maintenant
     await regler(limite);
     expect((await lea()).envies_jour).toMatchObject({ faites: dejaFaites, limite });
 
+    // Le panneau de Claire est ouvert d'avance : la tablette oublie Léa après
+    // deux minutes sans geste, et l'étape 4 ne doit pas attendre une page.
+    const ctxNon = await contexte(browser, "claire");
     const ctxTablette = await contexte(browser, "tablette");
     try {
+      const panneauClaire = await ouvrirPanneau(await ctxNon.newPage());
       const page = await ctxTablette.newPage();
       const panneau = await ouvrirPanneau(page);
       await panneau.locator('kf-qui-es-tu button.bouton-enfant[data-membre="lea"]').click();
@@ -140,21 +146,16 @@ test("P3-k : une envie par jour, refusée au-delà, rendue par « Pas maintenant
 
       // 4. « Pas maintenant » dans « Idées à valider » : la place est libérée.
       expect(demande).toMatchObject({ titre: TITRES[0], statut: "idee", envie: { membre: "lea" } });
-      const ctxNon = await contexte(browser, "claire");
-      try {
-        const pageClaire = await ctxNon.newPage();
-        const panneauClaire = await ouvrirPanneau(pageClaire);
-        await panneauClaire.locator("kf-entete .a-valider-entete:not(.a-verifier-entete)").click();
-        const ligne = panneauClaire.locator(
-          `kf-idees-a-valider .ligne-valider-enfant[data-ticket="${demande?.id}"]`,
-        );
-        await ligne.getByRole("button", { name: "Pas maintenant", exact: true }).click();
-        // « Pas maintenant » se confirme dans la ligne.
-        await ligne.getByRole("button", { name: "Oui, écarter", exact: true }).click();
-        await expect(ligne).toHaveCount(0, { timeout: 30000 });
-      } finally {
-        await ctxNon.close();
-      }
+      // Un geste sans effet sur la tablette : ses deux minutes repartent.
+      await choix.locator("h1").click();
+      await panneauClaire.locator("kf-entete .a-valider-entete:not(.a-verifier-entete)").click();
+      const ligne = panneauClaire.locator(
+        `kf-idees-a-valider .ligne-valider-enfant[data-ticket="${demande?.id}"]`,
+      );
+      await ligne.getByRole("button", { name: "Pas maintenant", exact: true }).click();
+      // « Pas maintenant » se confirme dans la ligne.
+      await ligne.getByRole("button", { name: "Oui, écarter", exact: true }).click();
+      await expect(ligne).toHaveCount(0, { timeout: 30000 });
       await attendre("place libérée", lea, (c) => c.envies_jour.faites === dejaFaites);
 
       // 5. La tablette, restée ouverte, le voit ; la nouvelle demande passe.
@@ -164,23 +165,26 @@ test("P3-k : une envie par jour, refusée au-delà, rendue par « Pas maintenant
       await expect(dialogue.locator("h2")).toHaveText("Demandé !", { timeout: 30000 });
       expect(await demandeDe(seconde ?? "")).toMatchObject({ titre: TITRES[1], statut: "idee" });
       expect((await lea()).envies_jour.faites).toBe(limite);
+      reussi = true;
     } finally {
-      await ctxTablette.close();
+      // Fermer une page ne doit ni cacher l'erreur du test, ni empêcher l'autre.
+      await Promise.allSettled([ctxNon.close(), ctxTablette.close()]);
     }
   } finally {
     // Ménage : chaque étape est tentée, même si la précédente échoue.
-    tablette?.fermer();
     const erreurs: unknown[] = [];
-    const tenter = async (geste: () => Promise<unknown>) => {
+    const tenter = async <T>(geste: () => Promise<T>): Promise<T | undefined> => {
       try {
-        await geste();
+        return await geste();
       } catch (e) {
         erreurs.push(e);
+        return undefined;
       }
     };
+    await tenter(async () => tablette?.fermer());
     await tenter(() => regler(reglageAvant));
-    const etat = await lire();
-    for (const e of etat.envies_proposees ?? []) {
+    const etat = await tenter(lire);
+    for (const e of etat?.envies_proposees ?? []) {
       if (TITRES.includes(e.titre) && !e.archive) {
         await tenter(() =>
           claire.envoyer("kanban_familial/envie_proposee/archiver", {
@@ -191,7 +195,7 @@ test("P3-k : une envie par jour, refusée au-delà, rendue par « Pas maintenant
         );
       }
     }
-    for (const t of etat.tickets) {
+    for (const t of etat?.tickets ?? []) {
       if (TITRES.includes(t.titre) && !t.archive_le) {
         await tenter(() => claire.envoyer("kanban_familial/ticket/archiver", { ticket_id: t.id, version: t.version }));
       }
@@ -205,7 +209,9 @@ test("P3-k : une envie par jour, refusée au-delà, rendue par « Pas maintenant
         motif: PREFIXE,
       });
     });
-    claire.fermer();
-    expect(erreurs).toEqual([]);
+    await tenter(async () => claire.fermer());
+    // Le test a déjà échoué : son erreur l'emporte, celles du ménage s'affichent.
+    if (reussi) expect(erreurs).toEqual([]);
+    else if (erreurs.length) console.error("P3-k, ménage incomplet :", erreurs);
   }
 });
