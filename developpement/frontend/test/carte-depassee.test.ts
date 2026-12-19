@@ -1,6 +1,6 @@
 // P3-j, CA25 à CA27 : « Si elle n'est pas faite à temps ? », le résumé, l'aide
 // de la carte en retard (Q5) et « Pas faite N fois » dans l'historique.
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ApercuRecurrence, Recurrence, Ticket } from "../src/api/types.ts";
 import { brouillonDepuisTicket } from "../src/etat/fiche.ts";
 import type { BrouillonRecurrence } from "../src/etat/recurrence.ts";
@@ -24,7 +24,7 @@ import { definirLangue } from "../src/i18n/langue.ts";
 import { styles } from "../src/theme.ts";
 import { carteRecurrente, ENFANT_1, ENFANT_2, instantane, regle } from "./outils/donnees.ts";
 import { enregistrer, fiche, radio, saisir, tableauGlobal } from "./outils/fiche.ts";
-import { nettoyer, stabiliser, texte } from "./outils/monter.ts";
+import { nettoyer, stabiliser, stabiliserFaux, texte } from "./outils/monter.ts";
 
 afterEach(() => {
   definirLangue("fr");
@@ -59,6 +59,11 @@ async function ouvrir(t: Ticket, r: Recurrence, apercu: ApercuRecurrence = APERC
 }
 
 const aide = (f: HTMLElement) => f.querySelector("#kf-repeter-aide-depassee");
+function cocherRecalcul(f: HTMLElement, valeur: boolean): void {
+  const c = f.querySelector("input[name=recalculer]") as HTMLInputElement;
+  c.checked = valeur;
+  c.dispatchEvent(new Event("change"));
+}
 const groupe = (f: HTMLElement) => f.querySelector(`[aria-labelledby="${LBL}"]`) as HTMLElement;
 
 describe("logique pure (P3-j)", () => {
@@ -83,6 +88,9 @@ describe("logique pure (P3-j)", () => {
     const retirer = b({ siDepassee: "retirer" });
     expect(champsCreationRegle(retirer, modeleDepuisFiche(f, retirer)).si_depassee).toBe("retirer");
     expect(champsApercu(retirer, null)).toEqual(champsApercu(b(), null));
+    // Seulement si la carte en retard va être retirée (édition).
+    expect(champsApercu(retirer, "poubelles")).not.toHaveProperty("si_depassee");
+    expect(champsApercu(retirer, "poubelles", 3, false, true).si_depassee).toBe("retirer");
 
     for (const [avant, apres] of [["garder", "retirer"], ["retirer", "garder"]] as const) {
       const r = regle({ si_depassee: avant });
@@ -247,19 +255,40 @@ describe("aide de la carte en retard (Q5, CA26)", () => {
     expect(aide(f)).toBeNull();
   });
 
-  it("pas d'aide : « Recalculer » coché, échéance repoussée ou carte finie dans la même fiche", async () => {
+  it.each<[string, Recurrence, (f: HTMLElement) => void]>([
+    [
+      "« qui » seul change, la date reste",
+      regle(),
+      (f) => (f.querySelector(`kf-repeter button.puce[data-membre="${ENFANT_2}"]`) as HTMLButtonElement).click(),
+    ],
+    [
+      "la règle attend déjà sa prochaine carte, seule recalculée",
+      regle({ attendue_le: jour(3) }),
+      (f) => (f.querySelector('kf-repeter .jour[data-jour="4"]') as HTMLButtonElement).click(),
+    ],
+  ])("l'aide reste, « Recalculer » coché : %s", async (_nom, r, changer) => {
+    const { panneau, racine, connexion, f } = await ouvrir(enRetard(), r);
+    radio(f, LBL, "retirer").click();
+    changer(f);
+    await stabiliser(panneau);
+    cocherRecalcul(f, true);
+    await stabiliser(panneau);
+    expect(texte(aide(f))).toBe(`La carte en retard (${datePuce(jour(-1))}) disparaîtra tout de suite.`);
+    enregistrer(racine);
+    await stabiliser(panneau);
+    expect(connexion.commandes()[0]).toMatchObject({ si_depassee: "retirer", recalculer_carte_ouverte: true });
+  });
+
+  it("pas d'aide : « Recalculer » change la date de la carte, échéance repoussée ou carte finie dans la même fiche", async () => {
     const { panneau, f } = await ouvrir(enRetard(), regle());
     radio(f, LBL, "retirer").click();
     (f.querySelector('kf-repeter .jour[data-jour="4"]') as HTMLButtonElement).click();
     await stabiliser(panneau);
     expect(aide(f)).not.toBeNull();
-    const caseRecalcul = f.querySelector("input[name=recalculer]") as HTMLInputElement;
-    caseRecalcul.checked = true;
-    caseRecalcul.dispatchEvent(new Event("change"));
+    cocherRecalcul(f, true);
     await stabiliser(panneau);
     expect(aide(f)).toBeNull();
-    caseRecalcul.checked = false;
-    caseRecalcul.dispatchEvent(new Event("change"));
+    cocherRecalcul(f, false);
     await stabiliser(panneau);
     expect(aide(f)).not.toBeNull();
     saisir(f.querySelector("[data-champ=echeance]"), jour(2));
@@ -297,6 +326,70 @@ describe("aide de la carte en retard (Q5, CA26)", () => {
     connexion.resoudre({ recurrence: regle({ version: 17, si_depassee: "retirer" }), ticket: null });
     await stabiliser(panneau);
     expect(racine.querySelector("kf-fiche")).toBeNull();
+  });
+});
+
+describe("aperçu d'une carte qui va être retirée (5.10)", () => {
+  afterEach(() => vi.useRealTimers());
+
+  /** Les aperçus de brouillon demandés après chaque geste (300 ms). */
+  async function suivre(r: Recurrence) {
+    const { panneau, connexion, f } = await ouvrir(enRetard(), r, {
+      ...APERCU,
+      prochaines: [
+        { occurrence: 16, date: jour(0), heure: "20:00", assignes: [ENFANT_2], groupe: null, estimee: true },
+      ],
+    });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const brouillons = () => connexion.apercus().filter((m) => m.regle);
+    const apres = async (geste: () => void) => {
+      geste();
+      await stabiliserFaux(panneau);
+      vi.advanceTimersByTime(300);
+      await stabiliserFaux(panneau);
+      return brouillons().at(-1);
+    };
+    return { f, apres, brouillons };
+  }
+  const apresFin = (champs: Partial<Recurrence> = {}) =>
+    regle({ regle: "FREQ=DAILY", base: "apres_fin", si_depassee: "garder", ...champs });
+
+  it("« Après avoir été finie » : l'option est envoyée tant que la carte est retirée", async () => {
+    const { f, apres } = await suivre(apresFin());
+    expect(await apres(() => radio(f, LBL, "retirer").click())).toMatchObject({ si_depassee: "retirer" });
+    // La carte retirée n'est pas « finie aujourd'hui » : pas d'exemple.
+    expect(f.querySelector(".exemple-apres-fin")).toBeNull();
+    expect(texte(f.querySelector(".ligne-regle"))).toMatch(/la suivante prend sa place\.$/);
+    // Échéance repoussée dans la même fiche : la carte reste.
+    const echeance = () => f.querySelector("[data-champ=echeance]");
+    expect(await apres(() => saisir(echeance(), jour(2)))).not.toHaveProperty("si_depassee");
+    expect(await apres(() => saisir(echeance(), jour(-1)))).toMatchObject({ si_depassee: "retirer" });
+    expect(await apres(() => radio(f, LBL, "garder").click())).not.toHaveProperty("si_depassee");
+    expect(texte(f.querySelector(".exemple-apres-fin"))).toContain("finie aujourd'hui");
+  });
+
+  it("recalculée avec une nouvelle date, la carte reste : option pas envoyée", async () => {
+    const { f, apres } = await suivre(apresFin());
+    await apres(() => radio(f, LBL, "retirer").click());
+    expect(await apres(() => (f.querySelector('[aria-label="Plus"]') as HTMLButtonElement).click())).toMatchObject({
+      si_depassee: "retirer",
+    });
+    const coche = await apres(() => cocherRecalcul(f, true));
+    expect(coche).toMatchObject({ recalculer: true });
+    expect(coche).not.toHaveProperty("si_depassee");
+  });
+
+  it("dates fixes, ou serveur 1.6.0 sans l'option : jamais envoyée", async () => {
+    const { si_depassee: _s, ...ancienne } = apresFin();
+    for (const r of [regle({ si_depassee: "garder" }), ancienne]) {
+      const { f, apres, brouillons } = await suivre(r);
+      await apres(() => radio(f, LBL, "retirer").click());
+      expect(aide(f)).not.toBeNull();
+      expect(brouillons().length).toBeGreaterThan(0);
+      for (const m of brouillons()) expect(m).not.toHaveProperty("si_depassee");
+      vi.useRealTimers();
+      nettoyer();
+    }
   });
 });
 

@@ -23,6 +23,7 @@ import {
   brouillonDepuisRegle,
   brouillonRecurrenceNouveau,
   carteARetirer,
+  datesChangent,
   champsCreationRegle,
   choisirFrequence,
   datePrevue,
@@ -1232,8 +1233,10 @@ export class KfFiche extends ElementLeger {
       .proposerRecalcul=${this._proposerRecalcul()}
       .recalculer=${this._recalculer}
       .recalculerProchaine=${prochaine}
+      .recalculDate=${Boolean(origine && !prochaine && datesChangent(origine, regle))}
       .attendueLe=${origine && regleAttend(origine) ? (origine.attendue_le ?? null) : null}
       .retardLe=${aRetirer?.echeance?.date ?? null}
+      .apercuRetrait=${origine?.si_depassee !== undefined}
       .aujourdhui=${this.aujourdhui}
       .apercu=${(champs: Record<string, unknown>) =>
         api ? api.apercuRecurrence(champs) : Promise.reject(new Error("api absente"))}
