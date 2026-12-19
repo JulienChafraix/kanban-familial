@@ -57,7 +57,7 @@
       "x": 3250,
       "y": 1400,
       "w": 760,
-      "h": 1340,
+      "h": 1440,
       "title": "Fiche ticket : tâche récurrente",
       "is_interactive": true
     },
@@ -89,7 +89,7 @@
     },
     "Tablette.dc.html": {
       "x": 0,
-      "y": 3120,
+      "y": 3220,
       "w": 1280,
       "h": 800,
       "title": "Tablette cuisine, écran partagé (10 pouces)",
@@ -97,7 +97,7 @@
     },
     "IdeeEnfant.dc.html": {
       "x": 1360,
-      "y": 3120,
+      "y": 3220,
       "w": 1280,
       "h": 800,
       "title": "J'ai une idée (tablette)",
@@ -105,7 +105,7 @@
     },
     "EtoilesA.dc.html": {
       "x": 2720,
-      "y": 3120,
+      "y": 3220,
       "w": 1280,
       "h": 800,
       "title": "Étoiles et envies (retenu le 28/11)",
@@ -129,7 +129,7 @@
     },
     "VueGlobaleEN.dc.html": {
       "x": 0,
-      "y": 4300,
+      "y": 4400,
       "w": 1440,
       "h": 980,
       "title": "All tasks (English)",
@@ -138,7 +138,7 @@
     },
     "VueEnfantsEN.dc.html": {
       "x": 1520,
-      "y": 4300,
+      "y": 4400,
       "w": 1440,
       "h": 1200,
       "title": "Kids mode (English)",
@@ -147,7 +147,7 @@
     },
     "ParametresEN.dc.html": {
       "x": 3040,
-      "y": 4300,
+      "y": 4400,
       "w": 1440,
       "h": 1100,
       "title": "Settings, with Language (English)",
@@ -156,7 +156,7 @@
     },
     "FicheTicketEN.dc.html": {
       "x": 4560,
-      "y": 4300,
+      "y": 4400,
       "w": 760,
       "h": 1220,
       "title": "Task details (English)",
@@ -164,7 +164,7 @@
     },
     "MobileEN.dc.html": {
       "x": 5400,
-      "y": 4300,
+      "y": 4400,
       "w": 390,
       "h": 844,
       "title": "A parent's phone (English)",
@@ -172,7 +172,7 @@
     },
     "ValidationEnfants.dc.html": {
       "x": 0,
-      "y": 6060,
+      "y": 6160,
       "w": 1440,
       "h": 1200,
       "title": "Mode enfants : étoile à vérifier",
@@ -181,7 +181,7 @@
     },
     "ParametresValidation.dc.html": {
       "x": 1520,
-      "y": 6060,
+      "y": 6160,
       "w": 760,
       "h": 1040,
       "title": "Paramètres : coups de main à vérifier",
@@ -189,7 +189,7 @@
     },
     "ValidationMobile.dc.html": {
       "x": 2360,
-      "y": 6060,
+      "y": 6160,
       "w": 390,
       "h": 844,
       "title": "Coups de main à vérifier (téléphone d'un parent)",
@@ -197,7 +197,7 @@
     },
     "EnviesEnfant.dc.html": {
       "x": 0,
-      "y": 7760,
+      "y": 7860,
       "w": 1280,
       "h": 800,
       "title": "Tablette : choisir une envie",
@@ -205,7 +205,7 @@
     },
     "ParametresEnvies.dc.html": {
       "x": 1360,
-      "y": 7760,
+      "y": 7860,
       "w": 760,
       "h": 1300,
       "title": "Paramètres : envies proposées",
@@ -213,7 +213,7 @@
     },
     "EnviesMobile.dc.html": {
       "x": 2200,
-      "y": 7760,
+      "y": 7860,
       "w": 390,
       "h": 844,
       "title": "Envies : téléphone d'un parent",
@@ -273,7 +273,7 @@
       "x": 4090,
       "y": 1400,
       "w": 360,
-      "text": "Récurrence : une seule carte ouverte à la fois. Quand elle passe dans « Fait », la suivante est créée dans « À faire » (à sa date, ou N jours après si « après avoir été finie »). Pas faite à temps : elle reste en retard, sans doublon.",
+      "text": "Récurrence : une seule carte ouverte à la fois. Quand elle passe dans « Fait », la suivante est créée dans « À faire » (à sa date, ou N jours après si « après avoir été finie »). Pas faite à temps, au choix pour chaque tâche (lot P3-j, 19/12) : elle reste en retard, sans doublon (par défaut), ou elle disparaît le lendemain et la suivante arrive à son jour.",
       "fill": "blue"
     },
     "n1": {
@@ -285,14 +285,14 @@
     },
     "t3": {
       "x": 0,
-      "y": 2860,
+      "y": 2960,
       "text": "La tablette cuisine, les idées et les étoiles",
       "kind": "title1",
       "maxW": 4460
     },
     "n4": {
       "x": 4080,
-      "y": 3120,
+      "y": 3220,
       "w": 380,
       "text": "Étoiles, tranché le 28/11. Un coup de main fini = 1 étoile ; les tâches obligatoires (devoirs, instrument) n’en rapportent pas (29/11). Les étoiles se cumulent (total de la semaine en appui) et se dépensent en « envies » à 5 étoiles (réglable), validées par un parent sur son téléphone. Les idées restent gratuites.",
       "fill": "green"
@@ -306,42 +306,42 @@
     },
     "t4": {
       "x": 0,
-      "y": 4040,
+      "y": 4140,
       "text": "In English : les écrans clés en anglais (lot P3-f)",
       "kind": "title1",
       "maxW": 5790
     },
     "n7": {
       "x": 5870,
-      "y": 4300,
+      "y": 4400,
       "w": 380,
       "text": "Langue, décidée le 09/12/2026 (lot P3-f) : Paramètres › Options › Langue. « Comme Home Assistant » par défaut, chaque compte suit la langue de son profil HA (la tablette, celle de son compte) ; « Français » ou « English » s'imposent à toute la famille. Panneau, carte murale et notifications. Les noms saisis par la famille (projets, tickets) ne se traduisent pas : ici, une famille installée en anglais.",
       "fill": "blue"
     },
     "t5": {
       "x": 0,
-      "y": 5800,
+      "y": 5900,
       "text": "Coups de main à vérifier (lot P3-g)",
       "kind": "title1",
       "maxW": 2750
     },
     "n8": {
       "x": 2830,
-      "y": 6060,
+      "y": 6160,
       "w": 380,
       "text": "Coups de main à vérifier, décidé le 09/12/2026 (lot P3-g) : réglage par enfant, dans Paramètres › Options › Étoiles, désactivé par défaut. Quand un enfant coché finit un coup de main, la carte va dans Fait avec une étoile en attente (grise, en pointillés, avec un sablier). Le parent reçoit une notification avec « Valider » et « Pas encore », et retrouve la tâche dans la liste « À vérifier ». Valider : l'étoile devient dorée et la tirelire monte. « Pas encore » : retour dans À faire, sans étoile, avec un mot facultatif ; la refinir relance une vérification. Si c'est un parent qui passe la tâche dans Fait, son geste vaut validation. Décocher un enfant laisse ses tâches déjà en attente à vérifier.",
       "fill": "green"
     },
     "t6": {
       "x": 0,
-      "y": 7500,
+      "y": 7600,
       "text": "Envies proposées par les parents (lot P3-h)",
       "kind": "title1",
       "maxW": 2590
     },
     "n9": {
       "x": 2670,
-      "y": 7760,
+      "y": 7860,
       "w": 380,
       "text": "Envies proposées par les parents, proposé le 09/12/2026 (lot P3-h) : dans Paramètres › Options › Étoiles, les parents tiennent une liste d'envies. Chacune a un titre, un picto, un prix de 1 à 50 étoiles, une cible (tous les enfants ou certains) et une case « Une seule fois » (elle sort de la liste une fois accordée). Cette liste remplace les quatre suggestions fixes, qu'on y retrouve à la mise à jour, au prix d'avant. L'enfant voit d'abord les envies qui le visent, de la moins chère à la plus chère : celles à sa portée sont vives, les autres montrent en pointillés les étoiles qui manquent. « J'ai une autre envie » ouvre l'écriture d'aujourd'hui, au « Prix d'une envie écrite par un enfant » (5 par défaut). Liste vide : l'enfant va directement à l'écriture. Le circuit ne change pas : étoiles mises de côté, un parent dit oui (prises) ou non (rendues). Une envie demandée garde son titre et son prix.",
       "fill": "green"
