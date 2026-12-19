@@ -341,17 +341,21 @@ export class KfChoixEnvie extends ElementLeger {
                 )}
               </div>`
             : html`<p class="aide aucune-envie">${t.aucune}</p>`}
-          ${peut && fini
-            ? html`<button type="button" class="autre-envie-bas repos" aria-disabled="true">
+          ${peut
+            ? html`<button
+                type="button"
+                class="autre-envie-bas${fini ? " repos" : ""}"
+                aria-disabled=${fini ? "true" : nothing}
+                @click=${() => {
+                  // Au repos, le même bouton reste là (il garde le focus), inerte.
+                  if (!fini) this.surAutre();
+                }}
+              >
                 ${iconeAmpoule(26)}<span>${t.autre}</span>
-                <span class="visuellement-cache">, ${textes.enfants.limite.finiCourt}</span>
-              </button>`
-            : nothing}
-          ${peut && !fini
-            ? html`<button type="button" class="autre-envie-bas" @click=${() => this.surAutre()}>
-                ${iconeAmpoule(26)}<span>${t.autre}</span>
-                <span class="puce-prix-ecrite" aria-hidden="true">${prixEcrite}${etoile(20)}</span>
-                <span class="visuellement-cache">${t.autreAide(prixEcrite)}</span>
+                ${fini
+                  ? html`<span class="visuellement-cache">, ${textes.enfants.limite.finiCourt}</span>`
+                  : html`<span class="puce-prix-ecrite" aria-hidden="true">${prixEcrite}${etoile(20)}</span>
+                      <span class="visuellement-cache">${t.autreAide(prixEcrite)}</span>`}
               </button>`
             : nothing}
         </section>

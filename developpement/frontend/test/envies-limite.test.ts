@@ -301,6 +301,75 @@ describe("écrans déjà ouverts quand la limite tombe (CA25)", () => {
     expect(racine.querySelector("kf-idee-enfant .bandeau-fini")).toBeNull();
   });
 
+  describe("la région d'annonce reste le même élément, le focus n'est pas perdu (CA28)", () => {
+    const region = (racine: ParentNode, ecran: string) => racine.querySelector(`${ecran} .annonce-fini`);
+
+    /** Place le focus, fait tomber la limite, et vérifie que la région vide déjà là reçoit le bandeau. */
+    async function tomber(monte: Awaited<ReturnType<typeof liste>>, ecran: string, focus: HTMLElement) {
+      const { panneau, racine, connexion } = monte;
+      focus.focus();
+      expect(racine.activeElement).toBe(focus);
+      const avant = region(racine, ecran);
+      expect(avant).not.toBeNull();
+      expect(texte(avant)).toBe("");
+      connexion.emettreChangements(changerCompte(enviesJour(1, 1)));
+      await stabiliser(panneau);
+      expect(region(racine, ecran)).toBe(avant);
+      expect(texte(avant)).toBe(FINI);
+    }
+
+    it("écriture libre, étape 1 : le focus passe des tuiles à « Fermer » ; la région reste au retour d'une place", async () => {
+      const monte = await ecriture(enviesJour(0, 1));
+      const { panneau, racine, connexion } = monte;
+      await tomber(monte, "kf-idee-enfant", racine.querySelector(".tuile-idee") as HTMLElement);
+      expect(racine.querySelector(".tuile-idee")).toBeNull();
+      const fermer = racine.querySelector("kf-idee-enfant .fermer-idee");
+      expect(racine.activeElement).toBe(fermer);
+      const avant = region(racine, "kf-idee-enfant");
+      connexion.emettreChangements(changerCompte(enviesJour(0, 1)));
+      await stabiliser(panneau);
+      expect(region(racine, "kf-idee-enfant")).toBe(avant);
+      expect(texte(avant)).toBe("");
+      expect(tous(racine, ".tuile-idee")).toHaveLength(8);
+      expect(racine.activeElement).toBe(fermer);
+    });
+
+    it("écriture libre, étape 2 : le champ garde le focus ; « J'envoie » le rend à « Fermer »", async () => {
+      for (const [choix, arrivee] of [
+        ["input[name=titre-idee]", "input[name=titre-idee]"],
+        [".envoyer-idee", ".fermer-idee"],
+      ]) {
+        const monte = await ecriture(enviesJour(0, 1));
+        const { panneau, racine } = monte;
+        (racine.querySelector(".tuile-idee") as HTMLButtonElement).click();
+        await stabiliser(panneau);
+        await tomber(monte, "kf-idee-enfant", racine.querySelector(`kf-idee-enfant ${choix}`) as HTMLElement);
+        expect(racine.activeElement).toBe(racine.querySelector(`kf-idee-enfant ${arrivee}`));
+        nettoyer();
+      }
+    });
+
+    it("liste : la tuile ou « J'ai une autre envie » garde le focus, au repos", async () => {
+      for (const choix of ['.tuile-envie[data-envie="dessert"]', ".autre-envie-bas"]) {
+        const monte = await liste(enviesJour(0, 1));
+        const element = monte.racine.querySelector(`kf-choix-envie ${choix}`) as HTMLElement;
+        await tomber(monte, "kf-choix-envie", element);
+        expect(monte.racine.activeElement, choix).toBe(element);
+        expect(element.getAttribute("aria-disabled")).toBe("true");
+        nettoyer();
+      }
+    });
+
+    it("confirmation : le focus passe de « Je la demande ! » à « Retour »", async () => {
+      const monte = await liste(enviesJour(0, 1));
+      const { panneau, racine } = monte;
+      tuile(racine, "dessert").click();
+      await stabiliser(panneau);
+      await tomber(monte, "dialog.confirmer-envie", racine.querySelector(".je-la-demande") as HTMLElement);
+      expect(racine.activeElement).toBe(racine.querySelector("dialog.confirmer-envie .retour-confirmer"));
+    });
+  });
+
   it("une idée ordinaire n'est jamais limitée", async () => {
     const { panneau, racine } = await monterEnfants({ enfant: ENFANT_1, etoiles: avecJour(enviesJour(1, 1)) });
     (racine.querySelector("kf-entete .creer") as HTMLButtonElement).click();

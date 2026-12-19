@@ -1,4 +1,5 @@
 import { html, nothing } from "lit";
+import type { PropertyValues } from "lit";
 import { live } from "lit/directives/live.js";
 import { styleMap } from "lit/directives/style-map.js";
 import { manqueErreur, traduireErreur } from "../api/erreurs.ts";
@@ -78,6 +79,8 @@ export class KfIdeeEnfant extends ElementLeger {
   /** Envoi d'une envie : envie/proposer. */
   envoyerEnvie: (champs: ChampsIdee) => Promise<unknown> = () => Promise.resolve();
   surFermer: () => void = () => undefined;
+  /** P3-k : avant ce rendu, le focus était sur ce que le bandeau remplace. */
+  private _focusRemplace = false;
 
   constructor() {
     super();
@@ -89,6 +92,20 @@ export class KfIdeeEnfant extends ElementLeger {
     this._envoi = false;
     this._erreur = null;
     this._manque = null;
+  }
+
+  protected override willUpdate(changes: PropertyValues<this>): void {
+    super.willUpdate(changes);
+    const actif = (this.getRootNode() as Document | ShadowRoot).activeElement ?? null;
+    this._focusRemplace = this.contains(actif) && actif?.closest(".tuiles-idee, .envoyer-idee") != null;
+  }
+
+  protected override updated(changes: PropertyValues<this>): void {
+    super.updated(changes);
+    // P3-k : la limite tombe, les tuiles ou « J'envoie » disparaissent : le focus va sur « Fermer ».
+    if (this._focusRemplace && this.querySelector(".bandeau-fini")) {
+      this.querySelector<HTMLElement>(".fermer-idee")?.focus();
+    }
   }
 
   private _recommencer(): void {
@@ -170,18 +187,20 @@ export class KfIdeeEnfant extends ElementLeger {
   private _etape1() {
     const i = textes.enfants.idee;
     const fini = this._fini();
-    const region = fini === null ? nothing : annonceFini(fini);
-    if (fini) return region;
-    return html`${region}
-      <h2 id="kf-titre-etape-idee">${this.envie ? i.pourQuoiEnvie : i.pourQuoi}</h2>
-      <div class="tuiles-idee" role="group" aria-labelledby="kf-titre-etape-idee">
-        ${TUILES_IDEES.map(
-          (t) => html`<button type="button" class="tuile-idee" data-picto=${t.picto} @click=${() => this._choisir(t)}>
-            <span class="picto-tuile" aria-hidden="true">${t.picto}</span>
-            <span class="mot-tuile">${motIdee(t)}</span>
-          </button>`,
-        )}
-      </div>`;
+    // Un seul gabarit : la région reste le même élément quand la limite tombe,
+    // sinon un lecteur d'écran n'annonce pas le bandeau.
+    return html`${fini === null ? nothing : annonceFini(fini)}
+      ${fini
+        ? nothing
+        : html`<h2 id="kf-titre-etape-idee">${this.envie ? i.pourQuoiEnvie : i.pourQuoi}</h2>
+            <div class="tuiles-idee" role="group" aria-labelledby="kf-titre-etape-idee">
+              ${TUILES_IDEES.map(
+                (t) => html`<button type="button" class="tuile-idee" data-picto=${t.picto} @click=${() => this._choisir(t)}>
+                  <span class="picto-tuile" aria-hidden="true">${t.picto}</span>
+                  <span class="mot-tuile">${motIdee(t)}</span>
+                </button>`,
+              )}
+            </div>`}`;
   }
 
   private _etape2() {
