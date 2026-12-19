@@ -43,6 +43,18 @@ describe("traduireErreur", () => {
 describe("erreurs dans la langue de l'écran (CA17)", () => {
   const refus = (code: string, message: string, extra: Record<string, unknown> = {}) => ({ code, message, ...extra });
 
+  it("P3-k (CA21) : limite_envies, dans les deux langues et dans une notification", () => {
+    const e = refus("limite_envies", "C'est tout pour aujourd'hui, reviens demain !");
+    expect(texteServeur(e)).toBe("C'est tout pour aujourd'hui, reviens demain !");
+    expect(traduireErreur(e)).toEqual({
+      titre: "Limite atteinte",
+      texte: "C'est tout pour aujourd'hui, reviens demain !",
+    });
+    definirLangue("en");
+    expect(texteServeur(e)).toBe("That's all for today, come back tomorrow!");
+    definirLangue("fr");
+  });
+
   it("français : le message du serveur, inchangé", () => {
     expect(texteServeur(refus("unauthorized", "Seul un parent peut le faire."))).toBe("Seul un parent peut le faire.");
     expect(traduireErreur(refus("not_found", "Ticket introuvable."))).toEqual({ titre: "Introuvable", texte: "Ticket introuvable." });

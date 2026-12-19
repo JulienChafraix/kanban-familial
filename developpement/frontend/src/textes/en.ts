@@ -5,7 +5,7 @@
  * MobileEN). British usage (en-GB): dates « 15 Dec », 24-hour clock, no
  * Oxford comma. Straight apostrophe, as in the French file; “…” quotes.
  */
-import type { PourModele } from "../api/types.ts";
+import type { LimiteEnvies, PourModele } from "../api/types.ts";
 import type { Textes } from "./types.ts";
 
 /** « 1 star », « 2 stars », « 0 stars ». */
@@ -253,6 +253,7 @@ export const en = {
       not_found: "Not found: it may have been deleted.",
       limite_en_cours: "Finish a task first: the work-in-progress limit is reached.",
       etoiles_insuffisantes: (n: number) => `${n} more star${s(n)} needed.`,
+      limite_envies: "That's all for today, come back tomorrow!",
       autre: "This can't be done right now.",
     },
   },
@@ -719,6 +720,21 @@ export const en = {
       envoi: "Sending…",
       ajoutee: (titre: string, n: number) => `"${titre}" added, for ${n} star${s(n)}.`,
       enregistree: (titre: string) => `"${titre}" saved. A wish already asked for keeps its old price.`,
+    },
+    /** P3-k: wishes per day (“aucune”, or a number). */
+    limiteEnvies: {
+      titre: "Wishes per day and per child",
+      aide: "Counts every wish made today, picked or written. A wish you turn down no longer counts. Ideas stay free, with no limit.",
+      aucune: "No limit",
+      parJour: (n: number) => `${n} per day`,
+      parEnfant: "For each child",
+      commeFamille: (limite: LimiteEnvies) =>
+        `Same as the family (${limite === "aucune" ? "no limit" : `${limite} per day`})`,
+      pour: (prenom: string) => `Wishes per day for ${prenom}`,
+      enClair: "In short",
+      clair: (prenom: string, limite: LimiteEnvies) =>
+        `${prenom}: ${limite === "aucune" ? "no limit" : `${limite} wish${limite === 1 ? "" : "es"} per day`}`,
+      bloquer: "To stop all wishes, close the idea box or pause the stars.",
     },
   },
   // ------------------------------------------------------------------
@@ -1273,6 +1289,16 @@ export const en = {
       misesDeCote: (n: number) => `${n} star${s(n)} set aside`,
       retourListe: "Back to my wishes",
       aucune: "No wishes offered yet.",
+    },
+    /** P3-k: wishes per day. */
+    limite: {
+      jetons: (reste: number, limite: number) =>
+        reste > 0 ? `${reste} wish${reste === 1 ? "" : "es"} left today, out of ${limite}` : "No wishes left today",
+      fini: "That's all for today, come back tomorrow!",
+      finiCourt: "that's all for today",
+      tuile: (titre: string, n: number) => `${titre}, ${n} star${s(n)}, that's all for today`,
+      proposer: "Make a wish: that's all for today",
+      choisir: "Pick a wish: that's all for today",
     },
   },
   enviesParents: {

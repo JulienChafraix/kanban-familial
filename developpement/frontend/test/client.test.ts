@@ -164,6 +164,71 @@ describe("client WebSocket", () => {
     expect(obs.surMoi).toHaveBeenCalledWith(MOI_ENFANT);
   });
 
+  it("P3-k (R5) : un enfant devenu parent se réabonne, l'ancien abonnement est fermé", async () => {
+    const devenu = { ...MOI_ENFANT, profil: "parent" as const };
+    const c = new FausseConnexion();
+    c.reponses["kanban_familial/tableau"] = () => ({ ...instantane({ moi: devenu }) });
+    const { obs, etats } = observateur();
+    const client = new ClientKanban(c, obs);
+    client.demarrer();
+    await tick();
+    c.emettreInstantane(instantane({ moi: MOI_ENFANT }));
+    const ancien = c.abonnements[0];
+    c.emettreChangements([{ collection: "membre", action: "modifie", id: ENFANT_1, objet: {} }]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(c.abonnements).toHaveLength(2);
+    expect(ancien.desabonner).toHaveBeenCalledOnce();
+    // Sans repasser par « connexion » : l'écran reste utilisable.
+    expect(etats).toEqual(["connexion", "abonne"]);
+    // Un message tardif de l'ancien abonnement est ignoré.
+    obs.surChangements.mockClear();
+    ancien.rappel({ type: "changements", origine: null, changements: [] });
+    expect(obs.surChangements).not.toHaveBeenCalled();
+    c.emettreInstantane(instantane({ moi: devenu }));
+    expect(obs.surInstantane).toHaveBeenCalledTimes(2);
+    // Le profil est connu : un autre changement de membre ne réabonne pas.
+    c.emettreChangements([{ collection: "membre", action: "modifie", id: ENFANT_1, objet: {} }]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(c.abonnements).toHaveLength(2);
+    expect(client.etat).toBe("abonne");
+  });
+
+  it("P3-k (R5) : même profil, ou client arrêté entre-temps : pas de nouvel abonnement", async () => {
+    const c = new FausseConnexion();
+    c.reponses["kanban_familial/tableau"] = () => ({ ...instantane({ moi: MOI_PARENT }) });
+    const { obs } = observateur();
+    const client = new ClientKanban(c, obs);
+    client.demarrer();
+    await tick();
+    c.emettreInstantane(instantane({ moi: MOI_PARENT }));
+    c.emettreChangements([{ collection: "membre", action: "modifie", id: ENFANT_1, objet: {} }]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(c.abonnements).toHaveLength(1);
+    c.reponses["kanban_familial/tableau"] = () => ({ ...instantane({ moi: MOI_ENFANT }) });
+    c.emettreChangements([{ collection: "membre", action: "modifie", id: ENFANT_1, objet: {} }]);
+    client.arreter();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(c.abonnements).toHaveLength(1);
+    expect(client.etat).toBe("arrete");
+  });
+
+  it("P3-k (R5) : réabonnement refusé (intégration rechargée) : nouvel essai plus tard", async () => {
+    const c = new FausseConnexion();
+    c.reponses["kanban_familial/tableau"] = () => ({ ...instantane({ moi: MOI_ENFANT }) });
+    const { obs } = observateur();
+    const client = new ClientKanban(c, obs);
+    client.demarrer();
+    await tick();
+    c.emettreInstantane(instantane({ moi: MOI_PARENT }));
+    c.echecsAbonnement = [{ code: "not_loaded", message: "pas chargé" }];
+    c.emettreChangements([{ collection: "membre", action: "modifie", id: ENFANT_1, objet: {} }]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(client.etat).toBe("indisponible");
+    await vi.advanceTimersByTimeAsync(1000);
+    c.emettreInstantane(instantane({ moi: MOI_ENFANT }));
+    expect(client.etat).toBe("abonne");
+  });
+
   it("commandes : au_nom_de seulement s'il est défini, ticket appliqué", async () => {
     const c = new FausseConnexion();
     const { obs } = observateur();

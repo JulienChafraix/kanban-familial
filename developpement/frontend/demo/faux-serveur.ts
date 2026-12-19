@@ -25,6 +25,7 @@ import type {
   EnvieProposee,
   Groupe,
   Instantane,
+  LimiteEnvies,
   Membre,
   Modele,
   Moi,
@@ -184,6 +185,8 @@ export class FauxServeur implements Connexion {
       this.envies = new Map([...this.envies].map(([id, e]) => [id, enAnglais(e)]));
       this.etoiles.traduire(enAnglais);
     }
+    this.etoiles.limiteDe = (id) => this.limiteEnvies(id);
+    this.etoiles.ticketDe = (id) => this.tickets.get(id);
     if (scenario === "refus") {
       this.refusSuivant = erreur("unauthorized", "Un enfant ne peut déplacer que ses propres tickets.");
     } else if (scenario === "conflit") {
@@ -325,7 +328,7 @@ export class FauxServeur implements Connexion {
       moi,
       etoiles: this.etoiles.comptesVisibles(this.membres, moi.profil, moi.membre_id),
       reglages: this.reglages,
-      membres: this.membres,
+      membres: this.membres.map((x) => this.membreVisible(x)),
       groupes: this.groupes(),
       projets: this.projets,
       tickets: [...this.tickets.values()].filter((t) => !t.archive_le),
@@ -342,6 +345,53 @@ export class FauxServeur implements Connexion {
     if (profil === "ecran") return !e.archive;
     if (profil === "enfant" && membre) return !e.archive && (e.pour === "tous" || e.enfants.includes(membre));
     return false;
+  }
+
+  /** P3-k : la limite propre d'un enfant ne va qu'aux parents (une copie, comme le serveur). */
+  private membreVisible(membre: Membre): Membre {
+    if (this.moi().profil === "parent") return membre;
+    const { limite_envies_jour: _limite, ...visible } = membre;
+    return visible;
+  }
+
+  /** P3-k : limite effective d'un enfant (la sienne, sinon celle de la famille). */
+  private limiteEnvies(id: string): LimiteEnvies {
+    const propre = this.membres.find((m) => m.id === id)?.limite_envies_jour ?? "famille";
+    return propre === "famille" ? (this.reglages.limite_envies_jour ?? "aucune") : propre;
+  }
+
+  /** P3-k : écrit un réglage, puis rend les comptes des enfants dont la limite a changé. */
+  private avecLimites(ecrire: () => void): Changement[] {
+    const enfants = this.membres.filter((m) => m.role === "enfant").map((m) => m.id);
+    const avant = new Map(enfants.map((id) => [id, this.limiteEnvies(id)]));
+    ecrire();
+    return enfants
+      .filter((id) => this.limiteEnvies(id) !== avant.get(id))
+      .map((id) => ({ collection: "etoiles", action: "modifie", id, objet: this.etoiles.compteDe(id) }));
+  }
+
+  private verifierLimiteEnvies(valeur: unknown, autres: readonly string[]): void {
+    const nombre = typeof valeur === "number" && Number.isInteger(valeur) && valeur >= 1 && valeur <= 10;
+    if (valeur !== undefined && !nombre && !autres.includes(valeur as string)) {
+      throw erreur("invalid_format", "Message mal formé : limite_envies_jour (valeur hors limites).", [
+        "limite_envies_jour",
+      ]);
+    }
+  }
+
+  /**
+   * P3-k, page de démonstration : limite de la famille (envies-jour=<n>),
+   * d'un enfant (envies-jour-enfant=<id>:<n>) et envies déjà demandées
+   * aujourd'hui (envies-faites=<n>, pour l'enfant affiché).
+   */
+  limiterEnvies(famille: number | null, enfant: { id: string; limite: number } | null, faites: number, id: string): void {
+    if (famille) this.reglages = { ...this.reglages, limite_envies_jour: famille };
+    if (enfant) {
+      this.membres = this.membres.map((m) =>
+        m.id === enfant.id ? { ...m, limite_envies_jour: enfant.limite } : m,
+      );
+    }
+    this.etoiles.demandesDuJour(id, faites);
   }
 
   /** P3-h, page de démonstration (envies=vide) : liste vide au départ. */
@@ -738,8 +788,17 @@ export class FauxServeur implements Connexion {
     this.canal?.postMessage({ tickets, supprimes: [] });
   }
 
-  private publierObjet(collection: Collection, action: Changement["action"], id: string | null, objet: unknown): void {
-    const changements: Changement[] = [{ collection, action, id, objet }];
+  private publierObjet(
+    collection: Collection,
+    action: Changement["action"],
+    id: string | null,
+    objet: unknown,
+    suite: Changement[] = [],
+  ): void {
+    const changements: Changement[] = [
+      { collection, action, id, objet: collection === "membre" && objet ? this.membreVisible(objet as Membre) : objet },
+      ...suite,
+    ];
     if (collection === "membre") {
       for (const g of this.groupes().filter((x) => x.regle_auto)) {
         changements.push({ collection: "groupe", action: "modifie", id: g.id, objet: g });
@@ -1490,6 +1549,10 @@ export class FauxServeur implements Connexion {
         if (!m.picto) throw erreur("invalid_format", "picto : obligatoire", ["picto"]);
         this.verifierTicket(m);
         const prix = proposee?.prix ?? this.reglages.prix_envie;
+        // P3-k : la limite du jour avant les étoiles (en gagner n'y changerait rien).
+        if (this.etoiles.limiteAtteinte(acteur.membreId)) {
+          throw erreur("limite_envies", "C'est tout pour aujourd'hui, reviens demain !");
+        }
         const manque = this.etoiles.manque(acteur.membreId, prix);
         if (manque > 0) {
           throw { code: "etoiles_insuffisantes", message: `Il manque ${manque} étoile${manque > 1 ? "s" : ""}.`, manque };
@@ -1669,9 +1732,12 @@ export class FauxServeur implements Connexion {
         if (champs.person && !String(champs.person).startsWith("person.")) {
           throw erreur("invalid_format", `person : entité inconnue ${String(champs.person)}`, ["person"]);
         }
+        this.verifierLimiteEnvies(champs.limite_envies_jour, ["famille", "aucune"]);
         const membre = { ...actuel, ...champs } as Membre;
-        this.membres = this.membres.map((x) => (x.id === membre.id ? membre : x));
-        this.publierObjet("membre", "modifie", membre.id, membre);
+        const comptes = this.avecLimites(() => {
+          this.membres = this.membres.map((x) => (x.id === membre.id ? membre : x));
+        });
+        this.publierObjet("membre", "modifie", membre.id, membre, comptes);
         return { membre };
       }
       case "membre/supprimer": {
@@ -1843,8 +1909,11 @@ export class FauxServeur implements Connexion {
         if (champs.langue !== undefined && !["auto", "fr", "en"].includes(champs.langue as string)) {
           throw erreur("invalid_format", "Message mal formé : langue (valeur inconnue).", ["langue"]);
         }
-        this.reglages = { ...this.reglages, ...(champs as Partial<Reglages>) };
-        this.publierObjet("reglages", "modifie", null, this.reglages);
+        this.verifierLimiteEnvies(champs.limite_envies_jour, ["aucune"]);
+        const comptes = this.avecLimites(() => {
+          this.reglages = { ...this.reglages, ...(champs as Partial<Reglages>) };
+        });
+        this.publierObjet("reglages", "modifie", null, this.reglages, comptes);
         return { reglages: this.reglages };
       }
       // P2-b : téléphones des parents et message de test.

@@ -9,6 +9,7 @@
 import type {
   Changement,
   CompteEtoiles,
+  LimiteEnvies,
   Membre,
   MouvementEtoiles,
   Reglages,
@@ -32,6 +33,13 @@ function iso(d: Date): string {
   return d.toISOString();
 }
 
+/** P3-k : prochain minuit (heure locale du navigateur). */
+function minuitSuivant(maintenant = new Date()): Date {
+  const d = new Date(maintenant);
+  d.setHours(24, 0, 0, 0);
+  return d;
+}
+
 interface Compte {
   disponible: number;
   reserve: number;
@@ -44,6 +52,39 @@ export class MoteurEtoiles {
   /** Crédit par paire « ticket:enfant » (somme des gains et retraits). */
   private credits = new Map<string, number>();
   private numero = 0;
+  /** P3-k : limite effective d'un enfant, et ticket d'une demande (donnés par le faux serveur). */
+  limiteDe: (id: string) => LimiteEnvies = () => "aucune";
+  ticketDe: (id: string) => Ticket | undefined = () => undefined;
+
+  /**
+   * P3-k : envies demandées aujourd'hui, comme etoiles.envies_du_jour : une
+   * demande remboursée ne compte plus si son ticket est supprimé, ou archivé
+   * dans Idées.
+   */
+  enviesDuJour(id: string): number {
+    const debut = new Date();
+    debut.setHours(0, 0, 0, 0);
+    const rendues = new Set(
+      this.journal.filter((m) => m.membre === id && m.type === "remboursement").map((m) => m.ticket_id),
+    );
+    return this.journal.filter((m) => {
+      if (m.membre !== id || m.type !== "reservation" || new Date(m.le) < debut) return false;
+      if (!m.ticket_id || !rendues.has(m.ticket_id)) return true;
+      const t = this.ticketDe(m.ticket_id);
+      return t !== undefined && !(t.archive_le && t.statut === "idee");
+    }).length;
+  }
+
+  /** P3-k : limite atteinte (« limite_envies »). */
+  limiteAtteinte(id: string): boolean {
+    const limite = this.limiteDe(id);
+    return limite !== "aucune" && this.enviesDuJour(id) >= limite;
+  }
+
+  /** P3-k, page de démonstration : demandes déjà faites aujourd'hui (sans effet sur le solde). */
+  demandesDuJour(id: string, n: number): void {
+    for (let i = 0; i < n; i += 1) this.mouvement(id, "reservation", 0, 0, null, "envie", id);
+  }
 
   /** P3-f : titres et motifs du journal passés par la traduction de la démonstration. */
   traduire(enAnglais: <T>(v: T) => T): void {
@@ -100,7 +141,12 @@ export class MoteurEtoiles {
 
   compteDe(id: string): CompteEtoiles {
     const c = this.compte(id);
-    return { membre_id: id, ...c, semaine_fin: iso(lundiSuivant()) };
+    return {
+      membre_id: id,
+      ...c,
+      semaine_fin: iso(lundiSuivant()),
+      envies_jour: { faites: this.enviesDuJour(id), limite: this.limiteDe(id), fin: iso(minuitSuivant()) },
+    };
   }
 
   /** Le membre a des mouvements (un enfant passé parent garde son compte). */

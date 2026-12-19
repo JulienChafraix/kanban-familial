@@ -96,6 +96,23 @@ export function etoileEnvie(taille: number, etat: "pleine" | "reservee" | "manqu
   </svg>`;
 }
 
+const TRACE_COEUR = "M12 16.6C9 14.4 7.4 12.8 7.4 10.9a2.35 2.35 0 0 1 4.6-.8 2.35 2.35 0 0 1 4.6.8c0 1.9-1.6 3.5-4.6 5.7z";
+
+/**
+ * P3-k : jeton d'envie, un rond avec un cœur (et non une étoile, pour ne pas
+ * le confondre avec la tirelire). Plein : une envie encore possible
+ * aujourd'hui ; vide : déjà demandée. Le contour vide est continu : le
+ * pointillé veut dire « étoile qui manque ».
+ */
+export function jetonEnvie(taille = 34, plein = true) {
+  return html`<svg class="jeton-envie ${plein ? "plein" : "pris"}" width=${taille} height=${taille} viewBox="0 0 24 24" aria-hidden="true">
+    ${svg`<circle cx="12" cy="12" r="10.4" stroke-width="2"></circle><path d=${TRACE_COEUR} stroke-width="1.5" stroke-linejoin="round"></path>`}
+  </svg>`;
+}
+
+/** P3-k : lune : « C'est tout pour aujourd'hui ». */
+export const iconeLune = (taille = 30) => trace("M20 14.6A8.4 8.4 0 0 1 9.4 4a8.4 8.4 0 1 0 10.6 10.6z", taille, true, 1.8);
+
 /** P3-h : flèche « Retour » des écrans des envies. */
 export const iconeRetour = (taille = 22) => trace("M15 5l-7 7 7 7", taille, false, 2.6);
 /** P3-h : flèche vers le haut (« Cette semaine : +N »). */

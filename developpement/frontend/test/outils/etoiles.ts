@@ -1,5 +1,5 @@
 /** P3-b : comptes et mouvements d'étoiles de test. */
-import type { CompteEtoiles, MouvementEtoiles } from "../../src/api/types.ts";
+import type { CompteEtoiles, EnviesJour, LimiteEnvies, MouvementEtoiles } from "../../src/api/types.ts";
 import { ENFANT_1 } from "./donnees.ts";
 
 export function compte(membre: string, champs: Partial<CompteEtoiles> = {}): CompteEtoiles {
@@ -13,6 +13,15 @@ export function compte(membre: string, champs: Partial<CompteEtoiles> = {}): Com
     semaine_fin: "2099-12-07T00:00:00+01:00",
     ...champs,
   };
+}
+
+/** P3-k : envies d'aujourd'hui ; minuit lointain, sauf pour les tests de l'horloge. */
+export function enviesJour(
+  faites: number,
+  limite: LimiteEnvies,
+  fin = "2099-12-07T00:00:00+01:00",
+): EnviesJour {
+  return { faites, limite, fin };
 }
 
 export function mouvement(champs: Partial<MouvementEtoiles> = {}): MouvementEtoiles {

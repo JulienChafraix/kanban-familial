@@ -11,6 +11,7 @@ import type { Appel } from "./parametres-commun.ts";
 import { erreursFormulaire } from "./parametres-commun.ts";
 import "./kf-confirmation-inline.ts";
 import "./kf-param-envies.ts";
+import "./kf-param-limite-envies.ts";
 import "./kf-param-verification.ts";
 
 /** Bornes acceptées par le serveur (const.py, P1-d). */
@@ -406,6 +407,9 @@ export class KfParamOptions extends ElementLeger {
           r.etoiles_actives ? this._prixEnvie() : nothing,
         )}
         ${r.etoiles_actives ? html`<kf-param-envies .ctx=${this.ctx} .appel=${this.appel}></kf-param-envies>` : nothing}
+        ${r.etoiles_actives
+          ? html`<kf-param-limite-envies .ctx=${this.ctx} .appel=${this.appel}></kf-param-limite-envies>`
+          : nothing}
         ${r.etoiles_actives
           ? html`<kf-param-verification .ctx=${this.ctx} .appel=${this.appel}></kf-param-verification>`
           : nothing}

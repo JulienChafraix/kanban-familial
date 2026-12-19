@@ -6,6 +6,7 @@ import { prixLePlusBas } from "../etat/envies.ts";
 import {
   compteVisible,
   disponibleAffiche,
+  enviesDuJour,
   manque,
   rangeeEtoiles,
   reserveAffiche,
@@ -14,7 +15,7 @@ import {
 import { textes } from "../textes.ts";
 import type { Contexte } from "./contexte.ts";
 import { ElementLeger } from "./element-leger.ts";
-import { cochon, etoile, iconeCadeau, iconeEpingle } from "./icones-enfants.ts";
+import { cochon, etoile, iconeCadeau, iconeEpingle, iconeLune } from "./icones-enfants.ts";
 import "./kf-avatar.ts";
 
 /** Nombre de places de la grille : de quoi voir la prochaine envie, 40 au plus. */
@@ -64,21 +65,28 @@ export class KfMesEtoiles extends ElementLeger {
     </span>`;
   }
 
-  /** P3-h : « Choisir une envie » : la rangée du prix le plus bas accessible (comme la tirelire). */
-  private _choisirEnvie() {
-    const { etat, acteur } = this.ctx;
+  /**
+   * P3-h : « Choisir une envie » : la rangée du prix le plus bas accessible
+   * (comme la tirelire). P3-k : une lune à la place, pour l'enfant qui a
+   * demandé toutes ses envies du jour.
+   */
+  private _choisirEnvie(enfant: boolean) {
+    const { etat, acteur, maintenant } = this.ctx;
     const m = textes.enfants.mesEtoiles;
     const compte = compteVisible(acteur, etat, this.membre.id);
     const prix = prixLePlusBas(etat, this.membre.id);
     const il = manque(compte, prix);
+    const fini = enfant && enviesDuJour(compte, maintenant)?.fini === true;
     return html`<button
       type="button"
-      class="bouton-envie vers-liste ${il ? "manque" : ""}"
-      aria-label=${m.choisirEnvieLabel(prix, il)}
+      class="bouton-envie vers-liste ${fini ? "fini" : il ? "manque" : ""}"
+      aria-label=${fini ? textes.enfants.limite.choisir : m.choisirEnvieLabel(prix, il)}
       @click=${() => this.ctx.action({ type: "envies", membreId: this.membre.id })}
     >
       <span class="libelle-envie">${iconeCadeau()}${m.choisirEnvie}</span>
-      <span class="rangee-etoiles" aria-hidden="true">${rangeeEtoiles(compte, prix).map((p) => etoile(22, p))}</span>
+      ${fini
+        ? html`<span class="lune-envie">${iconeLune(30)}</span>`
+        : html`<span class="rangee-etoiles" aria-hidden="true">${rangeeEtoiles(compte, prix).map((p) => etoile(22, p))}</span>`}
     </button>`;
   }
 
@@ -130,7 +138,7 @@ export class KfMesEtoiles extends ElementLeger {
       <section class="envies" aria-labelledby="kf-titre-envies">
         <h2 id="kf-titre-envies">${m.proposer}</h2>
         ${parent ? html`<span class="aide">${m.parentSansBouton}</span>` : nothing}
-        ${enfant || (parent && etat.enviesProposees) ? this._choisirEnvie() : nothing}
+        ${enfant || (parent && etat.enviesProposees) ? this._choisirEnvie(enfant) : nothing}
         ${!enfant && !parent ? html`<span class="aide">${textes.enfants.idee.fermee}</span>` : nothing}
       </section>
     </section>`;

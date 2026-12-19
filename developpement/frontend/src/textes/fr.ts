@@ -3,7 +3,7 @@
  * et de son éditeur, repris des maquettes. Sa forme fait foi : les autres
  * langues (en.ts) en ont exactement les clés et les signatures (types.ts).
  */
-import type { PourModele, Statut } from "../api/types.ts";
+import type { LimiteEnvies, PourModele, Statut } from "../api/types.ts";
 import type { IdAvatar } from "../donnees/avatars.ts";
 import type { IdEnvie } from "../donnees/envies.ts";
 import type { NomMdi } from "../donnees/icones-mdi.ts";
@@ -259,6 +259,7 @@ export const fr = {
       not_found: "Introuvable : il a peut-être été supprimé.",
       limite_en_cours: "Termine d'abord une tâche : la limite d'en-cours est atteinte.",
       etoiles_insuffisantes: (n: number) => `Il manque ${n} étoile${n > 1 ? "s" : ""}.`,
+      limite_envies: "C'est tout pour aujourd'hui, reviens demain !",
       autre: "C'est impossible pour l'instant.",
     },
   },
@@ -744,6 +745,21 @@ export const fr = {
       envoi: "Envoi…",
       ajoutee: (titre: string, n: number) => `« ${titre} » ajoutée, à ${n} étoile${n > 1 ? "s" : ""}.`,
       enregistree: (titre: string) => `« ${titre} » enregistrée. Une demande déjà faite garde son ancien prix.`,
+    },
+    /** P3-k : limite d'envies par jour (« aucune », ou un nombre). */
+    limiteEnvies: {
+      titre: "Envies par jour et par enfant",
+      aide: "Compte chaque envie demandée aujourd'hui, choisie ou écrite. Une envie refusée ne compte plus. Les idées restent gratuites et sans limite.",
+      aucune: "Pas de limite",
+      parJour: (n: number) => `${n} par jour`,
+      parEnfant: "Pour chaque enfant",
+      commeFamille: (limite: LimiteEnvies) =>
+        `Comme la famille (${limite === "aucune" ? "pas de limite" : `${limite} par jour`})`,
+      pour: (prenom: string) => `Envies par jour pour ${prenom}`,
+      enClair: "En clair",
+      clair: (prenom: string, limite: LimiteEnvies) =>
+        `${prenom} : ${limite === "aucune" ? "pas de limite" : `${limite} envie${limite > 1 ? "s" : ""} par jour`}`,
+      bloquer: "Pour bloquer toutes les envies, fermez la boîte à idées ou mettez les étoiles en pause.",
     },
   },
   // ------------------------------------------------------------------
@@ -1333,6 +1349,19 @@ export const fr = {
       misesDeCote: (n: number) => `${n} étoile${n > 1 ? "s" : ""} mise${n > 1 ? "s" : ""} de côté`,
       retourListe: "Retour à mes envies",
       aucune: "Aucune envie proposée pour l'instant.",
+    },
+    /** P3-k : envies par jour. */
+    limite: {
+      /** Nom accessible de la rangée de jetons. */
+      jetons: (reste: number, limite: number) =>
+        reste > 0
+          ? `Encore ${reste} envie${reste > 1 ? "s" : ""} aujourd'hui, sur ${limite}`
+          : "Plus d'envie aujourd'hui",
+      fini: "C'est tout pour aujourd'hui, reviens demain !",
+      finiCourt: "c'est tout pour aujourd'hui",
+      tuile: (titre: string, n: number) => `${titre}, ${n} étoile${n > 1 ? "s" : ""}, c'est tout pour aujourd'hui`,
+      proposer: "Proposer une envie : c'est tout pour aujourd'hui",
+      choisir: "Choisir une envie : c'est tout pour aujourd'hui",
     },
   },
   /** P3-h : écran « Envies » d'un parent (maquette EnviesMobile). */

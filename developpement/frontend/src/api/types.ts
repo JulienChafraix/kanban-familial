@@ -157,6 +157,21 @@ export interface CompteEtoiles {
   semaine: number;
   /** Lundi suivant, 0 h (ISO, fuseau de HA) : passé cet instant, la semaine vaut 0. */
   semaine_fin: string;
+  /** P3-k : envies demandées aujourd'hui et limite (absent : serveur d'avant 1.8.0, sans limite). */
+  envies_jour?: EnviesJour;
+}
+
+/** P3-k : limite d'envies par jour : « aucune », ou un nombre. */
+export type LimiteEnvies = "aucune" | number;
+
+/** P3-k : envies demandées aujourd'hui par un enfant (calculées par le serveur). */
+export interface EnviesJour {
+  /** Peut dépasser la limite (abaissée, ou demande désarchivée par un parent). */
+  faites: number;
+  /** Limite effective : celle de l'enfant, sinon celle de la famille. */
+  limite: LimiteEnvies;
+  /** Prochain minuit (ISO, fuseau de HA) : passé cet instant, le compte vaut 0. */
+  fin: string;
 }
 
 export type TypeMouvement =
@@ -222,6 +237,11 @@ export interface Membre {
    * l'étoile arrive (faux ou absent : l'étoile arrive tout de suite).
    */
   coups_de_main_a_verifier?: boolean;
+  /**
+   * P3-k : envies par jour de cet enfant ; « famille » : le réglage de la
+   * famille. Envoyé aux parents seulement ; absent : comme la famille.
+   */
+  limite_envies_jour?: "famille" | LimiteEnvies;
 }
 
 export interface Groupe {
@@ -267,6 +287,8 @@ export interface Reglages {
    * Absent : serveur d'avant 1.3.0, donc auto.
    */
   langue?: string;
+  /** P3-k : envies par jour et par enfant (absent : pas de limite). */
+  limite_envies_jour?: LimiteEnvies;
 }
 
 export interface Moi {
