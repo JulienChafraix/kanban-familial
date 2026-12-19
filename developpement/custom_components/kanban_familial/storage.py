@@ -410,6 +410,34 @@ def _migrer_1_13(donnees: dict[str, Any]) -> dict[str, Any]:
     return donnees
 
 
+def _migrer_1_14(donnees: dict[str, Any]) -> dict[str, Any]:
+    """1.13 -> 1.14 (idempotente) : cartes récurrentes dépassées (lot P3-j).
+
+    - Règles : ``si_depassee`` (``garder``) : une carte en retard reste, comme
+      avant, tant qu'un parent n'a pas choisi ;
+    - Tickets : ``retiree`` (false) et ``sursis_le`` (null).
+
+    Retour arrière en 1.13 (intégration 1.6.0) : le fichier se charge, les
+    clés sont ignorées puis perdues à la prochaine écriture. Les cartes
+    retirées restent archivées et non faites. Au retour en 1.14, cette étape
+    remet ``garder`` : l'option est à ressaisir.
+    """
+    if not isinstance(donnees, dict):
+        return donnees
+    recurrences = donnees.get("recurrences")
+    if isinstance(recurrences, dict):
+        for regle in recurrences.values():
+            if isinstance(regle, dict):
+                regle.setdefault("si_depassee", const.SiDepassee.GARDER.value)
+    tickets = donnees.get("tickets")
+    if isinstance(tickets, dict):
+        for ticket in tickets.values():
+            if isinstance(ticket, dict):
+                ticket.setdefault("retiree", False)
+                ticket.setdefault("sursis_le", None)
+    return donnees
+
+
 # Version cible (majeure, mineure) -> étape qui y mène depuis la version
 # précédente.
 MIGRATIONS: dict[tuple[int, int], EtapeMigration] = {
@@ -425,6 +453,7 @@ MIGRATIONS: dict[tuple[int, int], EtapeMigration] = {
     (1, 11): _migrer_1_11,
     (1, 12): _migrer_1_12,
     (1, 13): _migrer_1_13,
+    (1, 14): _migrer_1_14,
 }
 
 # Étapes qui reçoivent ``langue_systeme`` (lot P3-h) ; les autres gardent leur

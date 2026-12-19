@@ -11,7 +11,9 @@ l'écriture.
 - ``kanban_familial_ticket_moved`` : son statut change ;
 - ``kanban_familial_ticket_assigned`` : ses assignés (comme ensemble) ou
   son groupe changent, prise et rendu compris ;
-- ``kanban_familial_ticket_archived`` : il est archivé ;
+- ``kanban_familial_ticket_archived`` : il est archivé (lot P3-j : avec
+  ``retiree``, vrai pour le retrait automatique d'une carte récurrente
+  dépassée) ;
 - ``kanban_familial_ticket_reminder`` : le travail quotidien le relance ;
 - ``kanban_familial_ticket_review`` (lot P3-g) : une étape de la
   vérification d'un coup de main (``a_verifier``, ``validee``, ``refusee``,
@@ -110,7 +112,10 @@ def evenements_de(publication: Publication) -> list[tuple[str, dict[str, Any]]]:
                     )
                 )
             case Action.ARCHIVE:
-                resultat.append((EVENEMENT_ARCHIVE, communes))
+                resultat.append(
+                    # Lot P3-j : retrait automatique, ou archivage ordinaire.
+                    (EVENEMENT_ARCHIVE, {**communes, "retiree": ticket.retiree})
+                )
             case Action.MODIFIE if avant is not None:
                 if avant.statut != ticket.statut:
                     resultat.append(

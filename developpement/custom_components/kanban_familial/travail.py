@@ -1,11 +1,13 @@
-"""Travail planifié du Kanban (lots P2-b, 3.8, P3-d, 3.4, et P3-i, 4.4).
+"""Travail planifié du Kanban (lots P2-b, P3-d, P3-i et P3-j).
 
 Quatre déclencheurs, à l'heure locale de HA :
 
 - **00:00** (``HEURE_NAISSANCE``) : naissance des cartes attendues des tâches
-  récurrentes « le jour même » (lot P3-d), avec annonce différée ;
+  récurrentes « le jour même » (lot P3-d), avec annonce différée. Lot P3-j :
+  les cartes dépassées des règles « retirer » sont d'abord retirées, dans la
+  même écriture ; toute naissance ci-dessous commence ainsi ;
 - **08:00** (``HEURE_TRAVAIL``, sans réglage : confirmé le 30/11/2026) :
-  1. naissances (filet, sans annonce différée : un minuit manqué, ou un
+  1. retraits et naissances (filet, sans annonce différée : un minuit manqué, ou un
      fuseau où minuit n'existe pas le jour du changement d'heure) ;
   2. **archivage automatique** des tickets faits depuis plus de
      ``archiver_fait_apres_jours`` jours, si ``archiver_fait`` est vrai ;
@@ -28,8 +30,8 @@ Quatre déclencheurs, à l'heure locale de HA :
   (fuseau). Minuit, 08:00 et le démarrage restent des filets : ils ne font
   naître que les cartes dues (``_carte_due``).
 
-Chaque étape est idempotente (date attendue effacée à la naissance,
-``relance_faite``, ``annonce_differee``) : minuit, 08:00 et le démarrage
+Chaque étape est idempotente (carte retirée archivée, date attendue effacée
+à la naissance, ``relance_faite``, ``annonce_differee``) : minuit, 08:00 et le démarrage
 peuvent se suivre sans doublon. Une erreur d'une étape est journalisée et
 n'empêche pas la suivante.
 
@@ -207,8 +209,9 @@ class TravailQuotidien:
         """Un passage : naissances, archivage, puis relance et annonces si demandées.
 
         ``naissances_seules`` (minuit, heure d'apparition) : seulement les
-        naissances. ``relancer`` : relance et
-        annonces après l'archivage. Les naissances sont différées (annoncées
+        naissances. Le retrait des cartes dépassées (lot P3-j) en fait
+        partie : il les précède, dans la même écriture. ``relancer`` : relance
+        et annonces après l'archivage. Les naissances sont différées (annoncées
         à 08:00) quand le passage a lieu avant 08:00.
 
         Chaque étape calcule sa liste juste avant d'écrire, sans attente
@@ -238,7 +241,8 @@ class TravailQuotidien:
             )
         except KanbanError as err:
             _LOGGER.warning(
-                "Kanban familial : naissance des tâches récurrentes impossible : %s",
+                "Kanban familial : retrait et naissance des tâches récurrentes "
+                "impossibles : %s",
                 err,
             )
         if naissances_seules or not self.actif:

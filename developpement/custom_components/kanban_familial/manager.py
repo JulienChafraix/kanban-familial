@@ -83,6 +83,7 @@ from .const import (
     PourModele,
     RegleAuto,
     Role,
+    SiDepassee,
     Statut,
     TypeEcheanceModele,
     TypeFin,
@@ -208,6 +209,8 @@ _CHAMPS_RECURRENCE = frozenset(
         "active",
         "apparition",
         "heure_apparition",
+        # Lot P3-j : garder ou retirer une carte dont le jour est passé.
+        "si_depassee",
     }
 )
 _CHAMPS_REGLAGES = frozenset(REGLAGES_PAR_DEFAUT)
@@ -878,6 +881,17 @@ class KanbanManager:
             **{"maj_le": self._maintenant(), **changements},
             version=ancien.version + 1,
         )
+
+    def _avec_sursis(self, avant: Ticket | None, apres: Ticket) -> Ticket:
+        """Le ticket à écrire, avec son ``sursis_le`` à jour (lot P3-j, 5.3).
+
+        Point unique de toutes les écritures qui peuvent rouvrir une carte
+        récurrente ou changer son échéance (``recurrence.sursis``).
+        """
+        jour = moteur.sursis(avant, apres, self._maintenant_local().date())
+        if jour == apres.sursis_le:
+            return apres
+        return dataclasses.replace(apres, sursis_le=jour)
 
     def _fin_de_colonne(self, statut: Statut, sauf: str | None = None) -> float:
         """Ordre juste après le dernier ticket actif de la colonne.
@@ -2205,6 +2219,7 @@ class KanbanManager:
         ticket, rapproches = self._verification_ecrite(
             actuel, ticket, origine, maintenant
         )
+        ticket = self._avec_sursis(actuel, ticket)
 
         self._tickets[ticket_id] = ticket
         lot = [self._changement_ticket(Action.MODIFIE, ticket, actuel)]
@@ -2256,7 +2271,9 @@ class KanbanManager:
 
         Lot P3-a : archiver la carte ouverte d'une règle active sans l'avoir
         faite passe à la carte suivante (``_sauter_si_derniere``).
-        Désarchiver ne génère ni ne retire rien.
+        Désarchiver ne génère ni ne retire rien. Lot P3-j : désarchiver
+        efface la marque ``retiree`` ; une carte dont le jour est passé a un
+        sursis jusqu'au minuit suivant.
 
         Lot P3-b : archiver une envie réservée rend ses étoiles (cause
         ``ecartee`` avec ``ecarter``, sinon ``archivee``). Archiver ou
@@ -2270,24 +2287,22 @@ class KanbanManager:
         if not archive and actuel.archive_le is None:
             raise ConflitEtat("Ce ticket n'est pas archivé.")
         maintenant = self._maintenant()
-        ticket = self._remplacer_ticket(
-            actuel, archive_le=maintenant if archive else None, maj_le=maintenant
-        )
         mouvements: list[MouvementEtoiles] = []
         if archive:
-            # Lot P3-g : archiver un ticket à vérifier abandonne l'attente,
-            # sans étoile (elle n'avait pas été créditée).
-            ticket = self._abandonner_attente(ticket)
-            archive_ticket, mouvements = self._rembourser_si_reservee(
+            ticket, mouvements = self._archiver_en_memoire(
                 actuel,
-                ticket,
                 CauseMouvement.ECARTEE if ecarter else CauseMouvement.ARCHIVEE,
                 origine,
                 maintenant,
             )
-            assert archive_ticket is not None
-            ticket = archive_ticket
-        self._tickets[ticket_id] = ticket
+        else:
+            ticket = self._avec_sursis(
+                actuel,
+                self._remplacer_ticket(
+                    actuel, archive_le=None, retiree=False, maj_le=maintenant
+                ),
+            )
+            self._tickets[ticket_id] = ticket
         action = Action.ARCHIVE if archive else Action.DESARCHIVE
         lot = [self._changement_ticket(action, ticket, actuel)]
         if archive:
@@ -2296,6 +2311,39 @@ class KanbanManager:
         self._publier(lot, origine)
         await self._async_sauver()
         return ticket
+
+    def _archiver_en_memoire(
+        self,
+        actuel: Ticket,
+        cause: CauseMouvement,
+        origine: Origine | None,
+        maintenant: datetime,
+        reserves: dict[str, int] | None = None,
+        **champs: Any,
+    ) -> tuple[Ticket, list[MouvementEtoiles]]:
+        """Archive un ticket en mémoire, **sans publier** (voie unique).
+
+        Lot P3-g : archiver un ticket à vérifier abandonne l'attente, sans
+        étoile (elle n'avait pas été créditée). Lot P3-b : une envie réservée
+        rend ses étoiles (mouvements renvoyés, à appliquer par l'appelant).
+        Lot P3-j : ``champs`` complète l'écriture (``retiree`` du retrait
+        automatique) ; un ticket archivé n'a plus de sursis.
+        """
+        ticket = self._abandonner_attente(
+            self._remplacer_ticket(
+                actuel,
+                archive_le=maintenant,
+                maj_le=maintenant,
+                sursis_le=None,
+                **champs,
+            )
+        )
+        archive, mouvements = self._rembourser_si_reservee(
+            actuel, ticket, cause, origine, maintenant, reserves
+        )
+        assert archive is not None
+        self._tickets[archive.id] = archive
+        return archive, mouvements
 
     async def async_archiver_tickets(
         self, ticket_ids: Iterable[str], *, origine: Origine | None = None
@@ -2328,22 +2376,10 @@ class KanbanManager:
         # zéro (relecture P3-b, M7 : fichier modifié à la main).
         reserves = dict(self._reserves)
         for actuel in actuels:
-            ticket = self._abandonner_attente(
-                self._remplacer_ticket(actuel, archive_le=maintenant, maj_le=maintenant)
+            ticket, rendus = self._archiver_en_memoire(
+                actuel, CauseMouvement.ARCHIVEE, origine, maintenant, reserves
             )
-            # P3-b : une envie réservée archivée rend ses étoiles.
-            archive_ticket, rendus = self._rembourser_si_reservee(
-                actuel,
-                ticket,
-                CauseMouvement.ARCHIVEE,
-                origine,
-                maintenant,
-                reserves,
-            )
-            assert archive_ticket is not None
-            ticket = archive_ticket
             mouvements.extend(rendus)
-            self._tickets[ticket.id] = ticket
             nouveaux.append(ticket)
             lot.append(self._changement_ticket(Action.ARCHIVE, ticket, actuel))
             lot.extend(self._sauter_si_derniere(actuel))
@@ -2514,6 +2550,9 @@ class KanbanManager:
                 maj_le=maintenant,
             )
             ticket.valider()
+            # Lot P3-j (repli Q2) : refusée après son jour, la carte reste
+            # jusqu'au minuit suivant.
+            ticket = self._avec_sursis(actuel, ticket)
             # Rapprochement ordinaire d'une sortie de Fait : les enfants
             # retenus n'ont rien reçu, un enfant non soumis crédité perd son
             # étoile (règle actuelle, repli Q7).
@@ -2610,6 +2649,14 @@ class KanbanManager:
             1
             for t in self._tickets.values()
             if t.recurrence_id == recurrence_id and t.fait_le is not None
+        )
+
+    def nb_retirees(self, recurrence_id: str) -> int:
+        """Cartes de la règle retirées sans avoir été faites (lot P3-j)."""
+        return sum(
+            1
+            for t in self._tickets.values()
+            if t.recurrence_id == recurrence_id and t.retiree
         )
 
     def _ancres(
@@ -2961,11 +3008,156 @@ class KanbanManager:
             differer_annonce=differer_annonce,
         )
 
+    def _cartes_a_retirer(
+        self, regle: RegleRecurrence, aujourd_hui: date
+    ) -> list[Ticket]:
+        """Cartes dépassées qu'une règle « retirer » doit retirer (P3-j, 5.2).
+
+        Dans l'ordre des numéros. La règle est active ou terminée : une règle
+        arrêtée par un parent garde sa carte.
+        """
+        if regle.si_depassee != SiDepassee.RETIRER or not (
+            regle.active or regle.terminee_le is not None
+        ):
+            return []
+        return sorted(
+            (
+                t
+                for t in self._tickets.values()
+                if t.recurrence_id == regle.id and moteur.est_a_retirer(t, aujourd_hui)
+            ),
+            key=lambda t: t.occurrence or 0,
+        )
+
+    def _retirer_depassees(
+        self,
+        regle: RegleRecurrence,
+        *,
+        origine: Origine | None,
+        mouvements: list[MouvementEtoiles],
+        avant: RegleRecurrence | None = None,
+        differer_annonce: bool = False,
+    ) -> tuple[list[Changement], Ticket | None, bool]:
+        """Retire les cartes dépassées de ``regle``, **sans publier** (P3-j, 5.4).
+
+        Chaque carte est archivée, marquée ``retiree``, sans changer de statut
+        ni devenir faite. Si la dernière carte en fait partie, la règle avance
+        dans la même écriture (``_suivante``) : rotation, numéro et fin comme
+        pour une carte archivée à la main. Seule la base « après avoir été
+        finie » diffère : la carte expire à la fin de son jour, la période
+        part donc de son échéance (amendement R1). Une carte plus ancienne,
+        ou une règle qui attend déjà sa carte, ne fait rien avancer.
+
+        Les mouvements d'étoiles s'ajoutent à ``mouvements`` ; l'appelant les
+        applique en fin de lot. Renvoie les changements, la carte créée et si
+        la règle a avancé (elle est alors déjà dans le lot).
+        """
+        maintenant = self._maintenant()
+        aujourd_hui = dt_util.as_local(maintenant).date()
+        lot: list[Changement] = []
+        derniere: Ticket | None = None
+        for actuel in self._cartes_a_retirer(regle, aujourd_hui):
+            ticket, rendus = self._archiver_en_memoire(
+                actuel,
+                CauseMouvement.ARCHIVEE,
+                origine,
+                maintenant,
+                retiree=True,
+                annonce_differee=False,
+            )
+            mouvements.extend(rendus)
+            lot.append(self._changement_ticket(Action.ARCHIVE, ticket, actuel))
+            if actuel.occurrence == regle.derniere_occurrence:
+                derniere = actuel
+        if derniere is None or not regle.active or regle.attendue_le is not None:
+            return lot, None, False
+        assert derniere.echeance is not None
+        changements, carte = self._suivante(
+            regle,
+            base_apres_fin=derniere.echeance.date,
+            avant=avant,
+            differer_annonce=differer_annonce,
+        )
+        return [*lot, *changements], carte, True
+
+    @staticmethod
+    def _attendue_manquee(regle: RegleRecurrence, aujourd_hui: date) -> bool:
+        """Règle « retirer » dont la carte attendue a manqué son jour (P3-j)."""
+        return (
+            regle.si_depassee == SiDepassee.RETIRER
+            and regle.attendue_le is not None
+            and regle.attendue_le < aujourd_hui
+        )
+
+    def _rattraper_attendue(
+        self,
+        regle: RegleRecurrence,
+        *,
+        avant: RegleRecurrence | None = None,
+        differer_annonce: bool = False,
+    ) -> tuple[list[Changement], Ticket | None]:
+        """Carte attendue d'une règle « retirer » dont le jour est passé (P3-j, 5.5).
+
+        HA était arrêté : la carte ne naît pas en retard. La date attendue
+        devient la première date non passée de la règle, sans consommer ni
+        numéro ni tour. Due, la carte naît ; sinon la règle l'attend ; la fin
+        dépassée, la règle est terminée. **Sans publier.**
+        """
+        maintenant = self._maintenant()
+        local = dt_util.as_local(maintenant)
+        precedente = regle if avant is None else avant
+        jour = moteur.premiere_date(regle, local)
+        if jour is None or moteur.fin_atteinte(
+            regle, regle.derniere_occurrence + 1, jour
+        ):
+            return self._terminer(regle, precedente, maintenant), None
+        recalee = dataclasses.replace(
+            regle,
+            attendue_le=jour,
+            version=precedente.version + 1,
+            maj_le=maintenant,
+        )
+        if regle.apparition == Apparition.DES_QUE_FAITE or self._carte_due(
+            jour, recalee, local
+        ):
+            return self._naissance(
+                recalee, avant=precedente, differer_annonce=differer_annonce
+            )
+        self._recurrences[regle.id] = recalee
+        return [self._changement_regle(Action.MODIFIE, recalee, precedente)], None
+
+    def _arreter_si_illisible(self, regle: RegleRecurrence) -> list[Changement]:
+        """Arrête une règle qui ne se calcule pas (fichier modifié à la main).
+
+        Rien n'est calculé ; la règle est arrêtée avec un avertissement, comme
+        une génération impossible (3.6.4), pour ne pas avertir à chaque
+        passage. Règle valide : aucun changement.
+        """
+        try:
+            regle.valider()
+        except ErreurValidation as err:
+            _LOGGER.warning(
+                "Kanban familial : tâche récurrente « %s » arrêtée : %s",
+                regle.modele.titre,
+                err,
+            )
+            arretee = dataclasses.replace(
+                regle,
+                active=False,
+                attendue_le=None,
+                version=regle.version + 1,
+                maj_le=self._maintenant(),
+            )
+            self._recurrences[regle.id] = arretee
+            return [self._changement_regle(Action.MODIFIE, arretee, regle)]
+        return []
+
     async def async_faire_naitre_cartes(
         self, *, differer_annonce: bool, origine: Origine | None = None
     ) -> list[Ticket]:
-        """Crée les cartes attendues dues : date passée, ou aujourd'hui (P3-d)
-        et heure d'apparition atteinte (P3-i, ``_carte_due``).
+        """Retire les cartes dépassées (P3-j), puis crée les cartes attendues
+        dues : date passée, ou aujourd'hui (P3-d) et heure d'apparition
+        atteinte (P3-i, ``_carte_due``).
 
         Appelée par le travail planifié (minuit, 8 h, heure d'apparition,
         démarrage et rechargement). La sélection des règles et l'écriture se font dans le
@@ -2981,41 +3173,53 @@ class KanbanManager:
         attendue (retour arrière en 1.0.0 puis retour, fichier modifié à la
         main) reçoit sa suite (date attendue, ou carte si elle tombe
         aujourd'hui), une seule fois.
+
+        **Retrait** (lot P3-j) : les cartes dépassées des règles « retirer »
+        sont archivées d'abord (``_retirer_depassees``) ; une règle qui vient
+        d'avancer n'est pas reprise dans le même passage. Une carte attendue
+        dont le jour est passé ne naît pas en retard
+        (``_rattraper_attendue``).
         """
         local = self._maintenant_local()
         aujourd_hui = local.date()
         lot: list[Changement] = []
         cartes: list[Ticket] = []
+        mouvements: list[MouvementEtoiles] = []
         for regle in list(self._recurrences.values()):
+            if self._cartes_a_retirer(regle, aujourd_hui):
+                # Une règle illisible est arrêtée, et sa carte reste.
+                if regle.active and (arret := self._arreter_si_illisible(regle)):
+                    lot.extend(arret)
+                    continue
+                retraits, carte, avancee = self._retirer_depassees(
+                    regle,
+                    origine=origine,
+                    mouvements=mouvements,
+                    differer_annonce=differer_annonce,
+                )
+                lot.extend(retraits)
+                if carte is not None:
+                    cartes.append(carte)
+                if avancee:
+                    continue
             if not regle.active:
                 continue
-            if regle.attendue_le is not None:
+            if self._attendue_manquee(regle, aujourd_hui):
+                if arret := self._arreter_si_illisible(regle):
+                    lot.extend(arret)
+                    continue
+                changements, carte = self._rattraper_attendue(
+                    regle, differer_annonce=differer_annonce
+                )
+            elif regle.attendue_le is not None:
                 if not self._carte_due(regle.attendue_le, regle, local):
                     continue
                 changements, carte = self._naissance(
                     regle, differer_annonce=differer_annonce
                 )
             elif self.carte_ouverte(regle) is None:
-                try:
-                    regle.valider()
-                except ErreurValidation as err:
-                    # Fichier modifié à la main : rien n'est calculé ; la
-                    # règle est arrêtée, comme une génération impossible
-                    # (3.6.4), pour ne pas avertir à chaque passage.
-                    _LOGGER.warning(
-                        "Kanban familial : tâche récurrente « %s » arrêtée : %s",
-                        regle.modele.titre,
-                        err,
-                    )
-                    arretee = dataclasses.replace(
-                        regle,
-                        active=False,
-                        attendue_le=None,
-                        version=regle.version + 1,
-                        maj_le=self._maintenant(),
-                    )
-                    self._recurrences[regle.id] = arretee
-                    lot.append(self._changement_regle(Action.MODIFIE, arretee, regle))
+                if arret := self._arreter_si_illisible(regle):
+                    lot.extend(arret)
                     continue
                 derniere = self.derniere_carte(regle)
                 base = (
@@ -3038,6 +3242,7 @@ class KanbanManager:
                 cartes.append(carte)
         if not lot:
             return []
+        lot.extend(self._appliquer_mouvements(mouvements))
         self._publier(lot, origine)
         await self._async_sauver()
         return cartes
@@ -3190,6 +3395,7 @@ class KanbanManager:
         active: bool = True,
         apparition: str = Apparition.LE_JOUR_MEME,
         heure_apparition: Any = None,
+        si_depassee: str = SiDepassee.GARDER,
         cree_par: str | None = None,
         ticket_id: str | None = None,
         version_attendue: int | None = None,
@@ -3252,6 +3458,7 @@ class KanbanManager:
                 "version": 1,
                 "apparition": apparition,
                 "heure_apparition": heure_apparition,
+                "si_depassee": si_depassee,
             }
         )
         self._verifier_dates_saisies(recurrence, local.date(), debut_saisi=True)
@@ -3328,6 +3535,8 @@ class KanbanManager:
                     echeance=echeance,
                     maj_le=maintenant,
                 )
+                # Lot P3-j : déjà en retard, elle n'est pas retirée le jour même.
+                carte = self._avec_sursis(rattache, carte)
                 self._verifier_ticket(carte)
                 action = Action.MODIFIE
         except ErreurValidation:
@@ -3481,7 +3690,9 @@ class KanbanManager:
                 regle = dataclasses.replace(regle, debut=jour)
         if all(getattr(carte, cle) == valeur for cle, valeur in champs.items()):
             return regle, None
-        nouvelle_carte = self._remplacer_ticket(carte, **champs)
+        nouvelle_carte = self._avec_sursis(
+            carte, self._remplacer_ticket(carte, **champs)
+        )
         self._verifier_ticket(nouvelle_carte)
         self._verifier_references_actives(nouvelle_carte, carte)
         return regle, nouvelle_carte
@@ -3554,15 +3765,24 @@ class KanbanManager:
         return regle
 
     def _verifier_reprise(self, regle: RegleRecurrence, local: datetime) -> None:
-        """Reprise sans carte ouverte : la carte suivante doit exister (3.7.2)."""
-        if self.carte_ouverte(regle) is not None:
-            return
+        """Reprise sans carte ouverte : la carte suivante doit exister (3.7.2).
+
+        Lot P3-j : une carte ouverte que la reprise va retirer compte comme
+        absente ; la suivante se calcule alors comme au retrait.
+        """
+        base = local.date()
+        carte = self.carte_ouverte(regle)
+        if carte is not None:
+            if carte not in self._cartes_a_retirer(regle, local.date()):
+                return
+            assert carte.echeance is not None
+            base = carte.echeance.date
         ancre_date, _ = self._ancres(regle, local.date())
         if regle.derniere_occurrence == 0:
             jour = moteur.premiere_date(regle, local)
         else:
             jour = moteur.date_suivante(
-                regle, ancre=ancre_date, base_apres_fin=local.date(), maintenant=local
+                regle, ancre=ancre_date, base_apres_fin=base, maintenant=local
             )
         if moteur.fin_atteinte(regle, regle.derniere_occurrence + 1, jour):
             raise ConflitEtat(
@@ -3570,22 +3790,34 @@ class KanbanManager:
             )
 
     def _lot_reprise(
-        self, regle: RegleRecurrence, avant: RegleRecurrence
+        self,
+        regle: RegleRecurrence,
+        avant: RegleRecurrence,
+        origine: Origine | None,
+        mouvements: list[MouvementEtoiles],
     ) -> list[Changement]:
         """Règle reprise : carte suivante tout de suite s'il n'y a plus de carte ouverte.
+
+        Lot P3-j : les cartes dépassées d'une règle « retirer » partent
+        d'abord, dans le même lot.
 
         ``regle`` est la règle active, à la version de ``avant`` + 1 ; si une
         carte est générée, c'est la génération qui porte la version.
         """
+        retraits, _, avancee = self._retirer_depassees(
+            regle, origine=origine, mouvements=mouvements, avant=avant
+        )
+        if avancee:
+            return retraits
         if self.carte_ouverte(regle) is not None:
             self._recurrences[regle.id] = regle
-            return [self._changement_regle(Action.MODIFIE, regle, avant)]
+            return [*retraits, self._changement_regle(Action.MODIFIE, regle, avant)]
         changements, _ = self._suivante(
             dataclasses.replace(regle, version=avant.version),
             base_apres_fin=self._maintenant_local().date(),
             avant=avant,
         )
-        return changements
+        return [*retraits, *changements]
 
     async def async_modifier_recurrence(
         self,
@@ -3617,6 +3849,11 @@ class KanbanManager:
         Lot P3-i (repli Q4) : la carte attendue naît aussi quand elle devient
         due (``_carte_due`` : heure d'apparition vidée, ou déjà passée) ; une
         heure plus tard la fait attendre. Une carte déjà née ne bouge pas.
+
+        Lot P3-j (repli Q5) : avec ``si_depassee`` à « retirer », une carte
+        ouverte dont le jour est passé est retirée dans la même écriture, et
+        la suivante préparée, sauf sursis du jour. Le recalcul de la carte
+        ouverte passe d'abord : recalée sur une date à venir, elle reste.
         """
         _verifier_champs(changements, _CHAMPS_RECURRENCE)
         actuelle = self.recurrence(recurrence_id)
@@ -3646,7 +3883,7 @@ class KanbanManager:
             if _rythme_change(actuelle, changements):
                 regle = self._recaler_attendue(regle, local, debut_saisi=debut_saisi)
         elif recalculer_carte_ouverte and regle.active and carte is not None:
-            regle, nouvelle_carte = self._recaler_carte_ouverte(
+            recalee, nouvelle_carte = self._recaler_carte_ouverte(
                 regle,
                 carte,
                 local,
@@ -3654,13 +3891,33 @@ class KanbanManager:
                 heure_changee=regle.modele.heure != actuelle.modele.heure,
                 debut_saisi=debut_saisi,
             )
-            if nouvelle_carte is not None:
-                self._tickets[carte.id] = nouvelle_carte
-                lot.append(
-                    self._changement_ticket(Action.MODIFIE, nouvelle_carte, carte)
-                )
-        if reprise:
-            lot.extend(self._lot_reprise(regle, actuelle))
+            # Lot P3-j : une carte encore à retirer après le recalcul (« qui »
+            # seul a changé) ne change pas : elle est retirée plus bas.
+            reste = carte not in self._cartes_a_retirer(regle, local.date()) or (
+                nouvelle_carte is not None
+                and not moteur.est_a_retirer(nouvelle_carte, local.date())
+            )
+            if reste:
+                regle = recalee
+                if nouvelle_carte is not None:
+                    self._tickets[carte.id] = nouvelle_carte
+                    lot.append(
+                        self._changement_ticket(Action.MODIFIE, nouvelle_carte, carte)
+                    )
+        mouvements: list[MouvementEtoiles] = []
+        avancee = False
+        if not reprise:
+            retraits, _, avancee = self._retirer_depassees(
+                regle, origine=origine, mouvements=mouvements, avant=actuelle
+            )
+            lot.extend(retraits)
+        if avancee:
+            pass  # La règle est déjà dans le lot, avec sa suite.
+        elif reprise:
+            lot.extend(self._lot_reprise(regle, actuelle, origine, mouvements))
+        elif self._attendue_manquee(regle, local.date()):
+            changements_naissance, _ = self._rattraper_attendue(regle, avant=actuelle)
+            lot.extend(changements_naissance)
         elif regle.attendue_le is not None and (
             regle.apparition == Apparition.DES_QUE_FAITE
             or self._carte_due(regle.attendue_le, regle, local)
@@ -3677,6 +3934,7 @@ class KanbanManager:
         else:
             self._recurrences[recurrence_id] = regle
             lot.append(self._changement_regle(Action.MODIFIE, regle, actuelle))
+        lot.extend(self._appliquer_mouvements(mouvements))
         self._publier(lot, origine)
         await self._async_sauver()
         return self._recurrences[recurrence_id]
@@ -3703,6 +3961,9 @@ class KanbanManager:
         (« le jour même » : carte tout de suite si sa date est aujourd'hui,
         sinon date attendue).
 
+        Lot P3-j : arrêter garde la carte ouverte, même dépassée ; reprendre
+        une règle « retirer » retire la carte dépassée et prépare la suivante.
+
         Arrêter une règle inactive, ou reprendre une règle active, lève
         ``ConflitEtat``.
         """
@@ -3724,13 +3985,15 @@ class KanbanManager:
             version=actuelle.version + 1,
             maj_le=maintenant,
         )
+        mouvements: list[MouvementEtoiles] = []
         if active:
             regle = self._verifier_recurrence(regle, actuelle)
             self._verifier_reprise(regle, self._maintenant_local())
-            lot = self._lot_reprise(regle, actuelle)
+            lot = self._lot_reprise(regle, actuelle, origine, mouvements)
         else:
             self._recurrences[recurrence_id] = regle
             lot = [self._changement_regle(Action.MODIFIE, regle, actuelle)]
+        lot.extend(self._appliquer_mouvements(mouvements))
         self._publier(lot, origine)
         await self._async_sauver()
         return self._recurrences[recurrence_id]
@@ -3756,7 +4019,12 @@ class KanbanManager:
         for ticket in list(self._tickets.values()):
             if ticket.recurrence_id == recurrence_id:
                 nouveau = self._remplacer_ticket(
-                    ticket, recurrence_id=None, occurrence=None, maj_le=maintenant
+                    ticket,
+                    recurrence_id=None,
+                    occurrence=None,
+                    # Lot P3-j : un ticket ordinaire n'est jamais retiré.
+                    sursis_le=None,
+                    maj_le=maintenant,
                 )
                 self._tickets[ticket.id] = nouveau
                 lot.append(self._changement_ticket(Action.MODIFIE, nouveau, ticket))
@@ -3792,8 +4060,8 @@ class KanbanManager:
         ``debut``, ``fin``, ``heure``, ``groupe`` (« le premier ») et
         ``heure_apparition`` (lot P3-i : absente, nulle ; non nulle, elle met
         le brouillon en « le jour même », le brouillon ne portant pas
-        ``apparition``). Les dates de l'aperçu n'en dépendent pas, mais elle
-        est validée (format, échéance plus tôt). Lecture
+        ``apparition``) et ``si_depassee`` (lot P3-j). Les dates de l'aperçu
+        n'en dépendent pas, mais ils sont validés (format, échéance plus tôt). Lecture
         seule : rien n'est écrit. Lève ``ErreurValidation`` (champ fautif)
         ou ``ElementIntrouvable``.
         """
@@ -3826,6 +4094,8 @@ class KanbanManager:
             }
             if changements["heure_apparition"] is not None:
                 changements["apparition"] = Apparition.LE_JOUR_MEME
+            if "si_depassee" in brouillon:
+                changements["si_depassee"] = brouillon["si_depassee"]
             if brouillon.get("debut") is not None:
                 changements["debut"] = brouillon["debut"]
             if actuelle is not None:
@@ -3877,6 +4147,7 @@ class KanbanManager:
 
         carte = None if actuelle is None else self.carte_ouverte(actuelle)
         nb_faites = None if actuelle is None else self.nb_faites(actuelle.id)
+        nb_retirees = None if actuelle is None else self.nb_retirees(actuelle.id)
         if actuelle is not None and not actuelle.active:
             prochaines: list[moteur.Occurrence] = []
         else:
@@ -3900,6 +4171,8 @@ class KanbanManager:
             "terminee": not prochaines,
             "carte_ouverte": None if carte is None else carte.id,
             "nb_faites": nb_faites,
+            # Lot P3-j : cartes retirées sans avoir été faites.
+            "nb_retirees": nb_retirees,
         }
 
     # ------------------------------------------------------------------

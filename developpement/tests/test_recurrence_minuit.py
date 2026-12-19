@@ -210,7 +210,7 @@ async def test_etapes_dans_l_ordre_malgre_les_erreurs(
     caplog.set_level(logging.WARNING)
     await hass.data[CLE_TRAVAIL].async_passer(relancer=True)
     assert appels == ["naissance", "archivage", "relance", "annonce"]
-    assert "naissance des tâches récurrentes impossible" in caplog.text
+    assert "retrait et naissance des tâches récurrentes impossibles" in caplog.text
     assert "annonce des tâches récurrentes impossible" in caplog.text
 
     appels.clear()

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.components.todo import TodoItem
 from homeassistant.core import Context, Event, HomeAssistant, callback
 import pytest
@@ -27,12 +28,13 @@ from custom_components.kanban_familial.const import (
 from custom_components.kanban_familial.droits import acteur_systeme
 from custom_components.kanban_familial.evenements import evenements_de
 
-from .common import appeler_action, appeler_todo, entite_todo
+from .common import appeler_action, appeler_todo, cartes, creer_regle, entite_todo
 from .conftest import Kanban
 
 ORIGINE_PARENT = Origine(
     utilisateur_id="u1", membre_id="parent_a", profil="parent", contexte=Context()
 )
+ORIGINE_SYSTEME = Origine(utilisateur_id=None, membre_id=None, systeme=True)
 
 
 @pytest.fixture
@@ -321,3 +323,38 @@ async def test_created_par_un_modele(
     assert _types(bus) == [EVENEMENT_CREE]
     assert bus[0].data["modele_id"] == modele.id
     assert bus[0].data["assignes"] == ["enfant_1"]
+
+
+# ---------------------------------------------------------------------------
+# P3-j : retrait d'une carte récurrente dépassée
+# ---------------------------------------------------------------------------
+
+
+async def test_archived_porte_retiree(
+    hass: HomeAssistant,
+    kanban_poubelles: Kanban,
+    bus: list[Event[Any]],
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """CA23 : ``retiree`` est vrai pour un retrait automatique seulement ; les
+    autres clés ne changent pas, et la suivante émet ``_created``."""
+    manager = kanban_poubelles.manager
+    regle = await creer_regle(
+        manager, regle="FREQ=DAILY", apparition="le_jour_meme", si_depassee="retirer"
+    )
+    await hass.async_block_till_done()
+    bus.clear()
+    await manager.async_archiver_ticket(kanban_poubelles.tickets["e2"])
+    freezer.move_to("2026-12-01T00:00:00+01:00")
+    await manager.async_faire_naitre_cartes(
+        differer_annonce=True, origine=ORIGINE_SYSTEME
+    )
+    await hass.async_block_till_done()
+    assert _types(bus) == [EVENEMENT_ARCHIVE, EVENEMENT_ARCHIVE, EVENEMENT_CREE]
+    a_la_main, retrait, creation = (e.data for e in bus)
+    assert (a_la_main["retiree"], retrait["retiree"]) == (False, True)
+    assert set(a_la_main) == set(retrait)
+    assert "retiree" not in creation
+    retiree, suivante = cartes(manager, regle.id)
+    assert (retrait["ticket_id"], creation["ticket_id"]) == (retiree.id, suivante.id)
+    assert retrait["acteur"]["systeme"] is True

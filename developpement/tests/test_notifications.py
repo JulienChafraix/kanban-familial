@@ -26,8 +26,9 @@ from custom_components.kanban_familial.notifications import (
     envois_de,
     lien_ticket,
 )
+from custom_components.kanban_familial.travail import CLE_TRAVAIL
 
-from .common import appeler_action, appeler_todo
+from .common import appeler_action, appeler_todo, cartes, creer_regle
 from .conftest import TELEPHONE_A, TELEPHONE_B, Kanban, Telephones
 
 # Lot P3-f : textes français (système HA en français, réglage « auto »).
@@ -528,3 +529,47 @@ async def test_modele_groupe_parents(
             "« Payer la cantine » (École) attend quelqu'un du groupe Parents.",
         )
     ]
+
+
+# ---------------------------------------------------------------------------
+# P3-j : retrait d'une carte récurrente dépassée
+# ---------------------------------------------------------------------------
+
+
+async def test_retrait_sans_notification(
+    hass: HomeAssistant,
+    kanban_poubelles: Kanban,
+    telephones: Telephones,
+    freezer: Any,
+) -> None:
+    """CA20, CA23 (P3-j) : rien au retrait ; « À votre tour » pour la suivante, à
+    08:00, une fois ; aucune relance de la carte retirée."""
+    k = kanban_poubelles
+    regle = await creer_regle(
+        k.manager,
+        regle="FREQ=DAILY",
+        apparition="le_jour_meme",
+        si_depassee="retirer",
+        qui={"mode": "tour_de_role", "membres": ["parent_b"]},
+        modele={"titre": "Fermer les volets", "projet": "maison"},
+    )
+    carte = cartes(k.manager, regle.id)[0]
+    await k.manager.async_modifier_ticket(
+        carte.id,
+        statut="en_attente",
+        attente={"motif": "Panne", "relance_le": "2026-12-01"},
+    )
+    await _attendre(hass)
+    telephones.vider()
+    travail = hass.data[CLE_TRAVAIL]
+    freezer.move_to("2026-12-01T00:00:00+01:00")
+    await travail.async_passer(relancer=False, naissances_seules=True)
+    await _attendre(hass)
+    assert k.manager.ticket(carte.id).retiree is True
+    assert telephones.tous() == []
+    freezer.move_to("2026-12-01T08:00:00+01:00")
+    await travail.async_passer(relancer=True)
+    await _attendre(hass)
+    (recue,) = [d for _, d in telephones.tous()]
+    assert "Fermer les volets" in recue["message"]
+    assert recue["title"] == "Kanban · À votre tour"

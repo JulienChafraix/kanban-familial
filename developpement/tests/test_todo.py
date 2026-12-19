@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Any
 
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.components.todo import (
     TodoItem,
     TodoItemStatus,
@@ -21,7 +22,14 @@ from pytest_homeassistant.typing import WebSocketGenerator
 from custom_components.kanban_familial.changements import Action, Publication
 from custom_components.kanban_familial.const import DOMAIN
 
-from .common import appeler_methode_todo, appeler_todo, entite_todo, jeton
+from .common import (
+    appeler_methode_todo,
+    appeler_todo,
+    cartes,
+    creer_regle,
+    entite_todo,
+    jeton,
+)
 from .conftest import Kanban
 
 MAISON = "todo.kanban_maison"
@@ -380,3 +388,29 @@ async def test_echeance_dans_la_liste(kanban: Kanban) -> None:
         kanban.tickets["e2"], echeance={"date": "2026-12-05"}
     )
     assert _dates(_items(hass))["Mettre la table"] == date(2026, 12, 5)
+
+
+# ---------------------------------------------------------------------------
+# P3-j : retrait d'une carte récurrente dépassée
+# ---------------------------------------------------------------------------
+
+
+async def test_carte_retiree_de_la_liste(
+    kanban_poubelles: Kanban, freezer: FrozenDateTimeFactory
+) -> None:
+    """CA7 (P3-j) : la liste perd la carte retirée et gagne la suivante."""
+    k = kanban_poubelles
+    regle = await creer_regle(
+        k.manager,
+        regle="FREQ=DAILY",
+        apparition="le_jour_meme",
+        si_depassee="retirer",
+        modele={"titre": "Fermer les volets", "projet": "maison"},
+    )
+    freezer.move_to("2026-12-01T00:00:00+01:00")
+    await k.manager.async_faire_naitre_cartes(differer_annonce=True)
+    await k.hass.async_block_till_done()
+    retiree, suivante = cartes(k.manager, regle.id)
+    uids = {item.uid for item in _items(k.hass)}
+    assert retiree.id not in uids
+    assert suivante.id in uids

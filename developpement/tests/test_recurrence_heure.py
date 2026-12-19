@@ -742,7 +742,7 @@ async def test_erreur_du_passage_sans_boucle(
     caplog.set_level(logging.WARNING)
     await _aller(hass, freezer, "2026-11-30T16:30:00+00:00")
     assert appels == [_utc("2026-11-30T16:30:00+00:00")]
-    assert "naissance des tâches récurrentes impossible" in caplog.text
+    assert "retrait et naissance des tâches récurrentes impossibles" in caplog.text
     assert _travail(hass).apparition_visee is None
     await _aller(hass, freezer, "2026-11-30T16:31:00+00:00")
     assert len(appels) == 1
