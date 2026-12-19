@@ -4060,13 +4060,20 @@ class KanbanManager:
         ``debut``, ``fin``, ``heure``, ``groupe`` (« le premier ») et
         ``heure_apparition`` (lot P3-i : absente, nulle ; non nulle, elle met
         le brouillon en « le jour même », le brouillon ne portant pas
-        ``apparition``) et ``si_depassee`` (lot P3-j). Les dates de l'aperçu
-        n'en dépendent pas, mais ils sont validés (format, échéance plus tôt). Lecture
-        seule : rien n'est écrit. Lève ``ErreurValidation`` (champ fautif)
+        ``apparition``) et ``si_depassee`` (lot P3-j). Ils sont validés
+        (format, échéance plus tôt).
+
+        Lot P3-j : avec ``si_depassee`` à « retirer », une carte ouverte que
+        l'enregistrement retirerait n'est pas supposée finie : la période de
+        « après avoir été finie » part de son échéance, comme au retrait
+        (``_retirer_depassees``). Sinon l'option ne change pas les dates.
+
+        Lecture seule : rien n'est écrit. Lève ``ErreurValidation`` (champ fautif)
         ou ``ElementIntrouvable``.
         """
         local = self._maintenant_local()
         actuelle = None if recurrence_id is None else self.recurrence(recurrence_id)
+        carte_recalee = False
         if brouillon is None:
             if actuelle is None:
                 raise ErreurValidation(
@@ -4135,15 +4142,19 @@ class KanbanManager:
                 recalculer
                 and actuelle is not None
                 and actuelle.active
-                and regle.attendue_le is not None
                 and _rythme_change(actuelle, changements)
             ):
-                regle = self._recaler_attendue(
-                    regle,
-                    local,
-                    debut_saisi=brouillon.get("debut") is not None,
-                    apercu=True,
-                )
+                if regle.attendue_le is not None:
+                    regle = self._recaler_attendue(
+                        regle,
+                        local,
+                        debut_saisi=brouillon.get("debut") is not None,
+                        apercu=True,
+                    )
+                else:
+                    # P3-j : la carte ouverte change de date, elle n'est pas
+                    # retirée.
+                    carte_recalee = True
 
         carte = None if actuelle is None else self.carte_ouverte(actuelle)
         nb_faites = None if actuelle is None else self.nb_faites(actuelle.id)
@@ -4155,6 +4166,14 @@ class KanbanManager:
             ancre_date, ancre_membre = (
                 (None, None) if premiere else self._ancres(regle, local.date())
             )
+            base_apres_fin: date | None = None
+            if (
+                carte is not None
+                and not carte_recalee
+                and carte in self._cartes_a_retirer(regle, local.date())
+            ):
+                assert carte.echeance is not None
+                base_apres_fin = carte.echeance.date
             prochaines = moteur.apercu(
                 regle,
                 actifs=self._actifs(),
@@ -4165,6 +4184,7 @@ class KanbanManager:
                 inclure_premiere=premiere,
                 nombre=nombre,
                 attendue=regle.attendue_le,
+                base_apres_fin=base_apres_fin,
             )
         return {
             "prochaines": [o.as_dict() for o in prochaines],

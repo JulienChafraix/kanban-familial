@@ -154,6 +154,8 @@ export function prochaines(
     nombre: number;
     /** P3-d : la date attendue, au rang 0. */
     attendue?: string | null;
+    /** P3-j : échéance de la carte en retard qui va être retirée. */
+    baseApresFin?: string | null;
   },
   maintenant = new Date(),
 ): OccurrencePrevue[] {
@@ -164,7 +166,7 @@ export function prochaines(
   for (let rang = 0; rang < options.nombre; rang += 1) {
     const premiere = rang === 0 && options.premiere;
     const attendue = rang === 0 && options.attendue ? options.attendue : null;
-    const base = rang === 0 ? dateLocaleISO(maintenant) : precedente;
+    const base = rang === 0 ? (options.baseApresFin ?? dateLocaleISO(maintenant)) : precedente;
     const iso =
       attendue ?? (premiere ? premiereDate(r, maintenant) : dateSuivante(r, precedente, base, maintenant));
     if (!iso || finAtteinte(r, numero, iso)) break;
@@ -195,6 +197,8 @@ export function apercuDe(
   const derniere = liste.find((t) => t.occurrence === r.derniere_occurrence);
   const ouverte = derniere && !derniere.archive_le && derniere.statut !== "fait" ? derniere : undefined;
   const premiere = r.derniere_occurrence === 0 && !r.attendue_le;
+  const echeance = ouverte?.echeance?.date;
+  const retiree = r.si_depassee === "retirer" && echeance && echeance < dateLocaleISO(new Date()) ? echeance : null;
   const suivantes = r.active
     ? prochaines(r, {
         premiere,
@@ -202,6 +206,7 @@ export function apercuDe(
         dernier: r.dernier_membre,
         nombre,
         attendue: r.attendue_le ?? null,
+        baseApresFin: retiree,
       })
     : [];
   return {

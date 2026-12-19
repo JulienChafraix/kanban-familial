@@ -262,7 +262,7 @@ Depuis la version 1.1.0 (lot P3-d), la carte d'une règle « le jour même » na
 | Fichier | Rôle |
 |---|---|
 | `const.py`, `models.py`, `storage.py` | Store 1.14 : `si_depassee` des règles (`garder`, par défaut, ou `retirer`), `retiree` et `sursis_le` des tickets. Migration 1.13 → 1.14 tolérante (`garder`, `false`, `null` partout) |
-| `recurrence.py` | Logique pure : `est_depassee` (carte ouverte, jour d'échéance passé ; l'heure ne compte pas), `est_a_retirer` (sans sursis du jour) et `sursis`, posé par tout geste qui rouvre ou redate une carte déjà dépassée |
+| `recurrence.py` | Logique pure : `est_depassee` (carte ouverte, jour d'échéance passé ; l'heure ne compte pas), `est_a_retirer` (sans sursis du jour) et `sursis`, posé sur une carte rouverte après son jour, ou dont l'échéance est avancée à une date passée |
 | `manager.py` | `_retirer_depassees` archive la carte (`retiree`) et prépare la suivante, dans une seule écriture et une seule publication ; jamais une carte dans Fait, jamais deux cartes ouvertes. Appelée par les passages de `travail.py`, la modification et la reprise d'une règle. Après un retrait, « Après avoir été finie » compte depuis l'échéance de la carte retirée |
 | `travail.py` | Mêmes quatre déclencheurs : le retrait précède les naissances, dans le même passage |
 | `evenements.py` | `_archived` porte `retiree` |

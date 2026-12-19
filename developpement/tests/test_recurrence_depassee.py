@@ -894,6 +894,139 @@ async def test_suppression_garde_la_marque(
     assert manager.ticket(carte).retiree is True
 
 
+async def test_suppression_efface_le_sursis(
+    manager: KanbanManager, freezer: FrozenDateTimeFactory
+) -> None:
+    """5.1 : une carte détachée devient un ticket ordinaire, sans sursis."""
+    regle = await _volets(manager)
+    carte = cartes(manager, regle)[0].id
+    freezer.move_to(_utc("2026-12-14T09:00:00+00:00"))
+    await finir(manager, carte)
+    await manager.async_modifier_ticket(carte, statut="a_faire")
+    assert manager.ticket(carte).sursis_le == LE_14
+    await manager.async_supprimer_recurrence(regle)
+    assert manager.ticket(carte).sursis_le is None
+
+
+async def test_reprise_apres_fin_part_de_l_echeance(
+    manager: KanbanManager, freezer: FrozenDateTimeFactory
+) -> None:
+    """CA18, R1 : la fin est contrôlée depuis l'échéance de la carte retirée (le 13
+    plus 2 jours : le 15, dernier jour), et non depuis le jour de la reprise."""
+    regle = await _volets(
+        manager,
+        regle="FREQ=DAILY;INTERVAL=2",
+        base="apres_fin",
+        fin={"type": "le", "date": "2026-12-15"},
+        **A_MINUIT,
+    )
+    await manager.async_activer_recurrence(regle, False)
+    freezer.move_to(_utc("2026-12-14T09:00:00+00:00"))
+    objet = await manager.async_activer_recurrence(regle, True)
+    assert (objet.active, objet.attendue_le) == (True, LE_15)
+    assert _resume(manager, regle) == [(1, 13, True, True)]
+
+
+# ---------------------------------------------------------------------------
+# L'aperçu : les dates que l'enregistrement donnera (5.10)
+# ---------------------------------------------------------------------------
+
+
+def _apercu(
+    manager: KanbanManager, regle_id: str, *, recalculer: bool = False, **brouillon: Any
+) -> list[str]:
+    """Dates de l'aperçu d'un brouillon d'édition de la règle."""
+    objet = manager.recurrence(regle_id)
+    resultat = manager.apercu_recurrence(
+        recurrence_id=regle_id,
+        brouillon={
+            "regle": objet.regle,
+            "base": objet.base,
+            "qui": objet.qui.as_dict(),
+            "heure": objet.modele.heure,
+            **brouillon,
+        },
+        recalculer=recalculer,
+    )
+    return [str(o["date"]) for o in resultat["prochaines"]]
+
+
+def _prochaine(manager: KanbanManager, regle: str) -> str:
+    """Date de la carte ouverte, ou date attendue."""
+    attendue = manager.recurrence(regle).attendue_le
+    if attendue is not None:
+        return attendue.isoformat()
+    return str(_ouvertes(manager, regle)[-1].echeance.date.isoformat())
+
+
+CHAQUE_JOUR = {"regle": "FREQ=DAILY"}
+EN_7_JOURS = {"regle": "FREQ=DAILY;INTERVAL=7"}
+DIMANCHES = {"regle": "FREQ=WEEKLY;BYDAY=SU"}
+APRES_FIN = {"base": "apres_fin"}
+QUI_SEUL = {"qui": {"mode": "tour_de_role", "membres": ["enfant_2"]}}
+
+
+@pytest.mark.parametrize(
+    ("depart", "changements", "recalculer", "dates"),
+    [
+        ({**CHAQUE_JOUR, **APRES_FIN}, {}, False, ["14", "15", "16"]),
+        ({**EN_7_JOURS, **APRES_FIN}, {}, False, ["20", "27"]),
+        # « Qui » seul : le recalcul ne change pas la date, la carte est retirée.
+        ({**CHAQUE_JOUR, **APRES_FIN}, QUI_SEUL, True, ["14", "15", "16"]),
+        # La base change, sans recalcul.
+        (CHAQUE_JOUR, APRES_FIN, False, ["14", "15", "16"]),
+        # Dates fixes : les dates ne dépendent pas de l'échéance.
+        (CHAQUE_JOUR, {}, False, ["14", "15", "16"]),
+        (DIMANCHES, {}, False, ["20", "27"]),
+    ],
+)
+async def test_apercu_comme_l_enregistrement(
+    manager: KanbanManager,
+    freezer: FrozenDateTimeFactory,
+    depart: dict[str, Any],
+    changements: dict[str, Any],
+    recalculer: bool,
+    dates: list[str],
+) -> None:
+    """5.10 : carte en retard qui sera retirée : l'aperçu donne la vraie suite."""
+    regle = await _volets(manager, si_depassee="garder", **depart, **A_MINUIT)
+    freezer.move_to(_utc("2026-12-14T09:00:00+00:00"))
+    prevues = _apercu(
+        manager, regle, recalculer=recalculer, si_depassee="retirer", **changements
+    )
+    assert prevues[: len(dates)] == [f"2026-12-{j}" for j in dates]
+    await manager.async_modifier_recurrence(
+        regle,
+        recalculer_carte_ouverte=recalculer,
+        si_depassee="retirer",
+        **changements,
+    )
+    assert cartes(manager, regle)[0].retiree is True
+    assert _prochaine(manager, regle) == prevues[0]
+
+
+async def test_apercu_carte_qui_reste(
+    manager: KanbanManager, freezer: FrozenDateTimeFactory
+) -> None:
+    """5.10 : carte gardée, recalée ou en sursis : supposée finie aujourd'hui."""
+    regle = await _volets(
+        manager, si_depassee="garder", regle="FREQ=DAILY", **APRES_FIN, **A_MINUIT
+    )
+    freezer.move_to(_utc("2026-12-14T09:00:00+00:00"))
+    assert _apercu(manager, regle, si_depassee="garder")[0] == "2026-12-15"
+    assert _apercu(manager, regle)[0] == "2026-12-15"
+    # Nouveau rythme, recalcul coché : la carte passe au 14, elle reste.
+    deux_jours = {"regle": "FREQ=DAILY;INTERVAL=2", "si_depassee": "retirer"}
+    assert _apercu(manager, regle, recalculer=True, **deux_jours)[0] == "2026-12-16"
+    assert _apercu(manager, regle, **deux_jours)[0] == "2026-12-15"
+    # Rouverte aujourd'hui : elle reste jusqu'à minuit.
+    carte = cartes(manager, regle)[0].id
+    await manager.async_modifier_ticket(carte, echeance=Echeance(date=LE_15))
+    await manager.async_modifier_ticket(carte, echeance=Echeance(date=LE_13))
+    assert manager.ticket(carte).sursis_le == LE_14
+    assert _apercu(manager, regle, si_depassee="retirer")[0] == "2026-12-15"
+
+
 # ---------------------------------------------------------------------------
 # Le travail planifié : CA20 et CA22
 # ---------------------------------------------------------------------------
@@ -940,6 +1073,31 @@ async def test_passages_de_suite(
     assert len(archives) == 2
     # Retrait par le système.
     assert {e.data["acteur"]["systeme"] for e in archives} == {True}
+
+
+async def test_retiree_avant_son_annonce(
+    hass: HomeAssistant, entree: MockConfigEntry, freezer: FrozenDateTimeFactory
+) -> None:
+    """CA20 : HA s'arrête après la naissance de minuit et redémarre le lendemain :
+    la carte retirée n'est plus à annoncer, et 08:00 ne la touche pas."""
+    manager: KanbanManager = entree.runtime_data
+    regle = await _volets(manager, **A_MINUIT)
+    await _aller(hass, freezer, MINUIT_14)
+    nee = _ouvertes(manager, regle)[0]
+    assert nee.annonce_differee is True
+    assert await hass.config_entries.async_unload(entree.entry_id)
+    freezer.move_to(_utc("2026-12-15T05:00:00+00:00"))
+    assert await hass.config_entries.async_setup(entree.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    manager = entree.runtime_data
+    retiree = manager.ticket(nee.id)
+    assert (retiree.retiree, retiree.annonce_differee) == (True, False)
+    recues = _ecouter(manager)
+    await _aller(hass, freezer, "2026-12-15T07:00:00+00:00")
+    # 08:00 : seule la carte du 15 est annoncée.
+    assert [c.id for p in recues for c in p.changements] == [
+        _ouvertes(manager, regle)[0].id
+    ]
 
 
 async def test_rien_a_faire_rien_d_ecrit(manager: KanbanManager) -> None:

@@ -194,7 +194,7 @@ La sélection et l'écriture se font dans le même tour de boucle, sans `await` 
 |---|---|
 | `recurrence/creer` | `si_depassee` facultatif, défaut `garder` |
 | `recurrence/modifier` | `si_depassee` facultatif, sans défaut ; compte dans `au_moins_un` ; `ticket` de la réponse = carte recalée ou créée, sinon `null` |
-| `recurrence/apercu` | accepte et valide `si_depassee`, sans effet sur les dates ; la réponse gagne `nb_retirees` |
+| `recurrence/apercu` | accepte et valide `si_depassee` ; la réponse gagne `nb_retirees`. Les dates ne changent que dans un cas : « Après avoir été finie », avec une carte ouverte que l'enregistrement retirerait. La première part alors de l'échéance de cette carte, comme au retrait. Le panneau n'envoie l'option que dans ce cas, et seulement à un serveur qui la connaît |
 | `tableau`, abonnement | la règle porte `si_depassee` ; le ticket porte `retiree` et `sursis_le` |
 
 Une valeur inconnue ou `null` donne `invalid_format`. Les écritures restent protégées par `verifier_parent(acteur, "recurrence")`. Aucune action HA n'écrit une règle. `apercu` reste une lecture ouverte.
@@ -214,7 +214,7 @@ Une valeur inconnue ou `null` donne `invalid_format`. Les écritures restent pro
 
 - Le résumé ne change pas avec `garder`.
 - `ligneDatesFixes` dit aujourd'hui « la carte reste en retard et ne se dédouble pas ». Avec `retirer`, ce serait faux : une variante dit « Si elle n'est pas faite à temps, elle disparaît le lendemain et la suivante prend sa place. » / "If it isn't done in time, it disappears the next day and the next one takes its place."
-- L'aide Q5 n'apparaît que si l'option passe à `retirer`, que la règle est active, que sa carte ouverte est dépassée sans sursis du jour, et que « Recalculer » n'est pas coché.
+- L'aide Q5 n'apparaît que si l'option passe à `retirer`, que la règle est active, que sa carte ouverte est dépassée sans sursis du jour, et que « Recalculer » ne lui donne pas une nouvelle date. Le recalcul ne change la date de la carte ouverte que si la RRULE ou la base change et que la règle n'attend pas déjà sa prochaine carte. Avec « qui » seul, ou pour une règle qui attend, la carte est retirée même si la case est cochée : l'aide reste.
 
 ## 6. Critères d'acceptation
 

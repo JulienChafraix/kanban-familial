@@ -244,11 +244,19 @@ export function validerFin(r: BrouillonFin): string | undefined {
   return undefined;
 }
 
+/**
+ * La RRULE ou la base a changé : seul cas où le serveur, en recalculant, donne
+ * une nouvelle date à la carte. Le début n'y change rien (et la fiche d'une
+ * règle enregistrée ne le propose pas).
+ */
+export function datesChangent(regle: Recurrence, r: BrouillonRecurrence): boolean {
+  return r.base !== regle.base || versRrule(r) !== normaliserRrule(regle.regle, regle.base);
+}
+
 /** Le rythme ou « qui » a changé par rapport à la règle enregistrée. */
 export function rythmeChange(regle: Recurrence, r: BrouillonRecurrence): boolean {
   return (
-    r.base !== regle.base ||
-    versRrule(r) !== normaliserRrule(regle.regle, regle.base) ||
+    datesChangent(regle, r) ||
     JSON.stringify(qui(r)) !== JSON.stringify({ mode: regle.qui.mode, membres: regle.qui.mode === "premier" ? [] : regle.qui.membres }) ||
     (r.mode === "premier" && r.groupe !== regle.modele.groupe)
   );
@@ -399,12 +407,15 @@ export function differenceRegle(
  * `recalculer` (édition, relecture P3-d) : la case « Recalculer aussi la
  * prochaine carte » est cochée ; le serveur recale la date attendue comme
  * à l'enregistrement.
+ * `retirer` (édition, P3-j) : l'enregistrement retirera la carte en retard ;
+ * les dates partent alors de son échéance.
  */
 export function champsApercu(
   r: BrouillonRecurrence,
   recurrenceId: string | null,
   nombre = 3,
   recalculer = false,
+  retirer = false,
 ): Record<string, unknown> {
   const champs: Record<string, unknown> = {
     regle: versRrule(r),
@@ -415,6 +426,7 @@ export function champsApercu(
   if (recurrenceId) {
     champs.recurrence_id = recurrenceId;
     if (recalculer) champs.recalculer = true;
+    if (retirer) champs.si_depassee = "retirer";
   } else if (r.debut) champs.debut = r.debut;
   if (r.fin !== "jamais") champs.fin = fin(r);
   if (r.heure) champs.heure = r.heure;
