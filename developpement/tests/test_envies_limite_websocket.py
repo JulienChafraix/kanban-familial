@@ -14,7 +14,7 @@ import pytest
 from custom_components.kanban_familial import websocket
 from custom_components.kanban_familial.exceptions import ErreurValidation, NonAutorise
 
-from .common import HORLOGE_FIXE, donner_etoiles
+from .common import HORLOGE_FIXE, donner_etoiles, reserve
 from .conftest import Kanban
 
 # Messages français du serveur, et une horloge loin de minuit.
@@ -122,6 +122,25 @@ async def test_refus_limite_envies(tableau: Kanban) -> None:
     }
     assert tableau.manager._serialiser() == avant
     assert await parent.evenements_en_attente(abonnement) == []
+
+
+async def test_deux_ecrans_pour_une_place(tableau: Kanban) -> None:
+    """CA9 : la tablette, au nom de l'enfant, et son propre compte demandent en
+    même temps : une seule demande passe, l'autre ne réserve rien."""
+    manager = tableau.manager
+    await manager.async_modifier_reglages(**{CLE: 1})
+    tablette = await tableau.client("tablette")
+    enfant = await tableau.client("enfant_lie")
+    id_tab = await tablette.envoyer_sans_attendre(
+        "envie/proposer", **ENVIE, au_nom_de="enfant_2"
+    )
+    id_enf = await enfant.envoyer_sans_attendre("envie/proposer", **ENVIE)
+    reponses = [await tablette.resultat(id_tab), await enfant.resultat(id_enf)]
+    assert sorted(r["success"] for r in reponses) == [False, True]
+    (refus,) = [r["error"]["code"] for r in reponses if not r["success"]]
+    assert refus == "limite_envies"
+    assert manager.compte_etoiles("enfant_2").envies_jour.faites == 1
+    assert reserve(manager, "enfant_2") == 5
 
 
 # ---------------------------------------------------------------------------

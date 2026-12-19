@@ -229,6 +229,55 @@ describe("client WebSocket", () => {
     expect(client.etat).toBe("abonne");
   });
 
+  it.each(["pendant la lecture de moi", "pendant le nouvel abonnement"])(
+    "P3-k (R5) : déconnexion %s : un seul abonnement au retour, sur un instantané neuf",
+    async (moment) => {
+      const c = new FausseConnexion();
+      const { obs } = observateur();
+      const client = new ClientKanban(c, obs);
+      client.demarrer();
+      await tick();
+      c.emettreInstantane(instantane({ moi: MOI_PARENT }));
+      const premier = c.abonnements[0];
+      const lue = { ...instantane({ moi: MOI_ENFANT }) };
+      let perdre: (erreur: unknown) => void = () => undefined;
+      const abonner = vi.spyOn(c, "subscribeMessage");
+      c.emettreChangements([{ collection: "membre", action: "modifie", id: ENFANT_1, objet: {} }]);
+      if (moment === "pendant la lecture de moi") {
+        // La réponse est traitée juste après la coupure : rien à réabonner ici.
+        c.declencher("disconnected");
+        c.resoudre(lue);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(abonner).not.toHaveBeenCalled();
+      } else {
+        // Le réabonnement est parti ; la coupure le fait échouer.
+        abonner.mockImplementationOnce(() => new Promise((_ok, ko) => (perdre = ko)));
+        premier.desabonner.mockRejectedValueOnce(PERTE_CONNEXION);
+        c.resoudre(lue);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(abonner).toHaveBeenCalledOnce();
+        c.declencher("disconnected");
+        perdre(PERTE_CONNEXION);
+        await vi.advanceTimersByTimeAsync(0);
+      }
+      expect(client.etat).toBe("deconnecte");
+      // Aucun essai programmé pendant la coupure.
+      abonner.mockClear();
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(abonner).not.toHaveBeenCalled();
+      c.declencher("ready");
+      await vi.advanceTimersByTimeAsync(0);
+      expect(abonner).toHaveBeenCalledOnce();
+      c.emettreInstantane(instantane({ moi: MOI_ENFANT }));
+      expect(client.etat).toBe("abonne");
+      expect(obs.surInstantane).toHaveBeenCalledTimes(2);
+      // Un message tardif du premier abonnement est ignoré.
+      obs.surChangements.mockClear();
+      premier.rappel({ type: "changements", origine: null, changements: [] });
+      expect(obs.surChangements).not.toHaveBeenCalled();
+    },
+  );
+
   it("commandes : au_nom_de seulement s'il est défini, ticket appliqué", async () => {
     const c = new FausseConnexion();
     const { obs } = observateur();
