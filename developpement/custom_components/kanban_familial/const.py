@@ -38,7 +38,8 @@ STORAGE_VERSION = 1
 # 1.13 (lot P3-i) : heure_apparition des règles de récurrence.
 # 1.14 (lot P3-j) : si_depassee des règles de récurrence, retiree et sursis_le
 # des tickets.
-STORAGE_MINOR_VERSION = 14
+# 1.15 (lot P3-k) : limite_envies_jour des réglages et des membres.
+STORAGE_MINOR_VERSION = 15
 
 # Options de l'entrée (flux d'options, réservé aux administrateurs HA) :
 # identifiants des comptes HA des écrans partagés (tablette murale).
@@ -57,6 +58,8 @@ ERR_NOT_LOADED: Final = "not_loaded"
 ERR_LIMITE_EN_COURS: Final = "limite_en_cours"
 # Lot P3-b : un enfant n'a pas assez d'étoiles pour une envie (clé manque).
 ERR_ETOILES_INSUFFISANTES: Final = "etoiles_insuffisantes"
+# Lot P3-k : un enfant a déjà demandé toutes ses envies du jour.
+ERR_LIMITE_ENVIES: Final = "limite_envies"
 
 
 class Statut(StrEnum):
@@ -176,6 +179,12 @@ PROJETS_PAR_DEFAUT: Final[tuple[tuple[str, str, str, str], ...]] = (
 # reconnu par son identifiant, qui ne change pas quand on le renomme.
 NATURES_PROJETS_PAR_DEFAUT: Final[dict[str, Nature]] = {"ecole": Nature.OBLIGATOIRE}
 
+# Lot P3-k : limite d'envies par jour. Un entier, ou l'un de ces textes :
+# « aucune » (pas de limite) et, pour un enfant, « famille » (celle du réglage
+# de la famille). Jamais null : les trois états se lisent sans ambiguïté.
+LIMITE_AUCUNE: Final = "aucune"
+LIMITE_FAMILLE: Final = "famille"
+
 REGLAGES_PAR_DEFAUT: Final[dict[str, Any]] = {
     "boite_a_idees": True,
     "enfants_creent_directement": False,
@@ -198,6 +207,8 @@ REGLAGES_PAR_DEFAUT: Final[dict[str, Any]] = {
     "langue": "auto",
     # Lot P3-g : « Un coup de main attend ma vérification ».
     "notifier_verification": True,
+    # Lot P3-k : envies par jour et par enfant, pour toute la famille.
+    "limite_envies_jour": LIMITE_AUCUNE,
 }
 
 # Lot P3-f : valeurs que reglages/modifier accepte pour « langue ». Une
@@ -215,6 +226,8 @@ LIMITE_EN_COURS_MAX: Final = 20
 JOURS_FAIT_VISIBLES_MAX: Final = 365
 # Lot P3-b : prix d'une envie (1 à 20, comme la maquette Parametres).
 PRIX_ENVIE_MAX: Final = 20
+# Lot P3-k : limite d'envies par jour, de 1 à 10 (famille et enfant).
+LIMITE_ENVIES_MAX: Final = 10
 # Lot P3-h : envies proposées par les parents. Prix de 1 à 50 (le modèle ne
 # borne que le minimum), titre de 100 caractères au plus, 50 envies actives
 # au plus, 20 enfants au plus pour une envie « pour certains ».

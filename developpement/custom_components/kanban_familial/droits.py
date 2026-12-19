@@ -818,6 +818,13 @@ def verifier_modele(acteur: Acteur) -> None:
     raise NonAutorise(MSG_MODELE)
 
 
+def limites_envies_visibles(acteur: Acteur) -> bool:
+    """Le réglage propre d'un enfant (``limite_envies_jour`` d'un membre, lot
+    P3-k) n'est envoyé qu'aux parents ; les autres ne voient que la limite
+    effective, dans les comptes d'étoiles qu'ils reçoivent déjà."""
+    return acteur.profil is Profil.PARENT
+
+
 def modeles_visibles(acteur: Acteur) -> bool:
     """Les modèles ne sont envoyés qu'aux parents (ni enfant, ni écran, ni lecteur)."""
     return acteur.profil is Profil.PARENT

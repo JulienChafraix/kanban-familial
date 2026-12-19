@@ -101,7 +101,7 @@ async def test_premier_demarrage(
     fichier = hass_storage[STORAGE_KEY]
     assert fichier["version"] == 1
     # P3-a : premier démarrage écrit en 1.6 (CA1).
-    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 14
+    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 15
     donnees = fichier["data"]
     assert donnees["groupes"] == {
         "parents": {
@@ -309,22 +309,22 @@ async def test_migration_appliquee(
 ) -> None:
     """CA8a : une étape enregistrée est appliquée et le fichier réécrit.
 
-    P3-j : l'étape fictive vise 1.15, après les étapes réelles 1.2 à 1.14.
+    P3-k : l'étape fictive vise 1.16, après les étapes réelles 1.2 à 1.15.
     """
 
-    def etape_1_15(donnees: dict[str, Any]) -> dict[str, Any]:
+    def etape_1_16(donnees: dict[str, Any]) -> dict[str, Any]:
         donnees["vues"] = {}
         return donnees
 
-    monkeypatch.setattr(const, "STORAGE_MINOR_VERSION", 15)
+    monkeypatch.setattr(const, "STORAGE_MINOR_VERSION", 16)
     monkeypatch.setattr(
-        storage, "MIGRATIONS", {**storage.MIGRATIONS, (1, 15): etape_1_15}
+        storage, "MIGRATIONS", {**storage.MIGRATIONS, (1, 16): etape_1_16}
     )
     hass_storage[STORAGE_KEY] = fichier_stockage(_donnees_minimales(), 1, 1)
 
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
-    assert hass_storage[STORAGE_KEY]["minor_version"] == 15
+    assert hass_storage[STORAGE_KEY]["minor_version"] == 16
     assert hass_storage[STORAGE_KEY]["data"]["vues"] == {}
     assert entree.runtime_data.membre("parent_a").prenom == "Parent A"
 
@@ -369,7 +369,7 @@ async def test_migration_1_1_vers_1_2(
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     fichier = hass_storage[STORAGE_KEY]
-    assert (fichier["version"], fichier["minor_version"]) == (1, 14)
+    assert (fichier["version"], fichier["minor_version"]) == (1, 15)
     for ident in ("t1", "t2"):
         attendu = {
             **donnees["tickets"][ident],
@@ -401,6 +401,8 @@ async def test_migration_1_1_vers_1_2(
         "langue": "auto",
         # P3-g (1.11).
         "notifier_verification": True,
+        # P3-k (1.15).
+        "limite_envies_jour": "aucune",
     }
     assert fichier["data"]["reglages"]["limite_en_cours"] == 3
     # Les autres données sont inchangées (sauf la nature par défaut, 1.3, et
@@ -418,6 +420,8 @@ async def test_migration_1_1_vers_1_2(
             "avatar_kawaii": None,
             # P3-g (1.11).
             "coups_de_main_a_verifier": False,
+            # P3-k (1.15).
+            "limite_envies_jour": "famille",
         }
         for i, o in donnees["membres"].items()
     }
@@ -487,15 +491,15 @@ def test_migration_1_2_idempotente() -> None:
 async def test_mineure_plus_recente_acceptee(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """CA8b : des données 1.15 sont chargées telles quelles (CA1 de P3-e)."""
+    """CA8b : des données 1.16 sont chargées telles quelles (CA1 de P3-e)."""
     donnees = storage._migrer_1_6(_donnees_1_5())
     donnees = storage._migrer_1_7(donnees)
     donnees = storage._migrer_1_8(donnees)
     donnees = storage._migrer_1_10(storage._migrer_1_9(donnees))
-    # P3-g, P3-h, P3-i puis P3-j : la 1.14 existe ; la mineure future est 1.15.
+    # De P3-g à P3-k : la 1.15 existe ; la mineure future est 1.16.
     donnees = storage._migrer_1_12(storage._migrer_1_11(donnees))
-    donnees = storage._migrer_1_14(storage._migrer_1_13(donnees))
-    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 15)
+    donnees = storage._migrer_1_15(storage._migrer_1_14(storage._migrer_1_13(donnees)))
+    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 16)
 
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
@@ -608,6 +612,7 @@ async def test_normalisation(hass: HomeAssistant, hass_storage: dict[str, Any]) 
         "notifications_coupees": [],
         "avatar_kawaii": None,
         "coups_de_main_a_verifier": False,
+        "limite_envies_jour": "famille",
     }
     assert ecrit["projets"] == projets_avant
     manager: KanbanManager = entree.runtime_data

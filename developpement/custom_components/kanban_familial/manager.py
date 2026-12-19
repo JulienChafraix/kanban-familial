@@ -61,6 +61,9 @@ from .const import (
     GROUPES_PAR_DEFAUT,
     LANGUE_AUTO,
     LANGUES_REGLAGE,
+    LIMITE_AUCUNE,
+    LIMITE_ENVIES_MAX,
+    LIMITE_FAMILLE,
     MODELE_MEMBRES_MAX,
     MODELE_NOM_MAX,
     MOTIF_CORRECTION_MAX,
@@ -90,7 +93,7 @@ from .const import (
     TypeMouvement,
 )
 from .droits import MSG_ETOILES_EN_PAUSE, geste_parent
-from .etoiles import CompteEtoiles
+from .etoiles import CompteEtoiles, EnviesJour
 from .exceptions import (
     ConflitEtat,
     ConflitReference,
@@ -98,6 +101,7 @@ from .exceptions import (
     ElementIntrouvable,
     ErreurValidation,
     EtoilesInsuffisantes,
+    LimiteEnvies,
     NonAutorise,
 )
 from .langues import TextesServeur, langue_serveur, textes_pour
@@ -166,6 +170,8 @@ _CHAMPS_MEMBRE = frozenset(
         "avatar_kawaii",
         # Lot P3-g : enfant dont les coups de main sont vérifiés.
         "coups_de_main_a_verifier",
+        # Lot P3-k : envies par jour de cet enfant.
+        "limite_envies_jour",
     }
 )
 _CHAMPS_GROUPE = frozenset({"nom", "membres"})
@@ -235,6 +241,15 @@ _PROCHAINE_APRES_FIN = (
     "La prochaine carte tomberait après la fin de la répétition : décochez "
     "« Recalculer aussi la prochaine carte » ou changez la fin."
 )
+
+
+def _verifier_limite_envies(limite: int | str) -> None:
+    """Lot P3-k : une limite **écrite** vaut au plus ``LIMITE_ENVIES_MAX``."""
+    if isinstance(limite, int) and limite > LIMITE_ENVIES_MAX:
+        raise ErreurValidation(
+            f"limite_envies_jour : de 1 à {LIMITE_ENVIES_MAX} envies",
+            "limite_envies_jour",
+        )
 
 
 def _verifier_champs(changements: Mapping[str, Any], permis: frozenset[str]) -> None:
@@ -1048,6 +1063,43 @@ class KanbanManager:
             for membre_id, liste in par_membre.items()
         ]
 
+    def _envies_jour_comparees(
+        self, local: datetime
+    ) -> dict[str, tuple[int, int | str]]:
+        """(faites, limite) de chaque compte, pour ``_comptes_envies_changes``."""
+        return {
+            i: (e.faites, e.limite)
+            for i in self.ids_a_etoiles()
+            for e in (self._envies_jour(i, local),)
+        }
+
+    def _comptes_envies_changes(
+        self,
+        avant: Mapping[str, tuple[int, int | str]],
+        local: datetime,
+        lot: Iterable[Changement],
+    ) -> list[Changement]:
+        """Comptes dont les envies du jour changent **sans mouvement** (P3-k).
+
+        ``avant`` : ``_envies_jour_comparees`` juste avant l'écriture. Un
+        réglage, un rôle, un désarchivage, l'archivage ou la suppression d'une
+        demande déjà remboursée ne touchent pas au journal : les écrans
+        ouverts doivent pourtant se mettre à jour. Un enfant dont le compte
+        est déjà dans le ``lot`` n'y est pas ajouté une seconde fois.
+        """
+        publies = {c.id for c in lot if c.collection is Collection.ETOILES}
+        return [
+            Changement(
+                collection=Collection.ETOILES,
+                action=Action.MODIFIE,
+                id=membre_id,
+                objet=self.compte_etoiles(membre_id, local),
+            )
+            for membre_id, apres in self._envies_jour_comparees(local).items()
+            if membre_id not in publies
+            and apres != avant.get(membre_id, (0, LIMITE_AUCUNE))
+        ]
+
     def _mouvement_envie(
         self,
         ticket: Ticket,
@@ -1306,7 +1358,24 @@ class KanbanManager:
                 ordonne=self._ordre_journal.ordonne,
             ),
             semaine_fin=calcul_etoiles.fin_semaine(local),
+            envies_jour=self._envies_jour(membre_id, local),
             mouvements=tuple(mouvements),
+        )
+
+    def _envies_jour(self, membre_id: str, local: datetime) -> EnviesJour:
+        """Envies demandées aujourd'hui et limite effective (lot P3-k)."""
+        return EnviesJour(
+            faites=calcul_etoiles.envies_du_jour(
+                self._mouvements,
+                self._tickets,
+                membre_id,
+                local,
+                ordonne=self._ordre_journal.ordonne,
+            ),
+            limite=calcul_etoiles.limite_effective(
+                self.membre(membre_id), self._reglages
+            ),
+            fin=calcul_etoiles.fin_jour(local),
         )
 
     def comptes_etoiles(
@@ -1427,6 +1496,11 @@ class KanbanManager:
             and "coups_de_main_a_verifier" not in changements
         ):
             membre = dataclasses.replace(membre, coups_de_main_a_verifier=False)
+        # Lot P3-k : de même pour sa limite d'envies.
+        if membre.role != Role.ENFANT and "limite_envies_jour" not in changements:
+            membre = dataclasses.replace(membre, limite_envies_jour=LIMITE_FAMILLE)
+        if "limite_envies_jour" in changements:
+            _verifier_limite_envies(membre.limite_envies_jour)
         # P3-b : un avatar kawaii **nouveau** doit être du catalogue ; un
         # identifiant inconnu déjà stocké (version plus récente) reste permis.
         if (
@@ -1444,6 +1518,8 @@ class KanbanManager:
                 "utilisateur_id",
             )
         self._verifier_membre(membre)
+        local = self._maintenant_local()
+        envies_avant = self._envies_jour_comparees(local)
         self._membres[membre_id] = membre
         lot = [
             Changement(
@@ -1458,6 +1534,8 @@ class KanbanManager:
             lot.extend(self._changements_groupes_par_defaut())
             # Lot P3-g : un enfant passé parent quitte les attentes.
             lot.extend(self._filtrer_attentes())
+        # Lot P3-k : la limite propre ou le rôle changent la limite effective.
+        lot.extend(self._comptes_envies_changes(envies_avant, local, lot))
         self._publier(lot, origine)
         await self._async_sauver()
         return membre
@@ -2287,6 +2365,8 @@ class KanbanManager:
         if not archive and actuel.archive_le is None:
             raise ConflitEtat("Ce ticket n'est pas archivé.")
         maintenant = self._maintenant()
+        local = dt_util.as_local(maintenant)
+        envies_avant = self._envies_jour_comparees(local)
         mouvements: list[MouvementEtoiles] = []
         if archive:
             ticket, mouvements = self._archiver_en_memoire(
@@ -2308,6 +2388,9 @@ class KanbanManager:
         if archive:
             lot.extend(self._sauter_si_derniere(actuel))
         lot.extend(self._appliquer_mouvements(mouvements))
+        # Lot P3-k : désarchiver une demande refusée reprend sa place ;
+        # l'archiver de nouveau la libère, sans mouvement dans les deux cas.
+        lot.extend(self._comptes_envies_changes(envies_avant, local, lot))
         self._publier(lot, origine)
         await self._async_sauver()
         return ticket
@@ -2368,6 +2451,8 @@ class KanbanManager:
         if not actuels:
             return []
         maintenant = self._maintenant()
+        local = dt_util.as_local(maintenant)
+        envies_avant = self._envies_jour_comparees(local)
         nouveaux: list[Ticket] = []
         lot: list[Changement] = []
         mouvements: list[MouvementEtoiles] = []
@@ -2384,6 +2469,7 @@ class KanbanManager:
             lot.append(self._changement_ticket(Action.ARCHIVE, ticket, actuel))
             lot.extend(self._sauter_si_derniere(actuel))
         lot.extend(self._appliquer_mouvements(mouvements))
+        lot.extend(self._comptes_envies_changes(envies_avant, local, lot))
         self._publier(lot, origine)
         await self._async_sauver()
         return nouveaux
@@ -2454,13 +2540,17 @@ class KanbanManager:
         actuel = self._ticket_modifiable(
             ticket_id, version_attendue, archive_permis=True
         )
+        maintenant = self._maintenant()
+        local = dt_util.as_local(maintenant)
+        envies_avant = self._envies_jour_comparees(local)
         _, mouvements = self._rembourser_si_reservee(
-            actuel, None, CauseMouvement.SUPPRIMEE, origine, self._maintenant()
+            actuel, None, CauseMouvement.SUPPRIMEE, origine, maintenant
         )
         del self._tickets[ticket_id]
         lot = [self._changement_ticket(Action.SUPPRIME, None, actuel)]
         lot.extend(self._sauter_si_derniere(actuel))
         lot.extend(self._appliquer_mouvements(mouvements))
+        lot.extend(self._comptes_envies_changes(envies_avant, local, lot))
         self._publier(lot, origine)
         await self._async_sauver()
 
@@ -4224,8 +4314,10 @@ class KanbanManager:
         envie proposée, existence (``ElementIntrouvable``), retrait
         (``ConflitEtat``), cible (``NonAutorise``), demande déjà en attente
         du même enfant (``ConflitEtat``, Q3) ; titre, picto (obligatoire) et
-        projet actif (``ErreurValidation``) ; enfin disponible au moins égal
-        au prix (``EtoilesInsuffisantes``, rien n'est écrit).
+        projet actif (``ErreurValidation``) ; limite d'envies du jour
+        (``LimiteEnvies``, lot P3-k : avant les étoiles, car en gagner n'y
+        changerait rien) ; enfin disponible au moins égal au prix
+        (``EtoilesInsuffisantes``). Un refus n'écrit rien.
 
         Le ticket est assigné à l'enfant, créé par lui, de nature
         obligatoire, avec ``envie = {enfant, prix, reservee, proposee}``. Une
@@ -4269,6 +4361,9 @@ class KanbanManager:
         self._verifier_ticket(ticket)
         self._verifier_projet_actif(ticket.projet)
         self._verifier_references_actives(ticket)
+        # Même instant que le mouvement : une demande compte pour un seul jour.
+        if self._envies_jour(enfant_id, dt_util.as_local(maintenant)).atteinte:
+            raise LimiteEnvies
         disponible = self._disponibles.get(enfant_id, 0)
         if disponible < prix:
             raise EtoilesInsuffisantes(prix - max(0, disponible))
@@ -4718,19 +4813,23 @@ class KanbanManager:
             raise ErreurValidation(
                 f"langue : {', '.join(LANGUES_REGLAGE)} attendu", "langue"
             )
+        if "limite_envies_jour" in changements:
+            _verifier_limite_envies(reglages.limite_envies_jour)
+        local = self._maintenant_local()
+        envies_avant = self._envies_jour_comparees(local)
         self._reglages = reglages
-        self._publier(
-            [
-                Changement(
-                    collection=Collection.REGLAGES,
-                    action=Action.MODIFIE,
-                    id=None,
-                    objet=reglages,
-                    avant=avant,
-                )
-            ],
-            origine,
-        )
+        lot = [
+            Changement(
+                collection=Collection.REGLAGES,
+                action=Action.MODIFIE,
+                id=None,
+                objet=reglages,
+                avant=avant,
+            )
+        ]
+        # Lot P3-k : la limite de la famille vaut pour les enfants qui la suivent.
+        lot.extend(self._comptes_envies_changes(envies_avant, local, lot))
+        self._publier(lot, origine)
         await self._async_sauver()
         return reglages
 

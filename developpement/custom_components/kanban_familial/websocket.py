@@ -52,6 +52,13 @@ P3-j ajoute ``si_depassee`` (« garder » par défaut, ou « retirer ») à
 tickets portent ``retiree`` et ``sursis_le`` (gérés par l'intégration) et
 l'aperçu ``nb_retirees`` (protocole 1 inchangé, toujours 48 commandes : tout
 est additif).
+P3-k ajoute ``limite_envies_jour`` (« aucune », ou 1 à 10 ; « famille » aussi
+pour un membre) à ``reglages/modifier`` et ``membre/modifier``, la clé
+``envies_jour`` (``faites``, ``limite`` effective, ``fin``) des comptes
+d'étoiles et le code d'erreur ``limite_envies``. Le réglage propre d'un
+enfant est **retiré des membres** envoyés aux non-parents
+(``droits.limites_envies_visibles`` ; protocole 1 inchangé, toujours 48
+commandes : tout est additif).
 Le désabonnement passe par la commande standard ``unsubscribe_events``.
 
 Le module s'appelle ``websocket.py`` (et non ``websocket_api.py``) pour éviter
@@ -93,13 +100,17 @@ from .const import (
     ERR_CONFLICT,
     ERR_ETOILES_INSUFFISANTES,
     ERR_LIMITE_EN_COURS,
+    ERR_LIMITE_ENVIES,
     ERR_NOT_LOADED,
     ERR_VERSION_CONFLICT,
     JOURNAL_ETOILES_DEFAUT,
     JOURNAL_ETOILES_MAX,
     JOURS_FAIT_VISIBLES_MAX,
     LANGUES_REGLAGE,
+    LIMITE_AUCUNE,
     LIMITE_EN_COURS_MAX,
+    LIMITE_ENVIES_MAX,
+    LIMITE_FAMILLE,
     MODELE_ANNULER_MAX,
     MODELE_JOURS_MAX,
     MODELE_MEMBRES_MAX,
@@ -131,6 +142,7 @@ from .droits import (
     Acteur,
     envies_proposees_visibles,
     etoiles_visibles,
+    limites_envies_visibles,
     modeles_visibles,
     resoudre_acteur,
     verifier_administration,
@@ -161,6 +173,7 @@ from .exceptions import (
     EtoilesInsuffisantes,
     KanbanError,
     LimiteEnCours,
+    LimiteEnvies,
     NonAutorise,
 )
 from .models import (
@@ -212,6 +225,20 @@ def borne(minimum: int, maximum: int) -> Callable[[Any], int]:
             raise vol.Invalid("entier attendu", code="type")
         if not minimum <= valeur <= maximum:
             raise vol.Invalid("entier hors limites", code="range")
+        return valeur
+
+    return valider
+
+
+def limite_envies(*textes: str) -> Callable[[Any], int | str]:
+    """Limite d'envies par jour (lot P3-k) : un des ``textes``, ou 1 à 10."""
+    entier = borne(1, LIMITE_ENVIES_MAX)
+
+    def valider(valeur: Any) -> int | str:
+        if not isinstance(valeur, str):
+            return entier(valeur)
+        if valeur not in textes:
+            raise vol.Invalid("valeur hors liste", code="not_in_list")
         return valeur
 
     return valider
@@ -307,6 +334,8 @@ def _traduire(err: Exception) -> tuple[str, str] | None:
             return ERR_LIMITE_EN_COURS, str(err)
         case EtoilesInsuffisantes():
             return ERR_ETOILES_INSUFFISANTES, str(err)
+        case LimiteEnvies():
+            return ERR_LIMITE_ENVIES, str(err)
         case KanbanError():
             # Aucune autre erreur de l'intégration n'est attendue ici ; elle
             # ne doit pas sortir en home_assistant_error.
@@ -510,11 +539,23 @@ def _etoiles_instantane(
     return {i: c.as_dict() for i, c in manager.comptes_etoiles(ids).items()}
 
 
+def _sans_limite_envies(membre: Mapping[str, Any]) -> dict[str, Any]:
+    """Copie d'un membre pour un non-parent (lot P3-k) : sans son réglage
+    ``limite_envies_jour``. L'original n'est jamais modifié."""
+    return {cle: v for cle, v in membre.items() if cle != "limite_envies_jour"}
+
+
 def _instantane(requete: _Requete) -> dict[str, Any]:
     acteur = requete.acteur()
     manager = requete.manager
+    contenu = manager.instantane()
+    if not limites_envies_visibles(acteur):
+        contenu = {
+            **contenu,
+            "membres": [_sans_limite_envies(m) for m in contenu["membres"]],
+        }
     return {
-        **manager.instantane(),
+        **contenu,
         "etoiles": _etoiles_instantane(manager, etoiles_visibles(acteur)),
         # Lot P3-e : les modèles de tâches, pour les seuls parents.
         "modeles": [m.as_dict() for m in manager.modeles()]
@@ -585,6 +626,7 @@ def evenement_changements(
     *,
     modeles_visibles: bool = True,
     envie_visible: Callable[[EnvieProposee], bool] | None = None,
+    limites_visibles: bool = True,
 ) -> dict[str, Any] | None:
     """Événement ``changements`` d'une publication, ou None s'il est vide.
 
@@ -600,6 +642,9 @@ def evenement_changements(
 
     Lot P3-h : ``envie_visible`` filtre les changements ``envie_proposee``
     (None : tous) ; voir ``_changement_envie_proposee``.
+
+    Lot P3-k : ``limites_visibles`` faux retire ``limite_envies_jour`` des
+    membres (abonné qui n'est pas parent).
     """
     changements: list[dict[str, Any]] = []
     for c in publication.changements:
@@ -613,7 +658,14 @@ def evenement_changements(
             or visibles is None
             or c.id in visibles
         ) and (modeles_visibles or c.collection is not Collection.MODELE):
-            changements.append(_changement_en_dict(manager, c))
+            changement = _changement_en_dict(manager, c)
+            if (
+                c.collection is Collection.MEMBRE
+                and changement["objet"] is not None
+                and not limites_visibles
+            ):
+                changement["objet"] = _sans_limite_envies(changement["objet"])
+            changements.append(changement)
     if not changements:
         return None
     return {
@@ -668,6 +720,13 @@ def _subscribe(requete: _Requete) -> None:
         except _ERREURS_TRADUITES:
             return False
 
+    def limites() -> bool:
+        """Lot P3-k : l'abonné reçoit-il les limites propres ? Acteur recalculé."""
+        try:
+            return limites_envies_visibles(requete.acteur())
+        except _ERREURS_TRADUITES:
+            return False
+
     def envie_visible() -> Callable[[EnvieProposee], bool]:
         """Lot P3-h : envies proposées visibles de l'abonné. Acteur recalculé."""
         try:
@@ -687,6 +746,7 @@ def _subscribe(requete: _Requete) -> None:
             envie_visible=envie_visible()
             if Collection.ENVIE_PROPOSEE in collections
             else None,
+            limites_visibles=limites() if Collection.MEMBRE in collections else True,
         )
         if evenement is not None:
             connection.send_event(msg_id, evenement)
@@ -1514,6 +1574,8 @@ _NOMS_CHAMPS_MEMBRE = (
     "avatar_kawaii",
     # Lot P3-g : seulement à la modification (un enfant se crée sans).
     "coups_de_main_a_verifier",
+    # Lot P3-k : de même (un nouvel enfant suit la famille).
+    "limite_envies_jour",
 )
 
 
@@ -1614,6 +1676,10 @@ async def _membre_creer(requete: _Requete) -> None:
         **_CHAMPS_MEMBRE,
         # Lot P3-g : refusé à vrai pour un parent (gestionnaire).
         vol.Optional("coups_de_main_a_verifier"): bool,
+        # Lot P3-k : autre chose que « famille » est refusé pour un parent.
+        vol.Optional("limite_envies_jour"): limite_envies(
+            LIMITE_FAMILLE, LIMITE_AUCUNE
+        ),
     },
     au_moins_un=frozenset(_NOMS_CHAMPS_MEMBRE),
 )
@@ -1824,8 +1890,12 @@ _REGLAGES_ENTIERS = {
         **{vol.Optional(cle): v for cle, v in _REGLAGES_ENTIERS.items()},
         # Lot P3-f : « auto » (comme Home Assistant), « fr » ou « en ».
         vol.Optional("langue"): vol.In(LANGUES_REGLAGE),
+        # Lot P3-k : envies par jour et par enfant, « aucune » ou 1 à 10.
+        vol.Optional("limite_envies_jour"): limite_envies(LIMITE_AUCUNE),
     },
-    au_moins_un=frozenset((*_REGLAGES_BOOLEENS, *_REGLAGES_ENTIERS, "langue")),
+    au_moins_un=frozenset(
+        (*_REGLAGES_BOOLEENS, *_REGLAGES_ENTIERS, "langue", "limite_envies_jour")
+    ),
 )
 async def _reglages_modifier(requete: _Requete) -> None:
     acteur = requete.acteur()
@@ -1866,8 +1936,9 @@ async def _envie_proposer(requete: _Requete) -> None:
 
     Exactement un des deux modes (lot P3-h, Q6) : ``envie_proposee_id``, ou
     ``titre`` et ``picto`` (``invalid_format`` sinon). Réponse : le ticket et
-    le compte de l'enfant. Pas assez d'étoiles : ``etoiles_insuffisantes``
-    (clé ``manque``), et rien n'est écrit.
+    le compte de l'enfant. Limite du jour atteinte : ``limite_envies`` (lot
+    P3-k) ; pas assez d'étoiles : ``etoiles_insuffisantes`` (clé ``manque``) ;
+    rien n'est alors écrit.
     """
     donnees = requete.donnees
     _verifier_mode_envie(donnees)

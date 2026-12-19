@@ -16,10 +16,11 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Any
 
 from .const import (
+    LIMITE_FAMILLE,
     CauseMouvement,
     EtatVerification,
     Nature,
@@ -46,6 +47,34 @@ MARGE_ORDRE = timedelta(days=1)
 
 
 @dataclass(frozen=True, slots=True)
+class EnviesJour:
+    """Envies demandées aujourd'hui par un enfant (lot P3-k).
+
+    ``limite`` : la limite **effective** (« aucune », ou un nombre) ;
+    ``faites`` peut la dépasser (limite abaissée, demande désarchivée par un
+    parent). ``fin`` : le prochain minuit local ; passé cet instant, le compte
+    vaut 0.
+    """
+
+    faites: int
+    limite: int | str
+    fin: datetime
+
+    @property
+    def atteinte(self) -> bool:
+        """Vrai si plus aucune envie ne peut être demandée aujourd'hui."""
+        return isinstance(self.limite, int) and self.faites >= self.limite
+
+    def as_dict(self) -> dict[str, Any]:
+        """Forme JSON (clé ``envies_jour`` du compte)."""
+        return {
+            "faites": self.faites,
+            "limite": self.limite,
+            "fin": self.fin.isoformat(),
+        }
+
+
+@dataclass(frozen=True, slots=True)
 class CompteEtoiles:
     """Compte d'un enfant, publié aux clients.
 
@@ -53,6 +82,7 @@ class CompteEtoiles:
     quelles (un fichier modifié à la main peut les rendre négatives) ;
     ``as_dict`` les affiche au plancher de 0. ``semaine_fin`` est le lundi
     suivant, 0 h locale : passé cet instant, le total de la semaine vaut 0.
+    ``envies_jour`` : les envies demandées aujourd'hui et la limite (P3-k).
     ``mouvements`` : ceux de la publication en cours (événements seulement).
     """
 
@@ -61,6 +91,7 @@ class CompteEtoiles:
     reserve: int
     semaine: int
     semaine_fin: datetime
+    envies_jour: EnviesJour
     mouvements: tuple[MouvementEtoiles, ...] = ()
 
     def as_dict(self) -> dict[str, Any]:
@@ -71,6 +102,7 @@ class CompteEtoiles:
             "reserve": max(0, self.reserve),
             "semaine": self.semaine,
             "semaine_fin": self.semaine_fin.isoformat(),
+            "envies_jour": self.envies_jour.as_dict(),
         }
 
 
@@ -166,6 +198,77 @@ def semaine(
             if m.membre == membre_id and m.type in TYPES_AIDE and m.le >= lundi
         )
     return max(0, total)
+
+
+# ---------------------------------------------------------------------------
+# Lot P3-k : envies par jour
+# ---------------------------------------------------------------------------
+
+
+def limite_effective(membre: Membre, reglages: Reglages) -> int | str:
+    """Limite d'envies d'un enfant : la sienne, sinon celle de la famille."""
+    if membre.limite_envies_jour == LIMITE_FAMILLE:
+        return reglages.limite_envies_jour
+    return membre.limite_envies_jour
+
+
+def _minuit(jour: date, maintenant: datetime) -> datetime:
+    return datetime.combine(jour, time(0), tzinfo=maintenant.tzinfo)
+
+
+def fin_jour(maintenant: datetime) -> datetime:
+    """Prochain minuit local : calculé sur la date, jamais en ajoutant 24 h
+    (les jours de changement d'heure en ont 23 ou 25)."""
+    return _minuit(maintenant.date() + timedelta(days=1), maintenant)
+
+
+def envies_du_jour(
+    journal: Sequence[MouvementEtoiles],
+    tickets: Mapping[str, Ticket],
+    membre_id: str,
+    maintenant: datetime,
+    *,
+    ordonne: bool = False,
+) -> int:
+    """Envies demandées par l'enfant aujourd'hui, à l'heure locale de HA.
+
+    Chaque mouvement ``reservation`` daté d'aujourd'hui compte, sauf si sa
+    place est libérée : étoiles rendues, **et** ticket supprimé ou archivé
+    sans avoir quitté Idées. Une demande refusée puis désarchivée reprend
+    donc sa place ; une demande acceptée la garde, ses étoiles n'étant pas
+    rendues.
+
+    Le journal est lu à l'envers : un remboursement se lit avant sa
+    réservation. ``ordonne`` (voir ``OrdreJournal``) permet de s'arrêter au
+    premier mouvement antérieur au début du jour, à ``MARGE_ORDRE`` près.
+    """
+    aujourd_hui = maintenant.date()
+    borne = _minuit(aujourd_hui, maintenant) - MARGE_ORDRE
+    rendues: set[str] = set()
+    total = 0
+    for m in reversed(journal):
+        if ordonne and m.le < borne:
+            break
+        if m.membre != membre_id:
+            continue
+        if m.type == TypeMouvement.REMBOURSEMENT and m.ticket_id is not None:
+            rendues.add(m.ticket_id)
+        elif (
+            m.type == TypeMouvement.RESERVATION
+            and m.le.astimezone(maintenant.tzinfo).date() == aujourd_hui
+            and not (
+                m.ticket_id in rendues and _place_libre(tickets.get(m.ticket_id or ""))
+            )
+        ):
+            total += 1
+    return total
+
+
+def _place_libre(ticket: Ticket | None) -> bool:
+    """Ticket d'une demande remboursée : supprimé, ou archivé dans Idées."""
+    return ticket is None or (
+        ticket.archive_le is not None and ticket.statut == Statut.IDEE
+    )
 
 
 def etoile_due(

@@ -473,6 +473,8 @@ def test_reglages() -> None:
         "langue": "auto",
         # P3-g : notification « à vérifier », active.
         "notifier_verification": True,
+        # P3-k : pas de limite d'envies par jour.
+        "limite_envies_jour": "aucune",
     }
     for invalide in (
         {"limite_en_cours": 0},

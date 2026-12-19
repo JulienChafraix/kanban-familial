@@ -394,13 +394,20 @@ def test_semaine_sans_corrections_ni_envies_et_jamais_negative() -> None:
 def test_compte_affiche_au_plancher() -> None:
     """CA1 : un compte négatif s'affiche à 0 ; semaine_fin en ISO avec le fuseau."""
     fin = datetime(2026, 12, 7, 0, 0, tzinfo=ZoneInfo("Europe/Paris"))
-    compte = etoiles.CompteEtoiles("enfant_1", -3, -1, 0, fin)
+    envies = etoiles.EnviesJour(1, "aucune", datetime(2026, 12, 3, tzinfo=fin.tzinfo))
+    compte = etoiles.CompteEtoiles("enfant_1", -3, -1, 0, fin, envies)
     assert compte.as_dict() == {
         "membre_id": "enfant_1",
         "disponible": 0,
         "reserve": 0,
         "semaine": 0,
         "semaine_fin": "2026-12-07T00:00:00+01:00",
+        # Lot P3-k.
+        "envies_jour": {
+            "faites": 1,
+            "limite": "aucune",
+            "fin": "2026-12-03T00:00:00+01:00",
+        },
     }
 
 
@@ -558,7 +565,10 @@ def test_semaine_et_changement_d_heure(
     local = maintenant.replace(tzinfo=ZoneInfo("Europe/Paris"))
     assert etoiles.debut_semaine(local).isoformat() == debut
     assert etoiles.fin_semaine(local).isoformat() == fin
-    compte = etoiles.CompteEtoiles("enfant_1", 0, 0, 0, etoiles.fin_semaine(local))
+    envies = etoiles.EnviesJour(0, "aucune", etoiles.fin_jour(local))
+    compte = etoiles.CompteEtoiles(
+        "enfant_1", 0, 0, 0, etoiles.fin_semaine(local), envies
+    )
     assert compte.as_dict()["semaine_fin"] == fin
 
 

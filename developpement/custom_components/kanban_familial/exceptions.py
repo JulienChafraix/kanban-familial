@@ -91,5 +91,13 @@ class EtoilesInsuffisantes(KanbanError):
         self.manque = manque
 
 
+class LimiteEnvies(KanbanError):
+    """Toutes les envies du jour sont déjà demandées (code ``limite_envies``, P3-k)."""
+
+    def __init__(self) -> None:
+        """Message lu tel quel par l'enfant sur un panneau plus ancien."""
+        super().__init__("C'est tout pour aujourd'hui, reviens demain !")
+
+
 class VersionStockageIncompatible(KanbanError):
     """Le fichier de stockage ne peut pas être lu par cette version."""

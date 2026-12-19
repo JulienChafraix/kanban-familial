@@ -203,3 +203,20 @@ async def test_deux_enfants_un_seul_recompense(
             "Enfant 1 et Enfant 2 ont fini « Ranger le salon » (+1 étoile pour Enfant 2).",
         )
     ]
+
+
+async def test_changement_de_limite_sans_notification(
+    hass: HomeAssistant, kanban: Kanban, telephones: Telephones
+) -> None:
+    """CA20 (P3-k) : un changement « etoiles » sans mouvement ne notifie personne."""
+    parent = await kanban.client("parent")
+    recus: list[str] = []
+    kanban.manager.ecouter(
+        lambda lot: recus.extend(c.collection for c in lot.changements)
+    )
+    await parent.ok("reglages/modifier", limite_envies_jour=1)
+    await parent.ok("membre/modifier", membre_id="enfant_2", limite_envies_jour=2)
+    await _attendre(hass)
+    assert "etoiles" in recus
+    assert _messages(telephones, TELEPHONE_A) == []
+    assert _messages(telephones, TELEPHONE_B) == []

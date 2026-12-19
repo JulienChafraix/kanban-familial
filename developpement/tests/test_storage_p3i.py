@@ -88,7 +88,7 @@ async def test_fichier_1_12_migre(
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     fichier = hass_storage[STORAGE_KEY]
-    assert (fichier["version"], fichier["minor_version"]) == (1, 14)
+    assert (fichier["version"], fichier["minor_version"]) == (1, 15)
     assert fichier["data"]["recurrences"]["r1"]["heure_apparition"] is None
     manager: KanbanManager = entree.runtime_data
     assert manager.recurrence("r1").heure_apparition is None
@@ -106,18 +106,20 @@ async def test_fichier_1_1_migre_jusqu_a_la_courante(
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     fichier = hass_storage[STORAGE_KEY]
-    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 14
+    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 15
     for regle in fichier["data"]["recurrences"].values():
         assert regle["heure_apparition"] is None
 
 
-async def test_mineure_1_15_acceptee(
+async def test_mineure_1_16_acceptee(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """CA1 : une mineure 1.15 est acceptée telle quelle (heure gardée)."""
-    donnees = storage._migrer_1_14(storage._migrer_1_13(_donnees_1_12()))
+    """CA1 : une mineure 1.16 est acceptée telle quelle (heure gardée)."""
+    donnees = storage._migrer_1_15(
+        storage._migrer_1_14(storage._migrer_1_13(_donnees_1_12()))
+    )
     donnees["recurrences"]["r1"]["heure_apparition"] = "17:30"
-    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 15)
+    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 16)
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     manager: KanbanManager = entree.runtime_data
@@ -130,7 +132,7 @@ async def test_premier_demarrage(
 ) -> None:
     """CA1 : le premier démarrage écrit la version courante."""
     await _setup(hass)
-    assert hass_storage[STORAGE_KEY]["minor_version"] == 14
+    assert hass_storage[STORAGE_KEY]["minor_version"] == 15
 
 
 async def test_regle_1_12_qui_attend_nait_a_minuit(
