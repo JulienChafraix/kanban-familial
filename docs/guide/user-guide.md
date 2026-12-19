@@ -171,6 +171,7 @@ In the **Options** card of the settings:
 | Stars in kids mode | yes | A finished helping hand earns a star |
 | Price of a wish written by a child | 5 stars | What a wish the child writes themselves costs (section 5.6) |
 | Wishes offered by parents | the four previous wishes | The list children see first, each wish with its price (section 5.6) |
+| Wishes per day and per child | no limit | How many wishes a child can make per day, for the family or for each child (section 5.6) |
 | Done tasks visible for | 14 days | Then they move to the history (archived) |
 
 Parent notifications have their own card (section 8.4).
@@ -368,6 +369,15 @@ A requested wish keeps its title and price, even if a parent changes them afterw
 - under the list, a summary says what each child sees.
 
 After the update, the list holds the four previous wishes, at the same price. Emptied, it lets children write their wish straight away.
+
+**Limiting wishes per day.** Right after the list, **Wishes per day and per child** sets how many wishes a child can make in a day: **No limit** (default), or from 1 to 10. **For each child**, keep **Same as the family** or choose another limit; the child's own limit wins. **In short** sums up what applies to each one.
+
+- Every wish counts, picked from the list or written. Ideas stay free, with no limit.
+- **Not now** frees the place: the child can ask for something else. A granted wish counts until the end of the day.
+- The count starts again at midnight. Unused wishes are not added to the next day.
+- Lowering the limit does not remove wishes already made.
+
+On the tablet, the child sees one heart per allowed wish: full if it is still available, empty if it has been used. When none are left, a moon and “That's all for today, come back tomorrow!” appear, and the wishes wait. Without a limit, the child's screens do not change.
 
 On the phone, the **Wishes** button in the “To approve” block of “My tasks” (or of the “Ideas to approve” screen) opens the **Wishes** screen: the requested wishes, to answer **Yes** or **Not now**, then the list sorted by price as on the tablet. **Manage** leads to the settings; **Add a wish** opens a short form, with **Undo** in the message that follows.
 
@@ -745,6 +755,7 @@ The same goes for a template button **exposed to Assist**: on a voice satellite,
 | Manage members, groups, projects and settings | yes | no | no | no | no | no | no |
 | Suggest a wish | no | yes | yes | no | no | no | no |
 | Manage offered wishes | yes | no | no | no | no | no | no |
+| Choose the daily wish limit | yes | no | no | no | no | no | no |
 | Adjust stars | yes | no | no | no | no | no | no |
 | Task templates (add, manage) | yes | no | no | no | yes (action, button) | yes (exposed button) | no |
 | Approve a helping hand, or say “Not yet” | yes (panel, form, notification) | no | no | no | yes (action) | no | no |
@@ -772,6 +783,9 @@ Emojis come from the device's font. An old tablet draws them differently, or not
 
 **“Finish a task first” is shown.**
 The child has reached the work-in-progress limit (3 by default). They finish a task, or a parent changes the limit in the options.
+
+**“That's all for today, come back tomorrow!” is shown.**
+The child has made all their wishes for the day. They can make more tomorrow, or a parent answers **Not now** to a request, or changes the limit in the options (section 5.6).
 
 **“I have an idea” has disappeared.**
 The idea box is closed. Open it again in the options.
