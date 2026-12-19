@@ -324,12 +324,22 @@ test("parents-03-tache-recurrente", async ({ browser }) => {
     zone: repeter.locator(".frequences"),
   });
   await etape("jours");
+  // Un samedi, il est déjà choisi (jour du jour par défaut) : on le retire puis
+  // on le remet, pour montrer le geste que demande le sous-titre.
   const jours = repeter.locator("button.jour");
+  let touches = 0;
   for (let i = 0; i < 7; i += 1) {
     const j = jours.nth(i);
     const presse = (await j.getAttribute("aria-pressed")) === "true";
-    if (presse !== (i === 5)) await gestes.toucher(j, 700);
+    if (presse === (i === 5)) continue;
+    await gestes.toucher(j, 700);
+    touches += 1;
   }
+  if (!touches) {
+    await gestes.toucher(jours.nth(5), 700);
+    await gestes.toucher(jours.nth(5), 700);
+  }
+  await expect(jours.nth(5)).toHaveAttribute("aria-pressed", "true");
   await gestes.capture("jours", jours.first().locator("xpath=.."));
   await etape("rotation");
   await gestes.toucher(repeter.locator('.modes-qui [role="radio"][data-valeur="tour_de_role"]'), 800, {
