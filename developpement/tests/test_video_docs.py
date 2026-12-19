@@ -2,8 +2,9 @@
 
 Le README affiche le GIF français et renvoie aux présentations et aux
 accroches ; chaque clip a son image fixe, qui renvoie à son MP4, dans sa
-section des deux guides ; tous les liens vidéo pointent vers le même tag de
-release, et vers un nom que produit montage.toml.
+section des deux guides ; chaque lien vidéo pointe vers le tag de sa release
+(``etapes.TAG``, sauf ``etapes.TAGS_REFAITES``), et vers un nom que produit
+montage.toml.
 """
 
 from __future__ import annotations
@@ -23,8 +24,6 @@ sys.path[:0] = [str(VIDEO), str(VIDEO.parent)]
 import etapes  # noqa: E402
 import sequences  # noqa: E402
 
-TAG = "v1.6.0"
-RELEASE = f"https://github.com/JulienChafraix/kanban-familial/releases/download/{TAG}/"
 GUIDES = {
     "fr": DEPOT / "docs" / "guide" / "guide-utilisateur.md",
     "en": DEPOT / "docs" / "guide" / "user-guide.md",
@@ -69,21 +68,22 @@ def test_readme() -> None:
     assert gif, "GIF absent"
     alternatif, _, lien = gif[0]
     assert alternatif.strip()
-    assert lien == RELEASE + "presentation-fr.mp4"
+    assert lien == etapes.url_video("presentation-fr.mp4")
     # En tête : avant la première section.
     assert texte.index("docs/media/accroche-fr.gif") < texte.index("\n## ")
     for nom in ("presentation-en", "accroche-fr", "accroche-en"):
-        assert RELEASE + f"{nom}.mp4" in texte, nom
+        assert etapes.url_video(f"{nom}.mp4") in texte, nom
 
 
 def test_guides_presentation() -> None:
     en = GUIDES["en"].read_text(encoding="utf-8")
     fr = GUIDES["fr"].read_text(encoding="utf-8")
     assert any(
-        image == "../media/accroche-en.gif" and lien == RELEASE + "presentation-en.mp4"
+        image == "../media/accroche-en.gif"
+        and lien == etapes.url_video("presentation-en.mp4")
         for _, image, lien in MOTIF_IMAGE_LIEN.findall(en)
     )
-    assert RELEASE + "presentation-fr.mp4" in fr
+    assert etapes.url_video("presentation-fr.mp4") in fr
 
 
 def test_clips_dans_leurs_sections(montage: dict[str, Any]) -> None:
@@ -94,7 +94,7 @@ def test_clips_dans_leurs_sections(montage: dict[str, Any]) -> None:
         for fonction, clip in montage["clips"].items():
             contenu = section(texte, clip["section"])
             image = f"../media/clips/{fonction}-{langue}.webp"
-            lien = RELEASE + f"clip-{fonction}-{langue}.mp4"
+            lien = etapes.url_video(f"clip-{fonction}-{langue}.mp4")
             trouves = [
                 (alt, img, cible)
                 for alt, img, cible in MOTIF_IMAGE_LIEN.findall(contenu)
@@ -122,8 +122,8 @@ def test_clips_dans_leurs_sections(montage: dict[str, Any]) -> None:
     assert ordres["fr"] == ordres["en"]
 
 
-def test_un_seul_tag(montage: dict[str, Any]) -> None:
-    """Tous les liens vidéo : le même tag, et un nom produit par montage.toml."""
+def test_tag_de_chaque_video(montage: dict[str, Any]) -> None:
+    """Chaque lien vidéo : le tag de sa release, et un nom produit par le montage."""
     noms = {
         f"{s.nom}-{langue}.mp4"
         for s in sequences.sorties(montage)
@@ -141,10 +141,24 @@ def test_un_seul_tag(montage: dict[str, Any]) -> None:
     for document in DOCUMENTS:
         trouves += MOTIF_VIDEO.findall(document.read_text(encoding="utf-8"))
     assert trouves
-    assert {tag for tag, _ in trouves} == {TAG}
+    assert [(t, nom) for t, nom in trouves if t != etapes.tag_video(nom)] == []
     assert {nom for _, nom in trouves} <= noms
     assert any(nom.endswith(".vtt") for _, nom in trouves)
-    assert etapes.TAG == TAG
+    # Les exceptions nomment de vraies vidéos, et ne répètent pas le défaut.
+    assert {f"{nom}-fr.mp4" for nom in etapes.TAGS_REFAITES} <= noms
+    for tag in etapes.TAGS_REFAITES.values():
+        assert re.fullmatch(r"v\d+\.\d+\.\d+", tag) and tag != etapes.TAG
+
+
+def test_tag_video(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Le tag par défaut, sauf pour une vidéo refaite, MP4 et VTT, FR et EN."""
+    monkeypatch.setattr(etapes, "TAG", "v1.0.0")
+    monkeypatch.setattr(etapes, "TAGS_REFAITES", {"mode-a-b": "v2.0.0"})
+    for fichier in ("mode-a-b-fr.mp4", "mode-a-b-en.vtt"):
+        assert etapes.tag_video(fichier) == "v2.0.0"
+        assert etapes.url_video(fichier).endswith(f"/download/v2.0.0/{fichier}")
+    for fichier in ("mode-a-fr.mp4", "mode-a-b-c-fr.mp4", "presentation-en.mp4"):
+        assert etapes.tag_video(fichier) == "v1.0.0"
 
 
 def test_medias_presents(montage: dict[str, Any]) -> None:

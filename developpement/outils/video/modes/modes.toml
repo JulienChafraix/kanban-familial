@@ -160,7 +160,7 @@ id = "carte"
 duree = 5
 
 # ---------------------------------------------------------------------------
-# P3 · Une tâche récurrente (73 s)
+# P3 · Une tâche récurrente (79 s)
 
 [modes.parents-03-tache-recurrente]
 public = "parents"
@@ -194,6 +194,11 @@ origine = "P"
 [[modes.parents-03-tache-recurrente.etapes]]
 id = "heure"
 duree = 7
+
+[[modes.parents-03-tache-recurrente.etapes]]
+id = "depassee"
+duree = 6
+origine = "P"
 
 [[modes.parents-03-tache-recurrente.etapes]]
 id = "apercu"

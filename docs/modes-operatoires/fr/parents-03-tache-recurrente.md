@@ -5,9 +5,9 @@
 
 Une tâche qui revient : jours, tour de rôle, heure d'apparition, puis « Modifier la règle ».
 
-[![Vidéo (73 s) : Une tâche récurrente](../../media/modes/parents-03-tache-recurrente-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/mode-parents-03-tache-recurrente-fr.mp4)
+[![Vidéo (79 s) : Une tâche récurrente](../../media/modes/parents-03-tache-recurrente-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.7.0/mode-parents-03-tache-recurrente-fr.mp4)
 
-[Sous-titres (WebVTT)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/mode-parents-03-tache-recurrente-fr.vtt)
+[Sous-titres (WebVTT)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.7.0/mode-parents-03-tache-recurrente-fr.vtt)
 
 ## Les étapes
 
@@ -35,26 +35,30 @@ Une tâche qui revient : jours, tour de rôle, heure d'apparition, puis « Modif
 
    ![Étape 6 : « À partir de » 17:30 : l'heure où elle apparaît](../images/parents-03-tache-recurrente/etape-06-fr.webp)
 
-7. **Le résumé donne les prochaines dates.**
+7. **Pas faite à temps : « Elle disparaît le lendemain ».** La carte est archivée, pas faite, et la suivante arrive à son jour. Avec « Elle reste, en retard », la suivante attend qu'elle soit faite.
 
-   ![Étape 7 : Le résumé donne les prochaines dates](../images/parents-03-tache-recurrente/etape-07-fr.webp)
+   ![Étape 7 : Pas faite à temps : « Elle disparaît le lendemain »](../images/parents-03-tache-recurrente/etape-07-fr.webp)
 
-8. **Touchez « Enregistrer ».**
+8. **Le résumé donne les prochaines dates.**
 
-   ![Étape 8 : Touchez « Enregistrer »](../images/parents-03-tache-recurrente/etape-08-fr.webp)
+   ![Étape 8 : Le résumé donne les prochaines dates](../images/parents-03-tache-recurrente/etape-08-fr.webp)
 
-9. **« Paramètres » : « Tâches récurrentes ».**
+9. **Touchez « Enregistrer ».**
 
-   ![Étape 9 : « Paramètres » : « Tâches récurrentes »](../images/parents-03-tache-recurrente/etape-09-fr.webp)
+   ![Étape 9 : Touchez « Enregistrer »](../images/parents-03-tache-recurrente/etape-09-fr.webp)
 
-10. **Sans carte au tableau : « Modifier la règle ».** Une règle dont la carte est faite attend sa prochaine date : elle se modifie ici.
+10. **« Paramètres » : « Tâches récurrentes ».**
 
-   ![Étape 10 : Sans carte au tableau : « Modifier la règle »](../images/parents-03-tache-recurrente/etape-10-fr.webp)
+   ![Étape 10 : « Paramètres » : « Tâches récurrentes »](../images/parents-03-tache-recurrente/etape-10-fr.webp)
 
-11. **Changez la règle, ici l'heure.**
+11. **Sans carte au tableau : « Modifier la règle ».** Une règle dont la carte est faite attend sa prochaine date : elle se modifie ici.
 
-   ![Étape 11 : Changez la règle, ici l'heure](../images/parents-03-tache-recurrente/etape-11-fr.webp)
+   ![Étape 11 : Sans carte au tableau : « Modifier la règle »](../images/parents-03-tache-recurrente/etape-11-fr.webp)
 
-12. **« Enregistrer » : les prochaines cartes suivent.**
+12. **Changez la règle, ici l'heure.**
 
-   ![Étape 12 : « Enregistrer » : les prochaines cartes suivent](../images/parents-03-tache-recurrente/etape-12-fr.webp)
+   ![Étape 12 : Changez la règle, ici l'heure](../images/parents-03-tache-recurrente/etape-12-fr.webp)
+
+13. **« Enregistrer » : les prochaines cartes suivent.**
+
+   ![Étape 13 : « Enregistrer » : les prochaines cartes suivent](../images/parents-03-tache-recurrente/etape-13-fr.webp)

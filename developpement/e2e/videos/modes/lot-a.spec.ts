@@ -355,6 +355,10 @@ test("parents-03-tache-recurrente", async ({ browser }) => {
   await expect(heure).toHaveValue("17:30");
   await gestes.pause(800);
   await gestes.capture("heure", heure.locator("xpath=.."));
+  await etape("depassee");
+  const disparait = repeter.locator('.choix-depassee [role="radio"][data-valeur="retirer"]');
+  await gestes.toucher(disparait, 1200, { etape: "depassee", zone: repeter.locator(".choix-depassee") });
+  await expect(disparait).toHaveAttribute("aria-checked", "true");
   await etape("apercu");
   const resume = repeter.locator(".resume-repeter");
   await gestes.survoler(resume, 1500);

@@ -5,9 +5,9 @@
 
 A task that comes back: days, taking turns, time it appears, then ‘Edit the rule’.
 
-[![Video (73 s): A recurring task](../../media/modes/parents-03-tache-recurrente-en.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/mode-parents-03-tache-recurrente-en.mp4)
+[![Video (79 s): A recurring task](../../media/modes/parents-03-tache-recurrente-en.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.7.0/mode-parents-03-tache-recurrente-en.mp4)
 
-[Subtitles (WebVTT)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/mode-parents-03-tache-recurrente-en.vtt)
+[Subtitles (WebVTT)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.7.0/mode-parents-03-tache-recurrente-en.vtt)
 
 ## The steps
 
@@ -35,26 +35,30 @@ A task that comes back: days, taking turns, time it appears, then ‘Edit the ru
 
    ![Step 6: ‘From’ 17:30: when the card appears](../images/parents-03-tache-recurrente/etape-06-en.webp)
 
-7. **The summary shows the next dates.**
+7. **Not done in time: ‘It disappears the next day’.** The card is archived as not done, and the next one comes on its day. With ‘It stays, late’, the next one waits until it is done.
 
-   ![Step 7: The summary shows the next dates](../images/parents-03-tache-recurrente/etape-07-en.webp)
+   ![Step 7: Not done in time: ‘It disappears the next day’](../images/parents-03-tache-recurrente/etape-07-en.webp)
 
-8. **Tap ‘Save’.**
+8. **The summary shows the next dates.**
 
-   ![Step 8: Tap ‘Save’](../images/parents-03-tache-recurrente/etape-08-en.webp)
+   ![Step 8: The summary shows the next dates](../images/parents-03-tache-recurrente/etape-08-en.webp)
 
-9. **‘Settings’: ‘Recurring tasks’.**
+9. **Tap ‘Save’.**
 
-   ![Step 9: ‘Settings’: ‘Recurring tasks’](../images/parents-03-tache-recurrente/etape-09-en.webp)
+   ![Step 9: Tap ‘Save’](../images/parents-03-tache-recurrente/etape-09-en.webp)
 
-10. **No card on the board: ‘Edit the rule’.** A rule whose card is done waits for its next date: you edit it here.
+10. **‘Settings’: ‘Recurring tasks’.**
 
-   ![Step 10: No card on the board: ‘Edit the rule’](../images/parents-03-tache-recurrente/etape-10-en.webp)
+   ![Step 10: ‘Settings’: ‘Recurring tasks’](../images/parents-03-tache-recurrente/etape-10-en.webp)
 
-11. **Change the rule, here the time.**
+11. **No card on the board: ‘Edit the rule’.** A rule whose card is done waits for its next date: you edit it here.
 
-   ![Step 11: Change the rule, here the time](../images/parents-03-tache-recurrente/etape-11-en.webp)
+   ![Step 11: No card on the board: ‘Edit the rule’](../images/parents-03-tache-recurrente/etape-11-en.webp)
 
-12. **‘Save’: the next cards follow it.**
+12. **Change the rule, here the time.**
 
-   ![Step 12: ‘Save’: the next cards follow it](../images/parents-03-tache-recurrente/etape-12-en.webp)
+   ![Step 12: Change the rule, here the time](../images/parents-03-tache-recurrente/etape-12-en.webp)
+
+13. **‘Save’: the next cards follow it.**
+
+   ![Step 13: ‘Save’: the next cards follow it](../images/parents-03-tache-recurrente/etape-13-en.webp)

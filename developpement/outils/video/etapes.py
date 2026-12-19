@@ -34,9 +34,15 @@ MODES = DOSSIER / "modes.toml"
 RACINE = ICI.parents[2]
 DOCS = RACINE / "docs" / "modes-operatoires"
 GUIDES = {"fr": "guide-utilisateur.md", "en": "user-guide.md"}
-TAG = "v1.6.0"
 DEPOT = "https://github.com/JulienChafraix/kanban-familial"
-URL_RELEASE = f"{DEPOT}/releases/download/{TAG}/"
+# La release où est jointe chaque vidéo : ``TAG``, sauf celles refaites depuis
+# (sans la langue). Seule source, lue par ``modes.py pages`` et par les tests.
+TAG = "v1.6.0"
+TAGS_REFAITES = {
+    "presentation": "v1.7.0",
+    "clip-taches-recurrentes": "v1.7.0",
+    "mode-parents-03-tache-recurrente": "v1.7.0",
+}
 # Préfixe des clés des textes des modes dans l'atelier du montage.
 ESPACE = "mo"
 
@@ -90,6 +96,17 @@ def nom_video(mode: str, langue: str) -> str:
 
 def nom_vtt(mode: str, langue: str) -> str:
     return f"mode-{mode}-{langue}.vtt"
+
+
+def tag_video(fichier: str) -> str:
+    """Le tag de la release d'un MP4 ou d'un VTT (« presentation-fr.mp4 »)."""
+    nom = fichier.rsplit(".", 1)[0].rsplit("-", 1)[0]
+    return TAGS_REFAITES.get(nom, TAG)
+
+
+def url_video(fichier: str) -> str:
+    """Le lien de téléchargement d'un MP4 ou d'un VTT."""
+    return f"{DEPOT}/releases/download/{tag_video(fichier)}/{fichier}"
 
 
 def nom_affiche(mode: str, langue: str) -> str:
@@ -467,9 +484,9 @@ def page_md(
         "",
         f"[![{commun['video'].format(s=duree, titre=t['titre'])}]"
         f"(../../media/modes/{nom_affiche(mode, langue)})]"
-        f"({URL_RELEASE}{nom_video(mode, langue)})",
+        f"({url_video(nom_video(mode, langue))})",
         "",
-        f"[{commun['sous_titres']}]({URL_RELEASE}{nom_vtt(mode, langue)})",
+        f"[{commun['sous_titres']}]({url_video(nom_vtt(mode, langue))})",
     ]
     if enfants(modes, mode):
         lignes += ["", f"[{commun['fiche']}](../fiches/{nom_fiche(mode, langue)})"]

@@ -9,7 +9,7 @@ Chaque mode opératoire montre une tâche du début à la fin, étape par étape
 
 - [Premier réglage](parents-01-premier-reglage.md) (107 s) : Ajouter l'intégration, ouvrir le Kanban, puis créer les membres, un groupe et un projet.
 - [Créer un ticket](parents-02-creer-un-ticket.md) (55 s) : Un ticket complet : titre, projet, pour qui, échéance, picto et coup de main.
-- [Une tâche récurrente](parents-03-tache-recurrente.md) (73 s) : Une tâche qui revient : jours, tour de rôle, heure d'apparition, puis « Modifier la règle ».
+- [Une tâche récurrente](parents-03-tache-recurrente.md) (79 s) : Une tâche qui revient : jours, tour de rôle, heure d'apparition, puis « Modifier la règle ».
 - [Les modèles de tâches](parents-04-modeles.md) (53 s) : Enregistrer un ticket comme modèle, puis l'ajouter en un toucher, pour chaque enfant.
 - [Préparer la tablette des enfants](parents-05-tablette.md) (69 s) : Déclarer la tablette, le mode enfants, la carte murale et l'enfant choisi en premier.
 - [Valider idées et coups de main](parents-06-valider.md) (70 s) : « À valider » pour les idées des enfants, « À vérifier » pour leurs coups de main, et la notification.

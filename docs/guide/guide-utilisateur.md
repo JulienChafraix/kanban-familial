@@ -2,7 +2,7 @@
 
 [English version](user-guide.md)
 
-En vidéo : [la présentation (2 min)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/presentation-fr.mp4).
+En vidéo : [la présentation (2 min)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.7.0/presentation-fr.mp4).
 
 Pas à pas : [les modes opératoires](../modes-operatoires/fr/README.md), une courte vidéo et les étapes en images pour chaque tâche.
 
@@ -415,7 +415,7 @@ On décide depuis la liste « À vérifier », depuis la fiche du ticket ou depu
 
 ## 6. Les tâches récurrentes
 
-[![Vidéo (30 s) : les tâches récurrentes](../media/clips/taches-recurrentes-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-taches-recurrentes-fr.mp4)
+[![Vidéo (36 s) : les tâches récurrentes](../media/clips/taches-recurrentes-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.7.0/clip-taches-recurrentes-fr.mp4)
 
 Pas à pas : [Une tâche récurrente](../modes-operatoires/fr/parents-03-tache-recurrente.md).
 

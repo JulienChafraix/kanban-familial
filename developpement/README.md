@@ -602,10 +602,10 @@ gh run download <identifiant> -n medias-fr -n medias-en -n planches-fr -n planch
 
 Puis **regarder les planches** (`planches-<l>/*.png`, et une image nette par plan dans `net/`) : texte lisible, rien de coupé, aucune page d'erreur ni de connexion, interface dans la langue de la vidéo, curseur visible, prénoms d'exemple seulement. Copier ensuite `medias-<l>/accroche-<l>.gif` dans `docs/media/` et `medias-<l>/clips/*.webp` dans `docs/media/clips/`. `tests/test_publication.py` et `tests/test_video_docs.py` vérifient les poids, les formats et les liens.
 
-Les MP4 ne vont pas dans le dépôt : ils sont joints à la release, sous des noms plats (`presentation-fr.mp4`, `accroche-en.mp4`, `clip-envies-fr.mp4`…), et les documents pointent vers `https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/<nom>.mp4`. La session de pilotage les envoie :
+Les MP4 ne vont pas dans le dépôt : ils sont joints à la release, sous des noms plats (`presentation-fr.mp4`, `accroche-en.mp4`, `clip-envies-fr.mp4`…), et les documents pointent vers `https://github.com/JulienChafraix/kanban-familial/releases/download/<tag>/<nom>.mp4`. Chaque vidéo garde le tag de la release où elle a été jointe : `TAG` (`v1.6.0`) par défaut, et `TAGS_REFAITES` pour celles refaites depuis, dans `outils/video/etapes.py`, seule source. La session de pilotage les envoie, ici celles refaites pour la 1.7.0 :
 
 ```sh
-gh release upload v1.6.0 videos-fr/*.mp4 videos-en/*.mp4 --clobber
+gh release upload v1.7.0 videos-*/presentation-*.mp4 videos-*/clip-taches-recurrentes-*.mp4 --clobber
 ```
 
 Refaire le montage seul, sans HA, à partir des prises d'une exécution (artefact `prises-<l>`, 3 jours) :
@@ -615,7 +615,7 @@ gh run download <identifiant> -n prises-fr -D prises-fr
 python3 outils/video/montage.py tout --langue fr --prises prises-fr --sortie videos-fr
 ```
 
-Pour une version suivante : relancer le workflow, joindre les MP4 à la nouvelle release, puis changer le tag des liens (`v1.6.0`, depuis la 1.6.0) dans une petite PR ; `tests/test_video_docs.py` vérifie que tous les liens vidéo pointent vers le même tag.
+Pour une version suivante : relancer le workflow et joindre à la nouvelle release les seules vidéos qui changent. Mettre leur nom (sans la langue) et leur tag dans `TAGS_REFAITES`, changer leurs liens dans le README et les guides, puis régénérer les pages des modes (`modes.py pages`). Si tout est refait, changer `TAG` et vider `TAGS_REFAITES`. `tests/test_video_docs.py` et `tests/test_modes_docs.py` vérifient le tag de chaque lien.
 
 ### Les modes opératoires
 
@@ -634,10 +634,10 @@ Treize tâches pas à pas (lot P4-c, carte d30) : neuf pour les parents (ordinat
 - **Regarder** les planches et chaque capture : le bon écran à chaque étape, le bouton cité visible, rien de coupé, interface dans la langue du mode, prénoms d'exemple seulement. `verifier.py --modes` contrôle déjà durées, VTT, boutons notés, poids et formats.
 - **Recopier** `medias-modes-<l>-<lot>/media/modes/*.webp` dans `docs/media/modes/`, et `medias-modes-<l>-<lot>/modes-operatoires/` (`images/`, `fiches/`) dans `docs/modes-operatoires/`. Visé : moins de 8 Mo pour tout cela, les deux langues comprises.
 - **Générer les pages** après tout changement de `modes.toml` ou des textes (sans Docker, sans médias) : `python developpement/outils/video/modes.py pages`. `tests/test_modes_docs.py` refuse une page périmée ; on ne retouche jamais une page à la main.
-- **Joindre** les MP4 et les VTT à la release :
+- **Joindre** à la release les MP4 et les VTT refaits, selon la même règle de tag (`TAGS_REFAITES`), ici P3 pour la 1.7.0 :
 
   ```sh
-  gh release upload v1.6.0 modes-fr-*/*.mp4 modes-fr-*/*.vtt modes-en-*/*.mp4 modes-en-*/*.vtt --clobber
+  gh release upload v1.7.0 modes-*-a/mode-parents-03-tache-recurrente-*.mp4 modes-*-a/mode-parents-03-tache-recurrente-*.vtt --clobber
   ```
 
 ## Publier une version

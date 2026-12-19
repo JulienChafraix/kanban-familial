@@ -2,9 +2,9 @@
 
 [Version française](guide-utilisateur.md)
 
-[![Family Kanban in 30 seconds: the kids' tablet, a star arriving, a wish picked and the family board](../media/accroche-en.gif)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/presentation-en.mp4)
+[![Family Kanban in 30 seconds: the kids' tablet, a star arriving, a wish picked and the family board](../media/accroche-en.gif)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.7.0/presentation-en.mp4)
 
-Videos: [presentation (2 min)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/presentation-en.mp4), [teaser (30 s)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/accroche-en.mp4).
+Videos: [presentation (2 min)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.7.0/presentation-en.mp4), [teaser (30 s)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/accroche-en.mp4).
 
 Step by step: [how-to guides](../modes-operatoires/en/README.md), a short video and the steps in pictures for each task.
 
@@ -419,7 +419,7 @@ You decide from the “To check” list, from the task's form or from the notifi
 
 ## 6. Recurring tasks
 
-[![Video (30 s): recurring tasks](../media/clips/taches-recurrentes-en.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-taches-recurrentes-en.mp4)
+[![Video (36 s): recurring tasks](../media/clips/taches-recurrentes-en.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.7.0/clip-taches-recurrentes-en.mp4)
 
 Step by step: [A recurring task](../modes-operatoires/en/parents-03-tache-recurrente.md).
 
