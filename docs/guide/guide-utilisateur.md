@@ -93,7 +93,7 @@ On ne peut ajouter l'intégration qu'une fois. Un second ajout affiche « Le Kan
 
 Pas à pas : [Premier réglage](../modes-operatoires/fr/parents-01-premier-reglage.md).
 
-Tout se règle dans les **Paramètres** du panneau : ouvrez le Kanban, puis le bouton ⚙ (**Paramètres**), à côté de **+ Nouveau ticket**. Seuls les parents les voient.
+Tout se règle dans les **Paramètres** du panneau : ouvrez le Kanban, puis le bouton ⚙ (**Paramètres**), à côté de **+ Nouveau ticket**. Seuls les parents les voient. Chaque bloc se réduit ou s'ouvre en touchant son titre ; **Tout réduire** et **Tout ouvrir** agissent sur tous. Sur un téléphone, ils sont réduits au départ.
 
 ![Les Paramètres du Kanban : les tâches récurrentes, puis les membres](images/03-01-parametres.webp)
 
@@ -183,7 +183,7 @@ La langue vaut pour le panneau, la carte murale, son éditeur et les notificatio
 
 ### 4.1 Les vues
 
-[![Vidéo (28 s) : le tableau et les vues](../media/clips/vues-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-vues-fr.mp4)
+[![Vidéo (39 s) : le tableau et les vues](../media/clips/vues-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.8.2/clip-vues-fr.mp4)
 
 En haut du panneau, les onglets changent de vue :
 
@@ -193,7 +193,17 @@ En haut du panneau, les onglets changent de vue :
 
 **Mes tâches** montre vos tickets, et ceux de vos groupes « à prendre ». Sur grand écran, c'est le premier bouton d'**Afficher**, dans la vue Par personne. Sur un téléphone, une liste des vues remplace les onglets, et **Mes tâches** y figure.
 
-Les filtres (projets, personnes, recherche) affinent la vue. Le menu **Vues** enregistre la vue du moment sous un nom, pour la retrouver d'un geste. Une vue épinglée apparaît dans les onglets.
+Le bouton **Filtrer**, dans chaque vue, ne montre que les tâches qui vous intéressent : par projet, personne, priorité, échéance (en retard, aujourd'hui, 7 prochains jours, sans date), nature, étiquette, ou par un mot du titre. Sur grand écran, le mot se tape dans la recherche, en haut ; dans la vue globale, les projets et les personnes se choisissent directement dans la barre. Plusieurs choix d'un même critère s'ajoutent (haute **ou** normale), et les critères se combinent (haute **et** en retard).
+
+Les filtres actifs restent affichés sous le bouton. Touchez-en un pour le retirer, ou **Tout effacer**. « À vérifier » et « À valider » montrent toujours tout. Changer de vue ou recharger la page efface les filtres.
+
+Le menu **Vues** enregistre la vue du moment sous un nom, avec ses filtres (sauf le mot cherché), pour la retrouver d'un geste. Une vue épinglée apparaît dans les onglets.
+
+Sur grand écran, touchez le titre d'une colonne pour la réduire en une bande étroite, qui garde son nom et son nombre de tickets. Vous pouvez toujours y déposer un ticket : il va en fin de colonne. Un couloir se réduit de la même façon et montre le nombre de tickets de chaque colonne ; ouvrez-le pour y déplacer un ticket. Chaque écran retient vos choix.
+
+![La vue globale, colonnes Idées et Fait réduites en bandes étroites](images/04-08-colonnes-reduites.webp)
+
+Le mode enfants et la carte murale n'ont ni bouton **Filtrer**, ni panneaux à réduire.
 
 ![La vue par projet : le projet Maison, un couloir par personne](images/04-01-vue-par-projet.webp)
 
@@ -241,7 +251,11 @@ Un ticket fini va dans **Fait**. Il y reste le nombre de jours choisi dans les o
 
 ### 4.7 Le téléphone
 
-Sur un téléphone, le panneau s'adapte : un onglet par colonne, et la fiche en plein écran.
+Sur un téléphone, le panneau s'adapte : un onglet par colonne, et la fiche en plein écran. **Filtrer** ouvre une feuille en bas de l'écran ; **Voir 3 tâches** la referme.
+
+Dans **Mes tâches**, « À vérifier » et « À valider » sont réduits à une ligne : le nombre et les prénoms. Touchez le titre pour les ouvrir. Une nouvelle idée change le nombre, sans rouvrir le bloc.
+
+<img src="images/04-07-telephone-filtrer.webp" width="390" alt="La feuille « Filtrer », en bas de l'écran d'un téléphone">
 
 <img src="images/04-06-telephone-fiche.webp" width="390" alt="La fiche d'un ticket en attente, en plein écran sur un téléphone">
 
@@ -338,7 +352,7 @@ Seuls les parents choisissent la nature d'un ticket.
 
 ### 5.6 Les étoiles et les envies
 
-[![Vidéo (25 s) : les envies](../media/clips/envies-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-envies-fr.mp4)
+[![Vidéo (25 s) : les envies](../media/clips/envies-fr.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.8.2/clip-envies-fr.mp4)
 
 Pas à pas : [Proposer des envies](../modes-operatoires/fr/parents-07-envies.md) · [Mes étoiles et mes envies](../modes-operatoires/fr/enfants-04-mes-etoiles.md).
 

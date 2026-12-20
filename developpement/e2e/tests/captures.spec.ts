@@ -801,6 +801,30 @@ test("04-06 téléphone, fiche en plein écran", async ({ browser }) => {
   await photographier(page, "04-06-telephone-fiche");
 });
 
+test("04-07 téléphone, feuille « Filtrer »", async ({ browser }) => {
+  const page = await ouvrir(browser, "claire", { telephone: true });
+  const panneau = await panneauPret(page);
+  await poser(panneau, "_vue", GLOBALE);
+  await panneau.locator("[data-filtrer]").click();
+  const feuille = panneau.locator("dialog.feuille-filtres");
+  await expect(feuille).toBeVisible();
+  await feuille.locator('[data-critere="priorite"] [data-valeur="haute"]').click();
+  await feuille.locator('[data-critere="echeance"] [data-valeur="sept_jours"]').click();
+  await photographier(page, "04-07-telephone-filtrer");
+});
+
+test("04-08 colonnes réduites", async ({ browser }) => {
+  const page = await ouvrir(browser, "claire");
+  const panneau = await panneauPret(page);
+  await poser(panneau, "_vue", GLOBALE);
+  for (const statut of ["idee", "fait"]) {
+    const bouton = panneau.locator(`[data-replier="colonne:${statut}"]`);
+    await bouton.click();
+    await expect(bouton).toHaveAttribute("aria-expanded", "false");
+  }
+  await photographier(page, "04-08-colonnes-reduites");
+});
+
 // ---------------------------------------------------------------------------
 // 5. Les enfants
 

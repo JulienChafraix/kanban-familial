@@ -94,6 +94,21 @@ describe("message « masqué par les filtres » (CA23)", () => {
     expect(m.racine.activeElement).toBe(m.racine.querySelector("[data-filtrer]"));
   });
 
+  it("changer de vue ou de filtre ferme le message ; un autre événement le garde", async () => {
+    for (const suite of [vueMesTaches(PARENT_A), avecFiltres(vueGlobale(), HAUTE)]) {
+      const m = await monter(enRetard(), { tickets: [retard()] });
+      await m.agir({ type: "deplacer", ticketId: "r", statut: "fait" });
+      await m.repondre({ ticket: fait(retard()) });
+      m.panneau.requestUpdate();
+      await stabiliser(m.panneau);
+      expect(m.message()).toContain("masqué par les filtres");
+      await m.agir({ type: "vue", vue: suite });
+      expect(m.message()).toBe("");
+      expect(m.panneau["_vue"]).toEqual(suite);
+      nettoyer();
+    }
+  });
+
   it("motif d'attente validé : déplacé", async () => {
     const m = await monter({ ...vueGlobale(), recherche: "relancer" }, { tickets: [t("r", 1, { titre: "À relancer" })] });
     await m.agir({ type: "deplacer", ticketId: "r", statut: "en_attente" });

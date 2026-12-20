@@ -105,7 +105,8 @@ def test_plans_de_la_presentation(montage: dict[str, Any]) -> None:
         "envies",
         "globale",
     ]
-    assert set(montage["prises"]) == TOUTES_LES_PRISES
+    # « filtrer » (1.8.2) ne sert que dans le clip des vues.
+    assert set(montage["prises"]) == TOUTES_LES_PRISES | {"filtrer"}
 
 
 def test_reperes_connus(montage: dict[str, Any]) -> None:

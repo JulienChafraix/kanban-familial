@@ -337,6 +337,9 @@ export class KanbanFamilialPanel extends KanbanSocle {
     return !this._modeEnfantsActif(etat) && !(etat.moi.profil === "ecran" && !this._enfant);
   }
 
+  /** Le message « masqué par les filtres » affiché, et la vue dont il parle. */
+  private _messageMasque: { id: number; vue: Vue | null } | null = null;
+
   private _effacerFiltres(): void {
     const action = this._vue && actionEffacer(this._vue);
     if (action) this._agir(action);
@@ -355,10 +358,18 @@ export class KanbanFamilialPanel extends KanbanSocle {
     const masques = ecrits.filter((e) => this._presence(etat, e.id) === "masque");
     if (!masques.length) return;
     const gestes = [...new Set(masques.map((e) => e.geste))];
-    this.informer(() => gestes.map((g) => textes.filtrer.masque[g]).join(". "), {
+    const id = this.informer(() => gestes.map((g) => textes.filtrer.masque[g]).join(". "), {
       libelle: () => textes.filtrer.toutEffacer,
       faire: () => this._effacerFiltres(),
     });
+    this._messageMasque = { id, vue: this._vue };
+  }
+
+  /** Vue ou filtres changés : le message ne dit plus vrai, et son « Tout effacer » viserait la nouvelle vue. */
+  private _fermerMessageMasque(): void {
+    if (!this._messageMasque || this._messageMasque.vue === this._vue) return;
+    this._fermerNotification(this._messageMasque.id);
+    this._messageMasque = null;
   }
 
   protected override apresGeste(ticketId: string, geste: "deplace" | "fait"): void {
@@ -757,6 +768,7 @@ export class KanbanFamilialPanel extends KanbanSocle {
   protected override willUpdate(changes: PropertyValues<this>): void {
     super.willUpdate(changes);
     if (changes.has("route") || changes.has("_etat")) this._traiterLien();
+    this._fermerMessageMasque();
   }
 
   /**

@@ -97,7 +97,7 @@ The integration can only be added once. A second attempt says it is already conf
 
 Step by step: [First set-up](../modes-operatoires/en/parents-01-premier-reglage.md).
 
-Everything is set in the panel's **Settings**: open the Kanban, then the ⚙ button (**Settings**), next to **+ New task**. Only parents see it.
+Everything is set in the panel's **Settings**: open the Kanban, then the ⚙ button (**Settings**), next to **+ New task**. Only parents see it. Tap a section's title to collapse or expand it; **Collapse all** and **Expand all** act on every section. On a phone, they start collapsed.
 
 ![The Kanban settings: recurring tasks, then members](images/03-01-parametres.webp)
 
@@ -187,7 +187,7 @@ The language applies to the panel, the wall card, its editor and the notificatio
 
 ### 4.1 Views
 
-[![Video (28 s): the board and its views](../media/clips/vues-en.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-vues-en.mp4)
+[![Video (39 s): the board and its views](../media/clips/vues-en.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.8.2/clip-vues-en.mp4)
 
 At the top of the panel, the tabs switch views:
 
@@ -197,7 +197,17 @@ At the top of the panel, the tabs switch views:
 
 **My tasks** shows your tasks, and your groups' tasks that are up for grabs. On a large screen, it is the first **Show** button, in the By person view. On a phone, a list of views replaces the tabs, and **My tasks** is in it.
 
-Filters (projects, people, search) narrow the view. The **Views** menu saves the current view under a name, to get it back in one tap. A pinned view shows up in the tabs.
+The **Filter** button, in every view, shows only the tasks you care about: by project, person, priority, due date (late, today, next 7 days, no date), type, label, or a word from the title. On a large screen, type the word in the search box at the top; in the “All” view, pick projects and people straight from the bar. Several choices within one criterion add up (high **or** normal), and criteria combine (high **and** late).
+
+Active filters stay visible below the button. Tap one to remove it, or **Clear all**. “To check” and “To approve” always show everything. Switching views or reloading the page clears the filters.
+
+The **Views** menu saves the current view under a name, with its filters (except the search word), to get it back in one tap. A pinned view shows up in the tabs.
+
+On a large screen, select a column's title to collapse it into a narrow strip that keeps its name and number of tasks. You can still drop a task on it: it goes to the end of the column. A lane collapses the same way and shows the number of tasks in each column; expand it to move a task there. Each screen remembers your choices.
+
+![The “All” view, with the Ideas and Done columns collapsed into narrow strips](images/04-08-colonnes-reduites.webp)
+
+Kids mode and the wall card have neither the **Filter** button nor collapsible panels.
 
 ![The by-project view: the Maison (Home) project, one lane per person](images/04-01-vue-par-projet.webp)
 
@@ -245,7 +255,11 @@ A finished task goes to **Done**. It stays there for the number of days set in t
 
 ### 4.7 The phone
 
-On a phone, the panel adapts: one tab per column, and the task form full screen.
+On a phone, the panel adapts: one tab per column, and the task form full screen. **Filter** opens a sheet at the bottom of the screen; **Show 3 tasks** closes it.
+
+In **My tasks**, “To check” and “To approve” are collapsed to one line: the number and the names. Tap the title to expand them. A new idea changes the number without expanding the section.
+
+<img src="images/04-07-telephone-filtrer.webp" width="390" alt="The “Filter” sheet, at the bottom of a phone screen">
 
 <img src="images/04-06-telephone-fiche.webp" width="390" alt="A waiting task's form, full screen on a phone">
 
@@ -342,7 +356,7 @@ Only parents choose a task's type.
 
 ### 5.6 Stars and wishes
 
-[![Video (25 s): wishes](../media/clips/envies-en.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.6.0/clip-envies-en.mp4)
+[![Video (25 s): wishes](../media/clips/envies-en.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.8.2/clip-envies-en.mp4)
 
 Step by step: [Offer wishes](../modes-operatoires/en/parents-07-envies.md) · [My stars and my wishes](../modes-operatoires/en/enfants-04-mes-etoiles.md).
 

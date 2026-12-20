@@ -8,6 +8,28 @@ Toutes les versions de l'intégration Kanban familial sont notées ici, de la pl
 
 **Faites une sauvegarde de Home Assistant avant toute mise à jour.** Lisez aussi la rubrique « À savoir avant de mettre à jour » de la version visée. Les guides expliquent comment revenir en arrière : [guide utilisateur](docs/guide/guide-utilisateur.md), [user guide](docs/guide/user-guide.md).
 
+## [1.8.2] - 2026-12-20
+
+Des nouveautés d'affichage seulement : le stockage et l'API restent ceux de la 1.8.
+
+### Nouveautés
+
+- Un bouton « Filtrer » dans chaque vue, au téléphone comme au bureau : projet, personne, priorité, échéance, nature, étiquettes, ou un mot. Plusieurs choix d'un même critère s'ajoutent, et les critères se combinent.
+- Les filtres actifs restent affichés : leur nombre sur le bouton, une puce pour retirer chacun, « Tout effacer » et un compteur (« 3 tâches sur 6 »). Une vue enregistrée garde ses filtres, sauf le mot cherché.
+- Un message prévient quand un ticket créé, modifié ou déplacé est masqué par les filtres.
+- Les panneaux se réduisent et s'ouvrent d'un toucher sur leur titre : « À vérifier », « À valider » et « À prendre », les colonnes et les couloirs du tableau, l'écran Envies et les Paramètres (avec « Tout réduire » et « Tout ouvrir »). Réduit, un panneau garde son nombre et un court résumé.
+- Une colonne réduite devient une bande étroite, où l'on peut toujours déposer une carte.
+
+### Changements
+
+- Au téléphone, « À vérifier », « À valider » et les blocs des Paramètres sont réduits au départ : vos tâches sont visibles tout de suite. Chaque écran retient ensuite vos choix.
+- La recherche agit dans toutes les vues, et plus seulement dans la vue globale.
+- Vue globale : on peut choisir à la fois des groupes et des membres, ainsi que « Sans responsable ».
+
+### À savoir avant de mettre à jour
+
+- Ni le stockage ni l'API ne changent. Rechargez les écrans ouverts : un écran resté en 1.8.1 qui enregistre, épingle ou supprime une vue efface les nouveaux filtres de vos vues enregistrées.
+
 ## [1.8.1] - 2026-12-19
 
 ### Corrigé
