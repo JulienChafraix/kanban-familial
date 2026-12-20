@@ -44,6 +44,16 @@ export const stylesFiltres = css`
   kf-filtres .compteur {
     margin-left: 0;
   }
+  /* Vide, il reste une zone d'annonce, mais ne décale plus le bouton. */
+  kf-filtres .compteur:empty {
+    position: absolute;
+  }
+  /* Le bouton seul sur son rang : pas de cadre vide autour. */
+  .rang-filtrer:not(:has(.panneau-filtres, .puces-actives)) {
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+  }
   .panneau-filtres {
     flex: 1 1 100%;
     display: flex;

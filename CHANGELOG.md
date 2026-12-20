@@ -25,6 +25,7 @@ Des nouveautés d'affichage seulement : le stockage et l'API restent ceux de la 
 - Au téléphone, « À vérifier », « À valider » et les blocs des Paramètres sont réduits au départ : vos tâches sont visibles tout de suite. Chaque écran retient ensuite vos choix.
 - La recherche agit dans toutes les vues, et plus seulement dans la vue globale.
 - Vue globale : on peut choisir à la fois des groupes et des membres, ainsi que « Sans responsable ».
+- Au bureau, « Modèles de tâches » tient sur une ligne dans les Paramètres. Dans une colonne étroite, « à valider » et « 14 jours » laissent la place au titre.
 
 ### À savoir avant de mettre à jour
 

@@ -5372,6 +5372,11 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     background: #3d4955;
   }
 
+  /* « Modèles de tâches » : une ligne, au bureau aussi. */
+  .carte-param.ligne-nav-modeles {
+    flex-direction: row;
+  }
+
   /* Téléphone */
   .etroit .tete-repliable {
     flex-wrap: wrap;
@@ -5396,7 +5401,6 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
   }
   /* « Modèles de tâches » : une ligne, comme les blocs réduits qui l'entourent. */
   .etroit .ligne-nav-modeles {
-    flex-direction: row;
     min-height: 58px;
     padding: 0 14px;
   }
@@ -5431,11 +5435,19 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
 
   /* Colonnes : ouverte, la ligne de titre ; réduite, une bande à hauteur de colonne */
   .colonne .tete-repliable .replier {
-    flex-wrap: wrap;
-    gap: 0 8px;
+    gap: 5px;
   }
   .colonne .tete-repliable h2 {
     flex-basis: 0;
+  }
+  .colonne:not(.reduite) .tete-repliable h2 {
+    container: tete-colonne / inline-size;
+  }
+  /* Colonne étroite : l'indication (« 14 jours ») laisse la place au nom et au chevron. */
+  @container tete-colonne (max-width: 170px) {
+    .indication {
+      display: none;
+    }
   }
   .colonne .chevron-replier {
     width: 16px;
@@ -9438,6 +9450,16 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
   }
   kf-filtres .compteur {
     margin-left: 0;
+  }
+  /* Vide, il reste une zone d'annonce, mais ne décale plus le bouton. */
+  kf-filtres .compteur:empty {
+    position: absolute;
+  }
+  /* Le bouton seul sur son rang : pas de cadre vide autour. */
+  .rang-filtrer:not(:has(.panneau-filtres, .puces-actives)) {
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
   }
   .panneau-filtres {
     flex: 1 1 100%;
