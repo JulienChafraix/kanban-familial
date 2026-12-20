@@ -237,6 +237,23 @@ Captures du lot P3-d (analyse, section 9.2), dans `captures/P3-d/`. Celles du bu
 | 5 | Téléphone : les mêmes Paramètres | 390 × 844 | `?profil=parent&ecran=parametres&ouvrir=recurrences&narrow=1` |
 | 6 | Tablette, mode enfants : le couloir de l'enfant choisi en premier (CA28) | 1280 × 800 | `?profil=ecran&enfant=<enfant>&mode=allume` |
 
+## Captures du lot P3-m
+
+Captures du lot P3-m (panneaux réduits ou ouverts), dans `captures/P3-m/`, prises comme celles du lot P3-k : un petit script Playwright en local, avec Edge, sur la page de démonstration, qui touche les boutons indiqués. Téléphone : 390 × 844 ; bureau : 1280 × 800. Chaque écran existe en clair et en sombre (`-sombre`, `&theme=sombre`). Les URL sont relatives à `/demo/`.
+
+| Fichier | Écran | URL, puis gestes | Maquette |
+|---|---|---|---|
+| `mobile-mes-taches` | « Mes tâches » au départ : « À vérifier » et « À valider » réduits | `?profil=parent&narrow=1` | PanneauxMobile |
+| `mobile-mes-taches-ouvert` | « À valider » ouvert, « À prendre » réduit | idem, puis les deux en-têtes | PanneauxMobile |
+| `mobile-parametres` | Paramètres au départ : tout est réduit, avec les résumés | `?profil=parent&narrow=1&ecran=parametres` | ParametresMobile |
+| `mobile-parametres-ouvert` | « Membres » ouvert, « Tout réduire » | idem, puis « Membres » | ParametresMobile |
+| `mobile-envies` | Écran « Envies », « Envies proposées » réduit | `?profil=parent&narrow=1&ouvrir=envies-parents`, puis l'en-tête | — |
+| `bureau-colonnes` | Vue globale, colonnes ouvertes | `?profil=parent&narrow=0&vue=globale` | FiltresBureau |
+| `bureau-colonnes-reduites` | « Idées » et « Fait » en bandes | idem, puis les deux titres | FiltresBureau |
+| `bureau-couloirs` | Deux couloirs réduits : un nombre par colonne | `?profil=parent&narrow=0&vue=projet&regrouper=personne`, puis deux noms | PanneauxCouloirs |
+| `bureau-mes-taches` | « À vérifier » réduit, au-dessus des autres blocs | `?profil=parent&narrow=0`, puis l'en-tête | — |
+| `bureau-parametres` | « Membres », « Groupes » et « Options » réduits | `?profil=parent&narrow=0&ecran=parametres`, puis les trois en-têtes | — |
+
 ## Captures du lot P3-k
 
 Captures du lot P3-k (analyse, section 7.3), dans `captures/P3-k/`, prises comme celles du lot P3-j : un petit script Playwright en local, avec Edge, sur la page de démonstration. Chaque écran existe en tablette (1280 × 800, `-tablette`) et au téléphone (390 × 844, `-telephone`), en français (`-fr`) et en anglais (`-en`, `&langue=en`). Les URL sont relatives à `/demo/` ; les écrans de l'enfant commencent par `?profil=ecran&enfant=<enfant>&mode=allume` (tablette) ou `?profil=enfant&mode=allume` (téléphone).
@@ -398,6 +415,7 @@ Captures du lot P3-h (envies proposées par les parents), dans `captures/P3-h/`.
 | `src/avatars/` | P3-b : les 12 avatars kawaii (SVG, voir `CREDITS.md`) |
 | `src/marque/` | P4 : `icone.svg`, la source de l'icône de marque (`brand/icon.png` et `icon@2x.png` de l'intégration), hors bundle |
 | `src/theme.ts`, `src/theme-enfants.ts` | Styles du panneau ; P3-b : mode enfants (cibles de 48 px, `prefers-reduced-motion`) |
+| `src/etat/panneaux.ts`, `src/composants/repliable.ts`, `src/theme-panneaux.ts` | P3-m : panneaux réduits ou ouverts (choix de l'écran, en-tête et contenu, styles) ; le panneau seul les fournit, par `ctx.panneaux` |
 | `src/glisser/` | Glisser-déposer : machine d'états, calcul de la cible, contrôleur Pointer Events |
 | `src/composants/` | Composants `kf-*` (rendus dans la racine d'ombre du panneau ou de la carte) ; P3-c : `kf-vue-un-enfant.ts` (« un enfant à la fois ») |
 | `src/socle/` | P3-c : `kanban-socle.ts`, la classe de base commune au panneau et à la carte (client, état, écran partagé, mode enfants, glisser, aperçu, dialogues) et ses points d'extension |
