@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Assistants IA : exemples de conversations</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+a{color:#1f62c4}a:hover{color:#174a94}
+</style>
+</helmet>
+<div style="width: 1280px; height: 940px; box-sizing: border-box; padding: 28px 32px; background: #f3f5f8; color: #17212c; font-family: Figtree, 'Segoe UI', system-ui, sans-serif; display: flex; flex-direction: column; gap: 16px">
+  <div style="display: flex; flex-direction: column; gap: 4px">
+    <h1 style="margin: 0; font-family: 'Bricolage Grotesque', Figtree, sans-serif; font-size: 28px; letter-spacing: -0.02em">Parler au Kanban : huit conversations</h1>
+    <span style="font-size: 14px; color: #566373; line-height: 1.5">Ce que dit un parent, les gestes que l’assistant appelle (en gris), et ce qu’il répond. Avant tout changement, l’assistant récapitule et attend « oui ».</span>
+  </div>
+  <div style="flex: 1; min-height: 0; display: grid; grid-template-columns: 340px 1fr; gap: 18px">
+    <div role="tablist" aria-label="Conversations" style="display: flex; flex-direction: column; gap: 6px">
+      <sc-for list="{{onglets}}" as="o" hint-placeholder-count="8">
+        <button type="button" role="tab" aria-selected="{{o.sel}}" onClick="{{o.pick}}" style="display: flex; align-items: center; gap: 12px; min-height: 76px; padding: 10px 14px; border-radius: 12px; border: 1.5px solid {{o.bd}}; background: {{o.bg}}; font: inherit; color: #17212c; text-align: left; cursor: pointer">
+          <span style="flex: none; width: 28px; height: 28px; border-radius: 8px; background: {{o.numBg}}; color: {{o.numFg}}; display: grid; place-items: center; font-weight: 700; font-size: 14px">{{o.n}}</span>
+          <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+            <span style="font-weight: 700; font-size: 15px">{{o.titre}}</span>
+            <span style="font-size: 12.5px; color: #566373">{{o.client}}</span>
+          </span>
+        </button>
+      </sc-for>
+    </div>
+    <section aria-live="polite" style="min-height: 0; background: #ffffff; border: 1px solid #dde3ea; border-radius: 16px; display: flex; flex-direction: column; overflow: hidden">
+      <div style="display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid #eef1f5">
+        <span style="font-weight: 700; font-size: 16px">{{titre}}</span>
+        <span style="padding: 2px 9px; border-radius: 99px; background: #eef1f5; color: #3d4955; font-size: 12px; font-weight: 700">{{client}}</span>
+        <span style="margin-left: auto; font-size: 13px; color: #566373">{{qui}}</span>
+      </div>
+      <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 10px">
+        <sc-for list="{{messages}}" as="m" hint-placeholder-count="6">
+          <div style="display: flex; justify-content: {{m.align}}">
+            <div style="max-width: 78%; padding: {{m.pad}}; border-radius: 14px; background: {{m.bg}}; color: {{m.fg}}; border: 1px solid {{m.bd}}; font-family: {{m.font}}; font-size: {{m.size}}; line-height: 1.5; white-space: pre-line">{{m.texte}}</div>
+          </div>
+        </sc-for>
+      </div>
+      <div style="padding: 12px 18px; border-top: 1px solid #eef1f5; background: #f8fafc; font-size: 13px; line-height: 1.5; color: #3d4955"><b>À retenir :</b> {{lecon}}</div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":940}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { i: 0 };
+  }
+  renderVals() {
+    // m : moi (parent), a : assistant, g : geste appelé
+    const C = [
+      { titre: 'Mes tâches du jour', client: 'Claude, téléphone', qui: 'Claire, parent', lecon: 'Une lecture ne demande pas d’accord. « Mes tâches » vient du compte : l’assistant n’a pas besoin de savoir qui parle.', msgs: [
+        ['m', 'Qu’est-ce que j’ai à faire aujourd’hui ?'],
+        ['g', 'kanban_familial__mes_taches · quand : aujourd’hui'],
+        ['a', 'Tu as 3 tâches pour aujourd’hui :\n• Signer le carnet de Léa (École, avant 18:00)\n• Appeler le plombier (Maison, en attente : « rappel jeudi »)\n• Acheter le cadeau de mamie (Quotidien), en retard depuis hier\nEt une tâche du groupe Parents à prendre : Réserver le gîte (Vacances).'],
+        ['m', 'Je prends le gîte.'],
+        ['a', 'Je te donne « Réserver le gîte » (Vacances) : elle passe à ton nom, toujours dans À faire. D’accord ?'],
+        ['m', 'Oui'],
+        ['g', 'kanban_familial__prendre · ticket : Réserver le gîte'],
+        ['a', 'C’est à toi. Marc la verra disparaître de « À prendre ».']
+      ] },
+      { titre: 'Créer une tâche', client: 'Claude, ordinateur', qui: 'Marc, parent', lecon: 'L’assistant complète ce qui manque avec les valeurs par défaut du projet et montre tout avant de créer. « Samedi » devient une date précise.', msgs: [
+        ['m', 'Ajoute « changer l’ampoule du garage » dans Maison, pour moi, samedi.'],
+        ['g', 'kanban_familial__famille'],
+        ['a', 'Je crée :\n• « Changer l’ampoule du garage »\n• projet Maison, pour Marc\n• échéance samedi 26/12\n• colonne À faire, obligatoire\nJe confirme ?'],
+        ['m', 'Oui, et mets-la en priorité haute.'],
+        ['g', 'kanban_familial__creer · priorité : haute'],
+        ['a', 'C’est fait : « Changer l’ampoule du garage » est dans À faire, priorité haute, pour samedi.']
+      ] },
+      { titre: 'Faire avancer', client: 'Gemini CLI', qui: 'Claire, parent', lecon: 'Une phrase libre (« j’ai fini ») se traduit en geste précis, après une recherche. Le motif d’attente est demandé, comme dans le panneau.', msgs: [
+        ['m', 'J’ai signé le carnet de Léa. Et le plombier ne rappelle pas, mets-le en attente jusqu’à lundi.'],
+        ['g', 'kanban_familial__chercher · texte : carnet ; plombier'],
+        ['a', 'Je fais deux changements :\n1. « Signer le carnet de Léa » → Fait\n2. « Appeler le plombier » reste En attente, motif « pas rappelé », relance lundi 28/12\nOn y va ?'],
+        ['m', 'Oui'],
+        ['g', 'kanban_familial__deplacer · Fait'],
+        ['g', 'kanban_familial__deplacer · En attente, relance 2026-12-28'],
+        ['a', 'C’est fait. Lundi à 8 h, le plombier remontera en tête d’En attente.']
+      ] },
+      { titre: 'Laquelle ? (deux tâches)', client: 'Claude, web', qui: 'Marc, parent', lecon: 'Plusieurs tâches correspondent : l’assistant ne choisit jamais seul. Il liste, avec ce qui les distingue (projet, personne, échéance).', msgs: [
+        ['m', 'La tâche des volets, passe-la en cours.'],
+        ['g', 'kanban_familial__chercher · texte : volets'],
+        ['a', 'J’en trouve deux :\n1. Fermer les volets · Quotidien · Inès · aujourd’hui 17:30 · tous les jours\n2. Réparer le volet de la chambre · Maison · Marc · sans échéance\nLaquelle ?'],
+        ['m', 'La deuxième.'],
+        ['a', 'Je passe « Réparer le volet de la chambre » dans En cours. D’accord ?'],
+        ['m', 'Oui'],
+        ['g', 'kanban_familial__deplacer · En cours'],
+        ['a', 'C’est en cours, à ton nom.']
+      ] },
+      { titre: 'Réassigner et décaler', client: 'Claude, téléphone', qui: 'Claire, parent', lecon: 'Les prénoms suffisent : le Kanban les reconnaît. Une tâche récurrente ne change que pour cette fois ; la règle reste dans le panneau.', msgs: [
+        ['m', 'Donne la vaisselle de ce soir à Inès plutôt qu’à Léa, et décale le gâteau d’anniversaire à dimanche.'],
+        ['g', 'kanban_familial__chercher · vaisselle ; gâteau'],
+        ['a', 'Je fais :\n1. « Vider le lave-vaisselle » (aujourd’hui) : Léa → Inès, pour cette fois seulement\n2. « Préparer le gâteau d’anniversaire » : échéance samedi → dimanche 27/12\nD’accord ?'],
+        ['m', 'Oui'],
+        ['g', 'kanban_familial__assigner · Inès'],
+        ['g', 'kanban_familial__modifier · échéance 2026-12-27'],
+        ['a', 'C’est fait. Inès verra la vaisselle sur la tablette ; demain, la tâche reprend son tour habituel.']
+      ] },
+      { titre: 'Une demande refusée', client: 'Claude, ordinateur', qui: 'Claire, parent', lecon: 'Les gestes interdits n’existent pas pour l’assistant : il le dit simplement et propose ce qui est possible, ou renvoie au panneau. Le refus est noté au journal.', msgs: [
+        ['m', 'Supprime toutes les tâches faites, et ajoute 10 étoiles à Léa.'],
+        ['a', 'Je ne peux faire ni l’un ni l’autre :\n• supprimer des tâches n’est pas permis aux assistants. Je peux archiver les tâches faites depuis plus de 14 jours : elles restent dans l’historique ;\n• les étoiles se gèrent dans le Kanban, Paramètres › Tirelires.\nJ’archive les tâches faites ?'],
+        ['m', 'Oui, archive.'],
+        ['g', 'kanban_familial__archiver · faites depuis 14 jours'],
+        ['a', '6 tâches archivées. Elles restent visibles dans les archives du panneau.']
+      ] },
+      { titre: 'À la voix, avec Assist', client: 'Assist, téléphone (Companion)', qui: 'Marc, parent', lecon: 'Dans l’appli Companion, Assist connaît le compte de Marc. Une enceinte ou un satellite vocal ne connaît personne : là, le Kanban ne fait qu’ajouter une idée, comme aujourd’hui. Réponses courtes, sans puces, faites pour être dites.', msgs: [
+        ['m', 'Qu’est-ce qui est en retard ?'],
+        ['g', 'kanban_familial__taches · quand : en retard'],
+        ['a', 'Deux tâches sont en retard : le cadeau de mamie, pour Claire, depuis hier, et ranger la chambre, pour Inès, depuis lundi.'],
+        ['m', 'Ajoute « racheter des piles » pour moi.'],
+        ['a', 'J’ajoute « Racheter des piles » dans Quotidien, pour toi, sans échéance. Je confirme ?'],
+        ['m', 'Oui'],
+        ['g', 'kanban_familial__creer'],
+        ['a', 'C’est ajouté.']
+      ] },
+      { titre: 'In English', client: 'Claude, desktop', qui: 'Marc, parent', lecon: 'L’assistant suit la langue de la conversation. Les noms des colonnes viennent du réglage Langue du Kanban, les titres des tâches ne sont pas traduits.', msgs: [
+        ['m', 'What’s left for the kids this week?'],
+        ['g', 'kanban_familial__taches · groupe : Enfants · semaine'],
+        ['a', 'This week the kids have 5 open tasks:\n• Léa: Ranger la chambre (To do), Lire 20 minutes (In progress)\n• Inès: Fermer les volets (today 17:30), Nourrir le chat (To do)\n• Up for grabs for Kids: Mettre la table (To do)'],
+        ['m', 'Move “Lire 20 minutes” to Done.'],
+        ['a', 'Move Léa’s “Lire 20 minutes” to Done? It is a must-do task, so no star is involved.'],
+        ['m', 'Yes'],
+        ['g', 'kanban_familial__deplacer · Done'],
+        ['a', 'Done.']
+      ] }
+    ];
+    const i = this.state.i, c = C[i];
+    const style = {
+      m: { align: 'flex-end', bg: '#1f62c4', fg: '#ffffff', bd: '#1f62c4', font: 'Figtree, sans-serif', size: '15px', pad: '10px 14px' },
+      a: { align: 'flex-start', bg: '#f3f5f8', fg: '#17212c', bd: '#e4e9ef', font: 'Figtree, sans-serif', size: '15px', pad: '10px 14px' },
+      g: { align: 'flex-start', bg: '#ffffff', fg: '#566373', bd: '#d7dde5', font: "'JetBrains Mono', ui-monospace, Consolas, monospace", size: '12px', pad: '4px 10px' }
+    };
+    return {
+      onglets: C.map((x, k) => ({ n: String(k + 1), titre: x.titre, client: x.client + ' · ' + x.qui, sel: k === i ? 'true' : 'false', bd: k === i ? '#1f62c4' : '#dde3ea', bg: k === i ? '#eef4fd' : '#ffffff', numBg: k === i ? '#1f62c4' : '#eef1f5', numFg: k === i ? '#ffffff' : '#3d4955', pick: () => this.setState({ i: k }) })),
+      titre: c.titre, client: c.client, qui: c.qui, lecon: c.lecon,
+      messages: c.msgs.map((m) => Object.assign({ texte: m[0] === 'g' ? '↳ ' + m[1] : m[1] }, style[m[0]]))
+    };
+  }
+}
+</script>
+</body>
+</html>
