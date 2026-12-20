@@ -71,3 +71,19 @@ Rappels de l'API (HA 2026.11) : `llm.API` (`id`, `name`, `requires_admin`), `asy
 ## Questions bloquantes
 
 Aucune. Q1 à Q8 ont un repli. Point à surveiller : si l'OAuth de HA échoue avec claude.ai (ticket core #153820), le guide donne le jeton longue durée en repli ; ce n'est pas au lot de le contourner.
+
+## Ajout de l'utilisateur (21/12/2026) : une documentation de paramétrage pour Claude et Gemini
+
+En plus de la partie « Parler au Kanban avec un assistant » des guides : deux pages à part, une en français et une en anglais (`docs/guide/assistants.md` et `docs/guide/assistants-en.md`), liées depuis le README, les deux guides et le bloc « Assistants IA » des Paramètres. Elles s'adressent à un parent qui ne connaît pas MCP et vont pas à pas, captures à l'appui quand il s'agit des écrans de HA ou du Kanban :
+
+1. **Prérequis :** HA 2026.11 ou plus, Kanban 1.9.0, accès depuis l'extérieur (Home Assistant Cloud / Nabu Casa, ou un proxy HTTPS), comptes HA des parents.
+2. **Côté Home Assistant :** ajouter et régler le serveur MCP (Système › IA), cocher « Kanban familial », décocher « Exiger un compte administrateur » au besoin, l'option « Lecture seule », l'adresse `/api/mcp` à copier.
+3. **Côté Kanban :** Paramètres › Assistants IA, chaque réglage expliqué.
+4. **Claude :** connecteur personnalisé sur claude.ai (ordinateur et web) et son usage sur l'appli mobile ; Claude Desktop ; Claude Code (`claude mcp add` avec la commande exacte) ; le repli par jeton longue durée si la connexion OAuth échoue (ticket HA core #153820), avec la façon de créer et de révoquer ce jeton.
+5. **Gemini :** Gemini CLI (fichier `settings.json` exact, en-tête d'autorisation avec le jeton) ; Gemini dans Assist via l'intégration Google Generative AI de HA avec l'option « Outils IA » ; et une phrase honnête sur l'appli Gemini, qui n'accepte pas de connecteur en France aujourd'hui.
+6. **Assist** (voix et agents Anthropic, Google, OpenAI, Ollama) : l'option « Outils IA ».
+7. **Premiers essais :** quelques phrases à essayer, et ce que l'assistant doit répondre (aperçu, puis « oui »).
+8. **Sécurité et vie privée :** ce qui part chez le fournisseur d'IA, ce qu'un assistant ne fait jamais, comment tout couper (réglage du Kanban, révocation du jeton, retrait du connecteur).
+9. **Dépannage :** les erreurs probables (401, outils absents, compte non coché, lecture seule, URL interne au lieu d'externe) et leur remède.
+
+Chaque écran et chaque commande des clients (Claude, Gemini CLI) est vérifié sur le web, sources datées, au 21/12/2026 : les menus changent souvent. Aucune donnée personnelle n'est transmise à un service externe. Prénoms fictifs seulement dans le dépôt, les captures et les exemples. Cette documentation fait partie des critères d'acceptation et de la relecture ; la ligne P3-n s'ajoute au tableau des lots de `CLAUDE.md`.
