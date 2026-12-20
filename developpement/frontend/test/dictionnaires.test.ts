@@ -107,6 +107,7 @@ const EGALES = new Set([
   "parametres.tirelires.montant", // Correction
   "parametres.tirelires.lignes.correction", // Correction +2 · motif
   "recurrence.etats.active", // active
+  "panneaux.parents", // 2 parents
   "donnees.pictos.table", // Table
   "donnees.pictos.instrument", // Instrument
   "donnees.pictos.sport", // Sport
@@ -172,6 +173,20 @@ describe("règles de langue (CA15)", () => {
     expect(en.modeles.echeances.dansJours(2)).toBe("in 2 days");
     expect(en.enfants.idee.manque(2)).toBe("2 more stars needed");
     expect(en.erreurs.serveur.etoiles_insuffisantes(1)).toBe("1 more star needed.");
+  });
+
+  it("résumés des panneaux réduits (P3-m) : 0, 1 et 2", () => {
+    const f = fr.panneaux;
+    const e = en.panneaux;
+    const trois = (g: (n: number) => string) => [0, 1, 2].map(g);
+    expect(trois(f.tickets)).toEqual(["aucun ticket", "1 ticket", "2 tickets"]);
+    expect(trois(f.ecrans)).toEqual(["aucun écran", "1 écran", "2 écrans"]);
+    expect(trois(f.parents)).toEqual(["aucun parent", "1 parent", "2 parents"]);
+    expect(trois(f.regles)).toEqual(["aucune règle", "1 règle", "2 règles"]);
+    expect(trois(e.tickets)).toEqual(["no tasks", "1 task", "2 tasks"]);
+    expect(trois(e.ecrans)).toEqual(["no screens", "1 screen", "2 screens"]);
+    expect(trois(e.parents)).toEqual(["no parents", "1 parent", "2 parents"]);
+    expect(trois(e.regles)).toEqual(["no rules", "1 rule", "2 rules"]);
   });
 
   it("jours des tickets faits : « 1 day », « 2 days » (pas « 1 days »)", () => {

@@ -17,6 +17,7 @@ import { ElementLeger } from "./element-leger.ts";
 import type { Appel } from "./parametres-commun.ts";
 import { erreursFormulaire } from "./parametres-commun.ts";
 import "./kf-avatar.ts";
+import { classeRepliable, contenuRepliable, teteRepliable } from "./repliable.ts";
 
 /** Bornes d'une correction (const.CORRECTION_ETOILES_MAX, MOTIF_CORRECTION_MAX). */
 export const CORRECTION_MAX = 999;
@@ -282,16 +283,25 @@ export class KfParamEtoiles extends ElementLeger {
     if (!enfants.length) return nothing;
     const actifs = enfants.filter((m) => !m.archive);
     const archives = enfants.filter((m) => m.archive);
-    return html`<section class="carte-param tirelires" aria-labelledby="kf-param-tirelires">
-      <div class="tete-param"><h2 id="kf-param-tirelires">${t.titre}</h2></div>
-      <p class="aide">${t.aide}</p>
+    const p = this.ctx.panneaux;
+    const id = "param:tirelires";
+    const contenu = html`<p class="aide">${t.aide}</p>
       ${actifs.map((m) => this._ligne(m))}
       ${archives.length
         ? html`<details class="tirelires-archives">
             <summary>${t.archives(archives.length)}</summary>
             ${archives.map((m) => this._ligne(m))}
           </details>`
-        : nothing}
+        : nothing}`;
+    return html`<section class="carte-param tirelires${classeRepliable(p, id)}" aria-labelledby="kf-param-tirelires">
+      ${teteRepliable(p, {
+        id,
+        classe: "tete-param",
+        titreId: "kf-param-tirelires",
+        titre: t.titre,
+        resume: actifs.map((m) => m.prenom).join(", "),
+      })}
+      ${contenuRepliable(p, id, contenu)}
     </section>`;
   }
 }

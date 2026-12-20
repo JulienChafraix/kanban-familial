@@ -5,8 +5,9 @@ import { definir } from "../definir.ts";
 import { textes } from "../textes.ts";
 import type { Contexte } from "./contexte.ts";
 import { ElementLeger } from "./element-leger.ts";
-import { boutonEnvies, ideesAValider } from "./kf-idees-a-valider.ts";
+import { boutonEnvies, ideesAValider, prenomsDesAuteurs } from "./kf-idees-a-valider.ts";
 import "./kf-idees-a-valider.ts";
+import { classeRepliable, contenuRepliable, teteRepliable } from "./repliable.ts";
 
 /**
  * Bloc « À valider » (idées), pour les parents (maquette Mobile). P3-b : les
@@ -28,19 +29,24 @@ export class KfAValider extends ElementLeger {
 
   override render() {
     const idees = ideesAValider(this.idees);
-    return html`<section class="bloc a-valider" aria-labelledby="kf-titre-a-valider">
-      <div class="tete-colonne">
-        <h2 id="kf-titre-a-valider">${textes.personne.aValider}</h2>
-        <span class="nombre">${idees.length}</span>
-        ${boutonEnvies(this.ctx)}
-      </div>
-      ${idees.length === 0
-        ? html`<span class="aide">${textes.personne.rienAValider}</span>`
-        : nothing}
-      ${repeat(
-        idees,
-        (t) => t.id,
-        (t) => html`<kf-ligne-a-valider .ctx=${this.ctx} .ticket=${t}></kf-ligne-a-valider>`,
+    const p = this.ctx.panneaux;
+    const id = "a-valider";
+    const titreId = "kf-titre-a-valider";
+    const titre = textes.personne.aValider;
+    const nombre = html`<span class="nombre">${idees.length}</span>`;
+    const resume = idees.length ? prenomsDesAuteurs(idees, this.ctx.etat) : textes.personne.rienAValider;
+    const actions = boutonEnvies(this.ctx);
+    return html`<section class="a-valider bloc${classeRepliable(p, id)}" aria-labelledby=${titreId}>
+      ${teteRepliable(p, { id, classe: "tete-colonne", titreId, titre, nombre, resume, actions })}
+      ${contenuRepliable(
+        p,
+        id,
+        html`${idees.length === 0 ? html`<span class="aide">${textes.personne.rienAValider}</span>` : nothing}
+        ${repeat(
+          idees,
+          (t) => t.id,
+          (t) => html`<kf-ligne-a-valider .ctx=${this.ctx} .ticket=${t}></kf-ligne-a-valider>`,
+        )}`,
       )}
     </section>`;
   }

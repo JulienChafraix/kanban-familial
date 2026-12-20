@@ -264,6 +264,24 @@ export const en = {
   },
 
   // ------------------------------------------------------------------
+  // P3-m: collapsed or expanded panels
+
+  panneaux: {
+    toutReduire: "Collapse all",
+    toutOuvrir: "Expand all",
+    reduireColonne: (nom: string) => `Collapse the ${nom} column`,
+    ouvrirColonne: (nom: string, tickets: string) => `Expand the ${nom} column, ${tickets}`,
+    reduireCouloir: (nom: string) => `Collapse the ${nom} lane`,
+    ouvrirCouloir: (nom: string) => `Expand the ${nom} lane`,
+    tickets: (n: number) => (n === 0 ? "no tasks" : `${n} task${s(n)}`),
+    ecrans: (n: number) => (n === 0 ? "no screens" : `${n} screen${s(n)}`),
+    parents: (n: number) => (n === 0 ? "no parents" : `${n} parent${s(n)}`),
+    regles: (n: number) => (n === 0 ? "no rules" : `${n} rule${s(n)}`),
+    options: "Language, limits, stars and wishes",
+    erreur: "Error to review",
+  },
+
+  // ------------------------------------------------------------------
   // P1-d: task form, icon, type, Settings
 
   natures: {
@@ -390,8 +408,6 @@ export const en = {
       groupes: "Groups",
       aide: "An archived member or group no longer appears in the choices. Its history stays.",
       reactiverNom: (nom: string) => `Reactivate ${nom}`,
-      afficher: "Show archived",
-      masquer: "Hide archived",
     },
     refuses: "Settings are for parents only.",
     chargement: "Loading accounts…",

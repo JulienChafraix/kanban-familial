@@ -9,6 +9,7 @@ import { COULEURS_COLONNES } from "../theme.ts";
 import type { Contexte } from "./contexte.ts";
 import { ElementLeger } from "./element-leger.ts";
 import "./kf-carte.ts";
+import { chevron } from "./repliable.ts";
 
 /**
  * « + » d'une colonne (P1-d, 6.2) : toutes les colonnes pour un parent ;
@@ -49,6 +50,7 @@ export class KfColonne extends ElementLeger {
     indication: { type: String },
     membreCouloir: { attribute: false },
     perso: { type: Boolean },
+    reduite: { type: Boolean },
   };
 
   declare ctx: Contexte;
@@ -60,6 +62,8 @@ export class KfColonne extends ElementLeger {
   declare indication: string;
   declare membreCouloir: string | null;
   declare perso: boolean;
+  /** P3-m : bande étroite, sans carte, qui accepte un dépôt en fin de colonne. */
+  declare reduite: boolean;
 
   constructor() {
     super();
@@ -70,6 +74,49 @@ export class KfColonne extends ElementLeger {
     this.indication = "";
     this.membreCouloir = null;
     this.perso = false;
+    this.reduite = false;
+  }
+
+  /**
+   * P3-m : ligne de titre qui réduit la colonne, ou bande qui l'ouvre. Le même
+   * gabarit sert aux deux états : le bouton reste en place et garde le focus.
+   */
+  private _tete(limite: boolean) {
+    const { ctx, statut, reduite } = this;
+    const t = textes.panneaux;
+    const nom = textes.colonnes[statut];
+    const p = ctx.panneaux;
+    const pastille = html`<span
+      class="pastille grande"
+      style=${styleMap({ background: COULEURS_COLONNES[statut] })}
+    ></span>`;
+    const nombre = html`<span class="nombre">${this.tickets.length}</span>`;
+    const indication =
+      this.indication && !reduite ? html`<span class="indication">${this.indication}</span>` : nothing;
+    if (!p) {
+      return html`<div class="tete-colonne">
+        ${pastille}
+        <h2>${nom}</h2>
+        ${nombre} ${indication} ${boutonCreer(ctx, statut)}
+      </div>`;
+    }
+    const id = `colonne:${statut}`;
+    const action = reduite ? t.ouvrirColonne(nom, t.tickets(this.tickets.length)) : t.reduireColonne(nom);
+    return html`<div class="tete-colonne tete-repliable">
+      <h2>
+        <button
+          type="button"
+          class="replier"
+          data-replier=${id}
+          aria-expanded=${reduite ? "false" : "true"}
+          title=${reduite && limite ? textes.erreurs.limiteMessage(ctx.etat.reglages.limite_en_cours) : action}
+          @click=${() => p.basculer(id)}
+        >
+          ${pastille} <span class="titre-panneau">${nom}</span> ${nombre} ${indication} ${chevron}
+        </button>
+      </h2>
+      ${reduite ? nothing : boutonCreer(ctx, statut)}
+    </div>`;
   }
 
   override render() {
@@ -91,6 +138,7 @@ export class KfColonne extends ElementLeger {
     const classes = [
       "colonne",
       this.cellule ? "cellule" : "",
+      this.reduite ? "reduite" : "",
       interdite ? "interdite" : "",
       survolee ? "survolee" : "",
     ]
@@ -102,21 +150,16 @@ export class KfColonne extends ElementLeger {
       data-zone=${this.zone}
       data-statut=${statut}
       data-couloir=${this.couloir}
-      data-defile
+      ?data-defile=${!this.reduite}
+      ?data-onglet=${this.reduite}
     >
-      ${this.cellule
-        ? nothing
-        : html`<div class="tete-colonne">
-            <span
-              class="pastille grande"
-              style=${styleMap({ background: COULEURS_COLONNES[statut] })}
-            ></span>
-            <h2>${libelle}</h2>
-            <span class="nombre">${tickets.length}</span>
-            ${this.indication ? html`<span class="indication">${this.indication}</span>` : nothing}
-            ${boutonCreer(ctx, statut)}
-          </div>`}
-      ${limite
+      ${this.cellule ? nothing : this._tete(limite)} ${this.reduite ? nothing : this._contenu(limite, avant, aLaFin)}
+    </section>`;
+  }
+
+  private _contenu(limite: boolean, avant: string | null, aLaFin: boolean) {
+    const { ctx, tickets } = this;
+    return html`${limite
         ? html`<span class="message-limite" role="note"
             >${textes.erreurs.limiteMessage(ctx.etat.reglages.limite_en_cours)}</span
           >`
@@ -133,8 +176,7 @@ export class KfColonne extends ElementLeger {
             .perso=${this.perso}
           ></kf-carte>`,
       )}
-      ${aLaFin ? html`<div class="emplacement" aria-hidden="true"></div>` : nothing}
-    </section>`;
+      ${aLaFin ? html`<div class="emplacement" aria-hidden="true"></div>` : nothing}`;
   }
 }
 

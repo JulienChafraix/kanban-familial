@@ -7,6 +7,7 @@
  */
 import type { DecisionVerification, Nature, Statut } from "../api/types.ts";
 import type { Acteur } from "../etat/droits.ts";
+import type { Panneaux } from "../etat/panneaux.ts";
 import type { EtatTableau } from "../etat/tableau.ts";
 import type { Vue } from "../etat/vues.ts";
 
@@ -87,5 +88,7 @@ export interface Contexte {
   langueProfil?: string;
   /** P3-f : langue du système HA (hass.config.language), celle des notifications en « auto ». */
   langueSysteme?: string;
+  /** P3-m : replis des panneaux. Absent (mode enfants, carte murale) : aucun bouton de repli. */
+  panneaux?: Panneaux;
   action(action: ActionPanneau): void;
 }

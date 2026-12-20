@@ -12,11 +12,16 @@ import { textes } from "../textes.ts";
 import type { Contexte } from "./contexte.ts";
 import { clicHorsDialogue, ouvrirDialogue } from "./dialogue.ts";
 import { ElementLeger } from "./element-leger.ts";
-import { ideesAValider } from "./kf-idees-a-valider.ts";
+import { ideesAValider, prenomsDesAuteurs } from "./kf-idees-a-valider.ts";
 import { pictoEnvie } from "./picto-envie.ts";
 import type { KfFormulaireEnvie } from "./kf-formulaire-envie.ts";
 import "./kf-formulaire-envie.ts";
 import "./kf-idees-a-valider.ts";
+import { classeRepliable, contenuRepliable, teteRepliable } from "./repliable.ts";
+
+/** P3-m : identifiants des deux blocs (etat/panneaux.ts). */
+const A_REPONDRE = "envies:a-repondre";
+const PROPOSEES = "envies:proposees";
 
 /** Action d'un message (« Annuler »), libellé relu dans la langue courante. */
 export interface ActionMessage {
@@ -156,6 +161,7 @@ export class KfEnviesParents extends ElementLeger {
     const { etat } = this.ctx;
     const demandes = enviesARepondre(etat.tickets.values());
     const envies = enviesParPrix(etat);
+    const p = this.ctx.panneaux;
     return html`<section class="envies-parents" aria-labelledby="kf-titre-envies-parents">
       <div class="tete-envies-parents">
         <h1 id="kf-titre-envies-parents">${t.titre}</h1>
@@ -163,36 +169,57 @@ export class KfEnviesParents extends ElementLeger {
         <button type="button" class="lien retour-mes-taches" @click=${() => this.surRetour()}>${t.mesTaches}</button>
       </div>
       <p class="intro-envies">${t.intro}</p>
-      <section class="bloc a-repondre" aria-labelledby="kf-titre-a-repondre">
-        <div class="tete-colonne">
-          <h2 id="kf-titre-a-repondre">${t.aRepondre}</h2>
-          <span class="nombre" role="img" aria-label=${t.aRepondreAria(demandes.length)}>${demandes.length}</span>
-        </div>
-        ${demandes.length
-          ? repeat(
-              demandes,
-              (d) => d.id,
-              (d) => html`<kf-ligne-a-valider .ctx=${this.ctx} .ticket=${d}></kf-ligne-a-valider>`,
-            )
-          : html`<p class="aide">${t.rien}</p>`}
+      <section class="bloc a-repondre${classeRepliable(p, A_REPONDRE)}" aria-labelledby="kf-titre-a-repondre">
+        ${teteRepliable(p, {
+          id: A_REPONDRE,
+          classe: "tete-colonne",
+          titreId: "kf-titre-a-repondre",
+          titre: t.aRepondre,
+          nombre: html`<span class="nombre" role="img" aria-label=${t.aRepondreAria(demandes.length)}
+            >${demandes.length}</span
+          >`,
+          resume: demandes.length ? prenomsDesAuteurs(demandes, etat) : t.rien,
+        })}
+        ${contenuRepliable(
+          p,
+          A_REPONDRE,
+          demandes.length
+            ? repeat(
+                demandes,
+                (d) => d.id,
+                (d) => html`<kf-ligne-a-valider .ctx=${this.ctx} .ticket=${d}></kf-ligne-a-valider>`,
+              )
+            : html`<p class="aide">${t.rien}</p>`,
+        )}
       </section>
-      <section class="bloc liste-envies-parents" aria-labelledby="kf-titre-envies-proposees">
-        <div class="tete-colonne">
-          <h2 id="kf-titre-envies-proposees">${t.proposees}</h2>
-          <span class="mention">${textes.parametres.envies.nombre(envies.length)}</span>
-          <span class="espace"></span>
-          <button type="button" class="lien gerer-envies" @click=${() => this.surGerer()}>${t.gerer}</button>
-        </div>
-        <p class="aide">${t.triees}</p>
-        ${envies.length
-          ? html`<ul class="liste-envies-parent">
-              ${repeat(
-                envies,
-                (e) => e.id,
-                (e) => this._ligne(e),
-              )}
-            </ul>`
-          : html`<p class="aide">${textes.parametres.envies.listeVide(etat.reglages.prix_envie)}</p>`}
+      <section
+        class="bloc liste-envies-parents${classeRepliable(p, PROPOSEES)}"
+        aria-labelledby="kf-titre-envies-proposees"
+      >
+        ${teteRepliable(p, {
+          id: PROPOSEES,
+          classe: "tete-colonne",
+          titreId: "kf-titre-envies-proposees",
+          titre: t.proposees,
+          nombre: html`<span class="mention">${textes.parametres.envies.nombre(envies.length)}</span>`,
+          actions: html`<button type="button" class="lien gerer-envies" @click=${() => this.surGerer()}>
+            ${t.gerer}
+          </button>`,
+        })}
+        ${contenuRepliable(
+          p,
+          PROPOSEES,
+          html`<p class="aide">${t.triees}</p>
+            ${envies.length
+              ? html`<ul class="liste-envies-parent">
+                  ${repeat(
+                    envies,
+                    (e) => e.id,
+                    (e) => this._ligne(e),
+                  )}
+                </ul>`
+              : html`<p class="aide">${textes.parametres.envies.listeVide(etat.reglages.prix_envie)}</p>`}`,
+        )}
       </section>
       <button
         type="button"

@@ -28,6 +28,7 @@ import "./kf-icone.ts";
 import type { Appel } from "./parametres-commun.ts";
 import { erreursFormulaire } from "./parametres-commun.ts";
 import { ICONE_REPETER } from "./kf-repeter.ts";
+import { classeRepliable, contenuRepliable, teteRepliable } from "./repliable.ts";
 import { localeCourante } from "../i18n/langue.ts";
 
 /**
@@ -459,17 +460,24 @@ export class KfParamRecurrences extends ElementLeger {
     const regles = [...this.ctx.etat.recurrences.values()].sort(
       (a, b) => Number(b.active) - Number(a.active) || a.modele.titre.localeCompare(b.modele.titre, localeCourante()),
     );
-    return html`<section class="carte-param recurrences" aria-labelledby="kf-param-recurrences">
-      <div class="tete-param">
-        <h2 id="kf-param-recurrences">${t.titreParametres}</h2>
-        ${regles.length ? html`<span class="nombre">${regles.length}</span>` : nothing}
-      </div>
-      ${this._erreur ? html`<div class="bandeau erreur" role="alert">${this._erreur}</div>` : nothing}
+    const p = this.ctx.panneaux;
+    const id = "param:recurrences";
+    const contenu = html`${this._erreur ? html`<div class="bandeau erreur" role="alert">${this._erreur}</div>` : nothing}
       ${regles.length
         ? html`<ul class="liste-regles">
             ${regles.map((r) => this._ligne(r))}
           </ul>`
-        : html`<p class="aide">${t.aucune}</p>`}
+        : html`<p class="aide">${t.aucune}</p>`}`;
+    return html`<section class="carte-param recurrences${classeRepliable(p, id)}" aria-labelledby="kf-param-recurrences">
+      ${teteRepliable(p, {
+        id,
+        classe: "tete-param",
+        titreId: "kf-param-recurrences",
+        titre: t.titreParametres,
+        nombre: regles.length ? html`<span class="nombre">${regles.length}</span>` : nothing,
+        resume: textes.panneaux.regles(regles.length),
+      })}
+      ${contenuRepliable(p, id, contenu)}
     </section>`;
   }
 }

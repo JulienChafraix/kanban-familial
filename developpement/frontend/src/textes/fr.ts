@@ -271,6 +271,24 @@ export const fr = {
   },
 
   // ------------------------------------------------------------------
+  // P3-m : panneaux réduits ou ouverts
+
+  panneaux: {
+    toutReduire: "Tout réduire",
+    toutOuvrir: "Tout ouvrir",
+    reduireColonne: (nom: string) => `Réduire la colonne ${nom}`,
+    ouvrirColonne: (nom: string, tickets: string) => `Ouvrir la colonne ${nom}, ${tickets}`,
+    reduireCouloir: (nom: string) => `Réduire le couloir ${nom}`,
+    ouvrirCouloir: (nom: string) => `Ouvrir le couloir ${nom}`,
+    tickets: (n: number) => (n === 0 ? "aucun ticket" : n === 1 ? "1 ticket" : `${n} tickets`),
+    ecrans: (n: number) => (n === 0 ? "aucun écran" : n === 1 ? "1 écran" : `${n} écrans`),
+    parents: (n: number) => (n === 0 ? "aucun parent" : n === 1 ? "1 parent" : `${n} parents`),
+    regles: (n: number) => (n === 0 ? "aucune règle" : n === 1 ? "1 règle" : `${n} règles`),
+    options: "Langue, limites, étoiles et envies",
+    erreur: "Erreur à voir",
+  },
+
+  // ------------------------------------------------------------------
   // P1-d : fiche ticket, picto, nature, Paramètres
 
   natures: {
@@ -399,8 +417,6 @@ export const fr = {
       groupes: "Groupes",
       aide: "Un membre ou un groupe archivé n'apparaît plus dans les choix. Son historique reste.",
       reactiverNom: (nom: string) => `Réactiver ${nom}`,
-      afficher: "Afficher les archivés",
-      masquer: "Masquer les archivés",
     },
     refuses: "Paramètres réservés aux parents.",
     chargement: "Chargement des comptes…",

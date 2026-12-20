@@ -301,7 +301,7 @@ describe("vues dans le panneau", () => {
     expect(texte(racine.querySelector(".titre-mes-taches"))).toContain("Mes tâches");
     bouton(racine, "Enfants")?.click();
     await stabiliser(panneau);
-    expect(texte(racine.querySelector("kf-a-prendre h2"))).toBe("À prendre par le groupe Enfants");
+    expect(texte(racine.querySelector("kf-a-prendre h2 .titre-panneau"))).toBe("À prendre par le groupe Enfants");
     const couloirs = tous(racine, ".couloir").map((c) => c.getAttribute("aria-label"));
     expect(couloirs).toEqual(["Enfant 1", "Enfant 2"]);
     const enfant1 = racine.querySelector('.couloir[aria-label="Enfant 1"]');

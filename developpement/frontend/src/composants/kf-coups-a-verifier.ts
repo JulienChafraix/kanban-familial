@@ -13,6 +13,7 @@ import { ElementLeger } from "./element-leger.ts";
 import { etoile, etoileAttente } from "./icones-enfants.ts";
 import "./kf-avatar.ts";
 import "./kf-icone.ts";
+import { classeRepliable, contenuRepliable, teteRepliable } from "./repliable.ts";
 
 /** Longueur maximale du mot d'un « Pas encore » (contrat du serveur). */
 export const MOT_MAX = 200;
@@ -261,16 +262,22 @@ export class KfAVerifier extends ElementLeger {
     const v = textes.verification;
     const liste = aVerifier(this.ctx.etat.tickets.values());
     if (!liste.length) return nothing;
-    return html`<section class="bloc a-verifier" aria-labelledby="kf-titre-bloc-a-verifier">
-      <div class="tete-colonne">
-        <h2 id="kf-titre-bloc-a-verifier">${v.titre}</h2>
-        <span class="nombre">${liste.length}</span>
-      </div>
-      <p class="intro-verifier">${v.intro(prenomsEnAttente(liste, this.ctx))}</p>
-      ${repeat(
-        liste,
-        (t) => t.id,
-        (t) => html`<kf-ligne-a-verifier .ctx=${this.ctx} .ticket=${t}></kf-ligne-a-verifier>`,
+    const prenoms = prenomsEnAttente(liste, this.ctx);
+    const p = this.ctx.panneaux;
+    const id = "a-verifier";
+    const titreId = "kf-titre-bloc-a-verifier";
+    const nombre = html`<span class="nombre">${liste.length}</span>`;
+    return html`<section class="bloc a-verifier${classeRepliable(p, id)}" aria-labelledby=${titreId}>
+      ${teteRepliable(p, { id, classe: "tete-colonne", titreId, titre: v.titre, nombre, resume: prenoms.join(", ") })}
+      ${contenuRepliable(
+        p,
+        id,
+        html`<p class="intro-verifier">${v.intro(prenoms)}</p>
+          ${repeat(
+            liste,
+            (t) => t.id,
+            (t) => html`<kf-ligne-a-verifier .ctx=${this.ctx} .ticket=${t}></kf-ligne-a-verifier>`,
+          )}`,
       )}
     </section>`;
   }
