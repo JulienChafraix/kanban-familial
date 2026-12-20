@@ -237,6 +237,24 @@ Captures du lot P3-d (analyse, section 9.2), dans `captures/P3-d/`. Celles du bu
 | 5 | Téléphone : les mêmes Paramètres | 390 × 844 | `?profil=parent&ecran=parametres&ouvrir=recurrences&narrow=1` |
 | 6 | Tablette, mode enfants : le couloir de l'enfant choisi en premier (CA28) | 1280 × 800 | `?profil=ecran&enfant=<enfant>&mode=allume` |
 
+## Captures du lot P3-l
+
+Captures du lot P3-l (analyse, section 8), dans `captures/P3-l/`, prises comme celles du lot P3-k : un petit script Playwright en local, avec Edge, sur la page de démonstration. Téléphone : 390 × 844, double densité ; bureau : 1440 × 900. Les URL sont relatives à `/demo/` et commencent par `?profil=parent&mode=eteint` ; les suffixes `-clair` et `-sombre` (`&theme=sombre`) donnent les deux thèmes.
+
+| Fichier | Écran | URL et gestes |
+|---|---|---|
+| `telephone-01-sans-filtre` | « Mes tâches », sans filtre | `&vue=mes-taches&onglet=a_faire&narrow=1` |
+| `telephone-02-feuille` | La feuille « Filtrer » | idem, « Filtrer », Haute, Normale et 7 prochains jours |
+| `telephone-03-puces-compteur` | Puces et compteur | idem, « Voir N tâches » |
+| `telephone-04-vide` | Liste vide | idem, avec Basse seulement |
+| `telephone-05-feuille-globale-en` | La feuille de la vue globale, en anglais | `&vue=globale&langue=en&narrow=1`, « Late » |
+| `bureau-01-sans-filtre` | Vue globale, sans filtre | `&vue=globale` |
+| `bureau-02-panneau` | Panneau ouvert, il pousse le tableau | idem, Haute, Normale et 7 prochains jours |
+| `bureau-03-puces-compteur` | Panneau refermé : puces et compteur | idem, « Filtrer » |
+| `bureau-04-vide` | Aucune tâche ne correspond | `&vue=globale`, Basse |
+| `bureau-05-projet` | Vue par projet | `&vue=projet`, un groupe |
+| `bureau-06-mes-taches` | « Mes tâches » | `&vue=mes-taches`, un projet |
+
 ## Captures du lot P3-k
 
 Captures du lot P3-k (analyse, section 7.3), dans `captures/P3-k/`, prises comme celles du lot P3-j : un petit script Playwright en local, avec Edge, sur la page de démonstration. Chaque écran existe en tablette (1280 × 800, `-tablette`) et au téléphone (390 × 844, `-telephone`), en français (`-fr`) et en anglais (`-en`, `&langue=en`). Les URL sont relatives à `/demo/` ; les écrans de l'enfant commencent par `?profil=ecran&enfant=<enfant>&mode=allume` (tablette) ou `?profil=enfant&mode=allume` (téléphone).
