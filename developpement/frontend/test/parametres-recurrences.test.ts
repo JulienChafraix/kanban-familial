@@ -50,7 +50,7 @@ async function parametres() {
 describe("Paramètres : tâches récurrentes", () => {
   it("une ligne par règle : titre, état, résumé ; « Ouvrir la carte » pour une règle active", async () => {
     const { section, ligne } = await parametres();
-    expect(texte(section.querySelector("h2"))).toBe("Tâches récurrentes");
+    expect(texte(section.querySelector("h2 .titre-panneau"))).toBe("Tâches récurrentes");
     expect([...section.querySelectorAll("[data-regle]")].map((l) => l.getAttribute("data-regle"))).toEqual([
       "poubelles",
       "draps",

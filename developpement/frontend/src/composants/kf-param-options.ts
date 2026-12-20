@@ -13,6 +13,7 @@ import "./kf-confirmation-inline.ts";
 import "./kf-param-envies.ts";
 import "./kf-param-limite-envies.ts";
 import "./kf-param-verification.ts";
+import { classeRepliable, contenuRepliable, teteRepliable } from "./repliable.ts";
 
 /** Bornes acceptées par le serveur (const.py, P1-d). */
 export const BORNES = {
@@ -206,9 +207,9 @@ export class KfParamOptions extends ElementLeger {
     // erreurComptes. Un seul bandeau pour le même message.
     const erreurEcrans =
       this.erreurComptes && this._erreurEcrans === textes.parametres.erreurComptes ? null : this._erreurEcrans;
-    return html`<section class="carte-param ecrans" aria-labelledby="kf-param-ecrans">
-      <div class="tete-param"><h2 id="kf-param-ecrans">${t.ecrans}</h2></div>
-      ${this.erreurComptes ? html`<div class="bandeau erreur" role="alert">${textes.parametres.erreurComptes}</div>` : nothing}
+    const p = this.ctx.panneaux;
+    const id = "param:ecrans";
+    const contenu = html`${this.erreurComptes ? html`<div class="bandeau erreur" role="alert">${textes.parametres.erreurComptes}</div>` : nothing}
       ${erreurEcrans ? html`<div class="bandeau erreur" role="alert">${erreurEcrans}</div>` : nothing}
       <span id="kf-lbl-ecrans" class="etiquette-champ">${t.comptesDeclares}</span>
       <div class="liste-ecrans" role="group" aria-labelledby="kf-lbl-ecrans">
@@ -255,7 +256,18 @@ export class KfParamOptions extends ElementLeger {
         <dt>${t.quiAgit}</dt>
         <dd>${t.quiAgitTexte}</dd>
       </dl>
-      <p class="aide">${t.rappel}</p>
+      <p class="aide">${t.rappel}</p>`;
+    return html`<section class="carte-param ecrans${classeRepliable(p, id)}" aria-labelledby="kf-param-ecrans">
+      ${teteRepliable(p, {
+        id,
+        classe: "tete-param",
+        titreId: "kf-param-ecrans",
+        titre: t.ecrans,
+        // Vide pendant la lecture des comptes.
+        resume: this.utilisateurs ? textes.panneaux.ecrans(this.utilisateurs.filter((u) => u.ecran).length) : "",
+        erreur: this.erreurComptes,
+      })}
+      ${contenuRepliable(p, id, contenu)}
     </section>`;
   }
 
@@ -382,10 +394,9 @@ export class KfParamOptions extends ElementLeger {
   override render() {
     const t = textes.parametres.options;
     const r = this.ctx.etat.reglages;
-    return html`${this._ecrans()}
-      <section class="carte-param options" aria-labelledby="kf-param-options">
-        <div class="tete-param"><h2 id="kf-param-options">${t.titre}</h2></div>
-        ${this._langue()}
+    const p = this.ctx.panneaux;
+    const id = "param:options";
+    const contenu = html`${this._langue()}
         ${this._interrupteur("boite_a_idees", t.boite, t.boiteAide)}
         ${this._interrupteur("enfants_creent_directement", t.enfantsCreent, t.enfantsCreentAide)}
         ${this._interrupteur(
@@ -412,7 +423,17 @@ export class KfParamOptions extends ElementLeger {
           : nothing}
         ${r.etoiles_actives
           ? html`<kf-param-verification .ctx=${this.ctx} .appel=${this.appel}></kf-param-verification>`
-          : nothing}
+          : nothing}`;
+    return html`${this._ecrans()}
+      <section class="carte-param options${classeRepliable(p, id)}" aria-labelledby="kf-param-options">
+        ${teteRepliable(p, {
+          id,
+          classe: "tete-param",
+          titreId: "kf-param-options",
+          titre: t.titre,
+          resume: textes.panneaux.options,
+        })}
+        ${contenuRepliable(p, id, contenu)}
       </section>`;
   }
 }

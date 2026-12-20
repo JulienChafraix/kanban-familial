@@ -34,6 +34,8 @@ describe("téléphone", () => {
     const idee = ticket({ statut: "idee", cree_par: ENFANT_1, titre: "Cabane" });
     const { racine } = await monterPanneau({ narrow: true, instantane: instantane({ tickets: [idee] }) });
     expect(texte(racine.querySelector("kf-a-valider"))).toContain("Cabane");
+    // P3-m : réduit au départ, au téléphone.
+    expect(racine.querySelector("kf-a-valider .contenu-repliable")?.hasAttribute("hidden")).toBe(true);
     expect(tous(racine, ".onglets-colonnes [role=tab]").map(texte)).not.toContain("Idées 1");
     expect(texte(racine.querySelector(".titre-mes-taches"))).toContain("0 en cours · 0 à faire · 0 en attente");
   });

@@ -280,7 +280,7 @@ describe("liste « À vérifier » (CA22)", () => {
   it("bloc « À vérifier » de « Mes tâches » (vue Personne) : les mêmes lignes, absent à 0", async () => {
     const monte = await monter();
     const bloc = monte.racine.querySelector("kf-a-verifier") as HTMLElement;
-    expect(texte(bloc.querySelector("h2"))).toBe("À vérifier");
+    expect(texte(bloc.querySelector("h2 .titre-panneau"))).toBe("À vérifier");
     expect(tous(bloc, ".ligne-verifier").map((l) => l.dataset.ticket)).toEqual(["table"]);
     expect(bouton(bloc, "Valider")).toBeDefined();
     nettoyer();

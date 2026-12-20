@@ -9,6 +9,7 @@ import { stylesEnfants } from "../src/theme-enfants.ts";
 import { stylesEnvies } from "../src/theme-envies.ts";
 import { stylesFiltres } from "../src/theme-filtres.ts";
 import { stylesModeles } from "../src/theme-modeles.ts";
+import { stylesPanneaux } from "../src/theme-panneaux.ts";
 import { stylesVerification } from "../src/theme-verification.ts";
 
 const HA = { "--warning-color": "#ffa600", "--error-color": "#db4437", "--success-color": "#43a047", "--primary-color": "#009ac7" };
@@ -19,6 +20,7 @@ const THEMES: Record<string, Record<string, string>> = {
   // Proches du thème par défaut de Home Assistant : alerte et succès plus clairs.
   "HA clair": {
     ...HA,
+    "--primary-background-color": "#fafafa",
     "--card-background-color": "#ffffff",
     "--secondary-background-color": "#e5e5e5",
     "--primary-text-color": "#141414",
@@ -34,7 +36,7 @@ const THEMES: Record<string, Record<string, string>> = {
   },
 };
 
-const css = [styles, stylesEnfants, stylesModeles, stylesVerification, stylesEnvies, stylesFiltres]
+const css = [styles, stylesEnfants, stylesModeles, stylesVerification, stylesEnvies, stylesPanneaux, stylesFiltres]
   .map((s) => s.cssText)
   .join("\n")
   .replace(/\/\*[\s\S]*?\*\//g, "");
@@ -139,6 +141,15 @@ const COUPLES: [string, () => string, () => string, number?][] = [
   ["« un parent dira oui »", () => texteDe(".dire-oui"), () => SURFACE, 3],
   ["icône d'une envie sur sa pastille", () => texteDe(".picto-envie"), () => "color-mix(in srgb, #e9e7fd 85%, var(--kf-surface))"],
   ["« Fermer » du message doux", () => texteDe(".notification.douce .bouton-icone"), () => fondDe(".notification.douce")],
+  // P3-m : panneaux réduits.
+  ["résumé d'un bloc réduit", () => texteDe(".resume-panneau"), () => SURFACE],
+  ["« Erreur à voir » d'un bloc réduit", () => texteDe(".resume-panneau.erreur"), () => SURFACE],
+  ["nombre « À vérifier »", () => texteDe(".bloc.a-verifier .replier .nombre"), () => fondDe(".bloc.a-verifier .replier .nombre")],
+  ["nombre « À valider »", () => texteDe(".bloc.a-valider .replier .nombre"), () => fondDe(".bloc.a-valider .replier .nombre")],
+  ["nombre « À prendre »", () => texteDe(".bloc-a-prendre .replier .nombre"), () => fondDe(".bloc-a-prendre .replier .nombre")],
+  ["nom d'une colonne réduite", () => texteDe(".replier"), () => "var(--kf-surface-2)"],
+  ["nombre d'une colonne réduite", () => texteDe(".colonne.reduite .nombre"), () => "var(--kf-surface-2)"],
+  ["nombre d'un couloir réduit", () => texteDe(".compte-couloir"), () => "var(--kf-fond)"],
   // 1.8.1 : éléments d'interface.
   ["interrupteur éteint, curseur", () => fondDe(".interrupteur span"), () => fondDe(".interrupteur"), 3],
   ["interrupteur éteint, piste", () => fondDe(".interrupteur"), () => SURFACE, 3],

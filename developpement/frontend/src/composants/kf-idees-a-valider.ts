@@ -43,6 +43,12 @@ function auteur(t: Ticket, etat: EtatTableau): Membre | undefined {
   return id ? etat.membres.get(id) : undefined;
 }
 
+/** P3-m : prénoms des auteurs, sans doublon (résumé d'un bloc réduit). */
+export function prenomsDesAuteurs(tickets: readonly Ticket[], etat: EtatTableau): string {
+  const auteurs = new Set(tickets.map((t) => auteur(t, etat)));
+  return [...auteurs].flatMap((m) => (m ? [m.prenom] : [])).join(", ");
+}
+
 /**
  * Une idée ou une envie à valider (P3-b, analyse 3.9.7 ; maquette Mobile) :
  * auteur, picto en grand, titre, projet. Idée : « Valider » avec le choix

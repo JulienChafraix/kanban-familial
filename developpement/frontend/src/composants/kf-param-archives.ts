@@ -6,38 +6,31 @@ import { ElementLeger } from "./element-leger.ts";
 import type { Appel } from "./parametres-commun.ts";
 import { erreursFormulaire } from "./parametres-commun.ts";
 import "./kf-avatar.ts";
+import { classeRepliable, contenuRepliable, teteRepliable } from "./repliable.ts";
 
 /**
  * Carte « Archivés » des Paramètres (P2-a, 7.3) : membres et groupes
- * archivés, avec « Réactiver ». Visible seulement s'il y en a ; repliée par
- * défaut, avec le nombre dans son titre. La réactivation est sans risque et
+ * archivés, avec « Réactiver ». Visible seulement s'il y en a ; réduite par
+ * défaut (P3-m : etat/panneaux.ts), avec le nombre dans son titre. La réactivation est sans risque et
  * réversible : pas de confirmation. Le résultat n'est pas appliqué,
  * l'événement du serveur fait foi.
  */
 export class KfParamArchives extends ElementLeger {
   static override properties = {
     ctx: { attribute: false },
-    _ouvert: { state: true },
     _erreur: { state: true },
     _envoi: { state: true },
   };
 
   declare ctx: Contexte;
-  declare _ouvert: boolean;
   declare _erreur: string | null;
   declare _envoi: string | null;
   appel: Appel = () => Promise.resolve();
 
   constructor() {
     super();
-    this._ouvert = false;
     this._erreur = null;
     this._envoi = null;
-  }
-
-  /** Page de démonstration : carte dépliée. */
-  deplier(): void {
-    this._ouvert = true;
   }
 
   private async _reactiver(commande: string, champs: Record<string, unknown>, cle: string): Promise<void> {
@@ -60,23 +53,21 @@ export class KfParamArchives extends ElementLeger {
     const total = membres.length + groupes.length;
     if (!total) return nothing;
     const roles = textes.parametres.membres;
-    return html`<section class="carte-param archives" aria-labelledby="kf-param-archives">
-      <div class="tete-param">
-        <h2 id="kf-param-archives">${t.titre}</h2>
-        <span class="nombre">${total}</span>
-        <span class="espace"></span>
-        <button
-          type="button"
-          class="bouton petit"
-          aria-expanded=${this._ouvert ? "true" : "false"}
-          aria-controls="kf-param-archives-liste"
-          @click=${() => (this._ouvert = !this._ouvert)}
-        >
-          ${this._ouvert ? t.masquer : t.afficher}
-        </button>
-      </div>
-      ${this._ouvert
-        ? html`<div id="kf-param-archives-liste" class="liste-archives">
+    const p = this.ctx.panneaux;
+    const id = "param:archives";
+    return html`<section class="carte-param archives${classeRepliable(p, id)}" aria-labelledby="kf-param-archives">
+      ${teteRepliable(p, {
+        id,
+        classe: "tete-param",
+        titreId: "kf-param-archives",
+        titre: t.titre,
+        nombre: html`<span class="nombre">${total}</span>`,
+        resume: [...membres.map((m) => m.prenom), ...groupes.map((g) => g.nom)].join(", "),
+      })}
+      ${contenuRepliable(
+        p,
+        id,
+        html`<div id="kf-param-archives-liste" class="liste-archives">
             <p class="aide">${t.aide}</p>
             ${this._erreur ? html`<div class="bandeau erreur" role="alert">${this._erreur}</div>` : nothing}
             ${membres.length
@@ -116,8 +107,8 @@ export class KfParamArchives extends ElementLeger {
                     </div>`,
                   )}`
               : nothing}
-          </div>`
-        : nothing}
+          </div>`,
+      )}
     </section>`;
   }
 }

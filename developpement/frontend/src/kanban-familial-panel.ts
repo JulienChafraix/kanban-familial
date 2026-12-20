@@ -55,6 +55,9 @@ import {
   lireModeEnfants,
   typeInterrupteur,
 } from "./etat/mode-enfants.ts";
+import type { ChoixPanneaux, Panneaux } from "./etat/panneaux.ts";
+import { depart, ecrirePanneaux, lirePanneaux, retenir } from "./etat/panneaux.ts";
+import { stylesPanneaux } from "./theme-panneaux.ts";
 import { definir } from "./definir.ts";
 import type { Acteur } from "./etat/droits.ts";
 import { peutAdministrer, peutCreer, peutEditer, peutProposerIdee, statutsCreation } from "./etat/droits.ts";
@@ -124,7 +127,10 @@ export class KanbanFamilialPanel extends KanbanSocle {
     _menuModeles: { state: true },
     _pageParametres: { state: true },
     _brouillonModele: { state: true },
+    _choixPanneaux: { state: true },
+    _panneauxMontres: { state: true },
   };
+  static override styles = [...KanbanSocle.styles, stylesPanneaux];
 
   declare narrow: boolean;
   declare panel: PanneauHA | undefined;
@@ -150,6 +156,10 @@ export class KanbanFamilialPanel extends KanbanSocle {
   declare _pageParametres: "" | "modeles";
   /** P3-e : « Enregistrer comme modèle » : fiche du modèle en dialogue. */
   declare _brouillonModele: BrouillonModele | null;
+  /** P3-m : panneaux réduits ou ouverts sur cet écran (localStorage). */
+  declare _choixPanneaux: ChoixPanneaux;
+  /** P3-m : panneaux ouverts ponctuellement (lien direct, erreur) : jamais retenus. */
+  declare _panneauxMontres: ReadonlySet<string>;
   /** P3-e : une application est en cours (un seul appel à la fois, CL1). */
   private _applicationEnCours = false;
   /** Page de démonstration : « Choisir… » ouvert pour ce modèle ; modèle ouvert dans les Paramètres. */
@@ -188,6 +198,79 @@ export class KanbanFamilialPanel extends KanbanSocle {
     this._menuModeles = false;
     this._pageParametres = "";
     this._brouillonModele = null;
+    this._choixPanneaux = lirePanneaux(stockageLocal());
+    this._panneauxMontres = new Set();
+  }
+
+  // ------------------------------------------------------------------
+  // P3-m : panneaux réduits ou ouverts (cet écran seulement, rien au serveur)
+
+  /** Aucun repli dans les vues enfants ; les Paramètres n'ont pas cet habillage. */
+  private _panneaux(etat: EtatTableau): Panneaux | undefined {
+    if (this._ecran !== "parametres" && this.gesteEnfants(etat)) return undefined;
+    return {
+      vue: this._vue?.type ?? "globale",
+      ouvert: (id) => this._panneauOuvert(id),
+      basculer: (id) => this._reglerPanneaux([id], !this._panneauOuvert(id)),
+      regler: (ids, ouvert) => this._reglerPanneaux(ids, ouvert),
+      montrer: (id) => this._montrerPanneau(id),
+    };
+  }
+
+  private _panneauOuvert(id: string): boolean {
+    return this._panneauxMontres.has(id) || (this._choixPanneaux.get(id) ?? depart(id, this._etroit()));
+  }
+
+  private _reglerPanneaux(ids: readonly string[], ouvert: boolean): void {
+    const etat = this._etat;
+    if (!etat) return;
+    // Les zones de dépôt bougent : un glissement en cours s'arrête, sans envoi.
+    this._glisser.annuler();
+    this._panneauxMontres = new Set([...this._panneauxMontres].filter((id) => !ids.includes(id)));
+    this._choixPanneaux = retenir(this._choixPanneaux, ids, ouvert, etat);
+    ecrirePanneaux(stockageLocal(), this._choixPanneaux);
+  }
+
+  private async _montrerPanneau(id: string): Promise<void> {
+    if (!this._panneauOuvert(id)) this._panneauxMontres = new Set([...this._panneauxMontres, id]);
+    await this.updateComplete;
+  }
+
+  /** Les Paramètres s'ouvrent avec les choix retenus, sans les ouvertures ponctuelles d'avant. */
+  private _oublierParametresMontres(): void {
+    this._panneauxMontres = new Set([...this._panneauxMontres].filter((id) => !id.startsWith("param:")));
+  }
+
+  /** Bouton du panneau réduit (colonne, couloir ou bloc « À prendre ») qui contient la carte. */
+  private _boutonPanneauReduit(t: Ticket): HTMLElement | undefined {
+    const cles = [...t.assignes.map((m) => `membre:${m}`), `groupe:${t.groupe}`, `projet:${t.projet}`];
+    if (!t.assignes.length && !t.groupe) cles.push("sans");
+    const reduits = [...this.renderRoot.querySelectorAll<HTMLElement>('[data-replier][aria-expanded="false"]')];
+    return reduits.find((b) => {
+      const id = b.dataset.replier ?? "";
+      return (
+        id === `colonne:${t.statut}` ||
+        id === `prendre:${t.groupe}` ||
+        (id.startsWith("couloir:") && cles.some((c) => id.endsWith(`:${c}`)))
+      );
+    });
+  }
+
+  /**
+   * Fiche fermée : le focus revient à la carte. Elle n'est plus affichée ? Aux
+   * filtres s'ils la masquent (ouvrir son panneau ne la montrerait pas), sinon
+   * au bouton de son panneau réduit, sinon à « Filtrer ».
+   */
+  private _focusSurTicket(ticketId: string): void {
+    const etat = this._etat;
+    const cartes = [...this.renderRoot.querySelectorAll<HTMLElement>(`[data-carte][data-ticket="${ticketId}"]`)];
+    const t = etat?.tickets.get(ticketId);
+    const masque = !!etat && this.filtrable(etat) && this._presence(etat, ticketId) === "masque";
+    (
+      cartes.find((c) => !c.closest("[hidden]")) ??
+      (t && !masque ? this._boutonPanneauReduit(t) : undefined) ??
+      boutonFiltrer(this.renderRoot)
+    )?.focus();
   }
 
   // ------------------------------------------------------------------
@@ -237,7 +320,13 @@ export class KanbanFamilialPanel extends KanbanSocle {
   }
 
   protected override _contexte(etat: EtatTableau): Contexte {
-    return { ...super._contexte(etat), modeles: this._boutonModeles(etat), menuModeles: this._menuModeles, filtrable: this.filtrable(etat) };
+    return {
+      ...super._contexte(etat),
+      panneaux: this._panneaux(etat),
+      modeles: this._boutonModeles(etat),
+      menuModeles: this._menuModeles,
+      filtrable: this.filtrable(etat),
+    };
   }
 
   // ------------------------------------------------------------------
@@ -585,13 +674,7 @@ export class KanbanFamilialPanel extends KanbanSocle {
       return;
     }
     if (fiche.mode !== "edition") return;
-    // Le focus revient à la carte du ticket.
-    void this.updateComplete.then(() => {
-      (
-        this.renderRoot.querySelector<HTMLElement>(`[data-carte][data-ticket="${fiche.ticketId}"]`) ??
-        boutonFiltrer(this.renderRoot)
-      )?.focus();
-    });
+    void this.updateComplete.then(() => this._focusSurTicket(fiche.ticketId));
   }
 
   private _apiFiche(): ApiFiche {
@@ -631,6 +714,7 @@ export class KanbanFamilialPanel extends KanbanSocle {
   // Paramètres
 
   private _ouvrirParametres(page: "" | "modeles" = "", section = ""): void {
+    this._oublierParametresMontres();
     this._sectionParametres = section;
     this._ecran = "parametres";
     this._pageParametres = page;

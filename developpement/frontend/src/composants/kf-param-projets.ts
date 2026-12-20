@@ -14,6 +14,7 @@ import { choixCouleur, erreurChamp, erreursFormulaire } from "./parametres-commu
 import "./kf-confirmation-inline.ts";
 import "./kf-icone.ts";
 import "./kf-recherche-icone.ts";
+import { classeRepliable, contenuRepliable, ouvrirPourAjouter, teteRepliable } from "./repliable.ts";
 
 type FormProjet = Pick<Projet, "nom" | "icone" | "couleur" | "nature_par_defaut">;
 
@@ -275,15 +276,15 @@ export class KfParamProjets extends ElementLeger {
   override render() {
     const t = textes.parametres.projets;
     const { etat } = this.ctx;
-    return html`<section class="carte-param" aria-labelledby="kf-param-projets">
-      <div class="tete-param">
-        <h2 id="kf-param-projets">${t.titre}</h2>
-        <span class="espace"></span>
-        <button type="button" class="bouton petit" ?disabled=${!this.ctx.actif} @click=${() => this.ouvrir("nouveau")}>${t.nouveau}</button>
-      </div>
-      ${this._erreurLigne ? html`<div class="bandeau erreur" role="alert">${this._erreurLigne}</div>` : nothing}
+    const panneaux = this.ctx.panneaux;
+    const id = "param:projets";
+    const projets = [...etat.projets.values()];
+    const nouveau = () => {
+      if (ouvrirPourAjouter(this.ctx, id, this._edition !== null)) this.ouvrir("nouveau");
+    };
+    const contenu = html`${this._erreurLigne ? html`<div class="bandeau erreur" role="alert">${this._erreurLigne}</div>` : nothing}
       ${this._edition === "nouveau" ? this._formulaire() : nothing}
-      ${[...etat.projets.values()].map(
+      ${projets.map(
         (p) => html`<div class="ligne-param ligne-projet-param" data-projet=${p.id}>
             <span class="pastille grande" style=${styleMap({ background: couleurSure(p.couleur) })}></span>
             <span class="icone-projet-param" style=${styleMap({ color: couleurSure(p.couleur) })}><kf-icone .icone=${p.icone}></kf-icone></span>
@@ -305,7 +306,17 @@ export class KfParamProjets extends ElementLeger {
           </div>
           ${this._edition === p.id ? this._formulaire() : nothing}`,
       )}
-      <p class="aide">${t.note}</p>
+      <p class="aide">${t.note}</p>`;
+    return html`<section class="carte-param${classeRepliable(panneaux, id)}" aria-labelledby="kf-param-projets">
+      ${teteRepliable(panneaux, {
+        id,
+        classe: "tete-param",
+        titreId: "kf-param-projets",
+        titre: t.titre,
+        resume: projets.filter((p) => !p.archive).map((p) => p.nom).join(", "),
+        actions: html`<button type="button" class="bouton petit" ?disabled=${!this.ctx.actif} @click=${nouveau}>${t.nouveau}</button>`,
+      })}
+      ${contenuRepliable(panneaux, id, contenu)}
     </section>`;
   }
 }

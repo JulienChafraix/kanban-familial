@@ -30,7 +30,7 @@ describe("choix « Langue » (CA10)", () => {
   it("en tête des Options : radiogroup nommé, trois radios dans l'ordre des maquettes", async () => {
     const { racine, groupe, radios } = await parametres({ reglage: "auto" });
     const options = racine.querySelector("section.options") as HTMLElement;
-    expect(options.querySelector(".tete-param + *")?.classList.contains("ligne-langue")).toBe(true);
+    expect(options.querySelector(".contenu-repliable > *")?.classList.contains("ligne-langue")).toBe(true);
     const nom = racine.querySelector(`#${groupe().getAttribute("aria-labelledby")}`);
     expect(texte(nom)).toBe("Langue");
     expect(groupe().getAttribute("aria-describedby")).toBe("kf-aide-langue");

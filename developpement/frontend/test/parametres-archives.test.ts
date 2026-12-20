@@ -194,9 +194,12 @@ describe("Paramètres : carte « Archivés » (CA26)", () => {
     const { panneau, racine, connexion } = await parametres(etat);
     const s = section(racine, "archives");
     expect(texte(s.querySelector(".tete-param"))).toContain("Archivés 2");
-    expect(s.querySelector(".liste-archives")).toBeNull();
-    bouton(s, "Afficher les archivés")?.click();
+    // P3-m : réduite au départ ; le résumé nomme les archivés.
+    expect(texte(s.querySelector(".resume-panneau"))).toBe("Enfant 2, Les grands");
+    expect(s.querySelector(".liste-archives")?.closest("[hidden]")).not.toBeNull();
+    (s.querySelector("button.replier") as HTMLButtonElement).click();
     await stabiliser(panneau);
+    expect(s.querySelector(".liste-archives")?.closest("[hidden]")).toBeNull();
     expect(texte(s.querySelector("[data-membre-archive]"))).toContain("Enfant 2");
     expect(texte(s.querySelector("[data-groupe-archive]"))).toContain("Les grands");
     (s.querySelector("[data-membre-archive] button.reactiver") as HTMLButtonElement).click();
