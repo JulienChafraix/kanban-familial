@@ -111,6 +111,40 @@ export const en = {
     couloirs: "Lanes",
     parPersonne: "By person",
   },
+  filtrer: {
+    bouton: (n: number) => (n ? `Filter · ${n}` : "Filter"),
+    boutonLu: (n: number) => (n ? `Filter, ${n} active filter${n === 1 ? "" : "s"}` : "Filter"),
+    titre: (vue: string) => `Filter “${vue}”`,
+    compteur: (n: number, total: number) => `${n} of ${total} task${total === 1 ? "" : "s"}`,
+    toutEffacer: "Clear all",
+    voir: (n: number) => (n ? `Show ${n} task${n === 1 ? "" : "s"}` : "No tasks"),
+    fermer: "Close filters",
+    retirer: (nom: string) => `Remove the filter ${nom}`,
+    actifs: "Active filters",
+    mot: "A word from the title or a label",
+    motPuce: (mot: string) => `“${mot}”`,
+    projet: "Project",
+    personne: "Person",
+    priorite: "Priority",
+    echeance: "Due",
+    nature: "Type",
+    etiquettes: "Labels",
+    echeances: {
+      en_retard: "Late",
+      aujourdhui: "Today",
+      sept_jours: "Next 7 days",
+      sans_date: "No date",
+    },
+    vide: "No tasks match the filters.",
+    videColonne: "No tasks here with these filters.",
+    masque: {
+      cree: "Created, but hidden by the filters",
+      enregistre: "Saved, but hidden by the filters",
+      deplace: "Moved, but hidden by the filters",
+      fait: "Done, but the task is hidden by the filters",
+      modele: (n: number) => (n > 1 ? `${n} are hidden by the filters.` : "Hidden by the filters."),
+    },
+  },
   carte: {
     prioritaire: "High priority",
     enRetard: "Late",
@@ -264,6 +298,24 @@ export const en = {
   },
 
   // ------------------------------------------------------------------
+  // P3-m: collapsed or expanded panels
+
+  panneaux: {
+    toutReduire: "Collapse all",
+    toutOuvrir: "Expand all",
+    reduireColonne: (nom: string) => `Collapse the ${nom} column`,
+    ouvrirColonne: (nom: string, tickets: string) => `Expand the ${nom} column, ${tickets}`,
+    reduireCouloir: (nom: string) => `Collapse the ${nom} lane`,
+    ouvrirCouloir: (nom: string) => `Expand the ${nom} lane`,
+    tickets: (n: number) => (n === 0 ? "no tasks" : `${n} task${s(n)}`),
+    ecrans: (n: number) => (n === 0 ? "no screens" : `${n} screen${s(n)}`),
+    parents: (n: number) => (n === 0 ? "no parents" : `${n} parent${s(n)}`),
+    regles: (n: number) => (n === 0 ? "no rules" : `${n} rule${s(n)}`),
+    options: "Language, limits, stars and wishes",
+    erreur: "Error to review",
+  },
+
+  // ------------------------------------------------------------------
   // P1-d: task form, icon, type, Settings
 
   natures: {
@@ -390,8 +442,6 @@ export const en = {
       groupes: "Groups",
       aide: "An archived member or group no longer appears in the choices. Its history stays.",
       reactiverNom: (nom: string) => `Reactivate ${nom}`,
-      afficher: "Show archived",
-      masquer: "Hide archived",
     },
     refuses: "Settings are for parents only.",
     chargement: "Loading accounts…",

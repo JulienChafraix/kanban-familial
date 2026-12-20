@@ -40,7 +40,9 @@ DEPOT = "https://github.com/JulienChafraix/kanban-familial"
 TAG = "v1.6.0"
 TAGS_REFAITES = {
     "presentation": "v1.7.0",
+    "clip-envies": "v1.8.2",
     "clip-taches-recurrentes": "v1.7.0",
+    "clip-vues": "v1.8.2",
     "mode-parents-03-tache-recurrente": "v1.7.0",
 }
 # Préfixe des clés des textes des modes dans l'atelier du montage.

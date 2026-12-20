@@ -8,6 +8,7 @@ import { ElementLeger } from "./element-leger.ts";
 import type { Appel } from "./parametres-commun.ts";
 import { erreursFormulaire } from "./parametres-commun.ts";
 import "./kf-avatar.ts";
+import { classeRepliable, contenuRepliable, teteRepliable } from "./repliable.ts";
 
 /** Réglage de la famille d'un type de notification. */
 export function cleReglage(type: TypeNotification) {
@@ -197,18 +198,28 @@ export class KfParamNotifications extends ElementLeger {
   override render() {
     const t = textes.parametres.notifications;
     const parents = [...this.ctx.etat.membres.values()].filter((m) => m.role === "parent" && !m.archive);
-    return html`<section class="carte-param notifications-parents" aria-labelledby="kf-param-notifications">
-      <div class="tete-param">
-        <h2 id="kf-param-notifications">${t.titre}</h2>
-        <span class="espace"></span>
-        <span class="mention">${t.companion}</span>
-      </div>
-      <span class="etiquette-champ">${t.famille}</span>
+    const p = this.ctx.panneaux;
+    const id = "param:notifications";
+    const contenu = html`<span class="etiquette-champ">${t.famille}</span>
       ${this._famille()}
       <span class="etiquette-champ">${t.parents}</span>
       ${parents.length
         ? parents.map((m) => this._parent(m))
-        : html`<span class="aide">${t.aucunParent}</span>`}
+        : html`<span class="aide">${t.aucunParent}</span>`}`;
+    return html`<section
+      class="carte-param notifications-parents${classeRepliable(p, id)}"
+      aria-labelledby="kf-param-notifications"
+    >
+      ${teteRepliable(p, {
+        id,
+        classe: "tete-param",
+        titreId: "kf-param-notifications",
+        titre: t.titre,
+        mention: t.companion,
+        resume: textes.panneaux.parents(parents.length),
+        erreur: this.erreurDestinataires,
+      })}
+      ${contenuRepliable(p, id, contenu)}
     </section>`;
   }
 }

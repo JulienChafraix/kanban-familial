@@ -16,9 +16,10 @@ import { STATUTS } from "../api/types.ts";
 import { textes } from "../textes.ts";
 import type { Acteur } from "./droits.ts";
 import { nombreEnCours } from "./droits.ts";
+import type { FiltreEcheance, Filtres, Personnes } from "./filtres.ts";
 import type { EtatTableau } from "./tableau.ts";
 import { trierTickets } from "./tableau.ts";
-import { faitTropAncien } from "./temps.ts";
+import { dateLocaleISO, ecartJours, estEnRetard, faitTropAncien } from "./temps.ts";
 
 export type TypeVue = "globale" | "projet" | "personne";
 export type Regroupement = "aucun" | "projet" | "personne";
@@ -32,8 +33,10 @@ export interface Vue {
   /** Groupe choisi (prime sur membres). */
   groupe: string | null;
   regroupement: Regroupement;
-  /** Vue globale seulement, jamais enregistrée. */
+  /** Mot cherché (titre et étiquettes), jamais enregistré. */
   recherche: string;
+  /** P3-l : autres critères ; absent s'il n'y en a aucun. */
+  filtres?: Filtres;
 }
 
 export const GROUPE_TOUT_LE_MONDE = "tout_le_monde";
@@ -152,24 +155,63 @@ export function selection(vue: Vue, etat: EtatTableau): string[] | null {
   return vue.membres;
 }
 
-/** Tickets de la vue : faits masqués, projets, personnes, recherche. */
+/** P3-l : personnes choisies par la vue (un groupe seul est dans `groupe`, qui prime). */
+export function lirePersonnes(vue: Vue): Personnes {
+  return {
+    membres: vue.groupe ? [] : [...(vue.membres ?? [])],
+    groupes: [...(vue.groupe ? [vue.groupe] : []), ...(vue.filtres?.groupes ?? [])],
+    sansResponsable: vue.filtres?.sansResponsable === true,
+  };
+}
+
+/** P3-l : ni assigné, ni groupe, ni idée rangée chez son auteur (couloir « Sans responsable »). */
+function sansResponsable(t: Ticket, etat: EtatTableau): boolean {
+  if (t.assignes.length || t.groupe) return false;
+  return !(t.statut === "idee" && t.cree_par && etat.membres.has(t.cree_par));
+}
+
+function repondEcheance(t: Ticket, choix: FiltreEcheance, maintenant: Date): boolean {
+  if (choix === "sans_date") return !t.echeance;
+  if (!t.echeance) return false;
+  if (choix === "en_retard") return estEnRetard(t, maintenant);
+  const ecart = ecartJours(dateLocaleISO(maintenant), t.echeance.date);
+  return choix === "aujourdhui" ? ecart === 0 : ecart >= 0 && ecart <= 7;
+}
+
+/** P3-l : projets, mot et autres critères de la vue, sans les personnes. */
+export function passeCriteres(vue: Vue, maintenant: Date): (t: Ticket) => boolean {
+  const projets = vue.projets ? new Set(vue.projets) : null;
+  const q = normaliser(vue.recherche);
+  const f = vue.filtres ?? {};
+  const etiquettes = f.etiquettes ? new Set(f.etiquettes.map(normaliser)) : null;
+  return (t) =>
+    (!projets || projets.has(t.projet)) &&
+    (!q || normaliser([t.titre, ...t.etiquettes].join(" ")).includes(q)) &&
+    (!f.priorites || f.priorites.includes(t.priorite)) &&
+    (!f.echeances || f.echeances.some((e) => repondEcheance(t, e, maintenant))) &&
+    (!f.natures || f.natures.includes(t.nature)) &&
+    (!etiquettes || t.etiquettes.some((e) => etiquettes.has(normaliser(e))));
+}
+
+/** Tickets de la vue : faits masqués, personnes, projets, recherche, critères. */
 export function filtrer(etat: EtatTableau, vue: Vue, maintenant: Date): Ticket[] {
-  let tickets = ticketsVisibles(etat, maintenant);
-  if (vue.projets) {
-    const projets = new Set(vue.projets);
-    tickets = tickets.filter((t) => projets.has(t.projet));
-  }
+  let tickets = ticketsVisibles(etat, maintenant).filter(passeCriteres(vue, maintenant));
   const S = selection(vue, etat);
-  if (S) {
+  if (vue.type !== "personne" && (vue.filtres?.groupes || vue.filtres?.sansResponsable)) {
+    // P3-l : personnes cumulées, le ticket répond à l'un des choix.
+    const p = lirePersonnes(vue);
+    const groupes = new Set(p.groupes);
+    const ensemble = new Set([...p.membres, ...p.groupes.flatMap((id) => etat.groupes.get(id)?.membres ?? [])]);
+    tickets = tickets.filter(
+      (t) =>
+        concerne(t, ensemble, etat) ||
+        (t.groupe !== null && groupes.has(t.groupe)) ||
+        (p.sansResponsable && sansResponsable(t, etat)),
+    );
+  } else if (S) {
     const ensemble = new Set(S);
     tickets = tickets.filter(
       (t) => concerne(t, ensemble, etat) || (vue.groupe !== null && t.groupe === vue.groupe),
-    );
-  }
-  const q = vue.type === "globale" ? normaliser(vue.recherche) : "";
-  if (q) {
-    tickets = tickets.filter((t) =>
-      normaliser([t.titre, ...t.etiquettes].join(" ")).includes(q),
     );
   }
   return tickets;

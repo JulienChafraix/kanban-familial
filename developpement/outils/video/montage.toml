@@ -93,6 +93,10 @@ reperes = ["debut", "colonnes", "projets", "glisser", "depose", "fin"]
 ecrans = ["ordinateur"]
 reperes = ["debut", "par_projet", "mes_taches", "par_personne", "fin"]
 
+[prises.filtrer]
+ecrans = ["ordinateur"]
+reperes = ["debut", "filtrer", "reduire", "fin"]
+
 [prises.fiche]
 ecrans = ["ordinateur"]
 reperes = ["debut", "titre", "echeance", "assigne", "picto", "nature", "enregistre", "fin"]
@@ -338,6 +342,18 @@ legendes = [
   { cle = "legendes.vue_projet", a_repere = "par_projet", duree = 4.5 },
   { cle = "legendes.vue_personne", a_repere = "par_personne", duree = 4 },
   { cle = "legendes.filtres", a_repere = "mes_taches", duree = 4 },
+]
+
+[[clips.vues.segments]]
+prise = "filtrer"
+depuis = "filtrer"
+decalage = -0.4
+jusqua = "fin"
+apres = -0.4
+duree = 11
+legendes = [
+  { cle = "legendes.filtrer", a = 0.3, duree = 4.5 },
+  { cle = "legendes.reduire", a_repere = "reduire", duree = 3.5 },
 ]
 
 [clips.creer-un-ticket]

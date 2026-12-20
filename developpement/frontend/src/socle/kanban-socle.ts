@@ -51,7 +51,7 @@ import "../composants/kf-apercu.ts";
 import "../composants/kf-barre-filtres.ts";
 import "../composants/kf-confirmation.ts";
 import "../composants/kf-dialogue-attente.ts";
-import "../composants/kf-mobile.ts";
+import { ongletsMobile } from "../composants/kf-mobile.ts";
 import "../composants/kf-notifications.ts";
 import "../composants/kf-qui-es-tu.ts";
 import "../composants/kf-tableau.ts";
@@ -72,6 +72,7 @@ import { DUREE_FELICITATION_MS } from "../composants/kf-felicitation.ts";
 import { nombreGains, projetDevine } from "../etat/etoiles.ts";
 import type { ChoixModeEnfants } from "../etat/mode-enfants.ts";
 import { enfantsActifs, modeEnfantsActif, priseBloquee } from "../etat/mode-enfants.ts";
+import type { DemandeDeplacement } from "../etat/deplacements.ts";
 import { appliquerSurcouches, GestionDeplacements } from "../etat/deplacements.ts";
 import type { Acteur } from "../etat/droits.ts";
 import {
@@ -83,6 +84,8 @@ import {
   peutProposerIdee,
 } from "../etat/droits.ts";
 import { DELAI_INACTIVITE_MS, EcranPartage } from "../etat/ecran-partage.ts";
+import type { EcranTaches } from "../etat/filtres.ts";
+import { compterTaches, membresAffiches, vueSansFiltres } from "../etat/filtres.ts";
 import { calculerOrdre } from "../etat/ordre.ts";
 import type { EtatEntite } from "../etat/parametres.ts";
 import type { EtatTableau } from "../etat/tableau.ts";
@@ -98,10 +101,11 @@ import type { Bandeau, Vue } from "../etat/vues.ts";
 import {
   couloirsParPersonne,
   couloirsParProjet,
+  estMesTaches,
   filtrer,
   groupeEnfants,
   libelleCompteur,
-  selection,
+  passeCriteres,
   ticketsVisibles,
   vueDeDepart,
   vueGroupe,
@@ -114,6 +118,7 @@ import { textes } from "../textes.ts";
 import { styles } from "../theme.ts";
 import { stylesEnfants } from "../theme-enfants.ts";
 import { stylesEnvies } from "../theme-envies.ts";
+import { stylesFiltres } from "../theme-filtres.ts";
 import { stylesModeles } from "../theme-modeles.ts";
 import { stylesVerification } from "../theme-verification.ts";
 
@@ -176,7 +181,7 @@ export interface DemandeAttente {
 export const EVENEMENTS_ACTIVITE = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
 
 export abstract class KanbanSocle extends LitElement {
-  static override styles = [styles, stylesEnfants, stylesModeles, stylesVerification, stylesEnvies];
+  static override styles = [styles, stylesEnfants, stylesModeles, stylesVerification, stylesEnvies, stylesFiltres];
 
   static override properties: PropertyDeclarations = {
     _etat: { state: true },
@@ -965,6 +970,9 @@ export abstract class KanbanSocle extends LitElement {
         this._vue = action.vue;
         this.surVueChoisie();
         return;
+      case "mot":
+        if (this._vue) this._vue = { ...this._vue, recherche: action.recherche };
+        return;
       case "onglet-mobile":
         this._onglet = action.statut;
         return;
@@ -993,15 +1001,18 @@ export abstract class KanbanSocle extends LitElement {
     const t = this._ticketServeur(action.ticketId);
     if (!t || !this._client) return;
     const client = this._client;
+    const fait = (ok: boolean) => {
+      if (ok) this.apresGeste(t.id, "fait");
+    };
     switch (action.type) {
       case "prendre":
-        void this._deplacements.action(t.id, () => client.prendre(t));
+        void this._deplacements.action(t.id, () => client.prendre(t)).then(fait);
         return;
       case "rendre":
-        void this._deplacements.action(t.id, () => client.rendre(t));
+        void this._deplacements.action(t.id, () => client.rendre(t)).then(fait);
         return;
       case "valider":
-        void this._deplacements.action(t.id, () => client.valider(t, action.nature));
+        void this._deplacements.action(t.id, () => client.valider(t, action.nature)).then(fait);
         return;
       case "ecarter":
         if (action.confirme) {
@@ -1062,6 +1073,21 @@ export abstract class KanbanSocle extends LitElement {
   /** Vue changée par un composant (le panneau oublie sa vue enregistrée). */
   protected surVueChoisie(): void {}
 
+  /** P3-l : la vue se filtre-t-elle ? (le panneau hors mode enfants ; jamais la carte murale) */
+  protected filtrable(_etat: EtatTableau): boolean {
+    return false;
+  }
+
+  /** P3-l : geste réussi sur un ticket (le panneau dit s'il sort des filtres). */
+  protected apresGeste(_ticketId: string, _geste: "deplace" | "fait"): void {}
+
+  /** P3-l : colonnes que cet écran peut montrer dans cette vue (pas Idées dans « Mes tâches » au téléphone). */
+  protected ecranTaches(etat: EtatTableau, vue: Vue): EcranTaches {
+    const etroit = this._etroit();
+    const onglets = ongletsMobile(etroit && estMesTaches(vue, this._acteur(etat)));
+    return { etroit, statuts: this.statutsAffiches().filter((s) => onglets.includes(s)) };
+  }
+
   protected _demanderDeplacement(
     t: Ticket,
     statut: Statut,
@@ -1083,14 +1109,18 @@ export abstract class KanbanSocle extends LitElement {
       });
       return;
     }
-    void this._deplacements.deplacer({ ticket: t, statut, ordre, ...drapeau });
+    void this._deplacer({ ticket: t, statut, ordre, ...drapeau });
   }
 
   protected _validerAttente(attente: Attente): void {
     const demande = this._attente;
     this._attente = null;
     if (!demande) return;
-    void this._deplacements.deplacer({ ...demande, attente });
+    void this._deplacer({ ...demande, attente });
+  }
+
+  private async _deplacer(demande: DemandeDeplacement): Promise<void> {
+    if (await this._deplacements.deplacer(demande)) this.apresGeste(demande.ticket.id, "deplace");
   }
 
   protected _confirmerEcart(): void {
@@ -1152,7 +1182,8 @@ export abstract class KanbanSocle extends LitElement {
     const vue = this._vue;
     if (!etat || !vue) return [];
     const affiche = { ...etat, tickets: appliquerSurcouches(etat.tickets, this._deplacements.surcouches) };
-    return filtrer(affiche, vue, this._maintenant)
+    // P3-l : « en fin de colonne » vaut pour tous les tickets de la vue, pas les seuls filtrés.
+    return filtrer(affiche, this.filtrable(etat) ? vueSansFiltres(vue) : vue, this._maintenant)
       .filter((x) => x.statut === statut)
       .sort(comparerTickets);
   }
@@ -1183,14 +1214,14 @@ export abstract class KanbanSocle extends LitElement {
       : nothing}`;
   }
 
-  protected _vueGlobale(ctx: Contexte, vue: Vue, tickets: Ticket[]) {
+  protected _vueGlobale(ctx: Contexte, vue: Vue, tickets: Ticket[], n: number, total: number) {
     const { etat } = ctx;
     const couloirs =
       vue.regroupement === "projet"
         ? couloirsParProjet(tickets, etat)
         : vue.regroupement === "personne"
           ? couloirsParPersonne(tickets, etat, {
-              membres: selection(vue, etat),
+              membres: membresAffiches(vue, etat),
               garderVides: false,
               complets: true,
             })
@@ -1199,6 +1230,8 @@ export abstract class KanbanSocle extends LitElement {
         .ctx=${ctx}
         .vue=${vue}
         .compteur=${libelleCompteur(tickets.length, etat.reglages)}
+        .n=${n}
+        .total=${total}
       ></kf-barre-filtres>
       <kf-tableau .ctx=${ctx} .tickets=${tickets} .couloirs=${couloirs} .statuts=${this.statutsAffiches()}></kf-tableau>`;
   }
@@ -1207,6 +1240,12 @@ export abstract class KanbanSocle extends LitElement {
     const visibles = ticketsVisibles(ctx.etat, ctx.maintenant);
     const tickets = filtrer(ctx.etat, vue, ctx.maintenant);
     const aPrendre = vue.type === "personne" ? this.ticketsDesProjets(ctx.etat, visibles) : null;
+    // P3-l : sans les filtres, pour l'avancement, le compteur et les colonnes vidées.
+    const complets = ctx.filtrable ? filtrer(ctx.etat, vueSansFiltres(vue), ctx.maintenant) : null;
+    const ecran = this.ecranTaches(ctx.etat, vue);
+    const n = complets ? compterTaches(ctx.etat, vue, tickets, ecran) : 0;
+    const total = complets ? compterTaches(ctx.etat, vue, complets, ecran) : 0;
+    const aPrendreFiltres = complets && aPrendre ? aPrendre.filter(passeCriteres(vue, ctx.maintenant)) : null;
     if (ctx.etroit) {
       return html`<kf-mobile
         .ctx=${ctx}
@@ -1218,6 +1257,10 @@ export abstract class KanbanSocle extends LitElement {
         .statuts=${this.statutsAffiches()}
         .projetsProposes=${this.projetsProposes()}
         .avecAValider=${this.avecAValider()}
+        .aPrendreFiltres=${aPrendreFiltres}
+        .complets=${complets}
+        .n=${n}
+        .total=${total}
       ></kf-mobile>`;
     }
     if (vue.type === "projet") {
@@ -1228,6 +1271,9 @@ export abstract class KanbanSocle extends LitElement {
         .tickets=${tickets}
         .statuts=${this.statutsAffiches()}
         .projetsProposes=${this.projetsProposes()}
+        .complets=${complets}
+        .n=${n}
+        .total=${total}
       ></kf-vue-projet>`;
     }
     if (vue.type === "personne") {
@@ -1240,9 +1286,12 @@ export abstract class KanbanSocle extends LitElement {
         .statuts=${this.statutsAffiches()}
         .projetsProposes=${this.projetsProposes()}
         .avecAValider=${this.avecAValider()}
+        .aPrendreFiltres=${aPrendreFiltres}
+        .n=${n}
+        .total=${total}
       ></kf-vue-personne>`;
     }
-    return this._vueGlobale(ctx, vue, tickets);
+    return this._vueGlobale(ctx, vue, tickets, n, total);
   }
 
   /** Aperçu, motif d'attente et confirmation d'écart. */

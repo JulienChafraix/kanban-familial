@@ -12,6 +12,7 @@ import type { Appel } from "./parametres-commun.ts";
 import { erreurChamp, erreursFormulaire, listeTicketsOuverts } from "./parametres-commun.ts";
 import "./kf-avatar.ts";
 import "./kf-confirmation-inline.ts";
+import { classeRepliable, contenuRepliable, ouvrirPourAjouter, teteRepliable } from "./repliable.ts";
 
 interface FormGroupe {
   nom: string;
@@ -262,14 +263,14 @@ export class KfParamGroupes extends ElementLeger {
   override render() {
     const t = textes.parametres.groupes;
     const { etat } = this.ctx;
-    return html`<section class="carte-param" aria-labelledby="kf-param-groupes">
-      <div class="tete-param">
-        <h2 id="kf-param-groupes">${t.titre}</h2>
-        <span class="espace"></span>
-        <button type="button" class="bouton petit" ?disabled=${!this.ctx.actif} @click=${() => this.ouvrir("nouveau")}>${t.creer}</button>
-      </div>
-      ${this._edition === "nouveau" ? this._formulaire() : nothing}
-      ${groupesActifs(etat).map(
+    const p = this.ctx.panneaux;
+    const id = "param:groupes";
+    const groupes = groupesActifs(etat);
+    const creer = () => {
+      if (ouvrirPourAjouter(this.ctx, id, this._edition !== null)) this.ouvrir("nouveau");
+    };
+    const contenu = html`${this._edition === "nouveau" ? this._formulaire() : nothing}
+      ${groupes.map(
         (g) => html`<div class="ligne-param" data-groupe=${g.id}>
             <span class="nom-param">${g.nom}</span>
             <span class="avatars">
@@ -290,7 +291,17 @@ export class KfParamGroupes extends ElementLeger {
             </button>
           </div>
           ${this._edition === g.id ? this._formulaire() : nothing}`,
-      )}
+      )}`;
+    return html`<section class="carte-param${classeRepliable(p, id)}" aria-labelledby="kf-param-groupes">
+      ${teteRepliable(p, {
+        id,
+        classe: "tete-param",
+        titreId: "kf-param-groupes",
+        titre: t.titre,
+        resume: groupes.map((g) => g.nom).join(", "),
+        actions: html`<button type="button" class="bouton petit" ?disabled=${!this.ctx.actif} @click=${creer}>${t.creer}</button>`,
+      })}
+      ${contenuRepliable(p, id, contenu)}
     </section>`;
   }
 }

@@ -228,6 +228,34 @@ test("T2 vues", async ({ browser }) => {
 });
 
 // ---------------------------------------------------------------------------
+// T2 bis · Filtrer, puis réduire une colonne (1.8.2)
+
+test("T2 bis filtrer", async ({ browser }) => {
+  const { page, gestes } = await ecran(browser, "claire", "ordinateur");
+  const panneau = await panneauPret(page);
+  await globale(panneau);
+  await demarrer("filtrer", [["ordinateur", page]]);
+
+  await gestes.pause(800);
+  gestes.repere("filtrer");
+  await gestes.toucher(panneau.locator("[data-filtrer]"));
+  const haute = panneau.locator('[data-critere="priorite"] [data-valeur="haute"]');
+  await gestes.toucher(haute);
+  await expect(haute).toHaveAttribute("aria-pressed", "true");
+  await gestes.pause(1600);
+  await gestes.toucher(panneau.locator("[data-filtrer]"));
+  await gestes.toucher(panneau.locator(".tout-effacer").first());
+  gestes.repere("reduire");
+  for (const statut of ["idee", "fait"]) {
+    const colonne = panneau.locator(`[data-replier="colonne:${statut}"]`);
+    await gestes.toucher(colonne, 700);
+    await expect(colonne).toHaveAttribute("aria-expanded", "false");
+  }
+  await gestes.pause(2000);
+  await arreter();
+});
+
+// ---------------------------------------------------------------------------
 // T3 · Créer un ticket dans la fiche
 
 test("T3 fiche", async ({ browser }) => {

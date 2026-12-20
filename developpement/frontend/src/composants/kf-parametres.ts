@@ -1,12 +1,12 @@
-import { html } from "lit";
+import { html, nothing } from "lit";
 import type { ApercuRecurrence, Destinataire, ResultatTest, UtilisateurHA } from "../api/types.ts";
 import { definir } from "../definir.ts";
 import type { EtatEntite, PersonneHA } from "../etat/parametres.ts";
 import { historiqueMembre } from "../etat/parametres.ts";
+import { blocsParametres } from "../etat/panneaux.ts";
 import { textes } from "../textes.ts";
 import type { Contexte } from "./contexte.ts";
 import { ElementLeger } from "./element-leger.ts";
-import type { KfParamArchives } from "./kf-param-archives.ts";
 import type { KfParamEtoiles } from "./kf-param-etoiles.ts";
 import type { KfParamGroupes } from "./kf-param-groupes.ts";
 import type { KfParamMembres } from "./kf-param-membres.ts";
@@ -26,6 +26,25 @@ import "./kf-param-projets.ts";
 import "./kf-param-recurrences.ts";
 import "./kf-param-modeles.ts";
 import { modelesActifs } from "../etat/modeles.ts";
+
+/** P3-m : bloc à montrer pour chaque ouverture directe (voir « ouvrir »). */
+const BLOC_OUVERT: Readonly<Record<string, string>> = {
+  membre: "membres",
+  "archiver-membre": "membres",
+  "refus-archivage": "membres",
+  "refus-membre": "membres",
+  "archiver-groupe": "groupes",
+  projet: "projets",
+  archives: "archives",
+  recurrences: "recurrences",
+  reprise: "recurrences",
+  tirelires: "tirelires",
+  tirelire: "tirelires",
+  options: "options",
+  envies: "options",
+  notifications: "notifications",
+  "confirmer-ecran": "ecrans",
+};
 
 /**
  * Écran Paramètres (P1-d, section 8), réservé aux parents : le serveur refuse
@@ -98,16 +117,19 @@ export class KfParametres extends ElementLeger {
     const [quoi, id] = this.ouvrir.split(":");
     if (!quoi) return;
     await this.updateComplete;
+    const bloc = BLOC_OUVERT[quoi];
+    if (bloc) {
+      await this._montrer(bloc);
+      await this.updateComplete;
+    }
     const membres = this.querySelector<KfParamMembres>("kf-param-membres");
     const projets = this.querySelector<KfParamProjets>("kf-param-projets");
     const options = this.querySelector<KfParamOptions>("kf-param-options");
     const groupes = this.querySelector<KfParamGroupes>("kf-param-groupes");
-    const archives = this.querySelector<KfParamArchives>("kf-param-archives");
     if (quoi === "membre" && id) membres?.ouvrir(id);
     if (quoi === "archiver-membre" && id) membres?.demanderArchivage(id);
     if (quoi === "archiver-groupe" && id) groupes?.demanderArchivage(id);
     if (quoi === "refus-archivage" && id) void membres?.archiverDirectement(id);
-    if (quoi === "archives") archives?.deplier();
     if (quoi === "recurrences" || quoi === "reprise") {
       const recurrences = this.querySelector<KfParamRecurrences>("kf-param-recurrences");
       recurrences?.scrollIntoView?.({ block: "start" });
@@ -148,6 +170,56 @@ export class KfParametres extends ElementLeger {
     }
   }
 
+  /** P3-m : ouverture ponctuelle d'un bloc, sans la retenir. */
+  private async _montrer(bloc: string): Promise<void> {
+    await this.ctx.panneaux?.montrer(`param:${bloc}`);
+  }
+
+  /**
+   * P3-m : commande d'un bloc. Un refus arrivé après la réduction rouvre le
+   * bloc, où le message s'affiche ; son choix retenu ne change pas.
+   */
+  private _appelDe(bloc: string): Appel {
+    return async (nom, champs) => {
+      try {
+        return await this.appel(nom, champs);
+      } catch (erreur) {
+        void this._montrer(nom === "ecrans/modifier" ? "ecrans" : bloc);
+        throw erreur;
+      }
+    };
+  }
+
+  /** P3-m : le test d'une notification signale ses échecs dans sa réponse. */
+  private readonly _testerNotification = async (membreId: string): Promise<ResultatTest> => {
+    try {
+      const resultat = await this.tester(membreId);
+      if (resultat.erreurs.length) void this._montrer("notifications");
+      return resultat;
+    } catch (erreur) {
+      void this._montrer("notifications");
+      throw erreur;
+    }
+  };
+
+  /** P3-m : comptes relus avant de déclarer un écran ; un échec s'affiche dans ce bloc. */
+  private readonly _relireComptes = async (): Promise<UtilisateurHA[] | null> => {
+    const comptes = await this.lireComptes();
+    if (!comptes) void this._montrer("ecrans");
+    return comptes;
+  };
+
+  /** P3-m : « Tout réduire » s'il reste un bloc ouvert, sinon « Tout ouvrir ». */
+  private _toutReplier() {
+    const p = this.ctx.panneaux;
+    if (!p) return nothing;
+    const blocs = blocsParametres(this.ctx.etat);
+    const ouvrir = !blocs.some((id) => p.ouvert(id));
+    return html`<button type="button" class="lien tout-replier" @click=${() => p.regler(blocs, ouvrir)}>
+      ${ouvrir ? textes.panneaux.toutOuvrir : textes.panneaux.toutReduire}
+    </button>`;
+  }
+
   /** P3-e : ligne de navigation « Modèles de tâches › » (après les tâches récurrentes). */
   private _ligneModeles() {
     if (!this.ctx.etat.modeles) return html``;
@@ -178,6 +250,7 @@ export class KfParametres extends ElementLeger {
         <button type="button" class="bouton petit retour" @click=${() => this.surRetour()}>${t.retour}</button>
         <h1>${t.titre}</h1>
         <span class="mention">${t.reserve}</span>
+        ${this._toutReplier()}
       </div>
       <div class="grille-parametres">
         <kf-param-membres
@@ -185,34 +258,34 @@ export class KfParametres extends ElementLeger {
           .utilisateurs=${this.utilisateurs}
           .personnes=${this.personnes}
           .destinataires=${this.destinataires}
-          .appel=${this.appel}
+          .appel=${this._appelDe("membres")}
         ></kf-param-membres>
         <kf-param-options
           .ctx=${this.ctx}
           .utilisateurs=${this.utilisateurs}
           .erreurComptes=${this.erreurComptes}
-          .appel=${this.appel}
-          .lireComptes=${this.lireComptes}
+          .appel=${this._appelDe("options")}
+          .lireComptes=${this._relireComptes}
         ></kf-param-options>
-        <kf-param-etoiles .ctx=${this.ctx} .appel=${this.appel}></kf-param-etoiles>
+        <kf-param-etoiles .ctx=${this.ctx} .appel=${this._appelDe("tirelires")}></kf-param-etoiles>
         <kf-param-notifications
           .ctx=${this.ctx}
           .destinataires=${this.destinataires}
           .erreurDestinataires=${this.erreurDestinataires}
-          .appel=${this.appel}
-          .tester=${this.tester}
+          .appel=${this._appelDe("notifications")}
+          .tester=${this._testerNotification}
         ></kf-param-notifications>
-        <kf-param-groupes .ctx=${this.ctx} .appel=${this.appel}></kf-param-groupes>
-        <kf-param-projets .ctx=${this.ctx} .etats=${this.etats} .appel=${this.appel}></kf-param-projets>
+        <kf-param-groupes .ctx=${this.ctx} .appel=${this._appelDe("groupes")}></kf-param-groupes>
+        <kf-param-projets .ctx=${this.ctx} .etats=${this.etats} .appel=${this._appelDe("projets")}></kf-param-projets>
         <kf-param-recurrences
           .ctx=${this.ctx}
-          .appel=${this.appel}
+          .appel=${this._appelDe("recurrences")}
           .ouvrirCarte=${this.ouvrirCarte}
           .ouvrirRegle=${this.ouvrirRegle}
           .lireApercu=${this.lireApercu}
         ></kf-param-recurrences>
         ${this._ligneModeles()}
-        <kf-param-archives .ctx=${this.ctx} .appel=${this.appel}></kf-param-archives>
+        <kf-param-archives .ctx=${this.ctx} .appel=${this._appelDe("archives")}></kf-param-archives>
       </div>
     </div>`;
   }

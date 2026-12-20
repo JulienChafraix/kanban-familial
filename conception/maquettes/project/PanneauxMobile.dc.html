@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Panneaux réduits et filtres actifs au téléphone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,700&display=swap">
+<style>
+body{margin:0}
+a{color:#1f62c4}a:hover{color:#174a94}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #f3f5f8; color: #17212c; font-family: Figtree, 'Segoe UI', system-ui, sans-serif; display: flex; flex-direction: column; position: relative; overflow: hidden">
+  <div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #ffffff; border-bottom: 1px solid #dde3ea">
+    <button type="button" aria-label="Menu de Home Assistant" style="width: 44px; height: 44px; border: 0; border-radius: 10px; background: transparent; display: grid; place-items: center; color: #3d4955">
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"></path></svg>
+    </button>
+    <span style="font-weight: 700; font-size: 17px">Kanban familial</span>
+    <span title="Claire" style="margin-left: auto; width: 38px; height: 38px; box-sizing: border-box; border-radius: 50%; background: #ffedd5; border: 2px solid #c2410c; overflow: hidden"><img src="/_blob/f67cf43981684740f03de5b8f74e6725" alt="Claire" style="width: 100%; height: 100%; display: block"></span>
+  </div>
+  <div style="flex: 1; overflow-y: auto; padding: 14px 16px 24px; display: flex; flex-direction: column; gap: 10px">
+    <section style="flex: none; background: #ffffff; border: 1px solid #dde3ea; border-radius: 14px; padding: 0 12px">
+      <h2 style="margin: 0; font-size: 16px"><button type="button" aria-expanded="{{verifier.ouvert}}" onClick="{{verifier.basculer}}" style="width: 100%; min-height: 48px; padding: 0; border: 0; background: transparent; color: #17212c; font: inherit; font-weight: 700; text-align: left; display: flex; align-items: center; gap: 8px; cursor: pointer">
+        <span>À vérifier</span>
+        <span style="min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 99px; background: #8a5a00; color: #ffffff; font-size: 12px; font-weight: 700; display: grid; place-items: center">{{verifier.n}}</span>
+        <span style="flex: 1; min-width: 0; font-size: 13px; font-weight: 500; color: #566373; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{verifier.resume}}</span>
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" style="flex: none; transform: rotate({{verifier.rot}})"><path d="M4.5 7l4.5 4.5L13.5 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>
+      </button></h2>
+      <sc-if value="{{verifier.deplie}}" hint-placeholder-val="{{false}}">
+        <div style="display: flex; flex-direction: column; padding-bottom: 8px">
+          <sc-for list="{{verifier.lignes}}" as="l" hint-placeholder-count="2">
+            <div style="display: flex; align-items: center; gap: 10px; min-height: 56px; border-top: 1px solid #eef1f5">
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 12px; font-weight: 600; color: #566373">{{l.de}}</span><span style="font-size: 15px; font-weight: 600">{{l.t}}</span></span>
+              <button type="button" style="min-height: 44px; padding: 0 14px; border-radius: 10px; border: 0; background: #21804a; color: #ffffff; font: inherit; font-size: 14px; font-weight: 700">Valider</button>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+    </section>
+    <section style="flex: none; background: #ffffff; border: 1px solid #dde3ea; border-radius: 14px; padding: 0 12px">
+      <h2 style="margin: 0; font-size: 16px"><button type="button" aria-expanded="{{valider.ouvert}}" onClick="{{valider.basculer}}" style="width: 100%; min-height: 48px; padding: 0; border: 0; background: transparent; color: #17212c; font: inherit; font-weight: 700; text-align: left; display: flex; align-items: center; gap: 8px; cursor: pointer">
+        <span>À valider</span>
+        <span style="min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 99px; background: #6d3fc0; color: #ffffff; font-size: 12px; font-weight: 700; display: grid; place-items: center">{{valider.n}}</span>
+        <span style="flex: 1; min-width: 0; font-size: 13px; font-weight: 500; color: #566373; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{valider.resume}}</span>
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" style="flex: none; transform: rotate({{valider.rot}})"><path d="M4.5 7l4.5 4.5L13.5 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>
+      </button></h2>
+      <sc-if value="{{valider.deplie}}" hint-placeholder-val="{{false}}">
+        <div style="display: flex; flex-direction: column; padding-bottom: 8px">
+          <sc-for list="{{valider.lignes}}" as="l" hint-placeholder-count="2">
+            <div style="display: flex; align-items: center; gap: 10px; min-height: 56px; border-top: 1px solid #eef1f5">
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 12px; font-weight: 600; color: #566373">{{l.de}}</span><span style="font-size: 15px; font-weight: 600">{{l.t}}</span></span>
+              <button type="button" style="min-height: 44px; padding: 0 14px; border-radius: 10px; border: 0; background: #21804a; color: #ffffff; font: inherit; font-size: 14px; font-weight: 700">Valider</button>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+    </section>
+    <section style="flex: none; background: #ffffff; border: 1px solid #dde3ea; border-radius: 14px; padding: 0 12px">
+      <h2 style="margin: 0; font-size: 16px"><button type="button" aria-expanded="{{prendre.ouvert}}" onClick="{{prendre.basculer}}" style="width: 100%; min-height: 48px; padding: 0; border: 0; background: transparent; color: #17212c; font: inherit; font-weight: 700; text-align: left; display: flex; align-items: center; gap: 8px; cursor: pointer">
+        <span>À prendre</span>
+        <span style="min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 99px; background: #3d4955; color: #ffffff; font-size: 12px; font-weight: 700; display: grid; place-items: center">{{prendre.n}}</span>
+        <span style="flex: 1; min-width: 0; font-size: 13px; font-weight: 500; color: #566373; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{prendre.resume}}</span>
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" style="flex: none; transform: rotate({{prendre.rot}})"><path d="M4.5 7l4.5 4.5L13.5 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>
+      </button></h2>
+      <sc-if value="{{prendre.deplie}}" hint-placeholder-val="{{false}}">
+        <div style="display: flex; flex-direction: column; padding-bottom: 8px">
+          <sc-for list="{{prendre.lignes}}" as="l" hint-placeholder-count="2">
+            <div style="display: flex; align-items: center; gap: 10px; min-height: 56px; border-top: 1px solid #eef1f5">
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 12px; font-weight: 600; color: #566373">{{l.de}}</span><span style="font-size: 15px; font-weight: 600">{{l.t}}</span></span>
+              <button type="button" style="min-height: 44px; padding: 0 14px; border-radius: 10px; border: 0; background: #1f62c4; color: #ffffff; font: inherit; font-size: 14px; font-weight: 700">Je m’en occupe</button>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+    </section>
+
+    <div style="display: flex; align-items: center; gap: 12px; padding-top: 4px">
+      <div style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0">
+        <h1 style="margin: 0; font-family: 'Bricolage Grotesque', Figtree, sans-serif; font-size: 24px; letter-spacing: -0.02em">Mes tâches</h1>
+        <span style="font-size: 14px; color: #566373">{{compteur}}</span>
+      </div>
+      <a href="FiltresMobile.dc.html" style="flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid {{filtrerBd}}; background: {{filtrerBg}}; color: #17212c; font-size: 14px; font-weight: 700; text-decoration: none"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none"><path d="M2 3h12L9.5 8.5V13l-3-1.5v-3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" fill="none"></path></svg>{{filtrerTexte}}</a>
+    </div>
+    <sc-if value="{{actifs}}" hint-placeholder-val="{{true}}">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+        <sc-for list="{{puces}}" as="x" hint-placeholder-count="3">
+          <button type="button" aria-label="{{x.retirer}}" onClick="{{x.oter}}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 99px; border: 1px solid #1f62c4; background: #e1ebfa; font: inherit; font-size: 13px; font-weight: 700; color: #17212c; cursor: pointer">{{x.nom}}<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="flex: none"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg></button>
+        </sc-for>
+        <button type="button" onClick="{{effacer}}" style="min-height: 44px; padding: 0 6px; border: 0; background: transparent; color: #1f62c4; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer">Tout effacer</button>
+      </div>
+    </sc-if>
+    <sc-for list="{{taches}}" as="t" hint-placeholder-count="3">
+      <a href="FicheTicket.dc.html" style="flex: none; display: flex; flex-direction: column; gap: 5px; padding: 14px; background: #ffffff; border: 1px solid #dde3ea; border-radius: 14px; text-decoration: none; color: #17212c; box-shadow: 0 1px 2px rgba(20, 32, 48, 0.06)">
+        <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #4b5866"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{t.pc}}"></span>{{t.p}}</span>
+        <span style="font-size: 16px; font-weight: 600; line-height: 1.3">{{t.t}}</span>
+        <sc-if value="{{t.m}}" hint-placeholder-val="{{true}}"><span style="font-size: 13px; font-weight: 600; color: #4b5866">{{t.m}}</span></sc-if>
+      </a>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { ouverts: {}, f: [['prio', 'haute', 'Haute'], ['quand', 'retard', 'En retard'], ['quand', 'semaine', '7 prochains jours']] };
+  }
+  renderVals() {
+    const TACHES = [
+      { t: 'Réserver le gîte en Bretagne', p: 'Vacances', pc: '#0891b2', m: 'avant le 15 déc. · prioritaire', projet: 'v', prio: 'haute', quand: 'semaine', nature: 'obl', etiq: 'papiers' },
+      { t: 'Souscrire l’assurance annulation', p: 'Vacances', pc: '#0891b2', m: 'en retard · prioritaire', projet: 'v', prio: 'haute', quand: 'retard', nature: 'obl', etiq: 'papiers' },
+      { t: 'Prendre rendez-vous chez le dentiste', p: 'Quotidien', pc: '#4f46e5', m: 'cette semaine', projet: 'q', prio: 'normale', quand: 'semaine', nature: 'obl', etiq: '' },
+      { t: 'Acheter le cadeau de mamie', p: 'Quotidien', pc: '#4f46e5', m: 'aujourd’hui', projet: 'q', prio: 'normale', quand: 'jour', nature: 'obl', etiq: 'courses' },
+      { t: 'Tailler la haie', p: 'Maison', pc: '#b45309', m: '', projet: 'm', prio: 'basse', quand: 'sans', nature: 'obl', etiq: 'jardin' },
+      { t: 'Inscription à la cantine', p: 'École', pc: '#65a30d', m: 'en retard · prioritaire', projet: 'e', prio: 'haute', quand: 'retard', nature: 'obl', etiq: 'papiers' }
+    ];
+    const o = this.state.ouverts, f = this.state.f;
+    const bloc = (cle, resume, lignes) => ({ n: String(lignes.length), lignes: lignes, resume: o[cle] ? '' : resume, deplie: !!o[cle], ouvert: o[cle] ? 'true' : 'false', rot: o[cle] ? '180deg' : '0deg', basculer: () => { const n = Object.assign({}, o); n[cle] = !o[cle]; this.setState({ ouverts: n }); } });
+    const cles = f.map((x) => x[0]).filter((x, i, t) => t.indexOf(x) === i);
+    const vues = TACHES.filter((t) => cles.every((c) => f.some((x) => x[0] === c && x[1] === t[c])));
+    return {
+      verifier: bloc('verifier', 'Inès', [{ de: 'Inès', t: 'Mettre la table' }]),
+      valider: bloc('valider', 'Léa, Inès', [{ de: 'Idée de Léa', t: 'Construire une cabane' }, { de: 'Idée d’Inès', t: 'Soirée jeux de société' }, { de: 'Envie de Léa', t: 'Choisir le film' }]),
+      prendre: bloc('prendre', 'groupe Parents', [{ de: 'Maison', t: 'Sortir les poubelles' }, { de: 'Quotidien', t: 'Passer à la pharmacie' }]),
+      taches: vues, compteur: f.length ? vues.length + ' tâches sur ' + TACHES.length : TACHES.length + ' tâches',
+      actifs: f.length > 0, filtrerTexte: 'Filtrer' + (f.length ? ' · ' + f.length : ''), filtrerBd: f.length ? '#1f62c4' : '#d7dde5', filtrerBg: f.length ? '#e1ebfa' : '#ffffff',
+      puces: f.map((x) => ({ nom: x[2], retirer: 'Retirer le filtre ' + x[2], oter: () => this.setState({ f: f.filter((y) => y !== x) }) })),
+      effacer: () => this.setState({ f: [] })
+    };
+  }
+}
+</script>
+</body>
+</html>

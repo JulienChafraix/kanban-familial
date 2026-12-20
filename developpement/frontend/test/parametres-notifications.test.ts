@@ -47,6 +47,17 @@ const caseDe = (carte: HTMLElement, id: string, type: string) =>
   ligne(carte, id).querySelector(`[data-type="${type}"]`) as HTMLButtonElement;
 
 describe("Notifications aux parents (CA24)", () => {
+  it("toute la ligne de titre bascule le bloc, mention comprise ; réduit, le résumé la remplace (P3-m)", async () => {
+    const { panneau, carte } = await ouvrir();
+    const tete = carte.querySelector(".tete-param") as HTMLElement;
+    // Rien à côté du bouton de repli : pas de zone morte.
+    expect(tous(tete, ":scope > *").map((e) => e.tagName)).toEqual(["H2"]);
+    (tete.querySelector("button.replier .mention") as HTMLElement).click();
+    await stabiliser(panneau);
+    expect(tete.querySelector(".replier")?.getAttribute("aria-expanded")).toBe("false");
+    expect(texte(tete)).toBe("Notifications aux parents 2 parents");
+  });
+
   it("titre, « sur l'app Companion » et cinq réglages de la famille (P3-g : la vérification)", async () => {
     const { carte } = await ouvrir();
     expect(texte(carte.querySelector(".tete-param"))).toBe("Notifications aux parents sur l'app Companion");

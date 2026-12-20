@@ -55,6 +55,9 @@ import {
   lireModeEnfants,
   typeInterrupteur,
 } from "./etat/mode-enfants.ts";
+import type { ChoixPanneaux, Panneaux } from "./etat/panneaux.ts";
+import { depart, ecrirePanneaux, lirePanneaux, retenir } from "./etat/panneaux.ts";
+import { stylesPanneaux } from "./theme-panneaux.ts";
 import { definir } from "./definir.ts";
 import type { Acteur } from "./etat/droits.ts";
 import { peutAdministrer, peutCreer, peutEditer, peutProposerIdee, statutsCreation } from "./etat/droits.ts";
@@ -70,6 +73,8 @@ import {
   verifierNouvelleVue,
   vueVisible,
 } from "./etat/vues-enregistrees.ts";
+import { actionEffacer, nettoyerFiltres, presence } from "./etat/filtres.ts";
+import { boutonFiltrer } from "./composants/kf-filtres.ts";
 import type { Vue } from "./etat/vues.ts";
 import {
   groupeEnfants,
@@ -122,7 +127,10 @@ export class KanbanFamilialPanel extends KanbanSocle {
     _menuModeles: { state: true },
     _pageParametres: { state: true },
     _brouillonModele: { state: true },
+    _choixPanneaux: { state: true },
+    _panneauxMontres: { state: true },
   };
+  static override styles = [...KanbanSocle.styles, stylesPanneaux];
 
   declare narrow: boolean;
   declare panel: PanneauHA | undefined;
@@ -148,6 +156,10 @@ export class KanbanFamilialPanel extends KanbanSocle {
   declare _pageParametres: "" | "modeles";
   /** P3-e : « Enregistrer comme modèle » : fiche du modèle en dialogue. */
   declare _brouillonModele: BrouillonModele | null;
+  /** P3-m : panneaux réduits ou ouverts sur cet écran (localStorage). */
+  declare _choixPanneaux: ChoixPanneaux;
+  /** P3-m : panneaux ouverts ponctuellement (lien direct, erreur) : jamais retenus. */
+  declare _panneauxMontres: ReadonlySet<string>;
   /** P3-e : une application est en cours (un seul appel à la fois, CL1). */
   private _applicationEnCours = false;
   /** Page de démonstration : « Choisir… » ouvert pour ce modèle ; modèle ouvert dans les Paramètres. */
@@ -160,6 +172,9 @@ export class KanbanFamilialPanel extends KanbanSocle {
   ouvrirParametres = "";
   /** P3-h : section des Paramètres à amener à l'écran à l'ouverture (« Gérer » des envies). */
   private _sectionParametres = "";
+
+  /** P3-l : tickets écrits, à signaler à la fermeture de cette fiche si les filtres les masquent. */
+  private _aSignaler: { fiche: DemandeFiche; id: string; geste: "cree" | "enregistre" }[] = [];
 
   private _stockage: StockageVues | null = null;
   /** Lecture des vues en cours : une écriture l'attend. */
@@ -183,6 +198,79 @@ export class KanbanFamilialPanel extends KanbanSocle {
     this._menuModeles = false;
     this._pageParametres = "";
     this._brouillonModele = null;
+    this._choixPanneaux = lirePanneaux(stockageLocal());
+    this._panneauxMontres = new Set();
+  }
+
+  // ------------------------------------------------------------------
+  // P3-m : panneaux réduits ou ouverts (cet écran seulement, rien au serveur)
+
+  /** Aucun repli dans les vues enfants ; les Paramètres n'ont pas cet habillage. */
+  private _panneaux(etat: EtatTableau): Panneaux | undefined {
+    if (this._ecran !== "parametres" && this.gesteEnfants(etat)) return undefined;
+    return {
+      vue: this._vue?.type ?? "globale",
+      ouvert: (id) => this._panneauOuvert(id),
+      basculer: (id) => this._reglerPanneaux([id], !this._panneauOuvert(id)),
+      regler: (ids, ouvert) => this._reglerPanneaux(ids, ouvert),
+      montrer: (id) => this._montrerPanneau(id),
+    };
+  }
+
+  private _panneauOuvert(id: string): boolean {
+    return this._panneauxMontres.has(id) || (this._choixPanneaux.get(id) ?? depart(id, this._etroit()));
+  }
+
+  private _reglerPanneaux(ids: readonly string[], ouvert: boolean): void {
+    const etat = this._etat;
+    if (!etat) return;
+    // Les zones de dépôt bougent : un glissement en cours s'arrête, sans envoi.
+    this._glisser.annuler();
+    this._panneauxMontres = new Set([...this._panneauxMontres].filter((id) => !ids.includes(id)));
+    this._choixPanneaux = retenir(this._choixPanneaux, ids, ouvert, etat);
+    ecrirePanneaux(stockageLocal(), this._choixPanneaux);
+  }
+
+  private async _montrerPanneau(id: string): Promise<void> {
+    if (!this._panneauOuvert(id)) this._panneauxMontres = new Set([...this._panneauxMontres, id]);
+    await this.updateComplete;
+  }
+
+  /** Les Paramètres s'ouvrent avec les choix retenus, sans les ouvertures ponctuelles d'avant. */
+  private _oublierParametresMontres(): void {
+    this._panneauxMontres = new Set([...this._panneauxMontres].filter((id) => !id.startsWith("param:")));
+  }
+
+  /** Bouton du panneau réduit (colonne, couloir ou bloc « À prendre ») qui contient la carte. */
+  private _boutonPanneauReduit(t: Ticket): HTMLElement | undefined {
+    const cles = [...t.assignes.map((m) => `membre:${m}`), `groupe:${t.groupe}`, `projet:${t.projet}`];
+    if (!t.assignes.length && !t.groupe) cles.push("sans");
+    const reduits = [...this.renderRoot.querySelectorAll<HTMLElement>('[data-replier][aria-expanded="false"]')];
+    return reduits.find((b) => {
+      const id = b.dataset.replier ?? "";
+      return (
+        id === `colonne:${t.statut}` ||
+        id === `prendre:${t.groupe}` ||
+        (id.startsWith("couloir:") && cles.some((c) => id.endsWith(`:${c}`)))
+      );
+    });
+  }
+
+  /**
+   * Fiche fermée : le focus revient à la carte. Elle n'est plus affichée ? Aux
+   * filtres s'ils la masquent (ouvrir son panneau ne la montrerait pas), sinon
+   * au bouton de son panneau réduit, sinon à « Filtrer ».
+   */
+  private _focusSurTicket(ticketId: string): void {
+    const etat = this._etat;
+    const cartes = [...this.renderRoot.querySelectorAll<HTMLElement>(`[data-carte][data-ticket="${ticketId}"]`)];
+    const t = etat?.tickets.get(ticketId);
+    const masque = !!etat && this.filtrable(etat) && this._presence(etat, ticketId) === "masque";
+    (
+      cartes.find((c) => !c.closest("[hidden]")) ??
+      (t && !masque ? this._boutonPanneauReduit(t) : undefined) ??
+      boutonFiltrer(this.renderRoot)
+    )?.focus();
   }
 
   // ------------------------------------------------------------------
@@ -232,7 +320,81 @@ export class KanbanFamilialPanel extends KanbanSocle {
   }
 
   protected override _contexte(etat: EtatTableau): Contexte {
-    return { ...super._contexte(etat), modeles: this._boutonModeles(etat), menuModeles: this._menuModeles };
+    return {
+      ...super._contexte(etat),
+      panneaux: this._panneaux(etat),
+      modeles: this._boutonModeles(etat),
+      menuModeles: this._menuModeles,
+      filtrable: this.filtrable(etat),
+    };
+  }
+
+  // ------------------------------------------------------------------
+  // P3-l : filtrer dans chaque vue
+
+  /** Ni en mode enfants, ni sur un écran partagé sans enfant choisi (sa vue ignore _vue). */
+  protected override filtrable(etat: EtatTableau): boolean {
+    return !this._modeEnfantsActif(etat) && !(etat.moi.profil === "ecran" && !this._enfant);
+  }
+
+  /** Le message « masqué par les filtres » affiché, et la vue dont il parle. */
+  private _messageMasque: { id: number; vue: Vue | null } | null = null;
+
+  private _effacerFiltres(): void {
+    const action = this._vue && actionEffacer(this._vue);
+    if (action) this._agir(action);
+    void this.updateComplete.then(() => boutonFiltrer(this.renderRoot)?.focus());
+  }
+
+  private _presence(etat: EtatTableau, id: string): "montre" | "masque" | "absent" {
+    const vue = this._vue;
+    return vue ? presence(etat, vue, id, this._maintenant, this.ecranTaches(etat, vue)) : "absent";
+  }
+
+  /** Q5 : des tickets viennent d'être écrits, et les filtres les masquent (un seul message, tableau affiché). */
+  private _signalerMasques(ecrits: readonly { id: string; geste: "cree" | "enregistre" | "deplace" | "fait" }[]): void {
+    const etat = this._etat;
+    if (!etat || this._ecran !== "tableau" || this._ecranEnfant || !this.filtrable(etat)) return;
+    const masques = ecrits.filter((e) => this._presence(etat, e.id) === "masque");
+    if (!masques.length) return;
+    const gestes = [...new Set(masques.map((e) => e.geste))];
+    const id = this.informer(() => gestes.map((g) => textes.filtrer.masque[g]).join(". "), {
+      libelle: () => textes.filtrer.toutEffacer,
+      faire: () => this._effacerFiltres(),
+    });
+    this._messageMasque = { id, vue: this._vue };
+  }
+
+  /** Vue ou filtres changés : le message ne dit plus vrai, et son « Tout effacer » viserait la nouvelle vue. */
+  private _fermerMessageMasque(): void {
+    if (!this._messageMasque || this._messageMasque.vue === this._vue) return;
+    this._fermerNotification(this._messageMasque.id);
+    this._messageMasque = null;
+  }
+
+  protected override apresGeste(ticketId: string, geste: "deplace" | "fait"): void {
+    this._signalerMasques([{ id: ticketId, geste }]);
+  }
+
+  /**
+   * Écriture demandée par la fiche : le message attend sa fermeture (derrière
+   * un dialogue modal, il serait caché). Fiche déjà fermée : tout de suite,
+   * ou à la fermeture de celle ouverte depuis. Un ticket qui n'était pas
+   * montré avant la première écriture n'est pas signalé.
+   */
+  private async _depuisFiche<R>(envoi: () => Promise<R>, ticketDe: (r: R) => Ticket | null): Promise<R> {
+    const fiche = this._fiche;
+    const avant = this._etat;
+    const r = await envoi();
+    const t = ticketDe(r);
+    if (!t || !avant || this._aSignaler.some((e) => e.fiche === fiche && e.id === t.id)) return r;
+    const cree = !avant.tickets.has(t.id);
+    if (!cree && this._presence(avant, t.id) !== "montre") return r;
+    const geste = cree ? "cree" : "enregistre";
+    const ouverte = this._fiche;
+    if (ouverte) this._aSignaler.push({ fiche: ouverte, id: t.id, geste });
+    else if (fiche) this._signalerMasques([{ id: t.id, geste }]);
+    return r;
   }
 
   protected override _agir(action: ActionPanneau): void {
@@ -289,8 +451,12 @@ export class KanbanFamilialPanel extends KanbanSocle {
       // P3-f (analyse 3.7) : le message est recomposé dans la langue de l'écran.
       const etat = this._etat;
       const modele = etat?.modeles?.get(modeleId);
+      // P3-l : le message garde « Annuler » ; « Tout effacer » est près des puces.
+      const masques =
+        etat && this.filtrable(etat) ? tickets.filter((x) => this._presence(etat, x.id) === "masque").length : 0;
+      const suite = () => (masques ? ` ${textes.filtrer.masque.modele(masques)}` : "");
       this.informer(
-        etat && modele ? () => messageApplication(modele, r, etat) : r.message,
+        etat && modele ? () => messageApplication(modele, r, etat) + suite() : () => r.message + suite(),
         tickets.length
           ? { libelle: () => textes.modeles.annuler, faire: () => void this._annulerApplication(tickets) }
           : undefined,
@@ -384,6 +550,8 @@ export class KanbanFamilialPanel extends KanbanSocle {
   /** Nouvel état : en plus du socle, les Paramètres et la fiche. */
   protected override _majEtat(etat: EtatTableau): void {
     super._majEtat(etat);
+    // P3-l : un projet, un membre ou un groupe supprimé quitte les filtres.
+    if (this._vue) this._vue = nettoyerFiltres(this._vue, etat);
     // Paramètres : un acteur qui cesse d'être parent quitte l'écran (CL17).
     if (this._ecran === "parametres" && !peutAdministrer(etat.moi)) {
       this._ecran = "tableau";
@@ -503,6 +671,9 @@ export class KanbanFamilialPanel extends KanbanSocle {
   private _fermerFiche(fiche: DemandeFiche): void {
     if (this._fiche !== fiche) return;
     this._fiche = null;
+    const ecrits = this._aSignaler.filter((e) => e.fiche === fiche);
+    this._aSignaler = [];
+    this._signalerMasques(ecrits);
     if (fiche.mode === "regle") {
       // Le focus revient à « Modifier la règle », dans les Paramètres.
       void this.updateComplete.then(() => {
@@ -514,25 +685,21 @@ export class KanbanFamilialPanel extends KanbanSocle {
       return;
     }
     if (fiche.mode !== "edition") return;
-    // Le focus revient à la carte du ticket.
-    void this.updateComplete.then(() => {
-      this.renderRoot
-        .querySelector<HTMLElement>(`[data-carte][data-ticket="${fiche.ticketId}"]`)
-        ?.focus();
-    });
+    void this.updateComplete.then(() => this._focusSurTicket(fiche.ticketId));
   }
 
   private _apiFiche(): ApiFiche {
     const client = () => this._exigerClient();
     return {
-      creer: (champs) => client().creer(champs),
-      modifier: (id, version, champs) => client().modifier(id, version, champs),
-      valider: (t, nature) => client().valider(t, nature),
+      creer: (champs) => this._depuisFiche(() => client().creer(champs), (t) => t),
+      modifier: (id, version, champs) => this._depuisFiche(() => client().modifier(id, version, champs), (t) => t),
+      valider: (t, nature) => this._depuisFiche(() => client().valider(t, nature), (x) => x),
       ecarter: (t) => client().ecarter(t),
       archiver: (t) => client().archiver(t),
       supprimer: (t) => client().supprimer(t),
-      creerRecurrence: (champs) => client().creerRecurrence(champs),
-      modifierRecurrence: (id, version, champs) => client().modifierRecurrence(id, version, champs),
+      creerRecurrence: (champs) => this._depuisFiche(() => client().creerRecurrence(champs), (r) => r.ticket),
+      modifierRecurrence: (id, version, champs) =>
+        this._depuisFiche(() => client().modifierRecurrence(id, version, champs), (r) => r.ticket),
       activerRecurrence: (id, version, active) => client().activerRecurrence(id, version, active),
       apercuRecurrence: (champs) => client().apercuRecurrence(champs),
     };
@@ -558,6 +725,7 @@ export class KanbanFamilialPanel extends KanbanSocle {
   // Paramètres
 
   private _ouvrirParametres(page: "" | "modeles" = "", section = ""): void {
+    this._oublierParametresMontres();
     this._sectionParametres = section;
     this._ecran = "parametres";
     this._pageParametres = page;
@@ -600,6 +768,7 @@ export class KanbanFamilialPanel extends KanbanSocle {
   protected override willUpdate(changes: PropertyValues<this>): void {
     super.willUpdate(changes);
     if (changes.has("route") || changes.has("_etat")) this._traiterLien();
+    this._fermerMessageMasque();
   }
 
   /**

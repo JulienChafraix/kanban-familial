@@ -103,6 +103,42 @@ export const fr = {
     couloirs: "Couloirs",
     parPersonne: "Par personne",
   },
+  /** P3-l : filtrer dans chaque vue. */
+  filtrer: {
+    bouton: (n: number) => (n ? `Filtrer · ${n}` : "Filtrer"),
+    boutonLu: (n: number) => (n ? `Filtrer, ${n} filtre${n > 1 ? "s" : ""} actif${n > 1 ? "s" : ""}` : "Filtrer"),
+    titre: (vue: string) => `Filtrer « ${vue} »`,
+    compteur: (n: number, total: number) => `${n} tâche${n > 1 ? "s" : ""} sur ${total}`,
+    toutEffacer: "Tout effacer",
+    voir: (n: number) => (n ? `Voir ${n} tâche${n > 1 ? "s" : ""}` : "Aucune tâche"),
+    fermer: "Fermer les filtres",
+    retirer: (nom: string) => `Retirer le filtre ${nom}`,
+    actifs: "Filtres actifs",
+    mot: "Un mot du titre ou une étiquette",
+    motPuce: (mot: string) => `« ${mot} »`,
+    projet: "Projet",
+    personne: "Personne",
+    priorite: "Priorité",
+    echeance: "Échéance",
+    nature: "Nature",
+    etiquettes: "Étiquettes",
+    echeances: {
+      en_retard: "En retard",
+      aujourdhui: "Aujourd'hui",
+      sept_jours: "7 prochains jours",
+      sans_date: "Sans date",
+    },
+    vide: "Aucune tâche ne correspond aux filtres.",
+    videColonne: "Aucune tâche ici avec ces filtres.",
+    /** Ticket qui sort des filtres après un geste (Q5). */
+    masque: {
+      cree: "Créé, mais masqué par les filtres",
+      enregistre: "Enregistré, mais masqué par les filtres",
+      deplace: "Déplacé, mais masqué par les filtres",
+      fait: "C'est fait, mais le ticket est masqué par les filtres",
+      modele: (n: number) => (n > 1 ? `${n} sont masqués par les filtres.` : "Masqué par les filtres."),
+    },
+  },
   carte: {
     prioritaire: "Prioritaire",
     enRetard: "En retard",
@@ -271,6 +307,24 @@ export const fr = {
   },
 
   // ------------------------------------------------------------------
+  // P3-m : panneaux réduits ou ouverts
+
+  panneaux: {
+    toutReduire: "Tout réduire",
+    toutOuvrir: "Tout ouvrir",
+    reduireColonne: (nom: string) => `Réduire la colonne ${nom}`,
+    ouvrirColonne: (nom: string, tickets: string) => `Ouvrir la colonne ${nom}, ${tickets}`,
+    reduireCouloir: (nom: string) => `Réduire le couloir ${nom}`,
+    ouvrirCouloir: (nom: string) => `Ouvrir le couloir ${nom}`,
+    tickets: (n: number) => (n === 0 ? "aucun ticket" : n === 1 ? "1 ticket" : `${n} tickets`),
+    ecrans: (n: number) => (n === 0 ? "aucun écran" : n === 1 ? "1 écran" : `${n} écrans`),
+    parents: (n: number) => (n === 0 ? "aucun parent" : n === 1 ? "1 parent" : `${n} parents`),
+    regles: (n: number) => (n === 0 ? "aucune règle" : n === 1 ? "1 règle" : `${n} règles`),
+    options: "Langue, limites, étoiles et envies",
+    erreur: "Erreur à voir",
+  },
+
+  // ------------------------------------------------------------------
   // P1-d : fiche ticket, picto, nature, Paramètres
 
   natures: {
@@ -399,8 +453,6 @@ export const fr = {
       groupes: "Groupes",
       aide: "Un membre ou un groupe archivé n'apparaît plus dans les choix. Son historique reste.",
       reactiverNom: (nom: string) => `Réactiver ${nom}`,
-      afficher: "Afficher les archivés",
-      masquer: "Masquer les archivés",
     },
     refuses: "Paramètres réservés aux parents.",
     chargement: "Chargement des comptes…",

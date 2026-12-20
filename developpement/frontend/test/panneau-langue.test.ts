@@ -25,7 +25,7 @@ async function monter(
     await stabiliser(monte.panneau);
   }
   const r = monte.racine;
-  const colonnes = () => tous(r, "kf-colonne h2").map(texte);
+  const colonnes = () => tous(r, "kf-colonne h2 .titre-panneau").map(texte);
   const titre = () => texte(r.querySelector("kf-entete h1"));
   const nouveau = () => texte(r.querySelector("kf-entete button.creer")).replace(/^\+\s*/, "");
   const changerReglage = async (langue: string) => {

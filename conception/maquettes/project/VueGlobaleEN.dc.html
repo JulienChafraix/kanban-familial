@@ -73,18 +73,51 @@ a{color:#1f62c4}a:hover{color:#174a94}
         <button type="button" aria-pressed="false" style="min-height: 30px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: #4b5866">Project</button>
         <button type="button" aria-pressed="false" style="min-height: 30px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: #4b5866">Person</button>
       </div>
-      <span style="margin-left: auto; font-size: 13px; color: #566373">16 tasks · Done: last 14 days</span>
+      <button type="button" aria-expanded="{{panneauOuvert}}" onClick="{{basculerPanneau}}" style="margin-left: auto; display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid {{filtrerBd}}; background: {{filtrerBg}}; color: #17212c; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none"><path d="M2 3h12L9.5 8.5V13l-3-1.5v-3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" fill="none"></path></svg>{{filtrerTexte}}<svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true" style="flex: none; transform: rotate({{panneauRot}})"><path d="M4.5 7l4.5 4.5L13.5 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg></button>
+      <span style="font-size: 13px; color: #566373">{{compteur}}</span>
+      <sc-if value="{{panneau}}" hint-placeholder-val="{{false}}">
+        <div role="group" aria-label="Filter" style="flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 12px 28px; padding-top: 12px; border-top: 1px solid #eef1f5">
+          <sc-for list="{{criteres}}" as="c" hint-placeholder-count="4">
+            <div style="display: flex; flex-direction: column; gap: 6px">
+              <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #566373">{{c.titre}}</span>
+              <div style="display: flex; flex-wrap: wrap; gap: 6px">
+                <sc-for list="{{c.choix}}" as="x" hint-placeholder-count="3">
+                  <button type="button" aria-pressed="{{x.presse}}" onClick="{{x.basculer}}" style="min-height: 34px; padding: 0 12px; border-radius: 99px; border: 1px solid {{x.bd}}; background: {{x.bg}}; font: inherit; font-size: 13px; font-weight: {{x.poids}}; color: #17212c; cursor: pointer">{{x.nom}}</button>
+                </sc-for>
+              </div>
+            </div>
+          </sc-for>
+          <sc-if value="{{actifs}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{effacer}}" style="margin-left: auto; align-self: flex-end; min-height: 34px; padding: 0 12px; border: 0; background: transparent; color: #1f62c4; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer">Clear all</button></sc-if>
+        </div>
+      </sc-if>
+      <sc-if value="{{pucesVisibles}}" hint-placeholder-val="{{false}}">
+        <div style="flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
+          <sc-for list="{{puces}}" as="x" hint-placeholder-count="2">
+            <button type="button" aria-label="{{x.retirer}}" onClick="{{x.basculer}}" style="display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border-radius: 99px; border: 1px solid #1f62c4; background: #e1ebfa; font: inherit; font-size: 13px; font-weight: 700; color: #17212c; cursor: pointer">{{x.nom}}<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="flex: none"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg></button>
+          </sc-for>
+        </div>
+      </sc-if>
     </div>
 
     <div style="overflow-x: auto; padding-bottom: 6px">
-      <div style="display: grid; grid-template-columns: repeat(5, minmax(210px, 1fr)); gap: 14px; align-items: start">
+      <div style="display: grid; grid-template-columns: {{gabarit}}; gap: 14px; align-items: {{alignement}}">
         <sc-for list="{{cols}}" as="col" hint-placeholder-count="5">
-          <section aria-label="{{col.label}}" style="background: #e7ebf0; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 8px">
+          <section aria-label="{{col.label}}" style="background: #e7ebf0; border-radius: 14px; padding: {{col.marge}}; display: flex; flex-direction: column; gap: 8px">
+            <sc-if value="{{col.reduite}}" hint-placeholder-val="{{false}}">
+              <button type="button" aria-expanded="false" aria-label="{{col.ouvrir}}" title="{{col.ouvrir}}" onClick="{{col.basculer}}" style="flex: 1; width: 100%; min-height: 240px; padding: 14px 0; border: 0; border-radius: 14px; background: transparent; color: #17212c; font: inherit; display: flex; flex-direction: column; align-items: center; gap: 12px; cursor: pointer">
+                <svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true" style="flex: none; transform: rotate(-90deg)"><path d="M4.5 7l4.5 4.5L13.5 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>
+                <span style="width: 10px; height: 10px; border-radius: 50%; background: {{col.color}}"></span>
+                <span style="font-size: 14px; font-weight: 700">{{col.count}}</span>
+                <span style="writing-mode: vertical-rl; font-size: 15px; font-weight: 700">{{col.label}}</span>
+              </button>
+            </sc-if>
+            <sc-if value="{{col.ouverte}}" hint-placeholder-val="{{true}}">
             <div style="display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px">
               <span style="width: 10px; height: 10px; border-radius: 50%; background: {{col.color}}"></span>
               <h2 style="margin: 0; font-size: 15px; font-weight: 700">{{col.label}}</h2>
               <span style="font-size: 13px; font-weight: 600; color: #566373">{{col.count}}</span>
               <span style="margin-left: auto; font-size: 12px; color: #566373">{{col.hint}}</span>
+              <button type="button" aria-expanded="true" aria-label="{{col.reduire}}" title="{{col.reduire}}" onClick="{{col.basculer}}" style="width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #566373; display: grid; place-items: center; cursor: pointer"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true" style="flex: none; transform: rotate(90deg)"><path d="M4.5 7l4.5 4.5L13.5 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg></button>
             </div>
             <sc-for list="{{col.ideas}}" as="idea" hint-placeholder-count="0">
               <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; background: #ffffff; border: 1px dashed #a993d9; border-radius: 12px">
@@ -121,6 +154,7 @@ a{color:#1f62c4}a:hover{color:#174a94}
             <sc-if value="{{col.isIdeas}}" hint-placeholder-val="{{false}}">
               <a href="FicheTicketEN.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border-radius: 10px; border: 1px dashed #8d99a6; color: #3d4955; font-size: 13px; font-weight: 700; text-decoration: none">+ Suggest an idea</a>
             </sc-if>
+            </sc-if>
           </section>
         </sc-for>
       </div>
@@ -130,6 +164,10 @@ a{color:#1f62c4}a:hover{color:#174a94}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":980}}'>
 class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { panneau: false, f: {}, reduites: {} };
+  }
   renderVals() {
     const PIC = { 'Tidy the bedroom': '🛏️', 'School supplies list for January': '✏️', 'Sort toys for the yard sale': '🧸', 'Volcano presentation': '🌋', 'Set the table': '🍽️', 'Feed the cat': '🐱', 'Return the library book': '📚', 'Water the plants': '🌱', 'Pack games for the drive': '🎲', 'Build a den at the bottom of the garden': '🔨', 'Board game night on Fridays': '🎲', 'Pick a bucket and spade': '🏖️', 'Build sandcastles': '🏰', 'Go sea kayaking': '🛶', 'Pick the Friday film': '🎬', 'Order football boots': '⚽', 'Fix the leaking sink': '🔧', 'Léa\'s passport': '🛂', 'Book a dentist appointment for Inès': '🦷' };
     const pt = (t) => (PIC[t] ? PIC[t] + ' ' : ''); // optional pictogram, shown before the title
@@ -152,6 +190,7 @@ class Component extends DCLogic {
         title: title, pt: pt(title), help: hp(title), proj: PR[pr].name, projColor: PR[pr].color, people: people.map((k) => P[k]),
         due: o.due || '', hasDue: !!o.due, dueColor: o.late ? '#b0304f' : '#4b5866',
         waiting: o.waiting || '', hasWaiting: !!o.waiting, group: o.group || '', hasGroup: !!o.group,
+        prio: o.high ? 'haute' : 'normale', nature: hp(title) ? 'coup' : 'obl', quand: o.late ? 'retard' : (o.due ? 'semaine' : 'sans'),
         high: !!o.high, titleColor: o.done ? '#4b5866' : '#17212c'
       };
     };
@@ -180,13 +219,34 @@ class Component extends DCLogic {
         card('Change the garage light bulb', 'm', ['M'], { done: true })
       ] }
     ];
-    cols.forEach((c) => { c.count = String(c.cards.length + c.ideas.length); });
+    // Filtres : « ou » dans un critère, « et » entre les critères.
+    const f = this.state.f, red = this.state.reduites;
+    const C = [['prio', 'Priority', [['haute', 'High'], ['normale', 'Normal'], ['basse', 'Low']]], ['quand', 'Due date', [['retard', 'Overdue'], ['jour', 'Today'], ['semaine', 'Next 7 days'], ['sans', 'No date']]], ['nature', 'Type', [['coup', 'Helping hand'], ['obl', 'Must do']]], ['etiq', 'Tags', [['papiers', 'paperwork'], ['courses', 'shopping'], ['jardin', 'garden']]]];
+    const bascule = (cle, v) => () => { const n = Object.assign({}, f); n[cle] = (f[cle] || []).includes(v) ? f[cle].filter((x) => x !== v) : (f[cle] || []).concat(v); this.setState({ f: n }); };
+    const criteres = C.map((c) => ({ titre: c[1], choix: c[2].map((x) => { const on = (f[c[0]] || []).includes(x[0]); return { nom: x[1], on: on, retirer: 'Remove filter ' + x[1], presse: on ? 'true' : 'false', bd: on ? '#1f62c4' : '#d7dde5', bg: on ? '#e1ebfa' : '#ffffff', poids: on ? '700' : '600', basculer: bascule(c[0], x[0]) }; }) }));
+    const puces = [].concat(...criteres.map((c) => c.choix.filter((x) => x.on)));
+    const garde = (t) => C.every((c) => !(f[c[0]] || []).length || f[c[0]].includes(t[c[0]]));
+    const total = cols.reduce((n, c) => n + c.cards.length + c.ideas.length, 0);
+    cols.forEach((c, i) => {
+      c.cards = c.cards.filter(garde);
+      c.ideas = c.ideas.filter((t) => garde({ prio: 'normale', nature: 'coup', quand: 'sans' }));
+      c.count = String(c.cards.length + c.ideas.length);
+      c.reduite = !!red[i]; c.ouverte = !red[i]; c.marge = red[i] ? '0' : '10px';
+      c.ouvrir = 'Expand column ' + c.label; c.reduire = 'Collapse column ' + c.label;
+      c.basculer = () => { const n = Object.assign({}, red); n[i] = !red[i]; this.setState({ reduites: n }); };
+    });
+    const vus = cols.reduce((n, c) => n + Number(c.count), 0);
     const navItems = ['Overview', 'Energy', 'Map', 'Logbook', 'History', 'Kanban', 'Settings'];
     return {
       nav: navItems.map((l) => ({ label: l, bg: l === 'Kanban' ? '#e1ebfa' : 'transparent', fg: l === 'Kanban' ? '#1f62c4' : '#3d4955', weight: l === 'Kanban' ? '700' : '500' })),
       projects: Object.keys(PR).map((k) => PR[k]),
       people: Object.keys(P).map((k) => P[k]),
-      cols: cols
+      cols: cols, gabarit: cols.map((c) => (c.reduite ? '52px' : 'minmax(210px, 1fr)')).join(' '), alignement: cols.some((c) => c.reduite) ? 'stretch' : 'start',
+      criteres: criteres, puces: puces, actifs: puces.length > 0, pucesVisibles: puces.length > 0 && !this.state.panneau,
+      panneau: this.state.panneau, panneauOuvert: this.state.panneau ? 'true' : 'false', panneauRot: this.state.panneau ? '180deg' : '0deg',
+      basculerPanneau: () => this.setState({ panneau: !this.state.panneau }), effacer: () => this.setState({ f: {} }),
+      filtrerTexte: 'Filter' + (puces.length ? ' · ' + puces.length : ''), filtrerBd: puces.length ? '#1f62c4' : '#d7dde5', filtrerBg: puces.length ? '#e1ebfa' : '#ffffff',
+      compteur: puces.length ? vus + ' of ' + total + ' tasks' : total + ' tasks · Done: last 14 days'
     };
   }
 }

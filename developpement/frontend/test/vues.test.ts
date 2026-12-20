@@ -76,8 +76,8 @@ describe("filtres", () => {
     expect(ids(filtrer(r, { ...vueGlobale(), recherche: "ÉTÉ" }, MAINTENANT))).toEqual(["1"]);
     expect(ids(filtrer(r, { ...vueGlobale(), recherche: "ecole" }, MAINTENANT))).toEqual(["2"]);
     expect(normaliser("  Ça Évolue ")).toBe("ca evolue");
-    // La recherche ne s'applique qu'à la vue globale.
-    expect(filtrer(r, { ...vueProjet(null), recherche: "ete" }, MAINTENANT)).toHaveLength(3);
+    // P3-l : la recherche s'applique à toutes les vues.
+    expect(filtrer(r, { ...vueProjet(null), recherche: "ete" }, MAINTENANT)).toHaveLength(1);
   });
 });
 
@@ -250,13 +250,13 @@ describe("vues dans le panneau", () => {
     // Désactiver la puce Maison retire son ticket.
     bouton(racine, "Maison")?.click();
     await stabiliser(panneau);
-    expect(texte(racine.querySelector(".compteur"))).toBe("1 ticket · Fait : 14 derniers jours");
+    expect(texte(racine.querySelector(".compteur"))).toBe("1 tâche sur 2");
     // Groupe Enfants.
     bouton(racine, "Maison")?.click();
     await stabiliser(panneau);
     bouton(racine, "Enfants")?.click();
     await stabiliser(panneau);
-    expect(texte(racine.querySelector(".compteur"))).toBe("1 ticket · Fait : 14 derniers jours");
+    expect(texte(racine.querySelector(".compteur"))).toBe("1 tâche sur 2");
     // Regrouper par personne : des couloirs.
     bouton(racine, "Tout le monde")?.click();
     await stabiliser(panneau);
@@ -301,7 +301,7 @@ describe("vues dans le panneau", () => {
     expect(texte(racine.querySelector(".titre-mes-taches"))).toContain("Mes tâches");
     bouton(racine, "Enfants")?.click();
     await stabiliser(panneau);
-    expect(texte(racine.querySelector("kf-a-prendre h2"))).toBe("À prendre par le groupe Enfants");
+    expect(texte(racine.querySelector("kf-a-prendre h2 .titre-panneau"))).toBe("À prendre par le groupe Enfants");
     const couloirs = tous(racine, ".couloir").map((c) => c.getAttribute("aria-label"));
     expect(couloirs).toEqual(["Enfant 1", "Enfant 2"]);
     const enfant1 = racine.querySelector('.couloir[aria-label="Enfant 1"]');

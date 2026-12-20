@@ -28,6 +28,7 @@ import type { ChoixAvatar } from "./kf-choix-avatar.ts";
 import "./kf-avatar.ts";
 import "./kf-choix-avatar.ts";
 import "./kf-confirmation-inline.ts";
+import { classeRepliable, contenuRepliable, ouvrirPourAjouter, teteRepliable } from "./repliable.ts";
 
 type FormMembre = Pick<Membre, "prenom" | "role" | "couleur" | "avatar" | "person" | "utilisateur_id"> & {
   /** P3-b : avatar kawaii (null : aucun). */
@@ -426,14 +427,12 @@ export class KfParamMembres extends ElementLeger {
     // « + Ajouter un membre » est grisé pendant un envoi : la ligne du nouveau
     // membre peut arriver (événement) avant la réponse, et un clic refermerait
     // alors le formulaire encore ouvert (relecture P4).
-    return html`<section class="carte-param" aria-labelledby="kf-param-membres">
-      <div class="tete-param">
-        <h2 id="kf-param-membres">${t.titre}</h2>
-        <span class="nombre">${membres.length}</span>
-        <span class="espace"></span>
-        <button type="button" class="bouton petit" ?disabled=${this._envoi || !this.ctx.actif} @click=${() => this.ouvrir("nouveau")}>${t.ajouter}</button>
-      </div>
-      ${this._edition === "nouveau" ? html`<div class="ligne-param ouverte"><strong>${t.nouveau}</strong></div>${this._formulaire()}` : nothing}
+    const p = this.ctx.panneaux;
+    const id = "param:membres";
+    const ajouter = () => {
+      if (ouvrirPourAjouter(this.ctx, id, this._edition !== null)) this.ouvrir("nouveau");
+    };
+    const contenu = html`${this._edition === "nouveau" ? html`<div class="ligne-param ouverte"><strong>${t.nouveau}</strong></div>${this._formulaire()}` : nothing}
       ${membres.map(
         (m) => html`<div class="ligne-param" data-membre=${m.id}>
             <kf-avatar .membre=${m} .taille=${36}></kf-avatar>
@@ -450,7 +449,18 @@ export class KfParamMembres extends ElementLeger {
             </button>
           </div>
           ${this._edition === m.id ? this._formulaire() : nothing}`,
-      )}
+      )}`;
+    return html`<section class="carte-param${classeRepliable(p, id)}" aria-labelledby="kf-param-membres">
+      ${teteRepliable(p, {
+        id,
+        classe: "tete-param",
+        titreId: "kf-param-membres",
+        titre: t.titre,
+        nombre: html`<span class="nombre">${membres.length}</span>`,
+        resume: membres.map((m) => m.prenom).join(", "),
+        actions: html`<button type="button" class="bouton petit" ?disabled=${this._envoi || !this.ctx.actif} @click=${ajouter}>${t.ajouter}</button>`,
+      })}
+      ${contenuRepliable(p, id, contenu)}
     </section>`;
   }
 }

@@ -294,11 +294,13 @@ def test_notes_de_la_version_du_manifeste() -> None:
     """P3-d, CA3 : la version du manifeste a sa section datée dans le journal."""
     version = _version_du_manifeste()
     texte = paquet.notes(version, exiger_date=True)
-    # Un correctif (x.y.z, z > 0) n'a que des corrections.
-    correctif = version.split(".")[2] != "0"
-    attendus = ("### Corrigé",) if correctif else ("### Nouveautés", "### Changements")
-    for sous_titre in (*attendus, "### À savoir avant de mettre à jour"):
-        assert sous_titre in texte
+    assert "### À savoir avant de mettre à jour" in texte
+    if version.split(".")[2] == "0":
+        assert "### Nouveautés" in texte
+        assert "### Changements" in texte
+    else:
+        # x.y.z, z > 0 : des corrections, ou des nouveautés de pur affichage (1.8.2).
+        assert "### Corrigé" in texte or "### Nouveautés" in texte
 
 
 def test_notes_1_1_0_du_journal() -> None:

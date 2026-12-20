@@ -218,6 +218,46 @@
       "h": 844,
       "title": "Envies : téléphone d'un parent",
       "is_interactive": true
+    },
+    "FiltresMobile.dc.html": {
+      "x": 0,
+      "y": 10060,
+      "w": 390,
+      "h": 844,
+      "title": "Filtrer (téléphone)",
+      "is_interactive": true
+    },
+    "PanneauxMobile.dc.html": {
+      "x": 470,
+      "y": 10060,
+      "w": 390,
+      "h": 844,
+      "title": "Panneaux réduits et filtres actifs (téléphone)",
+      "is_interactive": true
+    },
+    "ParametresMobile.dc.html": {
+      "x": 940,
+      "y": 10060,
+      "w": 390,
+      "h": 844,
+      "title": "Paramètres réduits (téléphone)",
+      "is_interactive": true
+    },
+    "FiltresBureau.dc.html": {
+      "x": 1410,
+      "y": 10060,
+      "w": 1440,
+      "h": 980,
+      "title": "Filtrer et colonnes réduites (bureau)",
+      "is_interactive": true
+    },
+    "PanneauxCouloirs.dc.html": {
+      "x": 2930,
+      "y": 10060,
+      "w": 1440,
+      "h": 980,
+      "title": "Couloirs réduits (bureau)",
+      "is_interactive": true
     }
   },
   "order": [
@@ -245,7 +285,12 @@
     "ValidationMobile.dc.html",
     "EnviesEnfant.dc.html",
     "ParametresEnvies.dc.html",
-    "EnviesMobile.dc.html"
+    "EnviesMobile.dc.html",
+    "FiltresMobile.dc.html",
+    "PanneauxMobile.dc.html",
+    "ParametresMobile.dc.html",
+    "FiltresBureau.dc.html",
+    "PanneauxCouloirs.dc.html"
   ],
   "notes": {
     "t1": {
@@ -345,6 +390,27 @@
       "w": 380,
       "text": "Envies proposées par les parents, proposé le 09/12/2026 (lot P3-h) : dans Paramètres › Options › Étoiles, les parents tiennent une liste d'envies. Chacune a un titre, un picto, un prix de 1 à 50 étoiles, une cible (tous les enfants ou certains) et une case « Une seule fois » (elle sort de la liste une fois accordée). Cette liste remplace les quatre suggestions fixes, qu'on y retrouve à la mise à jour, au prix d'avant. L'enfant voit d'abord les envies qui le visent, de la moins chère à la plus chère : celles à sa portée sont vives, les autres montrent en pointillés les étoiles qui manquent. « J'ai une autre envie » ouvre l'écriture d'aujourd'hui, au « Prix d'une envie écrite par un enfant » (5 par défaut). Liste vide : l'enfant va directement à l'écriture. Le circuit ne change pas : étoiles mises de côté, un parent dit oui (prises) ou non (rendues). Une envie demandée garde son titre et son prix. Limite par jour, ajoutée le 19/12/2026 (lot P3-k) : « Envies par jour et par enfant », de « Pas de limite » (par défaut) à 10, pour la famille et par enfant. L'enfant voit un cœur par envie permise ; limite atteinte, une lune et « C'est tout pour aujourd'hui, reviens demain ! », sans pointillés, pour ne pas confondre avec les étoiles qui manquent. « Pas maintenant » rend la place.",
       "fill": "green"
+    },
+    "t7": {
+      "x": 0,
+      "y": 9780,
+      "text": "Filtres et panneaux réductibles (lots P3-l et P3-m)",
+      "kind": "title1",
+      "maxW": 4370
+    },
+    "n10": {
+      "x": 4450,
+      "y": 10060,
+      "w": 420,
+      "fill": "blue",
+      "text": "Filtres, demandés le 20/12/2026 (lot P3-l) : un bouton « Filtrer » dans chaque vue, au téléphone comme au bureau. Critères : projet, personne, priorité, échéance, nature, étiquettes, et un mot à chercher. Plusieurs choix dans un critère s'ajoutent (haute ou normale) ; deux critères se croisent (haute et en retard). Les filtres actifs restent visibles en puces, qu'on retire d'un toucher. Changer de vue les efface ; une vue enregistrée garde les siens. « À vérifier » et « À valider » ne sont jamais filtrés : rien de ce qui attend un parent ne se cache."
+    },
+    "n11": {
+      "x": 4950,
+      "y": 10060,
+      "w": 420,
+      "fill": "green",
+      "text": "Panneaux réductibles, demandés le 20/12/2026 (lot P3-m) : un panneau réduit garde son titre, son nombre et un résumé. Se réduisent : « À vérifier », « À valider », « À prendre », les blocs de l'écran Envies, les colonnes et les couloirs du tableau, les blocs des Paramètres. Au téléphone, « À vérifier », « À valider » et les Paramètres sont réduits au départ ; au bureau, tout est ouvert. Chaque écran retient ses choix. Une colonne réduite accepte toujours une carte qu'on y glisse. Le mode enfants et la carte murale ne changent pas."
     }
   },
   "designSystems": []

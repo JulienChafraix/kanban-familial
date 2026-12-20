@@ -62,12 +62,14 @@ Le zip d'une version (`kanban_familial.zip`) est construit par `outils/paquet.py
 
 ```sh
 python outils/paquet.py construire --sortie dist/kanban_familial.zip
-python outils/paquet.py notes --version 1.8.1
+python outils/paquet.py notes --version 1.8.2
 ```
 
 Les exemples de prénoms (la famille fictive des maquettes) ne sont permis que dans `frontend/demo/`, dans `e2e/`, dans `docs/guide/` (les guides et leurs captures), dans `docs/media/` (les images des vidéos) et dans `docs/modes-operatoires/` (les pages et les images des modes opératoires). `tests/test_donnees_neutres.py` les refuse dans le code de l'intégration, les tests et la documentation du panneau. Les vrais prénoms ne vont nulle part dans le dépôt.
 
 ## Où en est le code
+
+**Version 1.8.2** (lots P3-l et P3-m, affichage seulement, sans changement du stockage ni de l'API) : filtrer dans chaque vue, réduire et ouvrir les panneaux. Voir `analyses/P3-l.md`, `analyses/P3-m.md` et `frontend/README.md`.
 
 **Version 1.8.1** (correctif de lisibilité, sans changement du stockage ni de l'API) : textes lisibles en thème sombre. Voir le `CHANGELOG.md`.
 
@@ -585,7 +587,7 @@ python outils/images_guide.py <dossier des PNG> ../docs/guide/images
 
 Une présentation (2 min), une accroche (30 s) et un clip par fonction (20 à 40 s), en français et en anglais, sans son, avec des textes à l'écran. Elles sont tournées dans une Home Assistant jetable, comme le bout en bout, et montées par `outils/video/`.
 
-- **Les prises** (`e2e/videos/`, `playwright.videos.config.ts`) : neuf tests Playwright, un par séquence, sur une HA neuve préparée par l'API (`videos/preparer.ts`, jeu de démonstration `videos/donnees/fr.ts` et `en.ts`). Chaque écran est filmé par `page.screencast` (JPEG qualité 92, 1920×1200 pour l'ordinateur et la tablette, 780×1688 pour le téléphone), avec un curseur ou un point de toucher et des gestes lents ; les repères (`repere("…")`) datent chaque moment. Dans la prise de la vérification (T5), la notification est filmée sur un émulateur Android, avec l'app Companion officielle connectée à la HA jetable (voir plus bas) ; sans émulateur, un téléphone d'essai enregistré pour le parent la reçoit, et son texte est montré dans une carte neutre, marquée « Texte réel de la notification ».
+- **Les prises** (`e2e/videos/`, `playwright.videos.config.ts`) : dix tests Playwright, un par séquence, sur une HA neuve préparée par l'API (`videos/preparer.ts`, jeu de démonstration `videos/donnees/fr.ts` et `en.ts`). Chaque écran est filmé par `page.screencast` (JPEG qualité 92, 1920×1200 pour l'ordinateur et la tablette, 780×1688 pour le téléphone), avec un curseur ou un point de toucher et des gestes lents ; les repères (`repere("…")`) datent chaque moment. Dans la prise de la vérification (T5), la notification est filmée sur un émulateur Android, avec l'app Companion officielle connectée à la HA jetable (voir plus bas) ; sans émulateur, un téléphone d'essai enregistré pour le parent la reçoit, et son texte est montré dans une carte neutre, marquée « Texte réel de la notification ».
 - **Le montage** (`outils/video/`, Python, Pillow et ffmpeg) : `montage.toml` découpe les prises par repères (durées, vitesses, légendes), `textes/fr.toml` et `en.toml` portent tous les textes à l'écran. `montage.py tout` normalise les prises, assemble les MP4 (H.264, 1920×1080, sans piste audio, avec une échelle de CRF sous les plafonds de poids), puis tire le GIF de l'accroche et les images fixes des clips. `verifier.py` contrôle les sorties, `planches.py` prépare des planches à regarder.
 - **La commande unique, la même sur le poste et en CI** : le « studio », une image Docker (`outils/video/studio/Dockerfile`) qui part de l'image officielle de Playwright à la version de `e2e/package.json` (épinglée par son empreinte `@sha256:`, comme l'image de HA) et ajoute ffmpeg, Python avec Pillow épinglé, la police Noto Sans, les locales `fr_FR.UTF-8` et `en_GB.UTF-8` (Chromium y prend le format des dates) et le client `adb`. `outils/video/compose.yml` lance la HA jetable (image `ghcr.io/home-assistant/home-assistant`, celle de la CI, port 8123 publié sur `127.0.0.1` seulement, réseau à part) et le studio, qui exécute `outils/video/refaire.sh`. Depuis la racine du dépôt :
 
@@ -622,10 +624,10 @@ gh run download <identifiant> -n medias-fr -n medias-en -n planches-fr -n planch
 
 Puis **regarder les planches** (`planches-<l>/*.png`, et une image nette par plan dans `net/`) : texte lisible, rien de coupé, aucune page d'erreur ni de connexion, interface dans la langue de la vidéo, curseur visible, prénoms d'exemple seulement. Copier ensuite `medias-<l>/accroche-<l>.gif` dans `docs/media/` et `medias-<l>/clips/*.webp` dans `docs/media/clips/`. `tests/test_publication.py` et `tests/test_video_docs.py` vérifient les poids, les formats et les liens.
 
-Les MP4 ne vont pas dans le dépôt : ils sont joints à la release, sous des noms plats (`presentation-fr.mp4`, `accroche-en.mp4`, `clip-envies-fr.mp4`…), et les documents pointent vers `https://github.com/JulienChafraix/kanban-familial/releases/download/<tag>/<nom>.mp4`. Chaque vidéo garde le tag de la release où elle a été jointe : `TAG` (`v1.6.0`) par défaut, et `TAGS_REFAITES` pour celles refaites depuis, dans `outils/video/etapes.py`, seule source. La session de pilotage les envoie, ici celles refaites pour la 1.7.0 :
+Les MP4 ne vont pas dans le dépôt : ils sont joints à la release, sous des noms plats (`presentation-fr.mp4`, `accroche-en.mp4`, `clip-envies-fr.mp4`…), et les documents pointent vers `https://github.com/JulienChafraix/kanban-familial/releases/download/<tag>/<nom>.mp4`. Chaque vidéo garde le tag de la release où elle a été jointe : `TAG` (`v1.6.0`) par défaut, et `TAGS_REFAITES` pour celles refaites depuis, dans `outils/video/etapes.py`, seule source. La session de pilotage les envoie, ici celles refaites pour la 1.8.2 :
 
 ```sh
-gh release upload v1.7.0 videos-*/presentation-*.mp4 videos-*/clip-taches-recurrentes-*.mp4 --clobber
+gh release upload v1.8.2 videos-*/clip-vues-*.mp4 videos-*/clip-envies-*.mp4 --clobber
 ```
 
 Refaire le montage seul, sans HA, à partir des prises d'une exécution (artefact `prises-<l>`, 3 jours) :
