@@ -11,6 +11,7 @@ import { styleMap } from "lit/directives/style-map.js";
 import { definir } from "../definir.ts";
 import type { FiltreActif } from "../etat/filtres.ts";
 import {
+  actionEffacer,
   basculerFiltre,
   ECHEANCES,
   estActif,
@@ -20,7 +21,6 @@ import {
   NATURES,
   PRIORITES,
   retirerFiltre,
-  vueSansFiltres,
 } from "../etat/filtres.ts";
 import type { Vue } from "../etat/vues.ts";
 import { estMesTaches, groupesFiltres, membresActifs, projetsActifs } from "../etat/vues.ts";
@@ -115,8 +115,13 @@ export class KfFiltres extends ElementLeger {
     else this._changer(retirerFiltre(this.vue, f));
   }
 
+  private _toutEffacer(): void {
+    const action = actionEffacer(this.vue);
+    if (action) this.ctx.action(action);
+  }
+
   private _effacer(): void {
-    this._changer(vueSansFiltres(this.vue));
+    this._toutEffacer();
     boutonFiltrer(this)?.focus();
   }
 
@@ -211,7 +216,7 @@ export class KfFiltres extends ElementLeger {
       <div class="cadre-feuille-filtres">
         <div class="tete-filtres">
           <h2 id="titre-filtrer" tabindex="-1">${t.titre(this._nomVue())}</h2>
-          <button type="button" class="lien-filtres" @click=${() => this._changer(vueSansFiltres(this.vue))}>
+          <button type="button" class="lien-filtres" @click=${() => this._toutEffacer()}>
             ${t.toutEffacer}
           </button>
           <button type="button" class="fermer-invisible" aria-label=${t.fermer} @click=${() => this._fermer()}>

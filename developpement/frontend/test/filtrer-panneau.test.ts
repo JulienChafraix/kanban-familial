@@ -326,6 +326,41 @@ describe("vie des filtres (CA17)", () => {
     expect(onglet()?.getAttribute("aria-current")).not.toBe("page");
   });
 
+  describe("« Tout effacer » et la vue enregistrée ouverte", () => {
+    const ouverte = async (vue: Vue, narrow: boolean) => {
+      const m = await monter(vue, [mien({ id: "n", statut: "en_cours" })], { narrow });
+      m.panneau["_courante"] = "v";
+      await stabiliser(m.panneau);
+      return m;
+    };
+
+    it("feuille, aucun filtre actif : rien ne change", async () => {
+      const m = await ouverte(vueGlobale(), true);
+      await m.ouvrir();
+      const avant = m.vue();
+      await m.cliquer(bouton(m.racine.querySelector("dialog") as Element, "Tout effacer"));
+      expect(m.vue()).toBe(avant);
+      expect(m.panneau["_courante"]).toBe("v");
+    });
+
+    it.each([
+      ["feuille", true, "dialog .tete-filtres .lien-filtres"],
+      ["puces", false, ".tout-effacer"],
+      ["colonne vidée", true, "kf-mobile .vide .lien-filtres"],
+    ] as const)("%s, le mot seul : effacé sans quitter la vue ; avec un autre filtre, elle est quittée", async (nom, narrow, ou) => {
+      const m = await ouverte({ ...vueGlobale(), recherche: "zzz" }, narrow);
+      if (nom === "feuille") await m.ouvrir();
+      await m.cliquer(m.racine.querySelector(ou));
+      expect(m.vue()).toEqual(vueGlobale());
+      expect(m.panneau["_courante"]).toBe("v");
+      m.panneau["_vue"] = { ...haute(vueGlobale()), recherche: "zzz" };
+      await stabiliser(m.panneau);
+      await m.cliquer(m.racine.querySelector(ou));
+      expect(m.vue()).toEqual(vueGlobale());
+      expect(m.panneau["_courante"]).toBeNull();
+    });
+  });
+
   it("le panneau se ferme quand on change de type de vue", async () => {
     const m = await monter(vueMesTaches(PARENT_A), [], { narrow: true });
     await m.ouvrir();
@@ -415,6 +450,22 @@ describe("éléments disparus ou archivés (CA19)", () => {
     await emettre(projets().filter((p) => p.id !== "maison"));
     expect(m.vue()).toEqual(vueMesTaches(PARENT_A));
   });
+
+  it("barre globale : toucher un autre projet garde le projet archivé filtré", async () => {
+    const m = await monter({ ...vueGlobale(), projets: ["maison"] }, []);
+    const liste = projets().map((p) => ({ ...p, archive: p.id === "maison" }));
+    m.connexion.emettreInstantane({ ...instantane(), projets: liste });
+    await stabiliser(m.panneau);
+    const toucher = (nom: string) => m.cliquer(bouton(m.racine.querySelector("kf-barre-filtres") as Element, nom));
+    await toucher("École");
+    expect([...(m.vue().projets ?? [])].sort()).toEqual(["ecole", "maison"]);
+    expect(m.puces()).toContain("Maison (archivé)");
+    await toucher("École");
+    expect(m.vue().projets).toEqual(["maison"]);
+    // Tous les projets de la barre allumés : plus de filtre, les archivés compris.
+    for (const p of liste.filter((x) => !x.archive)) await toucher(p.nom);
+    expect(m.vue().projets).toBeNull();
+  });
 });
 
 describe("ni mode enfants, ni écran partagé sans enfant, ni carte murale (CA20)", () => {
@@ -434,6 +485,16 @@ describe("ni mode enfants, ni écran partagé sans enfant, ni carte murale (CA20
     const m = await monter(null, [], { moi: MOI_ECRAN });
     expect(m.filtrer()).toBeNull();
     expect(m.puces()).toEqual([]);
+  });
+
+  it.each([false, true])("écran partagé, mode enfants éteint et aucun enfant actif (étroit : %s) : pas de bouton", async (narrow) => {
+    const base = instantane({ moi: MOI_ECRAN });
+    const sansEnfant = base.membres.map((x) => ({ ...x, archive: x.role === "enfant" }));
+    const m = await monter(null, [ticket({ id: "x", statut: "en_cours" })], { moi: MOI_ECRAN, narrow, plus: { membres: sansEnfant } });
+    // Le tableau global est affiché (ni sélecteur d'enfant, ni tableau des enfants), sans filtres.
+    expect(m.montree("x")).toBe(true);
+    expect(m.racine.querySelector("kf-qui-es-tu, kf-vue-enfants")).toBeNull();
+    expect(m.filtrer()).toBeNull();
   });
 
   it.each([false, true])("carte murale (étroite : %s) : ni bouton, ni puce", async (etroit) => {

@@ -5,7 +5,7 @@ import type { Statut, Ticket } from "../api/types.ts";
 import { STATUTS } from "../api/types.ts";
 import { definir } from "../definir.ts";
 import { limiteAtteinte, peutDeplacer, statutsCreation } from "../etat/droits.ts";
-import { vueSansFiltres } from "../etat/filtres.ts";
+import { actionEffacer } from "../etat/filtres.ts";
 import type { Vue } from "../etat/vues.ts";
 import {
   blocsAPrendre,
@@ -184,7 +184,8 @@ export class KfMobile extends ElementLeger {
         type="button"
         class="lien-filtres"
         @click=${() => {
-          this.ctx.action({ type: "vue", vue: vueSansFiltres(this.vue) });
+          const action = actionEffacer(this.vue);
+          if (action) this.ctx.action(action);
           boutonFiltrer(this)?.focus();
         }}
       >

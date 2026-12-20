@@ -116,6 +116,30 @@ describe("message « masqué par les filtres » (CA23)", () => {
     expect(refus.message()).toBe("");
   });
 
+  it("refus du serveur alors qu'un événement a masqué le ticket pendant l'envoi : aucun message", async () => {
+    const m = await monter(avecFiltres(vueGlobale(), HAUTE), { tickets: [t("r", 1)] });
+    await m.agir({ type: "deplacer", ticketId: "r", statut: "en_cours" });
+    m.connexion.emettreInstantane(instantane({ tickets: [t("r", 1, { priorite: "basse", version: 2 })] }));
+    await stabiliser(m.panneau);
+    m.connexion.rejeter({ code: "version_perimee", message: "x" });
+    await stabiliser(m.panneau);
+    expect(carte(m.racine, "r")).toBeNull();
+    expect(m.racine.querySelector(".notification")).not.toBeNull();
+    expect(m.message()).toBe("");
+  });
+
+  it("idée validée depuis l'écran « À valider », où les filtres ne se voient pas : aucun message", async () => {
+    const idee = (champs: Partial<Ticket> = {}) => ticket({ id: "i", statut: "idee", cree_par: ENFANT_1, ...champs });
+    const m = await monter(avecFiltres(vueGlobale(), HAUTE), { tickets: [idee()] });
+    m.panneau._ouvrirEcranEnfant({ type: "a-valider" });
+    await stabiliser(m.panneau);
+    expect(m.racine.querySelector("kf-idees-a-valider")).not.toBeNull();
+    expect(m.racine.querySelector("[data-filtrer]")).toBeNull();
+    await m.agir({ type: "valider", ticketId: "i" });
+    await m.repondre({ ticket: idee({ statut: "a_faire", version: 2 }) });
+    expect(m.message()).toBe("");
+  });
+
   it("jamais en mode enfants", async () => {
     const m = await monter(enRetard(), { tickets: [retard()] });
     m.panneau._basculerModeEnfants();
@@ -141,8 +165,8 @@ describe("message « masqué par les filtres » (CA23)", () => {
     }
   });
 
-  async function creer(vue: Vue, champs: Partial<Ticket> = {}) {
-    const m = await monter(vue);
+  async function creer(vue: Vue, champs: Partial<Ticket> = {}, tickets: Ticket[] = []) {
+    const m = await monter(vue, { tickets });
     m.panneau._ouvrirCreation("a_faire");
     await stabiliser(m.panneau);
     saisir(fiche(m.racine).querySelector("input[name=titre]"), "Nouveau");
@@ -189,6 +213,25 @@ describe("message « masqué par les filtres » (CA23)", () => {
     m.panneau["_fermerFiche"](m.panneau._fiche as never);
     await stabiliser(m.panneau);
     expect(m.message()).toContain("Créé, mais masqué");
+  });
+
+  it.each([
+    ["visible", "haute", "Créé, mais masqué par les filtres Tout effacer"],
+    ["masqué aussi", "basse", "Créé, mais masqué par les filtres. Enregistré, mais masqué par les filtres Tout effacer"],
+  ] as const)("une autre fiche enregistrée entre-temps, son ticket %s : le premier n'est pas oublié", async (_cas, priorite, attendu) => {
+    const m = await creer(avecFiltres(vueGlobale(), HAUTE), {}, [t("r", 1)]);
+    m.panneau["_fermerFiche"](m.panneau._fiche as never);
+    await stabiliser(m.panneau);
+    const f = await m.ouvrir("r");
+    await m.repondre({ ticket: m.nouveau });
+    saisir(f.querySelector("input[name=titre]"), "Autre titre");
+    await stabiliser(m.panneau);
+    enregistrer(m.racine);
+    await stabiliser(m.panneau);
+    expect(m.message()).toBe("");
+    await m.repondre({ ticket: t("r", 1, { titre: "Autre titre", priorite, version: 2 }) });
+    expect(m.racine.querySelector("kf-fiche")).toBeNull();
+    expect(m.message()).toBe(attendu);
   });
 
   it("enregistré : le ticket sort des filtres, focus sur « Filtrer »", async () => {

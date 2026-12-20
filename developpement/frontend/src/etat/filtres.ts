@@ -148,6 +148,19 @@ export function filtresActifs(vue: Vue): FiltreActif[] {
   return actifs;
 }
 
+/**
+ * « Tout effacer » : l'action à envoyer, ou null sans filtre actif. Le mot
+ * seul passe par l'action « mot », qui ne quitte pas la vue enregistrée.
+ */
+export function actionEffacer(
+  vue: Vue,
+): { type: "vue"; vue: Vue } | { type: "mot"; recherche: string } | null {
+  const actifs = filtresActifs(vue);
+  if (!actifs.length) return null;
+  if (actifs.every((f) => f.critere === "mot")) return { type: "mot", recherche: "" };
+  return { type: "vue", vue: vueSansFiltres(vue) };
+}
+
 const cleFiltre = (f: FiltreActif) =>
   `${f.critere}:${f.critere === "etiquette" ? normaliser(f.valeur) : f.valeur}`;
 

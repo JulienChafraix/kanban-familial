@@ -70,7 +70,7 @@ import {
   verifierNouvelleVue,
   vueVisible,
 } from "./etat/vues-enregistrees.ts";
-import { nettoyerFiltres, presence, vueSansFiltres } from "./etat/filtres.ts";
+import { actionEffacer, nettoyerFiltres, presence } from "./etat/filtres.ts";
 import { boutonFiltrer } from "./composants/kf-filtres.ts";
 import type { Vue } from "./etat/vues.ts";
 import {
@@ -163,8 +163,8 @@ export class KanbanFamilialPanel extends KanbanSocle {
   /** P3-h : section des Paramètres à amener à l'écran à l'ouverture (« Gérer » des envies). */
   private _sectionParametres = "";
 
-  /** P3-l : ticket écrit depuis cette fiche, à signaler à sa fermeture si les filtres le masquent. */
-  private _aSignaler: { fiche: DemandeFiche; id: string; geste: "cree" | "enregistre" } | null = null;
+  /** P3-l : tickets écrits, à signaler à la fermeture de cette fiche si les filtres les masquent. */
+  private _aSignaler: { fiche: DemandeFiche; id: string; geste: "cree" | "enregistre" }[] = [];
 
   private _stockage: StockageVues | null = null;
   /** Lecture des vues en cours : une écriture l'attend. */
@@ -249,9 +249,8 @@ export class KanbanFamilialPanel extends KanbanSocle {
   }
 
   private _effacerFiltres(): void {
-    if (!this._vue) return;
-    this._vue = vueSansFiltres(this._vue);
-    this._courante = null;
+    const action = this._vue && actionEffacer(this._vue);
+    if (action) this._agir(action);
     void this.updateComplete.then(() => boutonFiltrer(this.renderRoot)?.focus());
   }
 
@@ -260,18 +259,21 @@ export class KanbanFamilialPanel extends KanbanSocle {
     return vue ? presence(etat, vue, id, this._maintenant, this.ecranTaches(etat, vue)) : "absent";
   }
 
-  /** Q5 : le ticket vient d'être écrit, et les filtres le masquent. */
-  private _signalerMasque(id: string, geste: "cree" | "enregistre" | "deplace" | "fait"): void {
+  /** Q5 : des tickets viennent d'être écrits, et les filtres les masquent (un seul message, tableau affiché). */
+  private _signalerMasques(ecrits: readonly { id: string; geste: "cree" | "enregistre" | "deplace" | "fait" }[]): void {
     const etat = this._etat;
-    if (!etat || this._ecran !== "tableau" || !this.filtrable(etat) || this._presence(etat, id) !== "masque") return;
-    this.informer(() => textes.filtrer.masque[geste], {
+    if (!etat || this._ecran !== "tableau" || this._ecranEnfant || !this.filtrable(etat)) return;
+    const masques = ecrits.filter((e) => this._presence(etat, e.id) === "masque");
+    if (!masques.length) return;
+    const gestes = [...new Set(masques.map((e) => e.geste))];
+    this.informer(() => gestes.map((g) => textes.filtrer.masque[g]).join(". "), {
       libelle: () => textes.filtrer.toutEffacer,
       faire: () => this._effacerFiltres(),
     });
   }
 
   protected override apresGeste(ticketId: string, geste: "deplace" | "fait"): void {
-    this._signalerMasque(ticketId, geste);
+    this._signalerMasques([{ id: ticketId, geste }]);
   }
 
   /**
@@ -285,13 +287,13 @@ export class KanbanFamilialPanel extends KanbanSocle {
     const avant = this._etat;
     const r = await envoi();
     const t = ticketDe(r);
-    if (!t || !avant || (this._aSignaler?.fiche === fiche && this._aSignaler?.id === t.id)) return r;
+    if (!t || !avant || this._aSignaler.some((e) => e.fiche === fiche && e.id === t.id)) return r;
     const cree = !avant.tickets.has(t.id);
     if (!cree && this._presence(avant, t.id) !== "montre") return r;
     const geste = cree ? "cree" : "enregistre";
     const ouverte = this._fiche;
-    if (ouverte) this._aSignaler = { fiche: ouverte, id: t.id, geste };
-    else if (fiche) this._signalerMasque(t.id, geste);
+    if (ouverte) this._aSignaler.push({ fiche: ouverte, id: t.id, geste });
+    else if (fiche) this._signalerMasques([{ id: t.id, geste }]);
     return r;
   }
 
@@ -569,9 +571,9 @@ export class KanbanFamilialPanel extends KanbanSocle {
   private _fermerFiche(fiche: DemandeFiche): void {
     if (this._fiche !== fiche) return;
     this._fiche = null;
-    const ecrit = this._aSignaler;
-    this._aSignaler = null;
-    if (ecrit?.fiche === fiche) this._signalerMasque(ecrit.id, ecrit.geste);
+    const ecrits = this._aSignaler.filter((e) => e.fiche === fiche);
+    this._aSignaler = [];
+    this._signalerMasques(ecrits);
     if (fiche.mode === "regle") {
       // Le focus revient à « Modifier la règle », dans les Paramètres.
       void this.updateComplete.then(() => {

@@ -54,6 +54,16 @@ export class KfBarreFiltres extends ElementLeger {
     this.ctx.action({ type: "vue", vue: { ...this.vue, ...modif } });
   }
 
+  /**
+   * Bascule un projet de la barre (null = tous allumés). P3-l : un projet
+   * archivé déjà filtré reste choisi, sauf si la barre est toute allumée.
+   */
+  private _basculerProjet(id: string, actifs: readonly string[]): void {
+    const { projets } = this.vue;
+    const archives = this.ctx.filtrable ? (projets ?? []).filter((x) => !actifs.includes(x)) : [];
+    this._changer({ projets: basculer(projets, id, [...actifs, ...archives]) });
+  }
+
   /** P3-l : les personnes se cumulent (« ou »), « Tout le monde » les retire toutes. */
   private _basculerPersonne(critere: CritereFiltre, valeur = ""): void {
     this.ctx.action({ type: "vue", vue: basculerFiltre(this.vue, { critere, valeur }) });
@@ -82,7 +92,7 @@ export class KfBarreFiltres extends ElementLeger {
             type="button"
             class="puce"
             aria-pressed=${projetsChoisis.has(p.id) ? "true" : "false"}
-            @click=${() => this._changer({ projets: basculer(this.vue.projets, p.id, idsProjets) })}
+            @click=${() => this._basculerProjet(p.id, idsProjets)}
           >
             <span class="pastille" style=${styleMap({ background: couleurSure(p.couleur) })}></span>${p.nom}
           </button>`,
