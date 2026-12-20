@@ -537,7 +537,7 @@ export class KfEntete extends ElementLeger {
       ${avecOnglets ? this._onglets() : nothing}
       ${this._indicateur()}
       <span class="espace"></span>
-      ${vue?.type === "globale"
+      ${vue && (vue.type === "globale" || this.ctx?.filtrable)
         ? html`<label class="recherche">
             ${ICONE_RECHERCHE}
             <input

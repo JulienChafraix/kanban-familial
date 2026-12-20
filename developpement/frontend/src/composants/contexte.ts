@@ -39,6 +39,8 @@ export type ActionPanneau =
   /** « + » d'une colonne, de l'en-tête ou flottant (P1-d) : ouvre la fiche. */
   | { type: "creer"; statut: Statut }
   | { type: "vue"; vue: Vue }
+  /** P3-l : mot cherché (feuille des filtres) ; ne quitte pas la vue enregistrée. */
+  | { type: "mot"; recherche: string }
   /** P3-g : un parent valide un coup de main, ou dit « Pas encore » (mot facultatif). */
   | { type: "verifier"; ticketId: string; decision: DecisionVerification; mot?: string }
   /** P3-g : ouvre l'écran « À vérifier » (bloc de la vue Personne, téléphone). */
@@ -76,6 +78,8 @@ export interface Contexte {
    * qui envoie les modèles). Absent : pas de bouton (carte murale, Q3).
    */
   modeles?: boolean;
+  /** P3-l : bouton « Filtrer » (panneau, hors mode enfants). Absent : aucun filtre (carte murale). */
+  filtrable?: boolean;
   /** P3-e : la feuille des modèles est ouverte (aria-expanded du bouton). */
   menuModeles?: boolean;
   /**
