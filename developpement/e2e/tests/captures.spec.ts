@@ -594,7 +594,8 @@ test("03-01 Paramètres", async ({ browser }) => {
 // seul, sans capture. Les tâches récurrentes aussi, à 360, 390 et 412 px,
 // avec une règle au titre long qui attend sa carte (créée pour le contrôle,
 // puis supprimée : les captures suivantes ne la montrent pas). P3-i (Q5) :
-// cette règle s'ouvre par « Modifier la règle ».
+// cette règle s'ouvre par « Modifier la règle ». P3-m : les blocs sont
+// réduits au départ ; on les mesure ainsi, puis tous ouverts.
 test("03-01 téléphone, Paramètres sans débordement à droite", async ({ browser }) => {
   const claire = await clientClaire();
   const { recurrence } = await claire.envoyer<{ recurrence: { id: string; version: number } }>(
@@ -617,6 +618,16 @@ test("03-01 téléphone, Paramètres sans débordement à droite", async ({ brow
       await page.setViewportSize({ width: largeur, height: 844 });
       const panneau = await panneauPret(page);
       await parametres(panneau);
+      const tout = panneau.locator("kf-parametres button.tout-replier");
+      // Le choix reste d'une largeur à l'autre : on repart des blocs réduits.
+      if ((await tout.textContent())?.trim() === "Tout réduire") await tout.click();
+      await expect(tout).toHaveText("Tout ouvrir");
+      await expect(panneau.locator('kf-parametres [data-replier][aria-expanded="true"]')).toHaveCount(0);
+      const reduits = await panneau.locator("kf-parametres").evaluate((el) =>
+        Math.max(...[...el.querySelectorAll(".tete-param, .tete-param *")].map((c) => c.getBoundingClientRect().right)),
+      );
+      expect(Math.ceil(reduits), `blocs réduits, largeur ${largeur}`).toBeLessThanOrEqual(largeur);
+      await tout.click();
       await expect(panneau.locator("kf-param-envies .ligne-param-envie").first()).toBeVisible();
       const ligne = panneau.locator(`kf-param-recurrences [data-regle="${recurrence.id}"]`);
       await expect(ligne.locator(".prochaine-regle")).toBeVisible();
