@@ -258,6 +258,22 @@
       "h": 980,
       "title": "Couloirs réduits (bureau)",
       "is_interactive": true
+    },
+    "ParametresAssistants.dc.html": {
+      "x": 0,
+      "y": 11560,
+      "w": 760,
+      "h": 1560,
+      "title": "Paramètres : assistants IA (lot P3-n)",
+      "is_interactive": true
+    },
+    "AssistantsConversations.dc.html": {
+      "x": 840,
+      "y": 11560,
+      "w": 1280,
+      "h": 940,
+      "title": "Assistants IA : huit conversations",
+      "is_interactive": true
     }
   },
   "order": [
@@ -290,7 +306,9 @@
     "PanneauxMobile.dc.html",
     "ParametresMobile.dc.html",
     "FiltresBureau.dc.html",
-    "PanneauxCouloirs.dc.html"
+    "PanneauxCouloirs.dc.html",
+    "ParametresAssistants.dc.html",
+    "AssistantsConversations.dc.html"
   ],
   "notes": {
     "t1": {
@@ -411,6 +429,20 @@
       "w": 420,
       "fill": "green",
       "text": "Panneaux réductibles, demandés le 20/12/2026 (lot P3-m) : un panneau réduit garde son titre, son nombre et un résumé. Se réduisent : « À vérifier », « À valider », « À prendre », les blocs de l'écran Envies, les colonnes et les couloirs du tableau, les blocs des Paramètres. Au téléphone, « À vérifier », « À valider » et les Paramètres sont réduits au départ ; au bureau, tout est ouvert. Chaque écran retient ses choix. Une colonne réduite accepte toujours une carte qu'on y glisse. Le mode enfants et la carte murale ne changent pas."
+    },
+    "t8": {
+      "x": 0,
+      "y": 11280,
+      "text": "Assistants IA : Claude, Gemini et Assist (lot P3-n)",
+      "kind": "title1",
+      "maxW": 2600
+    },
+    "n12": {
+      "x": 2200,
+      "y": 11560,
+      "w": 420,
+      "fill": "blue",
+      "text": "Assistants IA, analysés le 20/12/2026 (lot P3-n) : un parent demande à Claude, à Gemini ou à Assist ses tâches, en crée ou les fait avancer. Le Kanban déclare ses gestes dans une API LLM de Home Assistant, servie par le serveur MCP officiel de HA : chacun parle avec son propre compte HA, donc avec ses droits. Éteint par défaut. Avant chaque changement, l’assistant récapitule et attend « oui ». Jamais par un assistant : supprimer, gérer membres, projets, réglages, étoiles, modèles et récurrences. Les étoiles et les envies des enfants ne quittent la maison que si un parent l’allume."
     }
   },
   "designSystems": []

@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Paramètres : assistants IA</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,700&display=swap">
+<style>
+body{margin:0}
+a{color:#1f62c4}a:hover{color:#174a94}
+</style>
+</helmet>
+<div style="width: 760px; min-height: 1560px; box-sizing: border-box; padding: 28px 32px; background: #f3f5f8; color: #17212c; font-family: Figtree, 'Segoe UI', system-ui, sans-serif; display: flex; flex-direction: column; gap: 18px">
+  <div style="display: flex; flex-direction: column; gap: 4px">
+    <span style="font-size: 13px; font-weight: 600; color: #566373"><a href="Parametres.dc.html">Paramètres</a> › Assistants IA</span>
+    <h1 style="margin: 0; font-family: 'Bricolage Grotesque', Figtree, sans-serif; font-size: 28px; letter-spacing: -0.02em">Assistants IA</h1>
+    <span style="font-size: 14px; color: #566373; line-height: 1.5">Demander à Claude, à Gemini ou à Assist de lister vos tâches, de les faire avancer ou d’en créer. Chaque geste passe par Home Assistant, avec les droits de votre compte.</span>
+  </div>
+
+  <section aria-labelledby="h-auto" style="background: #ffffff; border: 1px solid #dde3ea; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px">
+    <div style="display: flex; align-items: center; gap: 14px">
+      <span style="display: flex; flex-direction: column; flex: 1; min-width: 0">
+        <span style="display: flex; align-items: center; gap: 8px"><h2 id="h-auto" style="margin: 0; font-size: 18px; font-weight: 700">Autoriser les assistants</h2><span style="padding: 1px 7px; border-radius: 6px; background: #e1ebfa; color: #1c4d9b; font-size: 11px; font-weight: 700">nouveau</span></span>
+        <span style="font-size: 13px; color: #566373; line-height: 1.45">Éteint par défaut. Éteint, aucun assistant ne voit le Kanban : ses gestes disparaissent de Home Assistant.</span>
+      </span>
+      <button type="button" role="switch" aria-checked="{{onChecked}}" aria-label="Autoriser les assistants" onClick="{{toggleOn}}" style="width: 46px; height: 28px; flex: none; border-radius: 99px; border: 0; padding: 3px; background: {{onTrack}}; display: flex; justify-content: {{onJustify}}; cursor: pointer"><span style="width: 22px; height: 22px; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25)"></span></button>
+    </div>
+  </section>
+
+  <sc-if value="{{on}}" hint-placeholder-val="{{true}}">
+    <div style="display: flex; flex-direction: column; gap: 18px">
+      <section aria-labelledby="h-quoi" style="background: #ffffff; border: 1px solid #dde3ea; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px">
+        <h2 id="h-quoi" style="margin: 0; font-size: 18px; font-weight: 700">Ce qu’ils peuvent faire</h2>
+        <div role="radiogroup" aria-labelledby="h-quoi" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+          <sc-for list="{{modes}}" as="m" hint-placeholder-count="2">
+            <button type="button" role="radio" aria-checked="{{m.checked}}" onClick="{{m.pick}}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px 14px; border-radius: 12px; border: 2px solid {{m.bd}}; background: {{m.bg}}; font: inherit; color: #17212c; text-align: left; cursor: pointer">
+              <span style="display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px"><span aria-hidden="true" style="width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%; border: 2px solid {{m.dotBd}}; display: grid; place-items: center"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{m.dot}}"></span></span>{{m.titre}}</span>
+              <span style="font-size: 13px; color: #566373; line-height: 1.45">{{m.texte}}</span>
+            </button>
+          </sc-for>
+        </div>
+        <span style="font-size: 12px; line-height: 1.5; color: #566373">Jamais par un assistant : supprimer, vider les archives, gérer les membres, les groupes, les projets, les réglages, les étoiles, les modèles et les tâches récurrentes. Ces gestes restent dans le panneau.</span>
+      </section>
+
+      <section aria-labelledby="h-qui" style="background: #ffffff; border: 1px solid #dde3ea; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px">
+        <h2 id="h-qui" style="margin: 0 0 2px; font-size: 18px; font-weight: 700">Qui peut s’en servir</h2>
+        <span style="font-size: 13px; color: #566373; line-height: 1.45; margin-bottom: 6px">Chacun parle à l’assistant avec son propre compte Home Assistant, et agit avec ses droits. Un compte non coché reçoit « Les assistants ne sont pas autorisés pour votre compte ».</span>
+        <sc-for list="{{gens}}" as="g" hint-placeholder-count="4">
+          <button type="button" role="checkbox" aria-checked="{{g.checked}}" aria-disabled="{{g.off}}" onClick="{{g.toggle}}" style="display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; border: 0; border-top: 1px solid #eef1f5; background: transparent; font: inherit; color: #17212c; text-align: left; cursor: {{g.cursor}}; opacity: {{g.opacity}}">
+            <span aria-hidden="true" style="width: 20px; height: 20px; flex: none; box-sizing: border-box; border-radius: 5px; border: 2px solid {{g.boxBd}}; background: {{g.boxBg}}; display: grid; place-items: center"><svg width="14" height="14" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg></span>
+            <span style="width: 40px; height: 40px; flex: none; box-sizing: border-box; border-radius: 50%; background: {{g.tint}}; border: 2px solid {{g.color}}; overflow: hidden"><img src="{{g.av}}" alt="" style="width: 100%; height: 100%; display: block"></span>
+            <span style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0">
+              <span style="font-weight: 700; font-size: 15px">{{g.name}}</span>
+              <span style="font-size: 13px; color: #566373">{{g.effect}}</span>
+            </span>
+          </button>
+        </sc-for>
+      </section>
+
+      <section aria-labelledby="h-enf" style="background: #ffffff; border: 1px solid #dde3ea; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px">
+        <h2 id="h-enf" style="margin: 0; font-size: 18px; font-weight: 700">Ce que l’assistant reçoit</h2>
+        <span style="font-size: 13px; color: #566373; line-height: 1.45">L’assistant envoie ce qu’il lit au service d’IA que vous avez choisi (Anthropic, Google…). Le Kanban n’en envoie que le nécessaire.</span>
+        <div style="display: flex; align-items: center; gap: 14px; padding: 10px 0; border-top: 1px solid #eef1f5">
+          <span style="display: flex; flex-direction: column; flex: 1; min-width: 0"><span style="font-weight: 600; font-size: 15px">Étoiles et envies des enfants</span><span style="font-size: 13px; color: #566373">{{starsText}}</span></span>
+          <button type="button" role="switch" aria-checked="{{starsChecked}}" aria-label="Étoiles et envies des enfants" onClick="{{toggleStars}}" style="width: 46px; height: 28px; flex: none; border-radius: 99px; border: 0; padding: 3px; background: {{starsTrack}}; display: flex; justify-content: {{starsJustify}}; cursor: pointer"><span style="width: 22px; height: 22px; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25)"></span></button>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+          <div style="padding: 10px 12px; border-radius: 10px; background: #e0f2e7; color: #1b6b3d; font-size: 13px; line-height: 1.5"><b style="display: block; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase">Envoyé</b>Les tâches que votre compte voit : titre, projet, colonne, prénoms des assignés, échéance, motif d’attente. Les noms des projets et des membres.</div>
+          <div style="padding: 10px 12px; border-radius: 10px; background: #f8e3e7; color: #9c2c48; font-size: 13px; line-height: 1.5"><b style="display: block; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase">Jamais envoyé</b>Avatars, couleurs, comptes et identifiants Home Assistant, téléphones, réglages, journal des étoiles, tâches archivées de plus de 30 jours.</div>
+        </div>
+      </section>
+
+      <section aria-labelledby="h-brancher" style="background: #ffffff; border: 1px solid #dde3ea; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px">
+        <h2 id="h-brancher" style="margin: 0; font-size: 18px; font-weight: 700">Brancher un assistant</h2>
+        <span style="font-size: 13px; color: #566373; line-height: 1.45">Une fois pour toute la maison : ajoutez l’intégration « Model Context Protocol Server » de Home Assistant et cochez « Kanban familial ». Ensuite, chaque parent branche son assistant avec cette adresse.</span>
+        <div style="display: flex; align-items: center; gap: 8px">
+          <code style="flex: 1; min-width: 0; padding: 10px 12px; border-radius: 10px; background: #eef1f5; border: 1px solid #d7dde5; font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{adresse}}</code>
+          <button type="button" onClick="{{copier}}" style="min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid #d7dde5; background: #ffffff; font: inherit; font-size: 14px; font-weight: 700; color: #17212c; cursor: pointer">{{copieTexte}}</button>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 10px; background: {{etatBg}}; color: {{etatFg}}; font-size: 13px; font-weight: 600"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: currentColor"></span>{{etatTexte}}</div>
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px">
+          <sc-for list="{{clients}}" as="c" hint-placeholder-count="3">
+            <a href="#" style="display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 10px; border: 1px solid #dde3ea; text-decoration: none; color: #17212c"><span style="font-weight: 700; font-size: 14px">{{c.nom}}</span><span style="font-size: 12px; color: #566373; line-height: 1.4">{{c.texte}}</span><span style="font-size: 12px; font-weight: 700; color: #1f62c4">Guide pas à pas</span></a>
+          </sc-for>
+        </div>
+      </section>
+
+      <section aria-labelledby="h-journal" style="background: #ffffff; border: 1px solid #dde3ea; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 2px">
+        <div style="display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px"><h2 id="h-journal" style="margin: 0; font-size: 18px; font-weight: 700">Derniers gestes via un assistant</h2><span style="margin-left: auto; font-size: 13px; color: #566373">les 100 derniers</span></div>
+        <sc-for list="{{journal}}" as="j" hint-placeholder-count="5">
+          <div style="display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid #eef1f5; font-size: 14px">
+            <span style="flex: none; min-width: 64px; font-size: 12px; color: #566373">{{j.quand}}</span>
+            <span style="flex: 1; min-width: 0; line-height: 1.4"><b>{{j.qui}}</b> {{j.quoi}}</span>
+            <span style="flex: none; padding: 1px 8px; border-radius: 99px; background: {{j.bg}}; color: {{j.fg}}; font-size: 12px; font-weight: 700">{{j.via}}</span>
+          </div>
+        </sc-for>
+        <span style="font-size: 12px; color: #566373; line-height: 1.5; margin-top: 6px">Les refus y figurent aussi. Les événements kanban_familial_ticket_* portent « via un assistant », pour vos automatisations.</span>
+      </section>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":760,"height":1560}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { on: true, mode: 'agir', qui: { C: true, M: true }, stars: false, copie: false };
+  }
+  renderVals() {
+    const s = this.state;
+    const G = [
+      { k: 'C', name: 'Claire', color: '#c2410c', tint: '#ffedd5', av: '/_blob/f67cf43981684740f03de5b8f74e6725', parent: true },
+      { k: 'M', name: 'Marc', color: '#1d4ed8', tint: '#dbeafe', av: '/_blob/8646842519e22e089ce2959eb4cd889f', parent: true },
+      { k: 'L', name: 'Léa', color: '#7e22ce', tint: '#f3e8ff', av: '/_blob/6ec911bfea1bc5cec77d078f90e59b3b', parent: false },
+      { k: 'I', name: 'Inès', color: '#be185d', tint: '#fce7f3', av: '/_blob/d673c22d9bb9c20bc080ff6203016ca8', parent: false }
+    ];
+    const MODES = [
+      { k: 'lire', titre: 'Lire seulement', texte: 'Lister, chercher, résumer : mes tâches, celles d’un membre ou d’un projet, en retard, du jour.' },
+      { k: 'agir', titre: 'Lire et agir', texte: 'En plus : créer, déplacer, terminer, prendre, réassigner, changer l’échéance, ajouter une note, archiver. L’assistant demande votre accord avant chaque changement.' }
+    ];
+    const J = [
+      ['il y a 4 min', 'Marc', 'a passé « Changer l’ampoule du garage » dans Fait', 'Claude', '#efe9fb', '#5b34a3'],
+      ['il y a 12 min', 'Claire', 'a créé « Racheter du papier cadeau » dans Quotidien', 'Gemini', '#e1ebfa', '#1c4d9b'],
+      ['hier 19:02', 'Marc', 'a donné « Vider le lave-vaisselle » à Inès', 'Claude', '#efe9fb', '#5b34a3'],
+      ['hier 18:40', 'Claire', 'refusé : supprimer des tâches n’est pas permis', 'Claude', '#f8e3e7', '#9c2c48'],
+      ['hier 07:55', 'Marc', 'a demandé ses tâches du jour', 'Assist', '#e0f2e7', '#1b6b3d']
+    ];
+    return {
+      on: s.on, onChecked: s.on ? 'true' : 'false', onTrack: s.on ? '#21804a' : '#b8c1cc', onJustify: s.on ? 'flex-end' : 'flex-start',
+      toggleOn: () => this.setState({ on: !s.on }),
+      modes: MODES.map((m) => { const c = s.mode === m.k; return { titre: m.titre, texte: m.texte, checked: c ? 'true' : 'false', bd: c ? '#1f62c4' : '#dde3ea', bg: c ? '#eef4fd' : '#ffffff', dotBd: c ? '#1f62c4' : '#9aa7b5', dot: c ? '#1f62c4' : 'transparent', pick: () => this.setState({ mode: m.k }) }; }),
+      gens: G.map((g) => {
+        const c = g.parent && !!s.qui[g.k];
+        return {
+          name: g.name, color: g.color, tint: g.tint, av: g.av,
+          checked: c ? 'true' : 'false', off: g.parent ? 'false' : 'true', cursor: g.parent ? 'pointer' : 'default', opacity: g.parent ? '1' : '0.55',
+          boxBd: c ? '#1f62c4' : '#9aa7b5', boxBg: c ? '#1f62c4' : '#ffffff',
+          effect: !g.parent ? 'Pas de compte Home Assistant : non concernée' : (c ? (s.mode === 'agir' ? 'Parent : lit et agit, comme dans le panneau' : 'Parent : lit seulement') : 'Pas d’assistant pour ce compte'),
+          toggle: () => { if (!g.parent) return; const q = Object.assign({}, s.qui); q[g.k] = !q[g.k]; this.setState({ qui: q }); }
+        };
+      }),
+      starsChecked: s.stars ? 'true' : 'false', starsTrack: s.stars ? '#21804a' : '#b8c1cc', starsJustify: s.stars ? 'flex-end' : 'flex-start',
+      starsText: s.stars ? 'Allumé : les tirelires et les envies en attente sont lisibles par l’assistant.' : 'Éteint par défaut : ni les tirelires ni les envies ne quittent la maison. Les tâches des enfants restent lisibles.',
+      toggleStars: () => this.setState({ stars: !s.stars }),
+      adresse: 'https://exemple.ui.nabu.casa/api/mcp',
+      copieTexte: s.copie ? 'Copiée' : 'Copier',
+      copier: () => this.setState({ copie: true }),
+      etatBg: '#e0f2e7', etatFg: '#1b6b3d',
+      etatTexte: 'Serveur MCP de Home Assistant trouvé, API « Kanban familial » cochée : 12 gestes proposés',
+      clients: [
+        { nom: 'Claude', texte: 'Ordinateur, web et téléphone : un connecteur personnalisé.' },
+        { nom: 'Gemini CLI', texte: 'Sur un ordinateur, avec un jeton d’accès.' },
+        { nom: 'Assist', texte: 'À la voix ou au clavier, dans Home Assistant.' }
+      ],
+      journal: J.map((j) => ({ quand: j[0], qui: j[1], quoi: j[2], via: j[3], bg: j[4], fg: j[5] }))
+    };
+  }
+}
+</script>
+</body>
+</html>
