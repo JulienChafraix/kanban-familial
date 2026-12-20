@@ -149,7 +149,7 @@ Règles :
 - `basculer` et `regler` : annulent un glissement en cours (`this._glisser.annuler()`, sans effet au repos), retirent les identifiants des ouvertures ponctuelles, retiennent le choix, puis l'écrivent.
 - `montrer` : ajoute l'identifiant s'il n'est pas déjà ouvert, puis rend `this.updateComplete`.
 - `_ouvrirParametres` (l.560) vide d'abord les ouvertures ponctuelles en `param:`.
-- `_fermerFiche` (l.518) : si la carte n'est plus affichée, le focus va au bouton de repli de sa colonne, de son couloir ou de son bloc « À prendre ».
+- `_fermerFiche` appelle `_focusSurTicket` (réuni avec P3-l) : la carte si elle est affichée ; sinon « Filtrer » si les filtres la masquent, car ouvrir son panneau ne la montrerait pas ; sinon le bouton de repli de sa colonne, de son couloir ou de son bloc « À prendre » ; sinon « Filtrer ».
 - P3-l touche aussi ce fichier : `_contexte` et `_fermerFiche` ne reçoivent qu'une insertion courte ; le reste est dans un bloc de méthodes P3-m à part.
 
 La carte murale ne surcharge rien : `ctx.panneaux` y est absent. Le socle, `kf-mobile.ts`, `kf-vue-personne.ts` et `kf-vue-projet.ts` ne changent pas, car les blocs lisent le contexte eux-mêmes.
@@ -308,6 +308,14 @@ Les listes de noms sont jointes par « , ». Retirer `parametres.archives.affich
 | `kanban-socle.ts`, `theme.ts`, `kf-mobile.ts`, `kf-vue-personne.ts`, `kf-vue-projet.ts` | aucune |
 
 `kanban-familial-panel.ts` n'est pas dans la liste du brief, mais P3-l y touche aussi : insertions d'une ou deux lignes, méthodes groupées à part. Interdits et non touchés : `etat/vues.ts`, `etat/vues-enregistrees.ts`, `kf-barre-filtres.ts`, `kf-menu-vues.ts`, `kf-entete.ts`. Le bundle se régénère après fusion, il ne se fusionne jamais à la main.
+
+Après la fusion de P3-l, `test/panneaux-filtres.test.ts` couvre les points de rencontre :
+
+- le nombre d'une colonne, d'un couloir ou d'un bloc « À prendre » réduit est celui des tickets filtrés, comme ouvert ; « À vérifier » et « À valider » ne suivent pas les filtres ;
+- le compteur « n tâches sur m » compte aussi les tâches des panneaux réduits ;
+- un dépôt sur une bande part sans `ordre`, donc derrière les cartes masquées, et le message « masqué par les filtres » s'affiche comme ailleurs ;
+- changer ou effacer les filtres ne touche pas aux replis, et inversement ;
+- ni filtre ni repli en mode enfants et sur la carte murale.
 
 ### 4.10 Ordre de développement
 
