@@ -1,15 +1,28 @@
 // P3-m : blocs des Paramètres (CA1, CA7, CA9, CA14 à CA16).
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Recurrence, Ticket } from "../src/api/types.ts";
+import type { Appel } from "../src/composants/parametres-commun.ts";
 import { CLE_PANNEAUX } from "../src/etat/panneaux.ts";
-import { ENFANT_1, ENFANT_2, enviesProposees, instantane, membres, regle } from "./outils/donnees.ts";
+import { ENFANT_1, ENFANT_2, enviesProposees, instantane, membres, regle, ticket } from "./outils/donnees.ts";
 import { FausseConnexion } from "./outils/fausse-connexion.ts";
 import { monterPanneau, nettoyer, stabiliser, texte, tous } from "./outils/monter.ts";
 
 afterEach(nettoyer);
 
-const COMPTES = [{ id: "c1", nom: "Tablette", ecran: true, eligible_ecran: true, membre_id: null, raisons: [] }];
+const COMPTES = [
+  { id: "c1", nom: "Tablette", ecran: true, eligible_ecran: true, membre_id: null, raisons: [] },
+  { id: "c2", nom: "Cuisine", ecran: false, eligible_ecran: true, membre_id: null, raisons: [] },
+];
 
-async function monter(options: { narrow?: boolean; ouvrir?: string; sansComptes?: boolean } = {}) {
+interface Options {
+  narrow?: boolean;
+  ouvrir?: string;
+  sansComptes?: boolean;
+  tickets?: Ticket[];
+  recurrences?: Recurrence[];
+}
+
+async function monter(options: Options = {}) {
   const connexion = new FausseConnexion();
   if (!options.sansComptes) connexion.reponses["kanban_familial/utilisateurs"] = () => ({ utilisateurs: COMPTES });
   const monte = await monterPanneau({
@@ -17,7 +30,8 @@ async function monter(options: { narrow?: boolean; ouvrir?: string; sansComptes?
     narrow: options.narrow ?? true,
     instantane: instantane({
       membres: membres().map((m) => (m.id === ENFANT_2 ? { ...m, archive: true } : m)),
-      recurrences: [regle()],
+      tickets: options.tickets,
+      recurrences: options.recurrences ?? [regle()],
       enviesProposees: enviesProposees(),
     }),
   });
@@ -38,6 +52,13 @@ async function monter(options: { narrow?: boolean; ouvrir?: string; sansComptes?
   const resume = (id: string) => texte(replier(id).querySelector(".resume-panneau"));
   return { ...monte, ouvrir, replier, ouvert, basculer, ouverts, tout, resume };
 }
+
+/** Le composant rendu, tel que l'écran des Paramètres l'a branché. */
+const composant = <T>(m: { racine: ShadowRoot }, balise: string): T => m.racine.querySelector(balise) as unknown as T;
+
+const refuser = () => {
+  throw { code: "invalid_format", message: "Refus du serveur." };
+};
 
 const TOUS = ["membres", "ecrans", "options", "tirelires", "notifications", "groupes", "projets", "recurrences", "archives"];
 
@@ -87,19 +108,33 @@ describe("ouvertures directes (CA15)", () => {
     [`archiver-membre:${ENFANT_1}`, "membres", "kf-confirmation-inline"],
     ["archiver-groupe:enfants", "groupes", "#kf-groupe-nom"],
     ["projet:maison", "projets", "#kf-projet-nom"],
+    [`refus-archivage:${ENFANT_1}`, "membres", "#kf-membre-prenom"],
+    ["refus-membre", "membres", "#kf-membre-prenom"],
     ["recurrences", "recurrences", "[data-regle]"],
+    ["reprise:finie", "recurrences", ".reprise-fin"],
     ["archives", "archives", ".liste-archives"],
     ["tirelires", "tirelires", ".journal-etoiles, .ligne-param, [data-membre]"],
+    [`tirelire:${ENFANT_1}`, "tirelires", `[data-correction="${ENFANT_1}"]`],
     ["options", "options", ".interrupteur"],
     ["envies", "options", "kf-param-envies"],
     ["envies:ajouter", "options", "kf-formulaire-envie"],
+    ["envies:dessert", "options", "kf-formulaire-envie"],
     ["notifications", "notifications", ".interrupteur"],
+    ["confirmer-ecran", "ecrans", "kf-confirmation-inline"],
   ])("%s : le bloc s'ouvre, sans changer le choix retenu", async (lien, bloc, selecteur) => {
-    const m = await monter({ ouvrir: lien });
-    expect(m.ouverts()).toEqual([bloc]);
+    const m = await monter({
+      ouvrir: lien,
+      tickets: [ticket({ assignes: [ENFANT_1] })],
+      recurrences: [regle(), regle({ id: "finie", active: false, terminee_le: "2026-11-30T09:00:00+00:00" })],
+    });
+    // Les commandes des démonstrations de refus restent sans réponse : seul le lien ouvre le bloc.
     const section = m.replier(bloc).closest("section") as HTMLElement;
-    const cible = section.querySelector(selecteur);
-    expect(cible).not.toBeNull();
+    const cible = await vi.waitFor(() => {
+      const trouve = section.querySelector(selecteur);
+      expect(trouve).not.toBeNull();
+      return trouve;
+    });
+    expect(m.ouverts()).toEqual([bloc]);
     expect(cible?.closest("[hidden]")).toBeNull();
     expect(localStorage.getItem(CLE_PANNEAUX)).toBeNull();
     // Ouverture suivante des Paramètres : réduit, comme avant.
@@ -141,36 +176,57 @@ describe("erreurs (CA16)", () => {
     expect(m.ouvert("options")).toBe(false);
   });
 
-  it("déclarer un écran : le refus rouvre « Écrans partagés », pas « Options »", async () => {
+  it.each([
+    ["membres", "kf-param-membres", "membre/modifier"],
+    ["options", "kf-param-options", "reglages/modifier"],
+    ["ecrans", "kf-param-options", "ecrans/modifier"],
+    ["tirelires", "kf-param-etoiles", "etoiles/corriger"],
+    ["notifications", "kf-param-notifications", "reglages/modifier"],
+    ["groupes", "kf-param-groupes", "groupe/modifier"],
+    ["projets", "kf-param-projets", "projet/modifier"],
+    ["recurrences", "kf-param-recurrences", "recurrence/activer"],
+    ["archives", "kf-param-archives", "membre/archiver"],
+  ])("refus d'une commande de « %s » : ce bloc se rouvre, et lui seul", async (bloc, balise, commande) => {
     const m = await monter();
-    const parametres = m.racine.querySelector("kf-parametres") as HTMLElement & {
-      _appelDe: (bloc: string) => (nom: string) => Promise<unknown>;
-      appel: () => Promise<unknown>;
-      lireComptes: () => Promise<null>;
-      _relireComptes: () => Promise<unknown>;
-      tester: () => Promise<unknown>;
-      _testerNotification: (id: string) => Promise<unknown>;
-    };
-    parametres.appel = () => Promise.reject(new Error("refus"));
-    await expect(parametres._appelDe("options")("ecrans/modifier")).rejects.toThrow("refus");
+    m.connexion.reponses[`kanban_familial/${commande}`] = refuser;
+    await expect(composant<{ appel: Appel }>(m, balise).appel(commande, {})).rejects.toBeTruthy();
+    await stabiliser(m.panneau);
+    expect(m.ouverts()).toEqual([bloc]);
+    expect(localStorage.getItem(CLE_PANNEAUX)).toBeNull();
+  });
+
+  it("comptes illisibles au moment de déclarer un écran : « Écrans partagés » se rouvre", async () => {
+    const m = await monter();
+    const options = composant<{ lireComptes: () => Promise<unknown> }>(m, "kf-param-options");
+    await options.lireComptes();
+    await stabiliser(m.panneau);
+    expect(m.ouverts()).toEqual([]);
+    m.connexion.reponses["kanban_familial/utilisateurs"] = refuser;
+    expect(await options.lireComptes()).toBeNull();
     await stabiliser(m.panneau);
     expect(m.ouverts()).toEqual(["ecrans"]);
-    // Comptes illisibles au moment de confirmer : le même bloc.
-    await m.basculer("ecrans");
-    parametres.lireComptes = () => Promise.resolve(null);
-    await parametres._relireComptes();
+  });
+
+  it("test d'une notification en échec, dans la réponse ou par un refus : « Notifications » se rouvre", async () => {
+    const m = await monter();
+    const tester = () =>
+      composant<{ tester: (id: string) => Promise<unknown> }>(m, "kf-param-notifications").tester("parent_a");
+    m.connexion.reponses["kanban_familial/notifications/tester"] = () => ({ envoyees: ["notify.x"], erreurs: [] });
+    await tester();
     await stabiliser(m.panneau);
-    expect(m.ouverts()).toEqual(["ecrans"]);
-    // Test d'une notification : échec dans la réponse, ou refus.
-    parametres.tester = () => Promise.resolve({ envoyees: [], erreurs: [{ service: "notify.x", message: "panne" }] });
-    await parametres._testerNotification("parent_a");
+    expect(m.ouverts()).toEqual([]);
+    m.connexion.reponses["kanban_familial/notifications/tester"] = () => ({
+      envoyees: [],
+      erreurs: [{ service: "notify.x", message: "panne" }],
+    });
+    await tester();
     await stabiliser(m.panneau);
-    expect(m.ouvert("notifications")).toBe(true);
+    expect(m.ouverts()).toEqual(["notifications"]);
     await m.basculer("notifications");
-    parametres.tester = () => Promise.reject(new Error("refus"));
-    await expect(parametres._testerNotification("parent_a")).rejects.toThrow("refus");
+    m.connexion.reponses["kanban_familial/notifications/tester"] = refuser;
+    await expect(tester()).rejects.toBeTruthy();
     await stabiliser(m.panneau);
-    expect(m.ouvert("notifications")).toBe(true);
+    expect(m.ouverts()).toEqual(["notifications"]);
   });
 
   it("lecture des comptes en échec : signalée dans le résumé, bloc toujours réduit", async () => {

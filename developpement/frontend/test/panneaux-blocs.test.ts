@@ -197,6 +197,7 @@ describe("écran « Envies »", () => {
     expect(m.contenu("envies:proposees")?.hidden).toBe(true);
     const gerer = m.racine.querySelector(".gerer-envies") as HTMLButtonElement;
     expect(gerer.closest("h2")).toBeNull();
+    expect(gerer.matches(".tete-repliable .lien")).toBe(true);
     gerer.click();
     await stabiliser(m.panneau);
     expect(m.racine.querySelector("kf-parametres")).not.toBeNull();
@@ -209,6 +210,10 @@ describe("styles (CA19)", () => {
     expect(css).toMatch(/\.etroit \.replier \{\s*min-height: 48px;/);
     expect(css).toMatch(/\.etroit \.tete-param \.replier \{\s*min-height: 58px;/);
     expect(css).toMatch(/\.tout-replier \{[^}]*min-height: 44px;/);
+  });
+
+  it("« Gérer », à côté de la ligne de repli : 44 px au téléphone", () => {
+    expect(css).toMatch(/\.etroit \.tete-repliable \.lien \{\s*min-width: 44px;\s*min-height: 44px;/);
   });
 
   it("le chevron ne s'anime que si la personne accepte les animations", () => {

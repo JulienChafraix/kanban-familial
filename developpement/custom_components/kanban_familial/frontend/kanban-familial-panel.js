@@ -3888,7 +3888,9 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
   ></path>
 </svg>`,_c=e=>`kf-contenu-${e.replace(/[^\w-]/g,`-`)}`;function K(e,t){return e?e.ouvert(t)?` repliable`:` repliable reduit`:``}function q(e,t){if(!e)return g`<div class=${t.classe}>
       <h2 id=${t.titreId}>${t.titre}</h2>
-      ${t.nombre??y} ${t.actions?g`<span class="espace"></span>${t.actions}`:y}
+      ${t.nombre??y}
+      ${t.mention?g`<span class="espace"></span><span class="mention">${t.mention}</span>`:y}
+      ${t.actions?g`<span class="espace"></span>${t.actions}`:y}
     </div>`;let n=e.ouvert(t.id),r=t.erreur?w.panneaux.erreur:t.resume;return g`<div class="${t.classe} tete-repliable">
     <h2>
       <button
@@ -3902,6 +3904,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
         <span class="textes-replier">
           <span class="titre-panneau" id=${t.titreId}>${t.titre}</span>
           ${t.nombre??y}
+          ${n&&t.mention?g`<span class="mention mention-replier">${t.mention}</span>`:y}
           ${!n&&r?g`<span class="resume-panneau ${t.erreur?`erreur`:``}">${r}</span>`:y}
         </span>
         ${gc}
@@ -4360,7 +4363,7 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
       class="carte-param notifications-parents${K(n,r)}"
       aria-labelledby="kf-param-notifications"
     >
-      ${q(n,{id:r,classe:`tete-param`,titreId:`kf-param-notifications`,titre:e.titre,resume:w.panneaux.parents(t.length),erreur:this.erreurDestinataires,actions:g`<span class="mention">${e.companion}</span>`})}
+      ${q(n,{id:r,classe:`tete-param`,titreId:`kf-param-notifications`,titre:e.titre,mention:e.companion,resume:w.panneaux.parents(t.length),erreur:this.erreurDestinataires})}
       ${J(n,r,i)}
     </section>`}});var Mc=(e,t,n)=>{let r=/* @__PURE__ */ new Map;for(let i=t;i<=n;i++)r.set(e[i],i);return r},X=Pn(class extends Fn{constructor(e){if(super(e),e.type!==Nn.CHILD)throw Error(`repeat() can only be used in text expressions`)}dt(e,t,n){let r;n===void 0?n=t:t!==void 0&&(r=t);let i=[],a=[],o=0;for(let t of e)i[o]=r?r(t,o):o,a[o]=n(t,o),o++;return{values:a,keys:i}}render(e,t,n){return this.dt(e,t,n).values}update(e,[t,n,r]){let i=ur(e),{values:a,keys:o}=this.dt(t,n,r);if(!Array.isArray(i))return this.ut=o,a;let s=this.ut??=[],c=[],l,u,d=0,f=i.length-1,p=0,m=a.length-1;for(;d<=f&&p<=m;)if(i[d]===null)d++;else if(i[f]===null)f--;else if(s[d]===o[p])c[p]=sr(i[d],a[p]),d++,p++;else if(s[f]===o[m])c[m]=sr(i[f],a[m]),f--,m--;else if(s[d]===o[m])c[m]=sr(i[d],a[m]),or(e,c[m+1],i[d]),d++,m--;else if(s[f]===o[p])c[p]=sr(i[f],a[p]),or(e,i[d],i[f]),f--,p++;else if(l===void 0&&(l=Mc(o,p,m),u=Mc(s,d,f)),l.has(s[d])){if(l.has(s[f])){let t=u.get(o[p]),n=t===void 0?null:i[t];if(n===null){let t=or(e,i[d]);sr(t,a[p]),c[p]=t}else c[p]=sr(n,a[p]),or(e,i[d],n),i[t]=null;p++}else dr(i[f]),f--}else dr(i[d]),d++;for(;p<=m;){let t=or(e,c[m+1]);sr(t,a[p]),c[p++]=t}for(;d<=f;){let e=i[d++];e!==null&&dr(e)}return this.ut=o,lr(e,c),v}});function Nc(e){return e?.envie_proposee}async function Pc(e,t){return Nc(await e(`envie_proposee/creer`,{...t}))}async function Fc(e,t,n,r){return Nc(await e(`envie_proposee/modifier`,{envie_proposee_id:t,version:n,...r}))}async function Ic(e,t,n,r=!0){return Nc(await e(`envie_proposee/archiver`,{envie_proposee_id:t,version:n,archive:r}))}async function Lc(e,t){return(await e(`envie_proposee/ordonner`,{ids:[...t]}))?.envies_proposees??[]}var Rc=[{id:`histoire`,picto:`📖`},{id:`dessert`,picto:`🍨`},{id:`film`,picto:`🎬`},{id:`parc`,picto:`🛝`},{id:`gouter`,picto:`🧁`},{id:`jeu_video`,picto:`🎮`},{id:`pizza`,picto:`🍕`},{id:`copine`,picto:`🧸`}];function zc(e){return w.donnees.envies[e.id]}var Bc=`quotidien`;function Vc(e){return Number.isFinite(e)?Math.min(50,Math.max(1,Math.round(e))):1}function Hc(e,t){return!e.archive&&(e.pour===`tous`||e.enfants.includes(t))}function Uc(e,t){return e.ordre===t.ordre?e.cree_le===t.cree_le?e.id<t.id?-1:+(e.id>t.id):e.cree_le<t.cree_le?-1:1:e.ordre-t.ordre}var Wc=Uc;function Gc(e,t){return e.prix===t.prix?Uc(e,t):e.prix-t.prix}function Kc(e){return[...e.enviesProposees?.values()??[]].filter(e=>!e.archive).sort(Wc)}function qc(e){return Kc(e).sort(Gc)}function Jc(e,t){return[...e.enviesProposees?.values()??[]].filter(e=>Hc(e,t)).sort(Gc)}function Yc(e,t,n){for(let r of e.tickets.values())if(!r.archive_le&&r.envie?.etat===`reservee`&&r.envie.membre===t&&r.envie.proposee===n)return r}function Xc(e,t){return Math.min(e.reglages.prix_envie,...Jc(e,t).map(e=>e.prix))}function Zc(e,t){let n=V(t);return e.pour===`tous`?n:n.filter(t=>e.enfants.includes(t.id))}function Qc(e,t){let n=w.parametres.envies;return e.pour===`tous`?n.tous:n.seulement(Zc(e,t).map(e=>e.prenom))}function $c(e){return V(e).map(t=>{let n=Jc(e,t.id).map(e=>e.prix);return{prenom:t.prenom,nombre:n.length,min:n.length?Math.min(...n):0,max:n.length?Math.max(...n):0}})}function el(e){return w.parametres.envies.resume($c(e))}function tl(e){let t=new Set(Kc(e).map(e=>e.titre.trim().toLocaleLowerCase())),n=Rc.filter(e=>!t.has(zc(e).trim().toLocaleLowerCase()));return{libres:n,deja:Rc.length-n.length}}var nl=`🎁`;function rl(e){return{titre:``,picto:nl,prix:Vc(e.reglages.prix_envie),pour:`tous`,enfants:V(e).map(e=>e.id),une_seule_fois:!1}}function il(e,t){return{titre:e.titre,picto:e.picto,prix:Vc(e.prix),pour:e.pour,enfants:e.pour===`tous`?V(t).map(e=>e.id):[...e.enfants],une_seule_fois:e.une_seule_fois}}function al(e,t){return V(t).map(e=>e.id).filter(t=>e.enfants.includes(t))}function ol(e,t){return e.pour===`certains`&&al(e,t).length===0}function sl(e,t){return{titre:e.titre.trim().slice(0,100),picto:e.picto,prix:Vc(e.prix),pour:e.pour,enfants:e.pour===`tous`?[]:al(e,t),une_seule_fois:e.une_seule_fois}}function cl(e,t){let n={};return t.titre!==e.titre&&(n.titre=t.titre),t.picto!==e.picto&&(n.picto=t.picto),t.prix!==e.prix&&(n.prix=t.prix),t.une_seule_fois!==e.une_seule_fois&&(n.une_seule_fois=t.une_seule_fois),t.pour===e.pour&&t.enfants.length===e.enfants.length&&t.enfants.every(t=>e.enfants.includes(t))||(n.pour=t.pour,n.enfants=t.enfants),n}function ll(){try{return typeof matchMedia==`function`&&matchMedia(`(prefers-reduced-motion: reduce)`).matches}catch{return!1}}function ul(e,t){let n=0;for(let r of t)e>r&&(n+=1);return n}var dl=class{_lignes;_surChange;_surLacher;_de=-1;_milieux=[];_vers=-1;_pointeur=null;_poignee=null;constructor(e,t,n){this._lignes=e,this._surChange=t,this._surLacher=n}commencer(e,t){if(e.button!==0||this._pointeur!==null)return;let n=this._lignes();this._de=t,this._vers=t,this._milieux=n.filter((e,n)=>n!==t).map(e=>{let t=e.getBoundingClientRect();return t.top+t.height/2}),this._pointeur=e.pointerId,this._poignee=e.currentTarget;try{this._poignee.setPointerCapture?.(e.pointerId)}catch{}this._poignee.addEventListener(`pointermove`,this._bouger),this._poignee.addEventListener(`pointerup`,this._lacher),this._poignee.addEventListener(`pointercancel`,this._annuler),this._poignee.addEventListener(`keydown`,this._echap),e.preventDefault(),this._surChange({de:this._de,vers:this._vers})}_bouger=e=>{if(e.pointerId!==this._pointeur)return;let t=ul(e.clientY,this._milieux);t!==this._vers&&(this._vers=t,this._surChange({de:this._de,vers:t}))};_lacher=e=>{if(e.pointerId!==this._pointeur)return;let{_de:t,_vers:n}=this;this._finir(),t!==n&&this._surLacher(t,n)};_annuler=()=>{this._finir()};_echap=e=>{e.key===`Escape`&&this._finir()};_finir(){let e=this._poignee;e&&(e.removeEventListener(`pointermove`,this._bouger),e.removeEventListener(`pointerup`,this._lacher),e.removeEventListener(`pointercancel`,this._annuler),e.removeEventListener(`keydown`,this._echap)),this._poignee=null,this._pointeur=null,this._de=-1,this._vers=-1,this._surChange(null)}},fl={"📖":`#e9e7fd`,"🍨":`#fdebd3`,"🎬":`#fde2ea`,"🛝":`#e3f4d4`,"🌳":`#e3f4d4`,"🧁":`#fff1c2`,"🌙":`#f3e8ff`,"🏊":`#d9f3f8`,"🎮":`#e0f2fe`,"🍕":`#fde7d9`,"🧸":`#fce7f3`,"🎨":`#fef3c7`,"🚲":`#dcfce7`},pl=[`#e9e7fd`,`#fdebd3`,`#fde2ea`,`#e3f4d4`,`#fff1c2`,`#d9f3f8`,`#f3e8ff`,`#fce7f3`];function ml(e){let t=fl[e];if(t)return t;let n=0;for(let t of e)n=(n+(t.codePointAt(0)??0))%9973;return pl[n%pl.length]}function hl(e,t,n=``){let r=N(e)===`mdi`;return g`<span
     class="picto-envie ${n}"
@@ -5336,6 +5339,9 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
     font-weight: 700;
     color: color-mix(in srgb, var(--kf-erreur) 60%, var(--kf-texte));
   }
+  .mention-replier {
+    margin-left: auto;
+  }
   .chevron-replier {
     flex: none;
   }
@@ -5373,6 +5379,11 @@ var e=globalThis,t=e.ShadowRoot&&(e.ShadyCSS===void 0||e.ShadyCSS.nativeShadow)&
   }
   .etroit .replier {
     min-height: 48px;
+  }
+  /* « Gérer » : une cible à part, à côté de la ligne de repli. */
+  .etroit .tete-repliable .lien {
+    min-width: 44px;
+    min-height: 44px;
   }
   .etroit .bloc.repliable {
     padding: 0 12px 12px;

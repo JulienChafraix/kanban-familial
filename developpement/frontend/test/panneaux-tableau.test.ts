@@ -72,14 +72,17 @@ describe("colonnes réduites", () => {
   });
 
   it("dépôt sur la bande : en fin de colonne, qui reste réduite (CA11)", async () => {
-    const m = await monter([a()]);
+    const m = await monter([a(), ticket({ id: "b", statut: "fait", fait_le: new Date().toISOString(), ordre: 7 })]);
+    expect(m.colonne("fait").hasAttribute("data-onglet")).toBe(false);
     await m.basculer("colonne:fait");
+    // C'est ce qui fait de la bande une zone « en fin de colonne », comme un onglet du téléphone.
+    expect(m.colonne("fait").hasAttribute("data-onglet")).toBe(true);
     await m.deposer("fait");
     expect(m.connexion.commandes()).toEqual([
       { type: "kanban_familial/ticket/deplacer", ticket_id: "a", version: 1, statut: "fait" },
     ]);
     expect(m.colonne("fait").classList.contains("reduite")).toBe(true);
-    expect(texte(m.replier("colonne:fait"))).toBe("Fait 1");
+    expect(texte(m.replier("colonne:fait"))).toBe("Fait 2");
   });
 
   it("dépôt sur « En attente » réduite : le motif est demandé (CA11)", async () => {

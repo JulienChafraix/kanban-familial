@@ -215,9 +215,9 @@ export class KfParamNotifications extends ElementLeger {
         classe: "tete-param",
         titreId: "kf-param-notifications",
         titre: t.titre,
+        mention: t.companion,
         resume: textes.panneaux.parents(parents.length),
         erreur: this.erreurDestinataires,
-        actions: html`<span class="mention">${t.companion}</span>`,
       })}
       ${contenuRepliable(p, id, contenu)}
     </section>`;

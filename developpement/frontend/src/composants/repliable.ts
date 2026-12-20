@@ -22,6 +22,8 @@ export interface TeteRepliable {
   titreId: string;
   titre: string;
   nombre?: unknown;
+  /** Affichée à droite du titre, dans le bouton, si le bloc est ouvert ; réduit, le résumé la remplace. */
+  mention?: string;
   /** Affiché seulement si le bloc est réduit. */
   resume?: string;
   /** Une erreur attend dans le bloc : elle remplace le résumé. */
@@ -59,7 +61,9 @@ export function teteRepliable(p: Panneaux | undefined, t: TeteRepliable): Templa
   if (!p) {
     return html`<div class=${t.classe}>
       <h2 id=${t.titreId}>${t.titre}</h2>
-      ${t.nombre ?? nothing} ${t.actions ? html`<span class="espace"></span>${t.actions}` : nothing}
+      ${t.nombre ?? nothing}
+      ${t.mention ? html`<span class="espace"></span><span class="mention">${t.mention}</span>` : nothing}
+      ${t.actions ? html`<span class="espace"></span>${t.actions}` : nothing}
     </div>`;
   }
   const ouvert = p.ouvert(t.id);
@@ -77,6 +81,7 @@ export function teteRepliable(p: Panneaux | undefined, t: TeteRepliable): Templa
         <span class="textes-replier">
           <span class="titre-panneau" id=${t.titreId}>${t.titre}</span>
           ${t.nombre ?? nothing}
+          ${ouvert && t.mention ? html`<span class="mention mention-replier">${t.mention}</span>` : nothing}
           ${!ouvert && resume
             ? html`<span class="resume-panneau ${t.erreur ? "erreur" : ""}">${resume}</span>`
             : nothing}

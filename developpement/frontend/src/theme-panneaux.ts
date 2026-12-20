@@ -67,6 +67,9 @@ export const stylesPanneaux = css`
     font-weight: 700;
     color: color-mix(in srgb, var(--kf-erreur) 60%, var(--kf-texte));
   }
+  .mention-replier {
+    margin-left: auto;
+  }
   .chevron-replier {
     flex: none;
   }
@@ -104,6 +107,11 @@ export const stylesPanneaux = css`
   }
   .etroit .replier {
     min-height: 48px;
+  }
+  /* « Gérer » : une cible à part, à côté de la ligne de repli. */
+  .etroit .tete-repliable .lien {
+    min-width: 44px;
+    min-height: 44px;
   }
   .etroit .bloc.repliable {
     padding: 0 12px 12px;
