@@ -6,6 +6,8 @@ import type { Connexion, Horloge } from "../api/connexion.ts";
 import { HORLOGE_REELLE } from "../api/connexion.ts";
 import { codeErreur } from "../api/erreurs.ts";
 import { textes } from "../textes.ts";
+import type { Filtres } from "./filtres.ts";
+import { lireFiltres, nettoyerFiltres, normaliserFiltres } from "./filtres.ts";
 import type { EtatTableau } from "./tableau.ts";
 import type { Regroupement, TypeVue, Vue } from "./vues.ts";
 
@@ -28,6 +30,8 @@ export interface VueEnregistree {
   groupe: string | null;
   regroupement: Regroupement;
   epinglee: boolean;
+  /** P3-l : autres critères (inconnus de la 1.8.1, qui les ignore) ; absent : aucun. */
+  filtres?: Filtres;
 }
 
 const TYPES: readonly TypeVue[] = ["globale", "projet", "personne"];
@@ -55,6 +59,8 @@ export function lireVue(v: unknown): VueEnregistree | null {
   ) {
     return null;
   }
+  // P3-l : un filtre illisible est ignoré, jamais la vue.
+  const filtres = lireFiltres(o.filtres, o.type as TypeVue);
   return {
     id: o.id,
     nom: o.nom,
@@ -64,6 +70,7 @@ export function lireVue(v: unknown): VueEnregistree | null {
     groupe: o.groupe,
     regroupement: o.regroupement as Regroupement,
     epinglee: o.epinglee,
+    ...(filtres ? { filtres } : {}),
   };
 }
 
@@ -109,6 +116,7 @@ function nouvelId(): string {
 }
 
 export function creerVue(nom: string, vue: Vue): VueEnregistree {
+  const filtres = normaliserFiltres(vue.filtres ?? {});
   return {
     id: nouvelId(),
     nom: nom.trim(),
@@ -118,6 +126,7 @@ export function creerVue(nom: string, vue: Vue): VueEnregistree {
     groupe: vue.groupe,
     regroupement: vue.regroupement,
     epinglee: false,
+    ...(filtres ? { filtres } : {}),
   };
 }
 
@@ -127,6 +136,7 @@ export function creerVue(nom: string, vue: Vue): VueEnregistree {
  */
 export function vueVisible(v: VueEnregistree, etat: EtatTableau): boolean {
   if (v.membres?.some((id) => etat.membres.get(id)?.archive)) return false;
+  if (v.filtres?.groupes?.some((id) => etat.groupes.get(id)?.archive)) return false;
   return !(v.groupe && etat.groupes.get(v.groupe)?.archive);
 }
 
@@ -135,14 +145,16 @@ export function ouvrirVue(v: VueEnregistree, etat: EtatTableau): Vue {
   const projets = v.projets?.filter((id) => etat.projets.has(id)) ?? null;
   const membres = v.membres?.filter((id) => etat.membres.has(id)) ?? null;
   const groupe = v.groupe && etat.groupes.has(v.groupe) ? v.groupe : null;
-  return {
+  const vue: Vue = {
     type: v.type,
     projets: projets && projets.length ? projets : null,
     membres: membres && membres.length ? membres : null,
     groupe,
     regroupement: v.regroupement,
     recherche: "",
+    ...(v.filtres ? { filtres: v.filtres } : {}),
   };
+  return nettoyerFiltres(vue, etat);
 }
 
 /**

@@ -44,7 +44,8 @@ export default defineConfig({
     // P3-f : le scénario de la langue tourne avec la fumée (même job de CI) ;
     // P3-g : celui des coups de main à vérifier aussi ; P3-h : celui des envies
     // proposées aussi ; P3-k : celui de la limite d'envies par jour aussi ;
-    // P3-m : celui des panneaux réduits aussi.
+    // P3-m : celui des panneaux réduits aussi ;
+    // P3-l : celui des filtres aussi.
     {
       name: "fumee",
       testMatch: [
@@ -54,6 +55,7 @@ export default defineConfig({
         "envies.spec.ts",
         "envies-limite.spec.ts",
         "panneaux.spec.ts",
+        "filtres.spec.ts",
       ],
       dependencies: ["parcours"],
     },

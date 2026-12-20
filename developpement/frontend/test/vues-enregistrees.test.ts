@@ -6,14 +6,17 @@ import {
   CLE_VUES,
   creerVue,
   DELAI_LECTURE_VUES,
+  ecrireDonnees,
   lireDonnees,
   MAX_VUES,
   ouvrirVue,
   StockageVues,
   verifierNouvelleVue,
+  vueVisible,
 } from "../src/etat/vues-enregistrees.ts";
+import type { Vue } from "../src/etat/vues.ts";
 import { vueGlobale } from "../src/etat/vues.ts";
-import { ENFANT_1, instantane, MOI_ECRAN, PARENT_A } from "./outils/donnees.ts";
+import { ENFANT_1, groupes, instantane, MOI_ECRAN, PARENT_A } from "./outils/donnees.ts";
 import { FausseConnexion } from "./outils/fausse-connexion.ts";
 import { bouton, monterPanneau, nettoyer, stabiliser, stabiliserFaux, texte, tous } from "./outils/monter.ts";
 
@@ -80,6 +83,65 @@ describe("lecture et validation", () => {
     expect(ouverte.membres).toBeNull();
     expect(ouverte.groupe).toBeNull();
     expect(ouvrirVue(vue({ projets: ["disparu"] }), etat).projets).toBeNull();
+  });
+});
+
+describe("P3-l : filtres d'une vue enregistrée (CA24 à CA26)", () => {
+  const COMPLETE: Vue = {
+    ...vueGlobale(),
+    projets: ["maison"],
+    membres: [PARENT_A],
+    recherche: "pain",
+    filtres: {
+      groupes: ["enfants"],
+      sansResponsable: true,
+      priorites: ["haute"],
+      echeances: ["en_retard", "sept_jours"],
+      natures: ["coup_de_main"],
+      etiquettes: ["Jardin"],
+    },
+  };
+  const etat = depuisInstantane(instantane());
+  /** Comme user_data : un aller-retour en JSON. */
+  const relire = (v: unknown) => lireDonnees(JSON.parse(JSON.stringify(ecrireDonnees([v as VueEnregistree]))))[0];
+
+  it("tout revient à l'ouverture, sauf le mot", () => {
+    const enregistree = creerVue("Complète", COMPLETE);
+    expect(ouvrirVue(relire(enregistree), etat)).toEqual({ ...COMPLETE, recherche: "" });
+    // Copie profonde : changer la vue affichée ne change pas la vue enregistrée.
+    expect(enregistree.filtres?.priorites).not.toBe(COMPLETE.filtres?.priorites);
+  });
+
+  it("une vue de la 1.8.1 s'ouvre comme avant ; une vue nouvelle garde ses huit champs", () => {
+    const ancienne = vue();
+    expect(relire(ancienne)).toEqual(ancienne);
+    expect(ouvrirVue(ancienne, etat)).toEqual({ ...vueGlobale(), projets: ["maison"], regroupement: "projet" });
+    expect(Object.keys(creerVue("Simple", vueGlobale())).sort()).toEqual(Object.keys(ancienne).sort());
+    const ecrit = ecrireDonnees([creerVue("Complète", COMPLETE)]);
+    expect(ecrit.version).toBe(1);
+    expect(ecrit.vues[0]).toMatchObject({ nom: "Complète", type: "globale", projets: ["maison"], membres: [PARENT_A], groupe: null, regroupement: "aucun", epinglee: false });
+    expect(typeof ecrit.vues[0].id).toBe("string");
+  });
+
+  it("une valeur illisible est ignorée, sans perdre la vue ni les autres", () => {
+    const lus = (filtres: unknown, champs: Partial<VueEnregistree> = {}) => relire({ ...vue(champs), filtres })?.filtres;
+    for (const illisible of [null, "x", 3, [], {}, { priorites: "haute" }, { sansResponsable: "oui" }, { inconnu: [1] }]) {
+      expect(lus(illisible)).toBeUndefined();
+      expect(relire({ ...vue(), filtres: illisible })).toEqual(vue());
+    }
+    expect(
+      lus({ priorites: ["haute", "urgente", 3, "haute"], echeances: ["demain"], natures: ["obligatoire", null], etiquettes: ["a", "", 1, "A"], groupes: ["enfants", {}] }),
+    ).toEqual({ priorites: ["haute"], natures: ["obligatoire"], etiquettes: ["a"], groupes: ["enfants"] });
+    // Vue par personne : des personnes en filtre agiraient sans être visibles.
+    expect(lus({ groupes: ["enfants"], sansResponsable: true, priorites: ["basse"] }, { type: "personne" })).toEqual({ priorites: ["basse"] });
+  });
+
+  it("groupe disparu : retiré à l'ouverture ; archivé : la vue est masquée du menu", () => {
+    const v = creerVue("Groupes", { ...COMPLETE, filtres: { groupes: ["enfants", "disparu"] } });
+    expect(ouvrirVue(v, etat).filtres).toEqual({ groupes: ["enfants"] });
+    expect(vueVisible(v, etat)).toBe(true);
+    const archive = depuisInstantane(instantane({ groupes: groupes().map((g) => ({ ...g, archive: g.id === "enfants" })) }));
+    expect(vueVisible(v, archive)).toBe(false);
   });
 });
 
