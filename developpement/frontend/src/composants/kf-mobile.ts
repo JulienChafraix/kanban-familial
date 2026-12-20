@@ -5,6 +5,7 @@ import type { Statut, Ticket } from "../api/types.ts";
 import { STATUTS } from "../api/types.ts";
 import { definir } from "../definir.ts";
 import { limiteAtteinte, peutDeplacer, statutsCreation } from "../etat/droits.ts";
+import { actionEffacer } from "../etat/filtres.ts";
 import type { Vue } from "../etat/vues.ts";
 import {
   blocsAPrendre,
@@ -23,6 +24,7 @@ import "./kf-a-prendre.ts";
 import "./kf-a-valider.ts";
 import "./kf-coups-a-verifier.ts";
 import "./kf-carte.ts";
+import { boutonFiltrer } from "./kf-filtres.ts";
 import { ICONE_ECLAIR, ICONE_PLUS } from "./icones-modeles.ts";
 
 const ICONE_GO = html`<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
@@ -49,6 +51,10 @@ export class KfMobile extends ElementLeger {
     statuts: { attribute: false },
     projetsProposes: { attribute: false },
     avecAValider: { attribute: false },
+    aPrendreFiltres: { attribute: false },
+    complets: { attribute: false },
+    n: { type: Number },
+    total: { type: Number },
   };
 
   declare ctx: Contexte;
@@ -67,6 +73,13 @@ export class KfMobile extends ElementLeger {
   declare projetsProposes: readonly string[] | null;
   /** P3-c : bloc « À valider » de « Mes tâches » d'un parent (le panneau ; pas la carte). */
   declare avecAValider: boolean;
+  /** P3-l : les mêmes tickets réduits par les filtres, pour les blocs « À prendre » ; null : aucun filtre. */
+  declare aPrendreFiltres: Ticket[] | null;
+  /** P3-l : tickets de la vue sans les filtres ; null : pas de filtre possible. */
+  declare complets: Ticket[] | null;
+  /** P3-l : tâches montrées avec les filtres, et sans eux. */
+  declare n: number;
+  declare total: number;
 
   constructor() {
     super();
@@ -77,6 +90,10 @@ export class KfMobile extends ElementLeger {
     this.statuts = STATUTS;
     this.projetsProposes = null;
     this.avecAValider = true;
+    this.aPrendreFiltres = null;
+    this.complets = null;
+    this.n = 0;
+    this.total = 0;
   }
 
   private _boutonRapide(t: Ticket) {
@@ -158,6 +175,25 @@ export class KfMobile extends ElementLeger {
     </button>`;
   }
 
+  /** P3-l : colonne vide ; vidée par les filtres, elle le dit et propose de les effacer. */
+  private _vide(onglet: Statut) {
+    if (!this.complets?.some((t) => t.statut === onglet)) return html`<div class="vide">${textes.mobile.vide}</div>`;
+    return html`<div class="vide">
+      ${textes.filtrer.videColonne}
+      <button
+        type="button"
+        class="lien-filtres"
+        @click=${() => {
+          const action = actionEffacer(this.vue);
+          if (action) this.ctx.action(action);
+          boutonFiltrer(this)?.focus();
+        }}
+      >
+        ${textes.filtrer.toutEffacer}
+      </button>
+    </div>`;
+  }
+
   override render() {
     const { ctx, vue } = this;
     const { etat, acteur, glisse } = ctx;
@@ -177,6 +213,13 @@ export class KfMobile extends ElementLeger {
     }
     const idees = this.visibles.filter((t) => t.statut === "idee");
     const projetId = vue.projets?.[0] ?? null;
+    const titre =
+      mesTaches && acteur.membreId
+        ? html`<div class="titre-mes-taches">
+            <h2>${textes.vues.mesTaches}</h2>
+            <span class="mention">${resumeMembre(this.aPrendre ?? this.visibles, acteur.membreId, this.statuts)}</span>
+          </div>`
+        : nothing;
     return html`${vue.type === "personne" && !mesTaches ? selecteurAfficher(ctx, vue, this.projetsProposes) : nothing}
       ${vue.type === "projet"
         ? html`<div class="onglets-projets" role="tablist" aria-label=${textes.projet.onglets}>
@@ -206,17 +249,16 @@ export class KfMobile extends ElementLeger {
             etat,
             vue,
             // « À prendre » suit aussi les colonnes affichées (la carte ; toutes pour le panneau).
-            (this.aPrendre ?? this.visibles).filter((t) => this.statuts.includes(t.statut)),
+            (this.aPrendreFiltres ?? this.aPrendre ?? this.visibles).filter((t) => this.statuts.includes(t.statut)),
           ).map(
             (b) => html`<kf-a-prendre .ctx=${ctx} .groupe=${b.groupe} .tickets=${b.tickets}></kf-a-prendre>`,
           )
         : nothing}
-      ${mesTaches && acteur.membreId
-        ? html`<div class="titre-mes-taches">
-            <h2>${textes.vues.mesTaches}</h2>
-            <span class="mention">${resumeMembre(this.aPrendre ?? this.visibles, acteur.membreId, this.statuts)}</span>
+      ${ctx.filtrable
+        ? html`<div class="rang-filtrer-mobile ${mesTaches ? "avec-titre" : ""}">
+            ${titre}<kf-filtres .ctx=${ctx} .vue=${vue} .n=${this.n} .total=${this.total}></kf-filtres>
           </div>`
-        : nothing}
+        : titre}
       <div class="onglets-colonnes" role="tablist" aria-label=${textes.mobile.colonnes}>
         ${onglets.map((s) => {
           const zoneOnglet = `onglet:${s}`;
@@ -261,7 +303,7 @@ export class KfMobile extends ElementLeger {
             </div>`,
         )}
         ${aLaFin ? html`<div class="emplacement" aria-hidden="true"></div>` : nothing}
-        ${liste.length === 0 ? html`<div class="vide">${textes.mobile.vide}</div>` : nothing}
+        ${liste.length === 0 ? this._vide(onglet) : nothing}
       </div>
       ${this._flottant(onglet)}`;
   }

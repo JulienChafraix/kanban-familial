@@ -7,6 +7,7 @@ import { THEME_SOMBRE } from "../demo/theme-demo.ts";
 import { styles } from "../src/theme.ts";
 import { stylesEnfants } from "../src/theme-enfants.ts";
 import { stylesEnvies } from "../src/theme-envies.ts";
+import { stylesFiltres } from "../src/theme-filtres.ts";
 import { stylesModeles } from "../src/theme-modeles.ts";
 import { stylesVerification } from "../src/theme-verification.ts";
 
@@ -25,6 +26,7 @@ const THEMES: Record<string, Record<string, string>> = {
   },
   "HA sombre": {
     ...HA,
+    "--primary-background-color": "#111111",
     "--card-background-color": "#1c1c1c",
     "--secondary-background-color": "#282828",
     "--primary-text-color": "#e1e1e1",
@@ -32,7 +34,7 @@ const THEMES: Record<string, Record<string, string>> = {
   },
 };
 
-const css = [styles, stylesEnfants, stylesModeles, stylesVerification, stylesEnvies]
+const css = [styles, stylesEnfants, stylesModeles, stylesVerification, stylesEnvies, stylesFiltres]
   .map((s) => s.cssText)
   .join("\n")
   .replace(/\/\*[\s\S]*?\*\//g, "");
@@ -147,6 +149,14 @@ const COUPLES: [string, () => string, () => string, number?][] = [
   ["étape faite de « J'ai une idée »", () => fondDe(".point-etape.fait"), () => SURFACE, 3],
   ["étoile qui manque, « Choisis une envie »", () => declare(".etoile-envie.manquante path", "stroke"), () => fondDe(".grille-tirelire"), 3],
   ["étoile qui manque, « Mes étoiles »", () => declare(".case-etoile.libre .etoile-svg path", "stroke"), () => "var(--kf-jaune)", 3],
+  // P3-l : « Filtrer ».
+  ["« Filtrer »", () => texteDe(".bouton-filtrer"), () => fondDe(".bouton-filtrer")],
+  ["« Filtrer », filtres actifs", () => texteDe(".bouton-filtrer"), () => fondDe(".bouton-filtrer.actif")],
+  ["puce d'un filtre actif", () => texteDe(".puce-active"), () => fondDe(".puce-active")],
+  ["bord d'un filtre actif", () => "var(--kf-filtre-bord)", () => SURFACE, 3],
+  ["bord d'un filtre actif, sur le fond de la page", () => "var(--kf-filtre-bord)", () => "var(--kf-fond)", 3],
+  ["« Tout effacer », dans la barre ou la feuille", () => texteDe(".lien-filtres"), () => SURFACE],
+  ["« Tout effacer », sur le fond de la page", () => texteDe(".lien-filtres"), () => "var(--kf-fond)"],
 ];
 
 describe("Textes lisibles dans tous les thèmes", () => {
