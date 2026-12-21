@@ -267,6 +267,9 @@ export class KfParamAssistants extends ElementLeger {
           ? html`<p class="etat-mcp alerte">${t.sansAdresse}</p>`
           : nothing}
       ${this._etatMcp(r)}
+      ${this._infos
+        ? html`<button type="button" class="lien reverifier" @click=${() => void this.relire()}>${t.reverifier}</button>`
+        : nothing}
       <ul class="clients-assistants" aria-label=${t.clients}>
         ${clients.map(
           ([ancre, nom, texte]) => html`<li>

@@ -880,6 +880,8 @@ export const fr = {
       geminiTexte: "Sur un ordinateur, avec un jeton d'accès.",
       assist: "Assist",
       assistTexte: "À la voix ou au clavier, dans Home Assistant.",
+      /** Relit l'état du serveur MCP (réglé dans un autre onglet). */
+      reverifier: "Vérifier de nouveau",
       /** Page du guide pas à pas dans cette langue. */
       guidePage: "assistants.md",
       guideLien: (client: string) => `Guide pas à pas : ${client}`,

@@ -851,6 +851,8 @@ export const en = {
       geminiTexte: "On a computer, with an access token.",
       assist: "Assist",
       assistTexte: "By voice or keyboard, in Home Assistant.",
+      /** Relit l'état du serveur MCP (réglé dans un autre onglet). */
+      reverifier: "Check again",
       /** Page du guide pas à pas dans cette langue. */
       guidePage: "assistants-en.md",
       guideLien: (client: string) => `Step-by-step guide: ${client}`,

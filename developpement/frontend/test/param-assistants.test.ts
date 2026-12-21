@@ -236,6 +236,16 @@ describe("brancher un assistant (CA36)", () => {
     expect(texte(m.bloc().querySelector(".copier-adresse"))).toBe("Copier");
   });
 
+  it("« Vérifier de nouveau » relit l'état du serveur MCP", async () => {
+    const m = await monter({ infos: { serveur_mcp: { ...etat(ALLUME).serveur_mcp, trouve: false } } });
+    expect(m.bloc().querySelector(".etat-mcp.ok")).toBeNull();
+    m.connexion.reponses["kanban_familial/assistants/etat"] = () => etat(ALLUME);
+    (m.bloc().querySelector(".reverifier") as HTMLButtonElement).click();
+    await stabiliser(m.panneau);
+    await stabiliser(m.panneau);
+    expect(m.bloc().querySelector(".etat-mcp.ok")).not.toBeNull();
+  });
+
   it("adresse locale, puis aucune", async () => {
     const m = await monter({ infos: { adresse: { url: "http://192.168.1.10:8123/api/mcp", externe: false } } });
     expect(m.bloc().querySelector(".adresse-locale")).not.toBeNull();
