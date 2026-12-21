@@ -9,6 +9,9 @@ import { appliquerChangements, depuisInstantane } from "../src/etat/tableau.ts";
 
 const appliquerChangement = (e: ReturnType<typeof depuisInstantane>, c: Changement) => appliquerChangements(e, [c]);
 import { definirLangue } from "../src/i18n/langue.ts";
+import { en } from "../src/textes/en.ts";
+
+const textesEn = en.parametres.assistants;
 import { ENFANT_1, MOI_ENFANT, PARENT_A, PARENT_B, instantane } from "./outils/donnees.ts";
 import { FausseConnexion } from "./outils/fausse-connexion.ts";
 import { monterPanneau, nettoyer, stabiliser, texte, tous } from "./outils/monter.ts";
@@ -274,7 +277,7 @@ describe("brancher un assistant (CA36)", () => {
     const m = await monter({ infos: { serveur_mcp: mcp } });
     const textes = tous(m.bloc(), ".etat-mcp").map((e) => texte(e));
     expect(textes).toContain(
-      "Parent B n'a pas de compte administrateur : le serveur MCP les refusera tant que « Require an administrator account » est coché dans ses options.",
+      "Parent B n'a pas de compte administrateur : le serveur MCP le refusera tant que « Require an administrator account » est coché dans ses options.",
     );
   });
 
@@ -376,5 +379,6 @@ describe("anglais (CA35, CA36)", () => {
       "https://github.com/JulienChafraix/kanban-familial/blob/main/docs/guide/assistants-en.md#claude",
     );
     expect(texte(m.bloc().querySelector('[data-mode="agir"] strong'))).toBe("Read and act");
+    expect(textesEn.cite("Pain")).toBe("\u201cPain\u201d");
   });
 });

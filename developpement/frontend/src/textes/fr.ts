@@ -872,7 +872,7 @@ export const fr = {
       mcpLectureSeule: "Le serveur MCP est en lecture seule (« Read-only ») : les gestes d'écriture n'y sont pas proposés.",
       mcpPlusieurs: "Plusieurs serveurs MCP sont configurés : gardez-en un seul.",
       nonAdmin: (noms: readonly string[]) =>
-        `${enumerer(noms)} n'${noms.length > 1 ? "ont" : "a"} pas de compte administrateur : le serveur MCP les refusera tant que « Require an administrator account » est coché dans ses options.`,
+        `${enumerer(noms)} n'${noms.length > 1 ? "ont" : "a"} pas de compte administrateur : le serveur MCP ${noms.length > 1 ? "les" : "le"} refusera tant que « Require an administrator account » est coché dans ses options.`,
       clients: "Guide pas à pas",
       claude: "Claude",
       claudeTexte: "Ordinateur, web et téléphone : un connecteur personnalisé.",
@@ -909,6 +909,8 @@ export const fr = {
         noter: "a ajouté une note à",
         archiver: "a archivé",
       } as Record<string, string>,
+      /** Titre d'une tâche cité dans le journal. */
+      cite: (titre: string) => `« ${titre} »`,
       tachesN: (n: number) => `${n} tâche${n > 1 ? "s" : ""}`,
       motifs: {
         assistant_eteint: "assistants coupés",

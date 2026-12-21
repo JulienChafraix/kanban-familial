@@ -298,7 +298,7 @@ export class KfParamAssistants extends ElementLeger {
       quoi = t.refuse((g.code ? t.motifs[g.code] : undefined) ?? t.motifAutre);
     } else {
       const verbe = t.gestes[g.geste] ?? g.geste;
-      const objet = g.titre ? `« ${g.titre} »` : g.tickets.length > 1 ? t.tachesN(g.tickets.length) : "";
+      const objet = g.titre ? t.cite(g.titre) : g.tickets.length > 1 ? t.tachesN(g.tickets.length) : "";
       quoi = objet ? `${verbe} ${objet}` : verbe;
     }
     const via = g.via.client ?? (g.via.plateforme ? t.via[g.via.plateforme] : undefined) ?? g.via.agent ?? "";

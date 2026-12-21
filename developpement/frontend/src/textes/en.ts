@@ -880,6 +880,8 @@ export const en = {
         noter: "added a note to",
         archiver: "archived",
       } as Record<string, string>,
+      /** Titre d'une tâche cité dans le journal. */
+      cite: (titre: string) => `\u201c${titre}\u201d`,
       tachesN: (n: number) => `${n} task${n === 1 ? "" : "s"}`,
       motifs: {
         assistant_eteint: "assistants turned off",
