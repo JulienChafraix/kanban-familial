@@ -153,6 +153,17 @@ Détail : guide utilisateur, section 8.4.
 - [ ] **Les étoiles.** `sensor.kanban_<enfant>_etoiles_semaine` se lit par tout compte de Home Assistant, comme toute entité. Si c'est gênant, désactivez l'entité.
 - [ ] **Les pictos.** Une icône `mdi:…` s'affiche partout pareil. Un émoji dépend de la police de l'appareil : la tablette peut le dessiner autrement, ou pas du tout.
 
+### Facultatif : brancher un assistant (version 1.9.0)
+
+Pour parler au Kanban avec Claude, Gemini ou Assist. Rien ne presse : le réglage est éteint par défaut, et le Kanban marche très bien sans. Le pas à pas complet est dans le [guide des assistants](../docs/guide/assistants.md).
+
+- [ ] **Dans Home Assistant, une fois** : Paramètres › Système › IA › carte **Model Context Protocol** › **Activer**, puis sa roue (**Configurer**). Les options sont en anglais : décochez « Expose all AI tools », cochez « Kanban familial » dans « AI tools », décochez « Require an administrator account » si un parent n'est pas administrateur.
+- [ ] **Vérifiez l'URL externe** : Paramètres › Système › Réseau › URL de Home Assistant › Internet. Claude et Gemini viennent de l'extérieur, en HTTPS sur le port 443 (Home Assistant Link, ou votre proxy).
+- [ ] **Dans le Kanban** : Paramètres › **Assistants IA** › allumez « Autoriser les assistants ». Choisissez « Lire seulement » ou « Lire et agir », et les parents cochés. Laissez « Étoiles et envies des enfants » éteint, sauf choix contraire. Le bloc doit dire « Serveur MCP de Home Assistant trouvé ».
+- [ ] **Chaque parent** branche son assistant avec l'adresse du bloc (bouton **Copier**), en se connectant avec **son propre compte** Home Assistant. Si la connexion OAuth échoue avec claude.ai, un jeton d'accès longue durée créé depuis son profil fait l'affaire.
+- [ ] **Essayez** : « Qu'est-ce que j'ai à faire aujourd'hui ? », puis une création. L'assistant doit montrer un aperçu et attendre « oui ». Le geste apparaît dans « Derniers gestes via un assistant ».
+- [ ] **Pour tout couper** : éteignez « Autoriser les assistants » dans le Kanban ; supprimez les jetons dans Profil › Sécurité.
+
 ## 12. En cas de problème, et pour revenir en arrière
 
 Du plus léger au plus lourd :
