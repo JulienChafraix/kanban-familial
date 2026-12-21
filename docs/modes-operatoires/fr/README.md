@@ -16,6 +16,7 @@ Chaque mode opératoire montre une tâche du début à la fin, étape par étape
 - [Proposer des envies](parents-07-envies.md) (70 s) : Une envie avec son prix et les enfants visés ; une demande d'enfant ; « Oui ».
 - [Les notifications sur le téléphone](parents-08-notifications.md) (50 s) : Le lien entre un parent et son téléphone, les types de notification, puis un test reçu.
 - [Changer la langue](parents-09-langue.md) (36 s) : Le panneau, la carte murale et les notifications en français ou en anglais.
+- [Brancher un assistant](parents-10-assistant.md) (56 s) : Claude, Gemini ou Assist : la prise MCP de Home Assistant, puis le réglage « Assistants IA » du Kanban.
 
 ## Pour les enfants
 

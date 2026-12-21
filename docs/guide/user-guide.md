@@ -828,7 +828,7 @@ Yes. The panel, the wall card and the notifications exist in English and French:
 
 ## 10. Talking to the Kanban with an assistant
 
-Since version 1.9.0, a parent can ask Claude, Gemini or Assist: “What do I have to do today?”, “Add ‘buy wrapping paper’ for Saturday”, “I've finished the shopping”. The full step-by-step, screen by screen, is in [the assistants guide](assistants-en.md).
+Since version 1.9.0, a parent can ask Claude, Gemini or Assist: “What do I have to do today?”, “Add ‘buy wrapping paper’ for Saturday”, “I've finished the shopping”. The full step-by-step, screen by screen, is in [the assistants guide](assistants-en.md). On video: [Connect an assistant](../modes-operatoires/en/parents-10-assistant.md).
 
 ### 10.1 Turning it on
 

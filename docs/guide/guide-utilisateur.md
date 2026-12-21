@@ -824,7 +824,7 @@ Oui. Le panneau, la carte murale et les notifications existent en français et e
 
 ## 10. Parler au Kanban avec un assistant
 
-Depuis la version 1.9.0, un parent peut demander à Claude, à Gemini ou à Assist : « Qu'est-ce que j'ai à faire aujourd'hui ? », « Ajoute "racheter du papier cadeau" pour samedi », « J'ai fini les courses ». Le pas à pas complet, écran par écran, est dans [le guide des assistants](assistants.md).
+Depuis la version 1.9.0, un parent peut demander à Claude, à Gemini ou à Assist : « Qu'est-ce que j'ai à faire aujourd'hui ? », « Ajoute "racheter du papier cadeau" pour samedi », « J'ai fini les courses ». Le pas à pas complet, écran par écran, est dans [le guide des assistants](assistants.md). En vidéo : [Brancher un assistant](../modes-operatoires/fr/parents-10-assistant.md).
 
 ### 10.1 Activer
 
