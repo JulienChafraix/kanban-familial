@@ -62,12 +62,14 @@ Le zip d'une version (`kanban_familial.zip`) est construit par `outils/paquet.py
 
 ```sh
 python outils/paquet.py construire --sortie dist/kanban_familial.zip
-python outils/paquet.py notes --version 1.8.2
+python outils/paquet.py notes --version 1.9.0
 ```
 
 Les exemples de prénoms (la famille fictive des maquettes) ne sont permis que dans `frontend/demo/`, dans `e2e/`, dans `docs/guide/` (les guides et leurs captures), dans `docs/media/` (les images des vidéos) et dans `docs/modes-operatoires/` (les pages et les images des modes opératoires). `tests/test_donnees_neutres.py` les refuse dans le code de l'intégration, les tests et la documentation du panneau. Les vrais prénoms ne vont nulle part dans le dépôt.
 
 ## Où en est le code
+
+**Version 1.9.0** (lot P3-n, stockage 1.16, API : 50 commandes, protocole 1) : parler au Kanban avec un assistant (Claude, Gemini, Assist). L'intégration déclare une API LLM de Home Assistant, `kanban_familial`, servie par le serveur MCP de HA (`/api/mcp`) et par les agents de conversation : 13 gestes, aperçu puis confirmation, réglage « Assistants IA » éteint par défaut. Code dans `custom_components/kanban_familial/assistants/` ; la préparation des gestes est partagée avec le WebSocket (`gestes.py`). Voir `analyses/P3-n.md` et `../docs/guide/assistants.md`.
 
 **Version 1.8.2** (lots P3-l et P3-m, affichage seulement, sans changement du stockage ni de l'API) : filtrer dans chaque vue, réduire et ouvrir les panneaux. Voir `analyses/P3-l.md`, `analyses/P3-m.md` et `frontend/README.md`.
 

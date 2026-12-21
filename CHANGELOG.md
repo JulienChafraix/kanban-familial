@@ -8,6 +8,27 @@ Toutes les versions de l'intégration Kanban familial sont notées ici, de la pl
 
 **Faites une sauvegarde de Home Assistant avant toute mise à jour.** Lisez aussi la rubrique « À savoir avant de mettre à jour » de la version visée. Les guides expliquent comment revenir en arrière : [guide utilisateur](docs/guide/guide-utilisateur.md), [user guide](docs/guide/user-guide.md).
 
+## [1.9.0] - 2026-12-21
+
+### Nouveautés
+
+- Parler au Kanban avec un assistant : Claude, Gemini ou Assist (la voix de Home Assistant). L'assistant lit vos tâches, en crée, les déplace, les prend, les assigne, les modifie, y ajoute une note ou les archive. Voir [Parler au Kanban avec un assistant](docs/guide/assistants.md).
+- Paramètres › Assistants IA (parents seulement) : un interrupteur, éteint par défaut, « Lire seulement » ou « Lire et agir », les comptes autorisés (les parents), les étoiles et envies partagées ou non, l'état du serveur MCP de Home Assistant, l'adresse à donner à l'assistant et le journal des 100 derniers gestes.
+- Chaque écriture se fait en deux temps : l'assistant montre un aperçu, puis attend votre « oui ». Les droits sont ceux du compte Home Assistant qui parle : un enfant, un écran partagé ou un compte non coché est refusé poliment.
+- Depuis un satellite vocal, sans compte : seulement une idée, dans la colonne Idées, si la boîte à idées est ouverte.
+- API : une API LLM « Kanban familial » (`kanban_familial`) déclarée dans Home Assistant à l'allumage, servie par le serveur MCP (intégration « Model Context Protocol ») et proposée aux agents de conversation. Deux commandes WebSocket, `assistants/etat` et `assistants/modifier` (50 en tout, protocole 1). Les événements portent `via_assistant` quand un assistant est à l'origine du geste.
+
+### Changements
+
+- Les commandes du panneau et les gestes des assistants passent par la même préparation : mêmes contrôles, mêmes messages de refus.
+
+### À savoir avant de mettre à jour
+
+- Stockage en version **1.16** (migration automatique depuis 1.15) : les assistants sont éteints, et rien ne change tant qu'un parent ne les allume pas.
+- Éteints après avoir été allumés, les assistants ne proposent plus aucun geste, mais l'API reste déclarée dans Home Assistant, même après un redémarrage : le serveur MCP et l'agent Assist qui la servent continuent de fonctionner.
+- Revenir en 1.8.2 perd le réglage et le journal des assistants : à rallumer au retour en 1.9.0. Les tâches créées ou modifiées par un assistant restent.
+- Rechargez les écrans ouverts après la mise à jour.
+
 ## [1.8.2] - 2026-12-20
 
 Des nouveautés d'affichage seulement : le stockage et l'API restent ceux de la 1.8.
