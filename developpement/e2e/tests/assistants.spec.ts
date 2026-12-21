@@ -17,13 +17,11 @@
  * Tourne avec la fumée, après le parcours. En fin de test, même en échec :
  * assistants éteints, comptes et mode remis, ticket archivé.
  */
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { expect, test, type BrowserContext } from "@playwright/test";
-import { HA_URL, brancherServeurMcp, clientClaire, lireComptes, type ClientHA } from "../outils/ha.ts";
+import { brancherServeurMcp, clientClaire, lireComptes, type ClientHA } from "../outils/ha.ts";
+import { brancherMcp, type ClientMcp } from "../outils/mcp.ts";
 import { contexte, ouvrirPanneau, vueGlobale } from "../outils/navigateur.ts";
 
-const PREFIXE = "kanban_familial__";
 const TITRE = "Bout en bout P3-n : racheter du papier cadeau";
 
 interface Reglages {
@@ -38,32 +36,6 @@ interface EtatAssistants {
   candidats: { id: string; membre_id: string | null }[];
   journal: { geste: string; resultat: string; membre_id: string | null; via: { plateforme: string | null } }[];
 }
-interface Resultat {
-  isError?: boolean;
-  content: { type: string; text: string }[];
-}
-
-/** Un client MCP pour un jeton : ses outils et ses appels (JSON décodé). */
-async function brancher(jeton: string) {
-  const client = new Client({ name: "bout-en-bout", version: "1.0.0" });
-  const transport = new StreamableHTTPClientTransport(new URL(`${HA_URL}/api/mcp`), {
-    requestInit: { headers: { Authorization: `Bearer ${jeton}` } },
-  });
-  await client.connect(transport);
-  const outils = async () => (await client.listTools()).tools.map((t) => t.name.replace(PREFIXE, ""));
-  const appeler = async (geste: string, args: Record<string, unknown> = {}) => {
-    const r = (await client.callTool({ name: `${PREFIXE}${geste}`, arguments: args })) as Resultat;
-    const texte = r.content[0]?.text ?? "";
-    let donnees: unknown = texte;
-    try {
-      donnees = JSON.parse(texte);
-    } catch {
-      // Message d'erreur du serveur MCP, en texte.
-    }
-    return { erreur: Boolean(r.isError), donnees: donnees as Record<string, unknown> };
-  };
-  return { client, outils, appeler };
-}
 
 test("P3-n : un parent non administrateur parle au Kanban par le serveur MCP", async ({ browser }) => {
   test.setTimeout(5 * 60 * 1000);
@@ -75,7 +47,7 @@ test("P3-n : un parent non administrateur parle au Kanban par le serveur MCP", a
   };
   const comptes = lireComptes().comptes;
   const contextes: BrowserContext[] = [];
-  let mcp: Awaited<ReturnType<typeof brancher>> | null = null;
+  let mcp: ClientMcp | null = null;
   let ticketId: string | null = null;
   let comptesAvant: string[] | null = null;
   try {
@@ -101,7 +73,7 @@ test("P3-n : un parent non administrateur parle au Kanban par le serveur MCP", a
     await expect(bloc.locator(".etat-mcp.ok")).toBeVisible();
 
     // 2. Marc, non administrateur, par un vrai client MCP.
-    mcp = await brancher(comptes.marc.jetons.access_token);
+    mcp = await brancherMcp(comptes.marc.jetons.access_token);
     const outils = await mcp.outils();
     expect(outils).toEqual(
       expect.arrayContaining(["mes_taches", "taches", "chercher", "tache", "famille", "creer", "deplacer", "archiver"]),
