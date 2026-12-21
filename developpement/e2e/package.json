@@ -13,6 +13,7 @@
     "parcours": "playwright test --project=parcours --project=fumee"
   },
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@playwright/test": "1.65.1"
   }
 }

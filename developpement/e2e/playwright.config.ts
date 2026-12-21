@@ -45,7 +45,7 @@ export default defineConfig({
     // P3-g : celui des coups de main à vérifier aussi ; P3-h : celui des envies
     // proposées aussi ; P3-k : celui de la limite d'envies par jour aussi ;
     // P3-m : celui des panneaux réduits aussi ;
-    // P3-l : celui des filtres aussi.
+    // P3-l : celui des filtres aussi ; P3-n : celui des assistants (serveur MCP) aussi.
     {
       name: "fumee",
       testMatch: [
@@ -56,6 +56,7 @@ export default defineConfig({
         "envies-limite.spec.ts",
         "panneaux.spec.ts",
         "filtres.spec.ts",
+        "assistants.spec.ts",
       ],
       dependencies: ["parcours"],
     },

@@ -358,3 +358,63 @@ export default async function miseEnRoute(): Promise<void> {
   };
   writeFileSync(FICHIER_COMPTES, JSON.stringify(contenu, null, 2), { mode: 0o600 });
 }
+
+/** Options du serveur MCP de HA (libellés anglais de son écran entre parenthèses). */
+export interface OptionsMcp {
+  /** « Expose all AI tools » */
+  all_llm_apis: boolean;
+  /** « AI tools » */
+  llm_hass_api: string[];
+  /** « Require an administrator account » */
+  require_admin: boolean;
+  /** « Read-only » */
+  read_only: boolean;
+}
+
+/**
+ * Lot P3-n : ajoute le serveur MCP de HA (intégration « Model Context
+ * Protocol ») s'il n'existe pas, puis règle ses options par l'API, avec le
+ * jeton longue durée de Claire (administratrice). Par défaut : le seul
+ * Kanban, sans exiger d'administrateur (pour Marc), en lecture et écriture.
+ */
+export async function brancherServeurMcp(options: Partial<OptionsMcp> = {}): Promise<string> {
+  const { longue_duree } = lireComptes();
+  const jeton = longue_duree;
+  let entrees = await rest<{ entry_id: string; state: string }[]>(
+    "/api/config/config_entries/entry?domain=mcp_server",
+    { jeton },
+  );
+  if (!entrees.length) {
+    const flux = await rest<{ flow_id: string; type: string }>("/api/config/config_entries/flow", {
+      jeton,
+      corps: { handler: "mcp_server" },
+    });
+    if (flux.type === "form") await rest(`/api/config/config_entries/flow/${flux.flow_id}`, { jeton, corps: {} });
+    entrees = await attendre(
+      "serveur MCP chargé",
+      () => rest<{ entry_id: string; state: string }[]>("/api/config/config_entries/entry?domain=mcp_server", { jeton }),
+      (l) => l.length === 1 && l[0].state === "loaded",
+    );
+  }
+  const entree = entrees[0].entry_id;
+  const flux = await rest<{ flow_id: string }>("/api/config/config_entries/options/flow", {
+    jeton,
+    corps: { handler: entree },
+  });
+  await rest(`/api/config/config_entries/options/flow/${flux.flow_id}`, {
+    jeton,
+    corps: {
+      all_llm_apis: false,
+      llm_hass_api: ["kanban_familial"],
+      require_admin: false,
+      read_only: false,
+      ...options,
+    },
+  });
+  await attendre(
+    "serveur MCP rechargé",
+    () => rest<{ entry_id: string; state: string }[]>("/api/config/config_entries/entry?domain=mcp_server", { jeton }),
+    (l) => l.length === 1 && l[0].state === "loaded",
+  );
+  return entree;
+}
