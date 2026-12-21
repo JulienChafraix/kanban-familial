@@ -5,6 +5,7 @@ Lot P3-n, constat M6 de la relecture. Les actions HA et le WebSocket gardent
 jamais d'identifiant de membre, de groupe ou de projet. Une référence ambiguë
 est refusée avec ce qui distingue les choix : rôle, groupes et « archivé »
 pour un membre, membres pour un groupe, nombre de tâches pour un projet.
+Sans homonyme actif, plusieurs archivés du même nom sont ambigus aussi.
 Puis la règle commune (``references._resoudre``) pour tout le reste.
 """
 
@@ -23,7 +24,8 @@ from ..references import (
     resoudre_membre,
     resoudre_projet,
 )
-from .outil import RefusGeste
+from .outil import Appel, RefusGeste
+from .presentation import visible
 
 if TYPE_CHECKING:
     from ..langues import TextesAssistants
@@ -38,12 +40,15 @@ def _homonymes[T](
     nom: Callable[[T], str],
     archive: Callable[[T], bool],
 ) -> list[T]:
-    """Objets actifs du même nom (vide si ``ref`` est un identifiant exact)."""
+    """Objets du même nom : les actifs, ou, s'il n'y en a aucun, les archivés
+    (vide si ``ref`` est un identifiant exact). Plus d'un : ambiguïté."""
     liste = list(objets)
     if any(ident(o) == ref for o in liste):
         return []
     cle = slugify(ref)
-    return [o for o in liste if cle and slugify(nom(o)) == cle and not archive(o)]
+    memes = [o for o in liste if cle and slugify(nom(o)) == cle]
+    actifs = [o for o in memes if not archive(o)]
+    return actifs or memes
 
 
 def decrire_membre(
@@ -69,11 +74,18 @@ def decrire_groupe(
     )
 
 
-def _decrire_projet(
-    manager: KanbanManager, textes: TextesAssistants, projet: Projet
-) -> str:
-    taches = sum(1 for t in manager.tickets_actifs() if t.projet == projet.id)
-    return textes.choix_projet(projet.nom, taches)
+def _decrire_projet(appel: Appel, projet: Projet) -> str:
+    """« projet Maison (3 tâches) » : les tâches que l'assistant voit (pas
+    d'envie quand « Étoiles et envies » est éteint) ; sans nombre pour un
+    appel sans compte (satellite), qui ne lit rien du tableau."""
+    if appel.utilisateur is None:
+        return appel.textes.choix_projet(projet.nom, None)
+    taches = sum(
+        1
+        for t in appel.manager.tickets_actifs()
+        if t.projet == projet.id and visible(t, appel.vue)
+    )
+    return appel.textes.choix_projet(projet.nom, taches)
 
 
 def _refus(textes: TextesAssistants, champ: str, ref: str, choix: list[str]) -> None:
@@ -104,15 +116,14 @@ def groupe(
     return resoudre_groupe(manager, ref, champ)
 
 
-def projet(
-    manager: KanbanManager, textes: TextesAssistants, ref: str, champ: str
-) -> str:
+def projet(appel: Appel, ref: str, champ: str) -> str:
     """Identifiant du projet désigné par son nom (ou son identifiant)."""
+    manager = appel.manager
     memes = _homonymes(
         ref, manager.projets(), lambda p: p.id, lambda p: p.nom, lambda p: p.archive
     )
     if len(memes) > 1:
-        _refus(textes, champ, ref, [_decrire_projet(manager, textes, p) for p in memes])
+        _refus(appel.textes, champ, ref, [_decrire_projet(appel, p) for p in memes])
     return resoudre_projet(manager, ref, champ)
 
 

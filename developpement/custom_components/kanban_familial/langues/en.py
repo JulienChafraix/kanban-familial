@@ -326,8 +326,10 @@ class TextesAssistantsEn:
         """« group Enfant 1 (Enfant 1 and Enfant 2) »."""
         return f"group {nom} ({self._and(membres) or 'empty'})"
 
-    def choix_projet(self, nom: str, taches: int) -> str:
-        """« project Home (3 tasks) »."""
+    def choix_projet(self, nom: str, taches: int | None) -> str:
+        """« project Home (3 tasks) » ; « project Home » without a count."""
+        if taches is None:
+            return f"project {nom}"
         return f"project {nom} ({taches} task{'s' if taches != 1 else ''})"
 
     def ligne_note(self, jour: date, auteur: str, note: str) -> str:

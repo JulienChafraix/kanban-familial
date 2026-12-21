@@ -193,7 +193,7 @@ class Taches(GesteKanban):
             else None
         )
         projet = (
-            noms.projet(manager, appel.textes, args["project"], "project")
+            noms.projet(appel, args["project"], "project")
             if "project" in args
             else None
         )

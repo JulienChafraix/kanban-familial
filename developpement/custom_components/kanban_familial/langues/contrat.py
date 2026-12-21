@@ -175,8 +175,8 @@ class TextesAssistants(Protocol):
         """« groupe Enfant 1 (Enfant 1, Enfant 2) »."""
         ...
 
-    def choix_projet(self, nom: str, taches: int) -> str:
-        """« projet Maison (3 tâches) »."""
+    def choix_projet(self, nom: str, taches: int | None) -> str:
+        """« projet Maison (3 tâches) » ; « projet Maison » sans nombre."""
         ...
 
     def ligne_note(self, jour: date, auteur: str, note: str) -> str:

@@ -280,7 +280,7 @@ class Creer(GesteKanban):
         """Aperçu ou création."""
         manager, vue = appel.manager, appel.vue
         if "project" in args:
-            projet = noms.projet(manager, appel.textes, args["project"], "project")
+            projet = noms.projet(appel, args["project"], "project")
         else:
             actifs = [pr for pr in manager.projets() if not pr.archive]
             if not actifs:
@@ -587,9 +587,7 @@ class Modifier(GesteKanban):
         if "priority" in args:
             changements["priorite"] = PRIORITES[args["priority"]].value
         if "project" in args:
-            changements["projet"] = noms.projet(
-                appel.manager, appel.textes, args["project"], "project"
-            )
+            changements["projet"] = noms.projet(appel, args["project"], "project")
         if "description" in args:
             changements["description"] = args["description"]
         return changements

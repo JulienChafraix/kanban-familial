@@ -11,6 +11,7 @@ import pytest
 from custom_components.kanban_familial.const import PREFIXE_GESTE
 
 from .aide_assistants import TOUS_LES_GESTES, allumer, appeler, ok, refus, regler
+from .common import donner_etoiles
 from .conftest import Kanban
 
 pytestmark = pytest.mark.usefixtures("langue_fr")
@@ -288,3 +289,54 @@ async def test_groupes_et_projets_ambigus(
     assert "projet Maison (" in message
     assert "projet maison (0 tâche)" in message
     assert projet.id not in message
+
+
+async def test_archives_homonymes_ambigus(
+    hass: HomeAssistant, assistants: Kanban
+) -> None:
+    """m2 : aucun actif ne porte le nom, plusieurs archivés oui : ambigu,
+    chaque choix marqué « archivé », sans identifiant interne."""
+    k = assistants
+    parent = k.utilisateurs["parent"]
+    ids = []
+    for _ in range(2):
+        membre = await k.manager.async_creer_membre(
+            prenom="Cousin", role="enfant", couleur="#123456"
+        )
+        await k.manager.async_archiver_membre(membre.id)
+        ids.append(membre.id)
+    resultat = await appeler(hass, parent, "taches", member="Cousin")
+    assert resultat.data["code"] == "invalid_format"
+    message = resultat.data["message"]
+    assert message.count("membre Cousin (enfant, archivé)") == 2
+    assert all(i not in message for i in ids)
+    # Un seul archivé : c'est lui (règle commune), sans refus.
+    await k.manager.async_archiver_membre(ids[1], False)
+    await k.manager.async_modifier_membre(ids[1], prenom="Cousine")
+    assert (await ok(hass, parent, "taches", member="Cousin"))["total"] == 0
+
+
+async def test_projets_homonymes_sans_envie_ni_satellite(
+    hass: HomeAssistant, assistants: Kanban
+) -> None:
+    """m3 : le nombre de tâches d'un projet homonyme ne compte pas les envies
+    quand « Étoiles et envies » est éteint ; un appel sans compte n'a pas de
+    nombre du tout."""
+    k = assistants
+    parent = k.utilisateurs["parent"]
+    await regler(hass, k.manager, etoiles=False)
+    await k.manager.async_creer_projet("maison", "mdi:home", "#123456")
+    nombre = sum(1 for t in k.manager.tickets_actifs() if t.projet == "maison")
+    await donner_etoiles(k.manager, "enfant_1", 5)
+    await k.manager.async_proposer_envie("enfant_1", "Choisir le film", "🎬", "maison")
+    eteint = await appeler(hass, parent, "creer", title="X", project="Maison")
+    assert f"projet Maison ({nombre} tâches)" in eteint.data["message"]
+    await regler(hass, k.manager, etoiles=True)
+    allume = await appeler(hass, parent, "creer", title="X", project="Maison")
+    assert f"projet Maison ({nombre + 1} tâches)" in allume.data["message"]
+    satellite = await appeler(hass, None, "creer", title="X", project="Maison")
+    assert satellite.data["code"] == "invalid_format"
+    assert "projet Maison;" in satellite.data["message"] or (
+        "projet Maison." in satellite.data["message"]
+    )
+    assert "tâche" not in satellite.data["message"]
