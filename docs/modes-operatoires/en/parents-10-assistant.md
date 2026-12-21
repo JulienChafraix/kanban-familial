@@ -3,7 +3,7 @@
 
 [Version française](../fr/parents-10-assistant.md) · [All how-to guides](README.md) · User guide: [10. Talking to the Kanban with an assistant](../../guide/user-guide.md#10-talking-to-the-kanban-with-an-assistant)
 
-Claude, Gemini or Assist: Home Assistant's MCP socket, then the Kanban's ‘AI assistants’ setting.
+Claude, Gemini or Assist: the Kanban's ‘AI assistants’ setting first, then Home Assistant's MCP socket.
 
 [![Video (56 s): Connect an assistant](../../media/modes/parents-10-assistant-en.webp)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.9.0/mode-parents-10-assistant-en.mp4)
 
@@ -11,25 +11,25 @@ Claude, Gemini or Assist: Home Assistant's MCP socket, then the Kanban's ‘AI a
 
 ## The steps
 
-1. **Settings › System › AI: ‘Model Context Protocol’.** No card yet? Tap ‘Enable’, or add the ‘Model Context Protocol’ integration.
+1. **In the Kanban, tap the cog: ‘Settings’.**
 
-   ![Step 1: Settings › System › AI: ‘Model Context Protocol’](../images/parents-10-assistant/etape-01-en.webp)
+   ![Step 1: In the Kanban, tap the cog: ‘Settings’](../images/parents-10-assistant/etape-01-en.webp)
 
-2. **Its gear, then tick ‘Kanban familial’.** Untick ‘Expose all AI tools’ and, for a parent who is not an administrator, ‘Require an administrator account’.
+2. **‘AI assistants’: ‘Allow assistants’.** Choose ‘Read only’ or ‘Read and act’, and the parents who can use them. This first switch-on makes ‘Kanban familial’ appear in Home Assistant.
 
-   ![Step 2: Its gear, then tick ‘Kanban familial’](../images/parents-10-assistant/etape-02-en.webp)
+   ![Step 2: ‘AI assistants’: ‘Allow assistants’](../images/parents-10-assistant/etape-02-en.webp)
 
-3. **In the Kanban, tap the cog: ‘Settings’.**
+3. **Settings › System › AI: ‘Model Context Protocol’.** No card yet? Tap ‘Enable’, or add the ‘Model Context Protocol’ integration.
 
-   ![Step 3: In the Kanban, tap the cog: ‘Settings’](../images/parents-10-assistant/etape-03-en.webp)
+   ![Step 3: Settings › System › AI: ‘Model Context Protocol’](../images/parents-10-assistant/etape-03-en.webp)
 
-4. **‘AI assistants’: ‘Allow assistants’.** Choose ‘Read only’ or ‘Read and act’, and the parents who can use them.
+4. **Its gear, then tick ‘Kanban familial’.** The box only appears once turned on in the Kanban. Untick ‘Expose all AI tools’ and, for a parent who is not an administrator, ‘Require an administrator account’.
 
-   ![Step 4: ‘AI assistants’: ‘Allow assistants’](../images/parents-10-assistant/etape-04-en.webp)
+   ![Step 4: Its gear, then tick ‘Kanban familial’](../images/parents-10-assistant/etape-04-en.webp)
 
-5. **‘Copy’: the address to give the assistant.** The block also checks Home Assistant's MCP server. The step-by-step for Claude, Gemini and Assist is in the assistants guide.
+5. **Back in the Kanban, ‘Copy’: the address to give.** The block also checks Home Assistant's MCP server. The step-by-step for Claude, Gemini and Assist is in the assistants guide.
 
-   ![Step 5: ‘Copy’: the address to give the assistant](../images/parents-10-assistant/etape-05-en.webp)
+   ![Step 5: Back in the Kanban, ‘Copy’: the address to give](../images/parents-10-assistant/etape-05-en.webp)
 
 6. **The assistant shows a preview and waits for your ‘yes’.** A sample conversation, from the mockups: nothing changes without your approval.
 

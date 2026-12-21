@@ -3,8 +3,9 @@
  * P10, brancher un assistant, à l'ordinateur (compte de Claire,
  * administratrice).
  *
- * Écrans de Home Assistant (Paramètres › Système › IA, options du serveur
- * MCP) et du Kanban (Paramètres › Assistants IA) seulement : aucun vrai
+ * Écrans du Kanban (Paramètres › Assistants IA, allumé d'abord : la case
+ * « Kanban familial » du serveur MCP n'existe qu'ensuite) et de Home
+ * Assistant (Paramètres › Système › IA, options du serveur MCP) seulement : aucun vrai
  * assistant n'est filmé. La conversation est celle de la planche
  * AssistantsConversations des maquettes (conception/maquettes/project/),
  * dessinée ici sans son support de canevas ; le journal, lui, est réel :
@@ -133,20 +134,43 @@ test("parents-10-assistant", async ({ browser }) => {
 
   const { page, gestes } = await ecran(browser, "claire", "ordinateur");
   try {
+    // Le Kanban d'abord : la case « Kanban familial » du serveur MCP
+    // n'apparaît, sur une installation neuve, qu'après l'allumage.
+    const panneau = await panneauPret(page);
+    await globale(panneau);
+    await demarrer("parents-10-assistant", [["ordinateur", page]]);
+
+    // 1. Le Kanban : la roue, « Paramètres ».
+    await gestes.pause(800);
+    await etape("parametres");
+    await gestes.toucher(panneau.locator("kf-entete button.roue"), 1500, {
+      etape: "parametres",
+      zone: panneau.locator("kf-entete"),
+    });
+    const bloc = panneau.locator("kf-param-assistants");
+    await expect(bloc).toBeVisible({ timeout: 20000 });
+    const ouvrir = bloc.locator("[aria-expanded=false]").first();
+    if (await ouvrir.isVisible().catch(() => false)) await gestes.toucher(ouvrir, 800);
+
+    // 2. « Autoriser les assistants ».
+    const interrupteur = bloc.locator('[data-reglage="actif"] [role=switch]');
+    await interrupteur.scrollIntoViewIfNeeded();
+    await etape("allumer");
+    await gestes.toucher(interrupteur, 1500, { etape: "allumer", zone: bloc.locator('[data-reglage="actif"]') });
+    await expect(interrupteur).toHaveAttribute("aria-checked", "true", { timeout: 20000 });
+    await gestes.pause(1500);
+
+    // 3. Paramètres › Système › IA : la carte du serveur MCP.
     await page.goto("/config/ai");
     const { titre, principale, roue } = await carteMcp(page);
     await page.evaluate(() => document.fonts.ready);
-    await demarrer("parents-10-assistant", [["ordinateur", page]]);
-
-    // 1. Paramètres › Système › IA : la carte du serveur MCP.
-    await gestes.pause(800);
     await etape("ia");
     await titre.scrollIntoViewIfNeeded();
     prise()?.noterBouton("ia", await titre.innerText());
     await gestes.survoler(titre, 1500);
     await gestes.capture("ia", [titre, principale, roue]);
 
-    // 2. Sa roue, puis « Kanban familial » dans « AI tools », et valider.
+    // 4. Sa roue, puis « Kanban familial » dans « AI tools », et valider.
     await gestes.toucher(roue, 1500);
     const flux = page.locator("dialog-data-entry-flow");
     const kanban = flux.getByText("Kanban familial", { exact: true }).first();
@@ -164,35 +188,22 @@ test("parents-10-assistant", async ({ browser }) => {
     await gestes.toucher(valider, 1500);
     await expect(flux.getByRole("checkbox")).toHaveCount(0, { timeout: 20000 });
 
-    // 3. Le Kanban : la roue, « Paramètres ».
-    const panneau = await panneauPret(page);
-    await globale(panneau);
-    await etape("parametres");
-    await gestes.toucher(panneau.locator("kf-entete button.roue"), 1500, {
-      etape: "parametres",
-      zone: panneau.locator("kf-entete"),
+    // 5. De retour dans le Kanban, « Copier » : l'adresse, et l'état du
+    // serveur MCP (relu à l'ouverture du bloc).
+    const retour = await panneauPret(page);
+    await retour.evaluate((el) => {
+      (el as unknown as Record<string, unknown>).ouvrirParametres = "assistants";
+      (el as unknown as { _ouvrirParametres?: () => void })._ouvrirParametres?.();
     });
-    const bloc = panneau.locator("kf-param-assistants");
-    await expect(bloc).toBeVisible({ timeout: 20000 });
-    const ouvrir = bloc.locator("[aria-expanded=false]").first();
-    if (await ouvrir.isVisible().catch(() => false)) await gestes.toucher(ouvrir, 800);
-
-    // 4. « Autoriser les assistants ».
-    const interrupteur = bloc.locator('[data-reglage="actif"] [role=switch]');
-    await interrupteur.scrollIntoViewIfNeeded();
-    await etape("allumer");
-    await gestes.toucher(interrupteur, 1500, { etape: "allumer", zone: bloc.locator('[data-reglage="actif"]') });
-    await expect(interrupteur).toHaveAttribute("aria-checked", "true", { timeout: 20000 });
-    await gestes.pause(1500);
-
-    // 5. « Copier » : l'adresse, et l'état du serveur MCP.
-    const copier = bloc.locator("button.copier-adresse");
+    const blocRetour = retour.locator("kf-param-assistants");
+    await expect(blocRetour).toBeVisible({ timeout: 20000 });
+    const copier = blocRetour.locator("button.copier-adresse");
     await copier.scrollIntoViewIfNeeded();
-    await expect(bloc.locator(".etat-mcp.ok")).toBeVisible({ timeout: 20000 });
+    await expect(blocRetour.locator(".etat-mcp.ok")).toBeVisible({ timeout: 20000 });
     await etape("copier");
     await gestes.toucher(copier, 1500, {
       etape: "copier",
-      zone: bloc.locator(".section-assistants").filter({ has: page.locator(".adresse-assistants") }),
+      zone: blocRetour.locator(".section-assistants").filter({ has: page.locator(".adresse-assistants") }),
     });
 
     // 6. La conversation de la planche (maquette), puis retour au panneau.

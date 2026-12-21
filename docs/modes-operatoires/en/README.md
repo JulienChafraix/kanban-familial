@@ -16,7 +16,7 @@ Each how-to guide shows one task from start to finish, step by step: a short sub
 - [Offer wishes](parents-07-envies.md) (70 s): A wish with its price and the children it is for; a child's request; ‘Yes’.
 - [Notifications on the phone](parents-08-notifications.md) (50 s): The link between a parent and their phone, the kinds of notification, then a test received.
 - [Change the language](parents-09-langue.md) (36 s): The panel, the wall card and the notifications in French or in English.
-- [Connect an assistant](parents-10-assistant.md) (56 s): Claude, Gemini or Assist: Home Assistant's MCP socket, then the Kanban's ‘AI assistants’ setting.
+- [Connect an assistant](parents-10-assistant.md) (56 s): Claude, Gemini or Assist: the Kanban's ‘AI assistants’ setting first, then Home Assistant's MCP socket.
 
 ## For children
 

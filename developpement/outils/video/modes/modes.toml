@@ -697,24 +697,15 @@ duree = 7
 origine = "P"
 
 # ---------------------------------------------------------------------------
-# P10 · Brancher un assistant (lot P3-n ; écrans de HA et du Kanban, puis la
-# planche AssistantsConversations des maquettes ; 50 s)
+# P10 · Brancher un assistant (lot P3-n ; écrans du Kanban, puis de HA, puis la
+# planche AssistantsConversations des maquettes ; 50 s). Le Kanban d'abord :
+# la case « Kanban familial » du serveur MCP n'existe qu'après l'allumage.
 
 [modes.parents-10-assistant]
 public = "parents"
 ecrans = ["ordinateur"]
 sections = ["10"]
-affiche = { etape = 4, decalage = 1.5 }
-
-[[modes.parents-10-assistant.etapes]]
-id = "ia"
-duree = 7
-origine = "HA"
-
-[[modes.parents-10-assistant.etapes]]
-id = "options"
-duree = 9
-origine = "HA"
+affiche = { etape = 2, decalage = 1.5 }
 
 [[modes.parents-10-assistant.etapes]]
 id = "parametres"
@@ -725,6 +716,16 @@ origine = "P"
 id = "allumer"
 duree = 7
 origine = "P"
+
+[[modes.parents-10-assistant.etapes]]
+id = "ia"
+duree = 7
+origine = "HA"
+
+[[modes.parents-10-assistant.etapes]]
+id = "options"
+duree = 9
+origine = "HA"
 
 [[modes.parents-10-assistant.etapes]]
 id = "copier"
