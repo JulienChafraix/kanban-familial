@@ -25,6 +25,15 @@ from homeassistant.util import slugify
 
 from .exceptions import ErreurValidation
 
+
+class ReferenceInconnue(ErreurValidation):
+    """Aucun objet ne porte ce nom ni cet identifiant (lot P3-n).
+
+    Toujours ``invalid_format`` pour les actions et le WebSocket ; les gestes
+    des assistants la rendent en ``not_found``.
+    """
+
+
 if TYPE_CHECKING:
     from .manager import KanbanManager
 
@@ -58,7 +67,7 @@ def _resoudre[T](
         )
     if memes:
         return ident(memes[0])
-    raise ErreurValidation(f"{champ} : aucun {genre} ne s'appelle « {ref} ».", champ)
+    raise ReferenceInconnue(f"{champ} : aucun {genre} ne s'appelle « {ref} ».", champ)
 
 
 def resoudre_projet(manager: KanbanManager, ref: str, champ: str = "projet") -> str:

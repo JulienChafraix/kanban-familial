@@ -44,6 +44,19 @@ class NonAutorise(KanbanError):
     """L'acteur n'a pas le droit de faire cette action (code ``unauthorized``)."""
 
 
+class RefusAssistant(NonAutorise):
+    """Lot P3-n : geste d'un assistant refusé par le réglage « Assistants IA ».
+
+    ``code`` : ``assistant_eteint``, ``assistant_compte_refuse`` ou
+    ``assistant_lecture_seule`` (rendu tel quel à l'assistant).
+    """
+
+    def __init__(self, code: str, message: str) -> None:
+        """Garde le code du refus."""
+        super().__init__(message)
+        self.code = code
+
+
 # Début du message de conflit selon l'objet visé (relecture P3-e) : un modèle
 # ou une règle de récurrence ne se dit pas « ce ticket ».
 _SUJETS_CONFLIT: dict[str, tuple[str, str]] = {
@@ -52,6 +65,8 @@ _SUJETS_CONFLIT: dict[str, tuple[str, str]] = {
     "recurrence": ("Cette répétition a été modifiée", "Rechargez-la"),
     # Lot P3-h : une envie proposée par les parents.
     "envie_proposee": ("Cette envie a été modifiée", "Rechargez-la"),
+    # Lot P3-n : le réglage « Assistants IA ».
+    "assistants": ("Le réglage des assistants a été modifié", "Rechargez-le"),
 }
 
 
