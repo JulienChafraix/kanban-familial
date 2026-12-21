@@ -12,6 +12,7 @@ import type {
   Projet,
   Recurrence,
   Reglages,
+  ReglagesAssistants,
   Ticket,
 } from "../../src/api/types.ts";
 
@@ -218,6 +219,8 @@ export function instantane(
     modeles?: Modele[];
     /** P3-h : envies proposées par les parents (absent : serveur d'avant P3-h). */
     enviesProposees?: EnvieProposee[];
+    /** P3-n : réglage « Assistants IA » (absent : serveur d'avant 1.9.0). */
+    assistants?: ReglagesAssistants | null;
   } = {},
 ): Instantane {
   const liste = options.membres ?? membres();
@@ -232,6 +235,7 @@ export function instantane(
     recurrences: options.recurrences ?? [],
     ...(options.modeles ? { modeles: options.modeles } : {}),
     ...(options.enviesProposees ? { envies_proposees: options.enviesProposees } : {}),
+    ...(options.assistants !== undefined ? { assistants: options.assistants } : {}),
   };
 }
 

@@ -17,6 +17,7 @@ import type { KfParamProjets } from "./kf-param-projets.ts";
 import type { KfParamRecurrences } from "./kf-param-recurrences.ts";
 import type { Appel } from "./parametres-commun.ts";
 import "./kf-param-archives.ts";
+import "./kf-param-assistants.ts";
 import "./kf-param-etoiles.ts";
 import "./kf-param-groupes.ts";
 import "./kf-param-membres.ts";
@@ -44,6 +45,7 @@ const BLOC_OUVERT: Readonly<Record<string, string>> = {
   envies: "options",
   notifications: "notifications",
   "confirmer-ecran": "ecrans",
+  assistants: "assistants",
 };
 
 /**
@@ -149,6 +151,8 @@ export class KfParametres extends ElementLeger {
       await section?.updateComplete;
       section?.scrollIntoView?.({ block: "start" });
     }
+    // P3-n : bloc « Assistants IA » amené à l'écran.
+    if (quoi === "assistants") this.querySelector<HTMLElement>("kf-param-assistants")?.scrollIntoView?.({ block: "start" });
     if (quoi === "notifications") {
       const carte = this.querySelector<KfParamNotifications>("kf-param-notifications");
       carte?.scrollIntoView?.({ block: "start" });
@@ -285,6 +289,7 @@ export class KfParametres extends ElementLeger {
           .lireApercu=${this.lireApercu}
         ></kf-param-recurrences>
         ${this._ligneModeles()}
+        <kf-param-assistants .ctx=${this.ctx} .appel=${this._appelDe("assistants")}></kf-param-assistants>
         <kf-param-archives .ctx=${this.ctx} .appel=${this._appelDe("archives")}></kf-param-archives>
       </div>
     </div>`;

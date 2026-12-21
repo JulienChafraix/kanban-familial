@@ -57,6 +57,7 @@ import {
 } from "./etat/mode-enfants.ts";
 import type { ChoixPanneaux, Panneaux } from "./etat/panneaux.ts";
 import { depart, ecrirePanneaux, lirePanneaux, retenir } from "./etat/panneaux.ts";
+import { stylesAssistants } from "./theme-assistants.ts";
 import { stylesPanneaux } from "./theme-panneaux.ts";
 import { definir } from "./definir.ts";
 import type { Acteur } from "./etat/droits.ts";
@@ -130,7 +131,7 @@ export class KanbanFamilialPanel extends KanbanSocle {
     _choixPanneaux: { state: true },
     _panneauxMontres: { state: true },
   };
-  static override styles = [...KanbanSocle.styles, stylesPanneaux];
+  static override styles = [...KanbanSocle.styles, stylesPanneaux, stylesAssistants];
 
   declare narrow: boolean;
   declare panel: PanneauHA | undefined;

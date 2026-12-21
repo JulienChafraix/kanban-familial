@@ -17,6 +17,7 @@ import type {
   Projet,
   Recurrence,
   Reglages,
+  ReglagesAssistants,
   Ticket,
 } from "../api/types.ts";
 
@@ -57,6 +58,13 @@ export interface EtatTableau {
    * serveur n'en envoie pas (avant 1.5.0) ; rien ne s'affiche alors.
    */
   readonly enviesProposees: ReadonlyMap<string, EnvieProposee> | null;
+  /**
+   * P3-n : réglage « Assistants IA » (parents seulement). null : le serveur
+   * ne l'envoie pas (autre profil, ou avant 1.9.0). Un nouvel objet à
+   * chaque changement de la collection, même de version égale : un geste
+   * journalisé republie le réglage, et le bloc relit alors son journal.
+   */
+  readonly assistants: ReglagesAssistants | null;
 }
 
 /** Clé d'une paire (ticket, enfant) dans EtatTableau.gains. */
@@ -85,6 +93,7 @@ export function depuisInstantane(instantane: Instantane): EtatTableau {
     modeles: instantane.modeles ? parId(instantane.modeles) : null,
     derniersCrees: new Set(),
     enviesProposees: instantane.envies_proposees ? parId(instantane.envies_proposees) : null,
+    assistants: instantane.assistants ?? null,
   };
 }
 
@@ -201,9 +210,23 @@ function appliquerUn(etat: EtatTableau, c: Changement): EtatTableau {
       return appliquerModele(etat, c);
     case "envie_proposee":
       return appliquerEnvieProposee(etat, c);
+    case "assistants":
+      return appliquerAssistants(etat, c);
     default:
       return etat;
   }
+}
+
+/**
+ * P3-n : le réglage n'est remplacé que par une version au moins égale (un
+ * geste journalisé le republie tel quel : l'objet change, le bloc relit son
+ * journal). Sans réglage connu (non-parent), rien.
+ */
+function appliquerAssistants(etat: EtatTableau, c: Changement): EtatTableau {
+  const reglages = c.objet as ReglagesAssistants | null;
+  if (!etat.assistants || !reglages) return etat;
+  if (reglages.version < etat.assistants.version) return etat;
+  return { ...etat, assistants: { ...reglages } };
 }
 
 /**
