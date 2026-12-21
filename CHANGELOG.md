@@ -27,6 +27,9 @@ Toutes les versions de l'intégration Kanban familial sont notées ici, de la pl
 - Stockage en version **1.16** (migration automatique depuis 1.15) : les assistants sont éteints, et rien ne change tant qu'un parent ne les allume pas.
 - Éteints après avoir été allumés, les assistants ne proposent plus aucun geste, mais l'API reste déclarée dans Home Assistant, même après un redémarrage : le serveur MCP et l'agent Assist qui la servent continuent de fonctionner.
 - Revenir en 1.8.2 perd le réglage et le journal des assistants : à rallumer au retour en 1.9.0. Les tâches créées ou modifiées par un assistant restent.
+- **Avant de revenir en 1.8.x, de désactiver ou de désinstaller le Kanban**, décochez « Kanban familial » dans les options du serveur MCP et dans « AI tools » de chaque agent de conversation. Sinon, le serveur MCP et l'agent Assist tombent en erreur (« Error preparing LLM API »). Voir [Tout couper](docs/guide/assistants.md#8-sécurité-et-vie-privée).
+- Pour brancher un assistant, allumez d'abord « Autoriser les assistants » dans le Kanban : la case « Kanban familial » n'apparaît dans les options du serveur MCP qu'après ce premier allumage.
+- Les assistants ne touchent jamais aux envies des enfants (elles se traitent dans le panneau), et ne les lisent que si « Étoiles et envies des enfants » est allumé.
 - Rechargez les écrans ouverts après la mise à jour.
 
 ## [1.8.2] - 2026-12-20

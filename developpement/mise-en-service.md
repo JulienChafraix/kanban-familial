@@ -157,16 +157,18 @@ Détail : guide utilisateur, section 8.4.
 
 Pour parler au Kanban avec Claude, Gemini ou Assist. Rien ne presse : le réglage est éteint par défaut, et le Kanban marche très bien sans. Le pas à pas complet est dans le [guide des assistants](../docs/guide/assistants.md).
 
-- [ ] **Dans Home Assistant, une fois** : Paramètres › Système › IA › carte **Model Context Protocol** › **Activer**, puis sa roue (**Configurer**). Les options sont en anglais : décochez « Expose all AI tools », cochez « Kanban familial » dans « AI tools », décochez « Require an administrator account » si un parent n'est pas administrateur.
+- [ ] **Dans le Kanban, d'abord** : Paramètres › **Assistants IA** › allumez « Autoriser les assistants ». Choisissez « Lire seulement » ou « Lire et agir », et les parents cochés. Laissez « Étoiles et envies des enfants » éteint, sauf choix contraire. Ce premier allumage déclare « Kanban familial » à Home Assistant : avant, la case n'existe pas dans le serveur MCP.
+- [ ] **Dans Home Assistant, ensuite, une fois** : Paramètres › Système › IA › carte **Model Context Protocol** › **Activer**, puis sa roue (**Configurer**). Les options sont en anglais : décochez « Expose all AI tools », cochez « Kanban familial » dans « AI tools », décochez « Require an administrator account » si un parent n'est pas administrateur. De retour dans le Kanban, **Vérifier de nouveau** : le bloc doit dire « Serveur MCP de Home Assistant trouvé ».
 - [ ] **Vérifiez l'URL externe** : Paramètres › Système › Réseau › URL de Home Assistant › Internet. Claude et Gemini viennent de l'extérieur, en HTTPS sur le port 443 (Home Assistant Link, ou votre proxy).
-- [ ] **Dans le Kanban** : Paramètres › **Assistants IA** › allumez « Autoriser les assistants ». Choisissez « Lire seulement » ou « Lire et agir », et les parents cochés. Laissez « Étoiles et envies des enfants » éteint, sauf choix contraire. Le bloc doit dire « Serveur MCP de Home Assistant trouvé ».
 - [ ] **Chaque parent** branche son assistant avec l'adresse du bloc (bouton **Copier**), en se connectant avec **son propre compte** Home Assistant. Si la connexion OAuth échoue avec claude.ai, un jeton d'accès longue durée créé depuis son profil fait l'affaire.
 - [ ] **Essayez** : « Qu'est-ce que j'ai à faire aujourd'hui ? », puis une création. L'assistant doit montrer un aperçu et attendre « oui ». Le geste apparaît dans « Derniers gestes via un assistant ».
-- [ ] **Pour tout couper** : éteignez « Autoriser les assistants » dans le Kanban ; supprimez les jetons dans Profil › Sécurité.
+- [ ] **Pour tout couper** : éteignez « Autoriser les assistants » dans le Kanban ; supprimez les jetons dans Profil › Sécurité. Avant de revenir en 1.8.x, de désactiver ou de désinstaller le Kanban, décochez aussi « Kanban familial » dans le serveur MCP et dans « AI tools » des agents de conversation (section 12).
 
 ## 12. En cas de problème, et pour revenir en arrière
 
-Du plus léger au plus lourd :
+Du plus léger au plus lourd.
+
+> **Si un assistant est branché (1.9.0)** : avant les étapes 2, 3 (retour en 1.8.x) et 4, décochez « Kanban familial » dans les options du serveur MCP (Paramètres › Système › IA › Model Context Protocol › roue dentée) **et** dans « AI tools » de chaque agent de conversation. Sinon, le serveur MCP et l'agent Assist tombent en erreur (« Error preparing LLM API »), pour tous les outils, pas seulement le Kanban.
 
 1. **Lire les journaux** : Paramètres › Système › Journaux, en cherchant `kanban_familial`. Pour plus de détails, lancez l'action `logger.set_level` avec `custom_components.kanban_familial: debug`.
 2. **Désactiver l'intégration** : Paramètres › Appareils et services › Kanban familial › ⋮ › **Désactiver**. Les données restent.

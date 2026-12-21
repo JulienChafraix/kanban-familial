@@ -819,6 +819,7 @@ Oui. Le panneau, la carte murale et les notifications existent en français et e
 - **Les mises à jour** : une nouvelle version apparaît dans Paramètres › Mises à jour. Le Marketplace vérifie le dépôt toutes les 48 heures. Lisez le [journal des versions](../../CHANGELOG.md), faites une sauvegarde, installez, puis redémarrez Home Assistant.
 - **Le Marketplace ne voit plus GitHub** : refaites la connexion. Paramètres › Appareils et services › Marketplace, menu ⋮, **Reconfigure** (« Reconfigurer »).
 - **Sauvegarde et retour arrière** : les données sont dans `config/.storage/kanban_familial`, compris dans toute sauvegarde de Home Assistant. Faites une sauvegarde avant chaque mise à jour. Revenir en 1.6.0 perd le choix « Elle disparaît le lendemain » (section 6) : les cartes pas faites restent de nouveau en retard. Pour revenir à une version précédente, restaurez-la plutôt que d'installer une ancienne version : voir le [README](../../README.md#sauvegarde-retour-arrière-et-plan-b).
+- **Assistants et retour arrière** : avant de revenir en 1.8.x, de désactiver ou de désinstaller le Kanban, décochez « Kanban familial » dans les options du serveur MCP et dans « AI tools » des agents de conversation. Sinon, le serveur MCP et Assist tombent en erreur (« Error preparing LLM API ») : voir le [guide des assistants](assistants.md#8-sécurité-et-vie-privée).
 - **La désinstallation** : voir le [README](../../README.md#désinstallation). Les données restent après la suppression ; une réinstallation les retrouve. Les écrans partagés, eux, sont rangés dans les options de l'intégration et disparaissent avec elle : déclarez de nouveau la tablette (section 3.5).
 - **Signaler un problème** : ouvrez une [issue](https://github.com/JulienChafraix/kanban-familial/issues), sans prénom réel ni capture de votre maison.
 
@@ -828,8 +829,8 @@ Depuis la version 1.9.0, un parent peut demander à Claude, à Gemini ou à Assi
 
 ### 10.1 Activer
 
-1. **Dans Home Assistant**, une fois pour la maison : Paramètres › Système › IA › carte **Model Context Protocol** › **Activer**, puis **Configurer**. Les options s'affichent en anglais : décochez « Expose all AI tools », cochez « Kanban familial » dans « AI tools », et décochez « Require an administrator account » si un parent n'est pas administrateur ([détails](assistants.md#2-côté-home-assistant--la-prise-mcp)).
-2. **Dans le Kanban** : Paramètres › **Assistants IA** › allumez **Autoriser les assistants** (éteint par défaut). Choisissez **Lire seulement** ou **Lire et agir**, et les parents qui peuvent s'en servir. Le bloc donne l'adresse à copier et vérifie le serveur MCP.
+1. **Dans le Kanban**, d'abord : Paramètres › **Assistants IA** › allumez **Autoriser les assistants** (éteint par défaut). Choisissez **Lire seulement** ou **Lire et agir**, et les parents qui peuvent s'en servir. Le bloc donne l'adresse à copier et vérifie le serveur MCP. C'est ce premier allumage qui fait apparaître « Kanban familial » dans Home Assistant.
+2. **Dans Home Assistant**, ensuite, une fois pour la maison : Paramètres › Système › IA › carte **Model Context Protocol** › **Activer**, puis la roue dentée (**Configurer**). Les options s'affichent en anglais : décochez « Expose all AI tools », cochez « Kanban familial » dans « AI tools », et décochez « Require an administrator account » si un parent n'est pas administrateur ([détails](assistants.md#2-côté-home-assistant--la-prise-mcp)). De retour dans le Kanban, touchez **Vérifier de nouveau**.
 
 ![Le bloc « Assistants IA » allumé : « Lire et agir », Claire et Marc cochés, l'adresse à copier, le serveur MCP trouvé, les liens vers les guides](images/10-02-assistants-allumes.webp)
 

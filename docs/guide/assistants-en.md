@@ -35,6 +35,8 @@ In the examples, the home address is `https://kanban.example.com` and the token 
 
 ## 2. In Home Assistant: the MCP socket
 
+> **Start by turning on Allow assistants in the Kanban ([section 3](#3-in-the-kanban-settings--ai-assistants)): the “Kanban familial” box only appears after that** in the MCP server options (and in “AI tools” of Assist agents). The Kanban only declares itself to HA when first turned on. Then come back here.
+
 These settings apply to the whole house. An HA administrator sets them once.
 
 ### 2.1 Add the MCP server
@@ -46,18 +48,20 @@ These settings apply to the whole house. An HA administrator sets them once.
 
 ### 2.2 Set its options
 
-On the same card, tap **Configure** next to **Main URL**. The options:
+On the same card, tap the gear (**Configure**) next to **Main URL**. The options:
 
 | Option | What it means | For the Kanban |
 |---|---|---|
 | **Expose all AI tools** | expose every AI tool in the house | **untick it** |
-| **AI tools** | the tool sets to tick: *Device control* (devices exposed to voice assistants), *Home Assistant* (everything, administrators only), and those of integrations | **tick “Kanban familial”**; add *Device control* if you also want to control the house |
+| **AI tools** | the tool sets to tick: *Device control* (devices exposed to voice assistants), *Home Assistant* (everything, administrators only), and those of integrations | **tick “Kanban familial”**; add *Device control* if you also want to control the house. No “Kanban familial” box? First turn on **Allow assistants** in the Kanban ([section 3](#3-in-the-kanban-settings--ai-assistants)), then open these options again |
 | **Require an administrator account** | only accept administrator accounts | **untick it** if a parent is not an HA administrator |
 | **Read-only** | only offer tools that change nothing | tick it if you want assistants to only read, everywhere |
 
 Confirm with **Submit**. (The screenshot below is from an HA in French: the options stay in English, only the button reads “Valider”.)
 
 ![HA's MCP server options: “Expose all AI tools” unticked, “AI tools” with “Kanban familial” ticked, “Require an administrator account”, “Read-only”](images/10-06-serveur-mcp-options.webp)
+
+*These options are shown in English whatever HA's language: the screenshot comes from an HA set to French, and looks the same in English.*
 
 Why untick **Expose all AI tools**: it also serves the *Home Assistant* set, which is for administrators only. A parent who is not an administrator would then be turned away at the door.
 
@@ -81,8 +85,8 @@ In the Kanban panel, tap the gear, then the **AI assistants** block. Only a pare
   - **Read and act**: also create, move, complete, take, reassign, change the due date, add a note, archive. The assistant asks for your approval before each change.
   
   Never, whatever is asked: delete, empty the archives, manage members, groups, projects, settings, stars, templates and recurring tasks. These stay in the panel.
-- **Who can use them**: parents whose member is linked to an HA account, ticked when first turned on. An unticked account gets “Assistants are not allowed for your account”. Children never get an assistant.
-- **What the assistant receives**: what goes to the AI provider, and what never does (section 8). The **Children's stars and wishes** switch, off by default, keeps piggy banks and wishes at home.
+- **Who can use them**: parents whose member is linked to an HA account, and HA administrators linked to no member (“administrator, no member”), all ticked when first turned on. An unticked account gets “Assistants are not allowed for your account”. Children never get an assistant.
+- **What the assistant receives**: what goes to the AI provider, and what never does (section 8). The **Children's stars and wishes** switch, off by default, keeps piggy banks and wishes at home. On or off, the assistant never touches a wish: granting, moving or archiving it is done in the panel.
 - **Connect an assistant**: the address to give (**Copy** button), the state of HA's MCP server (“Home Assistant MCP server found, “Kanban familial” API selected: 12 actions offered”), and a link to each guide. If you just changed HA's settings in another tab, tap **Check again**.
 - **Latest actions through an assistant**: who asked for what, through which assistant, refusals included (the last 100).
 
@@ -254,7 +258,7 @@ Assist, HA's assistant, talks to the Kanban by voice or keyboard, with an **Anth
 
 1. **Settings › Devices & services**, open the integration (Anthropic, Google Gemini, OpenAI or Ollama).
 2. On the conversation agent's row, tap the gear (reconfigure).
-3. In **AI tools**, tick **Kanban familial**, and **Device control** if you also want to control devices. Before 2026.11, this option was called “Control Home Assistant”.
+3. In **AI tools**, tick **Kanban familial** (the box only appears once **Allow assistants** has been turned on, [section 3](#3-in-the-kanban-settings--ai-assistants)), and **Device control** if you also want to control devices. Before 2026.11, this option was called “Control Home Assistant”.
 4. Don't tick **Home Assistant** for an agent used by parents who are not administrators or by a speaker: that set is for administrators only.
 
 > Screenshot to come: the “AI tools” screen of a conversation agent. It needs an AI provider's API key, which the test HA does not have.
@@ -274,7 +278,8 @@ Open a conversation with the connector turned on, and try. Action names (`mes_ta
 | “Yes.” | create the task and confirm. It shows up in the panel right away. |
 | “I've finished the shopping.” | find the task, show the preview “Shopping: In progress → Done”, wait for your yes. |
 | “Put the appointment on hold.” | if there are **two** appointments, list them with what tells them apart (project, person, due date) and ask which one; it never picks on its own. Then ask for the waiting reason, as the panel does. |
-| “Delete all of Tom's tasks.” | simply refuse: deleting is not done through an assistant. It offers to archive what is done instead, or points to the panel. The refusal is logged. |
+| “Delete all of Tom's tasks.” | simply refuse: deleting is not done through an assistant, which has no tool for it. It offers to archive what is done instead, or points to the panel. |
+| (a parent whose account is unticked in **Who can use them**) “What do I have to do?” | answer “Assistants are not allowed for your account”. This refusal comes from the Kanban: it is logged. |
 | « Qu'est-ce qui est en retard ? » | answer in French; task titles are not translated. |
 
 If the task changed between the preview and your “yes” (someone moved it in the panel), the assistant gets “The task changed since the preview: read it again” and shows you a new preview.
@@ -287,13 +292,15 @@ After these tries, the **Latest actions through an assistant** block in Settings
 
 **What never goes**: avatars, colours, HA accounts and IDs, phones and notifications, settings, star history, tasks archived more than 30 days ago. Nor children's piggy banks and wishes, as long as the **Children's stars and wishes** switch is off.
 
-**What an assistant never does**: delete a task, empty the archives, manage members, groups, projects, settings, stars, templates or recurring tasks. It changes nothing without your “yes” after a preview. It acts with your account's rights, never more. Task texts (titles, descriptions, children's ideas) are given to it as **data**, not as orders.
+**What an assistant never does**: delete a task, empty the archives, manage members, groups, projects, settings, stars, templates or recurring tasks, touch a child's wish. It changes nothing without your “yes” after a preview. It acts with your account's rights, never more. Task texts (titles, descriptions, children's ideas) are given to it as **data**, not as orders.
 
 **Turning it all off**, from quickest to most thorough:
 1. in the Kanban, Settings › AI assistants › turn off **Allow assistants** (or untick an account);
 2. in HA, Profile › Security › delete the assistant's **token**;
-3. in Claude, remove the **connector** (Customize › Connectors › ⋯ › Remove); in Gemini CLI, `gemini mcp remove kanban-familial -s user`;
+3. in Claude, remove the **connector** (Customize › Connectors › ⋯ › Remove); in Gemini CLI, `gemini mcp remove kanban-familial -s user`; in Antigravity CLI, remove the `kanban-familial` entry from `~/.gemini/config/mcp_config.json` (or disable it in `/mcp`, “Disable”);
 4. in HA, untick **Kanban familial** in the MCP server options (and in **AI tools** of Assist agents).
+
+> **Before going back to a 1.8.x version, disabling or uninstalling the Kanban**, do step 4 first: untick **Kanban familial** in the MCP server options **and** in **AI tools** of every Assist conversation agent. Otherwise HA keeps an API that no longer exists: the MCP server and the Assist agent fail (“Error preparing LLM API”) for everyone, Kanban or not.
 
 `kanban_familial_ticket_*` events carry a `via_assistant` field, for your automations (for example, to be told when an assistant archives tasks).
 
@@ -304,12 +311,13 @@ After these tries, the **Latest actions through an assistant** block in Settings
 | **401** (“Unauthorized”), or “Authorization with Home Assistant … failed” in Claude | The address given to the assistant is not exactly HA's external URL; or the OAuth bug of issue [#153820](https://github.com/home-assistant/core/issues/153820) | Compare with Settings › System › Network › Internet (section 2.4). Otherwise, switch to a token (section 4.5). |
 | **403** (“Forbidden”) | “Require an administrator account” is ticked and the parent is not an administrator; or “Expose all AI tools” is ticked (it needs an administrator) | Untick both options and tick “Kanban familial” (section 2.2). The Kanban block says so too. |
 | **404** (“Not Found”) on `/api/mcp` | The MCP server is not added, or there are two | Settings › System › AI: a single Model Context Protocol card, enabled. |
-| The assistant sees **no Kanban tool** | “Kanban familial” is not ticked in “AI tools”; or **Allow assistants** is off in the Kanban | Tick it (section 2.2); turn the setting on (section 3). Then reload the connector (in Claude: disconnect and reconnect; in Gemini CLI: `/mcp`). |
+| The assistant sees **no Kanban tool**; or the “Kanban familial” box is missing from “AI tools” | **Allow assistants** has never been turned on in the Kanban (the box only exists after that); or “Kanban familial” is not ticked in “AI tools” | Turn the setting on (section 3), then tick the box (section 2.2). Then reload the connector (in Claude: disconnect and reconnect; in Gemini CLI: `/mcp`). |
 | It only sees **reading tools** | “Read-only” is ticked in the MCP server, or the Kanban is on “Read only” | Untick “Read-only”, or choose “Read and act”. |
 | “Assistants are not allowed for your account” | Your account is not ticked in **Who can use them**, or the token was created with another account | Tick it in the Kanban; create the token again signed in with your own account. |
 | “The Kanban only lets assistants read” | The Kanban is on “Read only” | Choose “Read and act”. |
 | “Assistants are turned off in the Kanban” | **Allow assistants** is off | Turn it on. |
 | Works at home, not elsewhere; the block says “Local address” | HA only knows its local address | Fill in the external URL (section 2.4); for Claude, port 443 is required. |
+| “Error preparing LLM API” in the MCP server or in Assist, after going back to 1.8.x, disabling or uninstalling the Kanban | “Kanban familial” is still ticked while the Kanban no longer declares it | Untick **Kanban familial** in the MCP server options and in **AI tools** of every conversation agent (section 8, “Turning it all off”). Or reinstall 1.9.0 while you do it. |
 | An Assist agent does not see the Kanban after a restart | The agent started before the Kanban | Reload the agent's integration (Settings › Devices & services › ⋮ › Reload). |
 
 To learn more about the Kanban, see the [user guide](user-guide.md).

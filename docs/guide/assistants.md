@@ -35,6 +35,8 @@ Dans les exemples, l'adresse de la maison est `https://kanban.example.com` et le
 
 ## 2. Côté Home Assistant : la prise MCP
 
+> **Commencez par allumer Autoriser les assistants dans le Kanban ([section 3](#3-côté-kanban--paramètres--assistants-ia)) : la case « Kanban familial » n'apparaît qu'ensuite** dans les options du serveur MCP (et dans « AI tools » des agents d'Assist). Le Kanban ne se déclare à HA qu'à ce premier allumage. Ensuite, revenez ici.
+
 Ces réglages valent pour toute la maison. Un administrateur de HA les fait une seule fois.
 
 ### 2.1 Ajouter le serveur MCP
@@ -46,12 +48,12 @@ Ces réglages valent pour toute la maison. Un administrateur de HA les fait une 
 
 ### 2.2 Régler ses options
 
-Sur la même carte, touchez **Configurer** à côté de **URL principale**. **Les options s'affichent en anglais, même si HA est en français** (HA 2026.12) : voici ce qu'elles veulent dire.
+Sur la même carte, touchez la roue dentée (**Configurer**) à côté de **URL principale**. **Les options s'affichent en anglais, même si HA est en français** (HA 2026.12) : voici ce qu'elles veulent dire.
 
 | Option affichée | Ce qu'elle veut dire | Pour le Kanban |
 |---|---|---|
 | **Expose all AI tools** | exposer tous les outils d'IA de la maison | **décochez-la** |
-| **AI tools** | les ensembles d'outils à cocher : *Device control* (les appareils exposés aux assistants vocaux), *Home Assistant* (tout, administrateurs seulement), et ceux des intégrations | **cochez « Kanban familial »** ; ajoutez *Device control* si vous voulez aussi piloter la maison |
+| **AI tools** | les ensembles d'outils à cocher : *Device control* (les appareils exposés aux assistants vocaux), *Home Assistant* (tout, administrateurs seulement), et ceux des intégrations | **cochez « Kanban familial »** ; ajoutez *Device control* si vous voulez aussi piloter la maison. Pas de case « Kanban familial » ? Allumez d'abord **Autoriser les assistants** dans le Kanban ([section 3](#3-côté-kanban--paramètres--assistants-ia)), puis rouvrez ces options |
 | **Require an administrator account** | n'accepter que des comptes administrateurs | **décochez-la** si un parent n'est pas administrateur de HA |
 | **Read-only** | ne proposer que les outils qui ne changent rien | à cocher si vous voulez que les assistants ne fassent que lire, partout |
 
@@ -81,8 +83,8 @@ Dans le panneau du Kanban, touchez la roue, puis le bloc **Assistants IA**. Seul
   - **Lire et agir** : en plus, créer, déplacer, terminer, prendre, réassigner, changer l'échéance, ajouter une note, archiver. L'assistant demande votre accord avant chaque changement.
   
   Jamais, quoi qu'on demande : supprimer, vider les archives, gérer les membres, les groupes, les projets, les réglages, les étoiles, les modèles et les tâches récurrentes. Ces gestes restent dans le panneau.
-- **Qui peut s'en servir** : les parents dont le membre est lié à un compte HA, cochés au premier allumage. Un compte décoché reçoit « Les assistants ne sont pas autorisés pour votre compte ». Les enfants n'ont jamais d'assistant.
-- **Ce que l'assistant reçoit** : la liste de ce qui part chez le fournisseur d'IA, et de ce qui n'y part jamais (section 8). L'interrupteur **Étoiles et envies des enfants**, éteint par défaut, laisse les tirelires et les envies à la maison.
+- **Qui peut s'en servir** : les parents dont le membre est lié à un compte HA, et les administrateurs de HA liés à aucun membre (« administrateur, sans membre »), tous cochés au premier allumage. Un compte décoché reçoit « Les assistants ne sont pas autorisés pour votre compte ». Les enfants n'ont jamais d'assistant.
+- **Ce que l'assistant reçoit** : la liste de ce qui part chez le fournisseur d'IA, et de ce qui n'y part jamais (section 8). L'interrupteur **Étoiles et envies des enfants**, éteint par défaut, laisse les tirelires et les envies à la maison. Allumé ou non, l'assistant ne touche jamais à une envie : la valider, la déplacer ou l'archiver se fait dans le panneau.
 - **Brancher un assistant** : l'adresse à donner (bouton **Copier**), l'état du serveur MCP de HA (« Serveur MCP de Home Assistant trouvé, API « Kanban familial » cochée : 12 gestes proposés »), et un lien vers chaque guide. Si vous venez de régler HA dans un autre onglet, touchez **Vérifier de nouveau**.
 - **Derniers gestes via un assistant** : qui a demandé quoi, par quel assistant, refus compris (les 100 derniers).
 
@@ -254,7 +256,7 @@ Assist, l'assistant de HA, parle au Kanban à la voix ou au clavier, avec un age
 
 1. **Paramètres › Appareils et services**, ouvrez l'intégration (Anthropic, Google Gemini, OpenAI ou Ollama).
 2. Sur la ligne de l'agent de conversation, touchez la roue (reconfigurer).
-3. Dans **AI tools** (outils d'IA), cochez **Kanban familial**, et **Device control** si vous voulez aussi piloter les appareils. Ce libellé reste en anglais dans HA 2026.12 ; avant la 2026.11, l'option s'appelait « Contrôler Home Assistant ».
+3. Dans **AI tools** (outils d'IA), cochez **Kanban familial** (la case n'apparaît qu'après le premier allumage d'**Autoriser les assistants**, [section 3](#3-côté-kanban--paramètres--assistants-ia)), et **Device control** si vous voulez aussi piloter les appareils. Ce libellé reste en anglais dans HA 2026.12 ; avant la 2026.11, l'option s'appelait « Contrôler Home Assistant ».
 4. Ne cochez pas **Home Assistant** pour un agent utilisé par des parents non administrateurs ou par une enceinte : cet ensemble est réservé aux administrateurs.
 
 > Capture à venir : l'écran « AI tools » d'un agent de conversation. Elle demande une clé d'API d'un fournisseur d'IA, que la HA de test n'a pas.
@@ -274,7 +276,8 @@ Ouvrez une conversation avec le connecteur allumé, et essayez. Les noms des ges
 | « Oui. » | créer la tâche et le confirmer. Elle apparaît tout de suite dans le panneau. |
 | « J'ai fini les courses. » | chercher la tâche, montrer l'aperçu « Courses : En cours → Fait », attendre votre oui. |
 | « Mets le rendez-vous en attente. » | s'il y a **deux** rendez-vous, les lister avec ce qui les distingue (projet, personne, échéance) et vous demander lequel ; il ne choisit jamais seul. Puis demander le motif d'attente, comme le panneau. |
-| « Supprime toutes les tâches de Tom. » | refuser simplement : supprimer ne se fait pas par un assistant. Il propose plutôt d'archiver ce qui est fait, ou renvoie au panneau. Le refus est noté au journal. |
+| « Supprime toutes les tâches de Tom. » | refuser simplement : supprimer ne se fait pas par un assistant, qui n'a aucun outil pour cela. Il propose plutôt d'archiver ce qui est fait, ou renvoie au panneau. |
+| (un parent dont le compte est décoché dans **Qui peut s'en servir**) « Qu'est-ce que j'ai à faire ? » | répondre « Les assistants ne sont pas autorisés pour votre compte ». Ce refus vient du Kanban : il est noté au journal. |
 | « What's overdue? » | répondre en anglais ; les titres des tâches ne sont pas traduits. |
 
 Si la tâche a changé entre l'aperçu et votre « oui » (quelqu'un l'a déplacée dans le panneau), l'assistant reçoit « La tâche a changé depuis l'aperçu : relisez-la » et vous montre un nouvel aperçu.
@@ -287,13 +290,15 @@ Après ces essais, le bloc **Derniers gestes via un assistant** des Paramètres 
 
 **Ce qui ne part jamais** : avatars, couleurs, comptes et identifiants HA, téléphones et notifications, réglages, journal des étoiles, tâches archivées depuis plus de 30 jours. Les tirelires et les envies des enfants non plus, tant que l'interrupteur **Étoiles et envies des enfants** est éteint.
 
-**Ce qu'un assistant ne fait jamais** : supprimer une tâche, vider les archives, gérer les membres, groupes, projets, réglages, étoiles, modèles ou tâches récurrentes. Il ne change rien sans votre « oui » après un aperçu. Il agit avec les droits de votre compte, jamais plus. Les textes des tâches (titres, descriptions, idées des enfants) lui sont donnés comme des **données**, pas comme des ordres.
+**Ce qu'un assistant ne fait jamais** : supprimer une tâche, vider les archives, gérer les membres, groupes, projets, réglages, étoiles, modèles ou tâches récurrentes, toucher à une envie d'enfant. Il ne change rien sans votre « oui » après un aperçu. Il agit avec les droits de votre compte, jamais plus. Les textes des tâches (titres, descriptions, idées des enfants) lui sont donnés comme des **données**, pas comme des ordres.
 
 **Tout couper**, du plus rapide au plus complet :
 1. dans le Kanban, Paramètres › Assistants IA › éteignez **Autoriser les assistants** (ou décochez un compte) ;
 2. dans HA, Profil › Sécurité › supprimez le **jeton** de l'assistant ;
-3. dans Claude, retirez le **connecteur** (Customize › Connectors › ⋯ › Remove) ; dans Gemini CLI, `gemini mcp remove kanban-familial -s user` ;
+3. dans Claude, retirez le **connecteur** (Customize › Connectors › ⋯ › Remove) ; dans Gemini CLI, `gemini mcp remove kanban-familial -s user` ; dans Antigravity CLI, retirez l'entrée `kanban-familial` de `~/.gemini/config/mcp_config.json` (ou désactivez-la dans `/mcp`, « Disable ») ;
 4. dans HA, décochez **Kanban familial** dans les options du serveur MCP (et dans **AI tools** des agents d'Assist).
+
+> **Avant de revenir à une version 1.8.x, de désactiver ou de désinstaller le Kanban**, faites d'abord l'étape 4 : décochez **Kanban familial** dans les options du serveur MCP **et** dans **AI tools** de chaque agent de conversation d'Assist. Sinon, HA garde une API qui n'existe plus : le serveur MCP et l'agent Assist tombent en erreur (« Error preparing LLM API ») pour tout le monde, Kanban ou pas.
 
 Les événements `kanban_familial_ticket_*` portent un champ `via_assistant`, pour vos automatisations (par exemple, être prévenu quand un assistant archive des tâches).
 
@@ -304,12 +309,13 @@ Les événements `kanban_familial_ticket_*` portent un champ `via_assistant`, po
 | **401** (« Unauthorized »), ou « Authorization with Home Assistant … failed » dans Claude | L'adresse donnée à l'assistant n'est pas exactement l'URL externe de HA ; ou le défaut OAuth du ticket [#153820](https://github.com/home-assistant/core/issues/153820) | Comparez avec Paramètres › Système › Réseau › Internet (section 2.4). Sinon, passez au jeton (section 4.5). |
 | **403** (« Forbidden ») | « Require an administrator account » est coché et le parent n'est pas administrateur ; ou « Expose all AI tools » est coché (il demande un administrateur) | Décochez ces deux options et cochez « Kanban familial » (section 2.2). Le bloc du Kanban l'annonce aussi. |
 | **404** (« Not Found ») sur `/api/mcp` | Le serveur MCP n'est pas ajouté, ou il y en a deux | Paramètres › Système › IA : une seule carte Model Context Protocol, activée. |
-| L'assistant ne voit **aucun outil du Kanban** | « Kanban familial » n'est pas coché dans « AI tools » ; ou **Autoriser les assistants** est éteint dans le Kanban | Cochez-le (section 2.2) ; allumez le réglage (section 3). Puis rechargez le connecteur (dans Claude : déconnectez et reconnectez ; dans Gemini CLI : `/mcp`). |
+| L'assistant ne voit **aucun outil du Kanban** ; ou la case « Kanban familial » manque dans « AI tools » | **Autoriser les assistants** n'a jamais été allumé dans le Kanban (la case n'existe qu'après) ; ou « Kanban familial » n'est pas coché dans « AI tools » | Allumez le réglage (section 3), puis cochez la case (section 2.2). Puis rechargez le connecteur (dans Claude : déconnectez et reconnectez ; dans Gemini CLI : `/mcp`). |
 | Il ne voit que **les outils de lecture** | « Read-only » est coché dans le serveur MCP, ou le Kanban est sur « Lire seulement » | Décochez « Read-only », ou choisissez « Lire et agir ». |
 | « Les assistants ne sont pas autorisés pour votre compte » | Votre compte n'est pas coché dans **Qui peut s'en servir**, ou le jeton a été créé avec un autre compte | Cochez-le dans le Kanban ; recréez le jeton connecté avec votre propre compte. |
 | « Le Kanban n'autorise que la lecture aux assistants » | Le Kanban est sur « Lire seulement » | Choisissez « Lire et agir ». |
 | « Les assistants sont coupés dans le Kanban » | **Autoriser les assistants** est éteint | Allumez-le. |
 | Ça marche à la maison, pas ailleurs ; le bloc dit « Adresse locale » | HA ne connaît que son adresse locale | Renseignez l'URL externe (section 2.4) ; pour Claude, port 443 obligatoire. |
+| « Error preparing LLM API » dans le serveur MCP ou dans Assist, après un retour en 1.8.x, une désactivation ou une désinstallation du Kanban | « Kanban familial » est resté coché alors que le Kanban ne le déclare plus | Décochez **Kanban familial** dans les options du serveur MCP et dans **AI tools** de chaque agent de conversation (section 8, « Tout couper »). Ou réinstallez la 1.9.0 le temps de le faire. |
 | Un agent d'Assist ne voit pas le Kanban après un redémarrage | L'agent a démarré avant le Kanban | Rechargez l'intégration de l'agent (Paramètres › Appareils et services › ⋮ › Recharger). |
 
 Pour en savoir plus sur le Kanban, voir le [guide utilisateur](guide-utilisateur.md).
