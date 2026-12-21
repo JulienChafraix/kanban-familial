@@ -475,27 +475,50 @@ async def test_archiver_une(hass: HomeAssistant, assistants: Kanban) -> None:
 async def test_archiver_lot(
     hass: HomeAssistant, assistants: Kanban, freezer: FrozenDateTimeFactory
 ) -> None:
-    """CA21 : les faites depuis N jours, ``expected_count``, liste changée."""
+    """CA21 : les faites depuis N jours, empreinte de la liste, liste changée."""
     k = assistants
     parent = k.utilisateurs["parent"]
     freezer.tick(timedelta(days=8))
     apercu = await _apercu_sans_ecriture(hass, k, "archiver", done_since_days=7)
     assert apercu["nombre"] == 1
     assert [t["texte_libre"]["titre"] for t in apercu["taches"]] == ["Arroser"]
+    empreinte = apercu["empreinte"]
     assert await refus(hass, parent, "archiver", done_since_days=7, confirm=True) == (
         "invalid_format"
     )
     change = await appeler(
-        hass, parent, "archiver", done_since_days=7, expected_count=2, confirm=True
+        hass, parent, "archiver", done_since_days=7, fingerprint="0", confirm=True
     )
     assert change.data["code"] == "version_conflict"
+    compte = await appeler(
+        hass,
+        parent,
+        "archiver",
+        done_since_days=7,
+        fingerprint=empreinte,
+        expected_count=2,
+        confirm=True,
+    )
+    assert compte.data["code"] == "version_conflict"
     fait = await ok(
-        hass, parent, "archiver", done_since_days=7, expected_count=1, confirm=True
+        hass,
+        parent,
+        "archiver",
+        done_since_days=7,
+        fingerprint=empreinte,
+        expected_count=1,
+        confirm=True,
     )
     assert fait["nombre"] == 1
     assert k.manager.ticket(k.tickets["fait_groupe"]).archive_le is not None
+    vide = await ok(hass, parent, "archiver", done_since_days=7)
     rien = await ok(
-        hass, parent, "archiver", done_since_days=7, expected_count=0, confirm=True
+        hass,
+        parent,
+        "archiver",
+        done_since_days=7,
+        fingerprint=vide["empreinte"],
+        confirm=True,
     )
     assert rien == {"nombre": 0, "taches": []}
     assert await refus(hass, parent, "archiver") == "invalid_format"
@@ -505,22 +528,72 @@ async def test_archiver_lot(
     )
 
 
+async def test_archiver_lot_meme_nombre_autre_liste(
+    hass: HomeAssistant, assistants: Kanban
+) -> None:
+    """M1 : une tâche sort du lot, une autre y entre, le nombre ne change
+    pas : la confirmation est refusée (``version_conflict``), rien n'est
+    archivé."""
+    k = assistants
+    parent = k.utilisateurs["parent"]
+    balayer = await k.manager.async_creer_ticket("Balayer", "maison", statut="fait")
+    apercu = await ok(hass, parent, "archiver", done_since_days=0)
+    assert apercu["nombre"] == 2
+    await k.manager.async_modifier_ticket(balayer.id, statut="a_faire")
+    laver = await k.manager.async_creer_ticket("Laver", "maison", statut="fait")
+    change = await appeler(
+        hass,
+        parent,
+        "archiver",
+        done_since_days=0,
+        fingerprint=apercu["empreinte"],
+        expected_count=2,
+        confirm=True,
+    )
+    assert change.data["code"] == "version_conflict"
+    assert k.manager.ticket(laver.id).archive_le is None
+    assert k.manager.ticket(k.tickets["fait_groupe"]).archive_le is None
+
+
 async def test_archiver_lot_de_plusieurs(
     hass: HomeAssistant, assistants: Kanban
 ) -> None:
     """CA21 : un lot de plusieurs tâches, sans titre au journal."""
     k = assistants
+    parent = k.utilisateurs["parent"]
     await k.manager.async_creer_ticket("Balayer", "maison", statut="fait")
+    apercu = await ok(hass, parent, "archiver", done_since_days=0)
     fait = await ok(
         hass,
-        k.utilisateurs["parent"],
+        parent,
         "archiver",
         done_since_days=0,
+        fingerprint=apercu["empreinte"],
         expected_count=2,
         confirm=True,
     )
     assert fait["nombre"] == 2
     assert k.manager.journal_assistants()[0].titre is None
+
+
+async def test_archiver_une_archivee_depuis_plus_de_30_jours(
+    hass: HomeAssistant, assistants: Kanban, freezer: FrozenDateTimeFactory
+) -> None:
+    """M2 : l'aperçu d'``archiver`` suit la règle des lectures. Archivée
+    depuis 30 jours au plus : montrée avec son refus ; au-delà : introuvable,
+    comme pour tous les gestes."""
+    k = assistants
+    parent = k.utilisateurs["parent"]
+    ident = k.tickets["e1"]
+    await k.manager.async_archiver_ticket(ident)
+    recente = await ok(hass, parent, "archiver", ticket=ident)
+    assert recente["refus"]["code"] == "conflict"
+    freezer.tick(timedelta(days=31))
+    assert await refus(hass, parent, "archiver", ticket=ident) == "not_found"
+    assert (
+        await refus(hass, parent, "archiver", ticket=ident, confirm=True) == "not_found"
+    )
+    assert await refus(hass, parent, "noter", ticket=ident, note="x") == "not_found"
 
 
 async def test_ticket_inconnu(hass: HomeAssistant, assistants: Kanban) -> None:

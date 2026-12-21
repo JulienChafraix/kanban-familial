@@ -818,7 +818,7 @@ export const en = {
         "The assistant sends what it reads to the AI service you chose (Anthropic, Google…). The Kanban only sends what is needed.",
       etoiles: "Children's stars and wishes",
       etoilesOui: "On: piggy banks and pending wishes can be read by the assistant.",
-      etoilesNon: "Off by default: neither piggy banks nor wishes leave the house. Children's tasks stay readable.",
+      etoilesNon: "Off by default: neither piggy banks nor wishes leave the house. Children's other tasks stay readable.",
       envoye: "Sent",
       envoyeTexte:
         "The tasks your account sees: title, project, column, assignees' first names, due date, waiting reason. Project and member names.",

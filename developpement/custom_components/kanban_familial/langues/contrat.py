@@ -150,6 +150,7 @@ class TextesAssistants(Protocol):
     motif_attente: str
     lot_change: str
     sans_projet: str
+    envie_panneau: str
     a_verifier: str
 
     def refus(self, code: str, message: str) -> str:
@@ -158,6 +159,24 @@ class TextesAssistants(Protocol):
 
     def date_longue(self, jour: date) -> str:
         """Jour de la semaine en toutes lettres, jour, mois et année."""
+        ...
+
+    def ambigu(self, champ: str, ref: str, choix: Sequence[str]) -> str:
+        """Référence ambiguë : les choix, sans identifiant interne (M6)."""
+        ...
+
+    def choix_membre(
+        self, prenom: str, parent: bool, groupes: Sequence[str], archive: bool
+    ) -> str:
+        """« membre Enfant 1 (enfant, groupe Enfants) »."""
+        ...
+
+    def choix_groupe(self, nom: str, membres: Sequence[str]) -> str:
+        """« groupe Enfant 1 (Enfant 1, Enfant 2) »."""
+        ...
+
+    def choix_projet(self, nom: str, taches: int) -> str:
+        """« projet Maison (3 tâches) »."""
         ...
 
     def ligne_note(self, jour: date, auteur: str, note: str) -> str:

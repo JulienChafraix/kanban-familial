@@ -280,6 +280,9 @@ class TextesAssistantsEn:
     lot_change = (
         "The list of tasks to archive changed since the preview: read it again."
     )
+    envie_panneau = (
+        "A wish is handled in the Kanban panel: the assistant leaves it alone."
+    )
     sans_projet = "No active project: create one in the panel."
     a_verifier = "to be checked by a parent"
 
@@ -298,6 +301,34 @@ class TextesAssistantsEn:
             f"{_JOURS_LONGS[jour.weekday()]} {jour.day} "
             f"{_MOIS_LONGS[jour.month - 1]} {jour.year}"
         )
+
+    def ambigu(self, champ: str, ref: str, choix: Sequence[str]) -> str:
+        """« for: "Enfant 1" matches several choices: ... Ask which one. »"""
+        return (
+            f'{champ}: "{ref}" matches several choices: {"; ".join(choix)}. '
+            "Ask which one, or have one of them renamed in the panel."
+        )
+
+    def choix_membre(
+        self, prenom: str, parent: bool, groupes: Sequence[str], archive: bool
+    ) -> str:
+        """« member Enfant 1 (child, group Kids) »."""
+        details = ["parent" if parent else "child"]
+        if groupes:
+            details.append(
+                ("group " if len(groupes) == 1 else "groups ") + self._and(groupes)
+            )
+        if archive:
+            details.append("archived")
+        return f"member {prenom} ({', '.join(details)})"
+
+    def choix_groupe(self, nom: str, membres: Sequence[str]) -> str:
+        """« group Enfant 1 (Enfant 1 and Enfant 2) »."""
+        return f"group {nom} ({self._and(membres) or 'empty'})"
+
+    def choix_projet(self, nom: str, taches: int) -> str:
+        """« project Home (3 tasks) »."""
+        return f"project {nom} ({taches} task{'s' if taches != 1 else ''})"
 
     def ligne_note(self, jour: date, auteur: str, note: str) -> str:
         """« 12/20 · Parent B: note »."""

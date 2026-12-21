@@ -268,6 +268,9 @@ class TextesAssistantsFr:
     aucun_champ = "Rien à modifier : donnez au moins un champ."
     motif_attente = "Pour mettre une tâche en attente, donnez le motif (reason)."
     lot_change = "La liste des tâches à archiver a changé depuis l'aperçu : relisez-la."
+    envie_panneau = (
+        "Une envie se traite dans le panneau du Kanban : l'assistant n'y touche pas."
+    )
     sans_projet = "Aucun projet actif : créez-en un dans le panneau."
     a_verifier = "à vérifier par un parent"
 
@@ -283,6 +286,34 @@ class TextesAssistantsFr:
             f"{_JOURS_LONGS[jour.weekday()]} {jour.day} "
             f"{_MOIS_LONGS[jour.month - 1]} {jour.year}"
         )
+
+    def ambigu(self, champ: str, ref: str, choix: Sequence[str]) -> str:
+        """« for : « Enfant 1 » désigne plusieurs choix : ... Demandez lequel. »"""
+        return (
+            f"{champ} : « {ref} » désigne plusieurs choix : {'; '.join(choix)}. "
+            "Demandez lequel, ou faites renommer l'un d'eux dans le panneau."
+        )
+
+    def choix_membre(
+        self, prenom: str, parent: bool, groupes: Sequence[str], archive: bool
+    ) -> str:
+        """« membre Enfant 1 (enfant, groupe Enfants) »."""
+        details = ["parent" if parent else "enfant"]
+        if groupes:
+            details.append(
+                ("groupe " if len(groupes) == 1 else "groupes ") + self._et(groupes)
+            )
+        if archive:
+            details.append("archivé")
+        return f"membre {prenom} ({', '.join(details)})"
+
+    def choix_groupe(self, nom: str, membres: Sequence[str]) -> str:
+        """« groupe Enfant 1 (Enfant 1, Enfant 2) »."""
+        return f"groupe {nom} ({self._et(membres) or 'vide'})"
+
+    def choix_projet(self, nom: str, taches: int) -> str:
+        """« projet Maison (3 tâches) »."""
+        return f"projet {nom} ({taches} tâche{'s' if taches > 1 else ''})"
 
     def ligne_note(self, jour: date, auteur: str, note: str) -> str:
         """« 20/12 · Parent B : note »."""

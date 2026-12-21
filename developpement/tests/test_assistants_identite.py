@@ -156,3 +156,135 @@ async def test_satellite_lecture_seule(hass: HomeAssistant, assistants: Kanban) 
         await refus(hass, None, "creer", title="Faire un gâteau")
         == "assistant_lecture_seule"
     )
+
+
+@pytest.mark.parametrize("geste", TOUS_LES_GESTES)
+async def test_compte_d_un_membre_archive(
+    hass: HomeAssistant, assistants: Kanban, geste: str
+) -> None:
+    """M7 : un compte lié à un membre archivé (encore coché) est refusé pour
+    chaque geste, comme dans le panneau où il ne fait plus que lire."""
+    k = assistants
+    await k.manager.async_archiver_membre("parent_b")
+    assert k.utilisateurs["parent"].id in k.manager.reglages_assistants().comptes
+    code = await refus(hass, k.utilisateurs["parent"], geste, **_args(k, geste))
+    assert code == "assistant_compte_refuse"
+
+
+async def test_membre_et_groupe_du_meme_nom(
+    hass: HomeAssistant, assistants: Kanban
+) -> None:
+    """M7 : ``for`` désigne un membre et un groupe du même nom : refus avec
+    les deux choix, sans identifiant interne."""
+    k = assistants
+    parent = k.utilisateurs["parent"]
+    groupe = await k.manager.async_creer_groupe(nom="Enfant 1", membres=["enfant_1"])
+    resultat = await appeler(
+        hass, parent, "creer", title="Ranger", **{"for": ["enfant 1"]}
+    )
+    assert resultat.data["code"] == "invalid_format"
+    message = resultat.data["message"]
+    assert (
+        "membre Enfant 1 (enfant, groupes Enfants, Tout le monde et Enfant 1)"
+        in message
+    )
+    assert "groupe Enfant 1 (Enfant 1)" in message
+    assert "enfant_1" not in message
+    assert groupe.id not in message
+    # Même identifiant pour les deux (slug du nom) : toujours ambigu.
+    assert groupe.id == "enfant_1"
+    meme_id = await appeler(
+        hass, parent, "creer", title="Ranger", **{"for": ["enfant_1"]}
+    )
+    assert meme_id.data["code"] == "invalid_format"
+    # Le groupe renommé : « Enfant 1 » ne désigne plus que le membre.
+    await k.manager.async_modifier_groupe(groupe.id, nom="Petits")
+    seul = await ok(hass, parent, "creer", title="Ranger", **{"for": ["Enfant 1"]})
+    assert (seul["tache"]["assignes"], seul["tache"]["groupe"]) == (["Enfant 1"], None)
+
+
+async def test_identifiant_exact_d_un_seul(
+    hass: HomeAssistant, assistants: Kanban
+) -> None:
+    """M7 : un nom porté par un membre et un groupe, mais identifiant exact
+    de l'un seulement (renommages) : c'est celui-là."""
+    k = assistants
+    parent = k.utilisateurs["parent"]
+    membre = await k.manager.async_creer_membre(
+        prenom="Q", role="enfant", couleur="#123456"
+    )
+    await k.manager.async_modifier_membre(membre.id, prenom="Bob")
+    bob = await k.manager.async_creer_groupe(nom="Bob", membres=["enfant_1"])
+    au_groupe = await ok(hass, parent, "creer", title="X", **{"for": [bob.id]})
+    assert au_groupe["tache"]["groupe"] == "Bob"
+    autre = await k.manager.async_creer_groupe(nom="W", membres=["enfant_1"])
+    await k.manager.async_modifier_groupe(autre.id, nom="Enfant 2")
+    au_membre = await ok(hass, parent, "creer", title="X", **{"for": ["enfant_2"]})
+    assert (au_membre["tache"]["assignes"], au_membre["tache"]["groupe"]) == (
+        ["Enfant 2"],
+        None,
+    )
+
+
+async def test_membre_archive_et_groupe_du_meme_nom(
+    hass: HomeAssistant, assistants: Kanban
+) -> None:
+    """M7 : un membre archivé du même nom qu'un groupe : ambigu aussi, le
+    membre marqué « archivé »."""
+    k = assistants
+    membre = await k.manager.async_creer_membre(
+        prenom="Cousins", role="enfant", couleur="#123456"
+    )
+    await k.manager.async_archiver_membre(membre.id)
+    await k.manager.async_creer_groupe(nom="Cousins", membres=["enfant_2"])
+    resultat = await appeler(
+        hass, k.utilisateurs["parent"], "creer", title="X", **{"for": ["Cousins"]}
+    )
+    assert "membre Cousins (enfant, archivé)" in resultat.data["message"]
+
+
+async def test_prenoms_ambigus_sans_identifiant(
+    hass: HomeAssistant, assistants: Kanban
+) -> None:
+    """M6 : deux membres du même prénom : le refus les distingue par le rôle
+    et les groupes, jamais par leur identifiant interne ; idem en anglais."""
+    k = assistants
+    parent = k.utilisateurs["parent"]
+    autre = await k.manager.async_creer_membre(
+        prenom="Parent B", role="enfant", couleur="#123456"
+    )
+    resultat = await appeler(hass, parent, "taches", member="Parent B")
+    message = resultat.data["message"]
+    assert resultat.data["code"] == "invalid_format"
+    assert "membre Parent B (parent, groupes Parents et Tout le monde)" in message
+    assert "membre Parent B (enfant, groupes Enfants et Tout le monde)" in message
+    assert "parent_b" not in message
+    assert autre.id not in message
+    await k.manager.async_modifier_reglages(langue="en")
+    anglais = await appeler(hass, parent, "taches", member="Parent B")
+    assert (
+        "member Parent B (child, groups Enfants and Tout le monde)"
+        in anglais.data["message"]
+    )
+
+
+async def test_groupes_et_projets_ambigus(
+    hass: HomeAssistant, assistants: Kanban
+) -> None:
+    """M6 : groupes et projets homonymes, distingués sans identifiant."""
+    k = assistants
+    parent = k.utilisateurs["parent"]
+    un = await k.manager.async_creer_groupe(nom="Équipe", membres=["enfant_1"])
+    deux = await k.manager.async_creer_groupe(nom="ÉQUIPE", membres=[])
+    resultat = await appeler(hass, parent, "taches", group="Equipe")
+    message = resultat.data["message"]
+    assert "groupe Équipe (Enfant 1)" in message
+    assert "groupe ÉQUIPE (vide)" in message
+    assert un.id not in message
+    assert deux.id not in message
+    projet = await k.manager.async_creer_projet("maison", "mdi:home", "#123456")
+    resultat = await appeler(hass, parent, "creer", title="X", project="Maison")
+    message = resultat.data["message"]
+    assert "projet Maison (" in message
+    assert "projet maison (0 tâche)" in message
+    assert projet.id not in message

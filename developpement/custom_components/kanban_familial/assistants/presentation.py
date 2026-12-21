@@ -58,6 +58,8 @@ class Vue:
     textes: TextesAssistants
     # Heure locale de HA (avec fuseau).
     maintenant: datetime
+    # « Étoiles et envies » partagé : sinon les tickets d'envie sont cachés.
+    etoiles: bool = False
 
     @property
     def aujourd_hui(self) -> date:
@@ -99,9 +101,12 @@ class Vue:
 def visible(ticket: Ticket, vue: Vue, *, archives: bool = False) -> bool:
     """Un ticket qu'un assistant peut voir.
 
+    Jamais un ticket d'envie tant que « Étoiles et envies » n'est pas partagé.
     Non archivé ; archivé depuis 30 jours au plus seulement si ``archives``
-    (recherche avec ``include_done``, fiche d'une tâche).
+    (recherche avec ``include_done``, fiche d'une tâche, cible d'un geste).
     """
+    if ticket.envie is not None and not vue.etoiles:
+        return False
     if ticket.archive_le is None:
         return True
     if not archives:

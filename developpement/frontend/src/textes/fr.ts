@@ -847,7 +847,7 @@ export const fr = {
       etoiles: "Étoiles et envies des enfants",
       etoilesOui: "Allumé : les tirelires et les envies en attente sont lisibles par l'assistant.",
       etoilesNon:
-        "Éteint par défaut : ni les tirelires ni les envies ne quittent la maison. Les tâches des enfants restent lisibles.",
+        "Éteint par défaut : ni les tirelires ni les envies ne quittent la maison. Les autres tâches des enfants restent lisibles.",
       envoye: "Envoyé",
       envoyeTexte:
         "Les tâches que votre compte voit : titre, projet, colonne, prénoms des assignés, échéance, motif d'attente. Les noms des projets et des membres.",

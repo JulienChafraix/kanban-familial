@@ -255,7 +255,12 @@ class GesteKanban(llm.Tool):
             client=libelle_client(hass, llm_context.platform),
         )
         maintenant = dt_util.as_local(dt_util.utcnow())
-        vue = Vue(manager=manager, textes=textes, maintenant=maintenant)
+        vue = Vue(
+            manager=manager,
+            textes=textes,
+            maintenant=maintenant,
+            etoiles=reglages.etoiles,
+        )
         acteur: Acteur | None = None
         try:
             if contexte is not None and contexte.user_id and utilisateur is None:

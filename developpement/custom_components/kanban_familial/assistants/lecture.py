@@ -25,7 +25,7 @@ from ..const import (
 from ..exceptions import NonAutorise
 from ..models import Ticket
 from ..projections import en_retard
-from ..references import resoudre_groupe, resoudre_membre, resoudre_projet
+from . import noms
 from .outil import Appel, GesteKanban, Issue
 from .presentation import (
     COLONNES,
@@ -118,7 +118,7 @@ class MesTaches(GesteKanban):
             )
         quand = args.get("when", "all")
         statuts = {COLONNES[c] for c in args.get("columns") or ()} or set(_OUVERTES)
-        actifs = trier(appel.manager.tickets_actifs())
+        actifs = [t for t in trier(appel.manager.tickets_actifs()) if visible(t, vue)]
         a_moi = [
             t
             for t in actifs
@@ -183,17 +183,17 @@ class Taches(GesteKanban):
         """Lecture."""
         manager, vue = appel.manager, appel.vue
         membre = (
-            resoudre_membre(manager, args["member"], "member")
+            noms.membre(manager, appel.textes, args["member"], "member")
             if "member" in args
             else None
         )
         groupe = (
-            resoudre_groupe(manager, args["group"], "group")
+            noms.groupe(manager, appel.textes, args["group"], "group")
             if "group" in args
             else None
         )
         projet = (
-            resoudre_projet(manager, args["project"], "project")
+            noms.projet(manager, appel.textes, args["project"], "project")
             if "project" in args
             else None
         )
@@ -203,7 +203,8 @@ class Taches(GesteKanban):
         tickets = [
             t
             for t in trier(manager.tickets_actifs())
-            if (membre is None or membre in t.assignes)
+            if visible(t, vue)
+            and (membre is None or membre in t.assignes)
             and (groupe is None or t.groupe == groupe)
             and (projet is None or t.projet == projet)
             and (t.statut == colonne if colonne else t.statut != Statut.FAIT)
@@ -349,7 +350,7 @@ class Envies(GesteKanban):
         manager, vue = appel.manager, appel.vue
         enfants = [m for m in manager.membres_actifs() if m.role == Role.ENFANT]
         if "child" in args:
-            ident = resoudre_membre(manager, args["child"], "child")
+            ident = noms.membre(manager, appel.textes, args["child"], "child")
             enfants = [m for m in enfants if m.id == ident]
         ids = {m.id for m in enfants}
         envies = [

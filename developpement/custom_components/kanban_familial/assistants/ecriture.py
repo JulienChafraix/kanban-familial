@@ -10,7 +10,8 @@ entre les deux**, la même méthode du gestionnaire.
 ``version`` lue dans l'aperçu ; ``creer``, ``noter`` et ``archiver`` n'en
 ont pas (conception 9 bis) : ``noter`` et ``archiver`` lisent la version
 courante et écrivent dans le même tour de boucle ; un lot d'archives se
-protège par ``expected_count``.
+protège par l'empreinte de sa liste (``fingerprint``, rendue par l'aperçu).
+Aucun geste ne touche à une envie (``cible_assistant``).
 
 Aucun geste ne supprime, ne gère la famille ni les réglages, ne touche aux
 étoiles, aux modèles ou aux tâches récurrentes, ni n'agit au nom d'un enfant.
@@ -19,6 +20,8 @@ Aucun geste ne supprime, ne gère la famille ni les réglages, ne touche aux
 from __future__ import annotations
 
 from collections.abc import Sequence
+import contextlib
+import hashlib
 from typing import Any, Final
 
 from homeassistant.components import websocket_api
@@ -37,7 +40,7 @@ from ..const import (
     Statut,
 )
 from ..droits import Profil, verifier_parent
-from ..exceptions import ConflitEtat
+from ..exceptions import ConflitEtat, ElementIntrouvable
 from ..gestes import (
     cible,
     preparer_archivage,
@@ -49,14 +52,10 @@ from ..gestes import (
 )
 from ..models import Echeance, Ticket
 from ..projections import tickets_a_archiver
-from ..references import (
-    ReferenceInconnue,
-    resoudre_groupe,
-    resoudre_membre,
-    resoudre_projet,
-)
+from . import noms
+from .noms import ReferenceInconnue
 from .outil import Appel, GesteKanban, Issue, RefusGeste, apercu
-from .presentation import COLONNES, PRIORITES, Vue, resume
+from .presentation import COLONNES, PRIORITES, Vue, resume, visible
 
 _REF = p.All(str, p.Length(min=1, max=100))
 _TITRE = p.All(str, p.Length(min=1, max=200))
@@ -95,20 +94,93 @@ def _version(args: dict[str, Any]) -> int:
 
 
 def resoudre_pour(appel: Appel, refs: Sequence[str]) -> tuple[list[str], str | None]:
-    """``for`` : des membres (prénoms ou ids) ou un groupe (nom ou id)."""
+    """``for`` : des membres (prénoms ou ids) ou un groupe (nom ou id).
+
+    Un nom porté à la fois par un membre et par un groupe est ambigu : refus
+    avec les deux choix (« membre Enfant 1 (...) ; groupe Enfant 1 (...) »), sauf si
+    c'est l'identifiant exact de l'un d'eux seulement (un groupe et un membre
+    peuvent avoir le même identifiant).
+    """
+    manager, textes = appel.manager, appel.textes
     membres: list[str] = []
     groupes: list[str] = []
     for ref in refs:
+        membre_id = groupe_id = None
+        inconnu: ReferenceInconnue | None = None
+        with contextlib.suppress(ReferenceInconnue):
+            membre_id = noms.membre(manager, textes, ref, "for")
         try:
-            membres.append(resoudre_membre(appel.manager, ref, "for"))
-        except ReferenceInconnue:
-            groupes.append(resoudre_groupe(appel.manager, ref, "for"))
+            groupe_id = noms.groupe(manager, textes, ref, "for")
+        except ReferenceInconnue as err:
+            inconnu = err
+        if membre_id is not None and groupe_id is not None:
+            if ref == membre_id and ref != groupe_id:
+                groupe_id = None
+            elif ref == groupe_id and ref != membre_id:
+                membre_id = None
+            else:
+                raise RefusGeste(
+                    websocket_api.ERR_INVALID_FORMAT,
+                    textes.ambigu(
+                        "for",
+                        ref,
+                        [
+                            noms.decrire_membre(
+                                manager, textes, manager.membre(membre_id)
+                            ),
+                            noms.decrire_groupe(
+                                manager, textes, manager.groupe(groupe_id)
+                            ),
+                        ],
+                    ),
+                )
+        if membre_id is not None:
+            membres.append(membre_id)
+        elif groupe_id is not None:
+            groupes.append(groupe_id)
+        else:
+            assert inconnu is not None
+            raise inconnu
     if groupes and (membres or len(set(groupes)) > 1):
         raise RefusGeste(
             websocket_api.ERR_INVALID_FORMAT,
             "for : un seul groupe, ou des membres, pas les deux.",
         )
     return list(dict.fromkeys(membres)), (groupes[0] if groupes else None)
+
+
+def cible_assistant(
+    appel: Appel, ticket_id: str, *, archive_permis: bool = False
+) -> Ticket:
+    """Ticket visé par un geste d'écriture, avant toute préparation.
+
+    Une envie (``envie`` non vide) se traite dans le panneau, quel que soit
+    le réglage « Étoiles et envies » : la sortir d'Idées débiterait ses
+    étoiles, l'archiver les rendrait (``conflict``). Un ticket qu'un
+    assistant ne voit pas (archivé depuis plus de 30 jours) est introuvable.
+    Puis les contrôles de ``cible`` (archivé, sauf ``archive_permis``).
+    """
+    ticket = appel.manager.ticket(ticket_id)
+    if ticket.envie is not None:
+        raise RefusGeste(ERR_CONFLICT, appel.textes.envie_panneau)
+    if not visible(ticket, appel.vue, archives=True):
+        raise ElementIntrouvable("ticket", ticket_id)
+    return cible(appel.manager, ticket_id, None, archive_permis=archive_permis)
+
+
+def empreinte(tickets: Sequence[Ticket]) -> str:
+    """Empreinte d'un lot : l'ensemble de ses identifiants, pas leur nombre."""
+    ids = "\n".join(sorted(t.id for t in tickets))
+    return hashlib.sha256(ids.encode()).hexdigest()[:16]
+
+
+def a_archiver(appel: Appel, jours: int) -> list[Ticket]:
+    """Tickets faits depuis ``jours`` jours, sans les envies (panneau)."""
+    return [
+        t
+        for t in tickets_a_archiver(appel.manager, dt_util.utcnow(), jours)
+        if t.envie is None
+    ]
 
 
 def _echeance(date_: str | None, heure: str | None) -> dict[str, Any] | None:
@@ -208,7 +280,7 @@ class Creer(GesteKanban):
         """Aperçu ou création."""
         manager, vue = appel.manager, appel.vue
         if "project" in args:
-            projet = resoudre_projet(manager, args["project"], "project")
+            projet = noms.projet(manager, appel.textes, args["project"], "project")
         else:
             actifs = [pr for pr in manager.projets() if not pr.archive]
             if not actifs:
@@ -304,7 +376,7 @@ class Deplacer(GesteKanban):
             }
         attente = "attente" in changements
         if not args.get("confirm"):
-            ticket = cible(manager, args["ticket"], None)
+            ticket = cible_assistant(appel, args["ticket"])
             donnees: dict[str, Any] = {
                 "tache": resume(ticket, vue),
                 "version": ticket.version,
@@ -321,6 +393,7 @@ class Deplacer(GesteKanban):
                 tickets=[ticket.id],
                 titre=ticket.titre,
             )
+        cible_assistant(appel, args["ticket"], archive_permis=True)
         ticket = preparer_deplacement(
             manager, acteur, args["ticket"], _version(args), statut, attente
         )
@@ -362,7 +435,7 @@ class Prendre(GesteKanban):
         """Aperçu ou prise."""
         manager, vue, acteur = appel.manager, appel.vue, appel.acteur
         if not args.get("confirm"):
-            ticket = cible(manager, args["ticket"], None)
+            ticket = cible_assistant(appel, args["ticket"])
             return apercu(
                 {
                     "tache": resume(ticket, vue),
@@ -374,6 +447,7 @@ class Prendre(GesteKanban):
                 tickets=[ticket.id],
                 titre=ticket.titre,
             )
+        cible_assistant(appel, args["ticket"], archive_permis=True)
         ticket, membre_id = preparer_prise(
             manager, acteur, args["ticket"], _version(args)
         )
@@ -418,7 +492,7 @@ class Assigner(GesteKanban):
         manager, vue, acteur = appel.manager, appel.vue, appel.acteur
         assignes, groupe = resoudre_pour(appel, args["for"])
         if not args.get("confirm"):
-            ticket = cible(manager, args["ticket"], None)
+            ticket = cible_assistant(appel, args["ticket"])
             return apercu(
                 {
                     "tache": resume(ticket, vue),
@@ -437,6 +511,7 @@ class Assigner(GesteKanban):
                 tickets=[ticket.id],
                 titre=ticket.titre,
             )
+        cible_assistant(appel, args["ticket"], archive_permis=True)
         ticket = preparer_assignation(manager, acteur, args["ticket"], _version(args))
         nouveau = await manager.async_modifier_ticket(
             ticket.id,
@@ -512,8 +587,8 @@ class Modifier(GesteKanban):
         if "priority" in args:
             changements["priorite"] = PRIORITES[args["priority"]].value
         if "project" in args:
-            changements["projet"] = resoudre_projet(
-                appel.manager, args["project"], "project"
+            changements["projet"] = noms.projet(
+                appel.manager, appel.textes, args["project"], "project"
             )
         if "description" in args:
             changements["description"] = args["description"]
@@ -535,7 +610,7 @@ class Modifier(GesteKanban):
         if not any(cle in args for cle in _CHAMPS_MODIFIER):
             raise RefusGeste(websocket_api.ERR_INVALID_FORMAT, appel.textes.aucun_champ)
         if not args.get("confirm"):
-            ticket = cible(manager, args["ticket"], None)
+            ticket = cible_assistant(appel, args["ticket"])
             changements = self._changements(appel, ticket, args)
             actuel = ticket.as_dict()
             return apercu(
@@ -556,6 +631,7 @@ class Modifier(GesteKanban):
                 tickets=[ticket.id],
                 titre=ticket.titre,
             )
+        cible_assistant(appel, args["ticket"], archive_permis=True)
         ticket = preparer_modification(manager, acteur, args["ticket"], _version(args))
         changements = self._changements(appel, ticket, args)
         nouveau = await manager.async_modifier_ticket(
@@ -611,7 +687,7 @@ class Noter(GesteKanban):
         """Aperçu ou note."""
         manager, vue, acteur = appel.manager, appel.vue, appel.acteur
         if not args.get("confirm"):
-            ticket = cible(manager, args["ticket"], None)
+            ticket = cible_assistant(appel, args["ticket"])
             ligne = appel.textes.ligne_note(vue.aujourd_hui, appel.auteur, args["note"])
 
             def preparer() -> None:
@@ -625,6 +701,7 @@ class Noter(GesteKanban):
                 tickets=[ticket.id],
                 titre=ticket.titre,
             )
+        cible_assistant(appel, args["ticket"], archive_permis=True)
         ticket = preparer_modification(manager, acteur, args["ticket"], None)
         _, description = self._description(appel, ticket, args["note"])
         nouveau = await manager.async_modifier_ticket(
@@ -654,8 +731,9 @@ class Archiver(GesteKanban):
             "Archive one task ('ticket'), or every task done for at least "
             "'done_since_days' days (0 to 365; 0: all done tasks). Archived "
             "tasks leave the board but a parent can bring them back in the "
-            "panel. For a batch, the preview gives the list and its count; "
-            f"confirming needs expected_count. {_CONFIRM_TEXTE}."
+            "panel. For a batch, the preview gives the list, its count and its "
+            "fingerprint; confirming needs fingerprint. Wishes are never "
+            f"archived here. {_CONFIRM_TEXTE}."
         )
 
     def schema(self) -> dict[Any, Any]:
@@ -668,6 +746,9 @@ class Archiver(GesteKanban):
             p.Optional("expected_count", description="Count from the preview"): p.All(
                 int, p.Range(min=0)
             ),
+            p.Optional(
+                "fingerprint", description="Fingerprint from the preview"
+            ): p.All(str, p.Length(min=1, max=64)),
             **_confirmer(),
         }
 
@@ -692,7 +773,7 @@ class Archiver(GesteKanban):
             return ticket
 
         if not args.get("confirm"):
-            ticket = cible(manager, args["ticket"], None, archive_permis=True)
+            ticket = cible_assistant(appel, args["ticket"], archive_permis=True)
             return apercu(
                 {"taches": [resume(ticket, vue)], "nombre": 1},
                 appel,
@@ -700,6 +781,7 @@ class Archiver(GesteKanban):
                 tickets=[ticket.id],
                 titre=ticket.titre,
             )
+        cible_assistant(appel, args["ticket"], archive_permis=True)
         ticket = preparer()
         nouveau = await manager.async_archiver_ticket(
             ticket.id,
@@ -717,25 +799,29 @@ class Archiver(GesteKanban):
         manager, vue, acteur = appel.manager, appel.vue, appel.acteur
         jours = args["done_since_days"]
         if not args.get("confirm"):
-            tickets = tickets_a_archiver(manager, dt_util.utcnow(), jours)
+            tickets = a_archiver(appel, jours)
             return apercu(
                 {
                     "taches": [resume(t, vue) for t in tickets[:TACHES_MAX]],
                     "nombre": len(tickets),
                     "tronque": len(tickets) > TACHES_MAX,
+                    "empreinte": empreinte(tickets),
                 },
                 appel,
                 lambda: verifier_parent(acteur, "archiver"),
                 tickets=[t.id for t in tickets],
             )
         verifier_parent(acteur, "archiver")
-        tickets = tickets_a_archiver(manager, dt_util.utcnow(), jours)
-        if args.get("expected_count") is None:
+        tickets = a_archiver(appel, jours)
+        if args.get("fingerprint") is None:
             raise RefusGeste(
                 websocket_api.ERR_INVALID_FORMAT,
-                "expected_count : required with confirm (take it from the preview)",
+                "fingerprint : required with confirm (take it from the preview)",
             )
-        if len(tickets) != args["expected_count"]:
+        # Même ensemble de tâches que l'aperçu, pas seulement le même nombre.
+        if args["fingerprint"] != empreinte(tickets) or args.get(
+            "expected_count", len(tickets)
+        ) != len(tickets):
             raise RefusGeste(ERR_VERSION_CONFLICT, appel.textes.lot_change)
         if not tickets:
             return Issue(donnees={"nombre": 0, "taches": []})
