@@ -6,6 +6,8 @@ En vidéo : [la présentation (2 min)](https://github.com/JulienChafraix/kanban-
 
 Pas à pas : [les modes opératoires](../modes-operatoires/fr/README.md), une courte vidéo et les étapes en images pour chaque tâche.
 
+Avec un assistant d'IA (Claude, Gemini, Assist) : [le guide de branchement](assistants.md).
+
 Ce guide est pour toute personne qui installe le Kanban familial dans son Home Assistant et s'en sert en famille. Il suit le chemin d'une installation : ce que fait l'intégration, l'installation, la première configuration, puis la vie de tous les jours.
 
 **Sommaire**
@@ -19,6 +21,7 @@ Ce guide est pour toute personne qui installe le Kanban familial dans son Home A
 7. [La carte murale](#7-la-carte-murale)
 8. [Home Assistant](#8-home-assistant)
 9. [Les droits, la FAQ et le dépannage](#9-les-droits-la-faq-et-le-dépannage)
+10. [Parler au Kanban avec un assistant](#10-parler-au-kanban-avec-un-assistant)
 
 ## 1. Ce que fait l'intégration
 
@@ -818,3 +821,28 @@ Oui. Le panneau, la carte murale et les notifications existent en français et e
 - **Sauvegarde et retour arrière** : les données sont dans `config/.storage/kanban_familial`, compris dans toute sauvegarde de Home Assistant. Faites une sauvegarde avant chaque mise à jour. Revenir en 1.6.0 perd le choix « Elle disparaît le lendemain » (section 6) : les cartes pas faites restent de nouveau en retard. Pour revenir à une version précédente, restaurez-la plutôt que d'installer une ancienne version : voir le [README](../../README.md#sauvegarde-retour-arrière-et-plan-b).
 - **La désinstallation** : voir le [README](../../README.md#désinstallation). Les données restent après la suppression ; une réinstallation les retrouve. Les écrans partagés, eux, sont rangés dans les options de l'intégration et disparaissent avec elle : déclarez de nouveau la tablette (section 3.5).
 - **Signaler un problème** : ouvrez une [issue](https://github.com/JulienChafraix/kanban-familial/issues), sans prénom réel ni capture de votre maison.
+
+## 10. Parler au Kanban avec un assistant
+
+Depuis la version 1.9.0, un parent peut demander à Claude, à Gemini ou à Assist : « Qu'est-ce que j'ai à faire aujourd'hui ? », « Ajoute "racheter du papier cadeau" pour samedi », « J'ai fini les courses ». Le pas à pas complet, écran par écran, est dans [le guide des assistants](assistants.md).
+
+### 10.1 Activer
+
+1. **Dans Home Assistant**, une fois pour la maison : Paramètres › Système › IA › carte **Model Context Protocol** › **Activer**, puis **Configurer**. Les options s'affichent en anglais : décochez « Expose all AI tools », cochez « Kanban familial » dans « AI tools », et décochez « Require an administrator account » si un parent n'est pas administrateur ([détails](assistants.md#2-côté-home-assistant--la-prise-mcp)).
+2. **Dans le Kanban** : Paramètres › **Assistants IA** › allumez **Autoriser les assistants** (éteint par défaut). Choisissez **Lire seulement** ou **Lire et agir**, et les parents qui peuvent s'en servir. Le bloc donne l'adresse à copier et vérifie le serveur MCP.
+
+![Le bloc « Assistants IA » allumé : « Lire et agir », Claire et Marc cochés, l'adresse à copier, le serveur MCP trouvé, les liens vers les guides](images/10-02-assistants-allumes.webp)
+
+### 10.2 Brancher un assistant
+
+- **Claude** (web, ordinateur, téléphone) : un connecteur personnalisé avec l'adresse `https://…/api/mcp` de votre maison ; Claude Desktop et Claude Code aussi ([Claude](assistants.md#claude)).
+- **Gemini CLI**, ou **Antigravity CLI** pour les comptes Google sans licence payante : une commande et un jeton d'accès ([Gemini](assistants.md#gemini)).
+- **Assist** : dans l'agent de conversation (Anthropic, Google Gemini, OpenAI, Ollama), cochez « Kanban familial » dans « AI tools » ([Assist](assistants.md#assist)).
+
+### 10.3 Ce qui part chez le fournisseur d'IA
+
+L'assistant envoie à son fournisseur (Anthropic, Google…) ce qu'il lit pour vous répondre : les tâches que votre compte voit (titre, projet, colonne, prénoms des assignés, échéance, motif d'attente), et les noms des projets et des membres. Jamais les avatars, couleurs, comptes HA, téléphones, réglages ni le journal des étoiles ; les tirelires et les envies des enfants seulement si vous allumez **Étoiles et envies des enfants**.
+
+### 10.4 Ce qu'un assistant ne fait jamais
+
+Il ne supprime rien, ne vide pas les archives et ne touche ni aux membres, groupes, projets, réglages, étoiles, modèles ni tâches récurrentes. Avant chaque changement, il montre un aperçu et attend votre « oui ». Il agit avec les droits de votre compte : un enfant n'a pas d'assistant, et une enceinte sans compte ne peut qu'ajouter une idée. Chaque geste, refus compris, est noté dans **Derniers gestes via un assistant**.
