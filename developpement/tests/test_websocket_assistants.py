@@ -190,18 +190,49 @@ async def test_allumage(hass: HomeAssistant, kanban: Kanban) -> None:
     perime = await client.erreur("assistants/modifier", version=1, etoiles=True)
     assert perime["code"] == "version_conflict"
     assert perime["message"].startswith("Le réglage des assistants a été modifié")
-    intrus = await client.erreur(
-        "assistants/modifier", version=2, comptes=[u["enfant_lie"].id]
-    )
-    assert intrus["code"] == "invalid_format"
     vide = await client.erreur("assistants/modifier", version=2)
     assert vide["code"] == "invalid_format"
+    # Un compte non candidat envoyé est ignoré, sans refus (constat I2).
+    intrus = await client.ok(
+        "assistants/modifier",
+        version=2,
+        comptes=[u["parent"].id, u["enfant_lie"].id],
+    )
+    assert intrus["reglages"]["comptes"] == [u["parent"].id]
     # Éteint puis rallumé : les comptes choisis restent.
-    await client.ok("assistants/modifier", version=2, comptes=[u["parent"].id])
     await client.ok("assistants/modifier", version=3, actif=False)
     rallume = await client.ok("assistants/modifier", version=4, actif=True)
     assert rallume["reglages"]["comptes"] == [u["parent"].id]
     # Premier allumage en « Lire seulement » demandé : gardé.
+
+
+async def test_compte_devenu_non_candidat(hass: HomeAssistant, kanban: Kanban) -> None:
+    """I2 : un parent coché puis délié de son membre n'est plus candidat. Le
+    panneau renvoie les comptes visibles ; le serveur retire l'ancien à la
+    première écriture, au lieu de refuser toute la liste."""
+    client = await kanban.client("parent_admin")
+    u = kanban.utilisateurs
+    allume = await client.ok("assistants/modifier", version=1, actif=True)
+    assert u["parent"].id in allume["reglages"]["comptes"]
+    await kanban.manager.async_modifier_membre("parent_b", utilisateur_id=None)
+    etat = await client.ok("assistants/etat")
+    assert u["parent"].id not in {c["id"] for c in etat["candidats"]}
+    # La liste telle que l'avait le panneau (avec le compte devenu invisible).
+    reponse = await client.ok(
+        "assistants/modifier",
+        version=2,
+        comptes=[*allume["reglages"]["comptes"]],
+    )
+    assert u["parent"].id not in reponse["reglages"]["comptes"]
+    assert u["parent_admin"].id in reponse["reglages"]["comptes"]
+    # Une écriture d'un autre champ purge aussi.
+    await kanban.manager.async_modifier_membre(
+        "parent_b", utilisateur_id=u["parent"].id
+    )
+    await client.ok("assistants/modifier", version=3, comptes=[u["parent"].id])
+    await kanban.manager.async_modifier_membre("parent_b", utilisateur_id=None)
+    purge = await client.ok("assistants/modifier", version=4, etoiles=True)
+    assert purge["reglages"]["comptes"] == []
 
 
 async def test_premier_allumage_en_lecture(hass: HomeAssistant, kanban: Kanban) -> None:

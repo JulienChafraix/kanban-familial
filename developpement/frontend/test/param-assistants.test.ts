@@ -183,6 +183,24 @@ describe("réglages (CA2, CA7, CA35)", () => {
     ]);
   });
 
+  it("compte coché devenu non candidat : ignoré, la case reste utilisable", async () => {
+    const m = await monter({ reglages: { ...ALLUME, comptes: ["u-a", "u-b", "u-parti"] } });
+    const envoyes: Record<string, unknown>[] = [];
+    m.connexion.reponses["kanban_familial/assistants/modifier"] = (msg) => {
+      envoyes.push(msg);
+      return { reglages: ALLUME };
+    };
+    const bloc = m.bloc();
+    (bloc.querySelector('[data-compte="u-b"]') as HTMLButtonElement).click();
+    await stabiliser(m.panneau);
+    (bloc.querySelector('[data-compte="u-x"]') as HTMLButtonElement).click();
+    await stabiliser(m.panneau);
+    expect(envoyes.map(({ type: _t, ...reste }) => reste)).toEqual([
+      { version: 2, comptes: ["u-a"] },
+      { version: 2, comptes: ["u-a", "u-b", "u-x"] },
+    ]);
+  });
+
   it("cases : parents cochés, admin sans membre, enfants grisés « non concernée »", async () => {
     const m = await monter();
     const cases = tous(m.bloc(), ".case-assistants");

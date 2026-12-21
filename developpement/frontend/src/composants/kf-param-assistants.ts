@@ -165,7 +165,11 @@ export class KfParamAssistants extends ElementLeger {
     const t = textes.parametres.assistants;
     const membre = c.membre_id ? this.ctx.etat.membres.get(c.membre_id) : undefined;
     const coche = r.comptes.includes(c.id);
-    const comptes = coche ? r.comptes.filter((id) => id !== c.id) : [...r.comptes, c.id];
+    // Seuls les candidats visibles sont renvoyés : un compte coché devenu non
+    // candidat (parent délié, administrateur rétrogradé) ne bloque pas la case.
+    const visibles = new Set((this._infos?.candidats ?? []).map((x) => x.id));
+    const gardes = r.comptes.filter((id) => visibles.has(id));
+    const comptes = coche ? gardes.filter((id) => id !== c.id) : [...gardes, c.id];
     return html`<button
       type="button"
       role="checkbox"

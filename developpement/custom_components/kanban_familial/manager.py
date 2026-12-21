@@ -4925,15 +4925,19 @@ class KanbanManager:
         version_attendue: int | None = None,
         *,
         origine: Origine | None = None,
-        candidats: Iterable[str] = (),
+        candidats: Iterable[str] | None = None,
         **changements: Any,
     ) -> ReglagesAssistants:
         """Modifie le réglage « Assistants IA » (``actif``, ``mode``, ``comptes``,
         ``etoiles``).
 
         ``candidats`` : les comptes HA qui peuvent être cochés, calculés par
-        l'appelant (``droits.comptes_candidats``) ; un compte coché qui n'en
-        est pas est refusé. Au premier allumage (jamais déclarée, aucun compte
+        l'appelant (``droits.comptes_candidats``). Les comptes gardés sont
+        toujours l'intersection avec les candidats : un compte envoyé qui n'en
+        est pas est ignoré, un compte coché qui ne l'est plus (parent délié,
+        administrateur rétrogradé, membre archivé) est retiré, à toute
+        écriture ; le panneau ne se bloque donc jamais sur un compte devenu
+        invisible. ``None`` (appel interne) : pas de filtre. Au premier allumage (jamais déclarée, aucun compte
         coché ni envoyé), tous les candidats sont cochés et le mode passe à
         « Lire et agir ». À tout allumage, l'API LLM est déclarée
         (``sur_declaration``), et le reste ensuite.
@@ -4942,7 +4946,7 @@ class KanbanManager:
         avant = self._assistants
         if version_attendue is not None and version_attendue != avant.version:
             raise ConflitVersion(avant.version, version_attendue, "assistants")
-        candidats = list(candidats)
+        liste = None if candidats is None else list(candidats)
         brut = {**avant.as_dict(), **changements}
         if (
             changements.get("actif") is True
@@ -4950,18 +4954,12 @@ class KanbanManager:
             and not avant.comptes
             and "comptes" not in changements
         ):
-            brut["comptes"] = candidats
+            brut["comptes"] = liste or []
             if "mode" not in changements:
                 brut["mode"] = ModeAssistants.AGIR.value
+        if liste is not None:
+            brut["comptes"] = [c for c in brut["comptes"] if c in liste]
         reglages = ReglagesAssistants.from_dict(brut)
-        if "comptes" in changements:
-            inconnus = [c for c in reglages.comptes if c not in candidats]
-            if inconnus:
-                raise ErreurValidation(
-                    "comptes : seuls les parents liés et les administrateurs "
-                    f"non liés peuvent être cochés ({', '.join(inconnus)})",
-                    "comptes",
-                )
         declarer = reglages.actif and not avant.declaree
         self._assistants = dataclasses.replace(
             reglages,
