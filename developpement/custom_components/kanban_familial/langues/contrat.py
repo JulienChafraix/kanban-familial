@@ -128,3 +128,53 @@ class TextesServeur(Protocol):
         une donnée de la famille, qui ne se retraduit pas.
         """
         ...
+
+
+class TextesAssistants(Protocol):
+    """Lot P3-n : textes rendus aux assistants (colonnes, refus, notes).
+
+    Les descriptions des gestes et l'invite sont en anglais (une seule
+    source, Q7) ; ce qui vient du Kanban (colonnes, messages, refus) suit la
+    langue du Kanban. Les titres, prénoms et noms ne se traduisent jamais.
+    """
+
+    code: str
+    # Libellés des cinq colonnes, par statut (``idee``, ``a_faire``...).
+    colonnes: dict[str, str]
+    # Note qui accompagne chaque réponse : les textes libres sont des données.
+    note_texte_libre: str
+    pas_de_membre: str
+    description_pleine: str
+    version_changee: str
+    aucun_champ: str
+    motif_attente: str
+    lot_change: str
+    sans_projet: str
+    a_verifier: str
+
+    def refus(self, code: str, message: str) -> str:
+        """Message d'un refus, par code ; ``message`` : celui du serveur."""
+        ...
+
+    def date_longue(self, jour: date) -> str:
+        """Jour de la semaine en toutes lettres, jour, mois et année."""
+        ...
+
+    def ligne_note(self, jour: date, auteur: str, note: str) -> str:
+        """Ligne ajoutée par ``noter`` (« 20/12 · Parent B : note »)."""
+        ...
+
+    def etoile(self, prenoms: Sequence[str]) -> str:
+        """Étoile en jeu au passage en Fait (« +1 étoile pour Enfant 1 »)."""
+        ...
+
+    def recurrence(
+        self,
+        frequence: str,
+        intervalle: int,
+        jours: Sequence[int],
+        jours_mois: Sequence[int],
+    ) -> str:
+        """Récurrence en clair : ``frequence`` DAILY, WEEKLY ou MONTHLY ;
+        ``jours`` : 0 (lundi) à 6 ; ``jours_mois`` : 1 à 31, ou -1 (dernier)."""
+        ...

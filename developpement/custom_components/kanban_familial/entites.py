@@ -51,7 +51,9 @@ _LOGGER = logging.getLogger(__name__)
 CLE_RELAIS: HassKey[RelaisEntites] = HassKey(f"{DOMAIN}_relais")
 
 # Collections sans effet sur les entités.
-_COLLECTIONS_IGNOREES = frozenset({Collection.ECRANS, Collection.RECURRENCE})
+_COLLECTIONS_IGNOREES = frozenset(
+    {Collection.ECRANS, Collection.RECURRENCE, Collection.ASSISTANTS}
+)
 # États de l'entrée où le relais rafraîchit et réconcilie les entités.
 _ETATS_ACTIFS = frozenset({ConfigEntryState.SETUP_IN_PROGRESS, ConfigEntryState.LOADED})
 

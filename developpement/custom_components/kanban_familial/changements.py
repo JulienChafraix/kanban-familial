@@ -45,6 +45,10 @@ class Collection(StrEnum):
     # (websocket.py, droits.envies_proposees_visibles) : une envie qui cesse
     # d'être visible part en « supprime ».
     ENVIE_PROPOSEE = "envie_proposee"
+    # Lot P3-n : réglage « Assistants IA » (objet : ReglagesAssistants), publié
+    # aussi quand le journal des gestes change. Transmis aux seuls abonnés
+    # parents (websocket.py) ; ignoré des entités et des événements.
+    ASSISTANTS = "assistants"
 
 
 class Action(StrEnum):
@@ -55,6 +59,30 @@ class Action(StrEnum):
     SUPPRIME = "supprime"
     ARCHIVE = "archive"
     DESARCHIVE = "desarchive"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ViaAssistant:
+    """Lot P3-n : geste fait par un assistant (API LLM de HA).
+
+    ``plateforme`` : l'intégration qui sert l'API (``llm_context.platform`` :
+    ``mcp_server``, ``conversation``...) ; ``agent`` : l'agent de
+    conversation, s'il y en a un (``conversation.claude``) ; ``client`` : le
+    libellé du client MCP (hôte de son ``client_id`` OAuth, nom du jeton, ou
+    « MCP »).
+    """
+
+    plateforme: str | None = None
+    agent: str | None = None
+    client: str | None = None
+
+    def as_dict(self) -> dict[str, Any]:
+        """Forme publiée dans les événements (``via_assistant``)."""
+        return {
+            "plateforme": self.plateforme,
+            "agent": self.agent,
+            "client": self.client,
+        }
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -77,6 +105,10 @@ class Origine:
     # d'un enfant, carte murale), signalé par le client. Il ne peut
     # qu'ajouter une vérification : jamais un droit. Non publié.
     mode_enfants: bool = False
+    # Lot P3-n : le geste vient d'un assistant (None : panneau, action,
+    # automatisation...). Publié dans les événements (``via_assistant``),
+    # pas aux clients WebSocket (as_dict inchangé).
+    assistant: ViaAssistant | None = None
 
     def as_dict(self) -> dict[str, Any]:
         """Forme publiée aux clients (sans l'identifiant du compte HA)."""

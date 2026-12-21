@@ -175,6 +175,15 @@ COMMANDES: dict[str, tuple[Champs, tuple[str, ...]]] = {
         lambda k: {"ids": [e.id for e in k.manager.envies_proposees()]},
         ("ids",),
     ),
+    # P3-n : réglage « Assistants IA » (parents).
+    "assistants/etat": (lambda k: {}, ()),
+    "assistants/modifier": (
+        lambda k: {
+            "version": k.manager.reglages_assistants().version,
+            "etoiles": True,
+        },
+        ("version",),
+    ),
 }
 
 # P3-b : commandes qu'un parent n'a pas le droit d'envoyer (message valide
@@ -231,17 +240,17 @@ async def kanban_libre(kanban: Kanban) -> Kanban:
     return kanban
 
 
-def test_48_commandes_enregistrees(hass: HomeAssistant) -> None:
-    """CA12 : 48 commandes sous le préfixe kanban_familial/ (P1-d : utilisateurs
+def test_50_commandes_enregistrees(hass: HomeAssistant) -> None:
+    """CA12 : 50 commandes sous le préfixe kanban_familial/ (P1-d : utilisateurs
     et ecrans/modifier ; P2-a, CA24 : membre/archiver et groupe/archiver ;
     P2-b, CA23 : notifications/destinataires et notifications/tester ; P3-a,
     CA17 : les cinq commandes recurrence/* ; P3-b, CA16 : envie/proposer,
     etoiles/corriger et etoiles/journal ; P3-e, CA18 : les sept commandes
     modele/* ; P3-g, CA14 : ticket/verifier ; P3-h, CA7 : les quatre commandes
-    envie_proposee/*)."""
+    envie_proposee/* ; P3-n, CA40 : assistants/etat et assistants/modifier)."""
     noms = {g._ws_command for g in websocket._COMMANDES}
     assert noms == {f"kanban_familial/{c}" for c in COMMANDES}
-    assert len(noms) == 48
+    assert len(noms) == 50
 
 
 async def test_commandes_dans_hass(hass: HomeAssistant, kanban: Kanban) -> None:
@@ -503,6 +512,8 @@ async def test_tableau(kanban: Kanban) -> None:
         "modeles",
         # P3-h : envies proposées (filtrées par profil).
         "envies_proposees",
+        # P3-n : réglage « Assistants IA » (parents seulement, null sinon).
+        "assistants",
     }
     assert tableau["protocole"] == 1
     assert tableau["reglages"]["enfants_creent_directement"] is False

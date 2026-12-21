@@ -35,11 +35,18 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
-from .changements import Origine
-from .const import Nature, Role, Statut
+from .changements import Origine, ViaAssistant
+from .const import (
+    ERR_ASSISTANT_COMPTE_REFUSE,
+    ERR_ASSISTANT_ETEINT,
+    ERR_ASSISTANT_LECTURE_SEULE,
+    Nature,
+    Role,
+    Statut,
+)
 from .envies_proposees import visible_pour
-from .exceptions import ConflitEtat, LimiteEnCours, NonAutorise
-from .models import EnvieProposee, Membre, Reglages, Ticket
+from .exceptions import ConflitEtat, LimiteEnCours, NonAutorise, RefusAssistant
+from .models import EnvieProposee, Membre, Reglages, ReglagesAssistants, Ticket
 
 if TYPE_CHECKING:
     from homeassistant.auth.models import User
@@ -147,12 +154,18 @@ class Acteur:
         return None if self.membre is None else self.membre.id
 
     def origine(
-        self, contexte: Context | None = None, *, mode_enfants: bool = False
+        self,
+        contexte: Context | None = None,
+        *,
+        mode_enfants: bool = False,
+        assistant: ViaAssistant | None = None,
     ) -> Origine:
         """Origine publiée avec les changements de la commande.
 
         `mode_enfants` (lot P3-g) : le geste vient d'une vue enfants du
-        panneau ; il ne change aucun droit.
+        panneau ; il ne change aucun droit. `assistant` (lot P3-n) : le geste
+        vient d'un assistant (événements ``via_assistant``) ; il ne change
+        aucun droit non plus.
         """
         return Origine(
             utilisateur_id=self.utilisateur_id,
@@ -162,6 +175,7 @@ class Acteur:
             profil=self.profil.value,
             systeme=self.systeme,
             mode_enfants=mode_enfants,
+            assistant=assistant,
         )
 
     def moi(self) -> dict[str, Any]:
@@ -865,3 +879,104 @@ def geste_parent(origine: Origine | None) -> bool:
     return origine is None or (
         origine.profil == Profil.PARENT.value and not origine.mode_enfants
     )
+
+
+# ---------------------------------------------------------------------------
+# Assistants IA (lot P3-n)
+# ---------------------------------------------------------------------------
+
+MSG_ASSISTANT_ETEINT = "Les assistants sont coupés dans le Kanban."
+MSG_ASSISTANT_COMPTE = "Les assistants ne sont pas autorisés pour votre compte."
+MSG_ASSISTANT_LECTURE = "Le Kanban n'autorise que la lecture aux assistants."
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Candidat:
+    """Compte HA qui peut être coché dans « Qui peut s'en servir »."""
+
+    utilisateur_id: str
+    nom: str
+    admin: bool
+    # Membre parent lié ; None : administrateur non lié (parent sans membre).
+    membre_id: str | None
+
+    def as_dict(self) -> dict[str, Any]:
+        """Forme de la commande ``assistants/etat``."""
+        return {
+            "id": self.utilisateur_id,
+            "nom": self.nom,
+            "admin": self.admin,
+            "membre_id": self.membre_id,
+        }
+
+
+def comptes_candidats(
+    manager: KanbanManager,
+    ecrans_partages: Ensemble[str],
+    utilisateurs: Iterable[User],
+) -> list[Candidat]:
+    """Comptes HA proposés aux assistants (repli Q2 de P3-n, 4.3).
+
+    Ceux qui agiraient en parent : un compte lié à un parent actif, ou un
+    administrateur non lié (parent sans membre). Jamais : un compte système,
+    inactif, d'écran partagé, lié à un enfant ou à un membre archivé. L'ordre
+    est celui des membres, puis des administrateurs non liés par nom.
+    """
+    parents: list[Candidat] = []
+    admins: list[Candidat] = []
+    rang = {m.id: i for i, m in enumerate(manager.membres())}
+    for user in utilisateurs:
+        if user.system_generated or not user.is_active or user.id in ecrans_partages:
+            continue
+        membre = manager.membre_par_utilisateur(user.id)
+        if membre is None:
+            if user.is_admin:
+                admins.append(
+                    Candidat(
+                        utilisateur_id=user.id,
+                        nom=user.name or "",
+                        admin=True,
+                        membre_id=None,
+                    )
+                )
+            continue
+        if membre.archive or membre.role != Role.PARENT:
+            continue
+        parents.append(
+            Candidat(
+                utilisateur_id=user.id,
+                nom=user.name or "",
+                admin=user.is_admin,
+                membre_id=membre.id,
+            )
+        )
+    parents.sort(key=lambda c: rang.get(c.membre_id or "", 0))
+    admins.sort(key=lambda c: (c.nom.casefold(), c.utilisateur_id))
+    return parents + admins
+
+
+def verifier_assistant(
+    acteur: Acteur, reglages: ReglagesAssistants, *, ecriture: bool
+) -> None:
+    """Contrôle d'un geste d'assistant, avant les contrôles du geste lui-même.
+
+    Dans l'ordre : réglage éteint (``assistant_eteint``) ; acteur inconnu
+    (satellite sans compte, repli Q8) : seule l'idée passe, et seulement en
+    « Lire et agir » ; un compte qui n'est pas un parent coché
+    (``assistant_compte_refuse``) ; un geste d'écriture en « Lire seulement »
+    (``assistant_lecture_seule``). Ensuite, le geste suit les contrôles de
+    ``droits.py``, comme le panneau.
+    """
+    if not reglages.actif:
+        raise RefusAssistant(ERR_ASSISTANT_ETEINT, MSG_ASSISTANT_ETEINT)
+    if acteur.profil is Profil.INCONNU:
+        if not ecriture:
+            raise RefusAssistant(ERR_ASSISTANT_COMPTE_REFUSE, MSG_ASSISTANT_COMPTE)
+    elif (
+        acteur.profil is not Profil.PARENT
+        or acteur.utilisateur_id is None
+        or acteur.utilisateur_id not in reglages.comptes
+    ):
+        raise RefusAssistant(ERR_ASSISTANT_COMPTE_REFUSE, MSG_ASSISTANT_COMPTE)
+    if ecriture and not reglages.ecriture:
+        raise RefusAssistant(ERR_ASSISTANT_LECTURE_SEULE, MSG_ASSISTANT_LECTURE)

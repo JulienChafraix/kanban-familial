@@ -26,7 +26,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
-from . import panneau, services, websocket
+from . import assistants, panneau, services, websocket
 from .const import DOMAIN, PLATEFORMES
 from .diffusion import CLE_DIFFUSION, Diffusion
 from .entites import CLE_RELAIS, RelaisEntites
@@ -71,6 +71,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: KanbanConfigEntry) -> bo
             f"Impossible de charger les données du Kanban familial : {err}"
         ) from err
     entry.runtime_data = manager
+    # Lot P3-n : l'API LLM « Kanban familial », déclarée au tout début (avant
+    # les plateformes), si les assistants ont déjà été allumés ; retirée au
+    # déchargement (``async_on_unload``).
+    assistants.async_installer(hass, entry, manager)
     # Écrans partagés changés (flux d'options ou Paramètres du panneau) : les
     # clients relisent moi, sans rechargement de l'entrée (P1-d, 3.3).
     entry.async_on_unload(entry.add_update_listener(_options_modifiees))
