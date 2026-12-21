@@ -181,9 +181,7 @@ async def test_client_oauth(hass: HomeAssistant, mcp: tuple[Kanban, Any]) -> Non
 async def test_compte_non_coche(hass: HomeAssistant, mcp: tuple[Kanban, Any]) -> None:
     """CA25 : un parent décoché reçoit un refus poli par le MCP."""
     kanban, http = mcp
-    await regler(
-        hass, kanban.manager, comptes=[kanban.utilisateurs["parent_admin"].id]
-    )
+    await regler(hass, kanban.manager, comptes=[kanban.utilisateurs["parent_admin"].id])
     client = ClientMCP(
         http, await _jeton_longue_duree(hass, kanban.utilisateurs["parent"], "Essai")
     )
@@ -218,7 +216,13 @@ async def test_lecture_seule_cote_mcp(
         await hass_client_no_auth(),
         await _jeton_longue_duree(hass, kanban.utilisateurs["parent"], "Essai"),
     )
-    assert await client.outils() == ["mes_taches", "taches", "chercher", "tache", "famille"]
+    assert await client.outils() == [
+        "mes_taches",
+        "taches",
+        "chercher",
+        "tache",
+        "famille",
+    ]
 
 
 async def test_eteint_ne_casse_pas_le_serveur(
