@@ -44,6 +44,8 @@ TAGS_REFAITES = {
     "clip-taches-recurrentes": "v1.7.0",
     "clip-vues": "v1.8.2",
     "mode-parents-03-tache-recurrente": "v1.7.0",
+    # Lot P3-n : à joindre à la release v1.9.0 (hors lot).
+    "mode-parents-10-assistant": "v1.9.0",
 }
 # Préfixe des clés des textes des modes dans l'atelier du montage.
 ESPACE = "mo"

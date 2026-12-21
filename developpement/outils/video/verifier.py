@@ -582,7 +582,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--modes", action="store_true", help="les modes opératoires (P4-c)"
     )
     analyseur.add_argument(
-        "--lot", default="tout", help="avec --modes : a, b, c ou tout"
+        "--lot", default="tout", help="avec --modes : a, b, c, d ou tout"
     )
     arguments = analyseur.parse_args(argv)
     if shutil.which("ffprobe") is None:

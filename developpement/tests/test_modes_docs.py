@@ -62,7 +62,7 @@ def test_pages_a_jour() -> None:
     assert perimees == [], (
         f"Pages périmées : {perimees}. Lancez « python developpement/outils/video/modes.py pages »."
     )
-    assert len(attendues) == 1 + 2 * (1 + 13)
+    assert len(attendues) == 1 + 2 * (1 + 14)
 
 
 def _etapes_de_la_page(texte: str) -> list[str]:
@@ -160,14 +160,14 @@ def _aucun_media() -> bool:
     strict=True,
 )
 def test_medias_presents(modes: dict[str, Any]) -> None:
-    """CA9, CA11 : 26 images fixes, une capture par étape et par langue, 8 PDF.
+    """CA9, CA11 : 28 images fixes (P10 compris), une capture par étape et par langue, 8 PDF.
 
     Rouge tant que l'orchestrateur n'a pas commité les médias tournés sans
     repli (analyse 9.1, « Ordre dans la PR »).
     """
     attendus = _medias(modes)
     assert sum(p.suffix == ".pdf" for p in attendus) == 8
-    assert sum(p.parent == MEDIAS for p in attendus) == 26
+    assert sum(p.parent == MEDIAS for p in attendus) == 28
     manquants = [p.relative_to(DEPOT).as_posix() for p in attendus if not p.is_file()]
     assert manquants == []
 

@@ -6,8 +6,9 @@
 # Cible (lot P4-c, analyse 7.6) :
 # - presentation (par défaut) : la présentation, l'accroche et les clips,
 #   exactement comme avant ;
-# - modes-a, modes-b, modes-c : un lot des modes opératoires ;
-# - modes : les trois lots à la suite, sur la même HA (le premier réglage, au
+# - modes-a, modes-b, modes-c, modes-d : un lot des modes opératoires (d :
+#   l'assistant, lot P3-n) ;
+# - modes : les quatre lots à la suite, sur la même HA (le premier réglage, au
 #   début du lot a, a besoin d'une HA vierge).
 # Les modes opératoires sortent dans SORTIE/modes.
 #
@@ -40,7 +41,7 @@ case "$langue" in
   fr) nom_maison="Maison de démonstration" ;;
   en) nom_maison="Demo home" ;;
   *)
-    echo "Usage : $0 fr|en [presentation|modes|modes-a|modes-b|modes-c]" >&2
+    echo "Usage : $0 fr|en [presentation|modes|modes-a|modes-b|modes-c|modes-d]" >&2
     exit 2
     ;;
 esac
@@ -48,9 +49,9 @@ cible="${2:-presentation}"
 case "$cible" in
   presentation) lot="" ;;
   modes) lot="tout" ;;
-  modes-a | modes-b | modes-c) lot="${cible#modes-}" ;;
+  modes-a | modes-b | modes-c | modes-d) lot="${cible#modes-}" ;;
   *)
-    echo "Cible inconnue : $cible (presentation, modes, modes-a, modes-b ou modes-c)" >&2
+    echo "Cible inconnue : $cible (presentation, modes, modes-a, modes-b, modes-c ou modes-d)" >&2
     exit 2
     ;;
 esac

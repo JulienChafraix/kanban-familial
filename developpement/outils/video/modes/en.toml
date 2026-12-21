@@ -570,3 +570,42 @@ bouton = "I'm asking for it!"
 [modes.enfants-04-mes-etoiles.etapes.demande]
 sous_titre = "‘Asked!’ Mum or Dad will say yes"
 bouton = "Asked!"
+
+# ---------------------------------------------------------------------------
+# P10 (lot P3-n)
+
+[modes.parents-10-assistant]
+titre = "Connect an assistant"
+resume = "Claude, Gemini or Assist: Home Assistant's MCP socket, then the Kanban's ‘AI assistants’ setting."
+
+[modes.parents-10-assistant.etapes.ia]
+sous_titre = "Settings › System › AI: ‘Model Context Protocol’"
+bouton = "Model Context Protocol"
+detail = "No card yet? Tap ‘Enable’, or add the ‘Model Context Protocol’ integration."
+
+[modes.parents-10-assistant.etapes.options]
+sous_titre = "Its gear, then tick ‘Kanban familial’"
+bouton = "Kanban familial"
+detail = "Untick ‘Expose all AI tools’ and, for a parent who is not an administrator, ‘Require an administrator account’."
+
+[modes.parents-10-assistant.etapes.parametres]
+sous_titre = "In the Kanban, tap the cog: ‘Settings’"
+bouton = "Settings"
+
+[modes.parents-10-assistant.etapes.allumer]
+sous_titre = "‘AI assistants’: ‘Allow assistants’"
+bouton = "Allow assistants"
+detail = "Choose ‘Read only’ or ‘Read and act’, and the parents who can use them."
+
+[modes.parents-10-assistant.etapes.copier]
+sous_titre = "‘Copy’: the address to give the assistant"
+bouton = "Copy"
+detail = "The block also checks Home Assistant's MCP server. The step-by-step for Claude, Gemini and Assist is in the assistants guide."
+
+[modes.parents-10-assistant.etapes.conversation]
+sous_titre = "The assistant shows a preview and waits for your ‘yes’"
+detail = "A sample conversation, from the mockups: nothing changes without your approval."
+
+[modes.parents-10-assistant.etapes.journal]
+sous_titre = "Every action, refusals included, goes in the log"
+detail = "‘Latest actions through an assistant’: who, what, through which assistant. Turning off ‘Allow assistants’ cuts everything."
