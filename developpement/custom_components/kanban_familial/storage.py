@@ -463,6 +463,24 @@ def _migrer_1_15(donnees: dict[str, Any]) -> dict[str, Any]:
     return donnees
 
 
+def _migrer_1_16(donnees: dict[str, Any]) -> dict[str, Any]:
+    """1.15 -> 1.16 (idempotente) : assistants IA (lot P3-n).
+
+    - ``assistants`` : le réglage « Assistants IA », éteint (``actif``
+      faux, ``declaree`` faux : l'API LLM n'est pas déclarée dans HA) ;
+    - ``journal_assistants`` : vide.
+
+    Retour arrière en 1.15 (intégration 1.8.2) : le fichier se charge, les
+    clés sont ignorées puis perdues à la prochaine écriture. Au retour en
+    1.16, cette étape remet les assistants éteints : à rallumer.
+    """
+    if not isinstance(donnees, dict):
+        return donnees
+    donnees.setdefault("assistants", copy.deepcopy(const.ASSISTANTS_PAR_DEFAUT))
+    donnees.setdefault("journal_assistants", [])
+    return donnees
+
+
 # Version cible (majeure, mineure) -> étape qui y mène depuis la version
 # précédente.
 MIGRATIONS: dict[tuple[int, int], EtapeMigration] = {
@@ -480,6 +498,7 @@ MIGRATIONS: dict[tuple[int, int], EtapeMigration] = {
     (1, 13): _migrer_1_13,
     (1, 14): _migrer_1_14,
     (1, 15): _migrer_1_15,
+    (1, 16): _migrer_1_16,
 }
 
 # Étapes qui reçoivent ``langue_systeme`` (lot P3-h) ; les autres gardent leur

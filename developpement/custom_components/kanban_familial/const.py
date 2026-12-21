@@ -39,7 +39,9 @@ STORAGE_VERSION = 1
 # 1.14 (lot P3-j) : si_depassee des règles de récurrence, retiree et sursis_le
 # des tickets.
 # 1.15 (lot P3-k) : limite_envies_jour des réglages et des membres.
-STORAGE_MINOR_VERSION = 15
+# 1.16 (lot P3-n) : réglages des assistants IA (assistants) et journal des
+# gestes faits par un assistant (journal_assistants).
+STORAGE_MINOR_VERSION = 16
 
 # Options de l'entrée (flux d'options, réservé aux administrateurs HA) :
 # identifiants des comptes HA des écrans partagés (tablette murale).
@@ -60,6 +62,10 @@ ERR_LIMITE_EN_COURS: Final = "limite_en_cours"
 ERR_ETOILES_INSUFFISANTES: Final = "etoiles_insuffisantes"
 # Lot P3-k : un enfant a déjà demandé toutes ses envies du jour.
 ERR_LIMITE_ENVIES: Final = "limite_envies"
+# Lot P3-n : refus propres aux assistants IA (API LLM de HA).
+ERR_ASSISTANT_ETEINT: Final = "assistant_eteint"
+ERR_ASSISTANT_COMPTE_REFUSE: Final = "assistant_compte_refuse"
+ERR_ASSISTANT_LECTURE_SEULE: Final = "assistant_lecture_seule"
 
 
 class Statut(StrEnum):
@@ -474,3 +480,53 @@ PREFIXE_ACTION_NOTIF: Final = "KANBAN_FAMILIAL_VALIDER_"
 EVENEMENT_ACTION_NOTIF: Final = "mobile_app_notification_action"
 # Liens du panneau ouverts par la notification « à vérifier ».
 CHEMIN_A_VERIFIER: Final = f"/{URL_PANNEAU}/a-verifier"
+
+
+# ---------------------------------------------------------------------------
+# Lot P3-n : assistants IA (API LLM de Home Assistant, servie par le serveur
+# MCP et les agents de conversation d'Assist)
+# ---------------------------------------------------------------------------
+
+# Identifiant et nom de l'API LLM déclarée dans HA (une seule par
+# installation : l'intégration n'a qu'une entrée).
+LLM_API_ID: Final = DOMAIN
+LLM_API_NOM: Final = "Kanban familial"
+# Préfixe des noms des gestes (obligatoire pour une intégration en 2027.3).
+PREFIXE_GESTE: Final = f"{DOMAIN}__"
+# Journal des gestes faits par un assistant : les 100 derniers.
+JOURNAL_ASSISTANTS_MAX: Final = 100
+# Longueur maximale d'une description (schéma des commandes WebSocket).
+DESCRIPTION_MAX: Final = 10_000
+# Une note ajoutée par ``noter`` : 280 caractères au plus.
+NOTE_MAX: Final = 280
+# Tâches par réponse : 50 au plus (10 pour une recherche), avec le total.
+TACHES_MAX: Final = 50
+RECHERCHE_MAX: Final = 10
+RECHERCHE_TEXTE_MAX: Final = 100
+# Tâches archivées lisibles par un assistant (recherche avec les faites).
+ARCHIVES_ASSISTANTS_JOURS: Final = 30
+# Archivage par lot : faites depuis 0 à 365 jours.
+ARCHIVER_JOURS_MAX: Final = 365
+# Sauvegarde différée du journal (lectures et refus), en secondes.
+DELAI_JOURNAL_ASSISTANTS: Final = 10
+# Titre d'une tâche dans le journal : 60 caractères au plus.
+JOURNAL_TITRE_MAX: Final = 60
+# Tickets cités par une ligne du journal : 5 au plus.
+JOURNAL_TICKETS_MAX: Final = 5
+
+
+class ModeAssistants(StrEnum):
+    """Ce que les assistants peuvent faire (réglage « Assistants IA »)."""
+
+    LIRE = "lire"
+    AGIR = "agir"
+
+
+ASSISTANTS_PAR_DEFAUT: Final[dict[str, Any]] = {
+    "actif": False,
+    "mode": ModeAssistants.AGIR.value,
+    "comptes": [],
+    "etoiles": False,
+    "declaree": False,
+    "version": 1,
+}

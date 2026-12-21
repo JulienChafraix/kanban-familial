@@ -62,12 +62,14 @@ Le zip d'une version (`kanban_familial.zip`) est construit par `outils/paquet.py
 
 ```sh
 python outils/paquet.py construire --sortie dist/kanban_familial.zip
-python outils/paquet.py notes --version 1.8.2
+python outils/paquet.py notes --version 1.9.0
 ```
 
 Les exemples de prénoms (la famille fictive des maquettes) ne sont permis que dans `frontend/demo/`, dans `e2e/`, dans `docs/guide/` (les guides et leurs captures), dans `docs/media/` (les images des vidéos) et dans `docs/modes-operatoires/` (les pages et les images des modes opératoires). `tests/test_donnees_neutres.py` les refuse dans le code de l'intégration, les tests et la documentation du panneau. Les vrais prénoms ne vont nulle part dans le dépôt.
 
 ## Où en est le code
+
+**Version 1.9.0** (lot P3-n, stockage 1.16, API : 50 commandes, protocole 1) : parler au Kanban avec un assistant (Claude, Gemini, Assist). L'intégration déclare une API LLM de Home Assistant, `kanban_familial`, servie par le serveur MCP de HA (`/api/mcp`) et par les agents de conversation : 13 gestes, aperçu puis confirmation, réglage « Assistants IA » éteint par défaut. Code dans `custom_components/kanban_familial/assistants/` ; la préparation des gestes est partagée avec le WebSocket (`gestes.py`). Voir `analyses/P3-n.md` et `../docs/guide/assistants.md`.
 
 **Version 1.8.2** (lots P3-l et P3-m, affichage seulement, sans changement du stockage ni de l'API) : filtrer dans chaque vue, réduire et ouvrir les panneaux. Voir `analyses/P3-l.md`, `analyses/P3-m.md` et `frontend/README.md`.
 
@@ -641,10 +643,10 @@ Pour une version suivante : relancer le workflow et joindre à la nouvelle relea
 
 ### Les modes opératoires
 
-Treize tâches pas à pas (lot P4-c, carte d30) : neuf pour les parents (ordinateur, avec la tablette pour P5 et le téléphone Android pour les notifications de P6 et P8), quatre pour les enfants (tablette). Chacune a une vidéo de 30 à 90 s (P1 : 107 s) avec un sous-titre continu « Étape N · … », ses sous-titres WebVTT, une capture par étape, une page dans `docs/modes-operatoires/<l>/` et, pour les enfants, une fiche A4 en PDF.
+Quatorze tâches pas à pas (lot P4-c, carte d30 ; P10, l'assistant, au lot P3-n) : dix pour les parents (ordinateur, avec la tablette pour P5 et le téléphone Android pour les notifications de P6 et P8), quatre pour les enfants (tablette). Chacune a une vidéo de 30 à 90 s (P1 : 107 s) avec un sous-titre continu « Étape N · … », ses sous-titres WebVTT, une capture par étape, une page dans `docs/modes-operatoires/<l>/` et, pour les enfants, une fiche A4 en PDF.
 
-- **La source** : `outils/video/modes/modes.toml` porte la structure (lots, écrans, étapes, durées, sections des guides), sans texte ; `modes/fr.toml` et `en.toml` portent tous les textes (titres, résumés, sous-titres, détails des pages, bouton cité). Les prises sont dans `e2e/videos/modes/lot-a.spec.ts` (P1 à P4), `lot-b.spec.ts` (P5 à P9) et `lot-c.spec.ts` (E1 à E4) : chaque `etape("<id>")` pose le repère de l'étape, dans l'ordre de `modes.toml`, et tient la précédente sa durée.
-- **Refaire** : la même commande que les vidéos, avec une cible. `modes` enchaîne les trois lots sur la même HA (P1 a besoin d'une HA vierge) ; `modes-a`, `modes-b` et `modes-c` en refont un seul. Sans cible, c'est toujours la présentation.
+- **La source** : `outils/video/modes/modes.toml` porte la structure (lots, écrans, étapes, durées, sections des guides), sans texte ; `modes/fr.toml` et `en.toml` portent tous les textes (titres, résumés, sous-titres, détails des pages, bouton cité). Les prises sont dans `e2e/videos/modes/lot-a.spec.ts` (P1 à P4), `lot-b.spec.ts` (P5 à P9), `lot-c.spec.ts` (E1 à E4) et `lot-d.spec.ts` (P10) : chaque `etape("<id>")` pose le repère de l'étape, dans l'ordre de `modes.toml`, et tient la précédente sa durée.
+- **Refaire** : la même commande que les vidéos, avec une cible. `modes` enchaîne les quatre lots sur la même HA (P1 a besoin d'une HA vierge) ; `modes-a`, `modes-b`, `modes-c` et `modes-d` en refont un seul. Sans cible, c'est toujours la présentation.
 
   ```sh
   docker compose -f developpement/outils/video/compose.yml run --rm --build studio fr modes
@@ -652,7 +654,7 @@ Treize tâches pas à pas (lot P4-c, carte d30) : neuf pour les parents (ordinat
   ```
 
   Puis `en`. Compter 30 à 35 min par langue. Pour P6 et P8, l'émulateur `kanban-video` comme plus haut (`KF_SERIE=emulator-5580`) ; sans lui, ces deux modes se replient sur la carte du texte réel, et leurs médias ne se commitent pas. Les sorties vont dans `e2e/videos-sortie/<l>/modes/` : `release/` (MP4 et VTT), `medias/` (images fixes, captures, fiches), `planches/` (une planche par mode, une image nette par étape dans `net/`, et `resume.md`).
-- **La CI** : `videos.yml` a une matrice langue × cible (`presentation`, `modes-a`, `modes-b`, `modes-c`) ; `gh workflow run videos.yml -f cible=modes` ne refait que les modes. Artefacts : `modes-<l>-<lot>` (MP4 et VTT), `medias-modes-<l>-<lot>`, `planches-modes-<l>-<lot>`, `prises-modes-<l>-<lot>`. Un lot monté avec un texte de repli (notification non reçue) dépose ses médias sous `medias-modes-<l>-<lot>-repli` : on ne les recopie pas.
+- **La CI** : `videos.yml` a une matrice langue × cible (`presentation`, `modes-a`, `modes-b`, `modes-c`, `modes-d`) ; `gh workflow run videos.yml -f cible=modes` ne refait que les modes. Artefacts : `modes-<l>-<lot>` (MP4 et VTT), `medias-modes-<l>-<lot>`, `planches-modes-<l>-<lot>`, `prises-modes-<l>-<lot>`. Un lot monté avec un texte de repli (notification non reçue) dépose ses médias sous `medias-modes-<l>-<lot>-repli` : on ne les recopie pas.
 - **Regarder** les planches et chaque capture : le bon écran à chaque étape, le bouton cité visible, rien de coupé, interface dans la langue du mode, prénoms d'exemple seulement. `verifier.py --modes` contrôle déjà durées, VTT, boutons notés, poids et formats.
 - **Recopier** `medias-modes-<l>-<lot>/media/modes/*.webp` dans `docs/media/modes/`, et `medias-modes-<l>-<lot>/modes-operatoires/` (`images/`, `fiches/`) dans `docs/modes-operatoires/`. Visé : moins de 8 Mo pour tout cela, les deux langues comprises.
 - **Générer les pages** après tout changement de `modes.toml` ou des textes (sans Docker, sans médias) : `python developpement/outils/video/modes.py pages`. `tests/test_modes_docs.py` refuse une page périmée ; on ne retouche jamais une page à la main.

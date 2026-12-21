@@ -23,16 +23,18 @@ from __future__ import annotations
 
 from typing import Final
 
-from .contrat import Gain, TextesServeur
-from .en import TextesEn
-from .fr import TextesFr
+from .contrat import Gain, TextesAssistants, TextesServeur
+from .en import TextesAssistantsEn, TextesEn
+from .fr import TextesAssistantsFr, TextesFr
 
 __all__ = [
     "LANGUE_REPLI",
     "TEXTES",
     "Gain",
+    "TextesAssistants",
     "TextesServeur",
     "langue_serveur",
+    "textes_assistants",
     "textes_pour",
 ]
 
@@ -60,3 +62,15 @@ def langue_serveur(reglage: str, langue_systeme: str | None) -> str:
 def textes_pour(code: str) -> TextesServeur:
     """Textes d'une langue ; l'anglais pour un code sans textes."""
     return TEXTES.get(code, TEXTES[LANGUE_REPLI])
+
+
+# Lot P3-n : textes rendus aux assistants, mêmes langues que le serveur.
+TEXTES_ASSISTANTS: Final[dict[str, TextesAssistants]] = {
+    "fr": TextesAssistantsFr(),
+    "en": TextesAssistantsEn(),
+}
+
+
+def textes_assistants(code: str) -> TextesAssistants:
+    """Textes des assistants d'une langue ; l'anglais pour un code sans textes."""
+    return TEXTES_ASSISTANTS.get(code, TEXTES_ASSISTANTS[LANGUE_REPLI])

@@ -65,8 +65,8 @@ jobs:
         run: |
           case "$DEMANDE" in
             presentation) cibles='["presentation"]' ;;
-            modes) cibles='["modes-a","modes-b","modes-c"]' ;;
-            *) cibles='["presentation","modes-a","modes-b","modes-c"]' ;;
+            modes) cibles='["modes-a","modes-b","modes-c","modes-d"]' ;;
+            *) cibles='["presentation","modes-a","modes-b","modes-c","modes-d"]' ;;
           esac
           echo "cibles=$cibles" >> "$GITHUB_OUTPUT"
 

@@ -390,6 +390,10 @@ ECRITURES: dict[str, Any] = {
     "async_ordonner_envies_proposees": lambda m, o: m.async_ordonner_envies_proposees(
         [e.id for e in reversed(m.envies_proposees())], origine=ORIGINE
     ),
+    # P3-n : réglage « Assistants IA » (aucun compte candidat ici).
+    "async_modifier_assistants": lambda m, o: m.async_modifier_assistants(
+        1, actif=True, origine=ORIGINE
+    ),
 }
 
 

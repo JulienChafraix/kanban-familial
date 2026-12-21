@@ -1,0 +1,11 @@
+[
+  {"titre": "Réparer le vélo", "etiquettes": [], "texte": "velo", "attendu": true},
+  {"titre": "Réparer le vélo", "etiquettes": [], "texte": "VÉLO", "attendu": true},
+  {"titre": "Réparer le vélo", "etiquettes": [], "texte": "  réparer le  ", "attendu": true},
+  {"titre": "Réparer le vélo", "etiquettes": [], "texte": "voiture", "attendu": false},
+  {"titre": "Ranger la chambre", "etiquettes": ["Maison"], "texte": "maison", "attendu": true},
+  {"titre": "Ranger la chambre", "etiquettes": ["Élan"], "texte": "elan", "attendu": true},
+  {"titre": "Ça évolue", "etiquettes": [], "texte": "ca evolue", "attendu": true},
+  {"titre": "Mettre la table", "etiquettes": [], "texte": "tab", "attendu": true},
+  {"titre": "Mettre la table", "etiquettes": [], "texte": "cuisine", "attendu": false}
+]

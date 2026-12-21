@@ -46,6 +46,8 @@ ORDRE = [
     "enfants-02-prendre-une-tache",
     "enfants-03-proposer-une-idee",
     "enfants-04-mes-etoiles",
+    # Lot d (P3-n) : à la suite, pour ne pas refaire le lot b.
+    "parents-10-assistant",
 ]
 
 
@@ -64,15 +66,16 @@ def montage() -> dict[str, Any]:
     return sequences.lire_montage()
 
 
-def test_treize_modes(modes: dict[str, Any]) -> None:
-    """CA2, CA12 : 9 parents puis 4 enfants, dans l'ordre ; un lot chacun ; P1 en tête du lot a."""
+def test_quatorze_modes(modes: dict[str, Any]) -> None:
+    """CA2, CA12 : 9 parents, 4 enfants, puis P10 (lot d) ; un lot chacun ; P1 en tête du lot a."""
     assert etapes.ids(modes) == ORDRE
     assert list(modes["modes"]) == ORDRE
     vus = [m for lot in modes["lots"].values() for m in lot]
     assert sorted(vus) == sorted(ORDRE) and len(vus) == len(set(vus))
     assert modes["lots"]["a"][0] == "parents-01-premier-reglage"
     publics = [modes["modes"][m]["public"] for m in ORDRE]
-    assert publics == ["parents"] * 9 + ["enfants"] * 4
+    assert publics == ["parents"] * 9 + ["enfants"] * 4 + ["parents"]
+    assert modes["lots"]["d"] == ["parents-10-assistant"]
 
 
 def test_durees(modes: dict[str, Any]) -> None:
@@ -594,14 +597,14 @@ def test_refaire_cibles() -> None:
     """CA12 : sans cible, la présentation ; une cible inconnue est refusée ; « modes » enchaîne a, b, c."""
     script = (VIDEO / "refaire.sh").read_text(encoding="utf-8")
     assert 'cible="${2:-presentation}"' in script
-    assert "modes-a | modes-b | modes-c)" in script
+    assert "modes-a | modes-b | modes-c | modes-d)" in script
     assert 'modes) lot="tout" ;;' in script
     assert (
         "playwright.videos.config.ts" in script
         and "playwright.modes.config.ts" in script
     )
     config = (E2E / "playwright.modes.config.ts").read_text(encoding="utf-8")
-    assert '["a", "b", "c"]' in config
+    assert '["a", "b", "c", "d"]' in config
     bash = shutil.which("bash")
     if bash is None:
         pytest.skip("bash absent")

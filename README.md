@@ -1,6 +1,6 @@
 # Kanban familial pour Home Assistant
 
-*English: see the [user guide](docs/guide/user-guide.md) and the [presentation video](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.7.0/presentation-en.mp4). The Kanban interface is in French and English.*
+*English: see the [user guide](docs/guide/user-guide.md), the [AI assistants guide](docs/guide/assistants-en.md) and the [presentation video](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.7.0/presentation-en.mp4). The Kanban interface is in French and English.*
 
 [![Le Kanban familial en 30 secondes : la tablette des enfants, l'étoile qui arrive, une envie choisie et le tableau de la famille](docs/media/accroche-fr.gif)](https://github.com/JulienChafraix/kanban-familial/releases/download/v1.7.0/presentation-fr.mp4)
 
@@ -17,6 +17,7 @@ Un tableau Kanban pour toute la famille, dans Home Assistant : les tâches du qu
 - Des vues globale, par projet, par personne ou par groupe, et « Mes tâches » pour chacun.
 - Un mode enfants avec de gros boutons et des pictos : les enfants proposent des idées, prennent les tâches de leur groupe et gagnent des étoiles.
 - Une carte pour la tablette murale, des listes de tâches, des capteurs, un calendrier, des actions et des événements pour vos automatisations.
+- Parler au Kanban avec un assistant d'IA (Claude, Gemini, Assist) : « Qu'est-ce que j'ai à faire aujourd'hui ? », « Ajoute une tâche pour samedi ». Éteint par défaut ; l'assistant montre un aperçu et attend votre « oui » avant tout changement. Voir le [guide des assistants](docs/guide/assistants.md) (in English: [AI assistants guide](docs/guide/assistants-en.md)).
 - En français ou en anglais : le panneau, la carte et les notifications suivent la langue de Home Assistant, ou celle que vous choisissez (Paramètres › Options › Langue).
 
 ![Le tableau d'un parent, en vue globale : les cinq colonnes, les pictos et les étoiles](docs/guide/images/01-01-vue-globale.webp)
@@ -25,7 +26,7 @@ Un tableau Kanban pour toute la famille, dans Home Assistant : les tâches du qu
 |---|---|
 | ![La carte murale sur la tablette : les tâches de l'enfant choisi](docs/guide/images/01-02-tablette-carte.webp) | <img src="docs/guide/images/01-03-telephone-mes-taches.webp" width="260" alt="Le téléphone d'un parent : la colonne En cours, avec les onglets des colonnes"> |
 
-Les prénoms des captures sont ceux d'une famille fictive. Les données restent dans votre Home Assistant : l'intégration ne contacte aucun service extérieur, sauf pour les notifications, envoyées par l'application Companion.
+Les prénoms des captures sont ceux d'une famille fictive. Les données restent dans votre Home Assistant : l'intégration ne contacte aucun service extérieur, sauf pour les notifications, envoyées par l'application Companion. Si vous branchez un assistant d'IA, c'est lui qui envoie à son fournisseur ce qu'il lit pour vous répondre ([ce qui part, ce qui ne part jamais](docs/guide/assistants.md#8-sécurité-et-vie-privée)).
 
 ## Prérequis
 
@@ -135,11 +136,12 @@ Une action lancée par une automatisation agit avec les droits d'un parent. **At
 ## Sauvegarde, retour arrière et plan B
 
 - **Sauvegarde.** Les données sont dans `config/.storage/kanban_familial` (un fichier JSON). Toute sauvegarde de Home Assistant les comprend. Faites-en une avant chaque mise à jour.
-- **Revenir à une version précédente.** Lisez d'abord la rubrique « À savoir avant de mettre à jour » du [journal des versions](CHANGELOG.md) : une version ancienne ne relit pas toujours sans perte les données d'une version plus récente. Le plus sûr est de restaurer la sauvegarde faite avant la mise à jour (Paramètres › Système › Sauvegardes). Le Marketplace sait aussi installer une version précédente (page du dépôt Kanban familial › ⋮ en haut à droite › **Install another version**, « Installer une autre version », puis redémarrer), mais Home Assistant le déconseille pour revenir en arrière après une mise à jour.
+- **Revenir à une version précédente.** Lisez d'abord la rubrique « À savoir avant de mettre à jour » du [journal des versions](CHANGELOG.md) : une version ancienne ne relit pas toujours sans perte les données d'une version plus récente. Le plus sûr est de restaurer la sauvegarde faite avant la mise à jour (Paramètres › Système › Sauvegardes). Le Marketplace sait aussi installer une version précédente (page du dépôt Kanban familial › ⋮ en haut à droite › **Install another version**, « Installer une autre version », puis redémarrer), mais Home Assistant le déconseille pour revenir en arrière après une mise à jour. Avant de revenir d'une 1.9.x à une 1.8.x, décochez « Kanban familial » dans les options du serveur MCP et dans « AI tools » des agents de conversation : la 1.8.x ne déclare plus cette API, et le serveur MCP comme Assist tomberaient en erreur (« Error preparing LLM API »).
 - **Plan B.** Si le Kanban familial ne vous convient pas, d'autres outils de tâches existent pour Home Assistant, par exemple [Vikunja](https://vikunja.io), qui s'installe en module complémentaire. Vos tickets restent lisibles dans les listes `todo.kanban_<projet>` tant que l'intégration est installée.
 
 ## Désinstallation
 
+0. Si un assistant est branché (version 1.9.0 ou plus) : décochez « Kanban familial » dans les options du serveur MCP (Paramètres › Système › IA › Model Context Protocol › roue dentée) et dans « AI tools » de chaque agent de conversation. Sinon, le serveur MCP et Assist tombent en erreur (« Error preparing LLM API ») une fois le Kanban parti. Voir [Tout couper](docs/guide/assistants.md#8-sécurité-et-vie-privée).
 1. Retirez les cartes du Kanban de vos tableaux de bord.
 2. Paramètres › Marketplace, page du dépôt Kanban familial › ⋮ › **Uninstall** (« Désinstaller »). Si l'intégration est encore configurée, choisissez **Delete and uninstall** (« Supprimer et désinstaller ») : le Marketplace supprime l'intégration, ses appareils et ses entités, puis la désinstalle.
    - Installée à la main : Paramètres › Appareils et services › Kanban familial › ⋮ › **Supprimer**, puis effacez le dossier `config/custom_components/kanban_familial/`.
@@ -151,6 +153,7 @@ Les données restent dans `config/.storage/kanban_familial` : une nouvelle insta
 
 - [Guide utilisateur](docs/guide/guide-utilisateur.md) (en français)
 - [User guide](docs/guide/user-guide.md) (in English)
+- [Parler au Kanban avec un assistant](docs/guide/assistants.md) (en français) ; [Talking to the Kanban with an assistant](docs/guide/assistants-en.md) (in English)
 - [Journal des versions](CHANGELOG.md)
 - Pour contribuer : [le code, les tests et la publication d'une version](developpement/README.md)
 

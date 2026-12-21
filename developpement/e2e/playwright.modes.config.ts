@@ -6,7 +6,7 @@
  *
  *   MODES_LOT=c VIDEO_LANGUE=fr HA_LANGUE=fr npx playwright test -c playwright.modes.config.ts
  *
- * MODES_LOT : a, b, c, ou « modes » (les trois, dans l'ordre, sur la même HA :
+ * MODES_LOT : a, b, c, d, ou « modes » (les quatre, dans l'ordre, sur la même HA :
  * le premier réglage du lot a a besoin d'une HA vierge).
  *
  * Les images viennent de page.screencast (videos/outils/prise.ts), pas de
@@ -21,8 +21,8 @@ const LANGUE = process.env.VIDEO_LANGUE === "en" ? "en" : "fr";
 const LOCALE = locale(LANGUE);
 const LANCEMENT = lancementLangue(LANGUE);
 const LOT = process.env.MODES_LOT ?? "modes";
-const LOTS = LOT === "modes" ? ["a", "b", "c"] : [LOT];
-if (!LOTS.every((l) => ["a", "b", "c"].includes(l))) throw new Error(`MODES_LOT inconnu : ${LOT}`);
+const LOTS = LOT === "modes" ? ["a", "b", "c", "d"] : [LOT];
+if (!LOTS.every((l) => ["a", "b", "c", "d"].includes(l))) throw new Error(`MODES_LOT inconnu : ${LOT}`);
 
 export default defineConfig({
   testDir: "videos/modes",

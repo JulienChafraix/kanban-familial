@@ -57,8 +57,10 @@ from .changements import (
 from .const import (
     APERCU_DEFAUT,
     CORRECTION_ETOILES_MAX,
+    DELAI_JOURNAL_ASSISTANTS,
     ENVIES_PROPOSEES_MAX,
     GROUPES_PAR_DEFAUT,
+    JOURNAL_ASSISTANTS_MAX,
     LANGUE_AUTO,
     LANGUES_REGLAGE,
     LIMITE_AUCUNE,
@@ -80,6 +82,7 @@ from .const import (
     EtapeVerification,
     EtatEnvie,
     EtatVerification,
+    ModeAssistants,
     ModeQui,
     Nature,
     PourEnvie,
@@ -112,15 +115,18 @@ from .models import (
     Envie,
     EnvieProposee,
     FinRecurrence,
+    GesteJournal,
     Groupe,
     Membre,
     ModeleTache,
     MouvementEtoiles,
     Projet,
     Reglages,
+    ReglagesAssistants,
     RegleRecurrence,
     Ticket,
     Verification,
+    lire_journal_assistants,
     nettoyer_mot,
     valider_avatar_kawaii,
     valider_picto,
@@ -220,6 +226,9 @@ _CHAMPS_RECURRENCE = frozenset(
     }
 )
 _CHAMPS_REGLAGES = frozenset(REGLAGES_PAR_DEFAUT)
+# Lot P3-n : ce qu'un parent règle dans « Assistants IA » (``declaree`` et
+# ``version`` sont gérés par le gestionnaire).
+_CHAMPS_ASSISTANTS = frozenset({"actif", "mode", "comptes", "etoiles"})
 # Lot P3-e : champs modifiables d'un modèle de tâche (l'ordre et l'archivage
 # ont leurs commandes).
 _CHAMPS_MODELE = frozenset({"nom", "contenu", "pour", "membres", "echeance"})
@@ -437,6 +446,14 @@ class KanbanManager:
         self._credits: calcul_etoiles.Credits = {}
         self._ecouteurs: list[_Ecouteur] = []
         self._sauvegardes: set[asyncio.Task[None]] = set()
+        # Lot P3-n : réglage « Assistants IA » et journal des gestes (le plus
+        # récent en tête), sauvegarde différée du journal en attente.
+        self._assistants = ReglagesAssistants()
+        self._journal_assistants: list[GesteJournal] = []
+        self._journal_differe = False
+        # Appelée quand l'API LLM doit être déclarée (premier allumage), par
+        # le paquet assistants (``assistants.async_installer``).
+        self.sur_declaration: Callable[[], None] | None = None
 
     # ------------------------------------------------------------------
     # Publication des changements (point unique, pour d03 et P2)
@@ -466,6 +483,13 @@ class KanbanManager:
     def fermer(self) -> None:
         """Prévient chaque écouteur de la fin (``sur_fin``) puis les retire tous."""
         ecouteurs, self._ecouteurs = self._ecouteurs, []
+        self.sur_declaration = None
+        # Lot P3-n : une sauvegarde différée du journal des assistants est
+        # écrite maintenant (attendue par ``async_attendre_sauvegardes``) :
+        # sinon elle écrirait plus tard l'état de ce gestionnaire par-dessus
+        # celui d'un rechargement.
+        if self._journal_differe:
+            self._lancer_sauvegarde()
         for ecouteur in ecouteurs:
             if ecouteur.sur_fin is None:
                 continue
@@ -583,6 +607,8 @@ class KanbanManager:
             ).items()
         }
         self._reglages = Reglages()
+        self._assistants = ReglagesAssistants()
+        self._journal_assistants = []
         self._mouvements = []
         self._mouvements_json = []
         self._ordre_journal = calcul_etoiles.OrdreJournal()
@@ -697,6 +723,18 @@ class KanbanManager:
                 "mouvements_etoiles",
             )
         mouvements = [MouvementEtoiles.from_dict(brut) for brut in journal]
+
+        # Lot P3-n : réglage « Assistants IA » et journal de ses gestes (100
+        # lignes au plus). Une clé absente prend sa valeur par défaut.
+        brut_assistants = donnees.get("assistants")
+        if brut_assistants is None:
+            modifie = True
+        assistants = ReglagesAssistants.from_dict(brut_assistants)
+        brut_journal = donnees.get("journal_assistants")
+        if brut_journal is None:
+            brut_journal = []
+            modifie = True
+        journal_assistants = lire_journal_assistants(brut_journal)
         disponibles, reserves, credits = calcul_etoiles.totaux(mouvements)
         ordre = calcul_etoiles.OrdreJournal()
         for mouvement in mouvements:
@@ -726,6 +764,8 @@ class KanbanManager:
         self._modeles = modeles
         self._envies_proposees = envies_proposees
         self._reglages = reglages
+        self._assistants = assistants
+        self._journal_assistants = journal_assistants
         self._mouvements = mouvements
         self._mouvements_json = [m.as_dict() for m in mouvements]
         self._ordre_journal = ordre
@@ -750,7 +790,26 @@ class KanbanManager:
             "reglages": self._reglages.as_dict(),
             # Copie de la liste seulement : les formes JSON sont figées.
             "mouvements_etoiles": list(self._mouvements_json),
+            # Lot P3-n.
+            "assistants": self._assistants.as_dict(),
+            "journal_assistants": [g.as_dict() for g in self._journal_assistants],
         }
+
+    def _lancer_sauvegarde(self) -> asyncio.Task[None]:
+        """Lance l'écriture de l'état courant, lu tout de suite.
+
+        Une écriture immédiate remplace la sauvegarde différée du journal des
+        assistants, s'il y en avait une (``Store.async_save`` l'annule).
+        """
+        self._journal_differe = False
+        tache = self.hass.async_create_task(
+            self._store.async_save(self._serialiser()),
+            "kanban_familial : sauvegarde",
+        )
+        if not tache.done():
+            self._sauvegardes.add(tache)
+            tache.add_done_callback(self._sauvegardes.discard)
+        return tache
 
     async def _async_sauver(self) -> None:
         """Écrit l'état courant, dans une tâche gardée jusqu'à sa fin.
@@ -760,14 +819,7 @@ class KanbanManager:
         commande qui l'attend est annulée, l'écriture va quand même au bout.
         ``async_attendre_sauvegardes`` l'attend au déchargement.
         """
-        tache = self.hass.async_create_task(
-            self._store.async_save(self._serialiser()),
-            "kanban_familial : sauvegarde",
-        )
-        if not tache.done():
-            self._sauvegardes.add(tache)
-            tache.add_done_callback(self._sauvegardes.discard)
-        await asyncio.shield(tache)
+        await asyncio.shield(self._lancer_sauvegarde())
 
     async def async_attendre_sauvegardes(self) -> int:
         """Attend les sauvegardes en cours, au plus ``DELAI_SAUVEGARDES``.
@@ -4839,6 +4891,104 @@ class KanbanManager:
         self._publier(lot, origine)
         await self._async_sauver()
         return reglages
+
+    # ------------------------------------------------------------------
+    # Assistants IA (lot P3-n)
+    # ------------------------------------------------------------------
+
+    def reglages_assistants(self) -> ReglagesAssistants:
+        """Réglage « Assistants IA » courant."""
+        return self._assistants
+
+    def journal_assistants(self) -> list[GesteJournal]:
+        """Journal des gestes des assistants, le plus récent en tête."""
+        return list(self._journal_assistants)
+
+    def _publier_assistants(
+        self, avant: ReglagesAssistants | None, origine: Origine | None
+    ) -> None:
+        self._publier(
+            [
+                Changement(
+                    collection=Collection.ASSISTANTS,
+                    action=Action.MODIFIE,
+                    id=None,
+                    objet=self._assistants,
+                    avant=avant,
+                )
+            ],
+            origine,
+        )
+
+    async def async_modifier_assistants(
+        self,
+        version_attendue: int | None = None,
+        *,
+        origine: Origine | None = None,
+        candidats: Iterable[str] | None = None,
+        **changements: Any,
+    ) -> ReglagesAssistants:
+        """Modifie le réglage « Assistants IA » (``actif``, ``mode``, ``comptes``,
+        ``etoiles``).
+
+        ``candidats`` : les comptes HA qui peuvent être cochés, calculés par
+        l'appelant (``droits.comptes_candidats``). Les comptes gardés sont
+        toujours l'intersection avec les candidats : un compte envoyé qui n'en
+        est pas est ignoré, un compte coché qui ne l'est plus (parent délié,
+        administrateur rétrogradé, membre archivé) est retiré, à toute
+        écriture ; le panneau ne se bloque donc jamais sur un compte devenu
+        invisible. ``None`` (appel interne) : pas de filtre. Au premier allumage (jamais déclarée, aucun compte
+        coché ni envoyé), tous les candidats sont cochés et le mode passe à
+        « Lire et agir ». À tout allumage, l'API LLM est déclarée
+        (``sur_declaration``), et le reste ensuite.
+        """
+        _verifier_champs(changements, _CHAMPS_ASSISTANTS)
+        avant = self._assistants
+        if version_attendue is not None and version_attendue != avant.version:
+            raise ConflitVersion(avant.version, version_attendue, "assistants")
+        liste = None if candidats is None else list(candidats)
+        brut = {**avant.as_dict(), **changements}
+        if (
+            changements.get("actif") is True
+            and not avant.declaree
+            and not avant.comptes
+            and "comptes" not in changements
+        ):
+            brut["comptes"] = liste or []
+            if "mode" not in changements:
+                brut["mode"] = ModeAssistants.AGIR.value
+        if liste is not None:
+            brut["comptes"] = [c for c in brut["comptes"] if c in liste]
+        reglages = ReglagesAssistants.from_dict(brut)
+        declarer = reglages.actif and not avant.declaree
+        self._assistants = dataclasses.replace(
+            reglages,
+            declaree=avant.declaree or reglages.actif,
+            version=avant.version + 1,
+        )
+        self._publier_assistants(avant, origine)
+        if declarer and self.sur_declaration is not None:
+            self.sur_declaration()
+        await self._async_sauver()
+        return self._assistants
+
+    def journaliser_assistant(
+        self, entree: GesteJournal, *, sauver: bool = False
+    ) -> None:
+        """Ajoute une ligne en tête du journal (100 au plus) et la publie.
+
+        Synchrone. ``sauver`` : écriture immédiate (geste confirmé) ; sinon
+        sauvegarde différée (lecture, refus), pour ne pas écrire le disque à
+        chaque question.
+        """
+        self._journal_assistants.insert(0, entree)
+        del self._journal_assistants[JOURNAL_ASSISTANTS_MAX:]
+        self._publier_assistants(self._assistants, None)
+        if sauver:
+            self._lancer_sauvegarde()
+            return
+        self._journal_differe = True
+        self._store.async_delay_save(self._serialiser, DELAI_JOURNAL_ASSISTANTS)
 
     # ------------------------------------------------------------------
     # Modèles de tâches (lot P3-e)

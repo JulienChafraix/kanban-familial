@@ -39,6 +39,7 @@ const BLOCS_PARAMETRES = [
   "groupes",
   "projets",
   "recurrences",
+  "assistants",
   "archives",
 ] as const;
 
@@ -130,7 +131,9 @@ export function blocsParametres(etat: EtatTableau): string[] {
   const membres = [...etat.membres.values()];
   const tirelires = membres.some((m) => m.role === "enfant" || etat.etoiles.has(m.id));
   const archives = membres.some((m) => m.archive) || [...etat.groupes.values()].some((g) => g.archive);
-  return BLOCS_PARAMETRES.filter((b) => (b !== "tirelires" || tirelires) && (b !== "archives" || archives)).map(
-    (b) => `param:${b}`,
-  );
+  // P3-n : « Assistants IA », pour un parent d'un serveur 1.9.0 seulement.
+  const assistants = etat.assistants !== null;
+  return BLOCS_PARAMETRES.filter(
+    (b) => (b !== "tirelires" || tirelires) && (b !== "archives" || archives) && (b !== "assistants" || assistants),
+  ).map((b) => `param:${b}`);
 }

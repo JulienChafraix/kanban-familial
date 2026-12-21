@@ -1,6 +1,6 @@
 """API WebSocket du Kanban familial (lot P1-b, carte d03).
 
-48 commandes ``kanban_familial/...`` : la lecture du tableau, l'abonnement en
+50 commandes ``kanban_familial/...`` : la lecture du tableau, l'abonnement en
 temps réel et les écritures, avec les droits appliqués côté serveur
 (``droits.py``). P1-d ajoute ``utilisateurs`` (comptes HA, pour les
 Paramètres) et ``ecrans/modifier`` (écrans partagés), étend les commandes de
@@ -59,6 +59,12 @@ d'étoiles et le code d'erreur ``limite_envies``. Le réglage propre d'un
 enfant est **retiré des membres** envoyés aux non-parents
 (``droits.limites_envies_visibles`` ; protocole 1 inchangé, toujours 48
 commandes : tout est additif).
+P3-n ajoute les assistants IA : deux commandes ``assistants/etat`` et
+``assistants/modifier`` (parents), la clé ``assistants`` de l'instantané et la
+collection ``assistants`` des événements, **réservées aux parents** (``null``
+et rien pour les autres), et les codes d'erreur ``assistant_*`` des gestes.
+Les commandes de ticket passent par les mêmes fonctions ``gestes.preparer_*``
+que les gestes des assistants (protocole 1 inchangé : tout est additif).
 Le désabonnement passe par la commande standard ``unsubscribe_events``.
 
 Le module s'appelle ``websocket.py`` (et non ``websocket_api.py``) pour éviter
@@ -76,7 +82,7 @@ Ordre de traitement d'une commande d'écriture, toujours le même :
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable, Iterable, Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 import functools
 import inspect
@@ -87,22 +93,18 @@ from homeassistant.components.websocket_api import ActiveConnection
 from homeassistant.core import HomeAssistant, callback
 import voluptuous as vol
 
-from . import modeles as calcul_modeles
+from . import assistants, modeles as calcul_modeles
 from .changements import Collection, Origine, Publication
 from .const import (
     APERCU_DEFAUT,
     APERCU_MAX,
     CORRECTION_ETOILES_MAX,
+    DESCRIPTION_MAX,
     DOMAIN,
     ENVIE_PROPOSEE_ENFANTS_MAX,
     ENVIE_PROPOSEE_TITRE_MAX,
     ENVIES_PROPOSEES_MAX,
-    ERR_CONFLICT,
-    ERR_ETOILES_INSUFFISANTES,
-    ERR_LIMITE_EN_COURS,
-    ERR_LIMITE_ENVIES,
     ERR_NOT_LOADED,
-    ERR_VERSION_CONFLICT,
     JOURNAL_ETOILES_DEFAUT,
     JOURNAL_ETOILES_MAX,
     JOURS_FAIT_VISIBLES_MAX,
@@ -126,6 +128,7 @@ from .const import (
     Apparition,
     BaseRecurrence,
     DecisionVerification,
+    ModeAssistants,
     ModeQui,
     Nature,
     PourEnvie,
@@ -140,6 +143,7 @@ from .const import (
 )
 from .droits import (
     Acteur,
+    comptes_candidats,
     envies_proposees_visibles,
     etoiles_visibles,
     limites_envies_visibles,
@@ -148,17 +152,13 @@ from .droits import (
     verifier_administration,
     verifier_archivage_membre,
     verifier_correction,
-    verifier_creation,
-    verifier_deplacement,
     verifier_envie,
     verifier_envies_proposees,
     verifier_journal,
     verifier_liaison,
-    verifier_limite_en_cours,
     verifier_membre_cible,
     verifier_modele,
     verifier_parent,
-    verifier_prise,
     verifier_rendu,
     verifier_verification,
 )
@@ -166,15 +166,20 @@ from .ecrans import comptes_lies, raisons_non_conforme, valider_ecrans
 from .envies_proposees import CHAMPS_MODIFIABLES as _CHAMPS_ENVIE_PROPOSEE
 from .exceptions import (
     ConflitEtat,
-    ConflitReference,
     ConflitVersion,
-    ElementIntrouvable,
     ErreurValidation,
     EtoilesInsuffisantes,
     KanbanError,
-    LimiteEnCours,
-    LimiteEnvies,
-    NonAutorise,
+)
+from .gestes import (
+    cible,
+    preparer_archivage,
+    preparer_assignation,
+    preparer_creation,
+    preparer_deplacement,
+    preparer_modification,
+    preparer_prise,
+    traduire_erreur,
 )
 from .models import (
     EnvieProposee,
@@ -246,7 +251,7 @@ def limite_envies(*textes: str) -> Callable[[Any], int | str]:
 
 _ID = vol.All(str, vol.Length(min=1, max=64))
 _TEXTE = vol.All(str, vol.Length(max=200))
-_DESCRIPTION = vol.All(str, vol.Length(max=10_000))
+_DESCRIPTION = vol.All(str, vol.Length(max=DESCRIPTION_MAX))
 _URL = vol.All(str, vol.Length(max=2_000))
 _IDS = vol.All([_ID], vol.Length(max=50))
 _ETIQUETTES = vol.All([vol.All(str, vol.Length(max=50))], vol.Length(max=20))
@@ -320,27 +325,9 @@ def _traduire(err: Exception) -> tuple[str, str] | None:
             return websocket_api.ERR_INVALID_FORMAT, f"Message mal formé : {err}."
         case _NonCharge():
             return ERR_NOT_LOADED, "Le Kanban familial n'est pas chargé."
-        case NonAutorise():
-            return websocket_api.ERR_UNAUTHORIZED, str(err)
-        case ErreurValidation():
-            return websocket_api.ERR_INVALID_FORMAT, str(err)
-        case ElementIntrouvable():
-            return websocket_api.ERR_NOT_FOUND, str(err)
-        case ConflitVersion():
-            return ERR_VERSION_CONFLICT, str(err)
-        case ConflitEtat() | ConflitReference():
-            return ERR_CONFLICT, str(err)
-        case LimiteEnCours():
-            return ERR_LIMITE_EN_COURS, str(err)
-        case EtoilesInsuffisantes():
-            return ERR_ETOILES_INSUFFISANTES, str(err)
-        case LimiteEnvies():
-            return ERR_LIMITE_ENVIES, str(err)
-        case KanbanError():
-            # Aucune autre erreur de l'intégration n'est attendue ici ; elle
-            # ne doit pas sortir en home_assistant_error.
-            return ERR_CONFLICT, str(err)
-    return None
+    # Lot P3-n : la table des erreurs de l'intégration est partagée avec les
+    # gestes des assistants (gestes.traduire_erreur).
+    return traduire_erreur(err)
 
 
 _ERREURS_TRADUITES = (
@@ -569,6 +556,11 @@ def _instantane(requete: _Requete) -> dict[str, Any]:
                 envies_proposees_visibles(acteur), manager.envies_proposees()
             )
         ],
+        # Lot P3-n : le réglage « Assistants IA », pour les seuls parents
+        # (sans le journal, lu par ``assistants/etat``).
+        "assistants": manager.reglages_assistants().as_dict()
+        if modeles_visibles(acteur)
+        else None,
         "moi": acteur.moi(),
     }
 
@@ -619,6 +611,11 @@ def _changement_envie_proposee(
     return None
 
 
+# Collections envoyées aux seuls parents : modèles (P3-e), réglage des
+# assistants (P3-n).
+_COLLECTIONS_PARENTS: Final = frozenset({Collection.MODELE, Collection.ASSISTANTS})
+
+
 def evenement_changements(
     manager: KanbanManager,
     publication: Publication,
@@ -638,7 +635,7 @@ def evenement_changements(
     envoyé.
 
     Lot P3-e : ``modeles_visibles`` faux retire les changements ``modele``
-    (abonné qui n'est pas parent).
+    (abonné qui n'est pas parent) ; lot P3-n : et ``assistants``.
 
     Lot P3-h : ``envie_visible`` filtre les changements ``envie_proposee``
     (None : tous) ; voir ``_changement_envie_proposee``.
@@ -657,7 +654,7 @@ def evenement_changements(
             c.collection is not Collection.ETOILES
             or visibles is None
             or c.id in visibles
-        ) and (modeles_visibles or c.collection is not Collection.MODELE):
+        ) and (modeles_visibles or c.collection not in _COLLECTIONS_PARENTS):
             changement = _changement_en_dict(manager, c)
             if (
                 c.collection is Collection.MEMBRE
@@ -742,7 +739,7 @@ def _subscribe(requete: _Requete) -> None:
             manager,
             publication,
             filtre,
-            modeles_visibles=parent() if Collection.MODELE in collections else True,
+            modeles_visibles=parent() if collections & _COLLECTIONS_PARENTS else True,
             envie_visible=envie_visible()
             if Collection.ENVIE_PROPOSEE in collections
             else None,
@@ -766,14 +763,13 @@ def _subscribe(requete: _Requete) -> None:
 
 
 def _cible(requete: _Requete, *, archive_permis: bool = False) -> Ticket:
-    """Ticket visé : existence, puis version, puis archivage."""
-    ticket = requete.manager.ticket(requete.donnees["ticket_id"])
-    version = requete.donnees["version"]
-    if ticket.version != version:
-        raise ConflitVersion(ticket.version, version)
-    if ticket.archive_le is not None and not archive_permis:
-        raise ConflitEtat("Ce ticket est archivé.")
-    return ticket
+    """Ticket visé : existence, puis version, puis archivage (gestes.cible)."""
+    return cible(
+        requete.manager,
+        requete.donnees["ticket_id"],
+        requete.donnees["version"],
+        archive_permis=archive_permis,
+    )
 
 
 async def _modifier_ticket(
@@ -791,32 +787,6 @@ async def _modifier_ticket(
         **changements,
     )
     requete.repondre({"ticket": nouveau.as_dict()})
-
-
-def _verifier_limite(
-    requete: _Requete,
-    acteur: Acteur,
-    ticket: Ticket,
-    statut: Statut,
-    assignes: Iterable[str],
-) -> None:
-    """Limite d'en-cours des enfants (Q3), sur l'état du tableau à cet instant.
-
-    Seules ``ticket/deplacer`` et ``ticket/prendre`` peuvent faire entrer un
-    enfant acteur dans un ticket en cours : il ne crée qu'en idée ou à faire,
-    et les autres commandes qui changent statut ou assignés sont réservées aux
-    parents, qui n'ont pas de limite.
-    """
-    manager = requete.manager
-    verifier_limite_en_cours(
-        acteur,
-        manager.reglages(),
-        ticket,
-        statut,
-        assignes,
-        manager.tickets_actifs(),
-        {m.id: m for m in manager.membres()},
-    )
 
 
 def _extraire(donnees: Mapping[str, Any], cles: tuple[str, ...]) -> dict[str, Any]:
@@ -846,7 +816,7 @@ async def _ticket_creer(requete: _Requete) -> None:
     """Création ; un enfant ou un écran ne donne pas la nature (forcée)."""
     acteur = requete.acteur()
     manager = requete.manager
-    champs = verifier_creation(acteur, manager.reglages(), requete.donnees)
+    champs = preparer_creation(manager, acteur, requete.donnees)
     ticket = await manager.async_creer_ticket(origine=requete.origine(acteur), **champs)
     requete.repondre({"ticket": ticket.as_dict()})
 
@@ -866,11 +836,15 @@ async def _ticket_creer(requete: _Requete) -> None:
 )
 async def _ticket_deplacer(requete: _Requete) -> None:
     acteur = requete.acteur()
-    ticket = _cible(requete)
     donnees = requete.donnees
-    statut = Statut(donnees["statut"])
-    verifier_deplacement(acteur, ticket, statut, donnees.get("attente") is not None)
-    _verifier_limite(requete, acteur, ticket, statut, ticket.assignes)
+    ticket = preparer_deplacement(
+        requete.manager,
+        acteur,
+        donnees["ticket_id"],
+        donnees["version"],
+        Statut(donnees["statut"]),
+        donnees.get("attente") is not None,
+    )
     await _modifier_ticket(
         requete,
         acteur,
@@ -922,8 +896,12 @@ async def _ticket_modifier(requete: _Requete) -> None:
     attente vidée, pris_par effacé, nature à la sortie de « Idées »).
     """
     acteur = requete.acteur()
-    ticket = _cible(requete)
-    verifier_parent(acteur, "modifier")
+    ticket = preparer_modification(
+        requete.manager,
+        acteur,
+        requete.donnees["ticket_id"],
+        requete.donnees["version"],
+    )
     await _modifier_ticket(
         requete, acteur, ticket, **_extraire(requete.donnees, _CHAMPS_MODIFIER_TICKET)
     )
@@ -939,8 +917,12 @@ async def _ticket_modifier(requete: _Requete) -> None:
 )
 async def _ticket_assigner(requete: _Requete) -> None:
     acteur = requete.acteur()
-    ticket = _cible(requete)
-    verifier_parent(acteur, "assigner")
+    ticket = preparer_assignation(
+        requete.manager,
+        acteur,
+        requete.donnees["ticket_id"],
+        requete.donnees["version"],
+    )
     await _modifier_ticket(
         requete, acteur, ticket, **_extraire(requete.donnees, ("assignes", "groupe"))
     )
@@ -949,25 +931,13 @@ async def _ticket_assigner(requete: _Requete) -> None:
 @_commande("ticket/prendre", _CIBLE)
 async def _ticket_prendre(requete: _Requete) -> None:
     acteur = requete.acteur()
-    ticket = _cible(requete)
     manager = requete.manager
-    membres = (
-        [m.id for m in manager.membres_du_groupe(ticket.groupe)]
-        if ticket.groupe is not None
-        else []
+    ticket, membre_id = preparer_prise(
+        manager, acteur, requete.donnees["ticket_id"], requete.donnees["version"]
     )
-    verifier_prise(acteur, ticket, membres)
-    assert acteur.membre is not None  # garanti par verifier_prise
-    # P2-a (CL14) : un ticket désarchivé peut viser un groupe archivé.
-    if ticket.groupe is not None and manager.groupe(ticket.groupe).archive:
-        raise ConflitEtat(
-            "Le groupe de ce ticket est archivé : un parent doit le réassigner."
-        )
-    # Prendre un ticket déjà en cours, c'est y entrer (limite d'en-cours).
-    _verifier_limite(requete, acteur, ticket, ticket.statut, [acteur.membre.id])
     nouveau = await manager.async_prendre_ticket(
         ticket.id,
-        acteur.membre.id,
+        membre_id,
         version_attendue=ticket.version,
         origine=requete.origine(acteur),
     )
@@ -1038,8 +1008,12 @@ async def _ticket_ecarter(requete: _Requete) -> None:
 @_commande("ticket/archiver", {**_CIBLE, vol.Optional("archive", default=True): bool})
 async def _ticket_archiver(requete: _Requete) -> None:
     acteur = requete.acteur()
-    ticket = _cible(requete, archive_permis=True)
-    verifier_parent(acteur, "archiver")
+    ticket = preparer_archivage(
+        requete.manager,
+        acteur,
+        requete.donnees["ticket_id"],
+        requete.donnees["version"],
+    )
     await _archiver(requete, acteur, ticket, requete.donnees["archive"])
 
 
@@ -2285,3 +2259,70 @@ async def _notifications_tester(requete: _Requete) -> None:
     )
     verifier_administration(requete.acteur())
     requete.repondre(resultat)
+
+
+# ---------------------------------------------------------------------------
+# Assistants IA (lot P3-n)
+# ---------------------------------------------------------------------------
+
+
+@_commande("assistants/etat", ecriture=False)
+async def _assistants_etat(requete: _Requete) -> None:
+    """Réglage, comptes candidats, serveur MCP, adresse, journal (parents).
+
+    Droits contrôlés avant et après l'attente des comptes HA.
+    """
+    verifier_administration(requete.acteur())
+    utilisateurs = await requete.hass.auth.async_get_users()
+    verifier_administration(requete.acteur())
+    manager = requete.manager
+    reglages = manager.reglages_assistants()
+    candidats = comptes_candidats(manager, requete.ecrans_partages, utilisateurs)
+    requete.repondre(
+        {
+            "reglages": reglages.as_dict(),
+            "candidats": [c.as_dict() for c in candidats],
+            "serveur_mcp": assistants.etat_serveur_mcp(requete.hass),
+            "adresse": assistants.adresse_mcp(requete.hass),
+            "gestes_proposes": assistants.gestes_proposes_maintenant(
+                requete.hass, reglages
+            ),
+            "journal": [g.as_dict() for g in manager.journal_assistants()],
+        }
+    )
+
+
+_CHAMPS_ASSISTANTS = ("actif", "mode", "comptes", "etoiles")
+
+
+@_commande(
+    "assistants/modifier",
+    {
+        vol.Required("version"): _entier_pos,
+        vol.Optional("actif"): bool,
+        vol.Optional("mode"): vol.In([m.value for m in ModeAssistants]),
+        vol.Optional("comptes"): _IDS,
+        vol.Optional("etoiles"): bool,
+    },
+    au_moins_un=frozenset(_CHAMPS_ASSISTANTS),
+)
+async def _assistants_modifier(requete: _Requete) -> None:
+    """Change le réglage « Assistants IA » (tout parent).
+
+    Au premier allumage, tous les comptes candidats sont cochés et le mode
+    passe à « Lire et agir » ; l'API LLM est déclarée sans redémarrage. Rien
+    n'est attendu entre le second contrôle des droits et l'écriture.
+    """
+    verifier_administration(requete.acteur())
+    utilisateurs = await requete.hass.auth.async_get_users()
+    acteur = requete.acteur()
+    verifier_administration(acteur)
+    manager = requete.manager
+    candidats = comptes_candidats(manager, requete.ecrans_partages, utilisateurs)
+    reglages = await manager.async_modifier_assistants(
+        requete.donnees["version"],
+        origine=requete.origine(acteur),
+        candidats=[c.utilisateur_id for c in candidats],
+        **_extraire(requete.donnees, _CHAMPS_ASSISTANTS),
+    )
+    requete.repondre({"reglages": reglages.as_dict()})

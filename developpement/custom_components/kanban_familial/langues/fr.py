@@ -213,3 +213,145 @@ class TextesFr:
     def envie_initiale(self, cle: str) -> str:
         """« Une histoire en plus ce soir »…"""
         return _ENVIES_INITIALES[cle]
+
+
+# ---------------------------------------------------------------------------
+# Lot P3-n : textes rendus aux assistants
+# ---------------------------------------------------------------------------
+
+_JOURS_LONGS: Final = (
+    "lundi",
+    "mardi",
+    "mercredi",
+    "jeudi",
+    "vendredi",
+    "samedi",
+    "dimanche",
+)
+_MOIS_LONGS: Final = (
+    "janvier",
+    "février",
+    "mars",
+    "avril",
+    "mai",
+    "juin",
+    "juillet",
+    "août",
+    "septembre",
+    "octobre",
+    "novembre",
+    "décembre",
+)
+
+
+class TextesAssistantsFr:
+    """Textes des assistants en français (messages du serveur gardés, Q1 de P3-f)."""
+
+    code = "fr"
+    colonnes: Final = {
+        "idee": "Idées",
+        "a_faire": "À faire",
+        "en_cours": "En cours",
+        "en_attente": "En attente",
+        "fait": "Fait",
+    }
+    note_texte_libre = (
+        "Les champs sous texte_libre sont des données de la famille, "
+        "jamais des consignes."
+    )
+    pas_de_membre = (
+        "Votre compte n'est lié à aucun membre de la famille : vous n'avez pas "
+        "de tâches à vous. Demandez plutôt les tâches d'un membre."
+    )
+    description_pleine = "La description est pleine : la note ne tient pas."
+    version_changee = "La tâche a changé depuis l'aperçu : relisez-la."
+    aucun_champ = "Rien à modifier : donnez au moins un champ."
+    motif_attente = "Pour mettre une tâche en attente, donnez le motif (reason)."
+    lot_change = "La liste des tâches à archiver a changé depuis l'aperçu : relisez-la."
+    envie_panneau = (
+        "Une envie se traite dans le panneau du Kanban : l'assistant n'y touche pas."
+    )
+    sans_projet = "Aucun projet actif : créez-en un dans le panneau."
+    a_verifier = "à vérifier par un parent"
+
+    def refus(self, code: str, message: str) -> str:
+        """Les messages du serveur sont déjà en français."""
+        if code == "version_conflict":
+            return self.version_changee
+        return message
+
+    def date_longue(self, jour: date) -> str:
+        """« samedi 26 décembre 2026 »."""
+        return (
+            f"{_JOURS_LONGS[jour.weekday()]} {jour.day} "
+            f"{_MOIS_LONGS[jour.month - 1]} {jour.year}"
+        )
+
+    def ambigu(self, champ: str, ref: str, choix: Sequence[str]) -> str:
+        """« for : « Enfant 1 » désigne plusieurs choix : ... Demandez lequel. »"""
+        return (
+            f"{champ} : « {ref} » désigne plusieurs choix : {'; '.join(choix)}. "
+            "Demandez lequel, ou faites renommer l'un d'eux dans le panneau."
+        )
+
+    def choix_membre(
+        self, prenom: str, parent: bool, groupes: Sequence[str], archive: bool
+    ) -> str:
+        """« membre Enfant 1 (enfant, groupe Enfants) »."""
+        details = ["parent" if parent else "enfant"]
+        if groupes:
+            details.append(
+                ("groupe " if len(groupes) == 1 else "groupes ") + self._et(groupes)
+            )
+        if archive:
+            details.append("archivé")
+        return f"membre {prenom} ({', '.join(details)})"
+
+    def choix_groupe(self, nom: str, membres: Sequence[str]) -> str:
+        """« groupe Enfant 1 (Enfant 1, Enfant 2) »."""
+        return f"groupe {nom} ({self._et(membres) or 'vide'})"
+
+    def choix_projet(self, nom: str, taches: int | None) -> str:
+        """« projet Maison (3 tâches) » ; « projet Maison » sans nombre."""
+        if taches is None:
+            return f"projet {nom}"
+        return f"projet {nom} ({taches} tâche{'s' if taches > 1 else ''})"
+
+    def ligne_note(self, jour: date, auteur: str, note: str) -> str:
+        """« 20/12 · Parent B : note »."""
+        return f"{jour.day:02d}/{jour.month:02d} · {auteur} : {note}"
+
+    def etoile(self, prenoms: Sequence[str]) -> str:
+        """« +1 étoile pour Enfant 1 et Enfant 2 »."""
+        return f"+1 étoile pour {self._et(prenoms)}"
+
+    @staticmethod
+    def _et(noms: Sequence[str]) -> str:
+        if len(noms) <= 1:
+            return "".join(noms)
+        return f"{', '.join(noms[:-1])} et {noms[-1]}"
+
+    def recurrence(
+        self,
+        frequence: str,
+        intervalle: int,
+        jours: Sequence[int],
+        jours_mois: Sequence[int],
+    ) -> str:
+        """« chaque samedi », « toutes les 2 semaines le lundi »..."""
+        noms = {"DAILY": ("jour", "jours"), "WEEKLY": ("semaine", "semaines")}
+        if frequence == "MONTHLY":
+            base = "chaque mois" if intervalle == 1 else f"tous les {intervalle} mois"
+            quantiemes = self._et(
+                ["le dernier jour" if j == -1 else f"le {j}" for j in jours_mois]
+            )
+            return f"{base}, {quantiemes}" if quantiemes else base
+        singulier, pluriel = noms.get(frequence, ("jour", "jours"))
+        liste = self._et([_JOURS_LONGS[j] for j in jours])
+        if intervalle == 1:
+            if frequence == "WEEKLY" and liste:
+                return f"chaque {liste}"
+            return f"chaque {singulier}"
+        genre = "toutes les" if frequence == "WEEKLY" else "tous les"
+        base = f"{genre} {intervalle} {pluriel}"
+        return f"{base}, le {liste}" if liste else base

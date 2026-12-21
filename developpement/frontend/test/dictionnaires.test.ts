@@ -115,6 +115,11 @@ const EGALES = new Set([
   "donnees.avatars.koala", // Koala
   "donnees.icones.garage", // garage
   "donnees.icones.bus", // bus transport
+  "parametres.assistants.claude", // Claude (nom du produit)
+  "parametres.assistants.gemini", // Gemini CLI (nom du produit)
+  "parametres.assistants.assist", // Assist (nom du produit)
+  "parametres.assistants.via.mcp_server", // MCP
+  "parametres.assistants.via.conversation", // Assist
 ]);
 
 describe("dictionnaires jumeaux (CA11)", () => {

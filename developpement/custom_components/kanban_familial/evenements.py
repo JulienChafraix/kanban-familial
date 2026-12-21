@@ -61,6 +61,11 @@ def donnees_communes(ticket: Ticket, origine: Origine | None) -> dict[str, Any]:
         "assignes": list(ticket.assignes),
         "groupe": ticket.groupe,
         "acteur": acteur_en_dict(origine),
+        # Lot P3-n : geste fait par un assistant (plateforme, agent, client),
+        # nul sinon. Additif : protocole des événements inchangé.
+        "via_assistant": None
+        if origine is None or origine.assistant is None
+        else origine.assistant.as_dict(),
     }
 
 

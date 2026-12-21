@@ -37,6 +37,8 @@ fiche = { largeur_max = 1200, qualite = 85, taille_max = 1_000_000 }
 a = ["parents-01-premier-reglage", "parents-02-creer-un-ticket", "parents-03-tache-recurrente", "parents-04-modeles"]
 b = ["parents-05-tablette", "parents-06-valider", "parents-07-envies", "parents-08-notifications", "parents-09-langue"]
 c = ["enfants-01-qui-es-tu", "enfants-02-prendre-une-tache", "enfants-03-proposer-une-idee", "enfants-04-mes-etoiles"]
+# Lot P3-n : un lot à part, pour ne pas refaire le lot b.
+d = ["parents-10-assistant"]
 
 # ---------------------------------------------------------------------------
 # P1 · Premier réglage (HA vierge ; 107 s)
@@ -693,3 +695,47 @@ origine = "P"
 id = "demande"
 duree = 7
 origine = "P"
+
+# ---------------------------------------------------------------------------
+# P10 · Brancher un assistant (lot P3-n ; écrans du Kanban, puis de HA, puis la
+# planche AssistantsConversations des maquettes ; 50 s). Le Kanban d'abord :
+# la case « Kanban familial » du serveur MCP n'existe qu'après l'allumage.
+
+[modes.parents-10-assistant]
+public = "parents"
+ecrans = ["ordinateur"]
+sections = ["10"]
+affiche = { etape = 2, decalage = 1.5 }
+
+[[modes.parents-10-assistant.etapes]]
+id = "parametres"
+duree = 5
+origine = "P"
+
+[[modes.parents-10-assistant.etapes]]
+id = "allumer"
+duree = 7
+origine = "P"
+
+[[modes.parents-10-assistant.etapes]]
+id = "ia"
+duree = 7
+origine = "HA"
+
+[[modes.parents-10-assistant.etapes]]
+id = "options"
+duree = 9
+origine = "HA"
+
+[[modes.parents-10-assistant.etapes]]
+id = "copier"
+duree = 6
+origine = "P"
+
+[[modes.parents-10-assistant.etapes]]
+id = "conversation"
+duree = 9
+
+[[modes.parents-10-assistant.etapes]]
+id = "journal"
+duree = 7

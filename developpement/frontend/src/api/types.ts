@@ -490,6 +490,69 @@ export interface Instantane {
    * Absent : serveur d'avant 1.5.0.
    */
   envies_proposees?: EnvieProposee[];
+  /**
+   * P3-n : réglage « Assistants IA » (parents seulement ; null pour les
+   * autres). Absent : serveur d'avant 1.9.0.
+   */
+  assistants?: ReglagesAssistants | null;
+}
+
+/** P3-n : « Lire seulement » ou « Lire et agir ». */
+export type ModeAssistants = "lire" | "agir";
+
+/** P3-n : réglage « Assistants IA » (versionné). */
+export interface ReglagesAssistants {
+  actif: boolean;
+  mode: ModeAssistants;
+  /** Comptes HA autorisés (identifiants). */
+  comptes: string[];
+  /** Étoiles et envies des enfants lisibles par l'assistant. */
+  etoiles: boolean;
+  /** L'API LLM a été déclarée dans HA (elle le reste une fois éteinte). */
+  declaree: boolean;
+  version: number;
+}
+
+/** P3-n : compte HA qui peut être autorisé (parent lié ou admin non lié). */
+export interface CandidatAssistant {
+  id: string;
+  nom: string;
+  admin: boolean;
+  membre_id: string | null;
+}
+
+/** P3-n : état du serveur MCP de HA ; null : inconnu (option absente). */
+export interface ServeurMcp {
+  trouve: boolean;
+  plusieurs: boolean;
+  tous_outils: boolean | null;
+  kanban_servi: boolean | null;
+  exiger_admin: boolean | null;
+  lecture_seule: boolean | null;
+  non_admin_refuse: boolean | null;
+}
+
+/** P3-n : une ligne du journal des gestes via un assistant. */
+export interface GesteAssistant {
+  le: string;
+  membre_id: string | null;
+  compte: string | null;
+  geste: string;
+  resultat: "ok" | "refus";
+  code: string | null;
+  tickets: string[];
+  titre: string | null;
+  via: { plateforme: string | null; agent: string | null; client: string | null };
+}
+
+/** P3-n : réponse de assistants/etat. */
+export interface EtatAssistants {
+  reglages: ReglagesAssistants;
+  candidats: CandidatAssistant[];
+  serveur_mcp: ServeurMcp;
+  adresse: { url: string; externe: boolean } | null;
+  gestes_proposes: number;
+  journal: GesteAssistant[];
 }
 
 /**
@@ -497,6 +560,8 @@ export interface Instantane {
  * « recurrence » (P3-a) : règles des tâches récurrentes.
  * « etoiles » (P3-b) : compte d'un enfant (id), avec les mouvements de la publication.
  * « envie_proposee » (P3-h) : une envie de la liste des parents.
+ * « assistants » (P3-n) : réglage « Assistants IA », ou un geste journalisé
+ * (même objet) ; parents seulement.
  */
 export type Collection =
   | "ticket"
@@ -508,7 +573,8 @@ export type Collection =
   | "recurrence"
   | "etoiles"
   | "modele"
-  | "envie_proposee";
+  | "envie_proposee"
+  | "assistants";
 export type ActionChangement =
   | "cree"
   | "modifie"

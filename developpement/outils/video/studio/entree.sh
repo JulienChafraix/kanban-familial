@@ -4,7 +4,7 @@
 #
 #   docker compose -f developpement/outils/video/compose.yml run --rm --build studio fr|en [cible]
 #
-# La cible (presentation par défaut, modes, modes-a, modes-b, modes-c) passe
+# La cible (presentation par défaut, modes, modes-a, modes-b, modes-c, modes-d) passe
 # telle quelle à refaire.sh (lot P4-c).
 #
 # Le dépôt est monté sur /depot. Les fichiers produits (prises, sorties,

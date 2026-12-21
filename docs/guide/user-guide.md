@@ -8,6 +8,8 @@ Videos: [presentation (2 min)](https://github.com/JulienChafraix/kanban-familial
 
 Step by step: [how-to guides](../modes-operatoires/en/README.md), a short video and the steps in pictures for each task.
 
+With an AI assistant (Claude, Gemini, Assist): [the connection guide](assistants-en.md).
+
 This guide is for anyone who installs Kanban familial (the family Kanban) in their Home Assistant and uses it with their family. It follows the path of an installation: what the integration does, installing it, the first setup, then everyday life.
 
 **The Kanban panel, wall card and notifications speak English and French** (Settings › Options › Language, section 3.6). This guide quotes the English labels. The screenshots still show the French interface, Home Assistant screens included: English screenshots will follow.
@@ -23,6 +25,7 @@ This guide is for anyone who installs Kanban familial (the family Kanban) in the
 7. [The wall card](#7-the-wall-card)
 8. [Home Assistant](#8-home-assistant)
 9. [Permissions, FAQ and troubleshooting](#9-permissions-faq-and-troubleshooting)
+10. [Talking to the Kanban with an assistant](#10-talking-to-the-kanban-with-an-assistant)
 
 ## 1. What the integration does
 
@@ -820,5 +823,31 @@ Yes. The panel, the wall card and the notifications exist in English and French:
 - **Updates**: a new version shows up in Settings › Updates. The Marketplace checks the repository every 48 hours. Read the [changelog](../../CHANGELOG.md) (in French), make a backup, install, then restart Home Assistant.
 - **The Marketplace no longer reaches GitHub**: connect again. Settings › Devices & services › Marketplace, ⋮ menu, **Reconfigure**.
 - **Backup and rollback**: the data lives in `config/.storage/kanban_familial`, included in every Home Assistant backup. Make a backup before each update. To go back to an earlier version, restore that backup (Settings › System › Backups). The Marketplace can also install an earlier version (repository page, ⋮ menu at the top right, **Install another version**, then restart), but Home Assistant advises against it to go back after an update. Before going back, read “À savoir avant de mettre à jour” in the changelog: an older version does not always read a newer version's data without loss. Going back to 1.6.0 loses the “It disappears the next day” choice (section 6): cards that are not done stay late again. The [README](../../README.md#sauvegarde-retour-arrière-et-plan-b) (in French) gives the details.
+- **Assistants and going back**: before going back to 1.8.x, disabling or uninstalling the Kanban, untick “Kanban familial” in the MCP server options and in “AI tools” of conversation agents. Otherwise the MCP server and Assist fail (“Error preparing LLM API”): see the [assistants guide](assistants-en.md#8-security-and-privacy).
 - **Uninstalling**: remove the Kanban cards from your dashboards. Then, in Settings › Marketplace, open the Kanban familial repository page, ⋮ menu, **Uninstall**. While the integration is still set up, choose **Delete and uninstall**: the Marketplace deletes the integration, its devices and its entities, then uninstalls it. Installed by hand: delete the integration (Settings › Devices & services › Kanban familial › ⋮ › **Delete**) and the folder `config/custom_components/kanban_familial/`. Then restart. The data stays in `config/.storage/kanban_familial`; a new installation finds it again. Shared screens, however, are stored in the integration's options and disappear with it: declare the tablet again (section 3.5). To erase it, delete that file. See the [README](../../README.md#désinstallation) (in French).
 - **Reporting a problem**: open an [issue](https://github.com/JulienChafraix/kanban-familial/issues), without real first names or pictures of your home.
+
+## 10. Talking to the Kanban with an assistant
+
+Since version 1.9.0, a parent can ask Claude, Gemini or Assist: “What do I have to do today?”, “Add ‘buy wrapping paper’ for Saturday”, “I've finished the shopping”. The full step-by-step, screen by screen, is in [the assistants guide](assistants-en.md). On video: [Connect an assistant](../modes-operatoires/en/parents-10-assistant.md).
+
+### 10.1 Turning it on
+
+1. **In the Kanban**, first: Settings › **AI assistants** › turn on **Allow assistants** (off by default). Choose **Read only** or **Read and act**, and the parents who can use them. The block gives the address to copy and checks the MCP server. This first switch-on is what makes “Kanban familial” appear in Home Assistant.
+2. **In Home Assistant**, then, once for the house: Settings › System › AI › **Model Context Protocol** card › **Enable**, then the gear (**Configure**). The options are in English: untick “Expose all AI tools”, tick “Kanban familial” in “AI tools”, and untick “Require an administrator account” if a parent is not an administrator ([details](assistants-en.md#2-in-home-assistant-the-mcp-socket)). Back in the Kanban, tap **Check again**.
+
+![The “AI assistants” block turned on: “Read and act”, Claire and Marc ticked, the address to copy, MCP server found, links to the guides](images/10-02-assistants-allumes.webp)
+
+### 10.2 Connecting an assistant
+
+- **Claude** (web, computer, phone): a custom connector with your home's `https://…/api/mcp` address; Claude Desktop and Claude Code too ([Claude](assistants-en.md#claude)).
+- **Gemini CLI**, or **Antigravity CLI** for Google accounts without a paid licence: one command and an access token ([Gemini](assistants-en.md#gemini)).
+- **Assist**: in the conversation agent (Anthropic, Google Gemini, OpenAI, Ollama), tick “Kanban familial” in “AI tools” ([Assist](assistants-en.md#assist)).
+
+### 10.3 What goes to the AI provider
+
+The assistant sends its provider (Anthropic, Google…) what it reads to answer you: the tasks your account sees (title, project, column, first names of assignees, due date, waiting reason), and the names of projects and members. Never avatars, colours, HA accounts, phones, settings or the star history; children's piggy banks and wishes only if you turn on **Children's stars and wishes**.
+
+### 10.4 What an assistant never does
+
+It deletes nothing, does not empty the archives and touches no members, groups, projects, settings, stars, templates or recurring tasks. Before each change, it shows a preview and waits for your “yes”. It acts with your account's rights: a child has no assistant, and a speaker with no account can only add an idea. Every action, refusals included, is logged in **Latest actions through an assistant**.

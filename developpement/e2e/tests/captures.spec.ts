@@ -21,7 +21,8 @@ import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { tableau, type Ticket } from "../donnees/exemple.ts";
-import { ClientHA, attendre, clientClaire, lireComptes, rest, type NomCompte } from "../outils/ha.ts";
+import { ClientHA, attendre, brancherServeurMcp, clientClaire, lireComptes, masquer, rest, type NomCompte } from "../outils/ha.ts";
+import { brancherMcp } from "../outils/mcp.ts";
 import { contexte, type OptionsContexte } from "../outils/navigateur.ts";
 
 const DOSSIER = fileURLToPath(new URL("../captures/", import.meta.url));
@@ -998,4 +999,137 @@ test("09-01 refus du serveur", async ({ browser }) => {
   await appeler(panneau, "_agir", { type: "deplacer", ticketId: await idDe("Jouer du piano 10 minutes"), statut: "en_cours" });
   await page.waitForTimeout(1000);
   await photographier(page, "09-01-refus");
+});
+
+// ---------------------------------------------------------------------------
+// 10. Parler au Kanban avec un assistant (lot P3-n)
+//
+// Le bloc « Assistants IA » des Paramètres, puis les écrans de HA qui le
+// complètent. L'adresse montrée est celle d'exemple (URL externe posée par
+// l'API) ; les gestes du journal sont faits par Marc avec un vrai client MCP.
+
+const ADRESSE_EXEMPLE = "https://kanban.example.com";
+
+interface ReglagesAssistants {
+  actif: boolean;
+  version: number;
+}
+
+async function reglerAssistants(champs: Record<string, unknown>): Promise<void> {
+  const claire = await clientClaire();
+  try {
+    const { reglages } = await claire.envoyer<{ reglages: ReglagesAssistants }>("kanban_familial/assistants/etat");
+    const utiles = Object.entries(champs).filter(([cle, v]) => (reglages as unknown as Record<string, unknown>)[cle] !== v);
+    if (!utiles.length) return;
+    await claire.envoyer("kanban_familial/assistants/modifier", { version: reglages.version, ...Object.fromEntries(utiles) });
+  } finally {
+    claire.fermer();
+  }
+}
+
+/** Le bloc « Assistants IA », ouvert et amené à l'écran. */
+async function blocAssistants(page: Page): Promise<Locator> {
+  const panneau = await panneauPret(page);
+  await parametres(panneau, "assistants");
+  const bloc = panneau.locator("kf-param-assistants");
+  await bloc.scrollIntoViewIfNeeded();
+  return bloc;
+}
+
+async function photographierBloc(page: Page, bloc: Locator, nom: string): Promise<void> {
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(1500);
+  await bloc.screenshot({ path: `${DOSSIER}${nom}.png`, animations: "disabled", caret: "hide" });
+}
+
+test("10-01 assistants éteints", async ({ browser }) => {
+  await reglerAssistants({ actif: false });
+  const page = await ouvrir(browser, "claire");
+  const bloc = await blocAssistants(page);
+  await expect(bloc.locator('[data-reglage="actif"] [role=switch]')).toHaveAttribute("aria-checked", "false");
+  await photographierBloc(page, bloc, "10-01-assistants-eteints");
+});
+
+test("10-02 assistants allumés, serveur MCP trouvé, journal", async ({ browser }) => {
+  const claire = await clientClaire();
+  try {
+    await claire.envoyer("config/core/update", { external_url: ADRESSE_EXEMPLE });
+  } finally {
+    claire.fermer();
+  }
+  await reglerAssistants({ actif: true, mode: "agir" });
+  await brancherServeurMcp();
+  // Quelques gestes de Marc, pour le journal, avec un jeton longue durée
+  // nommé comme le client (le journal montre ce nom). Révoqué avec tous les
+  // jetons de Marc à la fin (outils/revoquer.ts).
+  const ws = await ClientHA.ouvrir(lireComptes().comptes.marc.jetons.access_token);
+  let jeton: string;
+  try {
+    // Un nom de jeton est unique : celui d'un passage précédent est retiré.
+    const anciens = await ws.envoyer<{ id: string; client_name: string | null }[]>("auth/refresh_tokens");
+    for (const ancien of anciens.filter((r) => r.client_name === "Claude Desktop")) {
+      await ws.envoyer("auth/delete_refresh_token", { refresh_token_id: ancien.id });
+    }
+    jeton = await ws.envoyer<string>("auth/long_lived_access_token", { client_name: "Claude Desktop", lifespan: 1 });
+    masquer(jeton);
+  } finally {
+    ws.fermer();
+  }
+  const marc = await brancherMcp(jeton);
+  try {
+    await marc.appeler("mes_taches", { when: "today" });
+    const cree = await marc.appeler("creer", { title: "Racheter du papier cadeau", confirm: true });
+    const id = (cree.donnees.tache as { ticket: string } | undefined)?.ticket;
+    if (id) {
+      const apercu = await marc.appeler("deplacer", { ticket: id, column: "doing" });
+      await marc.appeler("deplacer", { ticket: id, column: "doing", version: apercu.donnees.version, confirm: true });
+    }
+    await marc.appeler("chercher", { text: "potager" });
+  } finally {
+    await marc.client.close();
+  }
+  const page = await ouvrir(browser, "claire");
+  const bloc = await blocAssistants(page);
+  await expect(bloc.locator(".etat-mcp.ok")).toBeVisible();
+  await photographierBloc(page, bloc, "10-02-assistants-allumes");
+  await photographierBloc(page, bloc.locator(".section-assistants").filter({ has: page.locator(".journal-assistants") }), "10-03-journal");
+});
+
+test("10-04 avertissement pour un parent non administrateur", async ({ browser }) => {
+  await brancherServeurMcp({ require_admin: true });
+  try {
+    const page = await ouvrir(browser, "claire");
+    const bloc = await blocAssistants(page);
+    await expect(bloc.locator(".etat-mcp.alerte").first()).toBeVisible();
+    await photographierBloc(page, bloc.locator(".section-assistants").filter({ has: page.locator(".adresse-assistants") }), "10-04-non-admin");
+  } finally {
+    await brancherServeurMcp();
+  }
+});
+
+test("10-05 téléphone d'un parent, Assistants IA", async ({ browser }) => {
+  const page = await ouvrir(browser, "claire", { telephone: true });
+  await blocAssistants(page);
+  await photographier(page, "10-05-telephone");
+});
+
+test("10-06 options du serveur MCP de Home Assistant", async ({ browser }) => {
+  await brancherServeurMcp();
+  const page = await ouvrir(browser, "claire");
+  await page.goto("/config/integrations/integration/mcp_server");
+  await page.getByRole("button", { name: /^Configurer$/ }).first().click();
+  await expect(page.locator("dialog-data-entry-flow")).toBeAttached({ timeout: 15000 });
+  await page.waitForTimeout(1500);
+  await photographier(page, "10-06-serveur-mcp-options");
+});
+
+test("10-07 ajouter l'intégration Model Context Protocol", async ({ browser }) => {
+  const page = await ouvrir(browser, "claire");
+  await page.goto("/config/integrations/dashboard");
+  await page.getByRole("button", { name: /Ajouter une intégration/i }).first().click();
+  const champ = page.locator("dialog-add-integration input").first();
+  await expect(champ).toBeVisible({ timeout: 15000 });
+  await champ.fill("Model Context");
+  await expect(page.locator("dialog-add-integration").getByText(/Model Context Protocol/).first()).toBeVisible();
+  await photographier(page, "10-07-ajouter-mcp");
 });

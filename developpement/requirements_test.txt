@@ -5,3 +5,17 @@ pytest-homeassistant==2026.11.3
 ruff==0.14.6
 # Couverture des lignes et des branches (lot P4, CA1).
 pytest-cov==7.1.0
+# Lot P3-n : le vrai serveur MCP de HA dans les tests d'intégration
+# (versions des manifestes de mcp_server et de conversation, HA 2026.11.3).
+mcp==2.3.0
+aiohttp_sse==2.2.0
+anyio==4.15.1
+gazetteer-matcher==1.1.0
+hassil==3.12.1
+home-assistant-intents==2026.10.27
+# Épinglé le 21/12/2026 : habluetooth 10.0.0 (paru le 20/12/2026) retire
+# habluetooth.util.recover_adapter, que le harnais de pytest-homeassistant
+# 2026.11.3 remplace par patch() : tous les tests tombent en erreur.
+# home-assistant-bluetooth ne demande que habluetooth>=4.0 ; à revoir avec
+# une version de pytest-homeassistant compatible.
+habluetooth==9.0.0

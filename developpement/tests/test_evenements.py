@@ -98,6 +98,8 @@ async def test_created(
             "systeme": False,
             "ecran_partage": False,
         },
+        # P3-n : nul hors d'un geste d'assistant.
+        "via_assistant": None,
         "cree_par": "parent_a",
         "cree_par_systeme": False,
         # P3-a : nuls hors récurrence.

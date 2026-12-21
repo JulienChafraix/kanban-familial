@@ -813,6 +813,126 @@ export const fr = {
         `${prenom} : ${limite === "aucune" ? "pas de limite" : `${limite} envie${limite > 1 ? "s" : ""} par jour`}`,
       bloquer: "Pour bloquer toutes les envies, fermez la boîte à idées ou mettez les étoiles en pause.",
     },
+    /** P3-n : bloc « Assistants IA » (maquettes ParametresAssistants et ParametresMobile). */
+    assistants: {
+      titre: "Assistants IA",
+      intro:
+        "Demander à Claude, à Gemini ou à Assist de lister vos tâches, de les faire avancer ou d'en créer. Chaque geste passe par Home Assistant, avec les droits de votre compte.",
+      autoriser: "Autoriser les assistants",
+      nouveau: "nouveau",
+      aideAutoriser:
+        "Éteint par défaut. Éteint, aucun assistant ne voit le Kanban : ses gestes disparaissent de Home Assistant.",
+      eteintExplication:
+        "Allumez-le pour choisir ce que les assistants peuvent faire, qui peut s'en servir, et voir l'adresse à leur donner.",
+      peuvent: "Ce qu'ils peuvent faire",
+      lire: "Lire seulement",
+      lireTexte: "Lister, chercher, résumer : mes tâches, celles d'un membre ou d'un projet, en retard, du jour.",
+      agir: "Lire et agir",
+      agirTexte:
+        "En plus : créer, déplacer, terminer, prendre, réassigner, changer l'échéance, ajouter une note, archiver. L'assistant demande votre accord avant chaque changement.",
+      jamais:
+        "Jamais par un assistant : supprimer, vider les archives, gérer les membres, les groupes, les projets, les réglages, les étoiles, les modèles et les tâches récurrentes. Ces gestes restent dans le panneau.",
+      qui: "Qui peut s'en servir",
+      quiAide:
+        "Chacun parle à l'assistant avec son propre compte Home Assistant, et agit avec ses droits. Un compte non coché reçoit « Les assistants ne sont pas autorisés pour votre compte ».",
+      effetAgir: "Parent : lit et agit, comme dans le panneau",
+      effetLire: "Parent : lit seulement",
+      effetNon: "Pas d'assistant pour ce compte",
+      nonConcerne: "Pas de compte Home Assistant : non concernée",
+      adminSansMembre: (nom: string) => `${nom} (administrateur, sans membre)`,
+      aucunCandidat: "Aucun compte de parent n'est lié à un compte Home Assistant.",
+      recoit: "Ce que l'assistant reçoit",
+      recoitAide:
+        "L'assistant envoie ce qu'il lit au service d'IA que vous avez choisi (Anthropic, Google…). Le Kanban n'en envoie que le nécessaire.",
+      etoiles: "Étoiles et envies des enfants",
+      etoilesOui: "Allumé : les tirelires et les envies en attente sont lisibles par l'assistant.",
+      etoilesNon:
+        "Éteint par défaut : ni les tirelires ni les envies ne quittent la maison. Les autres tâches des enfants restent lisibles.",
+      envoye: "Envoyé",
+      envoyeTexte:
+        "Les tâches que votre compte voit : titre, projet, colonne, prénoms des assignés, échéance, motif d'attente. Les noms des projets et des membres.",
+      jamaisEnvoye: "Jamais envoyé",
+      jamaisEnvoyeTexte:
+        "Avatars, couleurs, comptes et identifiants Home Assistant, téléphones, réglages, journal des étoiles, tâches archivées de plus de 30 jours.",
+      brancher: "Brancher un assistant",
+      brancherAide:
+        "Une fois pour toute la maison : ajoutez l'intégration « Model Context Protocol » de Home Assistant et cochez « Kanban familial ». Ensuite, chaque parent branche son assistant avec cette adresse.",
+      adresse: "Adresse du serveur MCP",
+      copier: "Copier",
+      copiee: "Copiée",
+      adresseLocale:
+        "Adresse locale : elle ne marche qu'à la maison. Pour Claude ou Gemini, renseignez l'URL externe de Home Assistant (Paramètres › Système › Réseau).",
+      sansAdresse: "Home Assistant ne connaît pas son adresse : renseignez-la dans Paramètres › Système › Réseau.",
+      mcpOk: (n: number) =>
+        `Serveur MCP de Home Assistant trouvé, API « Kanban familial » cochée : ${n} geste${n > 1 ? "s" : ""} proposé${n > 1 ? "s" : ""}`,
+      mcpAbsent: "Serveur MCP de Home Assistant introuvable : ajoutez-le dans Paramètres › Système › IA.",
+      mcpNonServi: "Le serveur MCP ne sert pas le Kanban : cochez « Kanban familial » dans ses options.",
+      mcpTous:
+        "Le serveur MCP sert tous les outils d'IA (« Expose all AI tools ») : il exige alors un compte administrateur. Pour un parent non administrateur, décochez-le et cochez « Kanban familial ».",
+      mcpLectureSeule: "Le serveur MCP est en lecture seule (« Read-only ») : les gestes d'écriture n'y sont pas proposés.",
+      mcpPlusieurs: "Plusieurs serveurs MCP sont configurés : gardez-en un seul.",
+      nonAdmin: (noms: readonly string[]) =>
+        `${enumerer(noms)} n'${noms.length > 1 ? "ont" : "a"} pas de compte administrateur : le serveur MCP ${noms.length > 1 ? "les" : "le"} refusera tant que « Require an administrator account » est coché dans ses options.`,
+      clients: "Guide pas à pas",
+      claude: "Claude",
+      claudeTexte: "Ordinateur, web et téléphone : un connecteur personnalisé.",
+      gemini: "Gemini CLI",
+      geminiTexte: "Sur un ordinateur, avec un jeton d'accès.",
+      assist: "Assist",
+      assistTexte: "À la voix ou au clavier, dans Home Assistant.",
+      /** Relit l'état du serveur MCP (réglé dans un autre onglet). */
+      reverifier: "Vérifier de nouveau",
+      /** Page du guide pas à pas dans cette langue. */
+      guidePage: "assistants.md",
+      guideLien: (client: string) => `Guide pas à pas : ${client}`,
+      journal: "Derniers gestes via un assistant",
+      journalMention: "les 100 derniers",
+      journalVide: "Aucun geste pour l'instant.",
+      journalAide:
+        "Les refus y figurent aussi. Les événements kanban_familial_ticket_* portent « via un assistant », pour vos automatisations.",
+      voir100: "Voir les 100",
+      voirMoins: "Voir les 10 derniers",
+      quiInconnu: "Sans compte",
+      refuse: (motif: string) => `refusé : ${motif}`,
+      gestes: {
+        mes_taches: "a demandé ses tâches",
+        taches: "a lu des tâches",
+        chercher: "a cherché des tâches",
+        tache: "a lu une tâche",
+        famille: "a lu la famille et les projets",
+        envies: "a lu les envies",
+        creer: "a créé",
+        deplacer: "a déplacé",
+        prendre: "a pris",
+        assigner: "a assigné",
+        modifier: "a modifié",
+        noter: "a ajouté une note à",
+        archiver: "a archivé",
+      } as Record<string, string>,
+      /** Titre d'une tâche cité dans le journal. */
+      cite: (titre: string) => `« ${titre} »`,
+      tachesN: (n: number) => `${n} tâche${n > 1 ? "s" : ""}`,
+      motifs: {
+        assistant_eteint: "assistants coupés",
+        assistant_compte_refuse: "compte non autorisé",
+        assistant_lecture_seule: "lecture seule",
+        unauthorized: "pas permis",
+        not_found: "introuvable",
+        version_conflict: "la tâche avait changé",
+        conflict: "impossible maintenant",
+        invalid_format: "demande incomplète",
+      } as Record<string, string>,
+      motifAutre: "refusé",
+      via: {
+        mcp_server: "MCP",
+        conversation: "Assist",
+      } as Record<string, string>,
+      resumeEteint: "Éteint",
+      resume: (agir: boolean, n: number) =>
+        `${agir ? "Lire et agir" : "Lire seulement"} · ${n} compte${n > 1 ? "s" : ""}`,
+      erreurLecture: "Impossible de lire l'état des assistants.",
+      reessayer: "Réessayer",
+    },
   },
   // ------------------------------------------------------------------
   // P3-e : modèles de tâches (maquettes ModelesMobile et ParametresModeles)

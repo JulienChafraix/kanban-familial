@@ -132,6 +132,11 @@ ECRITURES_PARENTS: dict[str, Message] = {
     "envie_proposee/ordonner": lambda k: {
         "ids": [e.id for e in k.manager.envies_proposees() if not e.archive]
     },
+    # P3-n : réglage « Assistants IA », parents seulement.
+    "assistants/modifier": lambda k: {
+        "version": k.manager.reglages_assistants().version,
+        "etoiles": True,
+    },
 }
 
 # Lectures réservées aux parents : elles n'écrivent rien, mais montrent des
@@ -140,6 +145,8 @@ LECTURES_PARENTS: dict[str, Message] = {
     "utilisateurs": lambda k: {},
     "notifications/destinataires": lambda k: {},
     "notifications/tester": lambda k: {"membre_id": "parent_a"},
+    # P3-n : comptes HA candidats et journal des assistants.
+    "assistants/etat": lambda k: {},
 }
 
 # Lecture des étoiles : parents et enfants (le sien) ; ni lecteur, ni
@@ -285,8 +292,8 @@ async def test_toutes_les_commandes_sont_classees(matrice: Kanban) -> None:
     # Une entrée de la matrice qui ne correspond plus à rien est aussi une
     # erreur (commande renommée ou retirée).
     assert set(CLASSEES) == enregistrees
-    # 48 commandes au protocole 1 (P3-h) : un changement doit être voulu.
-    assert len(enregistrees) == 48
+    # 50 commandes au protocole 1 (P3-n) : un changement doit être voulu.
+    assert len(enregistrees) == 50
 
 
 async def test_une_commande_non_classee_fait_echouer(matrice: Kanban) -> None:

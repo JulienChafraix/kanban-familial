@@ -576,3 +576,42 @@ bouton = "Je la demande !"
 [modes.enfants-04-mes-etoiles.etapes.demande]
 sous_titre = "« Demandé ! » Papa ou maman va dire oui"
 bouton = "Demandé !"
+
+# ---------------------------------------------------------------------------
+# P10 (lot P3-n)
+
+[modes.parents-10-assistant]
+titre = "Brancher un assistant"
+resume = "Claude, Gemini ou Assist : le réglage « Assistants IA » du Kanban d'abord, puis la prise MCP de Home Assistant."
+
+[modes.parents-10-assistant.etapes.ia]
+sous_titre = "Paramètres › Système › IA : « Model Context Protocol »"
+bouton = "Model Context Protocol"
+detail = "Pas encore de carte ? Touchez « Activer », ou ajoutez l'intégration « Model Context Protocol »."
+
+[modes.parents-10-assistant.etapes.options]
+sous_titre = "Sa roue, puis cochez « Kanban familial »"
+bouton = "Kanban familial"
+detail = "La case n'apparaît qu'après l'allumage dans le Kanban. Les options sont en anglais : décochez « Expose all AI tools » et, pour un parent qui n'est pas administrateur, « Require an administrator account »."
+
+[modes.parents-10-assistant.etapes.parametres]
+sous_titre = "Dans le Kanban, touchez la roue : « Paramètres »"
+bouton = "Paramètres"
+
+[modes.parents-10-assistant.etapes.allumer]
+sous_titre = "« Assistants IA » : « Autoriser les assistants »"
+bouton = "Autoriser les assistants"
+detail = "Choisissez « Lire seulement » ou « Lire et agir », et les parents qui peuvent s'en servir. Ce premier allumage fait apparaître « Kanban familial » dans Home Assistant."
+
+[modes.parents-10-assistant.etapes.copier]
+sous_titre = "De retour dans le Kanban, « Copier » : l'adresse à donner"
+bouton = "Copier"
+detail = "Le bloc vérifie aussi le serveur MCP de Home Assistant. Le pas à pas de Claude, de Gemini et d'Assist est dans le guide des assistants."
+
+[modes.parents-10-assistant.etapes.conversation]
+sous_titre = "L'assistant montre un aperçu et attend votre « oui »"
+detail = "Un exemple de conversation, tiré des maquettes : rien ne change sans votre accord."
+
+[modes.parents-10-assistant.etapes.journal]
+sous_titre = "Chaque geste, refus compris, s'inscrit au journal"
+detail = "« Derniers gestes via un assistant » : qui, quoi, par quel assistant. Éteindre « Autoriser les assistants » coupe tout."

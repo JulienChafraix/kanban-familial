@@ -28,9 +28,13 @@ from typing import Any, Self
 from urllib.parse import unquote
 
 from .const import (
+    ASSISTANTS_PAR_DEFAUT,
     AVATARS_KAWAII,
     ENVIE_PROPOSEE_ENFANTS_MAX,
     ENVIE_PROPOSEE_TITRE_MAX,
+    JOURNAL_ASSISTANTS_MAX,
+    JOURNAL_TICKETS_MAX,
+    JOURNAL_TITRE_MAX,
     LANGUE_AUTO,
     LIMITE_AUCUNE,
     LIMITE_FAMILLE,
@@ -49,6 +53,7 @@ from .const import (
     CauseMouvement,
     EtatEnvie,
     EtatVerification,
+    ModeAssistants,
     ModeQui,
     Nature,
     PourEnvie,
@@ -1927,3 +1932,181 @@ class MouvementEtoiles:
             raise ErreurValidation(
                 f"motif : {MOTIF_CORRECTION_MAX} caractères au plus", "motif"
             )
+
+
+# ---------------------------------------------------------------------------
+# Lot P3-n : assistants IA
+# ---------------------------------------------------------------------------
+
+_RE_COMPTE = re.compile(r"[0-9a-zA-Z_-]{1,64}")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ReglagesAssistants:
+    """Réglage « Assistants IA » (lot P3-n, 4.1 à 4.3 de l'analyse).
+
+    - ``actif`` : « Autoriser les assistants », éteint par défaut ;
+    - ``mode`` : « Lire seulement » ou « Lire et agir » ;
+    - ``comptes`` : identifiants des comptes HA cochés (parents liés,
+      administrateurs non liés) ;
+    - ``etoiles`` : « Étoiles et envies des enfants », éteint par défaut ;
+    - ``declaree`` : l'API LLM a été déclarée dans HA au moins une fois
+      (premier allumage). Elle le reste ensuite, vide quand c'est éteint,
+      pour ne pas casser le serveur MCP ni les agents qui l'ont cochée ;
+    - ``version`` : + 1 à chaque changement (concurrence).
+    """
+
+    actif: bool = ASSISTANTS_PAR_DEFAUT["actif"]
+    mode: ModeAssistants = ModeAssistants.AGIR
+    comptes: tuple[str, ...] = ()
+    etoiles: bool = ASSISTANTS_PAR_DEFAUT["etoiles"]
+    declaree: bool = ASSISTANTS_PAR_DEFAUT["declaree"]
+    version: int = ASSISTANTS_PAR_DEFAUT["version"]
+
+    def __post_init__(self) -> None:
+        """Fige les listes en tuples."""
+        _figer(self, "comptes")
+
+    @classmethod
+    def from_dict(cls, d: Mapping[str, Any] | None) -> Self:
+        """Lit les réglages ; une clé manquante prend sa valeur par défaut."""
+        d = {**ASSISTANTS_PAR_DEFAUT, **_dict(d or {}, "assistants")}
+        comptes = _liste_ids(d["comptes"], "comptes", retirer_doublons=True)
+        for compte in comptes:
+            if not _RE_COMPTE.fullmatch(compte):
+                raise ErreurValidation(
+                    f"comptes : identifiant de compte invalide {compte!r}", "comptes"
+                )
+        return cls(
+            actif=_booleen(d["actif"], "actif"),
+            mode=_enum(ModeAssistants, d["mode"], "mode"),
+            comptes=tuple(comptes),
+            etoiles=_booleen(d["etoiles"], "etoiles"),
+            declaree=_booleen(d["declaree"], "declaree"),
+            version=_entier(d["version"], "version", 1),
+        )
+
+    def as_dict(self) -> dict[str, Any]:
+        """Forme JSON (stockage, instantané des parents, événements)."""
+        return {
+            "actif": self.actif,
+            "mode": self.mode.value,
+            "comptes": list(self.comptes),
+            "etoiles": self.etoiles,
+            "declaree": self.declaree,
+            "version": self.version,
+        }
+
+    @property
+    def ecriture(self) -> bool:
+        """Les gestes d'écriture sont permis (« Lire et agir »)."""
+        return self.mode is ModeAssistants.AGIR
+
+
+class ResultatGeste(StrEnum):
+    """Issue d'un geste journalisé (lot P3-n)."""
+
+    OK = "ok"
+    APERCU = "apercu"
+    REFUS = "refus"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ViaJournal:
+    """Par où est passé un geste : plateforme, agent et client."""
+
+    plateforme: str | None = None
+    agent: str | None = None
+    client: str | None = None
+
+    @classmethod
+    def lire(cls, valeur: Any, champ: str = "via") -> Self:
+        """Lit la provenance (dictionnaire ou None)."""
+        if valeur is None or isinstance(valeur, cls):
+            return valeur or cls()
+        d = _dict(valeur, champ)
+        return cls(
+            plateforme=_texte_facultatif(d.get("plateforme"), f"{champ}.plateforme"),
+            agent=_texte_facultatif(d.get("agent"), f"{champ}.agent"),
+            client=_texte_facultatif(d.get("client"), f"{champ}.client"),
+        )
+
+    def as_dict(self) -> dict[str, Any]:
+        """Forme JSON."""
+        return {
+            "plateforme": self.plateforme,
+            "agent": self.agent,
+            "client": self.client,
+        }
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class GesteJournal:
+    """Une ligne du journal des gestes faits par un assistant (lot P3-n, 4.12).
+
+    ``membre_id`` : le membre qui parle (None : administrateur non lié,
+    satellite sans compte, compte refusé non lié). ``compte`` : le nom du
+    compte HA, seulement pour un administrateur non lié ou un compte refusé
+    (jamais envoyé à un non-parent : le journal est réservé aux parents).
+    """
+
+    le: datetime
+    membre_id: str | None = None
+    compte: str | None = None
+    geste: str
+    resultat: ResultatGeste
+    code: str | None = None
+    tickets: tuple[str, ...] = ()
+    titre: str | None = None
+    via: ViaJournal = field(default_factory=ViaJournal)
+
+    def __post_init__(self) -> None:
+        """Fige les listes en tuples."""
+        _figer(self, "tickets")
+
+    @classmethod
+    def from_dict(cls, d: Mapping[str, Any]) -> Self:
+        """Lit une ligne du journal."""
+        d = _dict(d, "journal_assistants")
+        tickets = _liste_ids(d.get("tickets"), "tickets", retirer_doublons=False)
+        titre = _texte_facultatif(d.get("titre"), "titre")
+        return cls(
+            le=_horodatage(d.get("le"), "le"),
+            membre_id=_identifiant_facultatif(d.get("membre_id"), "membre_id"),
+            compte=_texte_facultatif(d.get("compte"), "compte"),
+            geste=_texte(d.get("geste"), "geste"),
+            resultat=_enum(ResultatGeste, d.get("resultat"), "resultat"),
+            code=_texte_facultatif(d.get("code"), "code"),
+            tickets=tuple(tickets[:JOURNAL_TICKETS_MAX]),
+            titre=None if titre is None else titre[:JOURNAL_TITRE_MAX],
+            via=ViaJournal.lire(d.get("via")),
+        )
+
+    def as_dict(self) -> dict[str, Any]:
+        """Forme JSON (stockage et commande ``assistants/etat``)."""
+        return {
+            "le": _iso(self.le),
+            "membre_id": self.membre_id,
+            "compte": self.compte,
+            "geste": self.geste,
+            "resultat": self.resultat.value,
+            "code": self.code,
+            "tickets": list(self.tickets),
+            "titre": self.titre,
+            "via": self.via.as_dict(),
+        }
+
+
+def lire_journal_assistants(valeur: Any) -> list[GesteJournal]:
+    """Journal des assistants du stockage : une liste de 100 lignes au plus."""
+    if not isinstance(valeur, list):
+        raise ErreurValidation(
+            "stockage : journal_assistants doit être une liste", "journal_assistants"
+        )
+    if len(valeur) > JOURNAL_ASSISTANTS_MAX:
+        raise ErreurValidation(
+            f"journal_assistants : {JOURNAL_ASSISTANTS_MAX} lignes au plus "
+            f"({len(valeur)} reçues)",
+            "journal_assistants",
+        )
+    return [GesteJournal.from_dict(brut) for brut in valeur]

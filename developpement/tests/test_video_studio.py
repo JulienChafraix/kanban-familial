@@ -387,8 +387,8 @@ def test_workflow_matrice_langue_cible() -> None:
     plan = workflow["jobs"]["plan"]
     assert not any("uses" in e for e in plan["steps"])
     script = plan["steps"][0]["run"]
-    assert '["presentation","modes-a","modes-b","modes-c"]' in script
-    assert 'modes) cibles=\'["modes-a","modes-b","modes-c"]\'' in script
+    assert '["presentation","modes-a","modes-b","modes-c","modes-d"]' in script
+    assert 'modes) cibles=\'["modes-a","modes-b","modes-c","modes-d"]\'' in script
     assert "inputs.cible || 'tout'" in plan["steps"][0]["env"]["DEMANDE"]
     entree = workflow["on"]["workflow_dispatch"]["inputs"]["cible"]
     assert entree["options"] == ["tout", "presentation", "modes"]
@@ -417,7 +417,8 @@ def test_workflow_emulateur_seulement_pour_les_notifications() -> None:
     condition = etapes["emulateur"]["if"]
     assert "matrix.cible == 'presentation'" in condition
     assert "matrix.cible == 'modes-b'" in condition
-    assert "modes-a" not in condition and "modes-c" not in condition
+    for lot in ("a", "c", "d"):
+        assert f"modes-{lot}" not in condition
 
 
 def test_workflow_purge_et_artefacts_des_modes() -> None:
