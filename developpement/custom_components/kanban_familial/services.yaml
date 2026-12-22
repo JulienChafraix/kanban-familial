@@ -82,6 +82,10 @@ create_ticket:
             - obligatoire
             - coup_de_main
           translation_key: nature
+    reference:
+      example: idee-0001
+      selector:
+        text:
 
 move_ticket:
   fields:
@@ -210,3 +214,7 @@ verifier_coup_de_main:
       example: Il manque les verres.
       selector:
         text:
+
+# Lot P3-p : sans champ, réponse obligatoire.
+mes_taches:
+  fields: {}

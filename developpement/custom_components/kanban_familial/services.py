@@ -1,22 +1,25 @@
 """Actions ``kanban_familial.*`` pour les automatisations (lot P2-b, carte d09).
 
-Six actions, enregistrées une fois dans ``async_setup`` (règle
+Sept actions, enregistrées une fois dans ``async_setup`` (règle
 « action-setup ») : elles existent même sans entrée chargée et lèvent alors
 ``ServiceValidationError`` (``non_charge``).
 
 - ``create_ticket`` : crée un ticket, en ``a_faire`` par défaut ; réponse
-  facultative ``{ticket_id, statut}`` ;
+  facultative ``{ticket_id, statut, deja_cree}``. Avec une ``reference`` (lot
+  P3-p), un appel rejoué par le même compte rend le ticket déjà créé ;
 - ``move_ticket`` : change le statut (motif obligatoire pour ``en_attente``) ;
 - ``assign_ticket`` : remplace les assignés et/ou le groupe ;
 - ``archive_done`` : archive les tickets faits depuis plus de N jours ;
   réponse facultative ``{nombre, ticket_ids}`` ;
 - ``appliquer_modele`` (lot P3-e) : déclenche un modèle de tâche (parents
   seulement, ou une automatisation) ; réponse facultative ``{modele_id,
-  ticket_ids, membres_sautes, tickets_existants, message}``.
+  ticket_ids, membres_sautes, tickets_existants, message}`` ;
 - ``verifier_coup_de_main`` (lot P3-g) : valide ou refuse (« Pas encore »,
   avec un mot facultatif) un coup de main à vérifier ; parents seulement, ou
   une automatisation ; réponse facultative ``{ticket_id, statut,
-  gagnants}``.
+  gagnants}`` ;
+- ``mes_taches`` (lot P3-p) : lecture seule, réponse obligatoire ; les tâches
+  ouvertes du membre lié au compte qui appelle.
 
 Projets, membres et groupes se désignent par identifiant ou par nom
 (``references.py``). Les schémas sont fermés et sans coercition surprenante.
@@ -57,11 +60,13 @@ from .const import (
     MOT_MAX,
     OPTION_ECRANS_PARTAGES,
     PREFIXE_BOUTON_MODELE,
+    REFERENCE_MAX,
     SERVICE_APPLIQUER_MODELE,
     SERVICE_ARCHIVER_FAITS,
     SERVICE_ASSIGNER,
     SERVICE_CREER,
     SERVICE_DEPLACER,
+    SERVICE_MES_TACHES,
     SERVICE_VERIFIER,
     DecisionVerification,
     Nature,
@@ -76,13 +81,16 @@ from .droits import (
     verifier_creation,
     verifier_deplacement,
     verifier_limite_en_cours,
+    verifier_mes_taches,
     verifier_modele,
     verifier_parent,
+    verifier_reference,
     verifier_verification,
 )
 from .erreurs_actions import non_charge, vers_erreur_ha
 from .exceptions import ConflitEtat, ErreurValidation, KanbanError
-from .projections import tickets_a_archiver
+from .models import ReferenceAppel
+from .projections import mes_taches, tickets_a_archiver
 from .references import (
     resoudre_groupe,
     resoudre_membres,
@@ -149,6 +157,7 @@ SCHEMA_CREER = vol.Schema(
         ),
         vol.Optional("picto"): vol.Any(None, vol.All(str, vol.Length(max=64))),
         vol.Optional("nature"): vol.In([n.value for n in Nature]),
+        vol.Optional("reference"): _texte(REFERENCE_MAX, minimum=1),
     }
 )
 
@@ -208,6 +217,9 @@ SCHEMA_VERIFIER = vol.Schema(
         vol.Optional("mot"): vol.Any(None, vol.All(str, vol.Length(max=MOT_MAX))),
     }
 )
+
+# Lot P3-p : aucun champ, tout champ est refusé.
+SCHEMA_MES_TACHES = vol.Schema({})
 
 
 # ---------------------------------------------------------------------------
@@ -347,7 +359,12 @@ def _ticket(manager: KanbanManager, ticket_id: str) -> Ticket:
 
 
 async def _creer(call: ServiceCall) -> ServiceResponse:
-    """``create_ticket``."""
+    """``create_ticket``.
+
+    Lot P3-p : la référence n'entre pas dans les champs contrôlés par
+    ``verifier_creation``. Les droits passent d'abord, puis la recherche d'un
+    ticket déjà créé, sans attente jusqu'à la création.
+    """
     manager, acteur = await _contexte_action(call.hass, call)
     donnees = call.data
     try:
@@ -369,14 +386,26 @@ async def _creer(call: ServiceCall) -> ServiceResponse:
         if echeance is not None:
             champs["echeance"] = echeance
         champs = verifier_creation(acteur, manager.reglages(), champs)
-        ticket = await manager.async_creer_ticket(
-            origine=acteur.origine(call.context), **champs
-        )
+        origine = acteur.origine(call.context)
+        deja_cree = False
+        if "reference" in donnees:
+            reference = ReferenceAppel(
+                compte=verifier_reference(acteur), reference=donnees["reference"]
+            )
+            ticket, deja_cree = await manager.async_creer_ticket_une_fois(
+                reference=reference, origine=origine, **champs
+            )
+        else:
+            ticket = await manager.async_creer_ticket(origine=origine, **champs)
     except KanbanError as err:
         raise vers_erreur_ha(err) from err
     if not call.return_response:
         return None
-    return {"ticket_id": ticket.id, "statut": ticket.statut.value}
+    return {
+        "ticket_id": ticket.id,
+        "statut": ticket.statut.value,
+        "deja_cree": deja_cree,
+    }
 
 
 async def _deplacer(call: ServiceCall) -> None:
@@ -592,9 +621,19 @@ async def _verifier(call: ServiceCall) -> ServiceResponse:
     }
 
 
+async def _mes_taches(call: ServiceCall) -> ServiceResponse:
+    """``mes_taches`` : lecture seule, pour le compte qui appelle (lot P3-p)."""
+    manager, acteur = await _contexte_action(call.hass, call)
+    try:
+        membre = verifier_mes_taches(acteur)
+    except KanbanError as err:
+        raise vers_erreur_ha(err) from err
+    return mes_taches(manager, membre, dt_util.now())
+
+
 @callback
 def async_setup_services(hass: HomeAssistant) -> None:
-    """Les six actions, enregistrées une fois (règle « action-setup »)."""
+    """Les sept actions, enregistrées une fois (règle « action-setup »)."""
     hass.services.async_register(
         DOMAIN,
         SERVICE_CREER,
@@ -628,4 +667,11 @@ def async_setup_services(hass: HomeAssistant) -> None:
         _verifier,
         schema=SCHEMA_VERIFIER,
         supports_response=SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_MES_TACHES,
+        _mes_taches,
+        schema=SCHEMA_MES_TACHES,
+        supports_response=SupportsResponse.ONLY,
     )

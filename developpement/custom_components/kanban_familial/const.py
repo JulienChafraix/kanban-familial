@@ -299,6 +299,8 @@ SERVICE_ARCHIVER_FAITS: Final = "archive_done"
 SERVICE_APPLIQUER_MODELE: Final = "appliquer_modele"
 # Lot P3-g : valider ou refuser un coup de main à vérifier (nom du brief).
 SERVICE_VERIFIER: Final = "verifier_coup_de_main"
+# Lot P3-p.
+SERVICE_MES_TACHES: Final = "mes_taches"
 SERVICES: Final = (
     SERVICE_CREER,
     SERVICE_DEPLACER,
@@ -306,9 +308,13 @@ SERVICES: Final = (
     SERVICE_ARCHIVER_FAITS,
     SERVICE_APPLIQUER_MODELE,
     SERVICE_VERIFIER,
+    SERVICE_MES_TACHES,
 )
-# Lot P3-p : longueur d'une référence de create_ticket (espaces autour retirés).
+# Lot P3-p : longueur d'une référence de create_ticket (espaces autour
+# retirés), et numéro du contrat de la réponse de mes_taches. Une clé de plus
+# ne le change pas ; une clé retirée ou de sens différent l'augmente.
 REFERENCE_MAX: Final = 64
+CONTRAT_MES_TACHES: Final = 1
 
 # Événements du bus (lot P2-b, 3.7).
 EVENEMENT_CREE: Final = f"{DOMAIN}_ticket_created"
