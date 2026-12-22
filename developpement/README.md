@@ -62,12 +62,14 @@ Le zip d'une version (`kanban_familial.zip`) est construit par `outils/paquet.py
 
 ```sh
 python outils/paquet.py construire --sortie dist/kanban_familial.zip
-python outils/paquet.py notes --version 1.9.0
+python outils/paquet.py notes --version 1.10.0
 ```
 
 Les exemples de prénoms (la famille fictive des maquettes) ne sont permis que dans `frontend/demo/`, dans `e2e/`, dans `docs/guide/` (les guides et leurs captures), dans `docs/media/` (les images des vidéos) et dans `docs/modes-operatoires/` (les pages et les images des modes opératoires). `tests/test_donnees_neutres.py` les refuse dans le code de l'intégration, les tests et la documentation du panneau. Les vrais prénoms ne vont nulle part dans le dépôt.
 
 ## Où en est le code
+
+**Version 1.10.0** (lot P3-p, stockage 1.17, API : 50 commandes, protocole 1) : l'action `mes_taches` (lecture seule, réponse obligatoire, pour le compte qui appelle) et le champ `reference` de `create_ticket`, qui rend le ticket existant à un appel rejoué. Les références sont dans une collection à part du stockage, `references_tickets`, jamais dans `Ticket` : aucune sortie ne les montre. La recherche et la création sont dans le même tour de boucle (`KanbanManager.async_creer_ticket_une_fois`). Voir `analyses/P3-p.md` et la section 8.7 du guide utilisateur.
 
 **Version 1.9.0** (lot P3-n, stockage 1.16, API : 50 commandes, protocole 1) : parler au Kanban avec un assistant (Claude, Gemini, Assist). L'intégration déclare une API LLM de Home Assistant, `kanban_familial`, servie par le serveur MCP de HA (`/api/mcp`) et par les agents de conversation : 13 gestes, aperçu puis confirmation, réglage « Assistants IA » éteint par défaut. Code dans `custom_components/kanban_familial/assistants/` ; la préparation des gestes est partagée avec le WebSocket (`gestes.py`). Voir `analyses/P3-n.md` et `../docs/guide/assistants.md`.
 
@@ -156,7 +158,7 @@ Les `entity_id` sont posés à la création (slug du nom, sans pièce ni langue)
 
 | Fichier | Rôle |
 |---|---|
-| `services.py`, `services.yaml` | Actions `kanban_familial.create_ticket` (réponse facultative `{ticket_id, statut}`), `move_ticket` (motif obligatoire pour `en_attente`), `assign_ticket` et `archive_done` (réponse facultative `{nombre, ticket_ids}`). Enregistrées dans `async_setup` : sans entrée chargée, elles lèvent `ServiceValidationError`. Schémas fermés ; sélecteurs, traductions (`services`, `selector`) et icônes |
+| `services.py`, `services.yaml` | Actions `kanban_familial.create_ticket` (réponse facultative `{ticket_id, statut, deja_cree}` ; `reference` depuis P3-p), `move_ticket` (motif obligatoire pour `en_attente`), `assign_ticket` et `archive_done` (réponse facultative `{nombre, ticket_ids}`) ; depuis P3-p, `mes_taches` (réponse obligatoire). Enregistrées dans `async_setup` : sans entrée chargée, elles lèvent `ServiceValidationError`. Schémas fermés ; sélecteurs, traductions (`services`, `selector`) et icônes |
 | `references.py` | Un projet, un membre ou un groupe se désigne par son identifiant ou par son nom, sans tenir compte de la casse ni des accents ; l'identifiant l'emporte ; un nom partagé par plusieurs objets actifs est une erreur qui les cite |
 | `evenements.py`, `diffusion.py` | Événements `kanban_familial_ticket_created`, `_moved`, `_assigned`, `_archived` et `_reminder`, émis après la mise à jour des entités, avec le contexte de l'écriture |
 | `notifications.py` | Notifications aux parents par l'app Companion : à l'assignation d'un parent (ou à un ticket de son groupe sans responsable), quand un ticket d'un enfant passe en Fait, quand un enfant, la tablette ou Assist propose une idée, le jour d'une relance. Jamais à l'auteur. Téléphones : ceux de la `person` du parent et ceux enregistrés par son compte (`notify.mobile_app_…` si aucune autre app n'a le même nom, sinon l'entité `notify` de l'app, sans lien). Si deux téléphones portent le même nom (même modèle, app réinstallée), la notification arrive sans lien ; renommer l'appareil dans l'app Companion, ou supprimer l'ancienne intégration `mobile_app` de l'app réinstallée, rend le lien. Envoi en tâche de fond |

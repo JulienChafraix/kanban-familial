@@ -606,12 +606,13 @@ tap_action:
 
 | Action | Champs | Effet |
 |---|---|---|
-| `kanban_familial.create_ticket` | `titre` et `projet` (obligatoires), `description`, `statut`, `assignes`, `groupe`, `priorite`, `echeance`, `heure_echeance`, `etiquettes`, `picto`, `nature` | Crée un ticket, en À faire par défaut. Peut renvoyer son identifiant |
+| `kanban_familial.create_ticket` | `titre` et `projet` (obligatoires), `description`, `statut`, `assignes`, `groupe`, `priorite`, `echeance`, `heure_echeance`, `etiquettes`, `picto`, `nature`, `reference` | Crée un ticket, en À faire par défaut. Avec une `reference`, un appel rejoué ne crée pas de doublon (section 8.7) ; refusée dans une automatisation. Peut renvoyer `ticket_id`, `statut` et `deja_cree` (vrai si le ticket existait déjà) |
 | `kanban_familial.move_ticket` | `ticket_id`, `statut` (obligatoires), `motif`, `relance_le` | Déplace un ticket. Le motif est obligatoire pour En attente |
 | `kanban_familial.assign_ticket` | `ticket_id` (obligatoire), `assignes`, `groupe` | Change les responsables ou le groupe |
 | `kanban_familial.archive_done` | `jours`, `projet` | Archive les tickets faits depuis N jours |
 | `kanban_familial.appliquer_modele` | `modele` (obligatoire : le bouton, l'identifiant ou le nom du modèle), `membres`, `echeance` (`aucune`, `aujourd_hui`, `demain`, `dans_n_jours`), `jours` (avec `dans_n_jours`) | Ajoute un modèle de tâche. `membres` et `echeance` remplacent ceux du modèle pour cette fois. Peut renvoyer le résultat |
 | `kanban_familial.verifier_coup_de_main` | `ticket_id` et `decision` (`valider` ou `pas_encore`) obligatoires, `mot` (avec `pas_encore` seulement, 200 caractères au plus) | Valide un coup de main qui attend (section 5.7), ou le renvoie dans À faire avec un mot. Peut renvoyer `ticket_id`, `statut` et `gagnants` (les enfants qui ont reçu une étoile) |
+| `kanban_familial.mes_taches` | aucun | Lit les tâches ouvertes du membre lié au compte qui appelle, sans rien changer (section 8.7). La réponse est obligatoire. Refusée dans une automatisation |
 
 Projets, membres et groupes se désignent par leur identifiant ou par leur nom (`quotidien`, `enfants`). Les noms et les champs des actions sont traduits dans l'éditeur d'automatisations de Home Assistant.
 
@@ -751,6 +752,85 @@ Une action lancée par une automatisation agit **en système**, avec les droits 
 
 Il en va de même pour le bouton d'un modèle **exposé à Assist** : sur un satellite vocal, la phrase arrive sans utilisateur, donc n'importe qui dans la pièce peut ajouter le modèle. Un bouton n'est pas exposé à Assist par défaut ; ne l'exposez que si cela vous convient.
 
+### 8.7 Appeler le Kanban depuis une application
+
+Une application, par exemple sur votre téléphone, peut confier une idée au Kanban et montrer vos tâches. Elle passe par l'API REST de Home Assistant, avec un jeton de **votre** compte : le Kanban applique vos droits. Dans les exemples, l'adresse de la maison est `https://kanban.example.com` et le jeton s'écrit `<JETON>` : remplacez-les par les vôtres.
+
+> **Attention.** Un jeton d'accès longue durée donne **tous** les droits de son compte dans Home Assistant (lumières, serrures, réglages…), pas seulement ceux du Kanban, et il vaut 10 ans. Créez-le avec le compte du parent, de préférence non administrateur, un par application. Ne le partagez jamais. Si le téléphone est perdu, supprimez-le tout de suite (votre profil › Sécurité) : voir le [guide des assistants](assistants.md#45-le-repli--un-jeton-daccès-longue-durée).
+
+**Lire ses tâches.** `mes_taches` ne change rien et n'a aucun champ :
+
+```http
+POST /api/services/kanban_familial/mes_taches?return_response
+Host: kanban.example.com
+Authorization: Bearer <JETON>
+```
+
+```json
+{
+  "changed_states": [],
+  "service_response": {
+    "contrat": 1,
+    "membre": "claire",
+    "taches": [
+      {
+        "ticket_id": "3f2a9c0d1b8e4f7a9c0d1b8e4f7a9c0d",
+        "titre": "Payer la cantine",
+        "projet": "ecole",
+        "statut": "a_faire",
+        "echeance": "2026-12-24",
+        "heure_echeance": "18:30",
+        "en_retard": false,
+        "version": 3
+      }
+    ],
+    "projets": [
+      {"id": "ecole", "nom": "École", "icone": "mdi:school", "couleur": "#1e88e5"}
+    ],
+    "groupes": [{"id": "parents", "nom": "Parents"}]
+  }
+}
+```
+
+- `taches` : vos tâches À faire, En cours et En attente, dans l'ordre du tableau. `statut` vaut `a_faire`, `en_cours` ou `en_attente`. `echeance` et `heure_echeance` (heure de Home Assistant) peuvent être `null`.
+- Les idées, les tâches de groupe que personne n'a prises et les envies, même accordées, n'y sont pas.
+- `projets` et `groupes` : les projets actifs, et vos groupes actifs. Une tâche peut citer un projet archivé, absent de `projets`.
+- `contrat` ne change que si la réponse n'est plus compatible. Une clé peut s'ajouter sans qu'il change.
+
+**Créer sans doublon.** Donnez à chaque idée une `reference` unique, par exemple un UUID, de 1 à 64 caractères. Si la connexion tombe, renvoyez la même demande : le ticket n'est pas créé deux fois.
+
+```http
+POST /api/services/kanban_familial/create_ticket?return_response
+Host: kanban.example.com
+Authorization: Bearer <JETON>
+Content-Type: application/json
+
+{"titre": "Réserver le camping", "projet": "vacances", "statut": "idee", "reference": "idee-0001"}
+```
+
+La réponse (`service_response`) au premier appel, puis au même appel rejoué après la validation de l'idée :
+
+```json
+{"ticket_id": "9c0d1b8e4f7a9c0d3f2a9c0d1b8e4f7a", "statut": "idee", "deja_cree": false}
+{"ticket_id": "9c0d1b8e4f7a9c0d3f2a9c0d1b8e4f7a", "statut": "a_faire", "deja_cree": true}
+```
+
+- Le ticket existant est rendu tel qu'il est, même déplacé, renommé ou archivé. Le contenu du nouvel appel est ignoré : n'employez pas la même référence pour deux idées.
+- Une référence ne vaut que pour le compte qui l'a donnée. Elle disparaît avec le ticket si vous le supprimez : un nouvel appel en crée alors un autre.
+- Une référence n'est pas un secret : Home Assistant la met, comme les données de toute action, dans son événement interne `call_service`. N'y mettez rien de personnel.
+- Désignez le projet par son **identifiant** (`id`), qui ne change jamais, plutôt que par son nom.
+
+**`?return_response`** est obligatoire pour `mes_taches`, facultatif pour `create_ticket`, et refusé par les actions sans réponse, comme `move_ticket`.
+
+| Code | Ce qui s'est passé |
+|---|---|
+| 200 | C'est fait, ou le ticket existait déjà |
+| 400 | Demande refusée : droits insuffisants (y compris un compte qui n'est lié à aucun membre), projet, membre ou groupe inconnu, champ ou date invalide, `?return_response` oublié ou en trop, Kanban non chargé ou trop ancien |
+| 401 | Jeton absent, faux ou supprimé |
+| 500 | Le Kanban ne peut pas le faire maintenant, par exemple boîte à idées fermée pour un enfant |
+
+Le message d'une erreur, quand il y en a un, est écrit pour être lu, en français ou en anglais selon le cas : une application ne doit pas s'appuyer sur son texte.
+
 ## 9. Les droits, la FAQ et le dépannage
 
 ### 9.1 Qui peut quoi
@@ -760,6 +840,7 @@ Il en va de même pour le bouton d'un modèle **exposé à Assist** : sur un sat
 | Voir le tableau | oui | oui | oui | oui | oui (entités) | oui (listes) | oui |
 | Créer un ticket | oui | si l'option est activée | si l'option est activée | non | oui | non | non |
 | Proposer une idée | oui | oui (boîte à idées ouverte) | oui (boîte à idées ouverte) | non | oui | oui (boîte à idées ouverte) | non |
+| Lire ses tâches par une action (`mes_taches`) | oui (compte lié) | oui | non | non | non | non | non |
 | Déplacer ses tickets | oui | oui (limite d'en-cours) | oui (limite d'en-cours) | non | oui | non | non |
 | Déplacer tous les tickets | oui | non | non | non | oui | non | non |
 | Prendre et rendre un ticket de groupe | oui | oui | oui | non | oui | non | non |

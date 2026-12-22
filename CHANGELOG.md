@@ -8,6 +8,24 @@ Toutes les versions de l'intégration Kanban familial sont notées ici, de la pl
 
 **Faites une sauvegarde de Home Assistant avant toute mise à jour.** Lisez aussi la rubrique « À savoir avant de mettre à jour » de la version visée. Les guides expliquent comment revenir en arrière : [guide utilisateur](docs/guide/guide-utilisateur.md), [user guide](docs/guide/user-guide.md).
 
+## [1.10.0] - 2026-12-22
+
+### Nouveautés
+
+- Une application, par exemple sur le téléphone d'un parent, peut lire ses tâches et confier une idée au Kanban, par l'API REST de Home Assistant. Voir le [guide utilisateur](docs/guide/guide-utilisateur.md), section 8.7.
+- Action `kanban_familial.mes_taches` : les tâches À faire, En cours et En attente du membre lié au compte qui appelle, avec les projets actifs et ses groupes. Elle ne change rien. Elle est refusée sans utilisateur (automatisation), depuis un écran partagé et pour un compte qui n'est lié à aucun membre actif.
+- Action `kanban_familial.create_ticket` : un champ facultatif `reference`. Rejoué par le même compte avec la même référence, l'appel ne crée pas de doublon : il rend le ticket existant, même déplacé, renommé ou archivé. Une référence demande un compte : elle est refusée dans une automatisation.
+
+### Changements
+
+- La réponse de `create_ticket` porte une clé de plus, `deja_cree` : vrai si le ticket existait déjà. Sans référence, l'action se comporte comme avant.
+
+### À savoir avant de mettre à jour
+
+- Stockage en version **1.17** (migration automatique depuis 1.16). Rien ne change dans le panneau, la carte murale, les notifications ni les assistants. L'API WebSocket ne change pas (50 commandes, protocole 1).
+- Revenir en 1.9.0 garde les tickets mais perd les références. De retour en 1.10.0, un appel rejoué avec une référence d'avant crée un nouveau ticket.
+- Un jeton d'accès longue durée donne tous les droits de son compte dans Home Assistant, pas seulement ceux du Kanban : créez-en un par application et supprimez-le si le téléphone est perdu.
+
 ## [1.9.0] - 2026-12-21
 
 ### Nouveautés
