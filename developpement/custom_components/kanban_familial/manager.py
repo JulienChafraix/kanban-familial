@@ -2269,8 +2269,8 @@ class KanbanManager:
         Renvoie ``(ticket, deja_cree)``. La recherche et la création sont dans
         le même tour de boucle : deux appels simultanés ne créent qu'un
         ticket. Un ticket existant est rendu tel quel, sans écriture ni
-        publication, après la fin des sauvegardes en cours : on ne répond pas
-        avant qu'il soit sur le disque.
+        publication, après la fin des sauvegardes en cours, réussies ou non :
+        le ``Store`` de HA journalise un échec d'écriture sans le lever.
 
         Les droits de création sont contrôlés avant, par l'appelant.
         """

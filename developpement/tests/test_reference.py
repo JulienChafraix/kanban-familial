@@ -163,7 +163,7 @@ async def test_rejoue_demande_illisible(kanban: Kanban) -> None:
     premier = await _creer(kanban, projet="Vacances")
     await kanban.manager.async_modifier_projet("vacances", nom="Congés")
     with pytest.raises(ServiceValidationError) as erreur:
-        await _creer(kanban, projet="Vacances été")
+        await _creer(kanban, projet="Vacances")
     assert erreur.value.translation_key == "invalide"
     await _rejouer(kanban, premier, projet="vacances")
 

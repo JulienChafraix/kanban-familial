@@ -339,7 +339,7 @@ Prénoms neutres du jeu de test, dates relatives ou horloge figée, couverture P
 
 | Risque | Réponse |
 |---|---|
-| **R1.** Sauvegarde en échec : le premier appel rend une erreur, l'appel rejoué répond `deja_cree: true` alors que le ticket n'est qu'en mémoire | Limite de toutes les écritures actuelles ; la prochaine écriture réussie le range. Accepté |
+| **R1.** Écriture sur le disque en échec : le `Store` de HA la journalise sans la lever. Le premier appel répond donc 200, et l'appel rejoué `deja_cree: true`, alors que le ticket n'est qu'en mémoire (rectifié après relecture) | Limite de toutes les écritures actuelles ; la prochaine écriture réussie le range, un redémarrage avant elle le perd. Accepté |
 | **R2.** Retour en 1.9.0 puis en 1.10.0 : doublon possible sur un vieil appel rejoué | Écrit dans le CHANGELOG |
 | **R3.** Une application réemploie une référence pour une autre idée : l'idée n'est pas créée | `deja_cree: true` le signale ; les guides conseillent un identifiant unique (UUID) par idée |
 | **R4.** Une évolution future ajoute la référence à une sortie | `test_reference_fuites.py` |
