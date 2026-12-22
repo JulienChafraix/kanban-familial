@@ -121,6 +121,7 @@ from .models import (
     ModeleTache,
     MouvementEtoiles,
     Projet,
+    ReferenceAppel,
     Reglages,
     ReglagesAssistants,
     RegleRecurrence,
@@ -428,6 +429,9 @@ class KanbanManager:
         self._groupes: dict[str, Groupe] = {}
         self._projets: dict[str, Projet] = {}
         self._tickets: dict[str, Ticket] = {}
+        # Lot P3-p : référence d'appel d'un ticket, par identifiant de ticket.
+        # À part du ticket : aucune sortie ne la montre.
+        self._references: dict[str, ReferenceAppel] = {}
         self._recurrences: dict[str, RegleRecurrence] = {}
         # Lot P3-e : modèles de tâches.
         self._modeles: dict[str, ModeleTache] = {}
@@ -594,6 +598,7 @@ class KanbanManager:
             for ident, nom, icone, couleur in PROJETS_PAR_DEFAUT
         }
         self._tickets = {}
+        self._references = {}
         self._recurrences = {}
         self._modeles = {}
         # Lot P3-h : les quatre envies d'avant, à 5 étoiles, dans la langue du
@@ -627,7 +632,8 @@ class KanbanManager:
         Normalisations : groupes par défaut et réglages manquants rétablis,
         RRULE remise sous forme canonique quand elle est valide (une RRULE
         invalide est gardée telle quelle), vérification incohérente d'un
-        ticket retirée (lot P3-g).
+        ticket retirée (lot P3-g), référence d'appel sans ticket ou en double
+        retirée (lot P3-p).
         """
         if not isinstance(donnees, Mapping):
             raise ErreurValidation(
@@ -691,6 +697,11 @@ class KanbanManager:
                 )
                 tickets[ident] = dataclasses.replace(ticket, verification=None)
                 modifie = True
+
+        references, references_modifiees = self._lire_references(
+            donnees.get("references_tickets"), tickets
+        )
+        modifie = modifie or references_modifiees
 
         # Un groupe par défaut manquant est recréé avec son identifiant fixe ;
         # un groupe par défaut qui a perdu sa règle la retrouve (son nom, que
@@ -760,6 +771,7 @@ class KanbanManager:
         self._groupes = groupes
         self._projets = projets
         self._tickets = tickets
+        self._references = references
         self._recurrences = recurrences
         self._modeles = modeles
         self._envies_proposees = envies_proposees
@@ -775,6 +787,39 @@ class KanbanManager:
             credits,
         )
         return modifie
+
+    @staticmethod
+    def _lire_references(
+        valeur: Any, tickets: Mapping[str, Ticket]
+    ) -> tuple[dict[str, ReferenceAppel], bool]:
+        """Références d'appel du stockage (lot P3-p), et si elles ont changé.
+
+        Une entrée mal formée refuse le fichier. Une entrée sans ticket, ou un
+        couple (compte, référence) déjà vu (fichier modifié à la main), est
+        retirée ; le journal ne cite que le ticket, jamais la référence.
+        """
+        if valeur is None:
+            return {}, True
+        if not isinstance(valeur, Mapping):
+            raise ErreurValidation(
+                "stockage : references_tickets doit être un objet",
+                "references_tickets",
+            )
+        references: dict[str, ReferenceAppel] = {}
+        vues: set[ReferenceAppel] = set()
+        for ident, brut in valeur.items():
+            reference = ReferenceAppel.from_dict(brut)
+            if ident not in tickets or reference in vues:
+                _LOGGER.warning(
+                    "Kanban familial : référence d'appel du ticket %s retirée au "
+                    "chargement (%s)",
+                    ident,
+                    "en double" if ident in tickets else "ticket absent",
+                )
+                continue
+            vues.add(reference)
+            references[ident] = reference
+        return references, len(references) != len(valeur)
 
     def _serialiser(self) -> dict[str, Any]:
         return {
@@ -793,6 +838,8 @@ class KanbanManager:
             # Lot P3-n.
             "assistants": self._assistants.as_dict(),
             "journal_assistants": [g.as_dict() for g in self._journal_assistants],
+            # Lot P3-p : écrite ici et nulle part ailleurs.
+            "references_tickets": {i: r.as_dict() for i, r in self._references.items()},
         }
 
     def _lancer_sauvegarde(self) -> asyncio.Task[None]:
@@ -1303,6 +1350,13 @@ class KanbanManager:
     def ticket(self, ticket_id: str) -> Ticket:
         """Un ticket par son identifiant."""
         return self._obtenir(self._tickets, "ticket", ticket_id)
+
+    def ticket_par_reference(self, reference: ReferenceAppel) -> Ticket | None:
+        """Le ticket créé par ce compte avec cette référence, archivé ou non."""
+        return next(
+            (self._tickets[i] for i, r in self._references.items() if r == reference),
+            None,
+        )
 
     def tickets_actifs(self) -> list[Ticket]:
         """Tickets non archivés, dans l'ordre d'insertion."""
@@ -2137,12 +2191,15 @@ class KanbanManager:
         projet: str,
         *,
         origine: Origine | None = None,
+        reference: ReferenceAppel | None = None,
         **champs: Any,
     ) -> Ticket:
         """Crée un ticket (version 1) ; sans ``ordre``, il va en fin de colonne.
 
         Un projet archivé est refusé. Sans ``nature``, le ticket prend la
-        nature par défaut de son projet.
+        nature par défaut de son projet. ``reference`` (lot P3-p) est rangée
+        dans la même écriture ; passer par ``async_creer_ticket_une_fois``,
+        qui cherche d'abord le ticket existant.
         """
         _verifier_champs(champs, _CHAMPS_CREATION_TICKET)
         maintenant = self._maintenant()
@@ -2190,11 +2247,41 @@ class KanbanManager:
                 maintenant,
             )
         self._tickets[ticket.id] = ticket
+        if reference is not None:
+            self._references[ticket.id] = reference
         lot = [self._changement_ticket(Action.CREE, ticket, None)]
         lot.extend(self._appliquer_mouvements(mouvements))
         self._publier(lot, origine)
         await self._async_sauver()
         return ticket
+
+    async def async_creer_ticket_une_fois(
+        self,
+        titre: str,
+        projet: str,
+        *,
+        reference: ReferenceAppel,
+        origine: Origine | None = None,
+        **champs: Any,
+    ) -> tuple[Ticket, bool]:
+        """Crée un ticket, ou rend celui que cet appel a déjà créé (lot P3-p).
+
+        Renvoie ``(ticket, deja_cree)``. La recherche et la création sont dans
+        le même tour de boucle : deux appels simultanés ne créent qu'un
+        ticket. Un ticket existant est rendu tel quel, sans écriture ni
+        publication, après la fin des sauvegardes en cours : on ne répond pas
+        avant qu'il soit sur le disque.
+
+        Les droits de création sont contrôlés avant, par l'appelant.
+        """
+        existant = self.ticket_par_reference(reference)
+        if existant is not None:
+            await self.async_attendre_sauvegardes()
+            return existant, True
+        ticket = await self.async_creer_ticket(
+            titre, projet, origine=origine, reference=reference, **champs
+        )
+        return ticket, False
 
     async def async_modifier_ticket(
         self,
@@ -2606,6 +2693,8 @@ class KanbanManager:
             actuel, None, CauseMouvement.SUPPRIMEE, origine, maintenant
         )
         del self._tickets[ticket_id]
+        # Lot P3-p (Q1) : la référence part avec le ticket.
+        self._references.pop(ticket_id, None)
         lot = [self._changement_ticket(Action.SUPPRIME, None, actuel)]
         lot.extend(self._sauter_si_derniere(actuel))
         lot.extend(self._appliquer_mouvements(mouvements))
