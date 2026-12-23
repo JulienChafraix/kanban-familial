@@ -36,6 +36,7 @@ function essayer(t, changements = {}, options = {}) {
 test("un site sain passe", (t) => assert.deepEqual(essayer(t), []));
 
 const VIDEOS = [{ tag: "v1.0.0", fichier: "clip-x-fr.mp4", vtt: "clip-x-fr.vtt" }];
+const LECTEUR = { "en/index.html": page("en", '<video controls><source src="/kanban-familial/videos/v1.0.0/clip-x-fr.mp4" type="video/mp4"></video>') };
 const refus = [
   ["page manquante", { "a/index.html": null, "index.html": page("fr") }, /^page manquante : a\/index\.html$/],
   ["404 manquante", { "404.html": null }, /page manquante : 404\.html/],
@@ -49,6 +50,8 @@ const refus = [
   ["image sans alt", { "en/index.html": page("en", '<img src="/kanban-familial/i.png">') }, /sans attribut alt/],
   ["script extérieur", { "en/index.html": page("en", '<script src="https://exemple.fr/x.js"></script>') }, /autre site/],
   ["police extérieure", { "x.css": "@font-face{src:url(https://exemple.fr/f.woff2)}" }, /x\.css/],
+  ["@import extérieur dans une balise style", { "en/index.html": page("en", "<style>@import 'https://exemple.fr/a.css';</style>") }, /en\/index\.html : balise <style>/],
+  ["police extérieure dans une balise style", { "en/index.html": page("en", '<style media="all">@font-face{src:url("//exemple.fr/f.woff2")}</style>') }, /en\/index\.html : balise <style>/],
   ["affiche extérieure", { "en/index.html": page("en", '<video poster="//exemple.fr/x.png"></video>') }, /autre site/],
 ];
 for (const [nom, changements, motif] of refus) {
@@ -59,10 +62,26 @@ for (const [nom, changements, motif] of refus) {
   });
 }
 
+test("une balise style sans ressource extérieure passe, comme celle d'un commentaire ou d'un script", (t) => {
+  const css = "@import 'https://exemple.fr/a.css';";
+  const corps = `<style>a{background:url(/kanban-familial/i.png)}</style><!-- <style>${css}</style> --><script>"<style>${css}</style>"</script>`;
+  assert.deepEqual(essayer(t, { "en/index.html": page("en", corps) }), []);
+});
+
 test("vidéos : exigées seulement si elles sont obligatoires", (t) => {
   assert.deepEqual(essayer(t, {}, { videos: VIDEOS }), []);
-  const partiel = { "videos/v1.0.0/clip-x-fr.mp4": "x", "videos/v1.0.0/clip-x-fr.vtt": "" };
+  const partiel = { ...LECTEUR, "videos/v1.0.0/clip-x-fr.mp4": "x", "videos/v1.0.0/clip-x-fr.vtt": "" };
   assert.deepEqual(essayer(t, partiel, { videos: VIDEOS, obligatoires: true }), ["vidéo manquante : videos/v1.0.0/clip-x-fr.vtt"]);
+});
+
+test("vidéos obligatoires : chaque MP4 est la source d'un lecteur, sur une page au moins", (t) => {
+  const presentes = { "videos/v1.0.0/clip-x-fr.mp4": "x", "videos/v1.0.0/clip-x-fr.vtt": "WEBVTT" };
+  const options = { videos: VIDEOS, obligatoires: true };
+  assert.deepEqual(essayer(t, { ...presentes, ...LECTEUR }, options), []);
+  // Un simple lien vers le fichier n'est pas un lecteur.
+  const lien = { "en/index.html": page("en", '<a href="/kanban-familial/videos/v1.0.0/clip-x-fr.mp4">x</a>') };
+  assert.deepEqual(essayer(t, { ...presentes, ...lien }, options), ["vidéo sans lecteur, sur aucune page : videos/v1.0.0/clip-x-fr.mp4"]);
+  assert.deepEqual(essayer(t, { ...presentes, ...lien }, { videos: VIDEOS }), []);
 });
 
 test("refusé : site trop lourd", (t) => assert.match(essayer(t, {}, { tailleMax: 10 }).join(), /trop lourd/));

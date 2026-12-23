@@ -37,6 +37,16 @@ export function balises(html) {
   );
 }
 
+/** Le contenu des balises <style> d'une page, hors commentaires et scripts. */
+export function styles(html) {
+  return [...html.matchAll(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>([\s\S]*?)<\/\1>/gi)]
+    .filter(([, nom]) => nom?.toLowerCase() === "style")
+    .map(([, , css]) => css);
+}
+
+/** Une feuille de style qui charge une ressource d'un autre site. */
+const CSS_EXTERIEUR = /(?:url\(\s*|@import\s+)["']?(?:https?:)?\/\//i;
+
 /** Les attributs qui font charger une ressource dès l'affichage de la page. */
 const CHARGES = {
   script: ["src"],
@@ -67,7 +77,8 @@ export function controler({ dist, pages, videos, obligatoires = false, tailleMax
   const erreurs = [];
   const fichiers = new Set(fichiersDe(dist));
   const htmls = [...fichiers].filter((f) => f.endsWith(".html"));
-  const lus = new Map(htmls.map((f) => [f, balises(fs.readFileSync(path.join(dist, f), "utf8"))]));
+  const textes = new Map(htmls.map((f) => [f, fs.readFileSync(path.join(dist, f), "utf8")]));
+  const lus = new Map([...textes].map(([f, html]) => [f, balises(html)]));
   const ids = new Map([...lus].map(([f, liste]) => [f, new Set(liste.map((b) => b.attributs.id).filter(Boolean))]));
 
   // Les pages attendues, et elles seules.
@@ -131,19 +142,27 @@ export function controler({ dist, pages, videos, obligatoires = false, tailleMax
       }
     }
   }
+  for (const [f, html] of textes) {
+    if (styles(html).some((css) => CSS_EXTERIEUR.test(css))) {
+      erreurs.push(`${f} : balise <style> qui charge une ressource d'un autre site`);
+    }
+  }
   for (const f of fichiers) {
     if (!f.endsWith(".css")) continue;
-    const css = fs.readFileSync(path.join(dist, f), "utf8");
-    if (/(?:url\(\s*|@import\s+)["']?(?:https?:)?\/\//i.test(css)) {
+    if (CSS_EXTERIEUR.test(fs.readFileSync(path.join(dist, f), "utf8"))) {
       erreurs.push(`${f} : feuille de style qui charge une ressource d'un autre site`);
     }
   }
 
-  // Vidéos et sous-titres.
+  // Vidéos et sous-titres : les fichiers sont là, et chaque MP4 a son lecteur.
   if (obligatoires) {
+    const lues = new Set(
+      [...lus.values()].flat().filter((b) => ["video", "source"].includes(b.nom)).map((b) => b.attributs.src),
+    );
     for (const { tag, fichier } of fichiersVideos(videos)) {
       const f = `videos/${tag}/${fichier}`;
       if (!fichiers.has(f) || fs.statSync(path.join(dist, f)).size === 0) erreurs.push(`vidéo manquante : ${f}`);
+      else if (f.endsWith(".mp4") && !lues.has(BASE + f)) erreurs.push(`vidéo sans lecteur, sur aucune page : ${f}`);
     }
   }
 
