@@ -118,6 +118,11 @@ MSG_MODELE = "Seul un parent peut gérer ou déclencher un modèle de tâche."
 MSG_VERIFIER = "Seul un parent peut vérifier un coup de main."
 # Lot P3-h.
 MSG_ENVIES_PROPOSEES = "Seul un parent peut gérer les envies proposées."
+# Lot P3-p.
+MSG_MES_TACHES = "Vos tâches demandent un compte lié à un membre du Kanban."
+MSG_REFERENCE = (
+    "Une référence demande un compte Home Assistant : une automatisation n'en a pas."
+)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -693,6 +698,35 @@ def refuser_ecran_hors_panneau(acteur: Acteur) -> None:
     """
     if acteur.profil is Profil.ECRAN:
         raise NonAutorise(MSG_ECRAN_TODO)
+
+
+def verifier_mes_taches(acteur: Acteur) -> Membre:
+    """Lot P3-p : le membre dont ``mes_taches`` rend les tâches.
+
+    Parent ou enfant dont le compte est lié à un membre actif. Refusés : un
+    lecteur (compte non lié, membre archivé, Supervisor), un écran partagé
+    même lié à un membre, et tout acteur sans membre (automatisation,
+    administrateur non lié).
+    """
+    if acteur.profil is Profil.LECTEUR:
+        raise NonAutorise(message_lecteur(acteur))
+    if acteur.ecran_partage:
+        raise NonAutorise(MSG_ECRAN_TODO)
+    if acteur.membre is None:
+        raise NonAutorise(MSG_MES_TACHES)
+    return acteur.membre
+
+
+def verifier_reference(acteur: Acteur) -> str:
+    """Lot P3-p : le compte HA auquel appartient une référence d'appel.
+
+    À appeler après ``verifier_creation`` : les droits passent avant la
+    recherche, pour ne pas dire à un lecteur qu'une référence existe.
+    """
+    exiger_ecriture(acteur)
+    if acteur.systeme or acteur.utilisateur_id is None:
+        raise NonAutorise(MSG_REFERENCE)
+    return acteur.utilisateur_id
 
 
 def verifier_retrait_todo(acteur: Acteur) -> None:

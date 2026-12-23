@@ -49,6 +49,9 @@
     },
     "verifier_coup_de_main": {
       "service": "mdi:star-check-outline"
+    },
+    "mes_taches": {
+      "service": "mdi:clipboard-account-outline"
     }
   }
 }

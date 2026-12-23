@@ -8,7 +8,8 @@ calculs de date sans attendre.
   ``changements_depuis_todo`` (todo vers Kanban), table 3.1 de l'analyse ;
 - capteurs par membre : ``compteurs_membre`` (section 3.8) ;
 - calendrier des échéances : ``evenements`` (section 3.9) ;
-- horloge : ``prochain_instant`` (section 3.11).
+- horloge : ``prochain_instant`` (section 3.11) ;
+- action ``mes_taches`` : ``mes_taches`` (lot P3-p).
 """
 
 from __future__ import annotations
@@ -21,8 +22,15 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.components.calendar import CalendarEvent
 from homeassistant.components.todo import TodoItem, TodoItemStatus
 
-from .const import DUREE_ECHEANCE, STATUTS_OUVERTS, TITRES_MAX, Role, Statut
-from .models import Echeance, Ticket
+from .const import (
+    CONTRAT_MES_TACHES,
+    DUREE_ECHEANCE,
+    STATUTS_OUVERTS,
+    TITRES_MAX,
+    Role,
+    Statut,
+)
+from .models import Echeance, Groupe, Membre, Ticket
 
 if TYPE_CHECKING:
     from .manager import KanbanManager
@@ -212,6 +220,15 @@ def _titres(tickets: Iterable[Ticket]) -> list[str]:
     return [t.titre for t in list(tickets)[:TITRES_MAX]]
 
 
+def groupes_du_membre(manager: KanbanManager, membre_id: str) -> list[Groupe]:
+    """Groupes actifs dont le membre fait partie, groupes par défaut compris."""
+    return [
+        g
+        for g in manager.groupes_actifs()
+        if any(m.id == membre_id for m in manager.membres_du_groupe(g.id))
+    ]
+
+
 def compteurs_membre(
     manager: KanbanManager, membre_id: str, maintenant: datetime
 ) -> dict[str, Compteur]:
@@ -227,11 +244,7 @@ def compteurs_membre(
     a_moi = [t for t in actifs if membre_id in t.assignes]
 
     a_faire = [t for t in a_moi if t.statut == Statut.A_FAIRE]
-    groupes = {
-        g.id
-        for g in manager.groupes_actifs()
-        if any(m.id == membre_id for m in manager.membres_du_groupe(g.id))
-    }
+    groupes = {g.id for g in groupes_du_membre(manager, membre_id)}
     a_prendre = sum(
         1
         for t in actifs
@@ -273,6 +286,60 @@ def compteurs_membre(
         "en_cours": Compteur(len(en_cours), {**attributs_en_cours, **commun}),
         "en_retard": Compteur(len(retard), {"titres": _titres(retard), **commun}),
         "fait_semaine": Compteur(len(faits), {"titres": _titres(faits), **commun}),
+    }
+
+
+def mes_taches(
+    manager: KanbanManager, membre: Membre, maintenant: datetime
+) -> dict[str, Any]:
+    """Réponse de l'action ``mes_taches`` (lot P3-p, contrat 1).
+
+    Les tickets ouverts dont le membre est un des assignés, dans l'ordre du
+    tableau. Une envie n'en est pas une, même accordée (Q4). La tâche d'un
+    projet archivé reste, comme dans les capteurs, alors que ``projets`` n'a
+    que les actifs.
+
+    Chaque clé est écrite ici, jamais tirée d'``as_dict`` : un champ ajouté
+    plus tard au modèle ne partira pas de lui-même vers une application.
+    """
+    tickets = sorted(
+        (
+            t
+            for t in manager.tickets_actifs()
+            if membre.id in t.assignes
+            and t.statut in STATUTS_OUVERTS
+            and t.envie is None
+        ),
+        key=cle_tableau,
+    )
+    return {
+        "contrat": CONTRAT_MES_TACHES,
+        "membre": membre.id,
+        "taches": [_ma_tache(t, maintenant) for t in tickets],
+        "projets": [
+            {"id": p.id, "nom": p.nom, "icone": p.icone, "couleur": p.couleur}
+            for p in manager.projets()
+            if not p.archive
+        ],
+        "groupes": [
+            {"id": g.id, "nom": g.nom} for g in groupes_du_membre(manager, membre.id)
+        ],
+    }
+
+
+def _ma_tache(ticket: Ticket, maintenant: datetime) -> dict[str, Any]:
+    """Une tâche de ``mes_taches``."""
+    echeance = ticket.echeance
+    heure = None if echeance is None else echeance.heure
+    return {
+        "ticket_id": ticket.id,
+        "titre": ticket.titre,
+        "projet": ticket.projet,
+        "statut": ticket.statut.value,
+        "echeance": None if echeance is None else echeance.date.isoformat(),
+        "heure_echeance": None if heure is None else heure.strftime("%H:%M"),
+        "en_retard": en_retard(ticket, maintenant),
+        "version": ticket.version,
     }
 
 

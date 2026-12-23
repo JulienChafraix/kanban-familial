@@ -142,7 +142,7 @@ async def test_fichier_1_6_migre(
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     fichier = hass_storage[STORAGE_KEY]
-    assert (fichier["version"], fichier["minor_version"]) == (1, 16)
+    assert (fichier["version"], fichier["minor_version"]) == (1, 17)
     donnees = fichier["data"]
     assert donnees["mouvements_etoiles"] == []
     assert donnees["membres"]["enfant_1"]["avatar_kawaii"] is None
@@ -168,17 +168,17 @@ async def test_fichier_1_1_migre_jusqu_a_1_7(
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     fichier = hass_storage[STORAGE_KEY]
-    assert fichier["minor_version"] == 16
+    assert fichier["minor_version"] == 17
     assert fichier["data"]["mouvements_etoiles"] == []
     for ticket in fichier["data"]["tickets"].values():
         assert ticket["envie"] is None
 
 
 @HORLOGE_FIXE
-async def test_mineure_1_17_acceptee(
+async def test_mineure_1_18_acceptee(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """CA1 : une mineure 1.16 est acceptée telle quelle (journal, envie, avatar)."""
+    """CA1 : une mineure 1.18 est acceptée telle quelle (journal, envie, avatar)."""
     donnees = storage._migrer_1_10(
         storage._migrer_1_9(storage._migrer_1_8(_donnees_1_7()))
     )
@@ -187,9 +187,10 @@ async def test_mineure_1_17_acceptee(
     # De P3-g à P3-k : la 1.15 existe ; la mineure future est 1.16.
     donnees = storage._migrer_1_12(storage._migrer_1_11(donnees))
     donnees = storage._migrer_1_15(storage._migrer_1_14(storage._migrer_1_13(donnees)))
-    # P3-n : la 1.16 existe ; la mineure future est 1.17.
+    # P3-p : la 1.17 existe ; la mineure future est 1.18.
     donnees = storage._migrer_1_16(storage._migrer_1_15(donnees))
-    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 17)
+    donnees = storage._migrer_1_17(donnees)
+    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 18)
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     manager: KanbanManager = entree.runtime_data
@@ -209,7 +210,7 @@ async def test_premier_demarrage_en_1_7(
     """CA1 : le premier démarrage écrit en 1.7, journal vide."""
     await _setup(hass)
     fichier = hass_storage[STORAGE_KEY]
-    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 16
+    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 17
     assert fichier["data"]["mouvements_etoiles"] == []
     assert fichier["data"]["reglages"]["etoiles_actives"] is True
     assert fichier["data"]["reglages"]["prix_envie"] == 5
@@ -310,7 +311,7 @@ async def test_retour_arriere_simule(
     assert manager.compte_etoiles("enfant_1").disponible == 0
     assert manager.ticket("t_envie").envie is None
     assert manager.membre("enfant_1").avatar_kawaii is None
-    assert hass_storage[STORAGE_KEY]["minor_version"] == 16
+    assert hass_storage[STORAGE_KEY]["minor_version"] == 17
 
 
 # ---------------------------------------------------------------------------
@@ -451,6 +452,8 @@ NOUVELLES_CLES_1_7 = {
         # P3-n.
         "assistants",
         "journal_assistants",
+        # P3-p.
+        "references_tickets",
     },
     "membres": {
         "avatar_kawaii",

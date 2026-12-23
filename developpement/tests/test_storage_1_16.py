@@ -78,22 +78,21 @@ def test_etape_idempotente_et_tolerante() -> None:
 
 
 def test_etape_enregistree() -> None:
-    """CA39 : l'étape mène à 1.16, sans langue ; la mineure courante est 16."""
+    """CA39 : l'étape mène à 1.16, sans langue ."""
     assert storage.MIGRATIONS[(1, 16)] is storage._migrer_1_16
     assert (1, 16) not in storage.ETAPES_AVEC_LANGUE
-    assert const.STORAGE_MINOR_VERSION == 16
 
 
 @HORLOGE_FIXE
 async def test_fichier_1_15_migre(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """CA39 : un fichier 1.15 réel se charge et passe en 1.16."""
+    """CA39 : un fichier 1.15 réel se charge ; l'étape 1.16 passe."""
     hass_storage[STORAGE_KEY] = fichier_stockage(_donnees_1_15(), 1, 15)
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     fichier = hass_storage[STORAGE_KEY]
-    assert (fichier["version"], fichier["minor_version"]) == (1, 16)
+    assert (fichier["version"], fichier["minor_version"]) == (1, 17)
     assert fichier["data"]["assistants"] == DEFAUTS
     assert fichier["data"]["journal_assistants"] == []
     manager: KanbanManager = entree.runtime_data
@@ -116,7 +115,8 @@ async def test_aller_retour(hass: HomeAssistant, hass_storage: dict[str, Any]) -
     hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 16)
     entree = await _setup(hass)
     manager: KanbanManager = entree.runtime_data
-    assert manager._serialiser() == donnees
+    # P3-p : l'étape 1.17 ajoute les références d'appel.
+    assert manager._serialiser() == storage._migrer_1_17(donnees)
     assert manager.journal_assistants()[0] == GesteJournal.from_dict(LIGNE)
 
 

@@ -202,7 +202,7 @@
   "services": {
     "create_ticket": {
       "name": "Create a ticket",
-      "description": "Creates a ticket on the family Kanban. By default it goes to “To do”, at the end of the column, with its project's default kind. Without a user (automation), the ticket is marked “created by an automation”. Returns the ticket ID when asked.",
+      "description": "Creates a ticket on the family Kanban. By default it goes to “To do”, at the end of the column, with its project's default kind. Without a user (automation), the ticket is marked “created by an automation”. Returns the ticket ID and status when asked, and whether it already existed.",
       "fields": {
         "titre": {
           "name": "Title",
@@ -251,6 +251,10 @@
         "nature": {
           "name": "Kind",
           "description": "Mandatory or helping hand. Defaults to the project's kind."
+        },
+        "reference": {
+          "name": "Reference",
+          "description": "Identifier chosen by the caller, 1 to 64 characters. Repeated with the same account and the same reference, the call does not create a second ticket: it returns the first one, as it is now. Needs a Home Assistant account: refused in an automation."
         }
       }
     },
@@ -347,6 +351,11 @@
           "description": "Optional, 200 characters at most, only with “Not yet”."
         }
       }
+    },
+    "mes_taches": {
+      "name": "My tasks",
+      "description": "Reads the open tasks (“To do”, “In progress”, “Waiting”) of the member linked to the calling account, with the active projects and their groups. Changes nothing. Refused without a user (automation), from a shared screen and for an account not linked to an active member.",
+      "fields": {}
     }
   }
 }

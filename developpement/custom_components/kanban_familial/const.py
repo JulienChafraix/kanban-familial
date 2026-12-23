@@ -41,7 +41,9 @@ STORAGE_VERSION = 1
 # 1.15 (lot P3-k) : limite_envies_jour des réglages et des membres.
 # 1.16 (lot P3-n) : réglages des assistants IA (assistants) et journal des
 # gestes faits par un assistant (journal_assistants).
-STORAGE_MINOR_VERSION = 16
+# 1.17 (lot P3-p) : collection references_tickets (compte et référence des
+# tickets créés par create_ticket avec une référence).
+STORAGE_MINOR_VERSION = 17
 
 # Options de l'entrée (flux d'options, réservé aux administrateurs HA) :
 # identifiants des comptes HA des écrans partagés (tablette murale).
@@ -297,6 +299,8 @@ SERVICE_ARCHIVER_FAITS: Final = "archive_done"
 SERVICE_APPLIQUER_MODELE: Final = "appliquer_modele"
 # Lot P3-g : valider ou refuser un coup de main à vérifier (nom du brief).
 SERVICE_VERIFIER: Final = "verifier_coup_de_main"
+# Lot P3-p.
+SERVICE_MES_TACHES: Final = "mes_taches"
 SERVICES: Final = (
     SERVICE_CREER,
     SERVICE_DEPLACER,
@@ -304,7 +308,13 @@ SERVICES: Final = (
     SERVICE_ARCHIVER_FAITS,
     SERVICE_APPLIQUER_MODELE,
     SERVICE_VERIFIER,
+    SERVICE_MES_TACHES,
 )
+# Lot P3-p : longueur d'une référence de create_ticket (espaces autour
+# retirés), et numéro du contrat de la réponse de mes_taches. Une clé de plus
+# ne le change pas ; une clé retirée ou de sens différent l'augmente.
+REFERENCE_MAX: Final = 64
+CONTRAT_MES_TACHES: Final = 1
 
 # Événements du bus (lot P2-b, 3.7).
 EVENEMENT_CREE: Final = f"{DOMAIN}_ticket_created"

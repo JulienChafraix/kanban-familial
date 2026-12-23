@@ -47,6 +47,7 @@ from .const import (
     RE_CODE_LANGUE,
     RECURRENCE_FOIS_MAX,
     RECURRENCE_MEMBRES_MAX,
+    REFERENCE_MAX,
     REGLAGES_PAR_DEFAUT,
     Apparition,
     BaseRecurrence,
@@ -2110,3 +2111,40 @@ def lire_journal_assistants(valeur: Any) -> list[GesteJournal]:
             "journal_assistants",
         )
     return [GesteJournal.from_dict(brut) for brut in valeur]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ReferenceAppel:
+    """Référence donnée par un appelant à ``create_ticket`` (lot P3-p).
+
+    Elle est gardée à part, jamais dans ``Ticket`` : aucune sortie qui montre
+    un ticket (WebSocket, événements, assistants) ne peut donc la laisser
+    voir, ni le compte Home Assistant qui l'a choisie.
+    """
+
+    compte: str
+    reference: str
+
+    @classmethod
+    def from_dict(cls, d: Mapping[str, Any]) -> Self:
+        """Lit une entrée du stockage ; les erreurs ne citent aucune valeur."""
+        if not isinstance(d, Mapping):
+            raise ErreurValidation(
+                "references_tickets : objet attendu", "references_tickets"
+            )
+        compte, reference = d.get("compte"), d.get("reference")
+        if not isinstance(compte, str) or not compte:
+            raise ErreurValidation(
+                "references_tickets : compte absent ou invalide", "references_tickets"
+            )
+        if not isinstance(reference, str) or not 1 <= len(reference) <= REFERENCE_MAX:
+            raise ErreurValidation(
+                f"references_tickets : référence de 1 à {REFERENCE_MAX} caractères "
+                "attendue",
+                "references_tickets",
+            )
+        return cls(compte=compte, reference=reference)
+
+    def as_dict(self) -> dict[str, str]:
+        """Forme JSON (stockage seulement)."""
+        return {"compte": self.compte, "reference": self.reference}
