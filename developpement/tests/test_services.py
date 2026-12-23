@@ -77,6 +77,8 @@ async def test_reponses_declarees(hass: HomeAssistant, kanban: Kanban) -> None:
         "appliquer_modele": SupportsResponse.OPTIONAL,
         # P3-g.
         "verifier_coup_de_main": SupportsResponse.OPTIONAL,
+        # P3-p : lecture seule.
+        "mes_taches": SupportsResponse.ONLY,
     }
     with pytest.raises(ServiceValidationError):
         await appeler_action(
@@ -108,7 +110,11 @@ async def test_creer_complet(hass: HomeAssistant, kanban: Kanban) -> None:
         nature="obligatoire",
     )
     ticket = _ticket(kanban, reponse["ticket_id"])
-    assert reponse == {"ticket_id": ticket.id, "statut": "a_faire"}
+    assert reponse == {
+        "ticket_id": ticket.id,
+        "statut": "a_faire",
+        "deja_cree": False,
+    }
     assert ticket.titre == "Réparer le vélo"
     assert ticket.projet == "maison"
     assert ticket.description == "Pneu **arrière**"

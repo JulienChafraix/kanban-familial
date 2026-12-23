@@ -481,6 +481,22 @@ def _migrer_1_16(donnees: dict[str, Any]) -> dict[str, Any]:
     return donnees
 
 
+def _migrer_1_17(donnees: dict[str, Any]) -> dict[str, Any]:
+    """1.16 -> 1.17 (idempotente) : références des tickets créés (lot P3-p).
+
+    ``references_tickets`` : vide. Aucun ticket d'avant n'a de référence.
+
+    Retour arrière en 1.16 (intégration 1.9.0) : le fichier se charge, la clé
+    est ignorée puis perdue à la prochaine écriture. Les tickets restent. Au
+    retour en 1.17, un appel rejoué avec une référence d'avant crée un
+    nouveau ticket.
+    """
+    if not isinstance(donnees, dict):
+        return donnees
+    donnees.setdefault("references_tickets", {})
+    return donnees
+
+
 # Version cible (majeure, mineure) -> étape qui y mène depuis la version
 # précédente.
 MIGRATIONS: dict[tuple[int, int], EtapeMigration] = {
@@ -499,6 +515,7 @@ MIGRATIONS: dict[tuple[int, int], EtapeMigration] = {
     (1, 14): _migrer_1_14,
     (1, 15): _migrer_1_15,
     (1, 16): _migrer_1_16,
+    (1, 17): _migrer_1_17,
 }
 
 # Étapes qui reçoivent ``langue_systeme`` (lot P3-h) ; les autres gardent leur

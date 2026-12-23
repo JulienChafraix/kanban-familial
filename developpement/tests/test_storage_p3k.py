@@ -97,7 +97,7 @@ def test_etape_enregistree() -> None:
     """CA4 : l'étape mène à 1.15, sans langue ; la mineure courante est 15."""
     assert storage.MIGRATIONS[(1, 15)] is storage._migrer_1_15
     assert (1, 15) not in storage.ETAPES_AVEC_LANGUE
-    assert const.STORAGE_MINOR_VERSION == 16
+    assert const.STORAGE_MINOR_VERSION == 17
 
 
 # ---------------------------------------------------------------------------
@@ -150,9 +150,9 @@ async def test_fichier_1_14_migre(
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     fichier = hass_storage[STORAGE_KEY]
-    assert (fichier["version"], fichier["minor_version"]) == (1, 16)
-    assert fichier["data"] == storage._migrer_1_16(
-        storage._migrer_1_15(_donnees_1_14())
+    assert (fichier["version"], fichier["minor_version"]) == (1, 17)
+    assert fichier["data"] == storage._migrer_1_17(
+        storage._migrer_1_16(storage._migrer_1_15(_donnees_1_14()))
     )
 
 
@@ -171,7 +171,7 @@ async def test_fichier_1_1_migre_jusqu_a_1_15(
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     fichier = hass_storage[STORAGE_KEY]
-    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 16
+    assert fichier["minor_version"] == const.STORAGE_MINOR_VERSION == 17
     assert fichier["data"]["reglages"][CLE] == "aucune"
     assert {m[CLE] for m in fichier["data"]["membres"].values()} == {"famille"}
 
@@ -191,15 +191,16 @@ async def test_aller_retour(hass: HomeAssistant, hass_storage: dict[str, Any]) -
 
 
 @HORLOGE_FIXE
-async def test_mineure_1_17_acceptee(
+async def test_mineure_1_18_acceptee(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
     """CA4 : une mineure plus récente garde les limites."""
     donnees = storage._migrer_1_15(_donnees_1_14())
     donnees["reglages"][CLE] = 4
-    # P3-n : la 1.16 existe ; la mineure future est 1.17.
+    # P3-p : la 1.17 existe ; la mineure future est 1.18.
     donnees = storage._migrer_1_16(storage._migrer_1_15(donnees))
-    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 17)
+    donnees = storage._migrer_1_17(donnees)
+    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 18)
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     assert entree.runtime_data._serialiser() == donnees

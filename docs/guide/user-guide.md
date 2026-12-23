@@ -610,12 +610,13 @@ tap_action:
 
 | Action | Fields | Effect |
 |---|---|---|
-| `kanban_familial.create_ticket` | `titre` (*title*) and `projet` (*project*), both required, `description`, `statut` (*status*), `assignes` (*owners*), `groupe` (*group*), `priorite` (*priority*), `echeance` (*due date*), `heure_echeance` (*due time*), `etiquettes` (*labels*), `picto` (*icon*), `nature` (*type*) | Creates a task, in To do by default. Can return its ID |
+| `kanban_familial.create_ticket` | `titre` (*title*) and `projet` (*project*), both required, `description`, `statut` (*status*), `assignes` (*owners*), `groupe` (*group*), `priorite` (*priority*), `echeance` (*due date*), `heure_echeance` (*due time*), `etiquettes` (*labels*), `picto` (*icon*), `nature` (*type*), `reference` | Creates a task, in To do by default. With a `reference`, a repeated call creates no duplicate (section 8.7); refused in an automation. Can return `ticket_id`, `statut` and `deja_cree` (*already created*) |
 | `kanban_familial.move_ticket` | `ticket_id`, `statut` (both required), `motif` (*reason*), `relance_le` (*follow up on*) | Moves a task. The reason is required for Waiting |
 | `kanban_familial.assign_ticket` | `ticket_id` (required), `assignes`, `groupe` | Changes the owners or the group |
 | `kanban_familial.archive_done` | `jours` (*days*), `projet` | Archives tasks done more than N days ago |
 | `kanban_familial.appliquer_modele` (*apply template*) | `modele` (required: the template's button, ID or name), `membres`, `echeance` (`aucune`, `aujourd_hui`, `demain`, `dans_n_jours`), `jours` (with `dans_n_jours`) | Adds a task template. `membres` and `echeance` replace the template's for this time only. Can return the result |
 | `kanban_familial.verifier_coup_de_main` (*check a helping hand*) | `ticket_id` and `decision` (`valider` to approve or `pas_encore` for not yet), both required, `mot` (*note*, with `pas_encore` only, 200 characters at most) | Approves a waiting helping hand (section 5.7), or sends it back to To do with a note. Can return `ticket_id`, `statut` and `gagnants` (the children who got a star) |
+| `kanban_familial.mes_taches` (*my tasks*) | none | Reads the open tasks of the member linked to the calling account, without changing anything (section 8.7). The response is required. Refused in an automation |
 
 Projects, members and groups can be named by their ID or by their name (`quotidien`, `enfants`). The action names and fields are translated in Home Assistant's automation editor.
 
@@ -755,6 +756,85 @@ An action started by an automation acts **as the system**, with a parent's permi
 
 The same goes for a template button **exposed to Assist**: on a voice satellite, the sentence arrives without a user, so anyone in the room can add the template. Buttons are not exposed to Assist by default; only expose one if that suits you.
 
+### 8.7 Calling the Kanban from an app
+
+An app, for example on your phone, can hand an idea to the Kanban and show your tasks. It uses Home Assistant's REST API with a token from **your** account: the Kanban applies your permissions. In the examples, the home address is `https://kanban.example.com` and the token is written `<TOKEN>`: replace them with yours.
+
+> **Warning.** A long-lived access token gives **all** the permissions of its account in Home Assistant (lights, locks, settings…), not just those of the Kanban, and it lasts 10 years. Create it with the parent's account, preferably a non-administrator one, one per app. Never share it. If the phone is lost, delete it at once (your profile › Security): see the [assistants guide](assistants-en.md#45-the-fallback-a-long-lived-access-token).
+
+**Read your tasks.** `mes_taches` (*my tasks*) changes nothing and has no fields:
+
+```http
+POST /api/services/kanban_familial/mes_taches?return_response
+Host: kanban.example.com
+Authorization: Bearer <TOKEN>
+```
+
+```json
+{
+  "changed_states": [],
+  "service_response": {
+    "contrat": 1,
+    "membre": "claire",
+    "taches": [
+      {
+        "ticket_id": "3f2a9c0d1b8e4f7a9c0d1b8e4f7a9c0d",
+        "titre": "Payer la cantine",
+        "projet": "ecole",
+        "statut": "a_faire",
+        "echeance": "2026-12-24",
+        "heure_echeance": "18:30",
+        "en_retard": false,
+        "version": 3
+      }
+    ],
+    "projets": [
+      {"id": "ecole", "nom": "École", "icone": "mdi:school", "couleur": "#1e88e5"}
+    ],
+    "groupes": [{"id": "parents", "nom": "Parents"}]
+  }
+}
+```
+
+- `taches` (*tasks*): your To do, In progress and Waiting tasks, in board order. `statut` is `a_faire`, `en_cours` or `en_attente`. `echeance` (*due date*) and `heure_echeance` (*due time*, in Home Assistant's time) can be `null`. `en_retard` means overdue.
+- Ideas, group tasks nobody has taken and wishes, even granted ones, are not included.
+- `projets` and `groupes`: the active projects, and your active groups. A task can name an archived project that is missing from `projets`.
+- `contrat` (*contract*) only changes if the response is no longer compatible. A key can be added without changing it.
+
+**Create without duplicates.** Give each idea a unique `reference`, for example a UUID, 1 to 64 characters long. If the connection drops, send the same request again: the task is not created twice.
+
+```http
+POST /api/services/kanban_familial/create_ticket?return_response
+Host: kanban.example.com
+Authorization: Bearer <TOKEN>
+Content-Type: application/json
+
+{"titre": "Réserver le camping", "projet": "vacances", "statut": "idee", "reference": "idee-0001"}
+```
+
+The response (`service_response`) to the first call, then to the same call repeated after the idea was approved:
+
+```json
+{"ticket_id": "9c0d1b8e4f7a9c0d3f2a9c0d1b8e4f7a", "statut": "idee", "deja_cree": false}
+{"ticket_id": "9c0d1b8e4f7a9c0d3f2a9c0d1b8e4f7a", "statut": "a_faire", "deja_cree": true}
+```
+
+- The existing task is returned as it is now, even if it was moved, renamed or archived. The content of the new call is ignored: do not use the same reference for two ideas.
+- A reference only counts for the account that gave it. It goes away with the task if you delete it: a new call then creates another one.
+- A reference is not a secret: like the data of any action, Home Assistant puts it in its internal `call_service` event. Put nothing personal in it.
+- Name the project by its **ID** (`id`), which never changes, rather than by its name.
+
+**`?return_response`** is required for `mes_taches`, optional for `create_ticket`, and refused by actions without a response, such as `move_ticket`.
+
+| Code | What happened |
+|---|---|
+| 200 | Done, or the task already existed |
+| 400 | Request refused: missing permissions (including an account linked to no member), unknown project, member or group, invalid field or date, `?return_response` missing or not allowed, Kanban not loaded or too old |
+| 401 | Token missing, wrong or deleted |
+| 500 | The Kanban cannot do it right now, for example the idea box is closed for a child |
+
+An error message, when there is one, is meant to be read, in French or in English depending on the case: an app must not rely on its text.
+
 ## 9. Permissions, FAQ and troubleshooting
 
 ### 9.1 Who can do what
@@ -764,6 +844,7 @@ The same goes for a template button **exposed to Assist**: on a voice satellite,
 | See the board | yes | yes | yes | yes | yes (entities) | yes (lists) | yes |
 | Create a task | yes | if the option is on | if the option is on | no | yes | no | no |
 | Suggest an idea | yes | yes (idea box open) | yes (idea box open) | no | yes | yes (idea box open) | no |
+| Read their own tasks with an action (`mes_taches`) | yes (linked account) | yes | no | no | no | no | no |
 | Move their own tasks | yes | yes (work-in-progress limit) | yes (work-in-progress limit) | no | yes | no | no |
 | Move any task | yes | no | no | no | yes | no | no |
 | Take and give back a group task | yes | yes | yes | no | yes | no | no |

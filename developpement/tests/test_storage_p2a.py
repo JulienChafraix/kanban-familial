@@ -69,7 +69,7 @@ async def test_fichier_1_3_migre(
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     fichier = hass_storage[STORAGE_KEY]
-    assert (fichier["version"], fichier["minor_version"]) == (1, 16)
+    assert (fichier["version"], fichier["minor_version"]) == (1, 17)
     assert fichier["data"]["membres"]["enfant_1"]["archive"] is False
     assert fichier["data"]["groupes"]["les_grands"]["archive"] is False
     manager = entree.runtime_data
@@ -90,15 +90,15 @@ async def test_fichier_1_1_migre_jusqu_a_1_4(
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     fichier = hass_storage[STORAGE_KEY]
-    assert fichier["minor_version"] == 16
+    assert fichier["minor_version"] == 17
     assert fichier["data"]["tickets"]["t_ecole"]["nature"] == "obligatoire"
     assert fichier["data"]["membres"]["enfant_1"]["archive"] is False
 
 
-async def test_mineure_1_17_acceptee(
+async def test_mineure_1_18_acceptee(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """CA19 : une mineure 1.16 est acceptée telle quelle (archivé gardé)."""
+    """CA19 : une mineure 1.18 est acceptée telle quelle (archivé gardé)."""
     donnees = storage._migrer_1_6(
         storage._migrer_1_5(storage._migrer_1_4(_donnees_1_3()))
     )
@@ -109,9 +109,10 @@ async def test_mineure_1_17_acceptee(
     # De P3-g à P3-k : la 1.15 existe ; la mineure future est 1.16.
     donnees = storage._migrer_1_12(storage._migrer_1_11(donnees))
     donnees = storage._migrer_1_15(storage._migrer_1_14(storage._migrer_1_13(donnees)))
-    # P3-n : la 1.16 existe ; la mineure future est 1.17.
+    # P3-p : la 1.17 existe ; la mineure future est 1.18.
     donnees = storage._migrer_1_16(storage._migrer_1_15(donnees))
-    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 17)
+    donnees = storage._migrer_1_17(donnees)
+    hass_storage[STORAGE_KEY] = fichier_stockage(copy.deepcopy(donnees), 1, 18)
     entree = await _setup(hass)
     assert entree.state is ConfigEntryState.LOADED
     assert entree.runtime_data.membre("enfant_1").archive
@@ -124,7 +125,7 @@ async def test_premier_demarrage_en_1_7(
     """CA19 : le premier démarrage écrit en 1.6 (P3-a), groupes par défaut actifs."""
     await _setup(hass)
     fichier = hass_storage[STORAGE_KEY]
-    assert fichier["minor_version"] == 16
+    assert fichier["minor_version"] == 17
     assert {g["archive"] for g in fichier["data"]["groupes"].values()} == {False}
 
 

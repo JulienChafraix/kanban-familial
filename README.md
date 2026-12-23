@@ -102,14 +102,17 @@ Les tableaux de bord en vue « sections » sont conseillés. Toutes les options 
 
 ## Actions et événements
 
-L'intégration ajoute quatre actions :
+L'intégration ajoute sept actions :
 
 | Action | Rôle |
 |---|---|
-| `kanban_familial.create_ticket` | Crée un ticket (titre et projet obligatoires) et peut renvoyer son identifiant |
+| `kanban_familial.create_ticket` | Crée un ticket (titre et projet obligatoires) et peut renvoyer son identifiant. Une `reference` évite les doublons quand une application rejoue son appel |
 | `kanban_familial.move_ticket` | Change la colonne d'un ticket (motif obligatoire pour En attente) |
 | `kanban_familial.assign_ticket` | Change les responsables ou le groupe d'un ticket |
 | `kanban_familial.archive_done` | Archive les tickets faits depuis un certain nombre de jours |
+| `kanban_familial.appliquer_modele` | Ajoute un modèle de tâche |
+| `kanban_familial.verifier_coup_de_main` | Valide un coup de main d'enfant, ou le renvoie dans À faire |
+| `kanban_familial.mes_taches` | Lit les tâches ouvertes du compte qui appelle, sans rien changer |
 
 Et cinq événements : `kanban_familial_ticket_created`, `_moved`, `_assigned`, `_archived` et `_reminder`. Ils portent l'identifiant du ticket, son titre, son projet, son statut, ses responsables, son groupe et l'auteur du geste.
 
@@ -130,6 +133,8 @@ automation:
           groupe: enfants
           echeance: "{{ now().date() }}"
 ```
+
+Une application peut aussi appeler ces actions par l'API REST de Home Assistant : voir le [guide utilisateur](docs/guide/guide-utilisateur.md), section 8.7.
 
 Une action lancée par une automatisation agit avec les droits d'un parent. **Attention** : n'importe quel compte, même celui de la tablette, peut lancer une automatisation (`automation.trigger`). Une automatisation du Kanban que d'autres comptes peuvent déclencher ne doit donc pas faire confiance à ses variables ni à son déclencheur.
 

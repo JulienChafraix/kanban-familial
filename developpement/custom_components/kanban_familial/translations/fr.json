@@ -202,7 +202,7 @@
   "services": {
     "create_ticket": {
       "name": "Créer un ticket",
-      "description": "Crée un ticket dans le Kanban familial. Par défaut il arrive dans « À faire », en fin de colonne, avec la nature par défaut de son projet. Sans utilisateur (automatisation), le ticket est marqué « créé par une automatisation ». Renvoie l'identifiant du ticket si on le demande.",
+      "description": "Crée un ticket dans le Kanban familial. Par défaut il arrive dans « À faire », en fin de colonne, avec la nature par défaut de son projet. Sans utilisateur (automatisation), le ticket est marqué « créé par une automatisation ». Renvoie l'identifiant et le statut du ticket si on le demande, et s'il existait déjà.",
       "fields": {
         "titre": {
           "name": "Titre",
@@ -251,6 +251,10 @@
         "nature": {
           "name": "Nature",
           "description": "Obligatoire ou coup de main. Par défaut, celle du projet."
+        },
+        "reference": {
+          "name": "Référence",
+          "description": "Identifiant choisi par l'appelant, de 1 à 64 caractères. Rejoué avec le même compte et la même référence, l'appel ne crée pas de second ticket : il rend le premier, tel qu'il est. Demande un compte Home Assistant : refusée dans une automatisation."
         }
       }
     },
@@ -347,6 +351,11 @@
           "description": "Facultatif, 200 caractères au plus, seulement avec « Pas encore »."
         }
       }
+    },
+    "mes_taches": {
+      "name": "Mes tâches",
+      "description": "Lit les tâches ouvertes (« À faire », « En cours », « En attente ») du membre lié au compte qui appelle, avec les projets actifs et ses groupes. Ne change rien. Refusée sans utilisateur (automatisation), depuis un écran partagé et pour un compte qui n'est lié à aucun membre actif.",
+      "fields": {}
     }
   }
 }

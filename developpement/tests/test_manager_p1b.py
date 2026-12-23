@@ -29,7 +29,7 @@ from custom_components.kanban_familial.exceptions import (
     ErreurValidation,
 )
 from custom_components.kanban_familial.manager import KanbanManager
-from custom_components.kanban_familial.models import Membre
+from custom_components.kanban_familial.models import Membre, ReferenceAppel
 
 from .common import HORLOGE_FIXE, NB_ECOUTEURS_INTERNES, en_attente_de
 
@@ -393,6 +393,13 @@ ECRITURES: dict[str, Any] = {
     # P3-n : réglage « Assistants IA » (aucun compte candidat ici).
     "async_modifier_assistants": lambda m, o: m.async_modifier_assistants(
         1, actif=True, origine=ORIGINE
+    ),
+    # P3-p : première création avec une référence d'appel.
+    "async_creer_ticket_une_fois": lambda m, o: m.async_creer_ticket_une_fois(
+        "Ranger",
+        "maison",
+        reference=ReferenceAppel(compte="compte", reference="r1"),
+        origine=ORIGINE,
     ),
 }
 
