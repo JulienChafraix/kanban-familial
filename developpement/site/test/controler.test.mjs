@@ -51,6 +51,7 @@ const refus = [
   ["script extérieur", { "en/index.html": page("en", '<script src="https://exemple.fr/x.js"></script>') }, /autre site/],
   ["police extérieure", { "x.css": "@font-face{src:url(https://exemple.fr/f.woff2)}" }, /x\.css/],
   ["@import extérieur dans une balise style", { "en/index.html": page("en", "<style>@import 'https://exemple.fr/a.css';</style>") }, /en\/index\.html : balise <style>/],
+  ["@import extérieur sans espace", { "en/index.html": page("en", '<style>@import"https://exemple.fr/a.css";</style>') }, /en\/index\.html : balise <style>/],
   ["police extérieure dans une balise style", { "en/index.html": page("en", '<style media="all">@font-face{src:url("//exemple.fr/f.woff2")}</style>') }, /en\/index\.html : balise <style>/],
   ["affiche extérieure", { "en/index.html": page("en", '<video poster="//exemple.fr/x.png"></video>') }, /autre site/],
 ];

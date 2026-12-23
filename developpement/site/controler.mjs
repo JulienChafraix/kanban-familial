@@ -45,7 +45,7 @@ export function styles(html) {
 }
 
 /** Une feuille de style qui charge une ressource d'un autre site. */
-const CSS_EXTERIEUR = /(?:url\(\s*|@import\s+)["']?(?:https?:)?\/\//i;
+const CSS_EXTERIEUR = /(?:url\(\s*|@import\s*)["']?(?:https?:)?\/\//i;
 
 /** Les attributs qui font charger une ressource dès l'affichage de la page. */
 const CHARGES = {
