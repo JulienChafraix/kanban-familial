@@ -1,0 +1,161 @@
+/*
+ * Les couleurs de la maquette (conception/maquettes/site/accueil.html), posées
+ * dans les variables de Starlight. Starlight met « data-theme » sur <html>.
+ */
+:root {
+  --kf-fond: #15131b;
+  --kf-carte: #201d29;
+  --kf-encre: #f1eef7;
+  --kf-doux: #b5afc4;
+  --kf-trait: #38334a;
+  --kf-bord: #847d99;
+  --kf-violet: #a98ae0;
+  --kf-violet-appui: #8a68c9;
+  --kf-violet-pale: #322a48;
+  --kf-sur-violet: #17121f;
+  --kf-lien: #c3abf0;
+  --kf-jaune: #33290d;
+  --kf-jaune-trait: #6b5618;
+  --kf-jaune-encre: #f6dc8c;
+  --kf-etoile: #f7c234;
+  --kf-cadre: #3b3649;
+}
+:root[data-theme="light"] {
+  --kf-fond: #f2f8fc;
+  --kf-carte: #fff;
+  --kf-encre: #1c1a24;
+  --kf-doux: #565264;
+  --kf-trait: #d9e2ea;
+  --kf-bord: #7d8a96;
+  --kf-violet: #6d3fc0;
+  --kf-violet-appui: #4f2b93;
+  --kf-violet-pale: #ece4fa;
+  --kf-sur-violet: #fff;
+  --kf-lien: #5b34a3;
+  --kf-jaune: #fff3c4;
+  --kf-jaune-trait: #f1d36b;
+  --kf-jaune-encre: #5c4400;
+  --kf-cadre: #23202c;
+}
+
+:root,
+:root[data-theme="light"] {
+  --sl-font: "Segoe UI", Roboto, system-ui, sans-serif;
+  --sl-color-white: var(--kf-encre);
+  --sl-color-gray-1: var(--kf-encre);
+  --sl-color-gray-2: var(--kf-encre);
+  --sl-color-gray-3: var(--kf-doux);
+  --sl-color-gray-4: var(--kf-bord);
+  --sl-color-gray-5: var(--kf-trait);
+  --sl-color-gray-6: var(--kf-carte);
+  --sl-color-gray-7: var(--kf-carte);
+  --sl-color-black: var(--kf-fond);
+  --sl-color-accent-low: var(--kf-violet-pale);
+  --sl-color-accent: var(--kf-violet);
+  --sl-color-accent-high: var(--kf-lien);
+  --sl-color-text: var(--kf-encre);
+  --sl-color-text-accent: var(--kf-lien);
+  --sl-color-text-invert: var(--kf-sur-violet);
+  --sl-color-bg: var(--kf-fond);
+  --sl-color-bg-nav: var(--kf-carte);
+  --sl-color-bg-sidebar: var(--kf-carte);
+  --sl-color-bg-inline-code: var(--kf-violet-pale);
+  --sl-color-bg-accent: var(--kf-violet);
+  --sl-color-hairline-light: var(--kf-trait);
+  --sl-color-hairline: var(--kf-trait);
+  --sl-color-hairline-shade: var(--kf-trait);
+}
+
+/* Le focus jaune de la maquette, doublé d'un trait foncé ou clair : le jaune
+   seul ne se voit pas assez sur un fond clair. */
+:focus-visible {
+  outline: 3px solid var(--kf-etoile);
+  outline-offset: 2px;
+  border-radius: 4px;
+  box-shadow: 0 0 0 7px var(--kf-encre);
+}
+
+/* L'accueil va d'un bord à l'autre : on retire les marges de Starlight. */
+.content-panel:has(.kf-accueil) {
+  padding: 0;
+}
+.content-panel:has(.kf-accueil) > .sl-container {
+  max-width: none;
+}
+main:has(.kf-accueil) {
+  padding: 0;
+}
+/* Le pied de page de Starlight n'a rien à montrer sur l'accueil. */
+.kf-accueil ~ footer {
+  display: none;
+}
+
+/* Sur téléphone, le thème n'est qu'une icône, dans une case de 44 px. */
+@media (max-width: 49.99rem) {
+  .kf-theme label {
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .kf-theme .icon.label-icon {
+    inset-inline-start: auto;
+    font-size: 1.25rem;
+  }
+  .kf-theme .icon.caret {
+    display: none;
+  }
+  .kf-theme select {
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: 0;
+    padding: 0;
+    color: transparent;
+  }
+}
+
+/* Vidéos : le lecteur, ou l'image fixe et son lien. */
+.kf-video video,
+.kf-video img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--kf-trait);
+  border-radius: 12px;
+  background: var(--kf-cadre);
+  object-fit: contain;
+}
+.kf-video-absente a {
+  display: inline-block;
+  margin-top: 0.5rem;
+}
+.kf-grille-videos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: 1.75rem 1.5rem;
+}
+.sl-markdown-content .kf-grille-videos > section {
+  margin: 0;
+}
+.sl-markdown-content .kf-grille-videos :is(h2, h3) {
+  margin: 0 0 0.625rem;
+  font-size: var(--sl-text-lg);
+}
+.sl-markdown-content .kf-grille-videos p {
+  margin-top: 0.5rem;
+  color: var(--kf-doux);
+  font-size: var(--sl-text-sm);
+}
+
+/* Les captures : un bord, pour les détacher du fond. */
+.sl-markdown-content img {
+  border: 1px solid var(--kf-trait);
+  border-radius: 10px;
+}
+/* Une adresse ou une commande longue se coupe au lieu d'élargir la page. */
+.sl-markdown-content :is(p, li, h2, h3, blockquote) {
+  overflow-wrap: anywhere;
+}
+.sl-markdown-content td code {
+  overflow-wrap: anywhere;
+}

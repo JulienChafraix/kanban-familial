@@ -1,0 +1,22 @@
+---
+/**
+ * GitHub Pages ne sert qu'une page d'erreur pour tout le site : elle est donc
+ * bilingue. Écrite ici et non dans le contenu, où Starlight en ferait aussi une
+ * page de repli, /en/404/.
+ */
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { adresseSite } from "../../plan.mjs";
+---
+
+<StarlightPage
+  frontmatter={{ title: "Page introuvable · Page not found", template: "splash", editUrl: false, pagefind: false }}
+>
+  <p>
+    Cette adresse n'existe pas, ou n'existe plus. Repartez de <a href={adresseSite("fr", "")}>l'accueil</a> ou cherchez
+    une page avec la loupe.
+  </p>
+  <p lang="en">
+    This address does not exist, or no longer does. Start again from{" "}
+    <a href={adresseSite("en", "")}>the home page</a> or search for a page with the magnifying glass.
+  </p>
+</StarlightPage>

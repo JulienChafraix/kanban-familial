@@ -1,0 +1,103 @@
+---
+/**
+ * Remplace l'en-tête de Starlight 0.43.4, qui cache la langue et le thème sur
+ * téléphone, dans un menu que l'accueil n'a pas (analyse P4-d, 4.4).
+ */
+import Search from "virtual:starlight/components/Search";
+import ThemeSelect from "virtual:starlight/components/ThemeSelect";
+import { BASE, GITHUB } from "../../plan.mjs";
+
+const { siteTitle, siteTitleHref, locale, entry } = Astro.locals.starlightRoute;
+const enAnglais = locale === "en";
+
+// La même page dans l'autre langue : les adresses ne diffèrent que par « en/ ».
+// La page d'erreur, servie à n'importe quelle adresse, mène à l'autre accueil.
+const chemin = entry.id === "404" ? "" : Astro.url.pathname.slice(BASE.length).replace(/^en\//, "");
+const autre = enAnglais
+  ? { langue: "fr", sigle: "FR", texte: "version française de cette page", url: BASE + chemin }
+  : { langue: "en", sigle: "EN", texte: "English version of this page", url: `${BASE}en/${chemin}` };
+---
+
+<div class="kf-tete">
+  <a class="kf-marque" href={siteTitleHref}>
+    <img src={`${BASE}icone.png`} alt="" width="34" height="34" />
+    <span translate="no">{siteTitle}</span>
+  </a>
+  <div class="kf-recherche print:hidden"><Search /></div>
+  <a class="kf-outil print:hidden" href={autre.url} lang={autre.langue} hreflang={autre.langue} data-langue>
+    {autre.sigle}<span class="sr-only">, {autre.texte}</span>
+  </a>
+  <div class="kf-theme print:hidden"><ThemeSelect /></div>
+  <a class="kf-outil kf-github print:hidden" href={GITHUB}>GitHub</a>
+</div>
+
+<script>
+  // L'image fixe porte un rond « lecture » au milieu, mais Chrome ignore un clic
+  // à cet endroit tant que rien n'est chargé (preload="none"). La barre de
+  // commandes, en bas, garde ses propres boutons.
+  const BARRE = 80;
+  document.addEventListener("click", ({ target, clientY }) => {
+    if (!(target instanceof HTMLVideoElement) || !target.paused || target.readyState > 0) return;
+    if (clientY < target.getBoundingClientRect().bottom - BARRE) void target.play();
+  });
+</script>
+
+<style>
+  .kf-tete {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    height: 100%;
+  }
+  .kf-marque {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-width: 0;
+    color: var(--kf-encre);
+    font-weight: 800;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .kf-marque img {
+    flex: none;
+  }
+  .kf-recherche {
+    display: flex;
+    justify-content: flex-end;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .kf-outil {
+    display: grid;
+    flex: none;
+    place-items: center;
+    min-width: 2.75rem;
+    height: 2.75rem;
+    color: var(--kf-encre);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .kf-outil:hover,
+  .kf-marque:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  @media (max-width: 37.5rem) {
+    .kf-tete {
+      gap: 0.125rem;
+    }
+    .kf-marque {
+      gap: 0.5rem;
+      font-size: 0.9375rem;
+    }
+    .kf-marque img {
+      width: 1.75rem;
+      height: 1.75rem;
+    }
+    .kf-github {
+      display: none;
+    }
+  }
+</style>

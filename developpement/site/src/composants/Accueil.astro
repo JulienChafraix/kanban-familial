@@ -1,0 +1,365 @@
+---
+/**
+ * Remplace la bannière (« hero ») de Starlight par tout l'accueil, d'après
+ * conception/maquettes/site/accueil.html. Toute autre page qui aurait une
+ * bannière garde celle de Starlight.
+ */
+import Hero from "@astrojs/starlight/components/Hero.astro";
+// « _top » est la cible du lien « Aller au contenu » de Starlight.
+import accueil from "../genere/accueil.json";
+
+const { entry, locale } = Astro.locals.starlightRoute;
+const estAccueil = entry.id === "index" || entry.id === "" || entry.id === "en";
+const t = accueil[locale === "en" ? "en" : "fr"];
+---
+
+{!estAccueil && <Hero><slot /></Hero>}
+{estAccueil && (
+  <div class="kf-accueil not-content">
+    <section class="cadre ouverture">
+      <div>
+        <h1 id="_top" data-page-title>{t.titre}</h1>
+        <p>{t.phrase}</p>
+        <div class="actions">
+          <a class="bouton plein" href={t.installer.url}>{t.installer.texte}</a>
+          <a class="bouton vide" href={t.video.url}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l12-7.500Z" /></svg>
+            {t.voir} ({t.video.duree})
+          </a>
+        </div>
+      </div>
+      <div>
+        <div class="ecrans">
+          <div class="tablette"><img src={t.images.tablette} width="1280" height="800" alt={t.tablette} fetchpriority="high" /></div>
+          <div class="telephone"><img src={t.images.telephone} width="780" height="1688" alt={t.telephone} /></div>
+        </div>
+        {t.legende && <p class="legende">{t.legende}</p>}
+      </div>
+    </section>
+
+    <section class="debut">
+      <div class="cadre">
+        <h2>{t.debut}</h2>
+        <div class="chemins">
+          {t.chemins.map((chemin) => (
+            <div class="chemin">
+              <img src={chemin.avatar} alt="" width="64" height="64" />
+              <h3>{chemin.titre}</h3>
+              <p>{chemin.texte}</p>
+              <ul>
+                {chemin.liens.map((lien) => <li><a href={lien.url}>{lien.texte}</a></li>)}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="cadre videos">
+      <div class="rang">
+        <h2>{t.clipsTitre}</h2>
+        <a href={t.clipsToutes.url}>{t.clipsToutes.texte}</a>
+      </div>
+      <div class="clips">
+        {t.clips.map((clip) => (
+          <a class="clip" href={clip.url}>
+            <img src={clip.image} width="1280" height="720" alt="" loading="lazy" />
+            <span>{clip.texte}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <section class="savoir">
+      <div class="cadre">
+        <div>
+          <h2>{t.donneesTitre}</h2>
+          <p>{t.donnees} <a href={t.donneesLien.url}>{t.donneesLien.texte}</a></p>
+        </div>
+        <div>
+          <h2>{t.prerequisTitre}</h2>
+          <ul>{t.prerequis.map((ligne) => <li>{ligne}</li>)}</ul>
+        </div>
+      </div>
+    </section>
+
+    <footer class="cadre pied">
+      {t.pied.map((lien) => <a href={lien.url}>{lien.texte}</a>)}
+      <p>{t.famille}</p>
+    </footer>
+  </div>
+)}
+
+<style>
+  .kf-accueil {
+    color: var(--kf-encre);
+    font-size: 1.0625rem;
+    line-height: 1.55;
+  }
+  .kf-accueil :is(h1, h2, h3, p, ul) {
+    margin: 0;
+  }
+  .kf-accueil :is(h1, h2, h3) {
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+  .kf-accueil img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+  .kf-accueil a {
+    color: var(--kf-lien);
+    text-underline-offset: 3px;
+  }
+  .cadre {
+    max-width: 73.75rem;
+    margin: 0 auto;
+    padding-inline: 1.75rem;
+  }
+
+  .ouverture {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 3.25rem;
+    align-items: center;
+    padding-block: 4rem 5.25rem;
+  }
+  h1 {
+    font-size: clamp(2.125rem, 4.3vw, 3.375rem);
+  }
+  .kf-accueil .ouverture h1 + p {
+    max-width: 36ch;
+    margin-top: 1.25rem;
+    color: var(--kf-doux);
+    font-size: 1.1875rem;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.875rem;
+  }
+  .bouton {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5625rem;
+    min-height: 3.25rem;
+    padding: 0 1.375rem;
+    border-radius: 1rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .kf-accueil .plein {
+    background: var(--kf-violet);
+    box-shadow: 0 3px 0 var(--kf-violet-appui);
+    color: var(--kf-sur-violet);
+  }
+  .kf-accueil .vide {
+    border: 1px solid var(--kf-bord);
+    background: var(--kf-carte);
+    color: var(--kf-encre);
+  }
+  .bouton svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: currentColor;
+  }
+  .ecrans {
+    position: relative;
+    padding-bottom: 2.125rem;
+  }
+  .tablette,
+  .telephone {
+    overflow: hidden;
+    border: 11px solid var(--kf-cadre);
+    border-radius: 24px;
+    background: var(--kf-cadre);
+  }
+  .tablette img {
+    border-radius: 12px;
+  }
+  .telephone {
+    position: absolute;
+    right: -6px;
+    bottom: 0;
+    width: 23%;
+    border-width: 6px;
+    border-radius: 20px;
+  }
+  .telephone img {
+    border-radius: 13px;
+  }
+  .kf-accueil .legende {
+    max-width: 74%;
+    color: var(--kf-doux);
+    font-size: 0.9375rem;
+  }
+
+  .debut {
+    padding-block: 4rem;
+    border-block: 1px solid var(--kf-trait);
+    background: var(--kf-carte);
+  }
+  h2 {
+    font-size: clamp(1.625rem, 2.8vw, 2.125rem);
+  }
+  .chemins {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2.75rem;
+    margin-top: 2.125rem;
+  }
+  .chemin img {
+    margin-bottom: 0.875rem;
+  }
+  .chemin h3 {
+    font-size: 1.3125rem;
+  }
+  .kf-accueil .chemin p {
+    margin-top: 0.5rem;
+    color: var(--kf-doux);
+  }
+  .kf-accueil .chemin ul {
+    margin-top: 0.875rem;
+    padding: 0;
+    border-top: 1px solid var(--kf-trait);
+    list-style: none;
+  }
+  .chemin li a {
+    display: flex;
+    align-items: center;
+    min-height: 2.875rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--kf-trait);
+    font-weight: 600;
+  }
+
+  .videos {
+    padding-block: 4.25rem;
+  }
+  .rang {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1.25rem;
+  }
+  .clips {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.375rem;
+    margin-top: 1.75rem;
+  }
+  .kf-accueil .clip {
+    color: var(--kf-encre);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .clip img {
+    margin-bottom: 0.625rem;
+    border: 1px solid var(--kf-trait);
+    border-radius: 12px;
+  }
+  .clip:hover span {
+    text-decoration: underline;
+  }
+
+  .savoir {
+    padding-block: 3rem;
+    border-block: 1px solid var(--kf-jaune-trait);
+    background: var(--kf-jaune);
+    color: var(--kf-jaune-encre);
+  }
+  .savoir .cadre {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 3.25rem;
+  }
+  .kf-accueil .savoir p {
+    max-width: 58ch;
+    margin-top: 0.625rem;
+  }
+  .kf-accueil .savoir a {
+    color: inherit;
+    font-weight: 700;
+  }
+  .kf-accueil .savoir ul {
+    margin-top: 0.625rem;
+    padding-left: 1.25rem;
+  }
+
+  .pied {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.625rem;
+    padding-block: 1.875rem 2.75rem;
+    color: var(--kf-doux);
+    font-size: 0.9375rem;
+  }
+  .pied a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2rem;
+  }
+  .pied p {
+    flex-basis: 100%;
+  }
+
+  @media (max-width: 56.25rem) {
+    .ouverture {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2.375rem;
+      padding-block: 2.5rem 3.25rem;
+    }
+    .chemins {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2.375rem;
+    }
+    .clips {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .savoir .cadre {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.75rem;
+    }
+  }
+  @media (max-width: 37.5rem) {
+    .cadre {
+      padding-inline: 1.125rem;
+    }
+    .bouton {
+      flex: 1 1 100%;
+      justify-content: center;
+    }
+    .debut,
+    .savoir {
+      padding-block: 2.75rem;
+    }
+    .videos {
+      padding-block: 3rem;
+    }
+    .tablette {
+      border-width: 7px;
+      border-radius: 17px;
+    }
+    .telephone {
+      right: 0;
+      width: 27%;
+      border-width: 4px;
+      border-radius: 14px;
+    }
+    .telephone img {
+      border-radius: 9px;
+    }
+    .clips {
+      gap: 1.25rem 0.875rem;
+    }
+    .clip {
+      font-size: 0.9375rem;
+      line-height: 1.35;
+    }
+  }
+</style>
