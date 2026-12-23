@@ -75,6 +75,8 @@ test("page inconnue : bilingue, avec les deux accueils", async ({ page }) => {
   await expect(contenu.getByRole("link", { name: "l'accueil" })).toHaveAttribute("href", "/kanban-familial/");
   await expect(contenu.getByRole("link", { name: "the home page" })).toHaveAttribute("href", "/kanban-familial/en/");
   await expect(lienLangue(page)).toHaveAttribute("href", "/kanban-familial/en/");
+  // La recherche de cette page ne trouve que du français : l'anglais envoie chercher depuis son accueil.
+  await expect(contenu.locator('p[lang="en"]')).toContainText("the home page: the magnifying glass there searches the English pages");
 });
 
 // ---------------------------------------------------------------------------

@@ -15,8 +15,9 @@ import { adresseSite } from "../../plan.mjs";
     Cette adresse n'existe pas, ou n'existe plus. Repartez de <a href={adresseSite("fr", "")}>l'accueil</a> ou cherchez
     une page avec la loupe.
   </p>
+  {/* La recherche suit la langue de la page, le français ici : l'anglais renvoie à son accueil. */}
   <p lang="en">
     This address does not exist, or no longer does. Start again from{" "}
-    <a href={adresseSite("en", "")}>the home page</a> or search for a page with the magnifying glass.
+    <a href={adresseSite("en", "")}>the home page</a>: the magnifying glass there searches the English pages.
   </p>
 </StarlightPage>
