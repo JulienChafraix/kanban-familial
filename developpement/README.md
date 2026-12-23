@@ -681,6 +681,8 @@ npm run preview     # voir le site construit, à l'adresse affichée
 
 `npm run dev` montre le site pendant qu'on travaille sur son apparence, sans la recherche (elle n'existe que sur le site construit). Après une correction dans `docs/`, relancer `npm run preparer`. Astro envoie des statistiques d'usage anonymes ; `ASTRO_TELEMETRY_DISABLED=1` les coupe (c'est fait dans la CI).
 
+**Un renvoi vers une autre section.** Dans les deux guides, « section 4 » ou « section 8.4 », en toutes lettres, devient un lien vers cette section **du guide lui-même**. Un renvoi vers un autre document s'écrit donc avec un lien Markdown explicite, qui contient les mots « section N » : `[la section 3 de la documentation de Home Assistant](https://…)`. La préparation garde alors ce lien. Avec « section 3 » hors des crochets, elle en ferait un lien vers le guide.
+
 **Avec ou sans les vidéos.** Sans elles, la construction réussit : chaque vidéo est remplacée par son image fixe et un lien vers la release. Pour avoir les lecteurs, `npm run videos` télécharge les MP4 et les VTT (environ 70 Mo, `gh` connecté), puis on relance `npm run build`. Avec `VIDEOS=obligatoires`, comme en CI, une vidéo absente est une erreur. La liste et les tags viennent des liens des documents, que `test_video_docs.py` et `test_modes_docs.py` comparent déjà à `montage.toml`, `modes.toml` et `etapes.py`.
 
 **Les scénarios** (Playwright) : `npm run e2e`, après `npm run build`. Sans télécharger de navigateur : `PW_CANAL=chrome`. Ils écrivent aussi des captures dans `site/captures/`, à regarder. La lecture d'une vidéo demande Google Chrome et les vidéos téléchargées ; sinon ce test est sauté, sauf en CI.

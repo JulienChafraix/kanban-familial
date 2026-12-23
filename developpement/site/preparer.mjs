@@ -71,6 +71,12 @@ export function calculer({ racine = RACINE, present = () => false, obligatoires 
   const depot = depotSurDisque(racine);
   const modes = listerModes(racine);
   const pages = listerPages(modes);
+  // Un bloc jamais refermé fait prendre la suite du document pour du code : rien d'autre n'est fiable.
+  for (const source of new Set([...pages.map((p) => p.source).filter(Boolean), ...sourcesVideos(modes)])) {
+    const ligne = prep.blocOuvert(depot.lire(source));
+    if (ligne) erreurs.push(`${source} : bloc de code jamais refermé, ouvert à la ligne ${ligne}`);
+  }
+  if (erreurs.length) return { pages: ecrites, medias, videos: [], accueil: {}, absentes: [], erreurs };
   const index = prep.indexer(pages, depot);
   const videos = prep.listerVideos(sourcesVideos(modes), depot, index, erreurs);
   const outils = { index, depot, videos, present, medias, erreurs };

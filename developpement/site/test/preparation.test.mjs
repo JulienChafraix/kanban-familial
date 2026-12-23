@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { BASE, listerModes, listerPages } from "../plan.mjs";
+import { BASE, listerModes, listerPages, RACINE } from "../plan.mjs";
 import * as prep from "../preparation.mjs";
 import { calculer, ecrire } from "../preparer.mjs";
 import { TEXTES_ACCUEIL } from "../src/composants/textes-accueil.mjs";
@@ -96,6 +96,50 @@ describe("découpage (CA3)", () => {
   });
 });
 
+describe("blocs de code dans une liste", () => {
+  for (const puce of ["- ", "* ", "+ ", "1. ", "12) ", "> - ", "- 1. ", "-   "]) {
+    test(`ouvert sur la ligne d'une puce : « ${puce} »`, () => {
+      const bloc = `${puce}\`\`\`yaml\n  # section 4\n  \`\`\``;
+      assert.deepEqual(prep.morceaux(`Avant.\n${bloc}\nAprès.`), [
+        { code: false, texte: "Avant.", ouvert: false },
+        { code: true, texte: bloc, ouvert: false },
+        { code: false, texte: "Après.", ouvert: false },
+      ]);
+      const { texte, erreurs } = reecrire(`${bloc}\n\nVoir la section 4.`);
+      assert.deepEqual(erreurs, []);
+      assert.equal(texte, `${bloc}\n\nVoir la [section 4](/kanban-familial/guide/quotidien/).`);
+    });
+  }
+
+  test("une puce ne referme pas un bloc ; du code en ligne après une puce n'en ouvre pas", () => {
+    assert.equal(prep.morceaux("```\n- ```\n# a\n```\nb").length, 2);
+    assert.deepEqual(prep.morceaux("- ```a``` b").map((m) => m.code), [false]);
+  });
+
+  test("un bloc jamais refermé est repéré, avec sa ligne", () => {
+    assert.equal(prep.blocOuvert("a\n\n- ```yaml\n  b\n"), 3);
+    assert.equal(prep.blocOuvert("```\na\n```\n\n~~~~\nb\n~~~"), 5);
+    assert.equal(prep.blocOuvert("```\na\n```"), null);
+    assert.equal(prep.blocOuvert("```\na\n```\n"), null);
+    assert.equal(prep.blocOuvert(""), null);
+  });
+
+  test("la préparation refuse un document dont un bloc n'est pas refermé, et le nomme", (t) => {
+    const racine = fs.mkdtempSync(path.join(os.tmpdir(), "kf-racine-"));
+    t.after(() => fs.rmSync(racine, { recursive: true }));
+    for (const f of ["docs", "README.md", "CHANGELOG.md"]) {
+      fs.cpSync(path.join(RACINE, f), path.join(racine, f), {
+        recursive: true,
+        filter: (s) => fs.statSync(s).isDirectory() || s.endsWith(".md"),
+      });
+    }
+    const guide = path.join(racine, FR);
+    const lignes = fs.readFileSync(guide, "utf8").split("\n");
+    fs.writeFileSync(guide, [...lignes, "- ```yaml", "  a: 1", ""].join("\n"));
+    assert.deepEqual(calculer({ racine }).erreurs, [`${FR} : bloc de code jamais refermé, ouvert à la ligne ${lignes.length + 1}`]);
+  });
+});
+
 describe("nettoyage (CA3)", () => {
   test("assistants : liens de tête et sommaire retirés", () => {
     const md = "# T\n\n[English version](a.md) · [Guide](b.md#10)\n\nIntro.\n\n**Sommaire**\n\n1. [A](#a)\n2. [B](#b)\n\n## A\n";
@@ -135,6 +179,10 @@ describe("liens (CA4)", () => {
       "Voir ([section 8.4](/kanban-familial/guide/home-assistant/#84-les-notifications)). [Section 4](/kanban-familial/guide/quotidien/), fin.",
     ],
     "renvoi déjà lié": ["[section 4](#4-partie-4)", "[section 4](/kanban-familial/guide/quotidien/)"],
+    "renvoi vers un autre document, avec un lien explicite : gardé": [
+      "Voir [la section 3 de la documentation de Home Assistant](https://exemple.fr/doc#3) et [la section 8 du guide des assistants](assistants.md#claude).",
+      "Voir [la section 3 de la documentation de Home Assistant](https://exemple.fr/doc#3) et [la section 8 du guide des assistants](/kanban-familial/assistants/#claude).",
+    ],
     "code en ligne et code gardé à côté d'un renvoi": [
       "`section 4 [a](b.md)` et `x` (section 4)",
       "`section 4 [a](b.md)` et `x` ([section 4](/kanban-familial/guide/quotidien/))",

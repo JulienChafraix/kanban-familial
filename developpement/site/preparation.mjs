@@ -21,7 +21,14 @@ const AVERTISSEMENT_CAPTURES = /^\*\*.*The screenshots still show the French int
 // ---------------------------------------------------------------------------
 // Lecture du Markdown
 
-/** Coupe un Markdown en morceaux de texte et de code (blocs ``` et ~~~). */
+/** Un bloc de code peut s'ouvrir sur la ligne d'une puce ou d'un numéro de liste, mais pas s'y refermer. */
+const OUVERTURE = /^[\s>]*(?:(?:[-*+]|\d{1,9}[.)])\s[\s>]*)*(`{3,}|~{3,})(.*)$/;
+const FERMETURE = /^[\s>]*(`{3,}|~{3,})\s*$/;
+
+/**
+ * Coupe un Markdown en morceaux de texte et de code (blocs ``` et ~~~).
+ * `ouvert` marque un bloc jamais refermé, forcément le dernier morceau.
+ */
 export function morceaux(md) {
   const suite = [];
   let courant = { code: false, lignes: [] };
@@ -31,18 +38,12 @@ export function morceaux(md) {
     courant = { code, lignes: [] };
   };
   for (const ligne of md.split("\n")) {
-    const barriere = /^[\s>]*(`{3,}|~{3,})(.*)$/.exec(ligne);
+    const barriere = (cloture ? FERMETURE : OUVERTURE).exec(ligne);
     if (!cloture && barriere && !(barriere[1][0] === "`" && barriere[2].includes("`"))) {
       pousser(true);
       cloture = barriere[1];
       courant.lignes.push(ligne);
-    } else if (
-      cloture &&
-      barriere &&
-      barriere[1][0] === cloture[0] &&
-      barriere[1].length >= cloture.length &&
-      !barriere[2].trim()
-    ) {
+    } else if (cloture && barriere && barriere[1][0] === cloture[0] && barriere[1].length >= cloture.length) {
       courant.lignes.push(ligne);
       cloture = null;
       pousser(false);
@@ -50,8 +51,14 @@ export function morceaux(md) {
       courant.lignes.push(ligne);
     }
   }
-  if (courant.lignes.length) suite.push(courant);
-  return suite.map(({ code, lignes }) => ({ code, texte: lignes.join("\n") }));
+  if (courant.lignes.length) suite.push({ ...courant, ouvert: cloture !== null });
+  return suite.map(({ code, lignes, ouvert = false }) => ({ code, texte: lignes.join("\n"), ouvert }));
+}
+
+/** La ligne, comptée à partir de 1, où s'ouvre un bloc de code jamais refermé, ou null. */
+export function blocOuvert(md) {
+  const dernier = morceaux(md).at(-1);
+  return dernier?.ouvert ? md.split("\n").length - dernier.texte.split("\n").length + 1 : null;
 }
 
 /** Applique `f` au texte, jamais aux blocs de code. */
