@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maquette : accueil du site de documentation</title>
+<!-- Maquette du lot P4-d. S'ouvre dans un navigateur, sans serveur. Prénoms et captures : la famille fictive. -->
+<style>
+:root{
+  --fond:#f2f8fc;--carte:#fff;--encre:#1c1a24;--doux:#565264;--trait:#d9e2ea;
+  --violet:#6d3fc0;--violet-appui:#4f2b93;--sur-violet:#fff;--lien:#5b34a3;
+  --jaune:#fff3c4;--jaune-trait:#f1d36b;--jaune-encre:#5c4400;--etoile:#f7c234;
+  --cadre:#23202c;--texte:"Segoe UI",Roboto,system-ui,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --fond:#15131b;--carte:#201d29;--encre:#f1eef7;--doux:#b5afc4;--trait:#38334a;
+  --violet:#a98ae0;--violet-appui:#8a68c9;--sur-violet:#17121f;--lien:#c3abf0;
+  --jaune:#33290d;--jaune-trait:#6b5618;--jaune-encre:#f6dc8c;--cadre:#3b3649;color-scheme:dark}}
+:root[data-theme=dark]{
+  --fond:#15131b;--carte:#201d29;--encre:#f1eef7;--doux:#b5afc4;--trait:#38334a;
+  --violet:#a98ae0;--violet-appui:#8a68c9;--sur-violet:#17121f;--lien:#c3abf0;
+  --jaune:#33290d;--jaune-trait:#6b5618;--jaune-encre:#f6dc8c;--cadre:#3b3649;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fond);color:var(--encre);font:17px/1.55 var(--texte)}
+a{color:var(--lien);text-underline-offset:3px}
+a:focus-visible,button:focus-visible{outline:3px solid var(--etoile);outline-offset:2px;border-radius:8px}
+img{display:block;max-width:100%;height:auto}
+h1,h2,h3,p,ul{margin:0}
+h1,h2,h3{line-height:1.15;text-wrap:balance;font-weight:800;letter-spacing:-.015em}
+.page{max-width:1180px;margin:0 auto;padding:0 28px}
+/* En-tête */
+.tete{background:var(--carte);border-bottom:1px solid var(--trait)}
+.tete .page{display:flex;align-items:center;gap:14px;min-height:64px}
+.marque{display:flex;align-items:center;gap:10px;font-weight:800;color:var(--encre);text-decoration:none;white-space:nowrap}
+.marque img{width:34px}
+.chercher{margin-left:auto;display:flex;align-items:center;gap:10px;min-width:230px;padding:9px 14px;border:1px solid var(--trait);border-radius:10px;background:var(--fond);color:var(--doux);font:inherit;font-size:15px;cursor:pointer}
+.chercher kbd{margin-left:auto;font:13px var(--texte)}
+.outil{display:grid;place-items:center;min-width:44px;height:44px;border:0;background:none;color:var(--encre);font:600 15px var(--texte);text-decoration:none;cursor:pointer}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* Ouverture */
+.ouverture{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:52px;align-items:center;padding-top:64px;padding-bottom:84px}
+h1{font-size:clamp(34px,4.3vw,54px)}
+.ouverture p{margin-top:20px;font-size:19px;color:var(--doux);max-width:36ch}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+.bouton{display:inline-flex;align-items:center;gap:9px;min-height:52px;padding:0 22px;border-radius:16px;font-weight:700;text-decoration:none}
+.bouton.plein{background:var(--violet);color:var(--sur-violet);box-shadow:0 3px 0 var(--violet-appui)}
+.bouton.vide{background:var(--carte);color:var(--encre);border:1px solid var(--trait)}
+.ecrans{position:relative;padding:0 0 34px 0}
+.tablette{border:11px solid var(--cadre);border-radius:24px;overflow:hidden;background:var(--cadre)}
+.tablette img{border-radius:12px}
+.telephone{position:absolute;right:-6px;bottom:0;width:23%;border:6px solid var(--cadre);border-radius:20px;overflow:hidden;background:var(--cadre)}
+.telephone img{border-radius:13px}
+/* Par où commencer */
+.debut{background:var(--carte);border-block:1px solid var(--trait);padding:64px 0}
+h2{font-size:clamp(26px,2.8vw,34px)}
+.chemins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:44px;margin-top:34px}
+.chemin img{width:64px;margin-bottom:14px}
+.chemin h3{font-size:21px}
+.chemin p{margin-top:8px;color:var(--doux)}
+.chemin ul{list-style:none;padding:0;margin-top:14px;border-top:1px solid var(--trait)}
+.chemin li a{display:flex;align-items:center;min-height:46px;padding:8px 0;border-bottom:1px solid var(--trait);font-weight:600}
+/* Vidéos */
+.videos{padding-top:68px;padding-bottom:68px}
+.rang{display:flex;align-items:baseline;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.clips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;margin-top:28px}
+.clip{color:var(--encre);text-decoration:none;font-weight:700}
+.clip img{border-radius:12px;border:1px solid var(--trait);margin-bottom:10px}
+.clip:hover span{text-decoration:underline}
+/* À savoir */
+.savoir{background:var(--jaune);border-block:1px solid var(--jaune-trait);color:var(--jaune-encre);padding:48px 0}
+.savoir .page{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:52px}
+.savoir p{margin-top:10px;max-width:58ch}
+.savoir a{color:inherit;font-weight:700}
+.savoir ul{padding-left:20px;margin-top:10px}
+.pied{padding-top:30px;padding-bottom:44px;color:var(--doux);font-size:15px;display:flex;flex-wrap:wrap;gap:8px 26px}
+.pied p{flex-basis:100%}
+.pied a{display:inline-flex;align-items:center;min-height:32px}
+@media (max-width:900px){
+  .ouverture{grid-template-columns:minmax(0,1fr);gap:38px;padding-top:40px;padding-bottom:52px}
+  .chemins{grid-template-columns:minmax(0,1fr);gap:38px}
+  .clips{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .savoir .page{grid-template-columns:minmax(0,1fr);gap:28px}
+}
+@media (max-width:600px){
+  .page{padding-left:18px;padding-right:18px}
+  .tete .page{gap:2px;padding-right:8px}
+  .chercher{min-width:44px;width:44px;height:44px;padding:0;justify-content:center;border:0;background:none;color:var(--encre)}
+  .chercher span,.chercher kbd,.github{display:none}
+  .bouton{flex:1 1 100%;justify-content:center}
+  .debut,.savoir{padding:44px 0}.videos{padding-top:48px;padding-bottom:48px}
+  .tablette{border-width:7px;border-radius:17px}.telephone{width:27%;border-width:4px;border-radius:14px;right:0}
+  .telephone img{border-radius:9px}
+  .clips{gap:20px 14px}.clip{font-size:15px;line-height:1.35}
+}
+@media (max-width:360px){
+  .marque{gap:7px;font-size:15px}.marque img{width:28px}
+  .tete .page{padding-left:12px;padding-right:2px;gap:0}.outil,.chercher{min-width:40px;width:40px}
+}
+</style>
+</head>
+<body>
+<header class="tete"><div class="page">
+  <a class="marque" href="#"><img src="../../../developpement/custom_components/kanban_familial/brand/icon.png" alt="">Kanban familial</a>
+  <button class="chercher" aria-label="Rechercher"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>Rechercher</span><kbd>Ctrl K</kbd></button>
+  <a class="outil" href="#" lang="en" aria-label="English version">EN</a>
+  <button class="outil" id="theme" aria-label="Changer de thème"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500Z"/></svg></button>
+  <a class="outil github" href="https://github.com/JulienChafraix/kanban-familial">GitHub</a>
+</div></header>
+<main>
+<section class="page ouverture">
+  <div>
+    <h1>Les tâches de la maison, sous les yeux de toute la famille</h1>
+    <p>Un tableau partagé dans Home Assistant : la tablette au mur pour les enfants, le téléphone pour les parents.</p>
+    <div class="actions">
+      <a class="bouton plein" href="#">Installer</a>
+      <a class="bouton vide" href="https://github.com/JulienChafraix/kanban-familial/releases/download/v1.7.0/presentation-fr.mp4"><svg viewBox="0 0 24 24"><path d="M7 4.500v15l12-7.500Z" fill="currentColor"/></svg>Voir la vidéo (2 min)</a>
+    </div>
+  </div>
+  <div class="ecrans">
+    <div class="tablette"><img src="../../../docs/guide/images/01-02-tablette-carte.webp" width="1280" height="800" alt="La tablette murale : les tâches de Léa, ses étoiles et les tâches à prendre"></div>
+    <div class="telephone"><img src="../../../docs/guide/images/01-03-telephone-mes-taches.webp" width="780" height="1688" alt="Le téléphone d'un parent : la colonne En cours"></div>
+  </div>
+</section>
+<section class="debut"><div class="page">
+  <h2>Par où commencer ?</h2>
+  <div class="chemins">
+    <div class="chemin"><img src="../avatars/ours.svg" alt="">
+      <h3>J'installe le Kanban</h3><p>Depuis le Marketplace de Home Assistant, puis les membres et les projets.</p>
+      <ul><li><a href="#">Installer l'intégration</a></li><li><a href="#">Faire le premier réglage</a></li><li><a href="#">Préparer la tablette des enfants</a></li></ul></div>
+    <div class="chemin"><img src="../avatars/koala.svg" alt="">
+      <h3>Je m'en sers tous les jours</h3><p>Chaque geste en vidéo courte, avec les mêmes étapes en images.</p>
+      <ul><li><a href="#">Créer un ticket</a></li><li><a href="#">Programmer une tâche récurrente</a></li><li><a href="#">Valider idées et coups de main</a></li></ul></div>
+    <div class="chemin"><img src="../avatars/renard.svg" alt="">
+      <h3>Je le montre aux enfants</h3><p>Des phrases simples, et une fiche à imprimer près de la tablette.</p>
+      <ul><li><a href="#">Dire qui tu es</a></li><li><a href="#">Prendre une tâche et la finir</a></li><li><a href="#">Mes étoiles et mes envies</a></li></ul></div>
+  </div>
+</div></section>
+<section class="page videos">
+  <div class="rang"><h2>En moins de 40 secondes</h2><a href="#">Toutes les vidéos</a></div>
+  <div class="clips">
+    <a class="clip" href="#"><img src="../../../docs/media/clips/vues-fr.webp" width="1280" height="720" alt=""><span>Le tableau et ses vues</span></a>
+    <a class="clip" href="#"><img src="../../../docs/media/clips/tablette-fr.webp" width="1280" height="720" alt=""><span>La tablette des enfants</span></a>
+    <a class="clip" href="#"><img src="../../../docs/media/clips/envies-fr.webp" width="1280" height="720" alt=""><span>Les étoiles et les envies</span></a>
+    <a class="clip" href="#"><img src="../../../docs/media/clips/taches-recurrentes-fr.webp" width="1280" height="720" alt=""><span>Les tâches récurrentes</span></a>
+  </div>
+</section>
+<section class="savoir"><div class="page">
+  <div><h2>Vos données restent chez vous</h2><p>Tout est enregistré dans votre Home Assistant. Seules les notifications passent par l'application Companion. Si vous branchez un assistant d'IA, il envoie à son fournisseur ce qu'il lit pour vous répondre. <a href="#">Ce qui part, ce qui ne part jamais</a></p></div>
+  <div><h2>Ce qu'il faut</h2><ul><li>Home Assistant 2026.11 ou plus récent</li><li>Un compte GitHub, pour le Marketplace</li><li>Un compte Home Assistant par parent, aucun pour les enfants</li></ul></div>
+</div></section>
+</main>
+<footer class="page pied"><a href="#">Dépannage</a><a href="#">Journal des versions</a><a href="https://github.com/JulienChafraix/kanban-familial/issues">Signaler un problème</a><a href="#">Licence MIT</a><p>Les prénoms et les tâches des images sont ceux d'une famille fictive.</p></footer>
+<script>
+const r=document.documentElement;document.getElementById('theme').onclick=()=>{const s=r.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');r.dataset.theme=s==='dark'?'light':'dark'};
+if(location.hash==='#sombre')r.dataset.theme='dark';if(location.hash==='#clair')r.dataset.theme='light';
+</script>
+</body>
+</html>
