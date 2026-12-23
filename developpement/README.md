@@ -29,7 +29,7 @@ Les fichiers HTML s'ouvrent dans un navigateur. Les maquettes utilisent la famil
 | `conception/` | La page de conception et le canevas des maquettes |
 | `developpement/` | Le code (ce dossier) |
 | `idees/` | Les pistes qui ne sont pas encore engagées |
-| `.github/workflows/` | CI, bout en bout, vidéos, version (paquet et release), validation HACS |
+| `.github/workflows/` | CI, bout en bout, vidéos, site de documentation, version (paquet et release), validation HACS |
 
 Dans `developpement/` :
 
@@ -39,6 +39,7 @@ Dans `developpement/` :
 | `frontend/` | Les sources du panneau et de la carte (TypeScript, Lit), leurs tests et la page de démonstration : voir `frontend/README.md` |
 | `tests/` | Les tests `pytest` |
 | `e2e/` | Les tests de bout en bout dans une vraie Home Assistant (Playwright), les captures du guide, les prises des vidéos (`e2e/videos/`) et celles des modes opératoires (`e2e/videos/modes/`, `playwright.modes.config.ts`) |
+| `site/` | Le site de documentation FR/EN (lot P4-d), construit depuis `docs/` : voir « Le site de documentation » plus bas |
 | `outils/` | `paquet.py` (le zip d'une version), `images_guide.py` (les images du guide), `video/` (le montage des vidéos ; `video/modes/` : la structure et les textes des modes opératoires) ; `outils/windows/` : les contournements pour lancer les tests sous Windows (jamais utilisés en CI) |
 | `analyses/` | Les analyses des lots |
 
@@ -65,7 +66,7 @@ python outils/paquet.py construire --sortie dist/kanban_familial.zip
 python outils/paquet.py notes --version 1.9.0
 ```
 
-Les exemples de prénoms (la famille fictive des maquettes) ne sont permis que dans `frontend/demo/`, dans `e2e/`, dans `docs/guide/` (les guides et leurs captures), dans `docs/media/` (les images des vidéos) et dans `docs/modes-operatoires/` (les pages et les images des modes opératoires). `tests/test_donnees_neutres.py` les refuse dans le code de l'intégration, les tests et la documentation du panneau. Les vrais prénoms ne vont nulle part dans le dépôt.
+Les exemples de prénoms (la famille fictive des maquettes) ne sont permis que dans `frontend/demo/`, dans `e2e/`, dans `docs/guide/` (les guides et leurs captures), dans `docs/media/` (les images des vidéos), dans `developpement/site/` (les textes de l'accueil) et dans `docs/modes-operatoires/` (les pages et les images des modes opératoires). `tests/test_donnees_neutres.py` les refuse dans le code de l'intégration, les tests et la documentation du panneau. Les vrais prénoms ne vont nulle part dans le dépôt.
 
 ## Où en est le code
 
@@ -663,6 +664,44 @@ Quatorze tâches pas à pas (lot P4-c, carte d30 ; P10, l'assistant, au lot P3-n
   ```sh
   gh release upload v1.7.0 modes-*-a/mode-parents-03-tache-recurrente-*.mp4 modes-*-a/mode-parents-03-tache-recurrente-*.vtt --clobber
   ```
+
+## Le site de documentation
+
+Lot P4-d, dossier `site/` : un site [Starlight](https://starlight.astro.build/) en français et en anglais, prévu à l'adresse `https://julienchafraix.github.io/kanban-familial/`. `docs/`, `CHANGELOG.md` et les liens vidéo du `README.md` restent la **seule source** : les pages sont écrites à chaque construction dans des dossiers ignorés par git. Une correction de texte se fait donc dans `docs/`, jamais dans `site/src/content/`.
+
+```sh
+cd developpement/site
+npm ci
+npm test            # préparation et contrôle, sur de petits exemples et sur les vraies sources
+npm run build       # préparer, construire, contrôler
+npm run preview     # voir le site construit, à l'adresse affichée
+```
+
+`npm run dev` montre le site pendant qu'on travaille sur son apparence, sans la recherche (elle n'existe que sur le site construit). Après une correction dans `docs/`, relancer `npm run preparer`. Astro envoie des statistiques d'usage anonymes ; `ASTRO_TELEMETRY_DISABLED=1` les coupe (c'est fait dans la CI).
+
+**Avec ou sans les vidéos.** Sans elles, la construction réussit : chaque vidéo est remplacée par son image fixe et un lien vers la release. Pour avoir les lecteurs, `npm run videos` télécharge les MP4 et les VTT (environ 70 Mo, `gh` connecté), puis on relance `npm run build`. Avec `VIDEOS=obligatoires`, comme en CI, une vidéo absente est une erreur. La liste et les tags viennent des liens des documents, que `test_video_docs.py` et `test_modes_docs.py` comparent déjà à `montage.toml`, `modes.toml` et `etapes.py`.
+
+**Les scénarios** (Playwright) : `npm run e2e`, après `npm run build`. Sans télécharger de navigateur : `PW_CANAL=chrome`. Ils écrivent aussi des captures dans `site/captures/`, à regarder. La lecture d'une vidéo demande Google Chrome et les vidéos téléchargées ; sinon ce test est sauté, sauf en CI.
+
+| Fichier | Rôle |
+|---|---|
+| `plan.mjs` | La liste des pages : adresses, sources, menu. **Une adresse publiée ne change plus** |
+| `preparer.mjs`, `preparation.mjs` | Découpent le guide, réécrivent les liens, convertissent les vidéos. Un lien, une ancre ou une image introuvable arrête tout, avec le fichier et la cible |
+| `telecharger.mjs` | Les vidéos des releases, dans `public/videos/<tag>/` |
+| `controler.mjs` | Contrôle `dist/` : pages, liens, ancres, ressources extérieures, vidéos, 300 Mo au plus |
+| `src/composants/` | L'accueil et ses textes, l'en-tête (deux composants de Starlight remplacés) |
+
+**Le workflow `site.yml`** construit et contrôle le site à chaque PR qui touche une de ses sources, puis à chaque fusion dans `main`. Une vidéo refaite doit être **jointe à sa release avant** que la PR qui la cite soit construite. Le job de mise en ligne ne tourne que sur `main`, si la variable de dépôt `SITE_EN_LIGNE` vaut `oui`.
+
+La première mise en ligne revient à l'utilisateur, **dans cet ordre** (la variable créée trop tôt mettrait `main` au rouge) :
+
+1. fusionner la PR ;
+2. Settings › Pages › Source : **GitHub Actions** ;
+3. Settings › Secrets and variables › Actions › Variables : `SITE_EN_LIGNE` = `oui` ;
+4. Actions › Site › **Run workflow**, sur `main` ;
+5. contrôler l'accueil, une page anglaise, une vidéo, la recherche et une adresse inconnue ; ajouter ensuite le lien dans le `README.md`.
+
+Starlight est en 0.x : ses versions sont exactes, et une mise à jour se fait dans sa propre PR, en relisant les deux composants remplacés.
 
 ## Publier une version
 
