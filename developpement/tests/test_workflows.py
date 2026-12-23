@@ -213,6 +213,111 @@ def _runs(donnees: Any) -> Iterator[str]:
                 yield etape["run"]
 
 
+# Les seuls jobs qui écrivent, avec leurs droits exacts : la release en
+# brouillon (P4) et la mise en ligne du site sur GitHub Pages (P4-d).
+DROITS_D_ECRIRE: dict[tuple[str, str], dict[str, str]] = {
+    ("release.yml", "publier"): {"contents": "write"},
+    ("site.yml", "deployer"): {"pages": "write", "id-token": "write"},
+}
+
+
+def _ecritures_refusees(nom: str, donnees: dict[str, Any]) -> list[str]:
+    """Les endroits d'un workflow qui demandent un droit d'écrire non prévu."""
+
+    def ecrit(permissions: Any) -> bool:
+        if isinstance(permissions, str):
+            return "write" in permissions
+        return any("write" in str(v) for v in (permissions or {}).values())
+
+    refuses = ["workflow"] if ecrit(donnees.get("permissions")) else []
+    for job_nom, job in donnees["jobs"].items():
+        permissions = job.get("permissions")
+        if ecrit(permissions) and permissions != DROITS_D_ECRIRE.get((nom, job_nom)):
+            refuses.append(job_nom)
+    return refuses
+
+
+@pytest.mark.parametrize(
+    ("nom", "job", "permissions"),
+    [
+        # Les mêmes droits ailleurs : autre job, autre workflow.
+        ("site.yml", "construire", {"pages": "write", "id-token": "write"}),
+        ("ci.yml", "deployer", {"pages": "write", "id-token": "write"}),
+        ("release.yml", "deployer", {"pages": "write", "id-token": "write"}),
+        # Le bon job, avec un droit de plus, de moins, ou un autre.
+        (
+            "site.yml",
+            "deployer",
+            {"pages": "write", "id-token": "write", "contents": "write"},
+        ),
+        ("site.yml", "deployer", {"pages": "write"}),
+        ("site.yml", "deployer", {"contents": "write"}),
+        ("site.yml", "deployer", "write-all"),
+        ("release.yml", "publier", {"contents": "write", "packages": "write"}),
+    ],
+)
+def test_droit_d_ecrire_refuse(nom: str, job: str, permissions: Any) -> None:
+    """P4-d, CA13 : hors des exceptions exactes, tout droit d'écrire est refusé."""
+    donnees = {"permissions": {"contents": "read"}, "jobs": {job: {}}}
+    assert _ecritures_refusees(nom, donnees) == []
+    donnees["jobs"][job] = {"permissions": permissions}
+    assert _ecritures_refusees(nom, donnees) == [job]
+
+
+def test_droit_d_ecrire_refuse_au_niveau_du_workflow() -> None:
+    """P4-d, CA13 : un droit d'écrire ne se donne jamais à tout un workflow."""
+    donnees = {"permissions": {"pages": "write"}, "jobs": {}}
+    assert _ecritures_refusees("site.yml", donnees) == ["workflow"]
+
+
+def test_site_construit_sur_pr_et_deploie_sous_condition() -> None:
+    """P4-d, CA12 et CA13 : déclencheurs, chemins, condition, droits et SHA."""
+    site = _charger("site.yml")
+    assert set(site["on"]) == {"pull_request", "push", "workflow_dispatch"}
+    assert site["on"]["push"]["branches"] == ["main"]
+    chemins = site["on"]["pull_request"]["paths"]
+    assert site["on"]["push"]["paths"] == chemins
+    assert set(chemins) == {
+        "docs/**",
+        "CHANGELOG.md",
+        "README.md",
+        "developpement/site/**",
+        "developpement/frontend/captures/P3-g/**",
+        "conception/maquettes/avatars/**",
+        "developpement/custom_components/kanban_familial/brand/**",
+        ".github/workflows/site.yml",
+    }
+    assert site["permissions"] == {"contents": "read"}
+    assert set(site["jobs"]) == {"construire", "deployer"}
+
+    construire = site["jobs"]["construire"]
+    assert "permissions" not in construire
+    assert "if" not in construire
+    for etape in construire["steps"]:
+        assert "continue-on-error" not in etape
+    construction = next(
+        e for e in construire["steps"] if e.get("run") == "npm run build"
+    )
+    assert construction["env"] == {"VIDEOS": "obligatoires"}
+
+    deployer = site["jobs"]["deployer"]
+    assert deployer["needs"] == "construire"
+    assert deployer["if"] == (
+        "github.event_name != 'pull_request' && github.ref == 'refs/heads/main' "
+        "&& vars.SITE_EN_LIGNE == 'oui'"
+    )
+    assert deployer["permissions"] == {"pages": "write", "id-token": "write"}
+    # Une seule étape : le job qui a les droits n'exécute rien du dépôt.
+    (etape,) = deployer["steps"]
+    assert etape["uses"].startswith("actions/deploy-pages@")
+
+    for job in site["jobs"].values():
+        for etape in job["steps"]:
+            if "uses" in etape:
+                _, _, reference = etape["uses"].partition("@")
+                assert re.fullmatch(r"[0-9a-f]{40}", reference), etape["uses"]
+
+
 @pytest.mark.parametrize(
     "nom", sorted(p.name for p in WORKFLOWS.glob("*.yml")), ids=str
 )
@@ -230,17 +335,8 @@ def test_regles_communes_des_workflows(nom: str) -> None:
     assert "permissions" in donnees, nom
     assert donnees["permissions"], nom
 
-    # Aucun droit d'écrire, sauf le job « publier » de release.yml.
-    def droits(permissions: Any) -> list[str]:
-        if isinstance(permissions, str):
-            return [permissions]
-        return [str(v) for v in (permissions or {}).values()]
-
-    assert "write" not in " ".join(droits(donnees.get("permissions")))
-    for job_nom, job in donnees["jobs"].items():
-        if (nom, job_nom) == ("release.yml", "publier"):
-            continue
-        assert "write" not in " ".join(droits(job.get("permissions"))), job_nom
+    # Aucun droit d'écrire, sauf les exceptions exactes de DROITS_D_ECRIRE.
+    assert _ecritures_refusees(nom, donnees) == []
 
     # Aucune donnée de l'événement interpolée dans un script.
     for commande in _runs(donnees):

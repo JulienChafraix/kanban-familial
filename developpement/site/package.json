@@ -1,0 +1,30 @@
+{
+  "name": "kanban-familial-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Site de documentation du Kanban familial, en français et en anglais (lot P4-d)",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=26 <27"
+  },
+  "scripts": {
+    "preparer": "node preparer.mjs",
+    "videos": "node preparer.mjs && node telecharger.mjs",
+    "build": "node preparer.mjs && astro build && node controler.mjs",
+    "dev": "node preparer.mjs && astro dev",
+    "preview": "astro preview",
+    "test": "node --test \"test/*.test.mjs\"",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@astrojs/markdown-satteri": "0.4.10",
+    "@astrojs/starlight": "0.43.4",
+    "astro": "7.5.3",
+    "github-slugger": "2.0.0",
+    "sharp": "0.35.6"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  }
+}

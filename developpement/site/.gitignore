@@ -1,0 +1,12 @@
+# Écrits par preparer.mjs et telecharger.mjs, jamais commités (CA2).
+/src/content/docs/
+/src/genere/
+/public/
+/videos-liste.json
+# Construction et tests.
+/dist/
+/.astro/
+/node_modules/
+/test-results/
+/playwright-report/
+/captures/

@@ -1,0 +1,116 @@
+name: Site
+
+# Lot P4-d (analyse 4.7) : le site de documentation, construit depuis docs/ et
+# CHANGELOG.md, contrôlé à chaque PR qui touche une de ses sources, et mis en
+# ligne sur GitHub Pages à chaque fusion dans main.
+#
+# Le déploiement reste inactif tant que la variable de dépôt SITE_EN_LIGNE ne
+# vaut pas « oui » : main reste au vert avant l'activation de Pages.
+
+on:
+  pull_request:
+    paths:
+      - docs/**
+      - CHANGELOG.md
+      - README.md
+      - developpement/site/**
+      # Lus aussi par le site : quatre captures du guide, les avatars, l'icône.
+      - developpement/frontend/captures/P3-g/**
+      - conception/maquettes/avatars/**
+      - developpement/custom_components/kanban_familial/brand/**
+      - .github/workflows/site.yml
+  push:
+    branches: [main]
+    paths:
+      - docs/**
+      - CHANGELOG.md
+      - README.md
+      - developpement/site/**
+      # Lus aussi par le site : quatre captures du guide, les avatars, l'icône.
+      - developpement/frontend/captures/P3-g/**
+      - conception/maquettes/avatars/**
+      - developpement/custom_components/kanban_familial/brand/**
+      - .github/workflows/site.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  construire:
+    name: Construire et contrôler
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: developpement/site
+    env:
+      ASTRO_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: developpement/site/.nvmrc
+          cache: npm
+          cache-dependency-path: developpement/site/package-lock.json
+      - run: npm ci
+      - name: Tests de la préparation et du contrôle
+        run: npm test
+      # Les MP4 et VTT des releases : GitHub les sert en pièce jointe, le site
+      # les sert donc lui-même.
+      - name: Vidéos des releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: npm run videos
+      - name: Construction et contrôle
+        env:
+          VIDEOS: obligatoires
+        run: npm run build
+      - name: Navigateur
+        run: npx playwright install --with-deps chromium
+      # La lecture d'une vidéo utilise le Google Chrome de l'image du runner.
+      - name: Scénarios
+        run: npm run e2e
+      # À regarder : une page de chaque type, bureau et téléphone, clair et sombre.
+      - name: Captures du site
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: captures-site
+          path: developpement/site/captures/
+          retention-days: 14
+          if-no-files-found: error
+      - name: Rapport des scénarios
+        if: failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: rapport-site
+          path: |
+            developpement/site/playwright-report/
+            developpement/site/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: Le site, pour GitHub Pages
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: developpement/site/dist
+
+  deployer:
+    name: Mettre en ligne
+    needs: construire
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.SITE_EN_LIGNE == 'oui'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.site.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - id: site
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
